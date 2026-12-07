@@ -101,3 +101,16 @@ test("doctor flags node.path when Claude Code is here but node isn't on PATH", a
   await doctor({ ctx: t.ctx, readOnly: true, json: true }).catch(() => {});
   assert.match(t.text(), /node\.path|node isn't on PATH/);
 });
+
+test("claudeHasAdHooks reads CLAUDE_CONFIG_DIR (an Omarchy agent account), so a re-install keeps capture on hooks", async () => {
+  const { claudeHasAdHooks, HOSTS } = await import("../src/memory-install/hosts.mjs");
+  const h = tmp();
+  const acct = path.join(h, "acct-claude");
+  fs.mkdirSync(acct);
+  fs.writeFileSync(path.join(acct, "settings.json"), JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "ad hook user-prompt-extract" }] }] } }));
+  const env = { CLAUDE_CONFIG_DIR: acct };
+  assert.equal(claudeHasAdHooks(h), false);
+  assert.equal(claudeHasAdHooks(h, env), true);
+  assert.equal(HOSTS[0].defaultCapture({ home: h, env }), "hooks");
+  assert.deepEqual(HOSTS[0].detect({ home: h, env, resolve: () => null }), { found: true, manualOnly: true, why: "the claude command isn't on PATH" });
+});

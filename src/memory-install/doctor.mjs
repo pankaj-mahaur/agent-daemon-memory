@@ -184,7 +184,7 @@ export async function doctor(opts = {}) {
       add("smoke.modern", listsTools(modern.got?.[2]), modern.error ? `${modern.error} ${modern.stderr ?? ""}`.trim() : "server/discover + tools/list answered", id);
     }
     if (id === "claude-code") {
-      const double = claudeHasAdHooks(ctx.home) && rec.capture === "tools";
+      const double = claudeHasAdHooks(ctx.home, ctx.env) && rec.capture === "tools";
       add("capture.double", !double, double ? "ad's hooks and the record tools both capture here: run install --capture hooks" : "one capture path", id);
       // The installer's entry and the plugin both serve memory: tools twice, notes twice.
       const plugin = claudePluginEnabled(ctx.home, ctx.env);
