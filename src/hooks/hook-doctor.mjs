@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { EXEC_FORM_MIN_VERSION, HOOK_PATH, OLD_PLUGIN_TAGS, classifyHandler, duplicateSteps, entryAlive, ourHandlers } from "./routes.mjs";
+import { EXEC_FORM_MIN_VERSION, OLD_PLUGIN_TAGS, classifyHandler, isOwnDispatcher, duplicateSteps, entryAlive, ourHandlers } from "./routes.mjs";
 import { cmpVersion } from "./host-capabilities.mjs";
 import { PRODUCT } from "../product.mjs";
 
@@ -227,7 +227,7 @@ export function ownHooks(hooks) {
     const kept = groups
       .map((g) => ({ ...g, hooks: (Array.isArray(g?.hooks) ? g.hooks : []).filter((h) => {
         const info = classifyHandler(h, { hostEvent, matcher: g?.matcher ?? null });
-        return Boolean(info && (info.launcher || info.plugin || info.script === HOOK_PATH));
+        return Boolean(info && (info.launcher || info.plugin || isOwnDispatcher(info.script)));
       }) }))
       .filter((g) => g.hooks.length);
     if (kept.length) out[hostEvent] = kept;
