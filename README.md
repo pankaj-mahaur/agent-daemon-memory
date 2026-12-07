@@ -17,7 +17,8 @@ Local memory for your coding agents.
 
 ### `claude-code`
 
-With the plugin (brings the hooks):
+With the plugin (it brings the memory server and the hooks, so `install` adds no
+server of its own for Claude Code: one route per host):
 
 ```sh
 npx agent-daemon-memory@beta install --host claude-code

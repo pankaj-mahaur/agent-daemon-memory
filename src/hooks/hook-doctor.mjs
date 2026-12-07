@@ -98,16 +98,21 @@ export function transientInstall(hookPath, { tmp = os.tmpdir() } = {}) {
  * The scripts ad's routes in the settings run: gone (each such hook fails), or
  * in a copy that may go. With no routes, the script `ad init` would write (hookPath).
  */
-export function scriptRow(sources, hookPath, { transient = transientInstall } = {}) {
+export function scriptRow(sources, hookPath, { transient = transientInstall, fix = null } = {}) {
+  // fix (the memory package's doctor): its own command, and a copy that may go is a warning, not a failure.
   const routes = sources.flatMap((s) => ourHandlers(s.hooks)).filter((o) => o.info.kind === "dispatcher" && !o.info.plugin && o.info.script);
   const scripts = [...new Set(routes.map((o) => o.info.script))];
   // A memory launcher entry of a host its uninstall turned off is there and does nothing: not gone.
   const off = (o) => o.info.launcher && fs.existsSync(o.info.script) && !entryAlive(o.info);
   const dead = [...new Set(routes.filter((o) => !entryAlive(o.info) && !off(o)).map((o) => o.info.script))];
-  if (dead.length) return { name: "Hook script", ok: false, note: `${dead.join(", ")} ${dead.length === 1 ? "is" : "are"} gone, so those hooks fail: run ad init from the ad you use` };
+  // The package's own fix only for its own launcher routes; ad init's routes keep ad's advice.
+  const ours = (list) => Boolean(fix) && list.every((s) => routes.some((o) => o.info.script === s) && routes.filter((o) => o.info.script === s).every((o) => o.info.launcher));
+  const deadFix = ours(dead) ? fix : null;
+  if (dead.length) return { name: "Hook script", ok: false, note: `${dead.join(", ")} ${dead.length === 1 ? "is" : "are"} gone, so those hooks fail: ${deadFix ? `run ${deadFix} in your own terminal` : "run ad init from the ad you use"}` };
   const list = scripts.length ? scripts : [hookPath];
   const shaky = list.map((p) => [p, transient(p)]).filter(([, why]) => why);
-  if (shaky.length) return { name: "Hook script", ok: false, note: `${shaky.map(([p, why]) => `${p} is in ${why}`).join("; ")}: hooks stop working when it goes. Run ad init from your installed ad` };
+  const shakyFix = ours(shaky.map(([p]) => p)) ? fix : null;
+  if (shaky.length) return { name: "Hook script", ok: Boolean(shakyFix), note: `${shaky.map(([p, why]) => `${p} is in ${why}`).join("; ")}: hooks stop working when it goes. ${shakyFix ? `If they stop, run ${shakyFix} in your own terminal` : "Run ad init from your installed ad"}` };
   const quiet = routes.filter(off).length;
   const offNote = quiet ? `; ${quiet} memory hook entr${quiet === 1 ? "y" : "ies"} turned off by its uninstall (doing nothing): remove ${quiet === 1 ? "it" : "them"}, or run its setup again` : "";
   return { name: "Hook script", ok: true, note: list.join(", ") + offNote };
@@ -241,7 +246,7 @@ export function ownHooks(hooks) {
  * doctor. packaged: the caller runs from an npm copy, so HOOK_PATH is a transient copy
  * there: with no routes in the settings there is no script to check.
  */
-export async function hookRouteChecks({ home = os.homedir(), cwd = process.cwd(), claudeVersion, packaged = false, sources, root } = {}) {
+export async function hookRouteChecks({ home = os.homedir(), cwd = process.cwd(), claudeVersion, packaged = false, sources, root, fix = null } = {}) {
   const rows = [];
   try {
     const { claudeHookSources, HOOK_PATH } = await import("./routes.mjs");
@@ -256,7 +261,7 @@ export async function hookRouteChecks({ home = os.homedir(), cwd = process.cwd()
     {
       const srcs = all.map((s) => ({ ...s, hooks: ownHooks(s.hooks) }));
       const hasRoutes = srcs.some((s) => ourHandlers(s.hooks).some((o) => o.info.kind === "dispatcher" && !o.info.plugin && o.info.script));
-      if (!packaged || hasRoutes) rows.push(scriptRow(srcs, HOOK_PATH));
+      if (!packaged || hasRoutes) rows.push(scriptRow(srcs, HOOK_PATH, packaged && fix ? { fix } : {}));
       const execRow = execFormRow(srcs, version);
       if (execRow) rows.push(execRow);
       const { recentCheckFailures } = await import("./hook-log.mjs");

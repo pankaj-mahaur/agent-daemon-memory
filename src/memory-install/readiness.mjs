@@ -152,7 +152,7 @@ export async function readiness(ctx, o = {}) {
         codexRulesRoute = trust.some((t) => /pretooluse|tool_?before|tool\.before/i.test(String(t.item?.locator?.event ?? "")));
         const bad = trust.filter((t) => ["pending", "modified", "unknown", "disabled", "gone", "changed"].includes(t.state));
         const lost = bad.some((t) => t.state === "gone" || t.state === "changed");
-        if (!trust.length) add("hooks", false, "none of ad's hooks found in Codex's hooks file", installFix);
+        if (!trust.length) add("hooks", false, "none of ad's hooks found in Codex's hooks file", cmd(`setup --host ${id}`));
         else if (bad.length) add("hooks", false, `${bad.length} of ${trust.length} not trusted yet in Codex, or gone or changed (it skips such a hook silently)`, lost ? cmd("repair --host codex") : "open Codex and run /hooks");
         else add("hooks", true, `${trust.length} trusted in Codex`);
       }

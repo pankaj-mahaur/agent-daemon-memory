@@ -1,6 +1,6 @@
 # Memory in other agents: the installer
 
-ad's memory server gives Claude Code, Codex, Cursor, VS Code and Gemini CLI the lessons and
+agent-daemon-memory gives Claude Code, Codex, Cursor, VS Code and Gemini CLI the lessons and
 corrections from your past sessions in the same project. One command adds it to
 each host you have:
 
@@ -8,13 +8,13 @@ each host you have:
 npx agent-daemon-memory install
 ```
 
-With ad installed, `ad memory install` does the same, pointing the hosts at your
-ad install instead of a copied package.
+(If you also use ad, `ad memory install` does the same, pointing the hosts at
+your ad install instead of a copied package.)
 
 It shows the plan and asks first:
 
 ```
-ad memory — install
+agent-daemon-memory — install
 Found: Claude Code, Cursor. Not found: Codex.
   Claude Code  add the memory server with `claude mcp add` (user scope). ad's hooks already capture here, so the record tools stay off.
   Cursor       add to ~/.cursor/mcp.json (backup first). No ad hooks here, so capture uses the record tools.
@@ -81,7 +81,7 @@ stays until uninstall.
 
 Gemini CLI disconnects local servers in folders you haven't trusted: trust the project folder in Gemini if the memory tools are missing.
 
-With ad's memory plugin enabled in Claude Code, install leaves Claude Code alone (one route per host). Plugins (Claude Code's marketplace, Agent Plugins for VS Code and others) are the other way in: [Memory as host plugins](hosts.md).
+One route per host for Claude Code: with the memory plugin enabled, install leaves Claude Code alone; before it is enabled, install adds no server there either and prints the `/plugin` lines, since the plugin brings the server and the hooks. It adds its own entry only with `--no-plugin`, `--no-setup`, `--capture tools` or `--capture hooks`, or when `ad init`'s hooks already capture. `install --host claude-code --no-plugin` is the other route: the server plus the hooks in your `settings.json`, no plugin. Plugins (Claude Code's marketplace, Agent Plugins for VS Code and others) are the other way in: [Memory as host plugins](hosts.md).
 
 ## Setup: the hooks (Claude Code, Codex)
 
@@ -136,11 +136,12 @@ yours, so the hooks you already trusted stay trusted. On Windows the check befor
 tool calls waits for your first rule (Codex starts a shell for every hook, which
 costs a second or more per tool call). An ad folder whose path holds `$`, a
 backtick, `%` or `"` gets no Codex hooks (Codex's shell would read them); set
-`AD_ROOT` to a plain path. With the hooks come three commands you type in Codex
+`AD_ROOT` to a plain path. With the hooks come five commands you type in Codex
 (the model never starts them): `$agent-daemon-memory-remember <text>` saves a
 note for your review, `$agent-daemon-memory-recall <topic>` searches this
-project's notes, and `$agent-daemon-memory-report` shows whether memory is
-working (skills in `$CODEX_HOME/skills/`). If `include_only` in your `shell_environment_policy`
+project's notes, `$agent-daemon-memory-report` shows whether memory is
+working, `$agent-daemon-memory-forget <#number or last>` removes a saved
+learning and `$agent-daemon-memory-restore <#number>` brings it back within 7 days (skills in `$CODEX_HOME/skills/`). If `include_only` in your `shell_environment_policy`
 would drop `AD_TOOL_SHELL`, setup says so. When the marker later disappears from
 `config.toml`, the next Codex session says how to put it back. Uninstall removes
 Codex's entries only as setup wrote them and never edits one you changed (Codex
@@ -229,8 +230,10 @@ entry you had before ad stays byte for byte.
 It ends with a summary in three lists: **Removed** (each entry ad took out),
 **Kept** (each entry left in place, and why: you edited it, or you had it
 before, with how to remove it) and **Left on disk** (your memory notes, the
-per-project journals, the backups of your config files, the hook log, and the
-launcher while something still starts it), so nothing stays behind without your
+per-project journals, the backups of your config files, the hook log,
+`projects.json`, the install records `memory/ledger.json`,
+`memory/install-ledger.json` and `memory/switch.json`, and the launcher while
+something still starts it), so nothing stays behind without your
 knowing.
 `~/.agent-daemon/memory/ledger.json` records one line per item ad wrote into a
 host's settings; the older `install-ledger.json` stays as it is, for earlier
@@ -272,7 +275,7 @@ for your review. Accept them in your own terminal:
 npx agent-daemon-memory review     # or: ad review
 ```
 
-See [the memory server](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/mcp/agent-daemon-memory/README.md#recording-lessons-on-hosts-without-hooks).
+See [the recording tools](tools.md#recording-tools).
 
 ## Windows notes
 
@@ -282,9 +285,8 @@ See [the memory server](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/
   unchanged with a message.
 - Paths with `'` are written as escaped TOML strings.
 
-If something goes wrong: [troubleshooting](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/troubleshooting.md#53-the-memory-installer-refused-my-config),
-and for setup, Codex's `/hooks` trust, a missing package copy and entries
-uninstall kept, [#104–#109](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/troubleshooting.md#104-memory-setup-refused-or-added-nothing).
+If something goes wrong (a refused config, setup, Codex's `/hooks` trust, an
+entry that can't start): [troubleshooting](../README.md#troubleshooting).
 
 ## Omarchy, mise and other version managers
 

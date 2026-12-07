@@ -71,10 +71,10 @@ test("one block per host set up; hooks, enforcement and injection only where the
   // The host that lacks Codex's hooks says so, and the line ends with the one command that fixes it.
   const hooks = line(all, "codex", "hooks");
   assert.equal(hooks.ok, false);
-  assert.equal(hooks.fix, t.ctx.command("install --host codex"));
+  assert.equal(hooks.fix, t.ctx.command("setup --host codex"));
   const text = renderReadiness(all).join("\n");
   assert.match(text, /^\nReadiness\nCodex\n/);
-  assert.match(text, new RegExp(`✗ hooks: [^\\n]+ → ${t.ctx.command("install --host codex").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n`));
+  assert.match(text, new RegExp(`✗ hooks: [^\\n]+ → ${t.ctx.command("setup --host codex").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n`));
   // Every ✗ line has a fix.
   for (const l of renderReadiness(all).filter((x) => x.includes("✗"))) assert.match(l, / → \S/);
   // Capture: no host is on the provisional allow-list yet.
