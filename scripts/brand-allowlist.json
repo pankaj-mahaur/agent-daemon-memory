@@ -251,6 +251,21 @@
       "reason": "the command skills are rendered for two hosts, the user's own Codex among them (its skills folder and agents/openai.yaml)"
     },
     {
+      "path": "src/hooks/dispatch.mjs",
+      "rules": [
+        "A",
+        "C"
+      ],
+      "reason": "the hook dispatcher's body (moved from bin/hook.mjs): it serves Codex as one of the two hosts (its marker in config.toml, its prompt receipts)"
+    },
+    {
+      "path": "test/hook-dispatch-inprocess.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the in-process dispatcher is compared with the child process for both hosts, Codex among them"
+    },
+    {
       "path": "bin/hook.mjs",
       "rules": [
         "A"

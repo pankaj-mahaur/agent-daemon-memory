@@ -1,8 +1,12 @@
-// Public API: run one hook event the way a host runs it (bin/hook.mjs, exec form, no shell).
+// Public API: run one hook event the way a host runs it (bin/hook.mjs, exec form, no shell),
+// or in process (dispatchHook, API v2: the same dispatcher body, no child process).
 
 import { spawn } from "node:child_process";
 import { HOOK_PATH } from "../hooks/routes.mjs";
 import { childEnv } from "./env.mjs";
+
+export { HOOK_PATH };
+export { dispatchHook } from "../hooks/dispatch.mjs";
 
 /**
  * @param {string} event  tool.before, tool.after, prompt.submit, session.start, session.end, stop, subagent.stop

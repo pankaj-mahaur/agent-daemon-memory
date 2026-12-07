@@ -6,7 +6,7 @@ entry points; everything else in the package is private and may change in any re
 | Import | What it gives |
 |---|---|
 | `agent-daemon-memory` / `agent-daemon-memory/api` | `API_VERSION`, `createMemory(opts)` |
-| `agent-daemon-memory/hooks` | `runHook(event, input, ctx)` |
+| `agent-daemon-memory/hooks` | `dispatchHook(event, input, opts)`, `runHook(event, input, ctx)`, `HOOK_PATH` |
 | `agent-daemon-memory/cli` | `runCli(argv, ctx)` |
 | `agent-daemon-memory/mcp` | `startServer(opts)`, `SERVER_PATH` |
 | `agent-daemon-memory/package.json` | the package's own metadata |
@@ -33,8 +33,18 @@ Returns:
 - `install`: `launcherPath()`, `hookCommand(event, { host })`, `guardStatus()`
 - `doctor(opts)`
 
-## runHook, runCli, startServer
+## dispatchHook, runHook, runCli, startServer
 
+- `dispatchHook(event, input, { host, plugin, memoryOnly, stdout })` runs the hook
+  dispatcher in this process (the body `bin/hook.mjs` wraps) and resolves
+  `{ code: 0, output, text }`: `text` is exactly what the child would write to stdout,
+  `output` its JSON (`{}` when there is none). `input` is the payload object or the raw
+  stdin text (text that isn't JSON is handled as the child handles it); `stdout`, when
+  given, also gets `text`. It never throws, never exits and never reads stdin. It reads
+  the user's state from this process's `HOME` and environment, and sets `AD_HOOK_HOST`,
+  `AD_HOOK_NO_MIGRATE` and `AD_HOOK_EVENT` for the call (restored after): run one call
+  at a time.
+- `HOOK_PATH`: the absolute path of this package's `bin/hook.mjs`.
 - `runHook(event, input, { root, home, env, host, plugin })` runs the hook dispatcher
   in a child process the way a host does and resolves `{ code, output, raw }`.
 - `runCli(argv, { root, home, env })` runs a CLI command in this process and resolves
@@ -44,5 +54,12 @@ Returns:
 
 ## Versioning
 
-`API_VERSION` is 1. Any change to an exported name or arity bumps it;
+`API_VERSION` is 2. Any change to an exported name or arity bumps it;
 `test/api-contract.test.mjs` holds the snapshot and fails until both change together.
+
+### What changed from v1
+
+- v2 adds `dispatchHook` and `HOOK_PATH` to `agent-daemon-memory/hooks`. Nothing was
+  removed or renamed: `runHook` and every v1 export work as before.
+- Host settings: a dispatcher entry that carries `--ad-only` is ad's own; this package's
+  setup and repair never remove, rewrite or take it over.

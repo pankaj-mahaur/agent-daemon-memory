@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (after 3.3.0)
+
+- API v2: `agent-daemon-memory/hooks` exports `dispatchHook(event, input, opts)`, the
+  hook dispatcher run in process (same output as the child process, never exits), and
+  `HOOK_PATH`. `runHook` stays. `bin/hook.mjs` is now a thin wrapper around it.
+- A dispatcher entry with `--ad-only` is ad's own: setup and repair never remove,
+  rewrite or take it over.
+
 ## Unreleased
 
 - Claude Code has one route: on the plugin route (no `--no-plugin`, no ad hooks),

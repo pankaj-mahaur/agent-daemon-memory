@@ -26,11 +26,11 @@ const shape = (o, p = "") =>
     typeof v === "function" ? [[p + k, v.length]] : v && typeof v === "object" && !Array.isArray(v) && k !== "context" ? shape(v, p + k + ".") : [[p + k, typeof v]]
   );
 
-// API_VERSION 1. A change here is a change to the public contract: bump API_VERSION with it.
+// API_VERSION 2 (v2: ./hooks adds dispatchHook and HOOK_PATH). A change here is a change to the public contract: bump API_VERSION with it.
 const SNAPSHOT = {
-  version: 1,
+  version: 2,
   index: { API_VERSION: "number", createMemory: 0 },
-  hooks: { runHook: 1 },
+  hooks: { HOOK_PATH: "string", dispatchHook: 1, runHook: 1 },
   cli: { runCli: 1 },
   mcp: { SERVER_PATH: "string", startServer: 0 },
   memory: {
@@ -75,7 +75,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { API_VERSION, createMemory } from "agent-daemon-memory/api";
 import * as same from "agent-daemon-memory";
-import { runHook } from "agent-daemon-memory/hooks";
+import { HOOK_PATH, dispatchHook, runHook } from "agent-daemon-memory/hooks";
 import { runCli } from "agent-daemon-memory/cli";
 import { startServer } from "agent-daemon-memory/mcp";
 const [root, home, project] = process.argv.slice(2);
@@ -89,6 +89,9 @@ out.launcher = mem.install.launcherPath();
 mem.store.close();
 const env = { ...process.env, AD_ROOT: root, HOME: home, USERPROFILE: home };
 out.hook = await runHook("tool.after", { tool_name: "Read", cwd: project, session_id: "s1" }, { env, root, home });
+out.dispatch = await dispatchHook("tool.after", { tool_name: "Read", cwd: project, session_id: "s1" });
+out.dispatchBad = await dispatchHook("stop", "not json");
+out.hookPath = HOOK_PATH;
 out.cli = await runCli(["doctor"], { env, root, home });
 const srv = startServer({ env, root, home, cwd: project, project });
 out.init = await srv.request("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } });
@@ -143,7 +146,7 @@ test("a consumer installs the packed package and uses only its exports", { timeo
   assert.equal(r.status, 0, r.stderr);
   const out = JSON.parse(fs.readFileSync(path.join(app, "out.json"), "utf8"));
 
-  assert.equal(out.version, 1);
+  assert.equal(out.version, 2);
   assert.equal(out.sameRoot, true, '"." and "./api" are one module');
   assert.ok(out.id, "record saved a note");
   assert.ok(out.recall.pending.some((n) => n.text === "use pnpm, not npm, in this repo"), JSON.stringify(out.recall));
@@ -152,6 +155,9 @@ test("a consumer installs the packed package and uses only its exports", { timeo
   assert.equal(out.launcher, path.join(root, "memory", "launch", "run.mjs"));
   assert.equal(out.hook.code, 0);
   assert.deepEqual(out.hook.output, {});
+  assert.deepEqual(out.dispatch, { code: 0, output: {}, text: "{}" }, "dispatchHook answers in process, as the child does");
+  assert.deepEqual(out.dispatchBad, { code: 0, output: {}, text: "{}" });
+  assert.ok(path.isAbsolute(out.hookPath) && fs.existsSync(out.hookPath), out.hookPath);
   assert.equal(typeof out.cli.code, "number");
   assert.ok(out.cli.lines.join("\n").length > 0, "doctor printed its checks");
   assert.ok(out.init.result?.serverInfo, JSON.stringify(out.init));

@@ -177,13 +177,16 @@ function stepsOfRoute(event, hostEvent, matcher) {
  * What one handler in a host's hook config is to ad: a dispatcher route, an
  * older `ad …` entry, or null (not ad's, or not one ad knows). `plugin`: the
  * memory plugin's own entry (--plugin), which passes through when ad's runs.
- * @returns {{kind:"dispatcher"|"legacy", event:string|null, steps:string[], plugin:boolean}|null}
+ * `adOnly`: a dispatcher entry carrying --ad-only (ad's own, never this package's to change).
+ * @returns {{kind:"dispatcher"|"legacy", event:string|null, steps:string[], plugin:boolean, adOnly?:true}|null}
  */
 export function classifyHandler(handler, { hostEvent = null, matcher = null } = {}) {
   if (!handler || typeof handler !== "object") return null;
   const args = Array.isArray(handler.args) ? handler.args.map(String) : null;
   const command = String(handler.command ?? "");
   const plugin = Boolean(args?.includes("--plugin")) || /\s--plugin(?=\s|$|["'])/.test(command);
+  // --ad-only: ad marks its own dispatcher entries; this package's setup and repair never remove or rewrite them.
+  const adOnly = Boolean(args?.includes("--ad-only")) || /\s--ad-only(?=\s|$|["'])/.test(command);
   let event = null;
   let script = null;
   // The launcher: memory steps only, run through whichever copy is installed.
@@ -200,7 +203,7 @@ export function classifyHandler(handler, { hostEvent = null, matcher = null } = 
     const i = words.findIndex((w, k) => isScript(w) && EVENTS.includes(words[k + 1]));
     if (i >= 0) [script, event] = [words[i], words[i + 1]];
   }
-  if (event) return { kind: "dispatcher", event, steps: stepsOfRoute(event, hostEvent, matcher), plugin, script };
+  if (event) return { kind: "dispatcher", event, steps: stepsOfRoute(event, hostEvent, matcher), plugin, script, ...(adOnly && !plugin ? { adOnly: true } : {}) };
   const lm = command.match(LEGACY_RE);
   if (!lm) return null;
   const sub = lm[1].replace(/\s+/g, " ");
@@ -304,7 +307,7 @@ export function planClaudeHooks(hooks, { steps = [], hookPath = HOOK_PATH, form 
   // copy): it stays as it is, and ad writes no rules-check route of its own beside it.
   const guard = new Set(all.filter((o) => o.info.launcher && o.info.event === "tool.before" && entryAlive(o.info, exists ? { exists } : {})).map((o) => o.handler));
   // ad's own entries (only ad's steps): never this package's to remove or rewrite.
-  const adOnly = (info) => info.steps.length > 0 && info.steps.every((st) => AD_STEPS.includes(st));
+  const adOnly = (info) => info.adOnly === true || (info.steps.length > 0 && info.steps.every((st) => AD_STEPS.includes(st)));
   const adKept = new Set(all.filter((o) => adOnly(o.info)).map((o) => o.handler));
   const ours = all.filter((o) => !guard.has(o.handler) && !adKept.has(o.handler));
   // ad's own tool.before already beside it stays (a second check is safe; setup takes it

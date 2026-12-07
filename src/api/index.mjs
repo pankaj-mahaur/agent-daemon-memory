@@ -21,7 +21,7 @@ import { launcherFile, readGuard, guardIntact } from "../memory/launch/dists.mjs
 import { HOOK_PATH } from "../hooks/routes.mjs";
 import { doctor as runDoctor } from "../memory-install/doctor.mjs";
 
-export const API_VERSION = 1;
+export const API_VERSION = 2;
 
 /**
  * One memory, bound to one context (who runs it and where its state lives).

@@ -348,7 +348,7 @@ export function planClaudeSetup(text, { launcher, routes, marker = true, owned =
       if (!Array.isArray(groups)) continue;
       groups.forEach((g, gi) => (Array.isArray(g?.hooks) ? g.hooks : []).forEach((h, hi) => {
         const info = classifyHandler(h, { hostEvent, matcher: g?.matcher });
-        if (info && !info.launcher && !info.plugin && info.event === "tool.before") adopt.push({ hostEvent, gi, hi, size: g.hooks.length, matcher: g?.matcher ?? null, handler: h });
+        if (info && !info.launcher && !info.plugin && !info.adOnly && info.event === "tool.before") adopt.push({ hostEvent, gi, hi, size: g.hooks.length, matcher: g?.matcher ?? null, handler: h });
       }));
     }
   }
