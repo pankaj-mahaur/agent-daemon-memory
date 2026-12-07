@@ -2,10 +2,15 @@
 
 Releases run from `.github/workflows/release-memory.yml`, dispatched by the owner.
 A dry run (the default) builds and checks every artifact and publishes nothing.
-A real run publishes the npm package through npm's trusted publisher (no stored
-token), commits the released Claude Code plugin tree to `main` (this repository
-is the marketplace), pushes the optional mirror trees, and creates the GitHub
-release `memory-v<version>`.
+A real run (from `main` only) has two jobs:
+
+1. `publish`: the npm package through npm's trusted publisher (OIDC, no stored
+   token). It is the only job with `id-token: write`, and it skips a version
+   that is already on npm.
+2. `release`: in this order, the GitHub release `memory-v<version>` tagged on
+   the built commit, the optional mirror trees, then the Claude Code plugin tree
+   committed to `main` (this repository is the marketplace). Every tree it
+   pushes is unzipped from a zip that SHA256SUMS covers.
 
 The version comes from `package/package.json`. The root `package.json`, the
 lockfile and a `## <version>` heading in `CHANGELOG.md` must match it
@@ -26,7 +31,22 @@ These need the owner's accounts. Nothing in the repository can do them.
    repository `agent-daemon-memory`, workflow `release-memory.yml`, environment
    `release-memory`. Save. This replaces the old binding to the Agent-Daemon
    repository: a publish from there stops working.
-3. **Optional mirrors.** Only if you still serve them:
+3. **Repository settings for the plugin-tree commit.** The release job pushes
+   the plugin tree straight to `main`. If a branch protection rule or ruleset
+   blocks that, the job pushes `release/memory-v<version>` and opens a pull
+   request instead. Pick one:
+   - Let the push through: add GitHub Actions (`github-actions[bot]`) to the
+     bypass list of the `main` rule or ruleset. No pull request then.
+   - Or let Actions open the pull request: Settings → Actions → General →
+     Workflow permissions → tick "Allow GitHub Actions to create and approve pull
+     requests". It is off by default. While it is off, the job can't open the
+     pull request. It still passes and prints the `gh pr create` command to run
+     by hand.
+   A pull request opened with `GITHUB_TOKEN` doesn't start `pull_request`
+   workflows, so required checks never report on it. Merge it as an admin
+   (`gh pr merge <n> --merge --admin`), or close and reopen it from your own
+   account to run the checks.
+4. **Optional mirrors.** Only if you still serve them:
    - `vars.MEMORY_MARKETPLACE_REPO` (owner/name) plus secret
      `MARKETPLACE_DEPLOY_KEY`: the shell-form plugin for the 3.1.0 marketplace.
    - `vars.MEMORY_GEMINI_REPO` plus secret `GEMINI_DEPLOY_KEY`: the Gemini
@@ -34,22 +54,24 @@ These need the owner's accounts. Nothing in the repository can do them.
    Each deploy key is a write-enabled deploy key on the target repository; its
    private half goes into the secret. A target with no variable or key is
    skipped with a notice.
-4. **Dry run.** Actions → release memory → Run workflow, branch `main`,
+5. **Dry run.** Actions → release memory → Run workflow, branch `main`,
    `dry_run` checked. When it is green, download the
    `agent-daemon-memory-<version>` artifact and check:
    `sha256sum --check --strict SHA256SUMS` in `dist/` passes, the tarball is
    `agent-daemon-memory-<version>.tgz`, and `server.json` and the plugin
    manifests in `hosts/claude-code` carry the same version.
-5. **Real run.** Run workflow again from `main`, `dry_run` unchecked,
+6. **Real run.** Run workflow again from `main`, `dry_run` unchecked,
    `dist_tag` `beta`. The publish job:
    - publishes `agent-daemon-memory@<version>` with provenance on `beta`,
+   - creates the GitHub release `memory-v<version>` on the built commit (marked
+     prerelease for a beta),
+   - pushes the mirrors that are configured,
    - commits `chore(marketplace): the Claude Code plugin tree of <version>` to
      `main`. If branch protection refuses the push, it pushes the same commit to
      `release/memory-v<version>` and opens a pull request to `main` (a warning in
-     the log says so). Merge that pull request: until then marketplace users still
-     get the previous plugin,
-   - creates the GitHub release `memory-v<version>` (marked prerelease for a beta).
-6. **Verify.**
+     the log says so). Merge that pull request (see step 3): until then
+     marketplace users still get the previous plugin.
+7. **Verify.**
    - `npm view agent-daemon-memory dist-tags` shows `beta: <version>` (and
      `latest` unchanged).
    - In Claude Code: `/plugin marketplace add pankaj-mahaur/agent-daemon-memory`,
@@ -57,6 +79,24 @@ These need the owner's accounts. Nothing in the repository can do them.
      the new version.
    - On a clean machine (or a fresh user account): `npx agent-daemon-memory@beta install`,
      then `npx agent-daemon-memory@beta doctor`.
+
+## Recovering a failed real run
+
+Every step of a real run can be re-run safely, so the fix is nearly always
+"Re-run failed jobs" on the same run. Don't start a new dispatch: it would build
+again from `main`'s new tip.
+
+- `publish` failed before npm accepted the package: fix the cause (usually the
+  trusted publisher binding or the environment name) and re-run. Nothing is out yet.
+- `publish` passed and `release` failed: re-run the failed jobs. `publish` sees
+  the version on npm and skips. `release` replaces the assets of an existing
+  GitHub release (`gh release upload --clobber`), re-pushes the mirrors (no change
+  means no commit), and commits the plugin tree only if it differs.
+- The plugin tree ended as a branch without a pull request (the job warned):
+  `gh pr create --repo pankaj-mahaur/agent-daemon-memory --base main --head release/memory-v<version> --title "chore(marketplace): the Claude Code plugin tree of <version>"`,
+  then merge it (step 3).
+- You can't recover the version (a bad package is already on npm): fix it in a
+  new version and see Rollback.
 
 ## Rollback
 

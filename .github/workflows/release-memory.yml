@@ -6,19 +6,22 @@
 # one script (scripts/release-memory-build.mjs), so a local run of it is a
 # dry run of this job. Every run checks the release name (agent-daemon-memory is
 # final, owner 28 Nov 2026: no flag needed) and that nothing of flows ships (F1r).
-# A real run's publish job runs in the `release-memory` environment, which npm's
-# trusted publisher is bound to; it has no required reviewer, so the owner's
-# dispatch is the approval. Run it from main (the workflow refuses a real run from any
-# other ref). Then:
-#   - the released Claude Code plugin tree committed to main (this repository is the
-#     marketplace); when branch protection rejects the push, the same commit goes up
-#     as branch release/memory-v<version> with a pull request to main instead
-#   - npm publish --provenance --tag <dist_tag> through npm's trusted publisher
-#     (OIDC: this repo, release-memory.yml, environment release-memory; no token is stored)
-#   - a shell-form build of the plugin → vars.MEMORY_MARKETPLACE_REPO (secret MARKETPLACE_DEPLOY_KEY),
-#     where 3.1.0's plugin users update from (Claude Code before 2.1.314 may ignore exec-form args)
-#   - the Gemini extension tree → vars.MEMORY_GEMINI_REPO (secret GEMINI_DEPLOY_KEY)
-#   - a GitHub release memory-v<version> with every artifact and SHA256SUMS
+# A real run must be dispatched from main (refused otherwise). It has two jobs:
+#   publish (environment release-memory, id-token: write only): npm publish
+#     --provenance --tag <dist_tag> through npm's trusted publisher (OIDC: this repo,
+#     release-memory.yml, environment release-memory; no token is stored). The
+#     environment has no required reviewer: the owner's dispatch is the approval.
+#     A version already on npm is skipped, so a failed run can be re-run.
+#   release (contents + pull-requests write, no OIDC), in this order, each step safe to re-run:
+#     - the GitHub release memory-v<version> on the built commit with every artifact and
+#       SHA256SUMS (an existing release gets its assets replaced)
+#     - the shell-form plugin → vars.MEMORY_MARKETPLACE_REPO (secret MARKETPLACE_DEPLOY_KEY),
+#       where 3.1.0's plugin users update from (Claude Code before 2.1.314 may ignore exec-form args)
+#     - the Gemini extension → vars.MEMORY_GEMINI_REPO (secret GEMINI_DEPLOY_KEY)
+#     - the Claude Code plugin tree committed to main (this repository is the marketplace);
+#       if main refuses the push, branch release/memory-v<version> plus a pull request,
+#       or, when Actions may not open pull requests, the manual steps in the log
+# Every tree pushed is unzipped from a checksummed zip in dist/, never the raw build.
 # A target whose secret or repository isn't set is skipped, with a notice.
 # Nothing here runs on push or tag. Dispatch inputs reach scripts through env, never inline.
 
@@ -51,6 +54,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v7
@@ -92,15 +97,14 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: publish (owner-approved)
+    name: publish to npm (owner-approved)
     needs: build
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
     environment: release-memory
     permissions:
-      contents: write
+      contents: read
       id-token: write
-      pull-requests: write
     env:
       V: ${{ needs.build.outputs.version }}
       DIST_TAG: ${{ inputs.dist_tag }}
@@ -131,26 +135,88 @@ jobs:
       # W5, the launch: publish the launch version with dist_tag latest in one run. The
       # trusted publisher authorizes `npm publish` only; moving a tag onto a version that
       # is already published (promoting a beta) would need a token again, so it isn't done here.
+      # A version already on npm (a re-run after a later step failed) is skipped, not an error.
       - name: npm publish
         run: |
           node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); if (a*1e6+b*1e3+c < 11005001) { console.error(`::error::npm ${process.argv[1]} cannot use the trusted publisher (needs 11.5.1+)`); process.exit(1); }' "$(npm --version)"
           case "$DIST_TAG" in beta|latest) ;; *) echo "::error::unknown dist_tag $DIST_TAG"; exit 1 ;; esac
           case "$DIST_TAG/$V" in latest/*-*) echo "::error::$V is a prerelease: it can't go to latest"; exit 1 ;; esac
+          if [ "$(npm view "agent-daemon-memory@$V" version 2>/dev/null || true)" = "$V" ]; then echo "::notice::agent-daemon-memory@$V is already on npm: publish skipped"; exit 0; fi
           npm publish "out/dist/agent-daemon-memory-$V.tgz" --provenance --access public --tag "$DIST_TAG"
 
+  release:
+    name: GitHub release, mirrors and the marketplace tree
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      V: ${{ needs.build.outputs.version }}
+      DIST_TAG: ${{ inputs.dist_tag }}
+    steps:
+      - name: Download the artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: agent-daemon-memory-${{ needs.build.outputs.version }}
+          path: out
+
+      - name: Check the downloads against SHA256SUMS
+        working-directory: out/dist
+        run: sha256sum --check --strict SHA256SUMS
+
+      # The trees pushed below come from the checksummed zips, not the raw build folders.
+      - name: Unzip the checksummed trees
+        run: |
+          set -euo pipefail
+          for t in marketplace legacy gemini; do mkdir -p "trees/$t"; done
+          unzip -q "out/dist/agent-daemon-memory-claude-code-marketplace-$V.zip" -d trees/marketplace
+          unzip -q "out/dist/agent-daemon-memory-claude-code-marketplace-legacy-$V.zip" -d trees/legacy
+          unzip -q "out/dist/agent-daemon-memory-gemini-extension-$V.zip" -d trees/gemini
+
+      # The tag goes on the commit that was built (GITHUB_SHA), not on main's tip. A beta is a
+      # prerelease and never takes the "Latest" badge. A re-run replaces the assets.
+      - name: GitHub release with every artifact and SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "memory-v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "memory-v$V" out/dist/* --repo "$GITHUB_REPOSITORY" --clobber
+            exit 0
+          fi
+          if [ "$DIST_TAG" = latest ]; then KIND=(--latest); else KIND=(--prerelease --latest=false); fi
+          gh release create "memory-v$V" out/dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "agent-daemon-memory $V" "${KIND[@]}" \
+            --notes "agent-daemon-memory $V: the npm package (dist-tag $DIST_TAG), its SBOM, the host packages and tools-list.json. Check downloads against SHA256SUMS."
+
+      - name: Push the shell-form plugin to the 3.1.0 marketplace repository
+        env:
+          KEY: ${{ secrets.MARKETPLACE_DEPLOY_KEY }}
+          REPO: ${{ vars.MEMORY_MARKETPLACE_REPO }}
+        run: bash -c "$PUSH_TREE" -- trees/legacy/claude-code
+        shell: bash
+
+      - name: Push the Gemini extension tree
+        env:
+          KEY: ${{ secrets.GEMINI_DEPLOY_KEY }}
+          REPO: ${{ vars.MEMORY_GEMINI_REPO }}
+        run: bash -c "$PUSH_TREE" -- trees/gemini/gemini
+        shell: bash
+
       # This repository is the Claude Code marketplace, and marketplace users install from
-      # main's HEAD: its plugins/ tree changes only here, with the published release, so it
-      # never serves unreleased code. Publish job only (dry runs never get here).
+      # main's HEAD: its plugins/ tree changes only here, after the package and the release
+      # are out, so it never serves unreleased code.
       - name: Checkout main for the marketplace tree
         uses: actions/checkout@v7
         with:
           ref: main
           path: repo
+          persist-credentials: false
 
-      # Branch protection may refuse a direct push from the workflow: the same commit then
-      # goes up as release/memory-v<V> with a pull request to main (GITHUB_TOKEN, this
-      # job's contents + pull-requests write). The owner merges it; marketplace users get
-      # the new plugin only from then on. The npm package is already out either way.
+      # Branch protection may refuse a direct push: the same commit then goes up as
+      # release/memory-v<V> with a pull request to main. Opening it needs the repository
+      # setting "Allow GitHub Actions to create and approve pull requests"; without it the
+      # log prints the manual steps and the job still passes (npm and the release are out).
       - name: Commit the released plugin tree to main (the marketplace)
         working-directory: repo
         env:
@@ -158,42 +224,21 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf .claude-plugin plugins
-          cp -R ../out/hosts/claude-code/.claude-plugin ../out/hosts/claude-code/plugins .
+          cp -R ../trees/marketplace/claude-code/.claude-plugin ../trees/marketplace/claude-code/plugins .
           git add -A .claude-plugin plugins
           if git diff --cached --quiet; then echo "marketplace tree unchanged"; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "chore(marketplace): the Claude Code plugin tree of $V"
-          if git push origin HEAD:main; then exit 0; fi
+          ORIGIN="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git push "$ORIGIN" HEAD:main; then exit 0; fi
           BRANCH="release/memory-v$V"
-          echo "::warning::main refused the push (branch protection?): opening a pull request from $BRANCH"
-          git push --force origin "HEAD:refs/heads/$BRANCH"
+          echo "::warning::main refused the push (branch protection?): pushing $BRANCH for a pull request"
+          git push --force "$ORIGIN" "HEAD:refs/heads/$BRANCH"
           if [ -n "$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base main --state open --json number --jq '.[].number')" ]; then echo "pull request for $BRANCH already open"; exit 0; fi
-          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" \
+          if gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" \
             --title "chore(marketplace): the Claude Code plugin tree of $V" \
-            --body "agent-daemon-memory $V is on npm (dist-tag $DIST_TAG). Merge this so marketplace users get the same plugin. Opened by release-memory.yml because main refused a direct push."
+            --body "agent-daemon-memory $V is on npm (dist-tag $DIST_TAG). Merge this so marketplace users get the same plugin. Opened by release-memory.yml because main refused a direct push. CI doesn't run on a pull request opened by GITHUB_TOKEN: merge as admin, or close and reopen it to start the checks."; then exit 0; fi
+          echo "::warning::could not open the pull request (Actions may not create pull requests here). Open it by hand: gh pr create --repo $GITHUB_REPOSITORY --base main --head $BRANCH --title \"chore(marketplace): the Claude Code plugin tree of $V\""
         shell: bash
-
-      - name: Push the shell-form plugin to the 3.1.0 marketplace repository
-        env:
-          KEY: ${{ secrets.MARKETPLACE_DEPLOY_KEY }}
-          REPO: ${{ vars.MEMORY_MARKETPLACE_REPO }}
-        run: bash -c "$PUSH_TREE" -- out/hosts-legacy/claude-code
-        shell: bash
-
-      - name: Push the Gemini extension tree
-        env:
-          KEY: ${{ secrets.GEMINI_DEPLOY_KEY }}
-          REPO: ${{ vars.MEMORY_GEMINI_REPO }}
-        run: bash -c "$PUSH_TREE" -- out/hosts/gemini
-        shell: bash
-
-      # A beta is a prerelease and never takes the "Latest" badge; a latest-tag run does.
-      - name: GitHub release with every artifact and SHA256SUMS
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ "$DIST_TAG" = latest ]; then KIND=(--latest); else KIND=(--prerelease --latest=false); fi
-          gh release create "memory-v$V" out/dist/* --repo "$GITHUB_REPOSITORY" --title "agent-daemon-memory $V" "${KIND[@]}" \
-            --notes "agent-daemon-memory $V: the npm package (dist-tag $DIST_TAG), its SBOM, the host packages and tools-list.json. Check downloads against SHA256SUMS."
 
 # One script for every generated tree: it replaces the target repository's content
 # on its default branch as one commit, and is skipped when not configured.

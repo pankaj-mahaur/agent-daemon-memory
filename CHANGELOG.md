@@ -9,9 +9,12 @@ The memory product moved here from Agent-Daemon; this repository is now its home
 its Claude Code marketplace and its release pipeline.
 
 - Release: `release-memory.yml` publishes only from `main` (dry runs from any
-  branch), a beta GitHub release is marked prerelease, and when branch protection
-  refuses the plugin-tree commit to `main` the job opens a pull request instead.
-  The `PRODUCT_REPO` variable is gone. Owner steps: [docs/releasing.md](docs/releasing.md).
+  branch) in two jobs: npm (OIDC only, skips a version already published) and
+  release (GitHub release on the built commit, replaced on re-run; mirrors; the
+  plugin tree to `main`). Every pushed tree is unzipped from a checksummed zip.
+  When `main` refuses the plugin-tree push, the job opens a pull request, or
+  prints the manual steps without failing. A beta GitHub release is a prerelease.
+  Checkouts don't keep the token. The `PRODUCT_REPO` variable is gone. Owner steps: [docs/releasing.md](docs/releasing.md).
 - A test keeps every version source in step (package template, root package,
   lockfile, CHANGELOG; the committed plugin tree never ahead of them).
 - New-user install fixes: this repository is now the Claude Code marketplace (`/plugin marketplace add pankaj-mahaur/agent-daemon-memory`, then `/plugin install agent-daemon-memory@agent-daemon`; the plugin tree is committed under `plugins/` and a test keeps it equal to a fresh build: `node scripts/build-host-packages.mjs --sync-marketplace`). Hook lines that setup writes on Windows no longer start with a quoted Node path (PowerShell rejects it): unquoted when it needs no quotes, bare `node` otherwise. On Linux and macOS a host counts as installed only when its command is on PATH (or its config folder exists). Install refuses a Node older than `engines` before writing anything; `--dry-run` no longer creates the locks folder; uninstall removes the `config.toml` and `skills/` folder it created once they are empty; doctor shows `node.path` when the Claude Code plugin can't find `node`.
