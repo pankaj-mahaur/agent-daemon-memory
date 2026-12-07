@@ -94,12 +94,40 @@ test("uninstall keeps a skills folder and config.toml that were there before", a
   assert.ok(fs.existsSync(path.join(t.h, ".codex", "config.toml")));
 });
 
-test("doctor flags node.path when Claude Code is here but node isn't on PATH", async () => {
+const enablePlugin = (t) => {
+  fs.mkdirSync(path.join(t.h, ".claude-none"), { recursive: true });
+  fs.writeFileSync(path.join(t.h, ".claude-none", "settings.json"), JSON.stringify({ enabledPlugins: { "agent-daemon-memory@agent-daemon": true } }));
+};
+const doctorLines = async (t, opts = {}) => {
   const { doctor } = await import("../src/memory-install/doctor.mjs");
+  const code = await doctor({ ctx: t.ctx, readOnly: true, ...opts });
+  return { code, nodeLine: t.lines.find((l) => /node\.path/.test(l)) ?? null };
+};
+
+test("doctor: node.path is advice, only when the Claude Code plugin is enabled", async () => {
+  const off = homeCtx();
+  off.ctx.resolve = () => null;
+  assert.equal((await doctorLines(off)).nodeLine, null, "no plugin: no node.path row");
   const t = homeCtx();
-  t.ctx.resolve = (n) => (n === "claude" ? { cmd: "/x/claude" } : null);
-  await doctor({ ctx: t.ctx, readOnly: true, json: true }).catch(() => {});
-  assert.match(t.text(), /node\.path|node isn't on PATH/);
+  enablePlugin(t);
+  t.ctx.resolve = () => null;
+  const r = await doctorLines(t);
+  assert.match(r.nodeLine, /^! node\.path: the Claude Code plugin start `node` from PATH, and this shell's PATH has none/);
+  const ok = homeCtx();
+  enablePlugin(ok);
+  ok.ctx.resolve = (n) => (n === "node" ? { cmd: "/usr/bin/node", file: "/usr/bin/node" } : null);
+  assert.match((await doctorLines(ok, { nodeVersionOf: () => "22.20.0" })).nodeLine, /^✓ node\.path: .*\/usr\/bin\/node \(22\.20\.0\); a host started from the desktop may see another PATH/);
+});
+
+test("doctor: on Windows, Codex's bare-node fallback reports the PATH node's version and warns below engines", async () => {
+  const t = homeCtx();
+  fs.mkdirSync(t.ctx.root, { recursive: true });
+  const { writeLedger } = await import("../src/memory-install/ledger.mjs");
+  await writeLedger(t.ctx.root, { schemaVersion: 1, hosts: { codex: { file: path.join(t.h, ".codex", "config.toml"), capture: "tools" } } });
+  Object.defineProperty(t.ctx, "node", { get: () => "C:\\Program Files\\nodejs\\node.exe" });
+  t.ctx.resolve = (n) => (n === "node" ? { cmd: "C:\\old\\node.exe", file: "C:\\old\\node.exe" } : null);
+  const r = await doctorLines(t, { platform: "win32", nodeVersionOf: () => "20.11.0" });
+  assert.match(r.nodeLine, /^! node\.path: Codex's hooks start `node` from PATH: C:\\old\\node\.exe is 20\.11\.0, below >=22\.16/);
 });
 
 test("claudeHasAdHooks reads CLAUDE_CONFIG_DIR (an Omarchy agent account), so a re-install keeps capture on hooks", async () => {

@@ -204,3 +204,13 @@ test("the build refuses a package whose tools/list isn't the reviewed one", { sk
   fs.writeFileSync(golden, JSON.stringify({ ...real, hashes: { ...real.hashes, "cursor/auto": "0".repeat(64) } }));
   await assert.rejects(releaseBuild({ out: path.join(TMP, "skewed"), sbom: false, golden, log: () => {} }), /the package's tools\/list isn't the reviewed one:\n {2}cursor\/auto/);
 });
+
+test("the marketplace tree is committed to main by the publish job only (never a dry run, never the build job)", () => {
+  const wf = fs.readFileSync(FILE, "utf8");
+  const publish = wf.slice(wf.indexOf("  publish:"));
+  assert.match(publish, /Commit the released plugin tree to main/);
+  assert.match(publish, /cp -R \.\.\/out\/hosts\/claude-code\/\.claude-plugin \.\.\/out\/hosts\/claude-code\/plugins \./);
+  assert.match(publish, /git push origin HEAD:main/);
+  const build = wf.slice(wf.indexOf("  build:"), wf.indexOf("  publish:"));
+  assert.doesNotMatch(build, /plugins/);
+});

@@ -198,7 +198,13 @@ test("hook handlers carry the resolved node (Claude exec form, Codex quoted line
   assert.equal(C.codexCommand("/r/run.mjs", "x", "linux", "/usr/bin/node"), '"/usr/bin/node" "/r/run.mjs" hook x --host codex');
   // Codex runs Windows hook lines through PowerShell -Command or cmd /C: a quoted first word breaks PowerShell.
   assert.equal(C.codexCommand("C:\\a\\run.mjs", "x", "win32", "C:\\Program Files\\nodejs\\node.exe"), 'node "C:/a/run.mjs" hook x --host codex');
-  assert.equal(C.codexCommand("C:\\a\\run.mjs", "x", "win32", "C:\\nvm4w\\nodejs\\node.exe"), 'C:/nvm4w/nodejs/node.exe "C:/a/run.mjs" hook x --host codex');
+  assert.equal(C.codexCommand("C:\\a\\run.mjs", "x", "win32", "C:\\nvm4w\\nodejs\\node.exe"), 'C:\\nvm4w\\nodejs\\node.exe "C:/a/run.mjs" hook x --host codex');
+  // The same line for PowerShell -Command and cmd /C: no quote before the first word, backslashes kept (C:/… is a cmd switch).
+  for (const node of ["C:\\nvm4w\\nodejs\\node.exe", "C:/nvm4w/nodejs/node.exe"]) {
+    const line = C.codexCommand("C:\\a\\run.mjs", "x", "win32", node);
+    assert.match(line, /^C:\\nvm4w\\nodejs\\node\.exe "/);
+    assert.doesNotMatch(line.split(" ")[0], /["\/]/);
+  }
   assert.equal(C.codexCommand("C:\\a\\run.mjs", "x", "win32", "C:\\x (86)\\node.exe"), 'node "C:/a/run.mjs" hook x --host codex');
   assert.equal(C.codexCommand("/r/run.mjs", "x", "linux", "/we$ird/node"), 'node "/r/run.mjs" hook x --host codex');
   assert.equal(C.codexCommand("/r/run.mjs", "x", "linux"), 'node "/r/run.mjs" hook x --host codex');

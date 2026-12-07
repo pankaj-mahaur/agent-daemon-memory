@@ -75,6 +75,7 @@ export function makeContext(o = {}) {
     targetIsLauncher: o.target === undefined,
     packageRoot: o.packageRoot ?? PACKAGE_ROOT,
     version: pkg.version,
+    engines: pkg.engines?.node,
     installedBy: viaLauncher ? "npx" : "ad",
     resolve: o.resolve ?? ((name) => {
       const r = resolveCommand(name, { env, overrideVar: name === "claude" ? "AD_CLAUDE_BIN" : undefined });

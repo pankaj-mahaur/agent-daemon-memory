@@ -31,6 +31,11 @@ const HOOK_ROW_CODES = {
 };
 
 import { meetsMin } from "../install/node-path.mjs";
+import { codexNode } from "./setup-codex.mjs";
+const nodeVersionOf = (file) => {
+  const r = spawnSync(file, ["--version"], { encoding: "utf8", timeout: 5000, windowsHide: true });
+  return r.status === 0 ? String(r.stdout).trim().replace(/^v/, "") : null;
+};
 export const MIN_NODE = [22, 13];
 const META = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} };
 
@@ -109,10 +114,23 @@ export async function doctor(opts = {}) {
   const add = (code, ok, note, host) => checks.push({ code, ok, note, ...(host ? { host } : {}) });
 
   add("node.version", nodeOk(process.versions.node), `Node ${process.versions.node}${nodeOk(process.versions.node) ? "" : ` (needs ${MIN_NODE.join(".")} or newer)`}`);
-  // The Claude Code plugin's server and hooks start a bare `node` (a plugin can't carry a
-  // portable absolute path): Claude Code must find it on its PATH (docs/install.md, Omarchy, mise).
-  if (ctx.resolve("claude") && !ctx.resolve("node")) {
-    add("node.path", false, "node isn't on PATH, so the Claude Code plugin can't start its server or hooks: put a Node 22.16+ (or a mise/asdf shim) on the PATH Claude Code starts with, see docs/install.md#omarchy-mise-and-other-version-managers");
+  // Bare `node` from PATH: the Claude Code plugin's server and hooks always (a plugin can't
+  // carry a portable absolute path), and Codex's hooks on Windows when the resolved Node needs
+  // quotes. Advice, not a failure: a host started from the desktop may see another PATH.
+  const users = [
+    claudePluginEnabled(ctx.home, ctx.env) && "the Claude Code plugin",
+    (opts.platform ?? process.platform) === "win32" && readLedger(ctx.root).hosts?.codex && codexNode(ctx.node, "win32") === "node" && "Codex's hooks",
+  ].filter(Boolean);
+  if (users.length) {
+    const fix = "put a Node that meets it (or a mise/asdf shim) on the PATH the host starts with: docs/install.md#omarchy-mise-and-other-version-managers";
+    const r = ctx.resolve("node");
+    const file = r?.file ?? r?.cmd;
+    const engines = ctx.engines ?? ">=22.16";
+    const v = file ? (opts.nodeVersionOf ?? nodeVersionOf)(file) : null;
+    if (!file) add("node.path", false, `${users.join(" and ")} start \`node\` from PATH, and this shell's PATH has none (Node ${engines} needed): ${fix}`);
+    else if (!meetsMin(v, engines)) add("node.path", false, `${users.join(" and ")} start \`node\` from PATH: ${ctx.display(file)} is ${v ?? "of unknown version"}, below ${engines}: ${fix}`);
+    else add("node.path", true, `${users.join(" and ")} start \`node\` from PATH: ${ctx.display(file)} (${v}); a host started from the desktop may see another PATH`);
+    if (!checks.at(-1).ok) checks.at(-1).advice = true;
   }
   const drivers = await availableDrivers();
   add("sqlite.driver", drivers.length > 0, drivers.length ? drivers.join(", ") : "no SQLite driver: needs Node 22.16+ (node:sqlite with full-text search)");
@@ -256,11 +274,11 @@ export async function doctor(opts = {}) {
   }
   if (opts.json) ctx.out(JSON.stringify([...checks, ...readinessRows(ready)]));
   else {
-    for (const c of checks) ctx.out(`${c.ok ? "✓" : "✗"} ${c.host ? `${hostById(c.host)?.name ?? c.host} ` : ""}${c.code}: ${c.note}`);
+    for (const c of checks) ctx.out(`${c.ok ? "✓" : c.advice ? "!" : "✗"} ${c.host ? `${hostById(c.host)?.name ?? c.host} ` : ""}${c.code}: ${c.note}`);
     for (const l of renderReadiness(ready)) ctx.out(l);
     if (!Object.keys(ledger.hosts).length) ctx.out(`No hosts set up yet: run install (${HOSTS.map((h) => h.id).join(", ")}).`);
   }
-  return checks.every((c) => c.ok) ? 0 : 1;
+  return checks.every((c) => c.ok || c.advice) ? 0 : 1;
 }
 
 // The user's Codex version (for the trust check), or null when it can't be asked.

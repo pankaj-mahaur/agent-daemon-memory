@@ -412,8 +412,9 @@ export function build({ out, targets = TARGETS, hookForm = "exec", productRepo =
 /**
  * This repository is the Claude Code marketplace (`/plugin marketplace add
  * ${PRODUCT.marketplaceRepo}`): the claude-code build's .claude-plugin/ and plugins/ are
- * committed at its root. Run after a change to anything the plugin ships; a test fails
- * while the committed tree differs from a fresh build.
+ * committed at its root and change only with a release: release-memory.yml commits the
+ * released tree to main (marketplace users install from main's HEAD, so a tree built from
+ * unreleased src would ship it under the old version). This flag regenerates it locally.
  */
 export const MARKETPLACE_PARTS = [".claude-plugin", "plugins"];
 export function syncMarketplace({ repo = REPO } = {}) {
