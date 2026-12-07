@@ -9,7 +9,8 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { neverValid, resolveMemoryScope } from "../src/memory/scope.mjs";
-import { adPackageRoot } from "../src/ad-root.mjs";
+import { PACKAGE_ROOT } from "../src/env/context.mjs";
+const adPackageRoot = () => PACKAGE_ROOT;
 import { projectSlug } from "../src/memory/episodic.mjs";
 
 const isWin = process.platform === "win32";

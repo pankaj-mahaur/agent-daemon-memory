@@ -17,8 +17,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { adRoot } from "../ad-root.mjs";
+import { getContext, PACKAGE_ROOT } from "../env/context.mjs";
 import { PRODUCT, pinnedCommand } from "../product.mjs";
 import { resolveCommand } from "../safe-spawn.mjs";
 import { HOSTS, SERVER_NAME, claudePluginEnabled, hostById } from "./hosts.mjs";
@@ -37,9 +37,8 @@ import { planTomlAdd, planTomlRemove, tomlBlock } from "./edit-toml.mjs";
 import { claudeAdd, claudeGet, claudeRemove, claudeSnippet } from "./claude-cli.mjs";
 import { resolveNodeCommand } from "../install/node-path.mjs";
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** The folder holding this code's package.json: the npm package's root, or the clone's runtime/. */
-export const PACKAGE_ROOT = path.resolve(HERE, "..", "..");
+export { PACKAGE_ROOT };
 export const CAPTURES = ["auto", "hooks", "tools"];
 
 export function packageInfo(root = PACKAGE_ROOT) {
@@ -59,7 +58,7 @@ export function makeContext(o = {}) {
   const home = o.home ?? os.homedir();
   const root = o.root ?? adRoot({ env, homedir: () => home });
   const pkg = packageInfo(o.packageRoot ?? PACKAGE_ROOT);
-  const viaLauncher = o.viaLauncher ?? pkg.name === PRODUCT.package;
+  const viaLauncher = o.viaLauncher ?? getContext().viaLauncher;
   let nodeCommand = o.node ? { command: o.node } : null;
   const nodeOf = () => (nodeCommand ??= resolveNodeCommand({ env, home, platform: o.platform ?? process.platform, engines: pkg.engines?.node }));
   return {
@@ -117,6 +116,8 @@ export function makeContext(o = {}) {
     platform: o.platform ?? process.platform,
     beforeWrite: o.beforeWrite,
     noSetup: o.noSetup,
+    /** Only a host that injects it may install from a project's own node_modules copy. */
+    allowProjectInstall: o.allowProjectInstall ?? getContext().allowProjectInstall,
   };
 }
 
@@ -281,7 +282,7 @@ export function installLauncher(ctx, { now } = {}) {
   // The copy first (checked against the package, or made from it; L7 D10): a copy that
   // can't be checked, or a source the project can change, stops here, before any launcher
   // file is written.
-  refuseProjectInstall(ctx);
+  if (!ctx.allowProjectInstall) refuseProjectInstall(ctx);
   let entry;
   if (ctx.viaLauncher) {
     const dest = copyDist(ctx);

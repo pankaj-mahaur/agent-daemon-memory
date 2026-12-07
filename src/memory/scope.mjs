@@ -19,7 +19,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { adPackageRoot, adRoot, legacyAdRoots } from "../ad-root.mjs";
+import { adRoot, legacyAdRoots } from "../ad-root.mjs";
+import { getContext } from "../env/context.mjs";
 import { projectSlug } from "./episodic.mjs";
 import { withProjectId } from "./projects.mjs";
 import { syncProjectKeys } from "./project-db.mjs";
@@ -97,7 +98,7 @@ function neverValidOne(dir, { env = process.env, home = os.homedir(), platform =
   for (const r of [adRoot({ env, homedir: () => home }), ...legacyAdRoots({ env, homedir: () => home, platform })]) {
     if (inside(r)) return "ad's own folder";
   }
-  if (inside(adPackageRoot())) return "ad's install folder";
+  if (getContext().excludeRoots.some(inside)) return "the package's install folder";
   return null;
 }
 

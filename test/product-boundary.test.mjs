@@ -65,11 +65,10 @@ test("computed import() and require() specifiers are only the reviewed ones", ()
   assert.deepEqual(found, COMPUTED_IMPORTS);
 });
 
-// ad's own modules and its home variable: never named here. self-protect is split later
-// (ad's entry files and verbs get injected, design "Split"); until then they name cli-full to
-// protect ad's files when both are installed.
+// ad's own modules and its home variable: never named here. ad's entry files and verbs reach
+// self-protect through the injected context (src/env/context.mjs protect.words), never by name.
 const FORBIDDEN = [
-  [/cli-full/, ["src/hooks/self-protect.mjs", "src/hooks/self-protect-words.mjs"]],
+  [/cli-full/, []],
   [/route-map/, []],
   [/(?:^|["'`/.\s(])(?:src\/)?skills\/(?:library|proposal|publish)\b|["'](?:\.\.?\/)+skills\//, []],
   [/AGENT_DAEMON_HOME/, []],

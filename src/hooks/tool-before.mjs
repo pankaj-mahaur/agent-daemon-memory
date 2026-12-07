@@ -31,6 +31,7 @@ import { appendRuleEvent } from "./rule-events.mjs";
 import { allowability, matchedParts, tryAllowOnce } from "./allow-once.mjs";
 import { PRODUCT } from "../product.mjs";
 import * as SPW from "./self-protect-words.mjs";
+import { getContext } from "../env/context.mjs";
 import { FAMILY_TEXT } from "../rules/policy.mjs";
 import { currentBranch, defaultBranches, upstreamMerge } from "./git-branch.mjs";
 
@@ -296,9 +297,18 @@ function render(input, { host, snapshot, lead, hits, callId }) {
 // lists it uses: hooks/self-protect-words.mjs), a background `&`, or PowerShell's dynamic
 // forms.
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const SP_ALT = [...new Set([...SPW.ENTRY_NAMES, ...SPW.VERB_WORDS, ...SPW.REPARENTING, ...SPW.TERMINALS, ...SPW.DESKTOP, ...SPW.INTERNAL_FILES, ...SPW.AGENTS, ...SPW.OTHER_TRIGGERS])].map(esc);
 const SP_ENV = SPW.ENV_NAMES.map((n) => `${esc(n)}\\w*`);
-const SP_TRIGGER = new RegExp(`(?<!\\w)(?:${[...SP_ALT, ...SP_ENV].join("|")})(?!\\w)|&\\s*(?:$|[;\\n)}!]|disown|wait)|\\biex\\b|invoke-expression|@args`, "im");
+// Built per context: the app's own CLI entry files (protect.words) are triggers too.
+const spTriggers = new WeakMap();
+const spTrigger = (ctx = getContext()) => {
+  let re = spTriggers.get(ctx);
+  if (!re) {
+    const alt = [...new Set([...SPW.ENTRY_NAMES, ...SPW.VERB_WORDS, ...SPW.REPARENTING, ...SPW.TERMINALS, ...SPW.DESKTOP, ...SPW.INTERNAL_FILES, ...ctx.protect.words.cliFiles, ...SPW.AGENTS, ...SPW.OTHER_TRIGGERS])].map(esc);
+    re = new RegExp(`(?<!\\w)(?:${[...alt, ...SP_ENV].join("|")})(?!\\w)|&\\s*(?:$|[;\\n)}!]|disown|wait)|\\biex\\b|invoke-expression|@args`, "im");
+    spTriggers.set(ctx, re);
+  }
+  return re;
+};
 // Strong triggers: an incomplete parse, or a failed check, with one of these denies.
 const STRONG = new RegExp(`(?<![\\w-])(?:ad|agent-daemon|teachonce|${PRODUCT.bin}|${PRODUCT.package})(?![\\w-])|\\.agent-daemon|agent-~|AD_TOOL_SHELL|AD_MEMORY_DB|run\\.mjs|hook\\.mjs|session-env|CLAUDE_ENV_FILE|disableAllHooks`, "i");
 
@@ -379,7 +389,7 @@ const COPY_VERB = /\b(?:cp|mv|install|ln|copy-item|cpi|copy|move-item|mi|move|rs
 const SHIM_WORD = /(?:^|[\s\\/'"])(?:npx|node|nodejs|ad|agent-daemon|teachonce)(?:\.(?:cmd|exe|bat|ps1))?(?=$|[\s;&|)'"])/i;
 export const selfProtectTriggered = (input) => {
   const files = filePaths(input);
-  if (files) return files.some((p) => SP_TRIGGER.test(p) || STATE_TRIGGER.test(p) || insideAdState(p) || (input?.cwd && !path.isAbsolute(p) && insideAdState(input.cwd)));
+  if (files) return files.some((p) => spTrigger().test(p) || STATE_TRIGGER.test(p) || insideAdState(p) || (input?.cwd && !path.isAbsolute(p) && insideAdState(input.cwd)));
   const raw = callText(input);
   const text = raw.replace(/["'\\^`]/g, "");
   const root = adRootText();
@@ -387,7 +397,7 @@ export const selfProtectTriggered = (input) => {
   const cwd = String(input?.cwd ?? "");
   const home = os.homedir();
   const atHome = Boolean(cwd) && (cwd === home || home.startsWith(cwd.endsWith(path.sep) ? cwd : cwd + path.sep)) && /[*?[]|agent/.test(raw);
-  return /\$'|\$env:/i.test(raw) || SP_TRIGGER.test(text) || STATE_TRIGGER.test(raw) || STATE_TRIGGER.test(text) || (COPY_VERB.test(raw) && SHIM_WORD.test(raw)) || atHome || (Boolean(raw) && (raw.includes(root) || insideAdState(input?.cwd)));
+  return /\$'|\$env:/i.test(raw) || spTrigger().test(text) || STATE_TRIGGER.test(raw) || STATE_TRIGGER.test(text) || (COPY_VERB.test(raw) && SHIM_WORD.test(raw)) || atHome || (Boolean(raw) && (raw.includes(root) || insideAdState(input?.cwd)));
 };
 /** A strong trigger in the call's text (or raw payload text). */
 export const strongTrigger = (text) => STRONG.test(String(text ?? "").replace(/["'\\^`]/g, ""));
