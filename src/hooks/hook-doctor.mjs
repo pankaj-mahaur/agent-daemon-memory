@@ -1,13 +1,14 @@
-// `ad doctor`'s checks of ad's hooks (plan L2): a step run from two entries
-// (Claude Code's settings files, the memory plugin), the rules check's
-// mode (fail-open) and its recent failures, Codex hook trust,
-// and the hook log's tail. Pure functions: cli-full.mjs reads the files and
-// the engine, these turn what was read into doctor rows.
+// The memory product's hook checks (plan L2): a step run from two entries
+// (Claude Code's settings files, the memory plugin, ad's own entries), the rules
+// check's mode (fail-open) and its recent failures, Codex hook trust, and the hook
+// log's tail. Script, exec-form and rules-check rows look only at this product's own
+// entries (its launcher, its plugin, its own bin/hook.mjs); ad's doctor checks ad's. Pure functions: the
+// doctor reads the files, these turn what was read into rows.
 
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { EXEC_FORM_MIN_VERSION, OLD_PLUGIN_TAGS, duplicateSteps, entryAlive, ourHandlers } from "./routes.mjs";
+import { EXEC_FORM_MIN_VERSION, HOOK_PATH, OLD_PLUGIN_TAGS, classifyHandler, duplicateSteps, entryAlive, ourHandlers } from "./routes.mjs";
 import { cmpVersion } from "./host-capabilities.mjs";
 import { PRODUCT } from "../product.mjs";
 
@@ -215,6 +216,26 @@ export function logRow(lines) {
 }
 
 /**
+ * A host hook config with only this product's own handlers: its stable launcher's
+ * entries and its plugin's. ad's dispatcher and older `ad …` entries are dropped.
+ */
+export function ownHooks(hooks) {
+  if (!hooks || typeof hooks !== "object") return hooks;
+  const out = {};
+  for (const [hostEvent, groups] of Object.entries(hooks)) {
+    if (!Array.isArray(groups)) continue;
+    const kept = groups
+      .map((g) => ({ ...g, hooks: (Array.isArray(g?.hooks) ? g.hooks : []).filter((h) => {
+        const info = classifyHandler(h, { hostEvent, matcher: g?.matcher ?? null });
+        return Boolean(info && (info.launcher || info.plugin || info.script === HOOK_PATH));
+      }) }))
+      .filter((g) => g.hooks.length);
+    if (kept.length) out[hostEvent] = kept;
+  }
+  return out;
+}
+
+/**
  * The L2 hook checks as rows ({ name, ok, note }), for `ad doctor` and the package's own
  * doctor. packaged: the caller runs from an npm copy, so HOOK_PATH is a transient copy
  * there: with no routes in the settings there is no script to check.
@@ -230,14 +251,19 @@ export async function hookRouteChecks({ home = os.homedir(), cwd = process.cwd()
     const srcs = sources ?? claudeHookSources({ home, cwd });
     const version = claudeVersion === undefined ? await claudeCodeVersion() : claudeVersion;
     rows.push(duplicateRow(srcs));
-    const hasRoutes = srcs.some((s) => ourHandlers(s.hooks).some((o) => o.info.kind === "dispatcher" && !o.info.plugin && o.info.script));
-    if (!packaged || hasRoutes) rows.push(scriptRow(srcs, HOOK_PATH));
-    const execRow = execFormRow(srcs, version);
-    if (execRow) rows.push(execRow);
-    const row = pluginRow({ plugin: memoryPluginState({ home, cwd }), sources: srcs });
+    const all = srcs;
+    {
+      const srcs = all.map((s) => ({ ...s, hooks: ownHooks(s.hooks) }));
+      const hasRoutes = srcs.some((s) => ourHandlers(s.hooks).some((o) => o.info.kind === "dispatcher" && !o.info.plugin && o.info.script));
+      if (!packaged || hasRoutes) rows.push(scriptRow(srcs, HOOK_PATH));
+      const execRow = execFormRow(srcs, version);
+      if (execRow) rows.push(execRow);
+      const { recentCheckFailures } = await import("./hook-log.mjs");
+      rows.push(...ruleCheckRows({ sources: srcs, rules: ruleCount(guards.snapshot), failures: recentCheckFailures({ root }) }));
+    }
+    // Plugin and ad entries share the memory steps (pass-through): this row sees both.
+    const row = pluginRow({ plugin: memoryPluginState({ home, cwd }), sources: all });
     if (row) rows.push(row);
-    const { recentCheckFailures } = await import("./hook-log.mjs");
-    rows.push(...ruleCheckRows({ sources: srcs, rules: ruleCount(guards.snapshot), failures: recentCheckFailures({ root }) }));
     rows.push(logRow(hookLogTail(5, { root })));
   } catch (e) {
     rows.push({ name: "Hook routes", ok: true, note: `not checked (${e.message})` });

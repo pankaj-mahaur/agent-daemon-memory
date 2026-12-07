@@ -21,7 +21,12 @@ import { fileURLToPath } from "node:url";
 
 export const HOOK_PATH = fileURLToPath(new URL("../../bin/hook.mjs", import.meta.url));
 
-/** The dispatcher's events (runtime/bin/hook.mjs). `stop` has no route: there is no Stop work yet. */
+/**
+ * The dispatcher events a hook entry can name. The product's dispatcher (bin/hook.mjs) serves
+ * the memory ones; skill.use, bash.guard, mcp.audit and session.end's digest belong to ad's own
+ * dispatcher and are listed here only so its entries are recognised (classified, repaired).
+ * `stop` has no route: there is no Stop work yet.
+ */
 export const EVENTS = Object.freeze(["tool.before", "tool.after", "prompt.submit", "session.start", "session.end", "stop", "subagent.stop", "skill.use", "bash.guard", "mcp.audit"]);
 
 /**
@@ -30,16 +35,18 @@ export const EVENTS = Object.freeze(["tool.before", "tool.after", "prompt.submit
  * - stepMatchers: tool names one step adds to the matcher (the step runs for those tools)
  * - hosts: the hosts that have this event (default: every host)
  * - timeout: seconds on Claude Code (Codex: at least 10, SessionEnd 3)
+ * - ad: ad's own route, recognised in a host config but never installed by this package
+ * Steps named in AD_STEPS are ad's too: recognised, never installed here.
  */
 export const ROUTES = Object.freeze([
   { event: "session.start", hostEvent: "SessionStart", steps: ["session-start"], timeout: 10 },
-  { event: "session.end", hostEvent: "SessionEnd", steps: ["session-end"], timeout: 10 },
+  { ad: true, event: "session.end", hostEvent: "SessionEnd", steps: ["session-end"], timeout: 10 },
   { event: "prompt.submit", hostEvent: "UserPromptSubmit", steps: ["user-prompt-extract", "capability-route-advice", "query-retrieve"], timeout: 10 },
   { event: "tool.before", hostEvent: "PreToolUse", matcher: ["Bash", "PowerShell", "Write", "Edit"], steps: ["rules-check"], timeout: 5 },
-  { event: "bash.guard", hostEvent: "PreToolUse", matcher: ["Bash"], steps: ["bash-pre-guard"], timeout: 5 },
-  { event: "mcp.audit", hostEvent: "PreToolUse", matcher: ["mcp__.*"], steps: ["mcp-pre-audit"], timeout: 5 },
-  { event: "skill.use", hostEvent: "PreToolUse", matcher: ["Skill"], steps: ["skill-use"], hosts: ["claude"], timeout: 5 },
-  { event: "skill.use", hostEvent: "UserPromptExpansion", steps: ["slash-command-use"], hosts: ["claude"], timeout: 5 },
+  { ad: true, event: "bash.guard", hostEvent: "PreToolUse", matcher: ["Bash"], steps: ["bash-pre-guard"], timeout: 5 },
+  { ad: true, event: "mcp.audit", hostEvent: "PreToolUse", matcher: ["mcp__.*"], steps: ["mcp-pre-audit"], timeout: 5 },
+  { ad: true, event: "skill.use", hostEvent: "PreToolUse", matcher: ["Skill"], steps: ["skill-use"], hosts: ["claude"], timeout: 5 },
+  { ad: true, event: "skill.use", hostEvent: "UserPromptExpansion", steps: ["slash-command-use"], hosts: ["claude"], timeout: 5 },
   { event: "tool.after", hostEvent: "PostToolUse", steps: [], stepMatchers: { "scheduled-hashes": ["CronCreate", "ScheduleWakeup"], "bash-post-log": ["Bash"], "edit-post-lint": ["Edit", "Write", "MultiEdit"] }, timeout: 5 },
   { event: "subagent.stop", hostEvent: "SubagentStop", steps: ["subagent-hashes"], hosts: ["claude"], timeout: 5 },
 ]);
@@ -50,6 +57,9 @@ export const ROUTES = Object.freeze([
  * - scheduled-hashes, subagent-hashes: CronCreate/ScheduleWakeup inputs and
  *   SubagentStop messages come back as prompts that look typed (02 §2.1)
  */
+/** ad's steps: recognised in entries (classification, repair), never installed or run here. */
+export const AD_STEPS = Object.freeze(["session-end", "capability-route-advice", "bash-pre-guard", "bash-post-log", "edit-post-lint", "mcp-pre-audit", "skill-use", "slash-command-use"]);
+
 export const ALWAYS_STEPS = Object.freeze({ claude: ["rules-check", "scheduled-hashes", "subagent-hashes"], codex: ["rules-check"] });
 
 // Codex's tool names (apply_patch also matches Edit and Write); a name it never sends is dropped.
@@ -63,9 +73,10 @@ const timeoutFor = (r, host) => (host !== "codex" ? r.timeout : r.hostEvent === 
  * @returns {{event:string, hostEvent:string, matcher:string|null, steps:string[], timeout:number}[]}
  */
 export function routesFor(steps, host = "claude", { without = [] } = {}) {
-  const want = new Set([...steps, ...(ALWAYS_STEPS[host] ?? [])].filter((s) => !without.includes(s)));
+  const want = new Set([...steps, ...(ALWAYS_STEPS[host] ?? [])].filter((s) => !without.includes(s) && !AD_STEPS.includes(s)));
   const out = [];
   for (const r of ROUTES) {
+    if (r.ad) continue;
     if (r.hosts && !r.hosts.includes(host)) continue;
     const served = r.steps.filter((s) => want.has(s));
     const names = served.length ? [...(r.matcher ?? [])] : [];
@@ -176,7 +187,8 @@ export function classifyHandler(handler, { hostEvent = null, matcher = null } = 
     const ev = words[li + 2];
     return { kind: "dispatcher", event: ev, steps: stepsOfRoute(ev, hostEvent, matcher), plugin: false, script: words[li], launcher: true, host: hostArg(words.slice(li + 3)) };
   }
-  const isScript = (s) => DISPATCH_ARG_RE.test(s) || (plugin && PLUGIN_ARG_RE.test(s));
+  // This package's own dispatcher (HOOK_PATH) counts wherever the package lives.
+  const isScript = (s) => DISPATCH_ARG_RE.test(s) || s === HOOK_PATH || (plugin && PLUGIN_ARG_RE.test(s));
   if (args && args.length >= 2 && EVENTS.includes(args[1]) && isScript(args[0])) [script, event] = args;
   else if (!args) {
     const words = shellWords(command);
