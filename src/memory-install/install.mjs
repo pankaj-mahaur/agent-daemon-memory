@@ -17,9 +17,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { adRoot } from "../ad-root.mjs";
-import { getContext } from "../env/context.mjs";
+import { getContext, PACKAGE_ROOT } from "../env/context.mjs";
 import { PRODUCT, pinnedCommand } from "../product.mjs";
 import { resolveCommand } from "../safe-spawn.mjs";
 import { HOSTS, SERVER_NAME, claudePluginEnabled, hostById } from "./hosts.mjs";
@@ -38,9 +37,8 @@ import { planTomlAdd, planTomlRemove, tomlBlock } from "./edit-toml.mjs";
 import { claudeAdd, claudeGet, claudeRemove, claudeSnippet } from "./claude-cli.mjs";
 import { resolveNodeCommand } from "../install/node-path.mjs";
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** The folder holding this code's package.json: the npm package's root, or the clone's runtime/. */
-export const PACKAGE_ROOT = path.resolve(HERE, "..", "..");
+export { PACKAGE_ROOT };
 export const CAPTURES = ["auto", "hooks", "tools"];
 
 export function packageInfo(root = PACKAGE_ROOT) {
@@ -118,8 +116,8 @@ export function makeContext(o = {}) {
     platform: o.platform ?? process.platform,
     beforeWrite: o.beforeWrite,
     noSetup: o.noSetup,
-    /** Run by a user from the CLI: only that route refuses a project's own node_modules copy. */
-    cli: o.cli === true,
+    /** Only a host that injects it may install from a project's own node_modules copy. */
+    allowProjectInstall: o.allowProjectInstall ?? getContext().allowProjectInstall,
   };
 }
 
@@ -284,7 +282,7 @@ export function installLauncher(ctx, { now } = {}) {
   // The copy first (checked against the package, or made from it; L7 D10): a copy that
   // can't be checked, or a source the project can change, stops here, before any launcher
   // file is written.
-  if (ctx.cli) refuseProjectInstall(ctx);
+  if (!ctx.allowProjectInstall) refuseProjectInstall(ctx);
   let entry;
   if (ctx.viaLauncher) {
     const dest = copyDist(ctx);

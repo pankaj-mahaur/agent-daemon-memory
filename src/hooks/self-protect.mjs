@@ -653,8 +653,8 @@ function entryKind(word) {
 
 
 /** The folders ad's code runs from: its root's memory/ (launcher, dists), this install, registered dists, the guard copy. */
-export function adFolders({ root, home = os.homedir() } = {}) {
-  const r = root ?? (process.env.AD_ROOT && path.isAbsolute(process.env.AD_ROOT) ? process.env.AD_ROOT : path.join(home, ".agent-daemon"));
+export function adFolders({ root } = {}) {
+  const r = root ?? getContext().root;
   const out = new Set([path.join(r, "memory"), ...getContext().protect.paths]);
   const read = (f) => {
     try {
@@ -668,6 +668,21 @@ export function adFolders({ root, home = os.homedir() } = {}) {
   const g = read(path.join(r, "memory", "launch", "guard.json"));
   if (typeof g?.path === "string") out.add(g.path);
   return [...out];
+}
+
+/**
+ * Registered checkouts (dists.json route "clone": a host app's own runtime, e.g. ad's). Any
+ * script run from one is that app's code, whatever its file name: protection comes from the
+ * registered paths, never from a hard-coded entry-file name.
+ */
+export function cloneTrees({ root } = {}) {
+  const r = root ?? getContext().root;
+  try {
+    const d = JSON.parse(fs.readFileSync(path.join(r, "memory", "launch", "dists.json"), "utf8"));
+    return (Array.isArray(d?.dists) ? d.dists : []).filter((x) => x?.route === "clone" && typeof x.path === "string").map((x) => x.path);
+  } catch {
+    return [];
+  }
 }
 
 const INTERNAL_FILES = new Set(["guards-refresh-job.mjs", "migrate-job.mjs", "recall-context-job.mjs"]);
@@ -759,6 +774,12 @@ function judgeScript(script, rest, ctx, cwd, cwdKnown) {
   if (INTERNAL_FILES.has(base) || (base === "hook.mjs" && parent === "bin")) return { kind: "internal" };
   if (base === "run.mjs" && parent === "launch") return ["hook", "job"].includes(rest[0]) ? { kind: "internal" } : { kind: "pkg", args: rest };
   if (cliFiles().includes(base)) return { kind: parent === "memory-install" || parent !== "src" ? "pkg" : "ad", args: rest };
+  // A script inside a registered checkout (a host app's runtime): that app's own CLI.
+  const inClone = (ctx.clones?.() ?? []).some((f) => {
+    const rel = ctx.pathMod.relative(fold(absolute(f, ctx)), fold(abs));
+    return rel && !rel.startsWith("..") && !ctx.pathMod.isAbsolute(rel);
+  });
+  if (inClone && /\.(?:mjs|cjs|js)$/i.test(base)) return { kind: "ad", args: rest };
   return null;
 }
 
@@ -1617,6 +1638,7 @@ export function selfProtect(input, { host = "claude", platform = process.platfor
   const windows = call.os === "windows";
   const pathMod = windows ? path.win32 : path.posix;
   const adRoot = root ?? (process.env.AD_ROOT && pathMod.isAbsolute(process.env.AD_ROOT) ? process.env.AD_ROOT : pathMod.join(home, ".agent-daemon"));
+  let cachedClones;
   let cached = folders ?? null;
   const ctx = {
     dialect: dialectOf(call),
@@ -1625,7 +1647,8 @@ export function selfProtect(input, { host = "claude", platform = process.platfor
     homeDir: home,
     pathMod,
     protectedRoots: [adRoot, pathMod.join(home, ".agent-daemon")],
-    folders: () => (cached ??= adFolders({ root: adRoot, home })),
+    folders: () => (cached ??= adFolders({ root: adRoot })),
+    clones: () => (cachedClones ??= cloneTrees({ root: adRoot })),
     // Claude Code's Bash tool runs it in the background: as a trailing `&` would.
     background: input?.tool_input?.run_in_background === true,
     // The work budget (well inside the hook's 5 s timeout).

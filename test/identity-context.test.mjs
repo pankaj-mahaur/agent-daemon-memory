@@ -88,6 +88,60 @@ test("a copy in <proj>/node_modules behaves as the npx copy: no 'ad' guesses, no
   assert.deepEqual(a.tools, b.tools);
   assert.deepEqual(a.checks, b.checks);
   assert.equal(a.tb.out, b.tb.out);
+
+  // The CLI route from inside the project refuses the project's own copy as the guard source.
+  fs.mkdirSync(path.join(home, ".cursor"), { recursive: true });
+  const set = await run(process.execPath, [path.join(local, "dist", "cli.mjs"), "install", "--host", "cursor", "--yes"], { env, cwd: proj });
+  assert.match(set.out + set.err, /is the install of the project/, set.out + set.err);
+  assert.ok(!fs.existsSync(path.join(env.AD_ROOT, "memory", "launch", "guard.json")), "nothing installed from the project copy");
+});
+
+test("refusal is the default for every context built in-process (review → rule-switch → setup builds one)", async () => {
+  const inst = await import("../src/memory-install/install.mjs");
+  const home = tmp("a3-ref-home-");
+  const proj = path.join(tmp("a3-ref-proj-"), "app");
+  const local = path.join(proj, "node_modules", "agent-daemon-memory");
+  fs.mkdirSync(local, { recursive: true });
+  fs.writeFileSync(path.join(local, "package.json"), JSON.stringify({ name: "agent-daemon-memory", version: "9.9.9" }));
+  const env = { HOME: home, USERPROFILE: home, AD_ROOT: path.join(home, ".agent-daemon") };
+  // rule-switch's codexCheckOnce: makeContext({ root, out, platform, lockWaitMs }), no cli flag.
+  const ctx = inst.makeContext({ env, home, root: env.AD_ROOT, packageRoot: local, out: () => {}, platform: "win32", lockWaitMs: 50 });
+  ctx.cwd = proj;
+  assert.equal(ctx.allowProjectInstall, false);
+  assert.throws(() => inst.installLauncher(ctx), /is the install of the project/);
+  // Only an injected host opts out, explicitly.
+  await C.withContext(C.createContext({ appId: "ad", allowProjectInstall: true }), async () => {
+    assert.equal(inst.makeContext({ env, home }).allowProjectInstall, true);
+  });
+});
+
+test("excludeRoots add to the package's own folder (a sibling in node_modules stays excluded too)", async () => {
+  const scope = await import("../src/memory/scope.mjs");
+  const home = tmp("a3-ex-home-");
+  const nm = path.join(tmp("a3-ex-proj-"), "node_modules");
+  const sibling = path.join(nm, "some-host");
+  fs.mkdirSync(sibling, { recursive: true });
+  const ctx = C.createContext({ excludeRoots: [sibling] });
+  assert.deepEqual(ctx.excludeRoots, [C.PACKAGE_ROOT, sibling]);
+  await C.withContext(ctx, async () => {
+    assert.ok(scope.neverValid(sibling, { env: {}, home }));
+    assert.ok(scope.neverValid(C.PACKAGE_ROOT, { env: {}, home }));
+  });
+  assert.equal(scope.neverValid(sibling, { env: {}, home }), null);
+});
+
+test("a registered clone checkout (dists.json route clone) is protected by path, whatever its entry file is called", async () => {
+  const home = tmp("a3-clone-home-");
+  const root = path.join(home, ".agent-daemon");
+  const runtime = path.join(home, "work", "ad", "runtime");
+  fs.mkdirSync(path.join(root, "memory", "launch"), { recursive: true });
+  fs.writeFileSync(path.join(root, "memory", "launch", "dists.json"), JSON.stringify({ dists: [{ path: runtime, version: "1.0.0", route: "clone" }] }));
+  const sp = await import("../src/hooks/self-protect.mjs");
+  assert.deepEqual(sp.cloneTrees({ root }), [runtime]);
+  const entry = path.join(runtime, "src", "full-entry.mjs");
+  const call = (command) => sp.selfProtect({ tool_name: "Bash", tool_input: { command }, cwd: home }, { env: { HOME: home, USERPROFILE: home, AD_ROOT: root }, home, root, platform: "linux" });
+  assert.equal(call(`node ${entry} memory consolidate --apply-merges`)?.decision, "deny");
+  assert.equal(call(`node ${path.join(home, "elsewhere", "full-entry.mjs")} memory consolidate --apply-merges`), null);
 });
 
 test("the default context is the standalone product; appId 'ad' only when injected", async () => {

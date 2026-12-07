@@ -5,6 +5,7 @@
 // default context is the standalone product; a host app (ad) injects its own with
 // setDefaultContext() before it calls in, or passes one explicitly.
 
+import { AsyncLocalStorage } from "node:async_hooks";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,41 +25,38 @@ const BASE_CLI_FILES = Object.freeze(["cli.mjs"]);
  * @param {string} [o.root]  The state root (default: AD_ROOT or ~/.agent-daemon).
  * @param {string} [o.home]
  * @param {Record<string,string|undefined>} [o.env]
- * @param {string} [o.platform]
- * @param {(event: string) => string} [o.hookCommand]  How a host entry starts a hook event.
  * @param {{ paths?: string[], words?: { cliFiles?: string[] } }} [o.protect]  Extra code folders and entry files self-protect guards.
- * @param {string[]} [o.excludeRoots]  Folders never valid as a project (default: this package's).
+ * @param {string[]} [o.excludeRoots]  More folders never valid as a project (this package's always is).
+ * @param {boolean} [o.allowProjectInstall]  A host that installs from its own project copy on purpose.
  */
-export function createContext({ appId = "standalone", root, home, env, platform, hookCommand, protect = {}, excludeRoots, packageRoot = PACKAGE_ROOT } = {}) {
+export function createContext({ appId = "standalone", root, home, env, protect = {}, excludeRoots, packageRoot = PACKAGE_ROOT, allowProjectInstall = false } = {}) {
   if (!APP_IDS.includes(appId)) throw new Error(`unknown appId ${appId}`);
   const ctxEnv = env ?? process.env;
   const ctxHome = home ?? os.homedir();
   const ad = appId === "ad";
   return Object.freeze({
     appId,
-    env: ctxEnv,
-    home: ctxHome,
-    platform: platform ?? process.platform,
     get root() {
       return root ?? adRoot({ env: ctxEnv, homedir: () => ctxHome });
     },
     packageRoot,
     /** The standalone product's commands are the pinned npx package; ad's are its own CLI. */
     viaLauncher: !ad,
-    hookCommand: hookCommand ?? null,
+    allowProjectInstall: allowProjectInstall === true,
     protect: Object.freeze({
       paths: Object.freeze([packageRoot, ...(protect.paths ?? [])]),
       words: Object.freeze({ cliFiles: Object.freeze([...new Set([...BASE_CLI_FILES, ...(protect.words?.cliFiles ?? [])])]) }),
     }),
-    excludeRoots: Object.freeze(excludeRoots ?? [packageRoot]),
+    excludeRoots: Object.freeze([packageRoot, ...(excludeRoots ?? [])]),
   });
 }
 
 let current = null;
+const scoped = new AsyncLocalStorage();
 
-/** The context in force: the injected one, else the standalone product's. */
+/** The context in force: withContext's, else the injected default, else the standalone product's. */
 export function getContext() {
-  return (current ??= createContext());
+  return scoped.getStore() ?? (current ??= createContext());
 }
 
 /** Inject the context for this process (a host app does this once, before calling in). null resets. */
@@ -67,13 +65,7 @@ export function setDefaultContext(ctx) {
   return getContext();
 }
 
-/** Run fn with ctx in force, then restore the previous one (sync or async fn). */
-export async function withContext(ctx, fn) {
-  const prev = current;
-  current = ctx;
-  try {
-    return await fn();
-  } finally {
-    current = prev;
-  }
+/** Run fn with ctx in force for its whole async call tree (concurrent callers don't see it). */
+export function withContext(ctx, fn) {
+  return scoped.run(ctx, fn);
 }
