@@ -120,6 +120,8 @@ export async function setupCodexSkills(ctx, { dryRun = false, now = new Date() }
     for (const p of plan.filter((x) => x.action === "add" || x.action === "update")) out(`  would ${p.action} ${label(p)} in ${ctx.display(p.dir)}`);
     return { code: 0, changed: false };
   }
+  // The skills folder didn't exist before ad's write: uninstall removes it once ad's folders leave it empty.
+  const rootCreated = !fs.existsSync(codexSkillsRoot(ctx));
   const done = [];
   let failed = false;
   for (const p of plan) {
@@ -141,7 +143,7 @@ export async function setupCodexSkills(ctx, { dryRun = false, now = new Date() }
     out(`✗ ${opened.refuse}`);
     return { code: 2, changed: done.some((p) => p.action !== "same") };
   }
-  for (const p of done) upsertItem(opened.ledger, { host: "codex", ...p.item, version: ctx.version, now });
+  for (const p of done) upsertItem(opened.ledger, { host: "codex", ...p.item, ...(rootCreated ? { fileCreated: true } : {}), version: ctx.version, now });
   await writeLedger2(ctx.root, opened.ledger);
   return { code: failed ? 2 : 0, changed: done.some((p) => p.action !== "same") };
 }
@@ -152,7 +154,7 @@ export async function setupCodexSkills(ctx, { dryRun = false, now = new Date() }
  */
 export function removeCodexSkills(ctx, items) {
   const roots = [codexSkillsRoot(ctx)];
-  return items.map((item) => {
+  const results = items.map((item) => {
     const live = liveSkill(item.file, item.locator?.name);
     const d = removalDecision(item, live, { skillRoots: roots });
     if (d.action === "gone") return { item, action: "gone" };
@@ -164,6 +166,12 @@ export function removeCodexSkills(ctx, items) {
       return { item, action: "kept", why: `${ctx.display(item.file)}: ${e.message}; run uninstall again`, retry: true };
     }
   });
+  if (items.some((i) => i.fileCreated)) {
+    try {
+      fs.rmdirSync(roots[0]); // only when empty
+    } catch {}
+  }
+  return results;
 }
 
 /** Our skill names Codex finds twice (its own folder and ~/.agents/skills). */

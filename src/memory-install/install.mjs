@@ -17,10 +17,10 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { adRoot } from "../ad-root.mjs";
+import { getContext, PACKAGE_ROOT } from "../env/context.mjs";
 import { PRODUCT, pinnedCommand } from "../product.mjs";
-import { resolveCommand } from "../safe-spawn.mjs";
+import { findOnPath, resolveCommand } from "../safe-spawn.mjs";
 import { HOSTS, SERVER_NAME, claudePluginEnabled, hostById } from "./hosts.mjs";
 import { backup, inspect, sha256, writeChecked } from "./fsx.mjs";
 import { readLedger, writeLedger } from "./ledger.mjs";
@@ -35,11 +35,10 @@ import { jsonEntry, planJsonAdd, planJsonRemove } from "./edit-json.mjs";
 import { isDeepStrictEqual } from "node:util";
 import { planTomlAdd, planTomlRemove, tomlBlock } from "./edit-toml.mjs";
 import { claudeAdd, claudeGet, claudeRemove, claudeSnippet } from "./claude-cli.mjs";
-import { isVersionedNodePath, resolveNodeCommand } from "../install/node-path.mjs";
+import { isVersionedNodePath, meetsMin, resolveNodeCommand } from "../install/node-path.mjs";
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** The folder holding this code's package.json: the npm package's root, or the clone's runtime/. */
-export const PACKAGE_ROOT = path.resolve(HERE, "..", "..");
+export { PACKAGE_ROOT };
 export const CAPTURES = ["auto", "hooks", "tools"];
 
 export function packageInfo(root = PACKAGE_ROOT) {
@@ -59,7 +58,7 @@ export function makeContext(o = {}) {
   const home = o.home ?? os.homedir();
   const root = o.root ?? adRoot({ env, homedir: () => home });
   const pkg = packageInfo(o.packageRoot ?? PACKAGE_ROOT);
-  const viaLauncher = o.viaLauncher ?? pkg.name === PRODUCT.package;
+  const viaLauncher = o.viaLauncher ?? getContext().viaLauncher;
   let nodeCommand = o.node ? { command: o.node } : null;
   const nodeOf = () => (nodeCommand ??= resolveNodeCommand({ env, home, platform: o.platform ?? process.platform, engines: pkg.engines?.node }));
   return {
@@ -75,9 +74,12 @@ export function makeContext(o = {}) {
     targetIsLauncher: o.target === undefined,
     packageRoot: o.packageRoot ?? PACKAGE_ROOT,
     version: pkg.version,
+    engines: pkg.engines?.node,
     installedBy: viaLauncher ? "npx" : "ad",
     resolve: o.resolve ?? ((name) => {
       const r = resolveCommand(name, { env, overrideVar: name === "claude" ? "AD_CLAUDE_BIN" : undefined });
+      // On POSIX the bare name always "resolves": a host counts as installed only when it is on PATH.
+      if (r.via === "posix" && !findOnPath(name, { env })) return null;
       return r.cmd ? r : null;
     }),
     out: o.out ?? ((l) => console.log(l)),
@@ -117,6 +119,8 @@ export function makeContext(o = {}) {
     platform: o.platform ?? process.platform,
     beforeWrite: o.beforeWrite,
     noSetup: o.noSetup,
+    /** Only a host that injects it may install from a project's own node_modules copy. */
+    allowProjectInstall: o.allowProjectInstall ?? getContext().allowProjectInstall,
   };
 }
 
@@ -249,7 +253,7 @@ function refuseProjectInstall(ctx) {
   // A trailing separator keeps a drive root a root ("C:" alone is that drive's current folder).
   const project = path.resolve(parts.slice(0, nm).join(path.sep) + path.sep);
   const cwd = ctx.cwd ?? process.cwd();
-  if (realish(cwd) === realish(project) || inside(cwd, project)) throw new Error(`${ctx.packageRoot} is the install of the project in ${project}, which that project can change; run ${ctx.command("repair")} from a folder outside it`);
+  if (realish(cwd) === realish(project) || inside(cwd, project)) throw new Error(`${ctx.packageRoot} is the install of the project in ${project}, which that project can change; run ${ctx.command("install")} from a folder outside it`);
 }
 const guardInUse = (root) => sentinelExists(root) || fs.existsSync(launcherFile(root)) || !readGuard(root).missing;
 function launcherVersion(dir) {
@@ -281,7 +285,7 @@ export function installLauncher(ctx, { now } = {}) {
   // The copy first (checked against the package, or made from it; L7 D10): a copy that
   // can't be checked, or a source the project can change, stops here, before any launcher
   // file is written.
-  refuseProjectInstall(ctx);
+  if (!ctx.allowProjectInstall) refuseProjectInstall(ctx);
   let entry;
   if (ctx.viaLauncher) {
     const dest = copyDist(ctx);
@@ -440,9 +444,17 @@ function planLine(ctx, p) {
  */
 export async function install(opts = {}) {
   const ctx = opts.ctx ?? makeContext(opts);
+  // engines.node, before anything is written: an older node can't run the store (node:sqlite) or the hooks.
+  const engines = packageInfo(ctx.packageRoot).engines?.node;
+  const nodeVersion = opts.nodeVersion ?? process.versions.node;
+  if (engines && !meetsMin(nodeVersion, engines)) {
+    ctx.out(`✗ ${PRODUCT.package} needs Node ${engines}; this is Node ${nodeVersion}. Install a newer Node (https://nodejs.org), then run install again. Nothing was changed.`);
+    return 1;
+  }
   let mcp;
   try {
-    mcp = await withLedgerLock(ctx, () => installMcp(ctx, opts));
+    // A dry run writes nothing, not even the lock folder.
+    mcp = opts.dryRun ? await installMcp(ctx, opts) : await withLedgerLock(ctx, () => installMcp(ctx, opts));
   } catch (e) {
     ctx.out(`✗ ${e.message}`);
     return 1;
@@ -738,6 +750,11 @@ async function uninstallLocked(ctx, opts) {
   // written it since), for the summary at the end.
   const all = mergeV1(readLedger2(ctx.root), ledger).items;
   const before = all.filter((i) => i.source === "v1");
+  // Files ad's writes created (Codex's config.toml): removed at the end when ad's removals leave them blank.
+  const createdFiles = new Set([
+    ...all.filter((i) => i.fileCreated && i.kind !== "skill-dir" && i.file && (!wanted || wanted.includes(i.host))).map((i) => i.file),
+    ...ids.filter((id) => ledger.hosts[id].preBytesSha256 === null && ledger.hosts[id].file).map((id) => ledger.hosts[id].file),
+  ]);
   // Items setup wrote (hooks, the marker): removed per item, by content.
   const direct = all.filter((i) => !i.source && (i.kind === "hook" || i.kind === "env" || i.kind === "skill-dir") && (!wanted || wanted.includes(i.host)));
   if (!ids.length && !direct.length && !opts.purgeData) {
@@ -850,6 +867,11 @@ async function uninstallLocked(ctx, opts) {
     }
   }
 
+  for (const f of createdFiles) {
+    try {
+      if (fs.statSync(f).isFile() && !fs.readFileSync(f, "utf8").replace(/^\u{FEFF}/u, "").trim()) fs.rmSync(f, { force: true });
+    } catch {}
+  }
   // No host uses the copied package any more: 3.1.0's launcher and its copies go too.
   if (!Object.keys(ledger.hosts).length && fs.existsSync(path.join(ctx.root, "memory", "bin"))) {
     for (const p of ["pkg", "bin", "current.json"]) fs.rmSync(path.join(ctx.root, "memory", p), { recursive: true, force: true });

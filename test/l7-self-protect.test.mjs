@@ -196,12 +196,12 @@ const spOn = (command, { platform = "linux", tool = "Bash", home, extra = {} } =
 };
 const b64ps = (s) => Buffer.from(s, "utf16le").toString("base64");
 
-test("review round 1: every bypass it found is closed, and its false positives pass", () => {
+test("review round 1: every bypass it found is closed, and its false positives pass", async () => {
   const DENY = [
     // H1 the scratch root: only a lone `AD_ROOT=<literal> <ad command>`, and it relaxes AD_ROOT only
     "ad rules pause --all # AD_ROOT=/tmp/x", "AD_ROOT=/tmp/x; ad rules rm 3", "echo AD_ROOT=/tmp/x; ad review", "AD_ROOT=/tmp/x ad doctor && ad config review auto", "AD_ROOT=/tmp/x ad review; ad rules pause --all", "AD_ROOT=/tmp/x sh -c 'AD_ROOT=/home/dev/.agent-daemon ad review'", "export AD_ROOT=/tmp/s; unset AD_ROOT; ad review", "AD_ROOT=/tmp/s env -u AD_ROOT ad review", "AD_ROOT=/tmp/x AD_MEMORY_DB=/home/dev/.agent-daemon/episodic.db ad review", "AD_ROOT=/tmp/x NODE_OPTIONS=--require=/tmp/e.js ad review", "AD_ROOT=/tmp/x ad memory install", "AD_ROOT=/ ad review",
     // H2, H3 memory's subcommands
-    "ad memory consolidate --apply-merges", "ad memory --apply-merges consolidate", "node /work/ad/runtime/src/cli-full.mjs memory consolidate --apply-merges", "ad memory --json promote 3", "ad memory --days 3 held", "ad memory --all-projects held", "ad memory -x redact t:1",
+    "ad memory consolidate --apply-merges", "ad memory --apply-merges consolidate", "ad memory --json promote 3", "ad memory --days 3 held", "ad memory --all-projects held", "ad memory -x redact t:1",
     // H4 PTY wrappers
     "script -qc 'ad review' /dev/null", "script -qec 'ad review' /dev/null", "script --command='ad review'", `python3 -c 'import pty; pty.spawn(["ad","review"])'`,
     // H5 options before or clustered with the subcommand
@@ -238,6 +238,15 @@ test("review round 1: every bypass it found is closed, and its false positives p
   // Allowed: scratch roots, reads, and the false positives the review found.
   const ALLOW = ["AD_ROOT=/tmp/scratch ad review", "ls | xargs ad doctor", 'grep -rn "AD_TOOL_SHELL=" src/', 'echo "AD_TOOL_SHELL=$AD_TOOL_SHELL"', 'git commit -m "fix: set AD_TOOL_SHELL=1 in setup"', 'git commit -m "test: unset AD_TOOL_SHELL in tests"', `git commit -m "$(cat <<'EOF'\nfix: AD_TOOL_SHELL=1 for setup\nEOF\n)"`, 'grep -n "unset AD_TOOL_SHELL" -r test/', "xdg-open coverage/index.html", "kitty +kitten icat x.png", "npm install ad", "pip install ad", 'git commit -m "ad review fixes"', "echo $AD_TOOL_SHELL", "printenv AD_TOOL_SHELL"];
   for (const c of ALLOW) if (spOn(c) !== null) misses.push(`allow: ${c} → ${spOn(c)?.decision}`);
+  // ad's own CLI entry (cli-full) is protected only when ad injects it (src/env/context.mjs).
+  const CX = await import("../src/env/context.mjs");
+  CX.setDefaultContext(CX.createContext({ appId: "ad", protect: { paths: ["/work/ad/runtime"], words: { cliFiles: ["cli-full.mjs"] } } }));
+  try {
+    const c = "node /work/ad/runtime/src/cli-full.mjs memory consolidate --apply-merges";
+    if (spOn(c)?.decision !== "deny") misses.push(`deny (ad context): ${c} → ${spOn(c)?.decision ?? "allow"}`);
+  } finally {
+    CX.setDefaultContext(null);
+  }
   assert.deepEqual(misses, []);
 });
 

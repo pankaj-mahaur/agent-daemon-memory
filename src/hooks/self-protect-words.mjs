@@ -19,7 +19,7 @@ export const TERMINALS = ["gnome-terminal", "konsole", "xterm", "alacritty", "fo
 export const DESKTOP = ["uwsm", "uwsm-app", "osascript", "open", "explorer", "invoke-item", "ii", "rundll32", "mshta", "gtk-launch", "gio", "xdg-open", "hyprctl", "swaymsg", "i3-msg", "niri", "dbus-send", "qdbus", "xdotool", "ydotool", "wtype", "dotool"];
 
 /** ad's own internal entry files. */
-export const INTERNAL_FILES = ["guards-refresh-job.mjs", "migrate-job.mjs", "recall-context-job.mjs", "hook.mjs", "run.mjs", "cli.mjs", "cli-full.mjs"];
+export const INTERNAL_FILES = ["guards-refresh-job.mjs", "migrate-job.mjs", "recall-context-job.mjs", "hook.mjs", "run.mjs", "cli.mjs"];
 
 /** Nested agents. */
 export const AGENTS = ["claude", "codex", "claude-code"];

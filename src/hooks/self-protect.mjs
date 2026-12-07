@@ -26,7 +26,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { getContext } from "../env/context.mjs";
 import { commandsIn, programName } from "../rules/shell.mjs";
 import { dialectOf } from "../rules/match.mjs";
 import { callOf, strongTrigger } from "./tool-before.mjs";
@@ -651,12 +651,11 @@ function entryKind(word) {
 
 // ---- ad's own folders (for `node <script>`) ---------------------------------------------
 
-const HERE_TREE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 /** The folders ad's code runs from: its root's memory/ (launcher, dists), this install, registered dists, the guard copy. */
-export function adFolders({ root, home = os.homedir() } = {}) {
-  const r = root ?? (process.env.AD_ROOT && path.isAbsolute(process.env.AD_ROOT) ? process.env.AD_ROOT : path.join(home, ".agent-daemon"));
-  const out = new Set([path.join(r, "memory"), HERE_TREE]);
+export function adFolders({ root } = {}) {
+  const r = root ?? getContext().root;
+  const out = new Set([path.join(r, "memory"), ...getContext().protect.paths]);
   const read = (f) => {
     try {
       return JSON.parse(fs.readFileSync(f, "utf8"));
@@ -669,6 +668,21 @@ export function adFolders({ root, home = os.homedir() } = {}) {
   const g = read(path.join(r, "memory", "launch", "guard.json"));
   if (typeof g?.path === "string") out.add(g.path);
   return [...out];
+}
+
+/**
+ * Registered checkouts (dists.json route "clone": a host app's own runtime, e.g. ad's). Any
+ * script run from one is that app's code, whatever its file name: protection comes from the
+ * registered paths, never from a hard-coded entry-file name.
+ */
+export function cloneTrees({ root } = {}) {
+  const r = root ?? getContext().root;
+  try {
+    const d = JSON.parse(fs.readFileSync(path.join(r, "memory", "launch", "dists.json"), "utf8"));
+    return (Array.isArray(d?.dists) ? d.dists : []).filter((x) => x?.route === "clone" && typeof x.path === "string").map((x) => x.path);
+  } catch {
+    return [];
+  }
 }
 
 const INTERNAL_FILES = new Set(["guards-refresh-job.mjs", "migrate-job.mjs", "recall-context-job.mjs"]);
@@ -699,7 +713,9 @@ function absolute(p, ctx, base) {
 const foldFor = (ctx) => (p) => (ctx.pathMod === path.win32 || ctx.os === "macos" ? p.toLowerCase() : p);
 
 /** ad's entry files by name (a relative script under a folder the line made unknown). */
-const ENTRY_FILE = /^(?:run|cli|cli-full|hook|[\w-]+-job)\.mjs$/i;
+/** The app's CLI entry files (the context's protect.words: ad injects its own). */
+const cliFiles = () => getContext().protect.words.cliFiles.map((f) => f.toLowerCase());
+const isEntryFile = (name) => /^(?:run|hook|[\w-]+-job)\.mjs$/i.test(name) || cliFiles().includes(String(name).toLowerCase());
 
 /**
  * A `node|bun|deno <script> …` run of ad's code, or ad's script started directly (npm marks
@@ -746,7 +762,7 @@ function judgeScript(script, rest, ctx, cwd, cwdKnown) {
   const fold = foldFor(ctx);
   const relative = !ctx.pathMod.isAbsolute(script) && !HOME_SPELLING.test(script);
   // A relative script named like ad's entry files, after a `cd` the check can't follow.
-  if (relative && !cwdKnown) return ENTRY_FILE.test(ctx.pathMod.basename(script)) ? { kind: "nonliteral" } : null;
+  if (relative && !cwdKnown) return isEntryFile(ctx.pathMod.basename(script)) ? { kind: "nonliteral" } : null;
   const abs = absolute(script, ctx, cwd);
   const inside = ctx.folders().some((f) => {
     const rel = ctx.pathMod.relative(fold(absolute(f, ctx)), fold(abs));
@@ -757,7 +773,13 @@ function judgeScript(script, rest, ctx, cwd, cwdKnown) {
   const parent = fold(ctx.pathMod.basename(ctx.pathMod.dirname(abs)));
   if (INTERNAL_FILES.has(base) || (base === "hook.mjs" && parent === "bin")) return { kind: "internal" };
   if (base === "run.mjs" && parent === "launch") return ["hook", "job"].includes(rest[0]) ? { kind: "internal" } : { kind: "pkg", args: rest };
-  if (base === "cli.mjs" || base === "cli-full.mjs") return { kind: parent === "memory-install" || parent !== "src" ? "pkg" : "ad", args: rest };
+  if (cliFiles().includes(base)) return { kind: parent === "memory-install" || parent !== "src" ? "pkg" : "ad", args: rest };
+  // A script inside a registered checkout (a host app's runtime): that app's own CLI.
+  const inClone = (ctx.clones?.() ?? []).some((f) => {
+    const rel = ctx.pathMod.relative(fold(absolute(f, ctx)), fold(abs));
+    return rel && !rel.startsWith("..") && !ctx.pathMod.isAbsolute(rel);
+  });
+  if (inClone && /\.(?:mjs|cjs|js)$/i.test(base)) return { kind: "ad", args: rest };
   return null;
 }
 
@@ -1616,6 +1638,7 @@ export function selfProtect(input, { host = "claude", platform = process.platfor
   const windows = call.os === "windows";
   const pathMod = windows ? path.win32 : path.posix;
   const adRoot = root ?? (process.env.AD_ROOT && pathMod.isAbsolute(process.env.AD_ROOT) ? process.env.AD_ROOT : pathMod.join(home, ".agent-daemon"));
+  let cachedClones;
   let cached = folders ?? null;
   const ctx = {
     dialect: dialectOf(call),
@@ -1624,7 +1647,8 @@ export function selfProtect(input, { host = "claude", platform = process.platfor
     homeDir: home,
     pathMod,
     protectedRoots: [adRoot, pathMod.join(home, ".agent-daemon")],
-    folders: () => (cached ??= adFolders({ root: adRoot, home })),
+    folders: () => (cached ??= adFolders({ root: adRoot })),
+    clones: () => (cachedClones ??= cloneTrees({ root: adRoot })),
     // Claude Code's Bash tool runs it in the background: as a trailing `&` would.
     background: input?.tool_input?.run_in_background === true,
     // The work budget (well inside the hook's 5 s timeout).
@@ -1632,7 +1656,7 @@ export function selfProtect(input, { host = "claude", platform = process.platfor
     // tmux sessions this agent created in this session (D12b's exception; not on Windows).
     tmuxOwn: windows ? null : (argv) => isOwnTarget(argv, { line: text, env, uid, cwd: call.cwd, adRoot, sessionId: input?.session_id, ...(realpath ? { realpath } : {}) }),
     // D12c: what counts as ad's state here.
-    state: stateContext({ os: call.os, homeDir: home, adRoot, env, pathMod, ...(realpath ? { realpath } : {}), installDir: HERE_TREE }),
+    state: stateContext({ os: call.os, homeDir: home, adRoot, env, pathMod, ...(realpath ? { realpath } : {}), installDir: getContext().packageRoot }),
   };
   if (fileTool) {
     ctx.state.mentions = mentionsVerb;

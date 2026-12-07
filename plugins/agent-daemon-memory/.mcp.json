@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "agent-daemon-memory": {
+      "command": "node",
+      "args": [
+        "--disable-warning=ExperimentalWarning",
+        "${CLAUDE_PLUGIN_ROOT}/server/server.mjs",
+        "serve",
+        "--host",
+        "claude-code",
+        "--capture",
+        "hooks",
+        "--project",
+        "${CLAUDE_PROJECT_DIR:-}"
+      ]
+    }
+  }
+}

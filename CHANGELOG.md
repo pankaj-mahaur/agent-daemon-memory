@@ -12,6 +12,7 @@
 - Uninstall's "Left on disk" also lists `projects.json` and the install records.
 - Docs: `@beta` for updates until launch; the second host gets five command skills; links
   into Agent-Daemon for pages that live here now point here.
+- New-user install fixes: this repository is now the Claude Code marketplace (`/plugin marketplace add pankaj-mahaur/agent-daemon-memory`, then `/plugin install agent-daemon-memory@agent-daemon`; the plugin tree is committed under `plugins/` and a test keeps it equal to a fresh build: `node scripts/build-host-packages.mjs --sync-marketplace`). Hook lines that setup writes on Windows no longer start with a quoted Node path (PowerShell rejects it): unquoted when it needs no quotes, bare `node` otherwise. On Linux and macOS a host counts as installed only when its command is on PATH (or its config folder exists). Install refuses a Node older than `engines` before writing anything; `--dry-run` no longer creates the locks folder; uninstall removes the `config.toml` and `skills/` folder it created once they are empty; doctor shows `node.path` when the Claude Code plugin can't find `node`.
 - Docs: the README is now an install guide (quick start per host, per-OS notes,
   check, update, uninstall, privacy, troubleshooting). Links to pages that now
   live here point here.

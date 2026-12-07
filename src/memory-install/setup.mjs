@@ -491,7 +491,7 @@ export const pendingWhat = (r) => (r.kind === "env" ? "the agent-shell marker" :
 export function pluginLines(command) {
   return [
     "  Claude Code captures through the plugin. In Claude Code:",
-    "    /plugin marketplace add <the agent-daemon marketplace repository>",
+    `    /plugin marketplace add ${PRODUCT.marketplaceRepo}`,
     `    /plugin install ${PRODUCT.plugin}@${PRODUCT.marketplace}`,
     `  then run ${command("setup")} again. Without the plugin: ${command("setup --no-plugin")}.`,
   ];
