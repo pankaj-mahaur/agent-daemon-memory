@@ -213,7 +213,7 @@ function trustCodexHooks(box, pkg = pkgDir) {
   const r = spawnSync(process.execPath, [DRIVER, pkg, "trust"], { cwd: box.project, env: termEnv(box), encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   const rows = JSON.parse(r.stdout);
-  assert.ok(rows.length >= 3, `codex trust rows: ${r.stdout}`);
+  assert.ok(rows.length >= (WIN ? 2 : 3), `codex trust rows: ${r.stdout}`);
   const cfg = path.join(box.codex, "config.toml");
   let text = readText(cfg);
   for (const { key, hash } of rows) {
@@ -278,7 +278,8 @@ async function installAndExercise(box, label) {
   const claudeEvents = new Set(e.claude.hooks.map((h) => h.event));
   for (const ev of ["SessionStart", "UserPromptSubmit", "PreToolUse"]) assert.ok(claudeEvents.has(ev), `Claude ${ev} hook missing`);
   const codexEvents = new Set(e.codex.hooks.map((h) => h.event));
-  for (const ev of ["SessionStart", "UserPromptSubmit", "PreToolUse"]) assert.ok(codexEvents.has(ev), `Codex ${ev} hook missing`);
+  // Codex on Windows: tool.before arrives with the first rule (each hook there starts a shell).
+  for (const ev of ["SessionStart", "UserPromptSubmit", ...(WIN ? [] : ["PreToolUse"])]) assert.ok(codexEvents.has(ev), `Codex ${ev} hook missing`);
   assert.equal(e.claude.marker, "1");
   assert.match(e.codex.toml, /AD_TOOL_SHELL/);
   // Hosts run hooks with the PATH they were started with.
