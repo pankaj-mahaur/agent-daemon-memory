@@ -1,6 +1,6 @@
 {
   "name": "agent-daemon-memory",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "private": true,
   "description": "Source repository of agent-daemon-memory: local memory for coding agents. The published package is built into package/ (npm run build).",
   "type": "module",
