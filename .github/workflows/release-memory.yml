@@ -11,7 +11,6 @@
 # dispatch is the approval. Then:
 #   - npm publish --provenance --tag <dist_tag> through npm's trusted publisher
 #     (OIDC: this repo, release-memory.yml, environment release-memory; no token is stored)
-#   - the product repository's tree (marketplace + README) → vars.PRODUCT_REPO (secret PRODUCT_DEPLOY_KEY)
 #   - a shell-form build of the plugin → vars.MEMORY_MARKETPLACE_REPO (secret MARKETPLACE_DEPLOY_KEY),
 #     where 3.1.0's plugin users update from (Claude Code before 2.1.314 may ignore exec-form args)
 #   - the Gemini extension tree → vars.MEMORY_GEMINI_REPO (secret GEMINI_DEPLOY_KEY)
@@ -54,21 +53,17 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: runtime/package-lock.json
 
       - name: The release name (final since 28 Nov 2026)
         run: node scripts/release-name-gate.mjs
 
-      - name: Install runtime deps
-        working-directory: runtime
+      - name: Install deps
         run: npm ci
 
       - name: Registry signatures of the installed dependencies
-        working-directory: runtime
         run: npm audit signatures
 
       - name: Package, host-package and release tests
-        working-directory: runtime
         env:
           AD_SQLITE_DRIVER: node:sqlite
         run: node --test --test-force-exit test/host-packages.test.mjs test/memory-package.test.mjs test/listings.test.mjs test/tools-list.test.mjs test/release-memory-workflow.test.mjs test/release-flows-check.test.mjs
@@ -133,13 +128,6 @@ jobs:
           case "$DIST_TAG" in beta|latest) ;; *) echo "::error::unknown dist_tag $DIST_TAG"; exit 1 ;; esac
           case "$DIST_TAG/$V" in latest/*-*) echo "::error::$V is a prerelease: it can't go to latest"; exit 1 ;; esac
           npm publish "out/dist/agent-daemon-memory-$V.tgz" --provenance --access public --tag "$DIST_TAG"
-
-      - name: Push the product repository's tree
-        env:
-          KEY: ${{ secrets.PRODUCT_DEPLOY_KEY }}
-          REPO: ${{ vars.PRODUCT_REPO }}
-        run: bash -c "$PUSH_TREE" -- out/hosts/product-repo
-        shell: bash
 
       - name: Push the shell-form plugin to the 3.1.0 marketplace repository
         env:
