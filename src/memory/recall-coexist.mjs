@@ -10,6 +10,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
 
 const readJson = (file) => {
   try {
@@ -31,7 +32,7 @@ export function managedSettingsFile(platform = process.platform) {
  * @returns {{scope: string, file: string, json: object}[]} the ones that exist and parse
  */
 export function claudeSettings({ env = process.env, home = os.homedir(), cwd = process.cwd(), platform = process.platform } = {}) {
-  const userDir = env.CLAUDE_CONFIG_DIR && path.isAbsolute(env.CLAUDE_CONFIG_DIR) ? env.CLAUDE_CONFIG_DIR : path.join(home, ".claude");
+  const userDir = claudeConfigDir({ env, home });
   const files = [
     ["user", path.join(userDir, "settings.json")],
     ["project", path.join(cwd, ".claude", "settings.json")],
@@ -74,7 +75,7 @@ export function autoMemoryState({ env = process.env, home = os.homedir(), cwd = 
   }
   const custom = byPrecedence.find((s) => typeof s.json.autoMemoryDirectory === "string" && s.json.autoMemoryDirectory.trim());
   const expand = (p) => (p.startsWith("~/") || p === "~" ? path.join(home, p.slice(1)) : p);
-  const userDir = env.CLAUDE_CONFIG_DIR && path.isAbsolute(env.CLAUDE_CONFIG_DIR) ? env.CLAUDE_CONFIG_DIR : path.join(home, ".claude");
+  const userDir = claudeConfigDir({ env, home });
   const dir = custom ? expand(custom.json.autoMemoryDirectory.trim()) : path.join(userDir, "projects", claudeProjectFolder(cwd), "memory");
   let memory = null;
   const mf = path.join(dir, "MEMORY.md");
@@ -100,7 +101,7 @@ export function claudeMemState({ env = process.env, home = os.homedir(), cwd = p
   const anyOn = settings.some((s) => key(s)?.[1] === true);
   const claude = anyOn && !(userSays && userSays[1] === false);
   let codex = false;
-  const codexHome = env.CODEX_HOME && path.isAbsolute(env.CODEX_HOME) ? env.CODEX_HOME : path.join(home, ".codex");
+  const codexHome = codexHomeDir({ env, home });
   try {
     const text = fs.readFileSync(path.join(codexHome, "config.toml"), "utf8");
     if (parseToml) {

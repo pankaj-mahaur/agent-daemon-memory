@@ -10,6 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseToml } from "smol-toml";
 import { parse as parseJsonc } from "jsonc-parser";
+import { isVersionedNodePath } from "../src/install/node-path.mjs";
 
 const SHIM = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "testkit", "fake-claude.mjs");
 const REAL_HOME = (() => {
@@ -74,7 +75,8 @@ test("P5.4: VS Code (the portable Copilot file) and Gemini CLI (user settings): 
   assert.match(t.text(), /Found: VS Code, Gemini CLI\./);
   const v = parseJsonc(fs.readFileSync(path.join(t.h, ".copilot", "mcp-config.json"), "utf8"));
   assert.equal(v.mcpServers["agent-daemon-memory"].type, "stdio");
-  assert.equal(v.mcpServers["agent-daemon-memory"].command, process.execPath);
+  const cmd = v.mcpServers["agent-daemon-memory"].command;
+  assert.ok(fs.existsSync(cmd) && !isVersionedNodePath(cmd), cmd);
   assert.ok(v.mcpServers["agent-daemon-memory"].args.includes("vscode"));
   assert.ok(v.mcpServers.github, "the user's server stays");
   assert.ok(fs.readFileSync(path.join(t.h, ".copilot", "mcp-config.json"), "utf8").includes("// personal servers"));

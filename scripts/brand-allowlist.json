@@ -837,6 +837,20 @@
         "A"
       ],
       "reason": "the product README (a copy of package/README.md plus a repository section) names the hosts it installs into, Codex among them"
+    },
+    {
+      "path": "src/env/host-dirs.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "A4: where the user's Codex host keeps its config (CODEX_HOME), not ad's engine"
+    },
+    {
+      "path": "test/install-robustness.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "A4: fake CODEX_HOME and Codex config fixtures for install/doctor, not ad's engine"
     }
   ]
 }

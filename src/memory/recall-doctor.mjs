@@ -7,6 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { PRODUCT } from "../product.mjs";
+import { claudeConfigDir } from "../env/host-dirs.mjs";
 
 const fmt = (n) => n.toLocaleString("en-US");
 
@@ -99,7 +100,7 @@ export async function recallChecks({ cwd, home = os.homedir(), env = process.env
   if (also.length) add("recall.host", `Claude Code also loads ${also.join(" and ")} at each session start`);
 
   if (am.on) {
-    const where = am.file ?? path.join(env.CLAUDE_CONFIG_DIR && path.isAbsolute(env.CLAUDE_CONFIG_DIR) ? env.CLAUDE_CONFIG_DIR : path.join(home, ".claude"), "settings.json");
+    const where = am.file ?? path.join(claudeConfigDir({ env, home }), "settings.json");
     add("coexist.auto-memory", `Claude Code auto memory is on${am.why === "default" ? " (default)" : ` (${am.why})`}: it keeps its own notes${am.memory ? ` (MEMORY.md, ${am.memory.lines} lines)` : ""}, loaded each session next to these, so a learning you forget here can still arrive from there. Keep both, or turn it off with "autoMemoryEnabled": false in ${where}; its existing notes then stop loading.`);
   } else {
     add("coexist.auto-memory", `Claude Code auto memory is off (${am.why}): only these learnings are loaded`);
