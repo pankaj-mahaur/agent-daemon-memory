@@ -43,14 +43,14 @@ prints the `setup` command to finish with.
 The installer's hosts: `claude-code` (through `claude mcp add`, user scope),
 `codex` (one line in `~/.codex/config.toml`), `cursor` (`~/.cursor/mcp.json`), `vscode`
 (`~/.copilot/mcp-config.json`), `gemini` (`~/.gemini/settings.json`). Which are
-tested live: [the support matrix](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/support-matrix.md).
+tested live: [the support matrix](https://github.com/pankaj-mahaur/agent-daemon-memory/blob/main/docs/support-matrix.md).
 
 What your hooks capture and what an agent records wait for your review: until
 you accept them with `npx agent-daemon-memory review` (or `ad review`) in your
 own terminal, the agent sees them only when it searches, marked unreviewed, and
 they are never shown at session start. Review is a checklist: `a`, `enter`, `y`
 accepts the new notes from your prompts on the page; flagged notes are decided one at a
-time. It refuses inside an agent's shell. More: [capture, review and forget](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/review.md).
+time. It refuses inside an agent's shell. More: [capture, review and forget](https://github.com/pankaj-mahaur/agent-daemon-memory/blob/main/docs/review.md).
 
 Part of [agent-daemon](https://github.com/pankaj-mahaur/Agent-Daemon). Needs
 Node 22.16 or newer; no native build.
