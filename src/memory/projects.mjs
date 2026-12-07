@@ -37,7 +37,7 @@ export const newProjectId = (now) => `prj_${ulid(now)}`;
 
 /** The same slug episodic.projectSlug makes (kept here so this module has no DB import). */
 export const episodicSlug = (absPath) => path.normalize(absPath).replace(/[\\/:]/g, "-");
-/** The handoff folder's slug (cli-full.mjs cmdInit): lowercased, whitespace collapsed, trimmed. */
+/** The handoff folder's slug (ad init): lowercased, whitespace collapsed, trimmed. */
 export const handoffSlug = (absPath) => absPath.replace(/[\\/:\s]+/g, "-").toLowerCase().replace(/^-+|-+$/g, "");
 
 /** A folder's identity for "is this the same folder?": its real path, case-folded on Windows and macOS. */
