@@ -12,6 +12,7 @@
 - Uninstall's "Left on disk" also lists `projects.json` and the install records.
 - Docs: `@beta` for updates until launch; the second host gets five command skills; links
   into Agent-Daemon for pages that live here now point here.
+- Public API, version 1 (docs/api.md): `agent-daemon-memory` and `/api` (`API_VERSION`, `createMemory`), `/hooks` (`runHook`), `/cli` (`runCli`), `/mcp` (`startServer`). The `exports` map now names only these and `./package.json`: deep imports such as `agent-daemon-memory/src/*` no longer resolve. A contract test snapshots the names and arities and installs the packed package into a temp project.
 - New-user install fixes: this repository is now the Claude Code marketplace (`/plugin marketplace add pankaj-mahaur/agent-daemon-memory`, then `/plugin install agent-daemon-memory@agent-daemon`; the plugin tree is committed under `plugins/` and a test keeps it equal to a fresh build: `node scripts/build-host-packages.mjs --sync-marketplace`). Hook lines that setup writes on Windows no longer start with a quoted Node path (PowerShell rejects it): unquoted when it needs no quotes, bare `node` otherwise. On Linux and macOS a host counts as installed only when its command is on PATH (or its config folder exists). Install refuses a Node older than `engines` before writing anything; `--dry-run` no longer creates the locks folder; uninstall removes the `config.toml` and `skills/` folder it created once they are empty; doctor shows `node.path` when the Claude Code plugin can't find `node`.
 - Docs: the README is now an install guide (quick start per host, per-OS notes,
   check, update, uninstall, privacy, troubleshooting). Links to pages that now
@@ -21,8 +22,6 @@
   [Agent-Daemon](https://github.com/pankaj-mahaur/Agent-Daemon) with their git
   history. Runtime paths are unchanged (`src/`, `bin/`, `scripts/`, `test/`); the
   package template is `package/` and the docs are `docs/`.
-- The published package gains an `exports` map: `agent-daemon-memory/src/*`
-  resolves to `dist/src/*`, next to the `agent-daemon-memory` bin.
 - The release workflow builds and publishes from this repository; the step that
   pushed a separate product repository is gone.
 - No behaviour change. Earlier releases are in Agent-Daemon's CHANGELOG.
