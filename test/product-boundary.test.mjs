@@ -47,6 +47,24 @@ test("every module imports only node:*, its dependencies, or a path inside the r
   assert.deepEqual(bad, []);
 });
 
+// A computed specifier hides what is loaded from the check above: each one is listed here,
+// with what it loads (the launcher runs this package's installed copy; the CLI starts its
+// own MCP server). A new one fails until it is reviewed and added.
+const COMPUTED_IMPORTS = {
+  "src/memory/launch/run.mjs": 4, // the installed copy's hook, guard hook, job and CLI
+  "src/memory-install/cli.mjs": 1, // ../mcp/memory-server.mjs
+};
+
+test("computed import() and require() specifiers are only the reviewed ones", () => {
+  const found = {};
+  for (const f of SOURCES) {
+    const code = fs.readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    const n = [...code.matchAll(/(?<![\w.$])(?:import|require)\(\s*(?!["'])/g)].length;
+    if (n) found[rel(f)] = n;
+  }
+  assert.deepEqual(found, COMPUTED_IMPORTS);
+});
+
 // ad's own modules and its home variable: never named here. self-protect is split later
 // (ad's entry files and verbs get injected, design "Split"); until then they name cli-full to
 // protect ad's files when both are installed.
