@@ -38,7 +38,7 @@ function home({ settings, plugin = false, version = "2.1.319", rulesExist = fals
   const lines = [];
   const asked = { token: 0 };
   const ctx = makeContext({
-    env, home: h, root: env.AD_ROOT, viaLauncher: false,
+    env, home: h, root: env.AD_ROOT, viaLauncher: false, node: "node", // the bare form; install-robustness covers the resolved one
     resolve: () => null,
     out: (l) => lines.push(String(l)),
     ask: async () => "",

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { resolveNodeCommand, isVersionedNodePath } from "../src/install/node-path.mjs";
+import { resolveNodeCommand, isVersionedNodePath, meetsMin } from "../src/install/node-path.mjs";
 import { claudeConfigDir, codexHomeDir, geminiDir } from "../src/env/host-dirs.mjs";
 import { commandChecks, isForeignPath, binaryOf } from "../src/memory-install/doctor-commands.mjs";
 
@@ -13,10 +13,11 @@ const v = (map) => (bin) => map[bin] ?? null;
 
 const CASES = [
   {
-    name: "mise → mise shim",
+    name: "mise, system node too old → mise shim (checked from home)",
     execPath: "/home/u/.local/share/mise/installs/node/26.13.1/bin/node",
     env: { HOME: "/home/u", PATH: "/home/u/.local/share/mise/installs/node/26.13.1/bin:/usr/bin" },
     files: ["/home/u/.local/share/mise/shims/node", "/usr/bin/node"],
+    versions: { "/usr/bin/node": "v20.0.0", "/home/u/.local/share/mise/shims/node": "v26.13.1" },
     want: ["/home/u/.local/share/mise/shims/node", "shim:mise"],
   },
   {
@@ -32,6 +33,7 @@ const CASES = [
     execPath: "/home/u/.asdf/installs/nodejs/22.16.0/bin/node",
     env: { HOME: "/home/u" },
     files: ["/home/u/.asdf/shims/node"],
+    versions: { "/home/u/.asdf/shims/node": "v22.16.0" },
     want: ["/home/u/.asdf/shims/node", "shim:asdf"],
   },
   {
@@ -54,6 +56,7 @@ const CASES = [
     execPath: "/home/u/.volta/tools/image/node/22.16.0/bin/node",
     env: { HOME: "/home/u" },
     files: ["/home/u/.volta/bin/node"],
+    versions: { "/home/u/.volta/bin/node": "v24.0.0" },
     want: ["/home/u/.volta/bin/node", "shim:volta"],
   },
   {
@@ -146,4 +149,87 @@ test("foreign path and binary parsing", () => {
   assert.equal(isForeignPath("C:\\x", "linux"), true);
   assert.equal(isForeignPath("/usr/bin/node", "linux"), false);
   assert.equal(binaryOf({ command: '"/a b/node" x', args: null }), "/a b/node");
+});
+
+test("node path: system node beats a shim (shims follow project pins)", () => {
+  const r = resolveNodeCommand({ execPath: "/h/.local/share/mise/installs/node/26.1.0/bin/node", env: { HOME: "/h" }, platform: "linux",
+    fsx: fsOf(["/h/.local/share/mise/shims/node", "/usr/bin/node"]), versionOf: v({ "/usr/bin/node": "v24.0.0", "/h/.local/share/mise/shims/node": "v26.1.0" }) });
+  assert.deepEqual([r.command, r.source], ["/usr/bin/node", "system"]);
+});
+
+test("node path: a shim whose version is too old is skipped; shims are asked from home", () => {
+  const asked = [];
+  const r = resolveNodeCommand({ execPath: "/h/.asdf/installs/nodejs/22.16.0/bin/node", env: { HOME: "/h", PATH: "/h/bin" }, platform: "linux",
+    fsx: fsOf(["/h/.asdf/shims/node", "/h/bin/node"]), versionOf: (b, o) => { asked.push([b, o?.cwd]); return { "/h/.asdf/shims/node": "v18.0.0", "/h/bin/node": "v22.16.0" }[b]; } });
+  assert.deepEqual([r.command, r.source], ["/h/bin/node", "path"]);
+  assert.deepEqual(asked.find(([b]) => b === "/h/.asdf/shims/node"), ["/h/.asdf/shims/node", "/h"]);
+});
+
+test("node path: Windows takes node.exe only, never a .cmd or extensionless shim", () => {
+  const r = resolveNodeCommand({ execPath: "C:\\Users\\u\\AppData\\Roaming\\nvm\\v22.16.0\\node.exe", platform: "win32",
+    env: { USERPROFILE: "C:\\Users\\u", LOCALAPPDATA: "C:\\Users\\u\\AppData\\Local", PATH: "C:\\tools" },
+    fsx: fsOf(["C:\\Users\\u\\AppData\\Local\\mise\\shims\\node.cmd", "C:\\Users\\u\\AppData\\Local\\mise\\shims\\node", "C:\\tools\\node.cmd"]), versionOf: () => "v24.0.0" });
+  assert.equal(r.source, "fallback");
+});
+
+test("node path: relative PATH entries are skipped", () => {
+  const r = resolveNodeCommand({ execPath: "/h/.nvm/versions/node/v22.16.0/bin/node", env: { HOME: "/h", PATH: "node_modules/.bin:." }, platform: "linux",
+    fsx: fsOf(["node_modules/.bin/node", "node"]), versionOf: () => "v24.0.0" });
+  assert.equal(r.source, "fallback");
+});
+
+test("node path: engines compare major.minor.patch", () => {
+  assert.equal(meetsMin("v22.12.0", ">=22.16"), false);
+  assert.equal(meetsMin("v22.16.0", ">=22.16"), true);
+  assert.equal(meetsMin("v23.0.0", [22, 16]), true);
+  const r = resolveNodeCommand({ execPath: "/h/.nvm/versions/node/v22.16.0/bin/node", env: { HOME: "/h" }, platform: "linux", fsx: fsOf(["/usr/bin/node"]), versionOf: () => "v22.12.0" });
+  assert.equal(r.source, "fallback");
+});
+
+test("versioned paths: config nvm, NVM_DIR, pnpm env, nvs", () => {
+  for (const p of ["/h/.config/nvm/versions/node/v22.1.0/bin/node", "/opt/nvm/versions/node/v22.1.0/bin/node", "/h/.local/share/pnpm/nodejs/22.16.0/bin/node", "/h/.nvs/node/22.16.0/x64/bin/node", "C:\\Users\\u\\AppData\\Local\\pnpm\\nodejs\\22.16.0\\node.exe"]) assert.ok(isVersionedNodePath(p), p);
+  assert.ok(!isVersionedNodePath("/usr/bin/node"));
+});
+
+test("hook handlers carry the resolved node (Claude exec form, Codex quoted line)", async () => {
+  const { launcherHandler } = await import("../src/memory-install/setup.mjs");
+  const C = await import("../src/memory-install/setup-codex.mjs");
+  assert.equal(launcherHandler("/r/run.mjs", { event: "session.start" }, "claude-code", "/usr/bin/node").command, "/usr/bin/node");
+  assert.equal(C.codexCommand("/r/run.mjs", "x", "linux", "/usr/bin/node"), '"/usr/bin/node" "/r/run.mjs" hook x --host codex');
+  assert.equal(C.codexCommand("C:\\a\\run.mjs", "x", "win32", "C:\\Program Files\\nodejs\\node.exe"), '"C:/Program Files/nodejs/node.exe" "C:/a/run.mjs" hook x --host codex');
+  assert.equal(C.codexCommand("/r/run.mjs", "x", "linux", "/we$ird/node"), 'node "/r/run.mjs" hook x --host codex');
+  assert.equal(C.codexCommand("/r/run.mjs", "x", "linux"), 'node "/r/run.mjs" hook x --host codex');
+});
+
+test("install writes the resolved node into Claude hook handlers", async () => {
+  const { install } = await import("../src/memory-install/install.mjs");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "a4-hooks-"));
+  const home = path.join(tmp, "home"); fs.mkdirSync(home, { recursive: true });
+  const env = { ...process.env, HOME: home, USERPROFILE: home, AD_ROOT: path.join(home, ".agent-daemon") };
+  delete env.CLAUDE_CONFIG_DIR; delete env.CODEX_HOME;
+  try {
+    await install({ env, home, out: () => {}, cwd: tmp, resolve: () => null, yes: true, hosts: ["codex"], node: "/stable/node" });
+    const all = ["hooks.json", "config.toml"].map((f) => { try { return fs.readFileSync(path.join(home, ".codex", f), "utf8"); } catch { return ""; } }).join("\n");
+    if (/hook session/.test(all)) assert.match(all, /\/stable\/node/);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test("doctor: env prefixes and builtins skipped; inline hooks; relative env dir flagged; versioned repair suggests the resolved node", async () => {
+  assert.equal(binaryOf({ command: "FOO=1 BAR=2 exec ad hook x", args: null }), "ad");
+  const rows = await commandChecks({ env: { CODEX_HOME: "rel/codex" }, platform: "linux", pathHas: () => true, isFile: () => true, suggestNode: () => "/usr/bin/node",
+    entries: [{ file: "/h/.claude.json", kind: "mcp", name: "x", command: "/h/.nvm/versions/node/v22.1.0/bin/node", args: [] }] });
+  const by = Object.fromEntries(rows.map((r) => [r.code, r]));
+  assert.match(by["command.versioned"].note, /to "\/usr\/bin\/node"/);
+  assert.equal(by["env.dirs"].ok, false);
+  assert.match(by["env.dirs"].note, /CODEX_HOME=rel\/codex ignored/);
+  const { collectEntries } = await import("../src/memory-install/doctor-commands.mjs");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "a4-toml-"));
+  try {
+    fs.mkdirSync(path.join(tmp, ".codex"));
+    fs.writeFileSync(path.join(tmp, ".codex", "config.toml"), '[[hooks.SessionStart]]\n[[hooks.SessionStart.hooks]]\ntype = "command"\ncommand = "ad hook session-start"\n');
+    const e = await collectEntries({ env: {}, home: tmp, cwd: tmp });
+    assert.ok(e.some((x) => x.kind === "hook" && x.command === "ad hook session-start"));
+    const r2 = await commandChecks({ entries: e, platform: "linux", pathHas: () => false, isFile: () => false, env: {} });
+    assert.match(r2.find((r) => r.code === "command.missing").note, /this terminal's PATH/);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });

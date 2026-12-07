@@ -60,13 +60,14 @@ export function makeContext(o = {}) {
   const root = o.root ?? adRoot({ env, homedir: () => home });
   const pkg = packageInfo(o.packageRoot ?? PACKAGE_ROOT);
   const viaLauncher = o.viaLauncher ?? pkg.name === PRODUCT.package;
-  const nodeCommand = o.node ? { command: o.node } : resolveNodeCommand({ env, home, engines: pkg.engines?.node });
+  let nodeCommand = o.node ? { command: o.node } : null;
+  const nodeOf = () => (nodeCommand ??= resolveNodeCommand({ env, home, platform: o.platform ?? process.platform, engines: pkg.engines?.node }));
   return {
     env,
     home,
     root,
-    node: o.node ?? nodeCommand.command,
-    nodeWarning: o.node ? null : nodeCommand.warning ?? null,
+    get node() { return nodeOf().command; },
+    get nodeWarning() { return nodeOf().warning ?? null; },
     viaLauncher,
     // Every entry starts the stable launcher (L3, D4): `run.mjs serve` runs the newest
     // installed copy (npm or this clone), so an update never changes an entry.
