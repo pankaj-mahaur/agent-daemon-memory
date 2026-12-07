@@ -35,6 +35,7 @@ import { jsonEntry, planJsonAdd, planJsonRemove } from "./edit-json.mjs";
 import { isDeepStrictEqual } from "node:util";
 import { planTomlAdd, planTomlRemove, tomlBlock } from "./edit-toml.mjs";
 import { claudeAdd, claudeGet, claudeRemove, claudeSnippet } from "./claude-cli.mjs";
+import { resolveNodeCommand } from "../install/node-path.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** The folder holding this code's package.json: the npm package's root, or the clone's runtime/. */
@@ -44,7 +45,7 @@ export const CAPTURES = ["auto", "hooks", "tools"];
 export function packageInfo(root = PACKAGE_ROOT) {
   try {
     const j = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-    return { name: j.name, version: j.version };
+    return { name: j.name, version: j.version, engines: j.engines };
   } catch {
     return { name: null, version: "0.0.0" };
   }
@@ -59,11 +60,14 @@ export function makeContext(o = {}) {
   const root = o.root ?? adRoot({ env, homedir: () => home });
   const pkg = packageInfo(o.packageRoot ?? PACKAGE_ROOT);
   const viaLauncher = o.viaLauncher ?? pkg.name === PRODUCT.package;
+  let nodeCommand = o.node ? { command: o.node } : null;
+  const nodeOf = () => (nodeCommand ??= resolveNodeCommand({ env, home, platform: o.platform ?? process.platform, engines: pkg.engines?.node }));
   return {
     env,
     home,
     root,
-    node: o.node ?? process.execPath,
+    get node() { return nodeOf().command; },
+    get nodeWarning() { return nodeOf().warning ?? null; },
     viaLauncher,
     // Every entry starts the stable launcher (L3, D4): `run.mjs serve` runs the newest
     // installed copy (npm or this clone), so an update never changes an entry.

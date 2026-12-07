@@ -277,34 +277,12 @@ See [the memory server](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/
   unchanged with a message.
 - Paths with `'` are written as escaped TOML strings.
 
-## Omarchy and version managers
-
-Two different `node`s matter:
-
-- The **server entry** stores the absolute path of the `node` that ran
-  `install` (doctor row `node.path`). If a version manager later removes that
-  version, the row fails: run `npx agent-daemon-memory repair` with the node you
-  keep.
-- The **hooks** (Claude Code `settings.json`, Codex `hooks.json`) start plain
-  `node` from the `PATH` the host was launched with.
-
-So, on Omarchy (Arch + Hyprland) and with mise, nvm, fnm or asdf:
-
-1. Prefer a `node` whose path doesn't change on upgrade: `pacman -S nodejs`
-   (`/usr/bin/node`), or install from a stable shim, not a versioned
-   `installs/node/<version>/bin/node`.
-2. Hosts started from the app launcher get the desktop session's `PATH`, which
-   often lacks mise's shims. Put the node directory on that `PATH` (on Omarchy,
-   for example, in `~/.config/uwsm/env`), log out and back in, then check with
-   `doctor` from a host-launched shell.
-3. With per-account config dirs (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, as set by
-   `omarchy-agent-account-exec` or similar), run `install` and `setup` from the
-   same account launcher you start the host with, so they write to that
-   account's config. Repeat once per account.
-4. Run `npx agent-daemon-memory doctor` the same way: `node.version`,
-   `node.path` and each host's rows should pass, and the Readiness section lists
-   what is left.
-
 If something goes wrong: [troubleshooting](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/troubleshooting.md#53-the-memory-installer-refused-my-config),
 and for setup, Codex's `/hooks` trust, a missing package copy and entries
 uninstall kept, [#104–#109](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/troubleshooting.md#104-memory-setup-refused-or-added-nothing).
+
+## Omarchy, mise and other version managers
+
+- **Which Node goes into the configs.** Install writes one Node command into every MCP entry and hook handler, and never a version manager's versioned path (mise/asdf `installs/`, nvm, fnm, pnpm env, nvs, Volta's tool image, Homebrew's Cellar): those break on the next upgrade or prune. In order: the Node you ran it with if it isn't versioned; a system Node that meets the package's `engines` (`/usr/bin`, `/usr/local/bin`, `/opt/homebrew/bin`, `%ProgramFiles%\nodejs`); a shim (`~/.local/share/mise/shims/node`, `~/.asdf/shims/node`, `~/.volta/bin/node`) whose version, asked from your home folder, meets `engines` (shims follow a project's pin, so they come second); an unversioned `node` on an absolute PATH entry. On Windows only `node.exe` counts. If none fits, install falls back to the versioned path and doctor shows `node.versioned`: install a system Node or a shim, then run `repair`.
+- **Per-account config dirs.** Launchers such as Omarchy's `omarchy-agent-account-exec` set `CLAUDE_CONFIG_DIR` and `CODEX_HOME` for non-default accounts. Install, uninstall, doctor and the hooks all read them (absolute values only), so run install from the same account launcher you use the host with.
+- **Configs synced from another machine.** Doctor flags hook and MCP entries that can't start here, each with a repair command: `command.missing` (the binary, e.g. `ad`, isn't on PATH), `command.versioned` (a versioned Node path), `command.foreign` (another OS's path, such as `C:\…` on Linux). `command.missing` checks the terminal's PATH; a host started from the desktop may see a shorter one. `env.dirs` flags a relative `CLAUDE_CONFIG_DIR`/`CODEX_HOME`, which is ignored.

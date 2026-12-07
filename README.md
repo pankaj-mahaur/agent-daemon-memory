@@ -55,17 +55,18 @@ plan and changes nothing.
 
 ## Per-OS notes
 
-- **Linux, macOS:** nothing extra. The server entry stores the absolute path of
-  the `node` that ran `install`; the hooks start `node` from the host's `PATH`.
+- **Linux, macOS:** nothing extra. Install writes one absolute Node path into
+  every MCP entry and hook, preferring a system Node or a shim over a version
+  manager's versioned path.
 - **Windows:** use PowerShell or Windows Terminal. In Git Bash (mintty) node sees
   no terminal, so `setup` stops: run it through `winpty`, or from PowerShell.
-  Install with the same `node.exe` your hosts find on `PATH`. More:
+  Only `node.exe` counts as a Node. More:
   [docs/install.md#windows-notes](docs/install.md#windows-notes).
 - **Omarchy, mise, nvm and other version managers:** see
-  [docs/install.md#omarchy-and-version-managers](docs/install.md#omarchy-and-version-managers).
-  In short: use a `node` whose path doesn't change on upgrade, make sure hosts
-  launched from the desktop see it, and run `install` from the same account
-  launcher you start the host with.
+  [docs/install.md#omarchy-mise-and-other-version-managers](docs/install.md#omarchy-mise-and-other-version-managers).
+  In short: have a system Node or a shim (pacman `nodejs`, mise/asdf shims) so
+  install avoids a versioned path, and run `install` from the same account
+  launcher (`CLAUDE_CONFIG_DIR`/`CODEX_HOME`) you start the host with.
 
 ## Check that it works
 
@@ -101,11 +102,13 @@ changed, and lists both.
    Windows Terminal or a normal terminal.
 2. **Codex hooks don't run.** `doctor` shows `hooks.trust` not trusted: open Codex,
    run `/hooks`, trust the agent-daemon-memory entries.
-3. **`node.path` fails in `doctor` (Node moved or was upgraded).** Run
-   `npx agent-daemon-memory repair` with the node you want to keep.
+3. **`doctor` shows `node.versioned`, `command.versioned`, `command.missing` or
+   `command.foreign`.** An entry points at a Node that an upgrade will remove, or
+   at a binary that isn't here: install a system Node or a shim, then run
+   `npx agent-daemon-memory repair` (each row prints its fix).
 4. **The host started from the desktop finds no memory, but from a terminal it
-   works.** The desktop session has a shorter `PATH`: see
-   [Omarchy and version managers](docs/install.md#omarchy-and-version-managers).
+   works.** The desktop session may have a shorter `PATH` or another account's
+   config dir: see [Omarchy, mise and other version managers](docs/install.md#omarchy-mise-and-other-version-managers).
 5. **The installer refused a config.** It leaves the file unchanged and prints the
    snippet to add yourself (the file doesn't parse, an entry you edited, a
    read-only file). See [docs/install.md](docs/install.md#what-it-never-does).

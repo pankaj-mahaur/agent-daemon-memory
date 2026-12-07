@@ -24,17 +24,18 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { createHash } from "node:crypto";
 import { typedText } from "../hooks/typed-text.mjs";
+import { claudeConfigDir as hostClaudeDir, codexHomeDir as hostCodexDir } from "../env/host-dirs.mjs";
 
 export const HOSTS = Object.freeze({ claude: "Claude Code", codex: "Codex" });
 
 /** Claude Code's folder: CLAUDE_CONFIG_DIR, else ~/.claude. */
 export function claudeConfigDir({ env = process.env, home = os.homedir() } = {}) {
-  return env.CLAUDE_CONFIG_DIR ? path.resolve(env.CLAUDE_CONFIG_DIR) : path.join(home, ".claude");
+  return hostClaudeDir({ env, home });
 }
 
 /** The user's Codex home: CODEX_HOME, else ~/.codex. */
 export function codexHomeDir({ env = process.env, home = os.homedir() } = {}) {
-  return env.CODEX_HOME ? path.resolve(env.CODEX_HOME) : path.join(home, ".codex");
+  return hostCodexDir({ env, home });
 }
 
 /** Claude Code names a project folder after its cwd with every non-alphanumeric character as "-". */

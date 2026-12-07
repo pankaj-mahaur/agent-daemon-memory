@@ -13,6 +13,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { codexHomeDir } from "../env/host-dirs.mjs";
 
 /** id → { label, own: has a folder ad writes, via?: the host whose folder it reads, optIn? } */
 export const SKILL_TARGETS = Object.freeze({
@@ -31,7 +32,7 @@ export function userSkillRoot(target, { home, env = process.env }) {
     case "claude-code":
       return path.join(home, ".claude", "skills");
     case "codex":
-      return path.join(env.CODEX_HOME && path.isAbsolute(env.CODEX_HOME) ? env.CODEX_HOME : path.join(home, ".codex"), "skills");
+      return path.join(codexHomeDir({ env, home }), "skills");
     case "gemini":
       return path.join(home, ".gemini", "skills");
     case "agents":

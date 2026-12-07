@@ -38,7 +38,7 @@ function home({ config, hooks, platform = "linux", root, rulesExist = false } = 
   const env = { HOME: h, USERPROFILE: h, CODEX_HOME: codex, CLAUDE_CONFIG_DIR: path.join(h, ".claude-none"), AD_ROOT: adRoot, PATH: process.env.PATH, SystemRoot: process.env.SystemRoot };
   const lines = [];
   const ctx = makeContext({
-    env, home: h, root: adRoot, viaLauncher: false, platform,
+    env, home: h, root: adRoot, viaLauncher: false, platform, node: "node", // bare form here; install-robustness covers the resolved one
     resolve: () => null, out: (l) => lines.push(String(l)), ask: async () => "",
     isTTY: () => true, claudeVersion: async () => "2.1.319", rulesExist: () => rulesExist, confirmReview: async () => false, lockWaitMs: 50,
   });

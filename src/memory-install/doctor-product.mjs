@@ -11,6 +11,7 @@ import { PRODUCT } from "../product.mjs";
 import { EXEC_FORM_MIN_VERSION } from "../hooks/routes.mjs";
 import { cmpVersion } from "../memory/launch/dists.mjs";
 import { duplicateCodexSkills } from "./codex-skills.mjs";
+import { claudeConfigDir } from "../env/host-dirs.mjs";
 
 const readJson = (f) => {
   try {
@@ -19,7 +20,7 @@ const readJson = (f) => {
     return null;
   }
 };
-const configDir = (ctx) => (ctx.env.CLAUDE_CONFIG_DIR && path.isAbsolute(ctx.env.CLAUDE_CONFIG_DIR) ? ctx.env.CLAUDE_CONFIG_DIR : path.join(ctx.home, ".claude"));
+const configDir = (ctx) => claudeConfigDir({ env: ctx.env, home: ctx.home });
 
 /** The plugin's install record → { id, installPath, version, enabled } | null */
 export function installedPlugin(ctx) {
