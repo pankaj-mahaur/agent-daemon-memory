@@ -236,11 +236,12 @@ export async function doctor(opts = {}) {
   for (const c of await (await import("./doctor-commands.mjs")).commandChecks({ env: ctx.env, home: ctx.home, cwd: opts.cwd ?? process.cwd(), platform: ctx.platform ?? process.platform, suggestNode: () => ctx.node })) add(c.code, c.ok, redactHome(ctx, c.note));
   // The plugin and Codex's command skills (L3 P4): their own module.
   for (const c of await (await import("./doctor-product.mjs")).productChecks(ctx, opts)) add(c.code, c.ok, c.note, c.host);
+  const command = (v) => (ctx.version ? `npx -y ${PRODUCT.package}@${ctx.version} ${v}` : `npx -y ${PRODUCT.package} ${v}`);
   // The hook checks `ad doctor` runs too (L2): one builder, two callers (L8b).
   const cv = (await Promise.resolve((opts.claudeVersion ?? ctx.claudeVersion)?.()).catch(() => null)) ?? null;
   {
     const { hookRouteChecks } = await import("../hooks/hook-doctor.mjs");
-    for (const r of await hookRouteChecks({ home: ctx.home, cwd: opts.cwd ?? process.cwd(), claudeVersion: cv ?? null, packaged: true, root: ctx.root, fix: ctx.version ? `npx -y ${PRODUCT.package}@${ctx.version} repair` : `npx -y ${PRODUCT.package} repair` })) {
+    for (const r of await hookRouteChecks({ home: ctx.home, cwd: opts.cwd ?? process.cwd(), claudeVersion: cv ?? null, packaged: true, root: ctx.root, fix: command("repair") })) {
       add(HOOK_ROW_CODES[r.name] ?? `hooks.${r.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`, r.ok, redactHome(ctx, r.note), /Codex/.test(r.name) ? "codex" : undefined);
     }
   }
@@ -251,7 +252,6 @@ export async function doctor(opts = {}) {
     add("rules.count", true, `rules not checked (${e.message})`);
   }
   // Recall (L6): what it sends from this folder, and other memory loaded next to it. Information only.
-  const command = (v) => (ctx.version ? `npx -y ${PRODUCT.package}@${ctx.version} ${v}` : `npx -y ${PRODUCT.package} ${v}`);
   let recallRows;
   try {
     recallRows = await (await import("../memory/recall-doctor.mjs")).recallDoctorRows({ cwd: opts.cwd ?? process.cwd(), home: ctx.home, env: ctx.env, command });

@@ -81,7 +81,7 @@ stays until uninstall.
 
 Gemini CLI disconnects local servers in folders you haven't trusted: trust the project folder in Gemini if the memory tools are missing.
 
-One route per host for Claude Code: with the memory plugin enabled, install leaves Claude Code alone; without the plugin, `--no-plugin` or hooks from `ad init`, install adds no server there either and prints the `/plugin` lines, since the plugin brings the server and the hooks. `install --host claude-code --no-plugin` is the other route: the server plus the hooks in your `settings.json`, no plugin. Plugins (Claude Code's marketplace, Agent Plugins for VS Code and others) are the other way in: [Memory as host plugins](hosts.md).
+One route per host for Claude Code: with the memory plugin enabled, install leaves Claude Code alone; before it is enabled, install adds no server there either and prints the `/plugin` lines, since the plugin brings the server and the hooks. It adds its own entry only with `--no-plugin`, `--no-setup`, `--capture tools` or `--capture hooks`, or when `ad init`'s hooks already capture. `install --host claude-code --no-plugin` is the other route: the server plus the hooks in your `settings.json`, no plugin. Plugins (Claude Code's marketplace, Agent Plugins for VS Code and others) are the other way in: [Memory as host plugins](hosts.md).
 
 ## Setup: the hooks (Claude Code, Codex)
 

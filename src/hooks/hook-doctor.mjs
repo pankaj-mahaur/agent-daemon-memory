@@ -105,10 +105,14 @@ export function scriptRow(sources, hookPath, { transient = transientInstall, fix
   // A memory launcher entry of a host its uninstall turned off is there and does nothing: not gone.
   const off = (o) => o.info.launcher && fs.existsSync(o.info.script) && !entryAlive(o.info);
   const dead = [...new Set(routes.filter((o) => !entryAlive(o.info) && !off(o)).map((o) => o.info.script))];
-  if (dead.length) return { name: "Hook script", ok: false, note: `${dead.join(", ")} ${dead.length === 1 ? "is" : "are"} gone, so those hooks fail: ${fix ? `run ${fix} in your own terminal` : "run ad init from the ad you use"}` };
+  // The package's own fix only for its own launcher routes; ad init's routes keep ad's advice.
+  const ours = (list) => Boolean(fix) && list.every((s) => routes.some((o) => o.info.script === s) && routes.filter((o) => o.info.script === s).every((o) => o.info.launcher));
+  const deadFix = ours(dead) ? fix : null;
+  if (dead.length) return { name: "Hook script", ok: false, note: `${dead.join(", ")} ${dead.length === 1 ? "is" : "are"} gone, so those hooks fail: ${deadFix ? `run ${deadFix} in your own terminal` : "run ad init from the ad you use"}` };
   const list = scripts.length ? scripts : [hookPath];
   const shaky = list.map((p) => [p, transient(p)]).filter(([, why]) => why);
-  if (shaky.length) return { name: "Hook script", ok: Boolean(fix), note: `${shaky.map(([p, why]) => `${p} is in ${why}`).join("; ")}: hooks stop working when it goes. ${fix ? `If they stop, run ${fix} in your own terminal` : "Run ad init from your installed ad"}` };
+  const shakyFix = ours(shaky.map(([p]) => p)) ? fix : null;
+  if (shaky.length) return { name: "Hook script", ok: Boolean(shakyFix), note: `${shaky.map(([p, why]) => `${p} is in ${why}`).join("; ")}: hooks stop working when it goes. ${shakyFix ? `If they stop, run ${shakyFix} in your own terminal` : "Run ad init from your installed ad"}` };
   const quiet = routes.filter(off).length;
   const offNote = quiet ? `; ${quiet} memory hook entr${quiet === 1 ? "y" : "ies"} turned off by its uninstall (doing nothing): remove ${quiet === 1 ? "it" : "them"}, or run its setup again` : "";
   return { name: "Hook script", ok: true, note: list.join(", ") + offNote };

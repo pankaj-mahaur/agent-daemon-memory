@@ -15,7 +15,7 @@ after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
-const { makeContext, install } = await import("../src/memory-install/install.mjs");
+const { makeContext, install, uninstall } = await import("../src/memory-install/install.mjs");
 const { scriptRow } = await import("../src/hooks/hook-doctor.mjs");
 
 function home({ claude = true, codex = false, noSetup = false, node } = {}) {
@@ -92,11 +92,54 @@ test("repair still keeps a hand edit beyond the Node path", async () => {
 test("the package doctor's hook-script row gives its own command and doesn't fail on a copy that may go", () => {
   const script = path.join(os.tmpdir(), "x", "memory", "launch", "run.mjs");
   const transient = () => "a temporary folder";
-  const own = scriptRow([], script, { transient, fix: "npx -y agent-daemon-memory@3.2.0 repair" });
+  fs.mkdirSync(path.dirname(script), { recursive: true });
+  fs.writeFileSync(script, "");
+  made.push(path.join(os.tmpdir(), "x"));
+  const hooks = { UserPromptSubmit: [{ hooks: [{ type: "command", command: `node "${script}" hook prompt.submit --host claude-code` }] }] };
+  const own = scriptRow([{ name: "settings.json", hooks }], script, { transient, fix: "npx -y agent-daemon-memory@3.2.0 repair" });
   assert.equal(own.ok, true);
   assert.match(own.note, /npx -y agent-daemon-memory@3\.2\.0 repair/);
   assert.doesNotMatch(own.note, /ad init/);
-  const ad = scriptRow([], script, { transient });
+  const ad = scriptRow([{ name: "settings.json", hooks }], script, { transient });
   assert.equal(ad.ok, false);
   assert.match(ad.note, /ad init/);
+});
+
+test("uninstall --host claude-code, then install on the plugin route turns the host back on", async () => {
+  const { readDists, distsFile } = await import("../src/memory/launch/dists.mjs");
+  const t = home({ codex: true });
+  t.ctx.viaLauncher = true;
+  await install({ ctx: t.ctx, yes: true, hosts: ["claude-code"], noPlugin: true });
+  await install({ ctx: t.ctx, yes: true, hosts: ["codex"], capture: "tools", noSetup: true });
+  await uninstall({ ctx: t.ctx, yes: true, hosts: ["claude-code"] });
+  const f = distsFile(t.env.AD_ROOT);
+  assert.ok(readDists(f).disabledHosts.includes("claude-code"));
+  await install({ ctx: t.ctx, yes: true, hosts: ["claude-code"] });
+  assert.ok(!readDists(f).disabledHosts.includes("claude-code"), t.text());
+});
+
+test("an entry pasted by hand (no record ad wrote it) is not taken over for a moved Node path", async () => {
+  const good = process.execPath;
+  const t = home({ claude: false, codex: true, noSetup: true, node: good });
+  await install({ ctx: t.ctx, yes: true, hosts: ["codex"], capture: "tools" });
+  const file = path.join(t.h, ".codex", "config.toml");
+  const pasted = fs.readFileSync(file, "utf8");
+  await uninstall({ ctx: t.ctx, yes: true, hosts: ["codex"] });
+  fs.rmSync(t.env.AD_ROOT, { recursive: true, force: true });
+  const versioned = path.join(t.h, ".nvm", "versions", "node", "v22.16.0", "bin", "node");
+  const text = "# mine\n" + pasted.split(`'${good}'`).join(`'${versioned}'`).split(JSON.stringify(good).slice(1, -1)).join(versioned);
+  fs.writeFileSync(file, text);
+  assert.notEqual(await install({ ctx: t.ctx, yes: true, hosts: ["codex"], capture: "tools" }), 0, t.text());
+  assert.equal(fs.readFileSync(file, "utf8"), text);
+});
+
+test("ad init's own hook routes keep ad's advice and fail, even from the package doctor", () => {
+  const script = path.join(os.tmpdir(), "x", "bin", "hook.mjs");
+  const hooks = { UserPromptSubmit: [{ hooks: [{ type: "command", command: `node "${script}" prompt.submit` }] }] };
+  fs.mkdirSync(path.dirname(script), { recursive: true });
+  fs.writeFileSync(script, "");
+  made.push(path.join(os.tmpdir(), "x"));
+  const row = scriptRow([{ name: "settings.json", hooks }], script, { transient: () => "a temporary folder", fix: "npx -y agent-daemon-memory@3.2.0 repair" });
+  assert.equal(row.ok, false, row.note);
+  assert.match(row.note, /ad init/);
 });

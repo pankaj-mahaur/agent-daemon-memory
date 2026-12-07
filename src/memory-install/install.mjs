@@ -389,7 +389,7 @@ async function planHost(ctx, host, { capture, adopt, ledger, pluginRoute }) {
   if (t.exists && !Buffer.from(t.text, "utf8").equals(t.bytes)) return { ...item, action: "refuse", reason: "it isn't UTF-8 text, so ad can't edit it without changing other bytes", snippet: snippetFor(host, entry) };
   // Ad's entry counts as ad's only while it is exactly what ad wrote: a hand edit is kept.
   const current = await fileEntry(host, t.text);
-  const owned = adopt || Boolean(rec?.driver === "file" && rec.entry && isDeepStrictEqual(current, rec.entry)) || onlyNodeMoved(current, rec?.driver === "file" && rec.entry ? rec.entry : entry);
+  const owned = adopt || Boolean(rec?.driver === "file" && rec.entry && isDeepStrictEqual(current, rec.entry)) || Boolean(rec?.driver === "file" && rec.entry && onlyNodeMoved(current, rec.entry));
   const plan = host.driver === "toml" ? planTomlAdd(t.text, entry, { owned }) : planJsonAdd(t.text, entry, { owned });
   return { ...item, ...plan, snippet: plan.action === "refuse" ? snippetFor(host, entry) : undefined };
 }
@@ -650,7 +650,7 @@ async function installMcp(ctx, opts) {
   for (const name of restart) out(`Restart ${name} to load it.`);
   // Installed again: a host uninstall turned off captures again (Decision 5).
   if (fs.existsSync(distsFile(ctx.root))) {
-    for (const p of plans.filter((x) => ["add", "update", "same", "plugin"].includes(x.action))) {
+    for (const p of plans.filter((x) => ["add", "update", "same", "plugin", "plugin-route"].includes(x.action))) {
       try {
         setHostDisabled(distsFile(ctx.root), p.host.id, false);
       } catch (e) {
