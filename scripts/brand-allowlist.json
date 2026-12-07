@@ -852,6 +852,13 @@
         "A"
       ],
       "reason": "the product README (a copy of package/README.md plus a repository section) names the hosts it installs into, Codex among them"
+    },
+    {
+      "path": "test/e2e/",
+      "rules": [
+        "A"
+      ],
+      "reason": "install E2E: sets up the real hosts' config files (Codex's config.toml, hooks.json, trust) and asserts what install wrote there"
     }
   ]
 }
