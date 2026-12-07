@@ -2,21 +2,18 @@
 // The hook dispatcher (plan L2): one entry for every host and event, run in
 // exec form so no shell sits in front of it:
 //
-//   node <root>/runtime/bin/hook.mjs <event> [--host claude|codex|ad] [--plugin] [--memory-only]
+//   node <root>/bin/hook.mjs <event> [--host claude|codex] [--plugin] [--memory-only]
 //
 // Events (hooks/routes.mjs maps host events to them): tool.before,
-// tool.after, prompt.submit, session.start, session.end, stop, subagent.stop,
-// skill.use, bash.guard, mcp.audit. Each loads only what it needs (dynamic
-// imports): the tool.before path reads the rules snapshot and the matcher,
-// never the memory store or the full CLI, to stay near node's own start-up.
+// tool.after, prompt.submit, session.start, session.end, stop, subagent.stop.
+// Each loads only what it needs (dynamic imports): the tool.before path reads
+// the rules snapshot and the matcher, never the memory store, to stay near
+// node's own start-up. This dispatcher serves memory events only; any other
+// event answers {}.
 //
-// --plugin: run as the agent-daemon-memory plugin's hook. Memory only (no
-// routing advice, no digest), and a step passes through when ad's own entry
-// in Claude Code's settings runs it, so nothing is captured or injected twice.
-//
-// --memory-only: memory steps only, the same as --plugin without its pass-through
-// rule. The memory product's stable launcher (memory/launch/run.mjs) passes it: its
-// copy has no repo root, no full CLI for a digest, no routing map.
+// --plugin: run as the agent-daemon-memory plugin's hook: a step passes through
+// when ad's own entry in Claude Code's settings runs it, so nothing is captured
+// or injected twice. --memory-only is accepted for older launchers and ignored.
 //
 // Memory hooks always exit 0 with valid JSON; a failure never blocks the
 // session. tool.before answers ask when it can't check a call that a rule
@@ -35,7 +32,6 @@ const flag = (name) => {
 };
 const hostFlag = flag("--host");
 const plugin = args.includes("--plugin");
-const memoryOnly = plugin || args.includes("--memory-only");
 // hooks/io.mjs adapts input and output to Codex-protocol hosts by this variable.
 if (hostFlag) process.env.AD_HOOK_HOST = hostFlag;
 // A hook never migrates the memory store (memory/sqlite.mjs open, memory/no-migrate.mjs);
@@ -154,10 +150,6 @@ async function main() {
           const { recordScheduled } = await import("../src/hooks/prompt-source.mjs");
           recordScheduled(input?.tool_input?.prompt, { session: input?.session_id ?? null, kind: "scheduled" });
         }
-      } else if (!memoryOnly && name === "Bash") {
-        return (await import("../src/hooks/bash-post.mjs")).bashPost(input) ?? 0;
-      } else if (!memoryOnly && /^(?:Edit|Write|MultiEdit|apply_patch)$/.test(name)) {
-        return (await import("../src/hooks/edit-post.mjs")).editPost(input) ?? 0;
       }
       print({});
       return 0;
@@ -247,7 +239,6 @@ async function main() {
         }
       }
       const parts = receipt?.context ? [receipt.context] : [];
-      if (!memoryOnly) parts.push(await quietly(async () => (await import("../src/hooks/capability-route-advice.mjs")).routeAdviceContext(input)));
       // Prompt-time recall (plan L6): only into a host that honours it, named by a positive
       // signal; a typed recall already answered.
       if (recallHost !== "unknown" && recallCmd === null && !(await pluginSkips("query-retrieve", host))) {
@@ -275,11 +266,8 @@ async function main() {
       // L7 (D3): the rules snapshot's refresh, detached through the launcher, while rules may exist.
       await quietly(async () => (await import("../src/hooks/guards-refresh-start.mjs")).startGuardsRefresh());
       const path = await import("node:path");
-      const { fileURLToPath } = await import("node:url");
       const { runSessionStart } = await import("../src/session-start.mjs");
       const cwd = String(input?.cwd || projectDir(input, host) || process.cwd());
-      // The plugin has no repo root (ad's skills and constitution aren't in it).
-      const projectRoot = memoryOnly ? undefined : process.env.AGENT_DAEMON_HOME ? path.resolve(process.env.AGENT_DAEMON_HOME) : path.resolve(fileURLToPath(new URL("../..", import.meta.url)));
       // Codex (L3, D22): the marker setup put in config.toml is gone → say how to put it back.
       let systemMessage;
       if (hostFlag === "codex") {
@@ -339,32 +327,13 @@ async function main() {
         const v = ownVersion();
         return v ? pinnedCommand("review", v) : `npx -y ${PRODUCT.package} review`;
       });
-      await runSessionStart({ cwd, outputJson: true, projectRoot, sessionId: input?.session_id, source: typeof input?.source === "string" ? input.source : null, transcript: input?.transcript_path, memoryOnly, systemMessage: message || undefined, host: recallHost === "unknown" ? null : recallHost, recall: recallHost !== "unknown", review });
+      await runSessionStart({ cwd, outputJson: true, sessionId: input?.session_id, source: typeof input?.source === "string" ? input.source : null, transcript: input?.transcript_path, systemMessage: message || undefined, host: recallHost === "unknown" ? null : recallHost, recall: recallHost !== "unknown", review });
       return 0;
     }
     case "session.end":
-    case "stop": {
-      // The digest runs detached: the host kills a hook that outlives its timeout.
-      // The plugin has no digest (ad's full CLI isn't in it).
-      if (event === "session.end" && !memoryOnly) {
-        const { digestArgs } = await import("../src/hooks/engine-session-end.mjs");
-        const { spawnDetached, jobEnv } = await import("../src/hooks/detached.mjs");
-        const a = digestArgs({ ...input, cwd: input?.cwd || projectDir(input, host) || process.cwd() });
-        // The session-end digest is deterministic (no API): an LLM fallback set for other commands doesn't apply.
-        if (a) spawnDetached(a, { key: `digest-${input?.session_id ?? "x"}`, env: jobEnv(process.env, ["AGENT_DAEMON_FALLBACK_LLM"]) });
-      }
-      print({});
-      return 0;
-    }
-    case "skill.use":
-      if (memoryOnly) break;
-      return (await import("../src/hooks/skill-use.mjs")).skillUse(input) ?? 0;
-    case "bash.guard":
-      if (memoryOnly) break;
-      return (await import("../src/hooks/bash-pre.mjs")).bashPre(input) ?? 0;
-    case "mcp.audit":
-      if (memoryOnly) break;
-      return (await import("../src/hooks/mcp-audit.mjs")).mcpAudit(input) ?? 0;
+    case "stop":
+      // No session-end work in the product: ad's own dispatcher runs its digest.
+      break;
   }
   print({});
   return 0;
