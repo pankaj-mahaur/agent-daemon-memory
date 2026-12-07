@@ -54,7 +54,7 @@ test("the build job: the name gate first, then the tests, then one build script;
   const tests = s.find((x) => /node --test/.test(x.body)).body;
   for (const f of ["host-packages", "memory-package", "listings", "tools-list", "release-memory-workflow"]) assert.match(tests, new RegExp(`test/${f}\\.test\\.mjs`));
   assert.match(s[build].body, /id: build/);
-  assert.match(s[build].body, /PRODUCT_REPO: \$\{\{ vars\.PRODUCT_REPO \}\}/, "the product README's copyable command");
+  assert.doesNotMatch(text, /PRODUCT_REPO/, "this repository is the product: its README names PRODUCT.marketplaceRepo, no variable");
   const upload = s.find((x) => /upload-artifact/.test(x.body)).body;
   for (const d of ["dist", "hosts", "hosts-legacy", "listing"]) assert.match(upload, new RegExp(`/out/${d}\\n`));
   assert.doesNotMatch(block("build"), /npm publish|gh release|git push|contents: write/);
@@ -75,7 +75,8 @@ test("the publish job needs a real run and the owner's environment; it checks, t
   assert.doesNotMatch(publish, /PRODUCT_DEPLOY_KEY|out\/hosts\/product-repo/, "this repository is the product: no separate product repository to push");
   push("MARKETPLACE_DEPLOY_KEY", "MEMORY_MARKETPLACE_REPO", "out/hosts-legacy/claude-code");
   push("GEMINI_DEPLOY_KEY", "MEMORY_GEMINI_REPO", "out/hosts/gemini");
-  assert.match(publish, /gh release create "memory-v\$V" out\/dist\/\* .*--latest=false/, "every artifact; the Latest badge stays on ad's own release");
+  assert.match(publish, /gh release create "memory-v\$V" out\/dist\/\* /, "every artifact");
+  assert.match(publish, /if \[ "\$DIST_TAG" = latest \]; then KIND=\(--latest\); else KIND=\(--prerelease --latest=false\); fi/, "a beta is a prerelease without the Latest badge");
   assert.match(text, /PUSH_TREE: \|\n[\s\S]*if \[ -z "\$\{KEY:-\}" \] \|\| \[ -z "\$\{REPO:-\}" \]; then echo "::notice::/, "an unconfigured target is skipped");
 });
 
@@ -213,4 +214,41 @@ test("the marketplace tree is committed to main by the publish job only (never a
   assert.match(publish, /git push origin HEAD:main/);
   const build = wf.slice(wf.indexOf("  build:"), wf.indexOf("  publish:"));
   assert.doesNotMatch(build, /plugins/);
+});
+
+test("a real run publishes from main only; the plugin tree falls back to a pull request when main refuses the push", () => {
+  const publish = block("publish");
+  const s = steps("publish");
+  assert.match(s[0].body, /REF: \$\{\{ github\.ref \}\}/, "the ref reaches the script through env");
+  assert.match(s[0].body, /if \[ "\$REF" != "refs\/heads\/main" \]; then echo "::error::/, "the first publish step refuses another ref");
+  assert.match(publish, /^ {6}pull-requests: write$/m, "the fallback opens a pull request with GITHUB_TOKEN");
+  assert.doesNotMatch(block("build"), /pull-requests: write/, "only the publish job can write");
+  const tree = s.find((x) => /^Commit the released plugin tree/.test(x.name)).body;
+  assert.match(tree, /GH_TOKEN: \$\{\{ github\.token \}\}/);
+  assert.match(tree, /if git push origin HEAD:main; then exit 0; fi/, "a direct push first");
+  assert.match(tree, /BRANCH="release\/memory-v\$V"/);
+  assert.match(tree, /git push --force origin "HEAD:refs\/heads\/\$BRANCH"/);
+  assert.match(tree, /gh pr list --repo "\$GITHUB_REPOSITORY" --head "\$BRANCH" --base main --state open/, "a re-run doesn't open a second pull request");
+  assert.match(tree, /gh pr create --repo "\$GITHUB_REPOSITORY" --base main --head "\$BRANCH"/);
+  assert.ok(s.findIndex((x) => /^npm publish/.test(x.name)) < s.indexOf(s.find((x) => x.body === tree)), "the tree changes only after the package is out");
+});
+
+test("every version source agrees: package template, root package, lockfile, CHANGELOG; the committed plugin tree is never ahead", () => {
+  const read = (...p) => JSON.parse(fs.readFileSync(path.join(RUNTIME, ...p), "utf8"));
+  const v = read("package", "package.json").version;
+  assert.match(v, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
+  assert.equal(read("package.json").version, v, "root package.json");
+  const lock = read("package-lock.json");
+  assert.equal(lock.version, v, "package-lock.json");
+  assert.equal(lock.packages[""].version, v, "package-lock.json packages['']");
+  const changelog = fs.readFileSync(path.join(RUNTIME, "CHANGELOG.md"), "utf8");
+  assert.match(changelog, new RegExp(`^## ${v.replace(/\./g, "\\.")}(?: \\(beta\\))?$`, "m"), `CHANGELOG has a ## ${v} section`);
+  // The release job bumps the committed plugin tree: it carries the last released version, never a later one.
+  const num = (x) => x.split("-")[0].split(".").map(Number).reduce((a, n) => a * 1000 + n, 0);
+  const plugin = read("plugins", PRODUCT.plugin, ".claude-plugin", "plugin.json").version;
+  const market = read(".claude-plugin", "marketplace.json");
+  assert.equal(read("plugins", PRODUCT.plugin, "server", "package.json").version, plugin, "the plugin's server copy");
+  assert.equal(market.metadata.version, plugin, "marketplace metadata");
+  for (const p of market.plugins) assert.equal(p.version, plugin, `marketplace entry ${p.name}`);
+  assert.ok(num(plugin) <= num(v), `the plugin tree (${plugin}) is ahead of the package (${v})`);
 });

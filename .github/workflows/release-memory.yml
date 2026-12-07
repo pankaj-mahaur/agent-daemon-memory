@@ -8,7 +8,11 @@
 # final, owner 28 Nov 2026: no flag needed) and that nothing of flows ships (F1r).
 # A real run's publish job runs in the `release-memory` environment, which npm's
 # trusted publisher is bound to; it has no required reviewer, so the owner's
-# dispatch is the approval. Then:
+# dispatch is the approval. Run it from main (the workflow refuses a real run from any
+# other ref). Then:
+#   - the released Claude Code plugin tree committed to main (this repository is the
+#     marketplace); when branch protection rejects the push, the same commit goes up
+#     as branch release/memory-v<version> with a pull request to main instead
 #   - npm publish --provenance --tag <dist_tag> through npm's trusted publisher
 #     (OIDC: this repo, release-memory.yml, environment release-memory; no token is stored)
 #   - a shell-form build of the plugin → vars.MEMORY_MARKETPLACE_REPO (secret MARKETPLACE_DEPLOY_KEY),
@@ -70,8 +74,6 @@ jobs:
 
       - name: Build every artifact
         id: build
-        env:
-          PRODUCT_REPO: ${{ vars.PRODUCT_REPO }}
         run: node scripts/release-memory-build.mjs --out "$RUNNER_TEMP/out"
 
       # F1r (FINAL-PLAN A9): nothing of the flows layer in a beta, RC or launch release.
@@ -98,10 +100,17 @@ jobs:
     permissions:
       contents: write
       id-token: write
+      pull-requests: write
     env:
       V: ${{ needs.build.outputs.version }}
       DIST_TAG: ${{ inputs.dist_tag }}
     steps:
+      - name: A real run publishes from main only
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$REF" != "refs/heads/main" ]; then echo "::error::a real run must be dispatched from main (got $REF); dry runs may use any branch"; exit 1; fi
+
       - name: Download the artifacts
         uses: actions/download-artifact@v4
         with:
@@ -138,8 +147,14 @@ jobs:
           ref: main
           path: repo
 
+      # Branch protection may refuse a direct push from the workflow: the same commit then
+      # goes up as release/memory-v<V> with a pull request to main (GITHUB_TOKEN, this
+      # job's contents + pull-requests write). The owner merges it; marketplace users get
+      # the new plugin only from then on. The npm package is already out either way.
       - name: Commit the released plugin tree to main (the marketplace)
         working-directory: repo
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           rm -rf .claude-plugin plugins
@@ -147,7 +162,14 @@ jobs:
           git add -A .claude-plugin plugins
           if git diff --cached --quiet; then echo "marketplace tree unchanged"; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "chore(marketplace): the Claude Code plugin tree of $V"
-          git push origin HEAD:main
+          if git push origin HEAD:main; then exit 0; fi
+          BRANCH="release/memory-v$V"
+          echo "::warning::main refused the push (branch protection?): opening a pull request from $BRANCH"
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          if [ -n "$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base main --state open --json number --jq '.[].number')" ]; then echo "pull request for $BRANCH already open"; exit 0; fi
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" \
+            --title "chore(marketplace): the Claude Code plugin tree of $V" \
+            --body "agent-daemon-memory $V is on npm (dist-tag $DIST_TAG). Merge this so marketplace users get the same plugin. Opened by release-memory.yml because main refused a direct push."
         shell: bash
 
       - name: Push the shell-form plugin to the 3.1.0 marketplace repository
@@ -164,12 +186,13 @@ jobs:
         run: bash -c "$PUSH_TREE" -- out/hosts/gemini
         shell: bash
 
-      # --latest=false: the "Latest" badge stays on ad's own vX.Y.Z release.
+      # A beta is a prerelease and never takes the "Latest" badge; a latest-tag run does.
       - name: GitHub release with every artifact and SHA256SUMS
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "memory-v$V" out/dist/* --repo "$GITHUB_REPOSITORY" --title "agent-daemon-memory $V" --latest=false \
+          if [ "$DIST_TAG" = latest ]; then KIND=(--latest); else KIND=(--prerelease --latest=false); fi
+          gh release create "memory-v$V" out/dist/* --repo "$GITHUB_REPOSITORY" --title "agent-daemon-memory $V" "${KIND[@]}" \
             --notes "agent-daemon-memory $V: the npm package (dist-tag $DIST_TAG), its SBOM, the host packages and tools-list.json. Check downloads against SHA256SUMS."
 
 # One script for every generated tree: it replaces the target repository's content

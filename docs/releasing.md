@@ -1,0 +1,75 @@
+# Releasing agent-daemon-memory
+
+Releases run from `.github/workflows/release-memory.yml`, dispatched by the owner.
+A dry run (the default) builds and checks every artifact and publishes nothing.
+A real run publishes the npm package through npm's trusted publisher (no stored
+token), commits the released Claude Code plugin tree to `main` (this repository
+is the marketplace), pushes the optional mirror trees, and creates the GitHub
+release `memory-v<version>`.
+
+The version comes from `package/package.json`. The root `package.json`, the
+lockfile and a `## <version>` heading in `CHANGELOG.md` must match it
+(`test/release-memory-workflow.test.mjs` checks this). Do not bump
+`plugins/agent-daemon-memory` or `.claude-plugin/marketplace.json` by hand: the
+publish job rewrites them from the build.
+
+## Owner steps, in order
+
+These need the owner's accounts. Nothing in the repository can do them.
+
+1. **Create the environment.** GitHub → this repository → Settings → Environments
+   → New environment `release-memory`. No secrets and no required reviewer: the
+   owner's dispatch is the approval. Optionally restrict its deployment branches
+   to `main`. The workflow also refuses a real run from any other ref.
+2. **Move npm's trusted publisher.** npmjs.com → package `agent-daemon-memory` →
+   Settings → Trusted publisher → GitHub Actions: owner `pankaj-mahaur`,
+   repository `agent-daemon-memory`, workflow `release-memory.yml`, environment
+   `release-memory`. Save. This replaces the old binding to the Agent-Daemon
+   repository: a publish from there stops working.
+3. **Optional mirrors.** Only if you still serve them:
+   - `vars.MEMORY_MARKETPLACE_REPO` (owner/name) plus secret
+     `MARKETPLACE_DEPLOY_KEY`: the shell-form plugin for the 3.1.0 marketplace.
+   - `vars.MEMORY_GEMINI_REPO` plus secret `GEMINI_DEPLOY_KEY`: the Gemini
+     extension tree.
+   Each deploy key is a write-enabled deploy key on the target repository; its
+   private half goes into the secret. A target with no variable or key is
+   skipped with a notice.
+4. **Dry run.** Actions → release memory → Run workflow, branch `main`,
+   `dry_run` checked. When it is green, download the
+   `agent-daemon-memory-<version>` artifact and check:
+   `sha256sum --check --strict SHA256SUMS` in `dist/` passes, the tarball is
+   `agent-daemon-memory-<version>.tgz`, and `server.json` and the plugin
+   manifests in `hosts/claude-code` carry the same version.
+5. **Real run.** Run workflow again from `main`, `dry_run` unchecked,
+   `dist_tag` `beta`. The publish job:
+   - publishes `agent-daemon-memory@<version>` with provenance on `beta`,
+   - commits `chore(marketplace): the Claude Code plugin tree of <version>` to
+     `main`. If branch protection refuses the push, it pushes the same commit to
+     `release/memory-v<version>` and opens a pull request to `main` (a warning in
+     the log says so). Merge that pull request: until then marketplace users still
+     get the previous plugin,
+   - creates the GitHub release `memory-v<version>` (marked prerelease for a beta).
+6. **Verify.**
+   - `npm view agent-daemon-memory dist-tags` shows `beta: <version>` (and
+     `latest` unchanged).
+   - In Claude Code: `/plugin marketplace add pankaj-mahaur/agent-daemon-memory`,
+     then `/plugin install agent-daemon-memory@agent-daemon`. The plugin shows
+     the new version.
+   - On a clean machine (or a fresh user account): `npx agent-daemon-memory@beta install`,
+     then `npx agent-daemon-memory@beta doctor`.
+
+## Rollback
+
+- **npm.** A published version can't be replaced. Point users away from it:
+  `npm dist-tag add agent-daemon-memory@<previous> beta` (needs an npm login with
+  2FA: the trusted publisher covers `npm publish` only), then
+  `npm deprecate agent-daemon-memory@<bad> "use <previous>"`. Fix forward with a
+  new version.
+- **Marketplace.** Revert the plugin tree commit on `main`:
+  `git revert <sha of "chore(marketplace): the Claude Code plugin tree of <bad>">`
+  and push (or merge it as a pull request). If the fallback pull request was not
+  merged yet, close it and delete `release/memory-v<bad>`.
+- **GitHub release.** `gh release delete memory-v<bad> --cleanup-tag`, or edit it
+  to say it was withdrawn.
+- **Mirrors.** Revert the `agent-daemon-memory <bad>` commit in each mirror
+  repository.
