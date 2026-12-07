@@ -124,7 +124,8 @@ test("a consumer installs the packed package and uses only its exports", { timeo
   const nm = path.join(app, "node_modules");
   const dest = path.join(nm, "agent-daemon-memory");
   fs.mkdirSync(dest, { recursive: true });
-  const t = spawnSync("tar", ["-xzf", tgz, "-C", dest, "--strip-components=1"], { encoding: "utf8" });
+  // Relative paths: Git's GNU tar on Windows reads "C:..." as a remote host.
+  const t = spawnSync("tar", ["-xzf", path.basename(tgz), "-C", path.relative(packs, dest).split(path.sep).join("/"), "--strip-components=1"], { cwd: packs, encoding: "utf8" });
   assert.equal(t.status, 0, t.stderr);
   for (const dep of ["jsonc-parser", "smol-toml", "better-sqlite3", "bindings", "file-uri-to-path"]) {
     const src = path.join(RUNTIME, "node_modules", dep);
