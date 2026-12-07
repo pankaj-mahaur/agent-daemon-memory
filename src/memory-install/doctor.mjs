@@ -78,6 +78,8 @@ export function smoke(entry, requests, { cwd, env = process.env, timeoutMs = 150
     };
     const timer = setTimeout(() => done({ error: "no answer in time" }), timeoutMs);
     child.on("error", (e) => done({ error: e.message }));
+    // A child that exits before answering won't answer later: report it now, not after timeoutMs.
+    child.once("close", (code, signal) => done({ error: `exited (${signal ?? code}) before answering` }));
     child.stderr.on("data", (c) => (err += c));
     child.stdout.on("data", (c) => {
       buf += c;
