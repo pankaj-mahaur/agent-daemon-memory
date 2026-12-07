@@ -526,6 +526,13 @@
       "reason": "L3 part 3c: setup's items in the user's own Codex install (a fake CODEX_HOME: its config.toml, hooks.json and trust keys), not ad's engine"
     },
     {
+      "path": "test/new-user-install.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "new-user install fixes against the user's own Codex install (a fake CODEX_HOME), not ad's engine"
+    },
+    {
       "path": "test/memory-codex-entry.test.mjs",
       "rules": [
         "A"

@@ -163,8 +163,8 @@ test("the product README carries the repository's owner/name when the release kn
     return fs.readFileSync(path.join(build({ out, targets: ["product-repo"], productRepo: repo }).built["product-repo"], "README.md"), "utf8");
   };
   assert.match(read("acme/memory"), /\/plugin marketplace add acme\/memory\n/);
-  assert.match(read("not a repo; rm -rf"), /\/plugin marketplace add <this repository>\n/);
-  assert.match(read(undefined), /<this repository>/);
+  assert.match(read("not a repo; rm -rf"), /\/plugin marketplace add pankaj-mahaur\/agent-daemon-memory\n/);
+  assert.match(read(undefined), /pankaj-mahaur\/agent-daemon-memory/);
 });
 
 const hasZip = spawnSync("zip", ["-v"], { encoding: "utf8" }).status === 0;

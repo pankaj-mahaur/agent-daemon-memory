@@ -146,7 +146,7 @@ ${DESCRIPTION}
 ## Install
 
 \`\`\`
-/plugin marketplace add <this repository>
+/plugin marketplace add ${PRODUCT.marketplaceRepo}
 /plugin install ${NAME}@${PRODUCT.marketplace}
 \`\`\`
 
@@ -190,7 +190,7 @@ ${DESCRIPTION}
 ## Claude Code
 
 \`\`\`
-/plugin marketplace add ${repo || "<this repository>"}
+/plugin marketplace add ${repo || PRODUCT.marketplaceRepo}
 /plugin install ${NAME}@${PRODUCT.marketplace}
 \`\`\`
 
@@ -250,7 +250,7 @@ function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code",
   fs.writeFileSync(path.join(plugin, ".claude-plugin", "icon.png"), iconPng());
   fs.writeFileSync(
     path.join(root, "README.md"),
-    rootReadme ?? `# Agent Daemon plugins for Claude Code\n\n\`\`\`\n/plugin marketplace add <this repository>\n/plugin install ${NAME}@${PRODUCT.marketplace}\n\`\`\`\n\n${DESCRIPTION}\n\nGenerated from ${REPOSITORY} (version ${version}); don't edit here.\n`
+    rootReadme ?? `# Agent Daemon plugins for Claude Code\n\n\`\`\`\n/plugin marketplace add ${PRODUCT.marketplaceRepo}\n/plugin install ${NAME}@${PRODUCT.marketplace}\n\`\`\`\n\n${DESCRIPTION}\n\nGenerated from ${REPOSITORY} (version ${version}); don't edit here.\n`
   );
   return root;
 }
@@ -409,7 +409,30 @@ export function build({ out, targets = TARGETS, hookForm = "exec", productRepo =
   return { version, built };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+/**
+ * This repository is the Claude Code marketplace (`/plugin marketplace add
+ * ${PRODUCT.marketplaceRepo}`): the claude-code build's .claude-plugin/ and plugins/ are
+ * committed at its root. Run after a change to anything the plugin ships; a test fails
+ * while the committed tree differs from a fresh build.
+ */
+export const MARKETPLACE_PARTS = [".claude-plugin", "plugins"];
+export function syncMarketplace({ repo = REPO } = {}) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ad-marketplace-"));
+  try {
+    const { built } = build({ out: path.join(tmp, "out"), targets: ["claude-code"] });
+    for (const part of MARKETPLACE_PARTS) {
+      fs.rmSync(path.join(repo, part), { recursive: true, force: true });
+      fs.cpSync(path.join(built["claude-code"], part), path.join(repo, part), { recursive: true });
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) && process.argv.includes("--sync-marketplace")) {
+  syncMarketplace();
+  console.log(`synced ${MARKETPLACE_PARTS.join(", ")} at the repository root`);
+} else if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const arg = (n) => {
     const i = process.argv.indexOf(n);
     return i > 0 ? process.argv[i + 1] : undefined;

@@ -16,7 +16,7 @@ ad's memory reaches other agents two ways:
 ## The Claude Code plugin
 
 ```
-/plugin marketplace add <the agent-daemon marketplace repository>
+/plugin marketplace add pankaj-mahaur/agent-daemon-memory
 /plugin install agent-daemon-memory@agent-daemon
 ```
 

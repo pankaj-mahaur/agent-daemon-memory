@@ -196,7 +196,10 @@ test("hook handlers carry the resolved node (Claude exec form, Codex quoted line
   const C = await import("../src/memory-install/setup-codex.mjs");
   assert.equal(launcherHandler("/r/run.mjs", { event: "session.start" }, "claude-code", "/usr/bin/node").command, "/usr/bin/node");
   assert.equal(C.codexCommand("/r/run.mjs", "x", "linux", "/usr/bin/node"), '"/usr/bin/node" "/r/run.mjs" hook x --host codex');
-  assert.equal(C.codexCommand("C:\\a\\run.mjs", "x", "win32", "C:\\Program Files\\nodejs\\node.exe"), '"C:/Program Files/nodejs/node.exe" "C:/a/run.mjs" hook x --host codex');
+  // Codex runs Windows hook lines through PowerShell -Command or cmd /C: a quoted first word breaks PowerShell.
+  assert.equal(C.codexCommand("C:\\a\\run.mjs", "x", "win32", "C:\\Program Files\\nodejs\\node.exe"), 'node "C:/a/run.mjs" hook x --host codex');
+  assert.equal(C.codexCommand("C:\\a\\run.mjs", "x", "win32", "C:\\nvm4w\\nodejs\\node.exe"), 'C:/nvm4w/nodejs/node.exe "C:/a/run.mjs" hook x --host codex');
+  assert.equal(C.codexCommand("C:\\a\\run.mjs", "x", "win32", "C:\\x (86)\\node.exe"), 'node "C:/a/run.mjs" hook x --host codex');
   assert.equal(C.codexCommand("/r/run.mjs", "x", "linux", "/we$ird/node"), 'node "/r/run.mjs" hook x --host codex');
   assert.equal(C.codexCommand("/r/run.mjs", "x", "linux"), 'node "/r/run.mjs" hook x --host codex');
 });

@@ -109,6 +109,11 @@ export async function doctor(opts = {}) {
   const add = (code, ok, note, host) => checks.push({ code, ok, note, ...(host ? { host } : {}) });
 
   add("node.version", nodeOk(process.versions.node), `Node ${process.versions.node}${nodeOk(process.versions.node) ? "" : ` (needs ${MIN_NODE.join(".")} or newer)`}`);
+  // The Claude Code plugin's server and hooks start a bare `node` (a plugin can't carry a
+  // portable absolute path): Claude Code must find it on its PATH (docs/install.md, Omarchy, mise).
+  if (ctx.resolve("claude") && !ctx.resolve("node")) {
+    add("node.path", false, "node isn't on PATH, so the Claude Code plugin can't start its server or hooks: put a Node 22.16+ (or a mise/asdf shim) on the PATH Claude Code starts with, see docs/install.md#omarchy-mise-and-other-version-managers");
+  }
   const drivers = await availableDrivers();
   add("sqlite.driver", drivers.length > 0, drivers.length ? drivers.join(", ") : "no SQLite driver: needs Node 22.16+ (node:sqlite with full-text search)");
   try {

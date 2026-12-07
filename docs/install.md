@@ -124,8 +124,12 @@ created).
 check before Bash, Write and Edit calls) to `~/.codex/hooks.json` (or
 `$CODEX_HOME`), or to `config.toml` when that file already holds hook lists, and
 `AD_TOOL_SHELL = "1"` under `[shell_environment_policy.set]` in `config.toml`.
-Each hook is the same single line, `node "<~/.agent-daemon>/memory/launch/run.mjs"
-hook <event> --host codex`, so updates never change it. Codex runs a new hook
+Each hook is the same single line, `"<node>" "<~/.agent-daemon>/memory/launch/run.mjs"
+hook <event> --host codex`, where `<node>` is the Node install resolved (see
+[Omarchy, mise and other version managers](#omarchy-mise-and-other-version-managers)),
+so updates never change it. On Windows Codex runs the line through PowerShell or
+`cmd /c`, where a quoted first word breaks: there the Node path is written unquoted
+when it needs no quotes, and as bare `node` otherwise (`C:\Program Files\nodejs`). Codex runs a new hook
 only after you trust it: open Codex and run `/hooks`. Setup adds its hooks after
 yours, so the hooks you already trusted stay trusted. On Windows the check before
 tool calls waits for your first rule (Codex starts a shell for every hook, which
@@ -284,5 +288,6 @@ uninstall kept, [#104–#109](https://github.com/pankaj-mahaur/Agent-Daemon/blob
 ## Omarchy, mise and other version managers
 
 - **Which Node goes into the configs.** Install writes one Node command into every MCP entry and hook handler, and never a version manager's versioned path (mise/asdf `installs/`, nvm, fnm, pnpm env, nvs, Volta's tool image, Homebrew's Cellar): those break on the next upgrade or prune. In order: the Node you ran it with if it isn't versioned; a system Node that meets the package's `engines` (`/usr/bin`, `/usr/local/bin`, `/opt/homebrew/bin`, `%ProgramFiles%\nodejs`); a shim (`~/.local/share/mise/shims/node`, `~/.asdf/shims/node`, `~/.volta/bin/node`) whose version, asked from your home folder, meets `engines` (shims follow a project's pin, so they come second); an unversioned `node` on an absolute PATH entry. On Windows only `node.exe` counts. If none fits, install falls back to the versioned path and doctor shows `node.versioned`: install a system Node or a shim, then run `repair`.
+- **The Claude Code plugin's `node`.** The plugin's server (`.mcp.json`) and hooks (`hooks/hooks.json`) start a bare `node`: a plugin can't carry a machine's absolute path. Claude Code must find Node 22.16+ on the PATH it starts with, so a Node that only your interactive shell activates (mise `activate`, nvm) isn't enough: add mise's or asdf's shims folder to the PATH your session or desktop launcher sets, or install a system Node. `doctor` shows `node.path` when `node` isn't on PATH.
 - **Per-account config dirs.** Launchers such as Omarchy's `omarchy-agent-account-exec` set `CLAUDE_CONFIG_DIR` and `CODEX_HOME` for non-default accounts. Install, uninstall, doctor and the hooks all read them (absolute values only), so run install from the same account launcher you use the host with.
 - **Configs synced from another machine.** Doctor flags hook and MCP entries that can't start here, each with a repair command: `command.missing` (the binary, e.g. `ad`, isn't on PATH), `command.versioned` (a versioned Node path), `command.foreign` (another OS's path, such as `C:\…` on Linux). `command.missing` checks the terminal's PATH; a host started from the desktop may see a shorter one. `env.dirs` flags a relative `CLAUDE_CONFIG_DIR`/`CODEX_HOME`, which is ignored.

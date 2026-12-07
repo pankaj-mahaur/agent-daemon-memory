@@ -5,7 +5,7 @@ corrections from past sessions in the same project, and one command sets it up
 in each agent you have.
 
 ```sh
-npx agent-daemon-memory install
+npx agent-daemon-memory@beta install
 ```
 
 It shows what it will change and asks first. Memory stays on your computer
@@ -13,6 +13,13 @@ It shows what it will change and asks first. Memory stays on your computer
 nothing anywhere (notes shown to an agent go wherever that agent sends its
 context).
 Restart each host afterwards.
+
+In Claude Code, the plugin comes from this repository, which is its marketplace:
+
+```
+/plugin marketplace add pankaj-mahaur/agent-daemon-memory
+/plugin install agent-daemon-memory@agent-daemon
+```
 
 Run it in your own terminal (it refuses in the agent's own shell): at the end
 it runs `setup`, which adds the memory hooks to Codex (trust them once with
@@ -46,7 +53,7 @@ The installer's hosts: `claude-code` (through `claude mcp add`, user scope),
 tested live: [the support matrix](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/support-matrix.md).
 
 What your hooks capture and what an agent records wait for your review: until
-you accept them with `npx agent-daemon-memory review` (or `ad review`) in your
+you accept them with `npx agent-daemon-memory@beta review` (or `ad review`) in your
 own terminal, the agent sees them only when it searches, marked unreviewed, and
 they are never shown at session start. Review is a checklist: `a`, `enter`, `y`
 accepts the new notes from your prompts on the page; flagged notes are decided one at a
