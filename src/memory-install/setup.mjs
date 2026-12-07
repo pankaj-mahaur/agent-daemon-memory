@@ -832,7 +832,7 @@ export async function setup(opts = {}) {
     out(`setup handles ${SETUP_HOSTS.join(", ")} for now (not ${unknown.join(", ")})`);
     return 1;
   }
-  out(`ad memory — setup${opts.dryRun ? " (dry run: nothing written)" : ""}`);
+  out(`${ctx.viaLauncher ? PRODUCT.package : "ad memory"} — setup${opts.dryRun ? " (dry run: nothing written)" : ""}`);
   const works = [];
   for (const id of ids) works.push([id, await setupWork(ctx, id, { noPlugin: opts.noPlugin })]);
   if (works.every(([, w]) => !w || w.none)) {

@@ -17,7 +17,8 @@ Local memory for your coding agents.
 
 ### `claude-code`
 
-With the plugin (brings the hooks):
+With the plugin (it brings the memory server and the hooks, so `install` adds no
+server of its own for Claude Code: one route per host):
 
 ```sh
 npx agent-daemon-memory install --host claude-code
@@ -79,7 +80,7 @@ npx agent-daemon-memory status     # what is installed where
 ## Update and uninstall
 
 ```sh
-npx agent-daemon-memory@latest install    # updates the copy the hosts start
+npx agent-daemon-memory@beta install      # updates the copy the hosts start (@latest once 3.2.0 is out of beta)
 npx agent-daemon-memory uninstall         # --host <id> for one host; memory data stays
 npx agent-daemon-memory uninstall --purge-data   # also deletes the memory database (asks you to type it)
 ```

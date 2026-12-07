@@ -215,7 +215,7 @@ export async function doctor(opts = {}) {
   const cv = (await Promise.resolve((opts.claudeVersion ?? ctx.claudeVersion)?.()).catch(() => null)) ?? null;
   {
     const { hookRouteChecks } = await import("../hooks/hook-doctor.mjs");
-    for (const r of await hookRouteChecks({ home: ctx.home, cwd: opts.cwd ?? process.cwd(), claudeVersion: cv ?? null, packaged: true, root: ctx.root })) {
+    for (const r of await hookRouteChecks({ home: ctx.home, cwd: opts.cwd ?? process.cwd(), claudeVersion: cv ?? null, packaged: true, root: ctx.root, fix: ctx.version ? `npx -y ${PRODUCT.package}@${ctx.version} repair` : `npx -y ${PRODUCT.package} repair` })) {
       add(HOOK_ROW_CODES[r.name] ?? `hooks.${r.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`, r.ok, redactHome(ctx, r.note), /Codex/.test(r.name) ? "codex" : undefined);
     }
   }

@@ -2,6 +2,16 @@
 
 ## Unreleased: moved from Agent-Daemon
 
+- Claude Code has one route: on the plugin route (no `--no-plugin`, no ad hooks),
+  install adds no MCP server of its own and prints the `/plugin` lines.
+- `repair` fixes ad's own entry whose Node path alone changed (a synced config,
+  a versioned Node), so doctor's `command.versioned` fix works.
+- The package doctor's `hooks.script` row gives the package's own `repair`
+  command and no longer fails doctor for a copy that may go; the readiness fix for
+  missing hooks says `setup`; install and setup headers name the package.
+- Uninstall's "Left on disk" also lists `projects.json` and the install records.
+- Docs: `@beta` for updates until launch; the second host gets five command skills; links
+  into Agent-Daemon for pages that live here now point here.
 - Docs: the README is now an install guide (quick start per host, per-OS notes,
   check, update, uninstall, privacy, troubleshooting). Links to pages that now
   live here point here.

@@ -676,6 +676,13 @@
       "reason": "the recall page names the user's hosts recall serves (Claude Code and Codex) and the Codex skill form; not ad's engine"
     },
     {
+      "path": "test/docs-reality.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "install and repair tests set up a fake Codex home (the user's host config.toml); not ad's engine"
+    },
+    {
       "path": "test/memory-readiness.test.mjs",
       "rules": [
         "A"
