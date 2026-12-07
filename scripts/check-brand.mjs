@@ -47,7 +47,7 @@
 // fixture tree; `--root` and `--allowlist` let the test run the script itself.
 
 import { execFileSync } from "node:child_process";
-import { lstatSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -210,6 +210,8 @@ function ruleA(file, text, out) {
 // ── rule B ─────────────────────────────────────────────────────────────────
 
 export function loadMethods(file = SNAPSHOT_PATH) {
+  // No engine adapter in this tree (it is Agent-Daemon's): no protocol method names to guard.
+  if (!existsSync(file)) return new Set();
   const snap = JSON.parse(readFileSync(file, "utf8"));
   const names = new Set();
   for (const group of Object.values(snap.methods ?? {})) for (const name of Array.isArray(group) ? group : Object.keys(group)) names.add(name);
