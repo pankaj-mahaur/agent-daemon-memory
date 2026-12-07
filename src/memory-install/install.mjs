@@ -718,6 +718,7 @@ async function uninstallLocked(ctx, opts) {
   // Per item, what really happened: removed, kept (and why), or already gone.
   const outcome = new Map();
   const mcpOf = (id) => before.find((i) => i.host === id && i.kind === "mcp");
+  const skillOf = (id, name) => before.find((i) => i.host === id && i.kind === "skill-dir" && i.locator?.name === name);
   for (const id of ids) {
     const host = hostById(id);
     const rec = ledger.hosts[id];
@@ -732,6 +733,13 @@ async function uninstallLocked(ctx, opts) {
     }
     if (mcpOf(id)) outcome.set(mcpOf(id).id, { action: /gone already/.test(msg) ? "gone" : "removed" });
     try {
+      // Skill folders ad published there (P5.7b), when nobody changed them: the host
+      // record is their only record, and it goes next.
+      for (const r of (await import("./published-skills.mjs")).removePublishedSkills(rec)) {
+        if (r.line) out(`· ${host.name}: ${r.line}`);
+        const item = skillOf(id, r.name);
+        if (item) outcome.set(item.id, { action: r.action, why: r.why });
+      }
       delete ledger.hosts[id];
       await writeLedger(ctx.root, ledger);
       out(`✓ ${host.name}: ${msg}`);
