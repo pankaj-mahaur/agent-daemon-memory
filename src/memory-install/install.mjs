@@ -529,11 +529,14 @@ async function installMcp(ctx, opts) {
     return { stop: true, code: 1 };
   }
   const ledger = readLedger(ctx.root);
-  const plans = [];
-  for (const h of found) plans.push(await planHost(ctx, h, { capture: opts.capture, adopt: opts.adopt, ledger }));
-  for (const p of plans) out(planLine(ctx, p));
   // --no-setup: no preview, no question on setup's behalf.
   const setupPlans = opts.noSetup || ctx.noSetup ? [] : await pendingSetup(ctx, found.map((h) => h.id).filter((id) => SETUP_HOSTS.includes(id)), opts);
+  // Claude Code's prompt hook is added by this run's setup (in a terminal): it captures, so
+  // the record tools stay off from the start (else doctor's capture.double right after install).
+  const hooksComing = (id) => ctx.isTTY() && !opts.dryRun && setupPlans.some((s) => s.id === id && s.writes.some((r) => !r.error && r.event === "prompt.submit"));
+  const plans = [];
+  for (const h of found) plans.push(await planHost(ctx, h, { capture: (!opts.capture || opts.capture === "auto") && h.id === "claude-code" && hooksComing(h.id) ? "hooks" : opts.capture, adopt: opts.adopt, ledger }));
+  for (const p of plans) out(planLine(ctx, p));
   for (const s of setupPlans) {
     for (const r of s.writes) out(`  ${hostById(s.id).name.padEnd(12)} setup: ${r.error ? `won't change ${ctx.display(r.file ?? "its config")}: ${r.error}` : `${r.action} ${pendingWhat(r)} in ${ctx.display(r.file)}`}`);
   }
