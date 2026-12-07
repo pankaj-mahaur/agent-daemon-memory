@@ -1,0 +1,6 @@
+# Test corpora are hashed byte for byte (l7b-policy-corpus): keep them LF on every
+# platform (Windows runners would otherwise check them out as CRLF).
+test/corpora/** text eol=lf
+
+# Shell scripts must stay LF or bash chokes on \r.
+*.sh text eol=lf
