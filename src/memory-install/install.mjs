@@ -35,7 +35,7 @@ import { jsonEntry, planJsonAdd, planJsonRemove } from "./edit-json.mjs";
 import { isDeepStrictEqual } from "node:util";
 import { planTomlAdd, planTomlRemove, tomlBlock } from "./edit-toml.mjs";
 import { claudeAdd, claudeGet, claudeRemove, claudeSnippet } from "./claude-cli.mjs";
-import { meetsMin, resolveNodeCommand } from "../install/node-path.mjs";
+import { isVersionedNodePath, meetsMin, resolveNodeCommand } from "../install/node-path.mjs";
 
 /** The folder holding this code's package.json: the npm package's root, or the clone's runtime/. */
 export { PACKAGE_ROOT };
@@ -358,7 +358,7 @@ async function fileEntry(host, text) {
   }
 }
 
-async function planHost(ctx, host, { capture, adopt, ledger }) {
+async function planHost(ctx, host, { capture, adopt, ledger, pluginRoute }) {
   const cap = captureFor(ctx, host, capture);
   const entry = host.entry(ctx, cap);
   const rec = ledger.hosts[host.id];
@@ -372,6 +372,8 @@ async function planHost(ctx, host, { capture, adopt, ledger }) {
     const got = await claudeGet(resolved, null, ctx.claudeOpts);
     item.resolved = resolved;
     if (got.error) return { ...item, action: "refuse", reason: got.error, snippet: claudeSnippet(entry) };
+    // One route per host: the plugin brings the server and the hooks, so install adds no entry of its own.
+    if (!got.present && pluginRoute) return { ...item, action: "plugin-route" };
     if (!got.present) return { ...item, action: "add", otherScope: got.otherScope };
     if (rec?.driver === "cli" && rec.argsSha256 === entrySha(entry)) return { ...item, action: "same" };
     // Only an entry ad itself added is replaced (Claude Code keeps no copy of a removed one).
@@ -387,9 +389,19 @@ async function planHost(ctx, host, { capture, adopt, ledger }) {
   if (t.exists && !Buffer.from(t.text, "utf8").equals(t.bytes)) return { ...item, action: "refuse", reason: "it isn't UTF-8 text, so ad can't edit it without changing other bytes", snippet: snippetFor(host, entry) };
   // Ad's entry counts as ad's only while it is exactly what ad wrote: a hand edit is kept.
   const current = await fileEntry(host, t.text);
-  const owned = adopt || Boolean(rec?.driver === "file" && rec.entry && isDeepStrictEqual(current, rec.entry));
+  const owned = adopt || Boolean(rec?.driver === "file" && rec.entry && isDeepStrictEqual(current, rec.entry)) || Boolean(rec?.driver === "file" && rec.entry && onlyNodeMoved(current, rec.entry));
   const plan = host.driver === "toml" ? planTomlAdd(t.text, entry, { owned }) : planJsonAdd(t.text, entry, { owned });
   return { ...item, ...plan, snippet: plan.action === "refuse" ? snippetFor(host, entry) : undefined };
+}
+
+/**
+ * ad's own entry whose Node path alone changed (a synced config, a version manager's
+ * path): every other field is what ad wrote, so repair may put a good Node back.
+ */
+function onlyNodeMoved(current, ours) {
+  if (!current || !ours || typeof current !== "object" || typeof current.command !== "string") return false;
+  if (current.command === ours.command || !isVersionedNodePath(current.command)) return false;
+  return isDeepStrictEqual({ ...current, command: ours.command }, ours);
 }
 
 function snippetFor(host, entry) {
@@ -412,6 +424,8 @@ function planLine(ctx, p) {
       return `  ${name} already set up.`;
     case "manual":
       return `  ${name} ${p.reason}: add it yourself (shown below).`;
+    case "plugin-route":
+      return `  ${name} adds nothing: the plugin (the /plugin lines below) brings the memory server and the hooks. One route per host; for the server and hooks without the plugin: ${ctx.command("install --host claude-code --no-plugin")}.`;
     case "plugin":
       return `  ${name} leaves it: ad's memory is already enabled here as a plugin (${p.reason}). One route per host.`;
     default:
@@ -524,7 +538,7 @@ async function installMcp(ctx, opts) {
   }
   const found = hosts.filter((h) => h.detect(ctx).found);
   const missing = hosts.filter((h) => !found.includes(h));
-  out("ad memory — install");
+  out(`${ctx.viaLauncher ? PRODUCT.package : "ad memory"} — install`);
   out(`Found: ${found.map((h) => h.name).join(", ") || "none"}.${missing.length ? ` Not found: ${missing.map((h) => h.name).join(", ")}.` : ""}`);
   if (!found.length) {
     out("Nothing to set up. Install one of the hosts, or pass --host for one ad didn't find.");
@@ -536,8 +550,12 @@ async function installMcp(ctx, opts) {
   // Claude Code's prompt hook is added by this run's setup (in a terminal): it captures, so
   // the record tools stay off from the start (else doctor's capture.double right after install).
   const hooksComing = (id) => ctx.isTTY() && !opts.dryRun && setupPlans.some((s) => s.id === id && s.writes.some((r) => !r.error && r.event === "prompt.submit"));
+  // Claude Code's plugin route (no --no-plugin, no ad hooks, no plugin yet, capture not forced, setup runs):
+  // setup prints the /plugin lines, and the plugin brings the server, so install must not add one too.
+  const autoCap = !opts.capture || opts.capture === "auto";
+  const pluginRoute = autoCap && !opts.noPlugin && setupPlans.some((s) => s.id === "claude-code" && s.w.none);
   const plans = [];
-  for (const h of found) plans.push(await planHost(ctx, h, { capture: (!opts.capture || opts.capture === "auto") && h.id === "claude-code" && hooksComing(h.id) ? "hooks" : opts.capture, adopt: opts.adopt, ledger }));
+  for (const h of found) plans.push(await planHost(ctx, h, { capture: autoCap && h.id === "claude-code" && hooksComing(h.id) ? "hooks" : opts.capture, adopt: opts.adopt, ledger, pluginRoute }));
   for (const p of plans) out(planLine(ctx, p));
   for (const s of setupPlans) {
     for (const r of s.writes) out(`  ${hostById(s.id).name.padEnd(12)} setup: ${r.error ? `won't change ${ctx.display(r.file ?? "its config")}: ${r.error}` : `${r.action} ${pendingWhat(r)} in ${ctx.display(r.file)}`}`);
@@ -602,6 +620,11 @@ async function installMcp(ctx, opts) {
       okCount++;
       continue;
     }
+    if (p.action === "plugin-route") {
+      out(`· ${p.host.name}: nothing added; the plugin brings the memory server (run the /plugin lines)`);
+      okCount++;
+      continue;
+    }
     if (p.action === "plugin") {
       out(`· ${p.host.name}: memory comes from the ${p.reason} plugin; nothing added`);
       okCount++;
@@ -627,7 +650,7 @@ async function installMcp(ctx, opts) {
   for (const name of restart) out(`Restart ${name} to load it.`);
   // Installed again: a host uninstall turned off captures again (Decision 5).
   if (fs.existsSync(distsFile(ctx.root))) {
-    for (const p of plans.filter((x) => ["add", "update", "same", "plugin"].includes(x.action))) {
+    for (const p of plans.filter((x) => ["add", "update", "same", "plugin", "plugin-route"].includes(x.action))) {
       try {
         setHostDisabled(distsFile(ctx.root), p.host.id, false);
       } catch (e) {
@@ -887,6 +910,10 @@ const LEFT = [
   ["projects", "per-project journals and buffers"],
   [path.join("memory", "backups"), "copies of config files from before ad changed them"],
   [path.join("hooks", "hook.log"), "the hook log"],
+  ["projects.json", "the list of projects memory has seen"],
+  [path.join("memory", "ledger.json"), "the record of what ad wrote (a later install reads it)"],
+  [path.join("memory", "install-ledger.json"), "the older install record"],
+  [path.join("memory", "switch.json"), "the rules check's on/off record"],
 ];
 
 // Bytes under a folder (bounded: a huge tree is reported as at least what was counted).

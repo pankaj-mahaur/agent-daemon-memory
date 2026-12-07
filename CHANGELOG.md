@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 3.3.0 (beta)
+
+The first release from this repository (npm dist-tag `beta`: `npx agent-daemon-memory@beta`).
+The memory product moved here from Agent-Daemon; this repository is now its home,
+its Claude Code marketplace and its release pipeline.
 
 - Fix: the history preview's worker (`src/memory/rule-preview-worker.mjs`) was missing
   from this repository and the package, so the rule step's preview never ran. Copied from
@@ -11,13 +15,16 @@
 - Fix: `open()` refuses a store at a newer schema version on the migrating path too
   (`StoreNewerError`, code `AD_STORE_NEWER`), checked read-only before anything is
   written. Hooks still exit 0 and hold the capture in the journal.
-
-## 3.3.0 (beta)
-
-The first release from this repository (npm dist-tag `beta`: `npx agent-daemon-memory@beta`).
-The memory product moved here from Agent-Daemon; this repository is now its home,
-its Claude Code marketplace and its release pipeline.
-
+- Claude Code has one route: on the plugin route (no `--no-plugin`, no ad hooks),
+  install adds no MCP server of its own and prints the `/plugin` lines.
+- `repair` fixes ad's own entry whose Node path alone changed (a synced config,
+  a versioned Node), so doctor's `command.versioned` fix works.
+- The package doctor's `hooks.script` row gives the package's own `repair`
+  command and no longer fails doctor for a copy that may go; the readiness fix for
+  missing hooks says `setup`; install and setup headers name the package.
+- Uninstall's "Left on disk" also lists `projects.json` and the install records.
+- Docs: `@beta` for updates until launch; the second host gets five command skills; links
+  into Agent-Daemon for pages that live here now point here.
 - Release: `release-memory.yml` publishes only from `main` (dry runs from any
   branch) in two jobs: npm (OIDC only, skips a version already published) and
   release (GitHub release on the built commit, replaced on re-run; mirrors; the
