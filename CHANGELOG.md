@@ -2,6 +2,11 @@
 
 ## Unreleased: moved from Agent-Daemon
 
+- Docs: the README is now an install guide (quick start for Claude Code with or
+  without the plugin, Codex with `/hooks` trust, per-OS notes, check, update,
+  uninstall, privacy, troubleshooting). `docs/install.md` gains "Omarchy and
+  version managers" (stable node path, desktop `PATH`, per-account config
+  dirs). Links to pages that now live here point here.
 - The memory product's code, scripts, tests and docs moved here from
   [Agent-Daemon](https://github.com/pankaj-mahaur/Agent-Daemon) with their git
   history. Runtime paths are unchanged (`src/`, `bin/`, `scripts/`, `test/`); the

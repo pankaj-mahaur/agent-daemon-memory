@@ -277,6 +277,34 @@ See [the memory server](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/
   unchanged with a message.
 - Paths with `'` are written as escaped TOML strings.
 
+## Omarchy and version managers
+
+Two different `node`s matter:
+
+- The **server entry** stores the absolute path of the `node` that ran
+  `install` (doctor row `node.path`). If a version manager later removes that
+  version, the row fails: run `npx agent-daemon-memory repair` with the node you
+  keep.
+- The **hooks** (Claude Code `settings.json`, Codex `hooks.json`) start plain
+  `node` from the `PATH` the host was launched with.
+
+So, on Omarchy (Arch + Hyprland) and with mise, nvm, fnm or asdf:
+
+1. Prefer a `node` whose path doesn't change on upgrade: `pacman -S nodejs`
+   (`/usr/bin/node`), or install from a stable shim, not a versioned
+   `installs/node/<version>/bin/node`.
+2. Hosts started from the app launcher get the desktop session's `PATH`, which
+   often lacks mise's shims. Put the node directory on that `PATH` (on Omarchy,
+   for example, in `~/.config/uwsm/env`), log out and back in, then check with
+   `doctor` from a host-launched shell.
+3. With per-account config dirs (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, as set by
+   `omarchy-agent-account-exec` or similar), run `install` and `setup` from the
+   same account launcher you start the host with, so they write to that
+   account's config. Repeat once per account.
+4. Run `npx agent-daemon-memory doctor` the same way: `node.version`,
+   `node.path` and each host's rows should pass, and the Readiness section lists
+   what is left.
+
 If something goes wrong: [troubleshooting](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/troubleshooting.md#53-the-memory-installer-refused-my-config),
 and for setup, Codex's `/hooks` trust, a missing package copy and entries
 uninstall kept, [#104–#109](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/troubleshooting.md#104-memory-setup-refused-or-added-nothing).

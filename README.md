@@ -1,25 +1,116 @@
 # agent-daemon-memory
 
-Local memory for your coding agents. One MCP server brings back the lessons and
-corrections from past sessions in the same project, and one command sets it up
-in each agent you have.
+Local memory for your coding agents.
+
+- One MCP server brings back the lessons and corrections from past sessions in the same project.
+- Hooks capture your corrections as you type them; they wait for your review before an agent sees them at session start.
+- Optional rules ask before, or stop, a command or file write you named.
+- One command sets it up in each agent you have, shows what it will change and asks first; `uninstall` takes it back out.
+- Memory stays on your computer in SQLite (`~/.agent-daemon/episodic.db`). No account; the memory server sends nothing anywhere.
+
+## Requirements
+
+- Node 22.16 or newer (`node --version`). No native build.
+- Run the installer in your own terminal, not in the agent's shell (it refuses there).
+
+## Quick start
+
+### `claude-code`
+
+With the plugin (brings the hooks):
 
 ```sh
-npx agent-daemon-memory install
+npx agent-daemon-memory install --host claude-code
 ```
 
-It shows what it will change and asks first. Memory stays on your computer
-(`~/.agent-daemon/episodic.db`); there is no account, and the memory server sends
-nothing anywhere (notes shown to an agent go wherever that agent sends its
-context).
-Restart each host afterwards.
+Then, inside the host, run the two `/plugin` lines `setup` prints
+(`/plugin marketplace add …` and `/plugin install agent-daemon-memory@agent-daemon`),
+and run `npx agent-daemon-memory setup` once more.
 
-Run it in your own terminal (it refuses in the agent's own shell): at the end
-it runs `setup`, which adds the memory hooks to Codex (trust them once with
-`/hooks`) and, in Claude Code, completes the `agent-daemon-memory` plugin
-(`/plugin install`, which brings the hooks) or, with `--no-plugin`, adds the
-hooks itself. Without a terminal (a script, a pipe) it adds the server only and
-prints the `setup` command to finish with.
+Without the plugin (setup writes the hooks into your `settings.json` itself):
+
+```sh
+npx agent-daemon-memory install --host claude-code --no-plugin
+```
+
+Restart the host. `$CLAUDE_CONFIG_DIR` is used when it is set.
+
+### `codex`
+
+```sh
+npx agent-daemon-memory install --host codex
+```
+
+`install` runs `setup`, which adds the hooks to `~/.codex/hooks.json` (or
+`$CODEX_HOME`). Codex runs a new hook only once you trust it: open Codex and run
+`/hooks` once. Restart Codex.
+
+### `cursor`, `vscode`, `gemini`
+
+`npx agent-daemon-memory install --host cursor` (or `vscode`, `gemini`) adds the
+server only; capture works through the record tools. See [docs/hosts.md](docs/hosts.md).
+
+Without `--host`, `install` sets up every host it finds. `--dry-run` shows the
+plan and changes nothing.
+
+## Per-OS notes
+
+- **Linux, macOS:** nothing extra. The server entry stores the absolute path of
+  the `node` that ran `install`; the hooks start `node` from the host's `PATH`.
+- **Windows:** use PowerShell or Windows Terminal. In Git Bash (mintty) node sees
+  no terminal, so `setup` stops: run it through `winpty`, or from PowerShell.
+  Install with the same `node.exe` your hosts find on `PATH`. More:
+  [docs/install.md#windows-notes](docs/install.md#windows-notes).
+- **Omarchy, mise, nvm and other version managers:** see
+  [docs/install.md#omarchy-and-version-managers](docs/install.md#omarchy-and-version-managers).
+  In short: use a `node` whose path doesn't change on upgrade, make sure hosts
+  launched from the desktop see it, and run `install` from the same account
+  launcher you start the host with.
+
+## Check that it works
+
+```sh
+npx agent-daemon-memory doctor     # each host's entry, the hooks, Codex trust; ends with a Readiness section
+npx agent-daemon-memory report     # week by week: what it captured, what waits, what it recalled
+npx agent-daemon-memory status     # what is installed where
+```
+
+## Update and uninstall
+
+```sh
+npx agent-daemon-memory@latest install    # updates the copy the hosts start
+npx agent-daemon-memory uninstall         # --host <id> for one host; memory data stays
+npx agent-daemon-memory uninstall --purge-data   # also deletes the memory database (asks you to type it)
+```
+
+`uninstall` removes exactly what `install` and `setup` added, keeps what you
+changed, and lists both.
+
+## Privacy
+
+- Everything is in local SQLite under `~/.agent-daemon/`. The memory server makes
+  no network calls; notes shown to an agent go wherever that agent sends its context.
+- Captured notes wait for your review (`npx agent-daemon-memory review`, in your
+  own terminal). Until then an agent sees them only when it searches, marked
+  unreviewed. More: [docs/review.md](docs/review.md), [docs/security.md](docs/security.md).
+
+## Troubleshooting
+
+1. **`setup` says it needs a terminal (exit 2).** You ran it from a script, a pipe,
+   an agent, or Git Bash: run `npx agent-daemon-memory setup` in PowerShell,
+   Windows Terminal or a normal terminal.
+2. **Codex hooks don't run.** `doctor` shows `hooks.trust` not trusted: open Codex,
+   run `/hooks`, trust the agent-daemon-memory entries.
+3. **`node.path` fails in `doctor` (Node moved or was upgraded).** Run
+   `npx agent-daemon-memory repair` with the node you want to keep.
+4. **The host started from the desktop finds no memory, but from a terminal it
+   works.** The desktop session has a shorter `PATH`: see
+   [Omarchy and version managers](docs/install.md#omarchy-and-version-managers).
+5. **The installer refused a config.** It leaves the file unchanged and prints the
+   snippet to add yourself (the file doesn't parse, an entry you edited, a
+   read-only file). See [docs/install.md](docs/install.md#what-it-never-does).
+
+## Commands
 
 | Command | What it does |
 |---|---|
@@ -40,20 +131,14 @@ prints the `setup` command to finish with.
 | `report [--days 30] [--weeks 4] [--all-projects] [--json] [--share]` | is memory working here: week by week, what it captured, what waits, what it recalled, how often a rule asked or stopped |
 | `mistakes [--save]` | the corrections you keep typing (read-only, offline); `--save` puts them up for review |
 
-The installer's hosts: `claude-code` (through `claude mcp add`, user scope),
-`codex` (one line in `~/.codex/config.toml`), `cursor` (`~/.cursor/mcp.json`), `vscode`
-(`~/.copilot/mcp-config.json`), `gemini` (`~/.gemini/settings.json`). Which are
-tested live: [the support matrix](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/support-matrix.md).
 
-What your hooks capture and what an agent records wait for your review: until
-you accept them with `npx agent-daemon-memory review` (or `ad review`) in your
-own terminal, the agent sees them only when it searches, marked unreviewed, and
-they are never shown at session start. Review is a checklist: `a`, `enter`, `y`
-accepts the new notes from your prompts on the page; flagged notes are decided one at a
-time. It refuses inside an agent's shell. More: [capture, review and forget](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/review.md).
+## Docs
 
-Part of [agent-daemon](https://github.com/pankaj-mahaur/Agent-Daemon). Needs
-Node 22.16 or newer; no native build.
+[Start here](docs/README.md) · [install](docs/install.md) · [hosts](docs/hosts.md) ·
+[support matrix](docs/support-matrix.md) · [review](docs/review.md) ·
+[rules](docs/rules.md) · [FAQ](docs/faq.md) · [known limits](docs/known-limits.md)
+
+Part of [agent-daemon](https://github.com/pankaj-mahaur/Agent-Daemon).
 
 ## This repository
 
