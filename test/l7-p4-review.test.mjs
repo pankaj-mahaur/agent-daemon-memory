@@ -18,7 +18,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { openFilesUnder } from "../testkit/open-files.mjs";
-import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "ad-l7p4-rev-"));
 process.env.HOME = ROOT;
@@ -241,21 +240,6 @@ async function fixtureHistory(name = `home-${++n}`) {
   fs.utimesSync(stale, t, t);
   return { home, proj };
 }
-
-test("preview: exact counts over this project's last 30 days, files filtered by date first", { skip: NEEDS_AD }, async () => {
-  const { home, proj } = await fixtureHistory();
-  const env = { HOME: home, USERPROFILE: home };
-  const r = await preview.readPreviewCalls({ cwd: proj, env, home });
-  const npm = proposalFor("use pnpm, not npm").pattern;
-  const { previewCounts } = await import("../src/memory/rule-proposals.mjs");
-  const c = previewCounts(npm, r.calls, { rootOf: () => r.root });
-  assert.equal(c.count, 3, "two npm installs and an npm ci in the window; not the 40-day one, the other project's or the old file's");
-  assert.deepEqual(c.examples, ["npm install lodash", "npm ci"]);
-  // Through the worker, as review starts it.
-  const read = preview.startPreviewRead({ cwd: proj, env, home });
-  const got = await read.result;
-  assert.equal(previewCounts(npm, got.calls, { rootOf: () => got.root }).count, 3);
-});
 
 test("preview consent: asked once in the step and kept; no read without it; the step waits at most 1.5 s", async () => {
   const { h } = await store();

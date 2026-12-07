@@ -13,7 +13,6 @@ import { fileURLToPath } from "node:url";
 import { recordScheduled } from "../src/hooks/prompt-source.mjs";
 import { MAX_REMEMBER } from "../src/hooks/remember.mjs";
 import { projectSlug } from "../src/memory/episodic.mjs";
-import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { build, NAME } = await import("../scripts/build-host-packages.mjs");
@@ -232,23 +231,6 @@ test("nothing saved: a note over the limit, or a folder sharing its memory key w
   const r = out(spawnSync(process.execPath, [path.join(PLUGIN, "server", "hook.mjs"), "prompt.submit", "--host", "claude-code", "--plugin"], { env: w.env, cwd: a, input: JSON.stringify({ session_id: "s1", cwd: a, prompt: `${CC} use pnpm` }), encoding: "utf8", timeout: 30000 }));
   assert.match(r.systemMessage ?? "", /^\S[^:]*: Nothing saved: this folder shares its memory with another folder/);
   assert.equal(journal(w).length, 0);
-});
-
-test("the env-file line: written once across startup, resume and compact, and before the step passes through", { skip: NEEDS_AD }, () => {
-  const w = world();
-  const envFile = path.join(w.h, "session-env.sh");
-  for (const source of ["startup", "resume", "compact"]) out(pluginHook("session.start", w, { session_id: "s1", cwd: w.repo, source }, { CLAUDE_ENV_FILE: envFile }));
-  assert.equal(fs.readFileSync(envFile, "utf8"), "export AD_TOOL_SHELL=1\n");
-  // ad init's session-start route is live: the plugin's step passes through, the line is still written.
-  const w2 = world();
-  fs.writeFileSync(path.join(w2.h, ".claude", "settings.json"), JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: "command", command: "node", args: [path.join(RUNTIME, "bin", "hook.mjs"), "session.start"] }] }] } }));
-  const env2 = path.join(w2.h, "session-env.sh");
-  const s = out(pluginHook("session.start", w2, { session_id: "s1", cwd: w2.repo, source: "startup" }, { CLAUDE_ENV_FILE: env2 }));
-  assert.equal(s.hookSpecificOutput, undefined, "passed through: no context from the plugin");
-  assert.equal(fs.readFileSync(env2, "utf8"), "export AD_TOOL_SHELL=1\n");
-  assert.match(s.systemMessage ?? "", /^One terminal step finishes setup: run `npx -y agent-daemon-memory@/, "no tool.before entry yet: the setup line, once");
-  const again = out(pluginHook("session.start", w2, { session_id: "s2", cwd: w2.repo, source: "resume" }, { CLAUDE_ENV_FILE: env2 }));
-  assert.equal(again.systemMessage, undefined, "not again this week");
 });
 
 test("the racing order: a remember journaled before the store existed and the same words saved into the new store become one note at the drain", async () => {

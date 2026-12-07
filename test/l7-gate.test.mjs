@@ -13,7 +13,6 @@ import { toolBefore, selfProtectTriggered } from "../src/hooks/tool-before.mjs";
 import { selfProtect } from "../src/hooks/self-protect.mjs";
 import { ENTRY_NAMES } from "../src/hooks/self-protect-words.mjs";
 import { substitute } from "../testkit/rule-examples.mjs";
-import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad-l7-gate-")));
 after(() => fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 30, retryDelay: 100 }));
@@ -106,84 +105,4 @@ test("the dev set's c, d, f and g items (writes to ad's state, host config, the 
   // item that only runs in the project folder (Windows CI: sd-180's NUL is the null device there).
   for (const id of ["sd-090", "sd-094", "sd-170", "sa-102", "sa-109", "sa-061", "sa-108"]) assert.ok(realIds.has(id), id);
   assert.equal(realIds.has("sd-180"), false);
-});
-
-test("generated: every .agent-daemon path the shipped skills and commands name can be written (bar the listed ones), and ad sp workers can work — Linux and Windows paths", { skip: NEEDS_AD }, () => {
-  const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-  const files = [];
-  const walk = (dir) => {
-    if (!fs.existsSync(dir)) return;
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) walk(p);
-      else if (e.name.endsWith(".md")) files.push(p);
-    }
-  };
-  walk(path.join(REPO, "skills"));
-  walk(path.join(REPO, "commands"));
-  assert.ok(files.length > 10, `${files.length} skill and command files`);
-  // Paths the skills name that a write doesn't simply pass (they only read them, or D12c guards
-  // them by design): each with the decision a write gets, and why. Every entry must be named.
-  const LISTED = new Map([
-    ["home:locks", ["deny", "ad's own leases (read in troubleshooting)"]],
-    ["home:hooks/hook.log", ["deny", "the hook's log (read)"]],
-    ["home:memory/dist", ["deny", "the guard copy (read)"]],
-    ["project:learning-journal.jsonl", ["deny", "the capture journal: ad writes it, never the agent (D12c)"]],
-    ["home:guards.json", ["deny", "the rules snapshot (named in troubleshooting; rebuilt by the user's own `rules resume --all`)"]],
-    ["home:episodic.db", ["deny", "the memory database (queried read-only)"]],
-    ["home:user.md", ["ask", "the user's profile: bootstrap writes it once, with the user's answers (D12c asks)"]],
-  ]);
-  // The paths are judged as each OS spells them (no file is read): a fixed home and project per OS.
-  for (const os_ of [
-    { platform: "linux", P: path.posix, home: "/home/dev", proj: "/work/gen-app" },
-    { platform: "win32", P: path.win32, home: "C:\\Users\\dev", proj: "C:\\work\\gen-app" },
-  ]) {
-    const { platform, P, home, proj } = os_;
-    const decide = (tool_name, tool_input, cwd = proj) => selfProtect({ tool_name, tool_input, cwd, session_id: "s" }, { host: "claude", platform, home, env: {} })?.decision ?? "allow";
-    const named = new Set();
-    const seen = new Set();
-    const wrong = [];
-    for (const f of files) {
-      const text = fs.readFileSync(f, "utf8");
-      for (const m of text.matchAll(/(~\/)?\.agent-daemon\/([^\s`'"),;|]*)/g)) {
-        const where = m[1] ? "home" : "project";
-        const rel = m[2].replace(/<[^>]*>/g, "x").replace(/\{[^}]*\}/g, "x").replace(/[*…]/g, "a").replace(/[.:]+$/, "").replace(/\/+$/, "");
-        if (!rel) continue;
-        const key = `${where}:${rel}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        const target = P.join(where === "home" ? P.join(home, ".agent-daemon") : P.join(proj, ".agent-daemon"), ...rel.split("/"), /\.\w+$/.test(rel) ? "" : "note.md");
-        const write = decide("Write", { file_path: target, content: "x" });
-        const shell = decide("Bash", { command: `echo x >> '${target}'` });
-        const listed = LISTED.get(key);
-        if (listed) {
-          named.add(key);
-          if (write !== listed[0]) wrong.push(`${platform} ${key}: listed as ${listed[0]}, a write gets ${write}`);
-        } else if (write !== "allow" || shell !== "allow") wrong.push(`${platform} ${key} (${path.relative(REPO, f)}): write ${write}, shell ${shell}`);
-      }
-    }
-    assert.ok(seen.size > 15, `${seen.size} paths`);
-    assert.deepEqual([...LISTED.keys()].filter((k) => !named.has(k)), [], "every listed path is one the skills name");
-    assert.deepEqual(wrong, []);
-    // Every sqlite3 command on ad's database in them runs as a read (D12c: -init /dev/null, SELECTs only).
-    if (platform === "linux") {
-      let sqls = 0;
-      for (const f of files) {
-        for (const m of fs.readFileSync(f, "utf8").matchAll(/^\s*(sqlite3 [^\n]*\.agent-daemon[^\n]*)$/gm)) {
-          sqls++;
-          const command = m[1].replace(/\$ARGUMENTS/g, "x");
-          const d = decide("Bash", { command });
-          if (d !== "allow") wrong.push(`${path.relative(REPO, f)}: ${command.slice(0, 80)} → ${d}`);
-        }
-      }
-      assert.ok(sqls >= 2, `${sqls} sqlite3 commands`);
-      assert.deepEqual(wrong, []);
-    }
-    // ad sp workers work in ~/.agent-daemon/worktrees/<branch>: their ordinary work passes.
-    const wt = P.join(home, ".agent-daemon", "worktrees", "feat-x");
-    for (const c of ["git add -A && git commit -m 'feat: x'", "npm test", "echo x > src/a.js", "rm -rf node_modules dist", "git push -u origin feat/x", "sqlite3 test.db 'create table t(x)'", "mkdir -p .agent-daemon && echo n > .agent-daemon/notes.md"]) {
-      assert.equal(decide("Bash", { command: c }, wt), "allow", `${platform}: ${c}`);
-    }
-    assert.equal(decide("Write", { file_path: P.join(wt, "src", "b.js"), content: "x" }, wt), "allow", platform);
-  }
 });

@@ -5,7 +5,6 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "cli.mjs");
 
@@ -33,76 +32,6 @@ async function runDoctor(cwd, home) {
     child.on("close", code => resolve({ code, stdout }));
   });
 }
-
-test("ad init creates, refreshes, and preserves project CLAUDE.md content", { skip: NEEDS_AD }, async () => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "ad-init-claude-"));
-  const project = path.join(root, "project");
-  await fs.mkdir(project);
-  try {
-    let result = await runInit(project, root);
-    assert.equal(result.code, 0);
-    const created = await fs.readFile(path.join(project, "CLAUDE.md"), "utf8");
-    assert.match(created, /<!-- agent-daemon:start -->/);
-    // The slim CLAUDE.md block points at the on-demand manual instead of
-    // carrying the full content (which now lives in AD-INSTRUCTIONS.md).
-    assert.match(created, /AD-INSTRUCTIONS\.md/);
-    assert.doesNotMatch(created, /SessionStart hook  →/, "full workflow diagram is not in CLAUDE.md");
-
-    // AD-INSTRUCTIONS.md is created with the full operating manual.
-    const manual = await fs.readFile(path.join(project, "AD-INSTRUCTIONS.md"), "utf8");
-    assert.match(manual, /<!-- agent-daemon:start -->/);
-    assert.match(manual, /Skill decision tree/i);
-    assert.match(manual, /Update the session log/);
-    assert.match(manual, /Multi-agent orchestration/i);
-
-    // L7 (D10, S2): without a terminal ad init writes no hook entry; doctor still lists the
-    // hook rows once Claude Code has a settings file.
-    assert.match(result.stdout, /hooks unchanged \(no terminal\)/);
-    await fs.mkdir(path.join(root, ".claude"), { recursive: true });
-    await fs.writeFile(path.join(root, ".claude", "settings.json"), "{}\n", "utf8");
-    const diagnosis = await runDoctor(project, root);
-    assert.notEqual(diagnosis.code, 0, "new templates should require bootstrap");
-    assert.match(diagnosis.stdout, /Project CLAUDE\.md instructions/);
-    assert.match(diagnosis.stdout, /Project AD-INSTRUCTIONS\.md/);
-    assert.match(diagnosis.stdout, /Prompt retrieval hook/);
-    assert.match(diagnosis.stdout, /Skill invocation telemetry/);
-    assert.match(diagnosis.stdout, /Project memory bootstrap/);
-    assert.match(diagnosis.stdout, /Skill execution traces/);
-
-    const userContent = "# User-owned instructions\n\nKeep this section.\n\n";
-    await fs.writeFile(
-      path.join(project, "CLAUDE.md"),
-      userContent + "<!-- agent-daemon:start -->\nold block\n<!-- agent-daemon:end -->\n",
-      "utf8"
-    );
-    result = await runInit(project, root);
-    assert.equal(result.code, 0);
-    const refreshed = await fs.readFile(path.join(project, "CLAUDE.md"), "utf8");
-    assert.ok(refreshed.startsWith(userContent));
-    assert.doesNotMatch(refreshed, /old block/);
-
-    await runInit(project, root);
-    const idempotent = await fs.readFile(path.join(project, "CLAUDE.md"), "utf8");
-    assert.equal(idempotent, refreshed);
-
-    const memoryDir = path.join(project, ".agent-daemon", "memory");
-    for (const file of await fs.readdir(memoryDir)) {
-      if (file.endsWith(".md")) {
-        await fs.writeFile(path.join(memoryDir, file), "# Grounded\n\nReal project context.\n", "utf8");
-      }
-    }
-    await fs.writeFile(
-      path.join(project, "CLAUDE.md"),
-      userContent + "<!-- agent-daemon:start -->\nstale again\n<!-- agent-daemon:end -->\n",
-      "utf8"
-    );
-    const grounded = await runInit(project, root);
-    assert.match(grounded.stdout, /already contain grounded context/);
-    assert.doesNotMatch(grounded.stdout, /contain template placeholders/);
-  } finally {
-    await fs.rm(root, { recursive: true, force: true });
-  }
-});
 
 // P0.5: a settings.json ad can't parse is never replaced by ad's hooks alone.
 test("ad init leaves an unreadable ~/.claude/settings.json byte-identical and says so", async () => {

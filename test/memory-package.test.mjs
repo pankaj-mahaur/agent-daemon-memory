@@ -133,18 +133,6 @@ test("the product's names live in one module: no name literal in runtime/src or 
   assert.deepEqual(hits, []);
 });
 
-// The engine adapter lives in Agent-Daemon; this check runs there.
-test("the Codex wire format covers the value ad 2.x wrote for its engine", { skip: !fs.existsSync(new URL("../src/engine/attribution.mjs", import.meta.url)) && "the engine adapter is in Agent-Daemon" }, async () => {
-  // hooks/io.mjs reads ENGINE_WIRE_HOSTS instead of the engine adapter's names (they stay out
-  // of the shipped trees); the list must keep covering that old value.
-  const { ENGINE_WIRE_HOSTS } = await import("../src/memory/host-ids.mjs");
-  const { LEGACY } = await import("../src/engine/attribution.mjs");
-  assert.ok(ENGINE_WIRE_HOSTS.includes("ad") && ENGINE_WIRE_HOSTS.includes(LEGACY.productValue));
-  const { renderDecision } = await import("../src/hooks/io.mjs");
-  for (const host of ENGINE_WIRE_HOSTS) assert.deepEqual(renderDecision("block", "no", { host, event: "PreToolUse" }).hookSpecificOutput?.permissionDecision, "deny");
-  for (const host of ["claude", "claude-code"]) assert.deepEqual(renderDecision("block", "no", { host, event: "PreToolUse" }), { decision: "block", reason: "no" });
-});
-
 function run(cmd, args, { env, input, cwd }) {
   return new Promise((resolve) => {
     const c = spawn(cmd, args, { env, cwd, stdio: ["pipe", "pipe", "pipe"] });

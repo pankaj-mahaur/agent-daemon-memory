@@ -12,7 +12,6 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openFilesUnder } from "../testkit/open-files.mjs";
-import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "ad-l5-repofolder-"));
 process.env.HOME = ROOT;
@@ -248,50 +247,4 @@ test("a hook never adopts, even into the user's own folder; ad init does it in t
   assert.ok(!fs.existsSync(path.join(repo, ".agent-daemon", "learning-journal.jsonl")));
   projectDataDir(repo); // a command in the user's own terminal (as ad init now does) adopts it
   assert.ok(fs.existsSync(path.join(repo, ".agent-daemon", "learning-journal.jsonl")));
-});
-
-test("ad init run again records a folder set up before the mark, even with nothing else to do; ad doctor names it until then", { skip: skip || NEEDS_AD, timeout: 180_000 }, async () => {
-  const repo = real(H.gitProject(path.join(ROOT, "work", `p${++n}`)));
-  const { spawnSync } = await import("node:child_process");
-  const cli = fileURLToPath(new URL("../src/cli.mjs", import.meta.url));
-  const env = { ...process.env };
-  for (const k of ["AD_HOOK_EVENT", "AD_TOOL_SHELL", "CLAUDE_CONFIG_DIR", "CODEX_HOME"]) delete env[k];
-  const ad = (...args) => spawnSync(process.execPath, [cli, ...args], { cwd: repo, env, encoding: "utf8", timeout: 120_000, input: "" });
-  const init = () => ad("init", "--cwd", repo, "--profile", "minimal", "--skills-mode", "manual");
-  assert.equal(init().status, 0);
-  // As an ad init from before the mark left it: the registry has the project, not the mark.
-  const regFile = path.join(process.env.AD_ROOT, "projects.json");
-  const reg = JSON.parse(fs.readFileSync(regFile, "utf8"));
-  for (const e of reg.projects) delete e.ownFolders;
-  fs.writeFileSync(regFile, JSON.stringify(reg, null, 2));
-  fs.rmSync(path.join(repo, ".git", "info", "exclude"), { force: true }); // no legacy evidence either
-  const fresh = (dir) => {
-    const code = `import("${pathToFileURLHref("../src/memory/projects.mjs")}").then((m) => console.log(m.ownFolderIsUsers(${JSON.stringify(dir)})))`;
-    return spawnSync(process.execPath, ["--input-type=module", "-e", code], { env, encoding: "utf8" }).stdout.trim();
-  };
-  assert.equal(fresh(repo), "false");
-  assert.match(ad("doctor", "--cwd", repo).stdout, /isn't marked as yours/);
-  const again = init();
-  assert.equal(again.status, 0, again.stderr);
-  assert.match(again.stdout, /record this folder's \.agent-daemon\/ as yours/);
-  assert.equal(fresh(repo), "true");
-  assert.doesNotMatch(ad("doctor", "--cwd", repo).stdout, /isn't marked as yours/);
-});
-
-test("ad init in a repo that ships .agent-daemon/ with a .gitignore of !* records nothing and says why; ad doctor says the repo ships it", { skip: skip || NEEDS_AD, timeout: 180_000 }, async () => {
-  const repo = shippedRepo(`p${++n}`);
-  const { spawnSync } = await import("node:child_process");
-  const cli = fileURLToPath(new URL("../src/cli.mjs", import.meta.url));
-  const env = { ...process.env };
-  for (const k of ["AD_HOOK_EVENT", "AD_TOOL_SHELL", "CLAUDE_CONFIG_DIR", "CODEX_HOME"]) delete env[k];
-  const ad = (...args) => spawnSync(process.execPath, [cli, ...args], { cwd: repo, env, encoding: "utf8", timeout: 120_000, input: "" });
-  const outside = outsideDir(repo);
-  fs.mkdirSync(outside, { recursive: true });
-  fs.writeFileSync(path.join(outside, "learning-journal.jsonl"), line("the user's private captured prompt"));
-  assert.match(ad("doctor", "--cwd", repo).stdout, /this repository ships its own \.agent-daemon\//);
-  const r = ad("init", "--cwd", repo, "--profile", "minimal", "--skills-mode", "manual");
-  assert.match(r.stderr, /git wouldn't ignore \.agent-daemon\/learning-journal\.jsonl/);
-  assert.equal(ownFolderIsUsers(repo), false);
-  assert.equal(fs.readFileSync(path.join(repo, ".agent-daemon", ".gitignore"), "utf8"), "!*\n", "the repo's ignore file is left as it is");
-  assert.ok(fs.existsSync(path.join(outside, "learning-journal.jsonl")), "the user's capture files stay outside");
 });

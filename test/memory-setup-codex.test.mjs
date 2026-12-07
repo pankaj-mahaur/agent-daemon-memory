@@ -12,7 +12,6 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parse as parseToml } from "smol-toml";
-import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { makeContext, install, uninstall } = await import("../src/memory-install/install.mjs");
@@ -410,14 +409,6 @@ test("trust doctor: each of ad's Codex hooks is pending, trusted, modified, disa
   j.hooks.SessionStart[0].hooks[0].command += " --mine";
   fs.writeFileSync(t.hooksFile, JSON.stringify(j, null, 2));
   assert.equal(states()["session.start"], "changed");
-});
-
-test("the trust hash is checked on the engine ad pins", { skip: NEEDS_AD }, async () => {
-  const pkg = JSON.parse(fs.readFileSync(path.join(RUNTIME, "package.json"), "utf8"));
-  assert.equal(S.TRUST_HASH_CHECKED_ON, pkg.dependencies["@openai/codex"], "a new engine pin re-runs the golden test (memory-host-codex.test.mjs) and moves this");
-  // The formula on a known value (the pinned engine's hooks/list gave this for this group).
-  const cmd = 'node "/tmp/ad-trust-spike-LtCMHc/ad/memory/launch/run.mjs" hook session.start --host codex';
-  assert.equal(S.codexTrustHash("SessionStart", null, { type: "command", command: cmd, timeout: 10 }), "sha256:5284a0d9169dcc09a91fe93e7b20a2141ecc47cc20e8b5b55bcb51835f0fd508");
 });
 
 test("uninstall from an editor's terminal: no terminal, no dialog, no rules — it never asks and removes everything", async () => {

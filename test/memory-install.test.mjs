@@ -10,7 +10,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseToml } from "smol-toml";
 import { parse as parseJsonc } from "jsonc-parser";
-import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const SHIM = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "testkit", "fake-claude.mjs");
 const REAL_HOME = (() => {
@@ -63,39 +62,6 @@ const read = (p) => fs.readFileSync(p);
 const codexFile = (h) => path.join(h, ".codex", "config.toml");
 const cursorFile = (h) => path.join(h, ".cursor", "mcp.json");
 
-test("install sets up all three hosts, through each host's own route, and is idempotent", { skip: NEEDS_AD }, async () => {
-  const t = home();
-  assert.equal(await install({ ctx: t.ctx, yes: true }), 0, t.text());
-  assert.match(t.text(), /Found: Claude Code, Codex, Cursor\./);
-  // Claude Code: only through its CLI, user scope, argv after "--".
-  const adds = t.claudeLog().filter((a) => a[1] === "add");
-  assert.equal(adds.length, 1);
-  assert.deepEqual(adds[0].slice(0, 7), ["mcp", "add", "--transport", "stdio", "--scope", "user", "agent-daemon-memory"]);
-  assert.equal(adds[0][7], "--");
-  assert.equal(adds[0][8], process.execPath, "the absolute node path");
-  assert.ok(!fs.existsSync(path.join(t.h, ".claude.json")), "ad never writes Claude Code's own files");
-  // Codex: a managed block. Cursor: the mcpServers entry with the project variable.
-  const toml = parseToml(fs.readFileSync(codexFile(t.h), "utf8"));
-  assert.equal(toml.mcp_servers["agent-daemon-memory"].command, process.execPath);
-  assert.ok(toml.mcp_servers["agent-daemon-memory"].args.includes("codex"));
-  assert.deepEqual({ ...toml.mcp_servers["agent-daemon-memory"].env }, { AD_ROOT: t.env.AD_ROOT }, "Codex passes servers a fixed environment");
-  const cur = parseJsonc(fs.readFileSync(cursorFile(t.h), "utf8")).mcpServers["agent-daemon-memory"];
-  assert.deepEqual(cur.args.slice(-2), ["--project", "${workspaceFolder}"]);
-  assert.match(t.text(), /Restart Cursor to load it\./);
-  const led = readLedger(t.env.AD_ROOT);
-  assert.deepEqual(Object.keys(led.hosts).sort(), ["claude-code", "codex", "cursor"]);
-  assert.equal(led.hosts.codex.preBytesSha256, null, "no config.toml before");
-  // Again: already set up, no new backup, no second add.
-  const backups = () => (fs.existsSync(path.join(t.env.AD_ROOT, "memory", "backups")) ? fs.readdirSync(path.join(t.env.AD_ROOT, "memory", "backups"), { recursive: true }).length : 0);
-  const b0 = backups();
-  t.lines.length = 0;
-  assert.equal(await install({ ctx: t.ctx, yes: true }), 0, t.text());
-  assert.equal((t.text().match(/already set up/g) ?? []).length >= 3, true, t.text());
-  assert.equal(backups(), b0);
-  assert.equal(t.claudeLog().filter((a) => a[1] === "add").length, 1);
-  assert.equal(status({ ctx: t.ctx }), 0);
-});
-
 test("P5.4: VS Code (the portable Copilot file) and Gemini CLI (user settings): add, keep the rest, restore byte for byte", async () => {
   const vscodeText = '{\n  // personal servers\n  "mcpServers": {\n    "github": { "type": "stdio", "command": "gh-mcp" }\n  }\n}\n';
   const geminiText = '{\n  "theme": "Dracula",\n  "general": { "vimMode": true }\n}\n';
@@ -124,28 +90,6 @@ test("P5.4: VS Code (the portable Copilot file) and Gemini CLI (user settings): 
   assert.equal(fs.readFileSync(path.join(t.h, ".gemini", "settings.json"), "utf8"), geminiText);
 });
 
-test("P5.4: one route per host — with the Claude Code plugin enabled, the installer leaves Claude Code alone and doctor flags both", { skip: NEEDS_AD }, async () => {
-  const t = home({ codex: false, cursor: false });
-  t.ctx.noSetup = false;
-  fs.writeFileSync(path.join(t.h, ".claude", "settings.json"), JSON.stringify({ enabledPlugins: { "agent-daemon-memory@agent-daemon": true, "other@x": true } }));
-  // The MCP part leaves Claude Code alone; setup's hooks need a terminal (L3), so: finish there.
-  assert.equal(await install({ ctx: t.ctx, yes: true }), 2, t.text());
-  assert.match(t.text(), /Claude Code\s+leaves it: ad's memory is already enabled here as a plugin \(agent-daemon-memory@agent-daemon\)/);
-  assert.match(t.text(), /Finish in a terminal \(the hooks need one\): (ad memory setup|npx -y agent-daemon-memory@\S+ setup)/);
-  assert.equal(t.claudeLog().filter((a) => a[1] === "add").length, 0, "no second server");
-  // A disabled plugin doesn't count.
-  const u = home({ codex: false, cursor: false });
-  fs.writeFileSync(path.join(u.h, ".claude", "settings.json"), JSON.stringify({ enabledPlugins: { "agent-daemon-memory@agent-daemon": false } }));
-  assert.equal(await install({ ctx: u.ctx, yes: true }), 0, u.text());
-  assert.equal(u.claudeLog().filter((a) => a[1] === "add").length, 1);
-  // Installed first, plugin enabled later: doctor says both serve memory.
-  fs.writeFileSync(path.join(u.h, ".claude", "settings.json"), JSON.stringify({ enabledPlugins: { "agent-daemon-memory@agent-daemon": true } }));
-  u.lines.length = 0;
-  await doctor({ ctx: u.ctx, json: true });
-  assert.match(u.text(), /route\.double/);
-  assert.match(u.text(), /the agent-daemon-memory@agent-daemon plugin also serves memory here/);
-});
-
 test("P5.4: COPILOT_HOME and GEMINI_CLI_HOME move the files; VS Code is found by its user data folder too", async () => {
   const t = home({ claude: false, claudeDir: false, codex: false, cursor: false });
   t.env.COPILOT_HOME = path.join(t.h, "copilot-elsewhere");
@@ -157,63 +101,6 @@ test("P5.4: COPILOT_HOME and GEMINI_CLI_HOME move the files; VS Code is found by
   assert.ok(fs.existsSync(path.join(t.env.COPILOT_HOME, "mcp-config.json")));
   assert.ok(fs.existsSync(path.join(t.env.GEMINI_CLI_HOME, ".gemini", "settings.json")));
   assert.ok(!fs.existsSync(path.join(t.h, ".copilot")) && !fs.existsSync(path.join(t.h, ".gemini")));
-});
-
-test("uninstall restores untouched configs byte for byte, and keeps hand edits", { skip: NEEDS_AD }, async () => {
-  const codexText = '# my config\nmodel = "o5"\n\n[mcp_servers.github]\ncommand = "gh-mcp" # keep me\n';
-  const cursorText = '{\n  // mine\n  "mcpServers": {\n    "github": { "command": "gh-mcp" }\n  }\n}\n';
-  // Unchanged since install → exact original bytes.
-  const a = home({ files: { ".codex/config.toml": codexText, ".cursor/mcp.json": cursorText } });
-  assert.equal(await install({ ctx: a.ctx, yes: true }), 0, a.text());
-  assert.equal(await uninstall({ ctx: a.ctx }), 0, a.text());
-  assert.equal(fs.readFileSync(codexFile(a.h), "utf8"), codexText);
-  assert.equal(fs.readFileSync(cursorFile(a.h), "utf8"), cursorText);
-  assert.equal(a.claudeLog().filter((x) => x[1] === "remove").length, 1);
-  assert.deepEqual(readLedger(a.env.AD_ROOT).hosts, {});
-  // Hand edits after install → only ad's entry goes.
-  const b = home({ files: { ".codex/config.toml": codexText, ".cursor/mcp.json": cursorText } });
-  await install({ ctx: b.ctx, yes: true });
-  fs.appendFileSync(codexFile(b.h), '\n# added later\n[mcp_servers.mine]\ncommand = "mine"\n');
-  const cj = fs.readFileSync(cursorFile(b.h), "utf8").replace('"github": { "command": "gh-mcp" }', '"github": { "command": "gh-mcp" }, // edited\n    "mine": { "command": "mine" }');
-  fs.writeFileSync(cursorFile(b.h), cj);
-  assert.equal(await uninstall({ ctx: b.ctx }), 0, b.text());
-  const ct = fs.readFileSync(codexFile(b.h), "utf8");
-  assert.ok(!ct.includes(BEGIN) && !ct.includes("agent-daemon-memory"));
-  assert.ok(ct.includes("# keep me") && ct.includes("# added later\n[mcp_servers.mine]\ncommand = \"mine\"\n"));
-  const cu = fs.readFileSync(cursorFile(b.h), "utf8");
-  assert.ok(!cu.includes("agent-daemon-memory"));
-  assert.ok(cu.includes("// mine") && cu.includes("// edited") && cu.includes('"mine": { "command": "mine" }'));
-  // A file that didn't exist before is removed again.
-  const c = home({ claude: false, claudeDir: false });
-  await install({ ctx: c.ctx, yes: true });
-  await uninstall({ ctx: c.ctx });
-  assert.ok(!fs.existsSync(codexFile(c.h)) && !fs.existsSync(cursorFile(c.h)));
-});
-
-test("ledger v2 mirrors every install; uninstall empties it and prints Removed, Kept and Left on disk", { skip: NEEDS_AD }, async () => {
-  const { readItems } = await import("../src/memory/ledger-read.mjs");
-  const a = home();
-  assert.equal(await install({ ctx: a.ctx, yes: true }), 0, a.text());
-  const items = readItems(a.env.AD_ROOT);
-  assert.deepEqual(items.map((i) => `${i.host}:${i.kind}`).sort(), ["claude-code:mcp", "codex:mcp", "cursor:mcp"]);
-  assert.ok(items.every((i) => i.preExisted === false && i.locator.key === "agent-daemon-memory" && i.canonicalSha256));
-  // The user edits ad's own entry in one host: that host keeps it, with the reason.
-  const cj = parseJsonc(fs.readFileSync(cursorFile(a.h), "utf8"));
-  cj.mcpServers["agent-daemon-memory"].env = { MINE: "1" };
-  fs.writeFileSync(cursorFile(a.h), JSON.stringify(cj, null, 2));
-  fs.mkdirSync(path.join(a.env.AD_ROOT), { recursive: true });
-  fs.writeFileSync(path.join(a.env.AD_ROOT, "episodic.db"), "x".repeat(2048));
-  a.lines.length = 0;
-  await uninstall({ ctx: a.ctx });
-  const out = a.text();
-  const removed = out.slice(out.indexOf("Removed:"), out.indexOf("Kept:"));
-  assert.match(removed, /config\.toml · agent-daemon-memory/);
-  assert.match(removed, /claude-code · agent-daemon-memory/);
-  assert.doesNotMatch(removed, /mcp\.json/);
-  assert.match(out, /Kept:\n {2}- .*mcp\.json · agent-daemon-memory: .+/);
-  assert.match(out, /Left on disk:\n {2}- .*episodic\.db \(2 KB\): your memory notes/);
-  // v2 keeps exactly what is still there: Cursor's entry.
-  assert.deepEqual(readItems(a.env.AD_ROOT).map((i) => i.host), ["cursor"]);
 });
 
 test("refusals leave the file untouched and print the snippet: malformed JSON, read-only, a hidden TOML entry", async () => {
@@ -283,23 +170,6 @@ test("upgrade then uninstall puts back the bytes from before the first install",
   assert.ok(led.hosts.codex.originalBackup, "the first install's backup is kept");
   assert.equal(await uninstall({ ctx: ctx2 }), 0, t.text());
   assert.equal(fs.readFileSync(codexFile(t.h), "utf8"), original);
-});
-
-test("--purge-data: refused while ad uses the same memory; --force asks for the typed words", { skip: NEEDS_AD }, async () => {
-  const t = home({ claude: false, claudeDir: false, cursor: false });
-  await install({ ctx: t.ctx, yes: true });
-  fs.writeFileSync(path.join(t.env.AD_ROOT, "episodic.db"), "x");
-  // This test runs from the clone, so the entries are installedBy "ad".
-  assert.equal(readLedger(t.env.AD_ROOT).hosts.codex.installedBy, "ad");
-  assert.equal(await uninstall({ ctx: t.ctx, purgeData: true }), 2, "the host was removed, the purge refused");
-  assert.ok(fs.existsSync(path.join(t.env.AD_ROOT, "episodic.db")));
-  assert.match(t.text(), /Memory data kept/);
-  t.answers.push("yes");
-  assert.equal(await uninstall({ ctx: t.ctx, purgeData: true, force: true }), 1);
-  assert.ok(fs.existsSync(path.join(t.env.AD_ROOT, "episodic.db")));
-  t.answers.push("delete my memory");
-  assert.equal(await uninstall({ ctx: t.ctx, purgeData: true, force: true }), 0);
-  assert.ok(!fs.existsSync(path.join(t.env.AD_ROOT, "episodic.db")));
 });
 
 test("a Codex home inside ad's own folder (ad's engine) is refused", async () => {
@@ -399,20 +269,6 @@ test("review M1: a Codex config with dates and times: uninstall of an edited fil
   assert.ok(back.startsWith(text) && back.includes("# mine") && !back.includes("agent-daemon-memory"));
 });
 
-test("review M2: Claude Code — an unreadable list refuses, and only a user-scope entry is ad's", { skip: NEEDS_AD }, async () => {
-  const t = home({ codex: false, cursor: false });
-  const failing = { ...t.ctx, claudeOpts: { env: { ...t.env, FAKE_CLAUDE_GET_FAIL: "1" } } };
-  assert.equal(await install({ ctx: failing, yes: true }), 1, t.text());
-  assert.match(t.text(), /couldn't read Claude Code's MCP servers/);
-  assert.equal(t.claudeLog().filter((a) => a[1] === "add").length, 0);
-  // A project-scope entry of the same name (the user's) doesn't count as ad's.
-  const proj = { ...t.ctx, claudeOpts: { env: { ...t.env, FAKE_CLAUDE_OTHER_SCOPE: "project" } } };
-  t.lines.length = 0;
-  assert.equal(await install({ ctx: proj, yes: true }), 0, t.text());
-  assert.equal(t.claudeLog().filter((a) => a[1] === "add").length, 1);
-  assert.match(t.text(), /also has an agent-daemon-memory in its project scope/);
-});
-
 test("review M4: a config that isn't UTF-8 is refused; a byte restore is exact", async () => {
   const latin1 = Buffer.from('{\n  "name": "caf\xe9"\n}\n', "latin1");
   const t = home({ claude: false, claudeDir: false, codex: false });
@@ -439,37 +295,4 @@ test("review L1: ad's entry already in place without a ledger record is recorded
   assert.equal(rec.restorable, false);
   assert.equal(await uninstall({ ctx: t.ctx }), 0, t.text());
   assert.ok(!fs.readFileSync(codexFile(t.h), "utf8").includes("agent-daemon-memory"));
-});
-
-test("doctor: both handshakes against the installed entry, and the per-host checks", { skip: NEEDS_AD }, async () => {
-  const t = home({ claude: false, claudeDir: false });
-  await install({ ctx: t.ctx, yes: true });
-  t.lines.length = 0;
-  const code = await doctor({ ctx: t.ctx, json: true, cwd: t.h });
-  const checks = JSON.parse(t.lines.at(-1));
-  const by = (c, h) => checks.find((x) => x.code === c && x.host === h);
-  for (const h of ["codex", "cursor"]) {
-    for (const c of ["config.parse", "entry", "node.path", "command.exists", "smoke.legacy", "smoke.modern"]) assert.equal(by(c, h)?.ok, true, `${h} ${c}: ${JSON.stringify(by(c, h))}`);
-  }
-  assert.equal(checks.find((c) => c.code === "db.schema").ok, true);
-  assert.equal(code, 0, JSON.stringify(checks.filter((c) => !c.ok)));
-  // An entry whose script doesn't speak MCP fails both smokes.
-  const dead = path.join(t.h, "dead.mjs");
-  fs.writeFileSync(dead, "process.exit(0);\n");
-  const cj = JSON.parse(fs.readFileSync(cursorFile(t.h), "utf8"));
-  cj.mcpServers["agent-daemon-memory"].args[1] = dead;
-  fs.writeFileSync(cursorFile(t.h), JSON.stringify(cj));
-  const led = readLedger(t.env.AD_ROOT);
-  led.hosts.cursor.entry = cj.mcpServers["agent-daemon-memory"];
-  fs.writeFileSync(path.join(t.env.AD_ROOT, "memory", "install-ledger.json"), JSON.stringify(led));
-  t.lines.length = 0;
-  assert.equal(await doctor({ ctx: t.ctx, json: true, cwd: t.h }), 1);
-  const smoked = JSON.parse(t.lines.at(-1));
-  assert.equal(smoked.find((c) => c.code === "smoke.legacy" && c.host === "cursor").ok, false);
-  assert.equal(smoked.find((c) => c.code === "smoke.modern" && c.host === "cursor").ok, false);
-  // A broken config is reported, not repaired by doctor.
-  fs.writeFileSync(cursorFile(t.h), "{ broken");
-  t.lines.length = 0;
-  assert.equal(await doctor({ ctx: t.ctx, json: true, cwd: t.h }), 1);
-  assert.equal(JSON.parse(t.lines.at(-1)).find((c) => c.code === "config.parse" && c.host === "cursor").ok, false);
 });

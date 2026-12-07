@@ -10,7 +10,6 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad-l7-sp-")));
 process.env.HOME = TMP;
@@ -182,42 +181,6 @@ test("a self-protection check that breaks lets the call run (fail-open) and logs
   }
   const log = path.join(home, ".agent-daemon", "hooks", "hook.log");
   assert.match(fs.readFileSync(log, "utf8"), /tool\.before couldn't check a call against the rules \(it ran unchecked\): planted/);
-});
-
-test("every reviewToken( call site maps to verbs self-protection keeps from the agent's shell", { skip: NEEDS_AD }, () => {
-  // file → the verbs whose run it gates (token-only: denied bare; token-variant: denied wrapped)
-  const SITES = {
-    "src/review.mjs": { token: ["ad review", "teachonce review"] },
-    "src/cli-full.mjs": { token: ["ad consolidate --apply-merges", "ad consolidate --apply-stale"] },
-    "src/memory/held.mjs": { token: ["ad memory held"] },
-    // ad init rewriting its rules-check entry while rules exist (D16); from the agent's shell it only scaffolds (D10).
-    "src/init-gate.mjs": { variant: ["ad init"] },
-    "src/memory/memory-cli.mjs": { variant: ["teachonce remember x", "teachonce forget 1", "teachonce restore 1"] },
-    "src/memory/safety-cli.mjs": { token: ["ad safety on", "ad safety off", "teachonce safety off"] },
-    // L7b: the starter safety policy's offer at setup's end and after review's rule step.
-    "src/memory/safety-offer.mjs": { token: ["ad setup", "teachonce setup", "ad review"] },
-    "src/memory/rules-cli.mjs": { token: ["ad rules rm 1", "ad rules pause --all", "ad rules allow-once 1 abc123", "ad rules resume", "ad rules add 3", "teachonce rules pause"] },
-    "src/portability/import.mjs": { token: ["ad review --import x.json"] },
-    "src/tui/ad-layer.mjs": { variant: ["ad tui"] },
-  };
-  const DEFINITION = "src/memory/review-service.mjs";
-  const files = [];
-  const walk = (dir) => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) walk(p);
-      else if (e.name.endsWith(".mjs") && /\breviewToken\(/.test(fs.readFileSync(p, "utf8"))) files.push(path.relative(RUNTIME, p).split(path.sep).join("/"));
-    }
-  };
-  walk(path.join(RUNTIME, "src"));
-  assert.deepEqual(files.filter((f) => f !== DEFINITION).sort(), Object.keys(SITES).sort(), "a new reviewToken( site needs its verbs here and in D12a");
-  for (const [file, { token = [], variant = [] }] of Object.entries(SITES)) {
-    for (const c of token) assert.equal(sp(c)?.decision, "deny", `${file}: ${c}`);
-    for (const c of variant) {
-      assert.equal(sp(c), null, `${file}: ${c} bare`);
-      assert.equal(sp(`nohup ${c} &`)?.decision, "deny", `${file}: ${c} wrapped`);
-    }
-  }
 });
 
 test("the fast path: ordinary commands never load self-protection; ad's names always do", () => {

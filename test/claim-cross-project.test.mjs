@@ -13,7 +13,6 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const HOME = await fs.mkdtemp(path.join(os.tmpdir(), "ad-claim-home-"));
 const WORK = await fs.mkdtemp(path.join(os.tmpdir(), "ad-claim-work-"));
@@ -96,34 +95,3 @@ async function seen(dir, { bound = true } = {}) {
   return out;
 }
 const leaks = (surfaces, words) => surfaces.flatMap(([where, t]) => words.filter((w) => t.includes(w)).map((w) => `${where}: ${w}`));
-
-test("the fixture is real: A's own server and SessionStart serve A's learning", { skip: NEEDS_AD }, async () => {
-  const mine = await seen(A);
-  assert.ok(leaks(mine, [W.learning]).length > 0, "A must see its own learning, or the checks below prove nothing");
-});
-
-test("before any accept: B, the folder sharing A's slug and an unbound server get none of A's text", { skip: NEEDS_AD }, async () => {
-  const all = Object.values(W);
-  assert.deepEqual(leaks(await seen(B), all), [], "B");
-  assert.deepEqual(leaks(await seen(COLLIDING), all), [], "the colliding folder");
-  assert.deepEqual(leaks(await seen(PLAIN, { bound: false }), all), [], "an unbound server");
-  // B still gets its own notes (the surfaces work).
-  assert.ok(leaks(await seen(B), ["node 22"]).length > 0);
-});
-
-test("after a guarded accept of the fact and the global row, B sees exactly those two", { skip: NEEDS_AD }, async () => {
-  const lines = [];
-  const typed = (...answers) => ({ ask: () => Promise.resolve(answers.shift() ?? "") });
-  assert.equal(await promoteFact({ ref: `fact:${factId}`, handle, env: {}, isTTY: () => true, ancestry: TERMINAL, io: typed("accept"), out: (l) => lines.push(l) }), 0, lines.join("\n"));
-  // --global lists 3.0's automatic globals: accept the one from A; the agent's request is a
-  // separate proposal and stays pending.
-  const keys = [ep.projectSlug(B)];
-  const code = await runInteractiveReview({ cwd: B, handle, keys, isTTY: () => true, ancestry: TERMINAL, env: {}, out: (l) => lines.push(String(l)), global: true, io: typed("a", "accept") });
-  assert.equal(code, 0, lines.join("\n"));
-  assert.ok(handle.get("SELECT global_accepted_at FROM learnings WHERE content_hash = 'claim-g1'").global_accepted_at, lines.join("\n"));
-
-  const surfaces = await seen(B);
-  assert.deepEqual(leaks(surfaces, [W.learning, W.agent]), [], "only what was accepted crosses");
-  assert.ok(leaks(surfaces, [W.fact]).length > 0, "the accepted fact reaches B");
-  assert.ok(leaks(surfaces, [W.global]).length > 0, "the accepted global row reaches B");
-});
