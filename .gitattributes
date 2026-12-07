@@ -1,6 +1,7 @@
-# Test corpora are hashed byte for byte (l7b-policy-corpus): keep them LF on every
-# platform (Windows runners would otherwise check them out as CRLF).
-test/corpora/** text eol=lf
-
-# Shell scripts must stay LF or bash chokes on \r.
+# Shell scripts must stay LF or bash on Linux/macOS (and Git Bash) chokes on \r.
 *.sh text eol=lf
+
+# The frozen L0 corpora (MANIFEST.json hashes) and the captured host payloads are
+# hashed byte for byte: keep them LF on every platform (Windows would check out CRLF).
+test/corpora/** text eol=lf
+test/fixtures/hosts/** text eol=lf
