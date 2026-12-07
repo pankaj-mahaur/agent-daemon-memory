@@ -43,6 +43,15 @@ const FORBIDDEN_BARE = new Set(["@openai/codex", "chokidar"]);
 // Never right after a quote: the string "import" (a provenance value) is no statement.
 const SPEC_RE = /(?:^|[^\w$."'`])(?:import|export)\s*(?:[\w${},*\s]+?\s*from\s*)?["']([^"']+)["']|(?:^|[^\w$."'`])import\(\s*["']([^"']+)["']\s*\)/g;
 
+// new URL("./x.mjs", import.meta.url): a child script spawned or run as a worker by path.
+const CHILD_RE = /new\s+URL\(\s*["'](\.{1,2}\/[^"']+\.mjs)["']\s*,\s*import\.meta\.url\s*\)/g;
+
+/** Child scripts a source file starts by path (comments stripped first). */
+export function childScripts(source) {
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
+  return [...code.matchAll(CHILD_RE)].map((m) => m[1]);
+}
+
 /** Every specifier a source file imports (comments stripped first). */
 export function specifiers(source) {
   const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
@@ -71,6 +80,7 @@ export function closure(entries = ENTRIES, root = RUNTIME) {
       problems.push(`${rel} is imported but missing`);
       continue;
     }
+    for (const child of childScripts(src)) queue.push(path.resolve(path.dirname(file), child));
     for (const spec of specifiers(src)) {
       if (spec.startsWith("node:")) continue;
       if (spec.startsWith(".")) {

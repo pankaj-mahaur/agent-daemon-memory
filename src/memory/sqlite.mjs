@@ -405,8 +405,20 @@ export async function schemaState(dbPath = defaultDbPath(), { env = process.env,
   }
 }
 
+/** A store written by a newer ad: this code must not open, migrate or write it. */
+export class StoreNewerError extends Error {
+  constructor(dbPath, version, expected = SCHEMA_VERSION) {
+    super(`the memory store at ${dbPath} is schema v${version}, newer than this version's v${expected}: update this package to use it (nothing was changed)`);
+    this.name = "StoreNewerError";
+    this.code = "AD_STORE_NEWER";
+    this.version = version;
+    this.expected = expected;
+  }
+}
+
 /**
- * Open (or create) the store. In a process the hook dispatcher started
+ * Open (or create) the store. A store at a newer schema version throws
+ * StoreNewerError before anything is written. In a process the hook dispatcher started
  * (AD_HOOK_NO_MIGRATE=1, or opts.noMigrate) it opens only a store already at
  * SCHEMA_VERSION and otherwise returns null without touching it, so the hook
  * buffers instead (memory/no-migrate.mjs: the upgrade runs detached).
@@ -421,6 +433,11 @@ export async function open(opts = {}) {
       await defer(s);
       return null;
     }
+  } else if (existsSync(dbPath)) {
+    // Read-only check first: SCHEMA and the migrations below write, and an older
+    // version must never touch a newer store.
+    const s = await schemaState(dbPath);
+    if (s.state === "newer") throw new StoreNewerError(dbPath, s.version, s.expected);
   }
   await fs.mkdir(path.dirname(dbPath), { recursive: true });
 

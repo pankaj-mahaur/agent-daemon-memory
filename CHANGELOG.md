@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Fix: the history preview's worker (`src/memory/rule-preview-worker.mjs`) was missing
+  from this repository and the package, so the rule step's preview never ran. Copied from
+  Agent-Daemon (`runtime/src/memory/rule-preview-worker.mjs`, commit d35716d; a single-commit
+  file, so no history import). The package build now follows every
+  `new URL("./x.mjs", import.meta.url)` child script into its closure, and a test walks
+  `src/` so a missing or unbuilt child script fails CI.
+- Fix: `open()` refuses a store at a newer schema version on the migrating path too
+  (`StoreNewerError`, code `AD_STORE_NEWER`), checked read-only before anything is
+  written. Hooks still exit 0 and hold the capture in the journal.
+
 ## 3.3.0 (beta)
 
 The first release from this repository (npm dist-tag `beta`: `npx agent-daemon-memory@beta`).
