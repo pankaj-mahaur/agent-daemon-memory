@@ -22,11 +22,9 @@
 //   --global        3.0's automatic global notes, grouped by the project they came
 //                   from: accept → cross-project; reject → that project only
 //
-// Skill proposals (P5.7, skills/proposal.mjs: skill-update and skill-lesson) show
-// the change as a diff against today's SKILL.md; accepting goes through the same
-// guard and typed confirmation, then applies it (skills/library.mjs: a new version,
-// published to the hosts, undo with `ad skill undo`). Rejecting files it in
-// rejected/. Constitution-add proposals still need the file applied by hand.
+// Skill proposals (skill-update, skill-lesson) are ad's: this package lists them but
+// leaves them queued for ad's own review. Constitution-add proposals still need the
+// file applied by hand.
 //
 // Without a terminal: `ad review` (or --list) lists, and `--reject <file>` rejects.
 
@@ -45,7 +43,6 @@ import { acceptFactGlobal, acceptGlobal, acceptLearning, promoteLearning, review
 import { acceptedSql, statusSql } from "./memory/trust.mjs";
 import { neutralizeText } from "./digest/sanitize.mjs";
 import { screenPrompt } from "./memory/prompt-screen.mjs";
-import { parseProposal } from "./skills/proposal.mjs";
 
 const DIVIDER = "─".repeat(72);
 
@@ -362,7 +359,10 @@ export async function runInteractiveReview(opts) {
     if (opts.reject) return await rejectByFlag({ entries, name: opts.reject, out, store, env });
     if (opts.accept) {
       const skillEntry = await skillProposalNamed(entries, opts.accept);
-      if (skillEntry) return await acceptSkill({ entry: skillEntry, cwd: opts.cwd, question, out, env, isTTY, store, color: false });
+      if (skillEntry) {
+        out(SKILL_NOTE);
+        return 1;
+      }
     }
     if (opts.accept || opts.acceptAll) return await acceptByFlag({ entries, opts, ...(await store()), question, out, token });
 
@@ -502,8 +502,14 @@ async function reviewLoop({ entries, opts, store, question, out, env, isTTY }) {
     out(DIVIDER);
     out(`Proposal ${i + 1}/${entries.length}: ${name}`);
     out(DIVIDER);
-    const shownSkill = skill ? await showSkill({ entry: entries[i], content, cwd: opts.cwd, out, color: opts.color ?? (!opts.out && Boolean(output.isTTY)) }) : null;
-    if (!skill) out(neutralizeText(content));
+    if (skill) {
+      out(`  ${SKILL_NOTE}`);
+      out("· skipped");
+      stats.skipped++;
+      out("");
+      continue;
+    }
+    out(neutralizeText(content));
     out(DIVIDER);
 
     let decision = null;
@@ -517,10 +523,6 @@ async function reviewLoop({ entries, opts, store, question, out, env, isTTY }) {
         case "e": case "edit":
           if (meta) {
             out("  Memory proposals can't be edited here: reject it and tell the agent the right wording.");
-            break;
-          }
-          if (skill) {
-            out("  Skill proposals can't be edited here: accept it and edit the skill afterwards (ad skill undo reverts), or reject it.");
             break;
           }
           await openInEditor(file);
@@ -568,21 +570,11 @@ async function reviewLoop({ entries, opts, store, question, out, env, isTTY }) {
           stats.accepted++;
         } else stats.skipped++;
       }
-    } else if (decision === "accept" && skill) {
-      const code = await acceptSkill({ entry: entries[i], cwd: opts.cwd, question, out, env, isTTY, store, color: opts.color ?? (!opts.out && Boolean(output.isTTY)), shown: shownSkill });
-      if (code === 2) return 2;
-      if (code === 0) stats.accepted++;
-      else stats.skipped++;
     } else if (decision === "accept") {
       const dst = await moveToApplied(entries[i]);
       out(`✓ accepted — moved to ${dst}`);
       out("  Note: constitution-add proposals require manual constitution/core.md update.");
       stats.accepted++;
-    } else if (decision === "reject" && skill) {
-      const { rejectSkillProposal } = await import("./skills/library.mjs");
-      const dst = await rejectSkillProposal(file, { handle: db?.handle ?? null });
-      out(`✗ rejected — kept in ${dst}`);
-      stats.rejected++;
     } else if (decision === "reject") {
       if (meta && db?.handle) rejectMemory(db.handle, meta, { keys: db.keys });
       await fs.unlink(file);
@@ -603,10 +595,11 @@ async function reviewLoop({ entries, opts, store, question, out, env, isTTY }) {
 /* Skill proposals (P5.7)                                              */
 /* ------------------------------------------------------------------ */
 
-const isSkillProposalText = (text) => {
-  const p = parseProposal(text);
-  return p.legacy !== "unknown" || Boolean(p.error);
-};
+// A skill proposal (ad's format v1, or an older ad evolve file): frontmatter naming one.
+const isSkillProposalText = (text) => /^\u{FEFF}?---\r?\n(?:[^\n]*\n)*?(?:ad-proposal:|kind:\s*skill-)/u.test(String(text)) && /^---[ \t]*\r?$/mu.test(String(text).replace(/^\u{FEFF}?---\r?\n/u, ""));
+
+/** What review says about a skill proposal: ad's, left queued. */
+export const SKILL_NOTE = "This is a skill proposal: agent-daemon reviews those (ad review). Left queued.";
 
 async function skillProposalNamed(entries, name) {
   const e = entries.find((x) => x.name === path.basename(String(name)));
@@ -616,91 +609,6 @@ async function skillProposalNamed(entries, name) {
   } catch {
     return null;
   }
-}
-
-// The prose of a v1 proposal (what it is and why), up to its fenced payload.
-function proseOf(content) {
-  const body = content.replace(/^\u{FEFF}?---\r?\n[\s\S]*?\r?\n---[ \t]*\r?\n/u, "");
-  const cut = body.search(/^## (Proposed SKILL\.md|Lesson)[ \t]*$/m);
-  return (cut < 0 ? body : body.slice(0, cut)).trim();
-}
-
-/** What a skill proposal would change: its prose, then the diff against today's SKILL.md. */
-async function showSkill({ entry, content, cwd, out, color, lessonSkill }) {
-  const { previewSkillProposal, LIBRARY_TEXTS, visible } = await import("./skills/library.mjs");
-  const p = await previewSkillProposal(entry.file, { cwd, lessonSkill });
-  const parsed = parseProposal(content);
-  if (!p.ok && !p.needsSkill) {
-    out(visible(content));
-    out(`\n  ${p.text}`);
-    return p;
-  }
-  out(visible(proseOf(content)));
-  if (p.needsSkill) {
-    out(`\n  Lesson: ${visible(parsed.body ?? "")}`);
-    out(`  ${p.text}`);
-    return p;
-  }
-  out("");
-  if (p.legacy) out("  This proposal is in an older format: ad applies it after a second confirmation.");
-  if (p.drift) out(`  ${LIBRARY_TEXTS.drift(p.name)}`);
-  for (const w of p.warnings) out(`  ⚠ ${visible(w)}`);
-  out(p.diffFor(color));
-  return p;
-}
-
-/**
- * Accept one skill proposal: the guard, the change shown, a typed confirmation, then
- * apply (skills/library.mjs). → exit code: 0 applied, 1 not, 2 refused by the guard.
- */
-async function acceptSkill({ entry, cwd, question, out, env, isTTY, store, color, shown = null }) {
-  const refused = reviewGuard({ env, isTTY });
-  if (refused) {
-    out(refused);
-    return 2;
-  }
-  const { applySkillProposal } = await import("./skills/library.mjs");
-  const content = await fs.readFile(entry.file, "utf8");
-  let lessonSkill;
-  // The review loop has shown it already (`shown`, what the user read); --accept <file> shows it here.
-  let p = shown ?? (await showSkill({ entry, content, cwd, out, color }));
-  if (p.needsSkill) {
-    const answer = String(await question("Which skill does this lesson belong to? (name, or Enter to leave it queued) ")).trim();
-    if (!answer) {
-      out("· left queued");
-      return 1;
-    }
-    lessonSkill = answer;
-    p = await showSkill({ entry, content, cwd, out, color, lessonSkill });
-  }
-  if (!p.ok) {
-    if (p.text && shown) out(`  ${p.text}`);
-    return 1;
-  }
-  if (!(await confirm(question, "accept"))) {
-    out("· not confirmed — skipped");
-    return 1;
-  }
-  let handle = null;
-  try {
-    handle = (await store()).handle;
-  } catch {
-    // no store: the proposals table isn't updated
-  }
-  const r = await applySkillProposal(entry.file, {
-    cwd,
-    handle,
-    lessonSkill,
-    // Applied only if the proposal and the skill are still what the user was shown.
-    expect: p.expect,
-    confirmDrift: async (text) => {
-      out(`  ${text.split("\n")[0]} (the diff above)`);
-      return ["a", "apply"].includes(String(await question("[a]pply anyway / [s]kip: ")).trim().toLowerCase());
-    },
-    confirmLegacy: async () => confirm(question, "apply"),
-  });
-  out(r.ok ? r.text : `  ${r.text}`);
-  return r.ok ? 0 : 1;
 }
 
 /**
@@ -726,9 +634,8 @@ async function rejectByFlag({ entries, name, out, store, env = process.env }) {
     // no store
   }
   if (isSkillProposalText(content)) {
-    const { rejectSkillProposal } = await import("./skills/library.mjs");
-    out(`✗ rejected — kept in ${await rejectSkillProposal(e.file, { handle })}`);
-    return 0;
+    out(SKILL_NOTE);
+    return 1;
   }
   const meta = readProposalMeta(content);
   if (meta && handle) rejectMemory(handle, meta, { keys });
