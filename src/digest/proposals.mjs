@@ -1,7 +1,7 @@
 // Proposals and memory-file appends, shared by the digest (apply.mjs), the
 // memory server's record tools (memory/capture.mjs) and ad review (P5.2).
 //
-//   writeProposal(...)          a skill-lesson (v1, skills/proposal.mjs), constitution-add or quarantined-learning proposal
+//   writeProposal(...)          a skill-lesson (v1, skill-lesson.mjs), constitution-add or quarantined-learning proposal
 //   writeMemoryProposal(...)    a memory-add or memory-promote proposal for one learning
 //   readProposalMeta(content)   the machine line of a memory proposal, or null
 //   appendToMemory(...)         append learnings to a memory markdown file, deduplicated
@@ -9,7 +9,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { neutralizeText } from "./sanitize.mjs";
-import { isSkillName, renderSkillProposal } from "../skills/proposal.mjs";
+import { isSkillName, renderSkillProposal } from "./skill-lesson.mjs";
 
 // The first line of a memory proposal: what ad review acts on. Only the first
 // line counts, so text quoted further down can't pose as one.
@@ -68,7 +68,7 @@ export async function writeMemoryProposal({ kind, learningId, text, evidence, or
 export async function writeProposal({ item, proposedDir, sessionId, stamp, dryRun, kindOverride, quarantineReasons }) {
   const safeStamp = stamp.replace(/[:.]/g, "-");
   // A lesson for a skill (the classifier's skill-edit route) is a skill-lesson in the
-  // v1 format (skills/proposal.mjs), which ad review applies after showing the diff.
+  // v1 format (skill-lesson.mjs), which ad review applies after showing the diff.
   const kind = kindOverride || (item.targets.includes("skill-edit") ? "skill-lesson" : "constitution-add");
   const slug = (item.learning.tags?.[0] || item.learning.type).replace(/[^a-z0-9-]/gi, "-").slice(0, 32);
   const filename = `${kind}-${slug}-${safeStamp}.md`;

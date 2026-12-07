@@ -12,7 +12,7 @@
 //   - "episodic-only"      → just store as an episodic SQLite row (default — always)
 
 /**
- * @typedef {import("./extract.mjs").Learning} Learning
+ * @typedef {{type: string, text: string, tags?: string[], evidence_quote?: string}} Learning
  *
  * @typedef {Object} ClassifiedLearning
  * @property {Learning} learning

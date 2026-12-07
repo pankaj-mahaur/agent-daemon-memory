@@ -207,7 +207,7 @@ test("the launcher never hangs on stdin: 3 MB in, or stdin left open", async () 
   assert.ok(Date.now() - t0 < 10_000, `took ${Date.now() - t0} ms`);
 });
 
-test("--memory-only: the dispatcher skips ad's own non-memory steps (the probes the next test relies on)", () => {
+test("the dispatcher serves memory events only, with or without --memory-only (the probes the next test relies on)", () => {
   const home = fresh("mo-home");
   const project = path.join(home, "work", "app");
   fs.mkdirSync(path.join(project, ".git"), { recursive: true });
@@ -215,13 +215,14 @@ test("--memory-only: the dispatcher skips ad's own non-memory steps (the probes 
   const hook = (event, payload, extra) =>
     spawnSync(process.execPath, [path.join(RUNTIME, "bin", "hook.mjs"), event, "--host", "claude-code", ...extra], { input: JSON.stringify({ session_id: "mo", cwd: project, ...payload }), encoding: "utf8", env, timeout: 60_000 }).stdout;
   const guard = { hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "git commit --no-verify -m x" } };
-  assert.match(hook("bash.guard", guard, []), /no-verify/, "without the flag, ad's Bash guard blocks it");
+  // ad's Bash guard and skill routing are ad's own dispatcher's: never run here.
+  assert.deepEqual(json(hook("bash.guard", guard, [])), {});
   assert.deepEqual(json(hook("bash.guard", guard, ["--memory-only"])), {});
   const prompt = { hook_event_name: "UserPromptSubmit", prompt: ROUTE_PROMPT };
-  assert.match(hook("prompt.submit", prompt, []), ROUTE_ADVICE, "without the flag, ad's skill routing advises");
+  assert.doesNotMatch(hook("prompt.submit", prompt, []), ROUTE_ADVICE);
   assert.doesNotMatch(hook("prompt.submit", prompt, ["--memory-only"]), ROUTE_ADVICE);
 });
-// A prompt ad's skill routing answers with advice (outside --memory-only).
+// A prompt ad's skill routing would answer with advice (in ad's own dispatcher).
 const ROUTE_PROMPT = "review this PR for security issues and write tests";
 const ROUTE_ADVICE = /review-slice|security-review|code-review|tdd/;
 
