@@ -10,7 +10,7 @@ named baseline.
 
 ## 1. The maintainer's own mistakes report
 
-Numbers from running ad's [mistakes report](../mistakes.md) and
+Numbers from running ad's [mistakes report](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/mistakes.md) and
 [`report`](metrics.md) on the maintainer's own machine and history. They are
 true for one setup, not a measure of anyone else's.
 
@@ -41,7 +41,7 @@ on a frozen public test set. Source, method and how to reproduce it:
 [rules evidence](rules-evidence.md).
 
 **Baseline:** a frozen set of look-alike calls (corpora frozen 31 Oct 2026,
-hashes in `runtime/test/corpora/MANIFEST.json`); the gate fails on any missed
+hashes in `test/corpora/MANIFEST.json`); the gate fails on any missed
 forbidden call or more than 2 of the 110 look-alikes matched.
 
 | Number | Result | Checked |

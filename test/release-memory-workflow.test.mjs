@@ -16,7 +16,7 @@ import { artifactNames, packageSbom, releaseBuild, sha256sums } from "../scripts
 import { PRODUCT } from "../src/product.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const FILE = path.resolve(RUNTIME, "..", ".github", "workflows", "release-memory.yml");
+const FILE = path.resolve(RUNTIME, ".github", "workflows", "release-memory.yml");
 const text = fs.readFileSync(FILE, "utf8").replace(/\r\n/g, "\n");
 const block = (name) => {
   const start = text.indexOf(`\n  ${name}:\n`);
@@ -72,7 +72,7 @@ test("the publish job needs a real run and the owner's environment; it checks, t
   assert.match(publish, /case "\$DIST_TAG" in beta\|latest\)/, "a tag outside the list is refused");
   assert.match(publish, /npm publish .* --provenance --access public --tag "\$DIST_TAG"/);
   const push = (key, repo, tree) => assert.match(publish, new RegExp(`KEY: \\$\\{\\{ secrets\\.${key} \\}\\}\\n {10}REPO: \\$\\{\\{ vars\\.${repo} \\}\\}\\n {8}run: bash -c "\\$PUSH_TREE" -- ${tree.replace(/\//g, "\\/")}\\n`), `${tree} → ${repo}`);
-  push("PRODUCT_DEPLOY_KEY", "PRODUCT_REPO", "out/hosts/product-repo");
+  assert.doesNotMatch(publish, /PRODUCT_DEPLOY_KEY|out\/hosts\/product-repo/, "this repository is the product: no separate product repository to push");
   push("MARKETPLACE_DEPLOY_KEY", "MEMORY_MARKETPLACE_REPO", "out/hosts-legacy/claude-code");
   push("GEMINI_DEPLOY_KEY", "MEMORY_GEMINI_REPO", "out/hosts/gemini");
   assert.match(publish, /gh release create "memory-v\$V" out\/dist\/\* .*--latest=false/, "every artifact; the Latest badge stays on ad's own release");

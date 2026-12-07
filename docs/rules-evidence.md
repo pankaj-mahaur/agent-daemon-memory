@@ -28,18 +28,18 @@ The test gives the matcher a rule and a call, and asks two questions:
 
 ## The test set
 
-- **Files:** [`must-block.jsonl`](../../runtime/test/corpora/guards/must-block.jsonl)
-  and [`must-allow.jsonl`](../../runtime/test/corpora/guards/must-allow.jsonl);
-  how they were written is in the [corpus README](../../runtime/test/corpora/guards/README.md).
+- **Files:** [`must-block.jsonl`](../test/corpora/guards/must-block.jsonl)
+  and [`must-allow.jsonl`](../test/corpora/guards/must-allow.jsonl);
+  how they were written is in the [corpus README](../test/corpora/guards/README.md).
 - **Written apart from the code:** by a clean-room agent (a Claude subagent) on
   1 Nov 2026. It read the rule schema and the
   plan, not the matcher's source, and labelled each item by judgment, not by
   running any implementation.
 - **Frozen:** the files' hashes are fixed in
-  [`MANIFEST.json`](../../runtime/test/corpora/MANIFEST.json), and
+  [`MANIFEST.json`](../test/corpora/MANIFEST.json), and
   `corpora-frozen.test.mjs` fails if they change.
 - **Held out:** the matcher was developed on a separate set
-  (`runtime/test/fixtures/rules/`). The test prints totals only, never which
+  (`test/fixtures/rules/`). The test prints totals only, never which
   items matched, so the set stays usable as a held-out check. This page gives
   totals only for the same reason.
 - **What is counted:** the command and file-write rule items. The same files also
@@ -77,8 +77,8 @@ The test gives the matcher a rule and a call, and asks two questions:
 You need Node 22 or newer and a clone of the repository.
 
 ```sh
-git clone https://github.com/pankaj-mahaur/Agent-Daemon
-cd Agent-Daemon/runtime
+git clone https://github.com/pankaj-mahaur/agent-daemon-memory
+cd agent-daemon-memory
 npm ci
 node --test test/rules-corpus.test.mjs
 ```
@@ -98,9 +98,9 @@ the expected rule, or correctly left as a plain reminder (gate: at least 0.8).
 
 The opt-in [starter safety policy](security.md#starter-safety-policy-off-by-default)
 (four kinds of catastrophic command) has its own frozen set in
-[`runtime/test/corpora/starter-policy/`](../../runtime/test/corpora/starter-policy/README.md):
+[`test/corpora/starter-policy/`](../test/corpora/starter-policy/README.md):
 143 must-block and 145 must-allow items, with the same kind of gate (0 misses,
-at most 2 of the 145 look-alikes). From `runtime/`,
+at most 2 of the 145 look-alikes). From the repository root,
 `node --test test/l7b-policy-corpus.test.mjs` runs it; it prints pass or fail,
 not counts. It passed on 28 Nov 2026.
 

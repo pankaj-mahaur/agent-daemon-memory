@@ -11,7 +11,7 @@ your agents in one local SQLite file; every note waits for your review in your
 own terminal before it is used; an accepted correction that names a command or
 a file can become a rule that asks before, or stops, that call; and
 `mistakes` reads your past Claude Code and Codex history to show which
-corrections you keep typing. Hosts and their status: [support matrix](../support-matrix.md).
+corrections you keep typing. Hosts and their status: [support matrix](support-matrix.md).
 Its limits: [known limits](known-limits.md).
 
 ## Claude Code `/insights`

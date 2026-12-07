@@ -2,7 +2,7 @@
 
 What keeps memory to the project it belongs to, what keeps an agent from
 steering it, and where the limits are. The threat model behind it is in
-[SECURITY.md](../../SECURITY.md).
+[SECURITY.md](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/SECURITY.md).
 
 ## One project per server
 

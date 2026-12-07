@@ -14,8 +14,8 @@ import { fileURLToPath } from "node:url";
 import { validate } from "../testkit/json-schema-lite.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const REPO = path.resolve(RUNTIME, "..");
-const pkg = JSON.parse(fs.readFileSync(path.join(REPO, "packages", "agent-daemon-memory", "package.json"), "utf8"));
+const REPO = RUNTIME;
+const pkg = JSON.parse(fs.readFileSync(path.join(REPO, "package", "package.json"), "utf8"));
 const { build } = await import("../scripts/build-host-packages.mjs");
 const deeplinks = await import("../scripts/memory-deeplinks.mjs");
 const copy = await import("../scripts/render-copy.mjs");
@@ -57,7 +57,7 @@ test("pinned launches: the Cursor deeplink and the VS Code snippet start exactly
   assert.equal(vscode.args[1], `${pkg.name}@${pkg.version}`);
   // The install guide carries the current block (regenerate with memory-deeplinks.mjs --write).
   const doc = read(deeplinks.INSTALL_DOC);
-  assert.equal(doc, deeplinks.withQuickTry(doc, pkg), "docs/memory/install.md's quick-try block is stale: run node runtime/scripts/memory-deeplinks.mjs --write");
+  assert.equal(doc, deeplinks.withQuickTry(doc, pkg), "docs/install.md's quick-try block is stale: run node scripts/memory-deeplinks.mjs --write");
 });
 
 test("no doc launches an unpinned npx agent-daemon-memory", () => {
@@ -137,12 +137,12 @@ test("the claims rule: templates name no host by hand and make no unproven claim
 
 test("docs/memory: every page exists with its title, linked from the root README; no percentage outside metrics", () => {
   const pages = { "README.md": /^# Agent Daemon memory$/m, "install.md": /^# Memory in other agents: the installer$/m, "hosts.md": /^# Memory as host plugins$/m, "tools.md": /^# Memory tools$/m, "security.md": /^# Memory security$/m, "metrics.md": /^# /m, "faq.md": /^# Memory FAQ$/m };
-  for (const [f, title] of Object.entries(pages)) assert.match(read(path.join(REPO, "docs", "memory", f)), title, f);
-  assert.match(read(path.join(REPO, "README.md")), /\]\(docs\/memory\/README\.md\)/);
-  for (const f of Object.keys(pages).filter((f) => f !== "metrics.md")) assert.doesNotMatch(read(path.join(REPO, "docs", "memory", f)), /\d\s*%/, f);
+  for (const [f, title] of Object.entries(pages)) assert.match(read(path.join(REPO, "docs", f)), title, f);
+  assert.match(read(path.join(REPO, "README.md")), /\]\(docs\/README\.md\)/);
+  for (const f of Object.keys(pages).filter((f) => f !== "metrics.md")) assert.doesNotMatch(read(path.join(REPO, "docs", f)), /\d\s*%/, f);
 });
 
-test("docs/memory/tools.md matches the server's tool list (regenerate with render-tools-doc.mjs --write)", () => {
+test("docs/tools.md matches the server's tool list (regenerate with render-tools-doc.mjs --write)", () => {
   assert.equal(read(TOOLS_DOC), renderToolsDoc().replace(/\r\n/g, "\n"));
 });
 

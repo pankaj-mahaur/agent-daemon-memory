@@ -4,7 +4,7 @@ Checklists and a script for recording that ad's memory works on a real host.
 Each kit ends in one JSON file: the record [`accept`](install.md#acceptance-record-beta-testers)
 writes, plus what you checked by hand under `liveChecks`. Attach it to a
 [beta acceptance issue](https://github.com/pankaj-mahaur/Agent-Daemon/issues/new?template=beta-acceptance.yml).
-A [support matrix](../support-matrix.md) row moves to tested live only from a
+A [support matrix](support-matrix.md) row moves to tested live only from a
 passing record made on the host itself.
 
 | Kit | For | Time |

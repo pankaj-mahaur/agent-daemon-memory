@@ -54,7 +54,7 @@ export const SERVER_ENTRIES = ["src/mcp/memory-server.mjs", ...HOOK_ENTRIES, "sr
 const SKILL = path.join(REPO, "skills", "daemon", PRODUCT.skill, "SKILL.md");
 const DESCRIPTION = "Local memory for coding agents: lessons and corrections from past sessions in this project, recalled when they matter. Nothing leaves your computer.";
 const AUTHOR = { name: "Agent Daemon", url: "https://github.com/pankaj-mahaur/agent-daemon-memory" };
-const REPOSITORY = "https://github.com/pankaj-mahaur/agent-daemon-memory";
+const REPOSITORY = `https://github.com/pankaj-mahaur/${PRODUCT.package}`;
 const AP_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
 const AP_MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
 const NODE_ARGS = ["--disable-warning=ExperimentalWarning"];

@@ -133,7 +133,8 @@ test("the product's names live in one module: no name literal in runtime/src or 
   assert.deepEqual(hits, []);
 });
 
-test("the Codex wire format covers the value ad 2.x wrote for its engine", async () => {
+// The engine adapter lives in Agent-Daemon; this check runs there.
+test("the Codex wire format covers the value ad 2.x wrote for its engine", { skip: !fs.existsSync(new URL("../src/engine/attribution.mjs", import.meta.url)) && "the engine adapter is in Agent-Daemon" }, async () => {
   // hooks/io.mjs reads ENGINE_WIRE_HOSTS instead of the engine adapter's names (they stay out
   // of the shipped trees); the list must keep covering that old value.
   const { ENGINE_WIRE_HOSTS } = await import("../src/memory/host-ids.mjs");

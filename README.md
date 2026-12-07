@@ -67,7 +67,7 @@ history.
 | `package/` | the published package's template (`package.json`, README, listing copy); `npm run build` writes `package/dist/` |
 | `scripts/` | build, release and copy-check scripts |
 | `test/`, `testkit/` | the test suite (`npm test`, Node 22.16+) |
-| `docs/` | the product docs |
+| `docs/` | the product docs: [start here](docs/README.md) |
 
 ```sh
 npm ci

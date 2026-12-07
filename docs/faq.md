@@ -11,7 +11,7 @@ Most hosts now keep some memory of their own. ad's memory differs in four ways:
 - notes stay in their project.
 
 Whether it beats a host's own memory, or writing the correction into your rules
-file, is what the [correction benchmark](../../bench/correction-bench/PROTOCOL.md)
+file, is what the [correction benchmark](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/bench/correction-bench/PROTOCOL.md)
 measures. No results are published yet.
 
 ## Does anything leave my computer?
@@ -26,7 +26,7 @@ fallback sends transcript excerpts to a model, only if you turn it on.)
 ## Which agents does it work in?
 
 - The installer supports Claude Code, Codex, Cursor, VS Code and Gemini CLI.
-- Which of these are tested live is in the [support matrix](../support-matrix.md).
+- Which of these are tested live is in the [support matrix](support-matrix.md).
 - Plugins are in [hosts and plugins](hosts.md).
 
 ## Why does the agent say memory isn't bound to a project?

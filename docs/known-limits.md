@@ -9,7 +9,7 @@ item links to the page that has the detail. Checked against the code on
 - Only Codex is **tested live**: CI starts the real Codex binary and calls the
   memory tools. Every other host is **built**: its install and package are
   tested in CI, but no acceptance check has run on the real host yet, so treat
-  it as beta. The [support matrix](../support-matrix.md) is the source; a row
+  it as beta. The [support matrix](support-matrix.md) is the source; a row
   moves to tested live only from a passing record on the host itself.
 - Codex on Windows: `doctor` (`rules.codex-windows`) says whether it has the
   rules check yet. With Codex's full-access sandbox, rules see shell and patch
@@ -45,7 +45,7 @@ Detail: [rules, Limits](rules.md#limits).
 - It reads Claude Code and Codex history only. Claude Code deletes transcripts
   after 30 days by default (`cleanupPeriodDays`), so the report sees no further back.
 
-Detail: [the mistakes report](../mistakes.md).
+Detail: [the mistakes report](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/mistakes.md).
 
 ## Review
 

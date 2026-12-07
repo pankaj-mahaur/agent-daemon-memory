@@ -18,7 +18,7 @@ A correction you accept that names a command or a file can become your first
 [rule](rules.md): the agent is then asked about, or stopped from, repeating it.
 
 Restart your agents after install. Details: [install](install.md),
-[the mistakes report](../mistakes.md), [review](review.md).
+[the mistakes report](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/mistakes.md), [review](review.md).
 
 ## How it works
 
@@ -76,4 +76,4 @@ Restart your agents after install. Details: [install](install.md),
 | [known limits](known-limits.md) | What memory, rules and the mistakes report don't do yet |
 | [how ad compares](compare.md) | `/insights`, Claude auto memory, claude-mem, Engram, cass-memory, dcg, claude-code-safety-net |
 | [launch numbers](launch-numbers.md) | Where every number in launch copy comes from |
-| [support matrix](../support-matrix.md) | Which hosts are tested live |
+| [support matrix](support-matrix.md) | Which hosts are tested live |

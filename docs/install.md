@@ -247,7 +247,7 @@ npx agent-daemon-memory accept --host cursor   # or vscode, gemini (installer ro
 `accept` checks the activation path on your host and writes one JSON file to
 attach to a beta acceptance issue: host and version, OS, route, install
 command, tools visible, project bound, capture path, a recall check and the
-date (the fields in the [support matrix](../support-matrix.md#how-to-file-an-acceptance-record)).
+date (the fields in the [support matrix](support-matrix.md#how-to-file-an-acceptance-record)).
 It runs `doctor`'s checks with your store opened read-only (no schema
 upgrade, no server started on it) and starts the installed server against a
 throw-away store and project folder, removed afterwards: your memory is never
@@ -267,7 +267,7 @@ for your review. Accept them in your own terminal:
 npx agent-daemon-memory review     # or: ad review
 ```
 
-See [the memory server](../../mcp/agent-daemon-memory/README.md#recording-lessons-on-hosts-without-hooks).
+See [the memory server](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/mcp/agent-daemon-memory/README.md#recording-lessons-on-hosts-without-hooks).
 
 ## Windows notes
 
@@ -277,6 +277,6 @@ See [the memory server](../../mcp/agent-daemon-memory/README.md#recording-lesson
   unchanged with a message.
 - Paths with `'` are written as escaped TOML strings.
 
-If something goes wrong: [troubleshooting](../troubleshooting.md#53-the-memory-installer-refused-my-config),
+If something goes wrong: [troubleshooting](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/troubleshooting.md#53-the-memory-installer-refused-my-config),
 and for setup, Codex's `/hooks` trust, a missing package copy and entries
-uninstall kept, [#104–#109](../troubleshooting.md#104-memory-setup-refused-or-added-nothing).
+uninstall kept, [#104–#109](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/troubleshooting.md#104-memory-setup-refused-or-added-nothing).

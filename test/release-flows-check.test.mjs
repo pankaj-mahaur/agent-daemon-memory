@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
 import { crc32, deflateRawSync, gzipSync } from "node:zlib";
 import { checkRelease, flowsHits, inLaunchLine, LAUNCH_VERSION, readTgz, readZip } from "../scripts/release-flows-check.mjs";
 
-const WORKFLOWS = new URL("../../.github/workflows/", import.meta.url);
+const WORKFLOWS = new URL("../.github/workflows/", import.meta.url);
 
 // A small tar.gz writer for fixtures, as npm pack writes them: ustar, and a pax
 // "x" header before an entry whose name is too long for one.
@@ -199,8 +199,8 @@ test("the readers: tar (with a pax long name) and zip, stored and deflated", () 
 
 test("release-memory.yml runs the check on the built artifacts, before they are uploaded", () => {
   const y = readFileSync(new URL("release-memory.yml", WORKFLOWS), "utf8");
-  const build = y.indexOf("node runtime/scripts/release-memory-build.mjs");
-  const check = y.indexOf("node runtime/scripts/release-flows-check.mjs --out \"$RUNNER_TEMP/out\"");
+  const build = y.indexOf("node scripts/release-memory-build.mjs");
+  const check = y.indexOf("node scripts/release-flows-check.mjs --out \"$RUNNER_TEMP/out\"");
   const upload = y.indexOf("uses: actions/upload-artifact");
   assert.ok(build > 0 && check > build && upload > check, "build → flows check → upload");
 });

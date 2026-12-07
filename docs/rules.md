@@ -150,7 +150,7 @@ and a rule or self-protection matched.
   needed; a value you changed yourself since stays. Until then, `doctor`'s
   `rules.switch` row says to run `repair`.
 
-Locked out by a 3.2.0 entry? See [troubleshooting #120](../troubleshooting.md#120-every-tool-call-is-blocked).
+Locked out by a 3.2.0 entry? See [troubleshooting #120](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/troubleshooting.md#120-every-tool-call-is-blocked).
 
 ## The typed code
 

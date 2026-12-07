@@ -65,7 +65,7 @@ one project can't sink a lesson for every other project.
   with different words can be missed.
 - The report counts what happens in your projects; it can't say what would have
   happened without memory. The controlled comparison (no memory, the host's own
-  memory, a rules file, ad) is the [correction benchmark](../../bench/correction-bench/PROTOCOL.md).
+  memory, a rules file, ad) is the [correction benchmark](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/bench/correction-bench/PROTOCOL.md).
 
 ## Week by week, the weekly line and sharing
 

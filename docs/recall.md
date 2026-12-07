@@ -46,7 +46,7 @@ counts less than your own words, and a learning that several of your words reach
 more than one a single word reaches (in the recall command's topic search too). Most prompts get none: recall matches words, not
 meaning, and it would rather send nothing than send noise. How well this works is
 measured on a held-out set written before tuning: see
-[bench/recall-heldout-v2](../../bench/recall-heldout-v2/README.md).
+[bench/recall-heldout-v2](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/bench/recall-heldout-v2/README.md).
 
 ## See what was sent: `/agent-daemon-memory:recall`
 
@@ -66,7 +66,7 @@ npx -y agent-daemon-memory config recall off
 
 Recall is off in this project: agents get none of your learnings. Rules still ask or
 stop, and corrections are still saved. Turn it back on with `config recall on`. Both
-need your own terminal (an agent can't change it). Something missing? See [troubleshooting #110](../troubleshooting.md#110-the-agent-didnt-get-a-learning-i-accepted).
+need your own terminal (an agent can't change it). Something missing? See [troubleshooting #110](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/troubleshooting.md#110-the-agent-didnt-get-a-learning-i-accepted).
 
 ## Other memory on the same machine
 
