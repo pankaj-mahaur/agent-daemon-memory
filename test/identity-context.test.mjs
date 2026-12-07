@@ -139,9 +139,10 @@ test("a registered clone checkout (dists.json route clone) is protected by path,
   const sp = await import("../src/hooks/self-protect.mjs");
   assert.deepEqual(sp.cloneTrees({ root }), [runtime]);
   const entry = path.join(runtime, "src", "full-entry.mjs");
-  const call = (command) => sp.selfProtect({ tool_name: "Bash", tool_input: { command }, cwd: home }, { env: { HOME: home, USERPROFILE: home, AD_ROOT: root }, home, root, platform: "linux" });
-  assert.equal(call(`node ${entry} memory consolidate --apply-merges`)?.decision, "deny");
-  assert.equal(call(`node ${path.join(home, "elsewhere", "full-entry.mjs")} memory consolidate --apply-merges`), null);
+  const slash = (p) => p.replace(/\\/g, "/");
+  const call = (command) => sp.selfProtect({ tool_name: "Bash", tool_input: { command }, cwd: home }, { env: { HOME: home, USERPROFILE: home, AD_ROOT: root }, home, root, platform: process.platform });
+  assert.equal(call(`node ${slash(entry)} memory consolidate --apply-merges`)?.decision, "deny");
+  assert.equal(call(`node ${slash(path.join(home, "elsewhere", "full-entry.mjs"))} memory consolidate --apply-merges`), null);
 });
 
 test("the default context is the standalone product; appId 'ad' only when injected", async () => {
