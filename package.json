@@ -1,0 +1,33 @@
+{
+  "name": "agent-daemon-memory",
+  "version": "3.2.0",
+  "private": true,
+  "description": "Source repository of agent-daemon-memory: local memory for coding agents. The published package is built into package/ (npm run build).",
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./src/*": "./src/*"
+  },
+  "scripts": {
+    "test": "node --test",
+    "build": "node scripts/build-memory-package.mjs",
+    "lint:brand": "node scripts/check-brand.mjs --strict",
+    "check:claims": "node scripts/check-claims.mjs",
+    "prepare": "node scripts/build-memory-package.mjs"
+  },
+  "engines": {
+    "node": ">=22.16"
+  },
+  "dependencies": {
+    "jsonc-parser": "3.3.1",
+    "smol-toml": "1.9.0"
+  },
+  "optionalDependencies": {
+    "better-sqlite3": "^12.11.1"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pankaj-mahaur/agent-daemon-memory.git"
+  }
+}
