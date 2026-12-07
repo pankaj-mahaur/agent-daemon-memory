@@ -3,9 +3,9 @@
 //
 // ad runs on a pinned third-party engine. The product, its screens, its docs
 // and the files it writes say "the engine"; the engine's name appears only in
-// the adapter (runtime/src/engine/codex/), the attribution module
-// (runtime/src/engine/attribution.mjs) and the places listed with a written
-// reason in runtime/scripts/brand-allowlist.json. Four rules:
+// the adapter (src/engine/codex/), the attribution module
+// (src/engine/attribution.mjs) and the places listed with a written
+// reason in scripts/brand-allowlist.json. Four rules:
 //
 //   A  the brand word (any case), in content or in a file name, outside the
 //      allowed zone. Every tracked text file counts: source, tests, docs,
@@ -13,7 +13,7 @@
 //   B  a protocol method name (from the pinned snapshot) in a call shape —
 //      `.request("…")`, `waitForNotification("…")`, `structuredRequest("…")`,
 //      line breaks allowed, comments ignored — outside the adapter and the
-//      façade (runtime/src/engine/index.mjs): only those two speak the protocol.
+//      façade (src/engine/index.mjs): only those two speak the protocol.
 //   C  prose that names the engine, in runtime/src: a string or template
 //      literal, or a JSON value (not a key), that matches the brand word and
 //      has whitespace or sentence punctuation. Bare tokens (CODEX_HOME,
@@ -34,7 +34,7 @@
 // it is committed); `--tracked` limits a run to tracked files, for a strict
 // CI step that must not depend on what earlier steps left behind.
 //
-//   node runtime/scripts/check-brand.mjs [--strict[=A,B,C,D]] [--verbose] [--json]
+//   node scripts/check-brand.mjs [--strict[=A,B,C,D]] [--verbose] [--json]
 //                                        [--tracked] [--root <dir>] [--allowlist <file>]
 //   npm run lint:brand
 //
@@ -52,9 +52,9 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const REPO_ROOT = path.resolve(HERE, "..", "..");
+export const REPO_ROOT = path.resolve(HERE, "..");
 export const ALLOWLIST_PATH = path.join(HERE, "brand-allowlist.json");
-const SNAPSHOT_PATH = path.join(REPO_ROOT, "runtime", "src", "engine", "codex", "protocol-snapshot.json");
+const SNAPSHOT_PATH = path.join(REPO_ROOT, "src", "engine", "codex", "protocol-snapshot.json");
 
 export const BRAND = /codex/i;
 export const RULES = {
@@ -65,12 +65,12 @@ export const RULES = {
 };
 export const RULE_IDS = Object.keys(RULES);
 
-const SRC_DIR = "runtime/src/";
-const ENGINE_DIR = "runtime/src/engine/";
-const ADAPTER_DIR = "runtime/src/engine/codex/";
-const FACADE = "runtime/src/engine/index.mjs";
-const ATTRIBUTION = "runtime/src/engine/attribution.mjs";
-const RULE_B_DIRS = ["runtime/src/", "runtime/test/", "runtime/testkit/", "runtime/scripts/"];
+const SRC_DIR = "src/";
+const ENGINE_DIR = "src/engine/";
+const ADAPTER_DIR = "src/engine/codex/";
+const FACADE = "src/engine/index.mjs";
+const ATTRIBUTION = "src/engine/attribution.mjs";
+const RULE_B_DIRS = ["src/", "test/", "testkit/", "scripts/"];
 
 const CALL_SHAPE = /(\.request|waitForNotification|structuredRequest)\(\s*["'`]([A-Za-z][\w/]*)["'`]/g;
 // import x from "…" · import "…" · export { x } from "…" · import("…") · new URL("…", import.meta.url)

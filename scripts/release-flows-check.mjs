@@ -9,7 +9,7 @@
 // It covers the launch line only: versions up to LAUNCH_VERSION. Until the launch is
 // tagged (LAUNCH_VERSION null) every version is the launch line; set it to the launch
 // version right after the launch tag, so the first minor after it may carry flows.
-//   node runtime/scripts/release-flows-check.mjs --out <release build out/> [--version <v>]
+//   node scripts/release-flows-check.mjs --out <release build out/> [--version <v>]
 
 import fs from "node:fs";
 import path from "node:path";

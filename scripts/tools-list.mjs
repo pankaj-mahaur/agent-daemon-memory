@@ -4,7 +4,7 @@
 // name, description or schema changing between releases changes a hash, so the change
 // is reviewed (the golden in runtime/test/fixtures/tools-list.golden.json) before it
 // ships, and a user can compare what their host was shown with what was released.
-//   node runtime/scripts/tools-list.mjs [--server <server.mjs>] [--out <file>] [--check <golden>]
+//   node scripts/tools-list.mjs [--server <server.mjs>] [--out <file>] [--check <golden>]
 // --server: a built copy's entry (the npm dist's memory-server, the plugin's server.mjs);
 // default: this checkout's src/mcp/memory-server.mjs.
 
@@ -101,7 +101,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (arg("--check")) {
       const diff = compareLists(got, JSON.parse(fs.readFileSync(arg("--check"), "utf8")));
       if (diff.length) {
-        console.error(`tools/list changed from the reviewed golden (${arg("--check")}):\n  ${diff.join("\n  ")}\nReview the tool text, then update the golden: node runtime/scripts/tools-list.mjs --out ${arg("--check")}`);
+        console.error(`tools/list changed from the reviewed golden (${arg("--check")}):\n  ${diff.join("\n  ")}\nReview the tool text, then update the golden: node scripts/tools-list.mjs --out ${arg("--check")}`);
         process.exit(1);
       }
     }

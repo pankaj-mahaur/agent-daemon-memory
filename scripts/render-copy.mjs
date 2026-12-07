@@ -2,7 +2,7 @@
 // Listing copy from evidence (P5.6): the hosts named in any copy come from the
 // support matrix's "tested live" rows, never from a hand-written list.
 //
-//   node runtime/scripts/render-copy.mjs --out <dir>   writes short.txt and long.md
+//   node scripts/render-copy.mjs --out <dir>   writes short.txt and long.md
 //
 // Templates: packages/agent-daemon-memory/listing/{short.txt,long.md}, with {{hosts}}.
 // Evidence:  docs/support-matrix.md, the "## Hosts" table (Host | Route | Status | Evidence).
@@ -14,9 +14,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PRODUCT } from "../src/product.mjs";
 
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const MATRIX = path.join(REPO, "docs", "support-matrix.md");
-export const TEMPLATES = path.join(REPO, "packages", PRODUCT.package, "listing");
+export const TEMPLATES = path.join(REPO, "package", "listing");
 export const TESTED = "tested live";
 export const STATUSES = new Set([TESTED, "built"]);
 // Every host name copy could mention: none may appear in a template by hand.
@@ -79,7 +79,7 @@ export function lintCopy(text) {
   if (/#\s*1\b|\bstate[- ]of[- ]the[- ]art\b|\bbest\b(?![- ]effort)|\bfastest\b|\bleading\b|\bunmatched\b/i.test(text)) problems.push("a ranking claim");
   if (/\breviewed (lessons|notes|memory)\b/i.test(text)) problems.push('"reviewed …" without saying which notes wait for review');
   // Since 3.2 every captured correction waits for review, hooks or not
-  // (docs/memory/review.md: no host can prove a prompt was typed by the user).
+  // (docs/review.md: no host can prove a prompt was typed by the user).
   if (/corrections? (apply|applies|(are |get |is )?applied|takes? effect|works?)\s+(right away|at once|immediately)/i.test(text)) problems.push("corrections don't apply right away: every captured correction waits for review");
   if (/never reads? another project/i.test(text))problems.push('use the precise sentence: "Notes from one project are never served in another unless you accept them as cross-project."');
   return problems;

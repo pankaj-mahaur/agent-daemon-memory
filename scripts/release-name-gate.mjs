@@ -5,7 +5,7 @@
 // name the release ships (package, bin, plugin, MCP server key) is that one name,
 // and none is a retired one (RETIRED_NAMES), so a half-done rename can't ship.
 // Dry runs too: a dry run is the release minus the publish.
-//   node runtime/scripts/release-name-gate.mjs
+//   node scripts/release-name-gate.mjs
 
 import path from "node:path";
 import { fileURLToPath } from "node:url";

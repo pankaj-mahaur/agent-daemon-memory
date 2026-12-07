@@ -1,4 +1,4 @@
-# Built by runtime/scripts/build-memory-package.mjs
+# Built by scripts/build-memory-package.mjs
 dist/
 LICENSE
 *.tgz

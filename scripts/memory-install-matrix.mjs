@@ -4,7 +4,7 @@
 // installed entry), reinstall (must be "already set up"), uninstall (an
 // untouched config must come back byte for byte). Passes at ≥ 95% of triples
 // and zero uninstall-integrity failures.
-//   node runtime/scripts/memory-install-matrix.mjs [--json]
+//   node scripts/memory-install-matrix.mjs [--json]
 
 import fs from "node:fs";
 import os from "node:os";

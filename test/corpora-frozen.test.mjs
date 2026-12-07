@@ -1,4 +1,4 @@
-// L0 (docs/plans/mcp-platform, D29): the held-out corpora under
+// L0 (D29): the held-out corpora under
 // test/corpora/ are frozen. Each file must match the hash in MANIFEST.json,
 // no file may appear or vanish unrecorded, and each gated file keeps its
 // minimum size. A deliberate new corpus version regenerates the manifest:

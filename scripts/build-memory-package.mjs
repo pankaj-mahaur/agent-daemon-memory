@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Build the agent-daemon-memory npm package (P5.3) from the runtime's sources.
-//   node runtime/scripts/build-memory-package.mjs [--out <package dir>]
+//   node scripts/build-memory-package.mjs [--out <package dir>]
 // Default out: packages/agent-daemon-memory (its dist/ and LICENSE are ignored by
 // git). With --out, a full package folder is written there (package.json,
 // README.md, LICENSE, dist/), which is what the tests pack.
@@ -19,8 +19,8 @@ import { fileURLToPath } from "node:url";
 import { PRODUCT } from "../src/product.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const REPO = path.resolve(RUNTIME, "..");
-const TEMPLATE = path.join(REPO, "packages", PRODUCT.package);
+const REPO = RUNTIME;
+const TEMPLATE = path.join(REPO, "package");
 // The hook dispatcher and the migrate job it starts by path (memory/no-migrate.mjs)
 // run from every shipped tree: the npm dist (through the stable launcher, L3) and
 // the plugin's server/. Their closure may need no npm package but better-sqlite3.
@@ -86,7 +86,7 @@ export function closure(entries = ENTRIES, root = RUNTIME) {
 }
 
 const BIN = `#!/usr/bin/env node
-// agent-daemon-memory: the npm bin (built by runtime/scripts/build-memory-package.mjs).
+// agent-daemon-memory: the npm bin (built by scripts/build-memory-package.mjs).
 import { main } from "./src/memory-install/cli.mjs";
 const code = await main();
 if (code !== null) process.exitCode = code;
@@ -97,7 +97,7 @@ export function build({ out = TEMPLATE } = {}) {
   if (c.problems.length) throw new Error(`memory package closure:\n  ${c.problems.join("\n  ")}`);
   const tpl = JSON.parse(fs.readFileSync(path.join(TEMPLATE, "package.json"), "utf8"));
   const runtimeVersion = JSON.parse(fs.readFileSync(path.join(RUNTIME, "package.json"), "utf8")).version;
-  if (tpl.version !== runtimeVersion) throw new Error(`packages/${PRODUCT.package}/package.json is ${tpl.version}, the runtime ${runtimeVersion}: bump them together`);
+  if (tpl.version !== runtimeVersion) throw new Error(`package/package.json is ${tpl.version}, the runtime ${runtimeVersion}: bump them together`);
   const dist = path.join(out, "dist");
   fs.rmSync(dist, { recursive: true, force: true });
   for (const rel of c.files) {

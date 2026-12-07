@@ -17,7 +17,7 @@ The kits use no accounts or tokens of ours: you log in to your own host.
 
 ## The script
 
-From ad's clone (`node runtime/scripts/acceptance-kit.mjs …`):
+From ad's clone (`node scripts/acceptance-kit.mjs …`):
 
 | Verb | What it does |
 |---|---|
@@ -60,7 +60,7 @@ the L9 live check covered default and auto).
 
 ```sh
 npx -y agent-daemon-memory@beta accept --host claude-code --surface cli --recall passed --out cc-cli.json
-node runtime/scripts/acceptance-kit.mjs record cc-cli.json accept=pass mcp-tools=pass rule-stop-bypass=pass rule-stop-dontask=pass
+node scripts/acceptance-kit.mjs record cc-cli.json accept=pass mcp-tools=pass rule-stop-bypass=pass rule-stop-dontask=pass
 ```
 
 Repeat the record for `--surface desktop` and `--surface vscode` (each is its

@@ -7,6 +7,10 @@
   "bin": {
     "agent-daemon-memory": "dist/cli.mjs"
   },
+  "exports": {
+    "./package.json": "./package.json",
+    "./src/*": "./dist/src/*"
+  },
   "files": [
     "dist",
     "README.md",
@@ -22,8 +26,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/pankaj-mahaur/Agent-Daemon.git",
-    "directory": "packages/agent-daemon-memory"
+    "url": "git+https://github.com/pankaj-mahaur/agent-daemon-memory.git"
   },
   "keywords": [
     "mcp",
@@ -31,5 +34,9 @@
     "mcp-server",
     "coding-agent",
     "agent"
-  ]
+  ],
+  "homepage": "https://github.com/pankaj-mahaur/agent-daemon-memory#readme",
+  "bugs": {
+    "url": "https://github.com/pankaj-mahaur/agent-daemon-memory/issues"
+  }
 }

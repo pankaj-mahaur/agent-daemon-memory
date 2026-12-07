@@ -5,7 +5,7 @@ and each links back here or to its own source. Nothing else is quoted: no
 install or user counts until they exist, no recall or benchmark numbers.
 
 Counts are written as counts ("0 of 110"), not percentages. The claims lint
-(`runtime/scripts/check-claims.mjs`) fails a percentage that has no link and no
+(`scripts/check-claims.mjs`) fails a percentage that has no link and no
 named baseline.
 
 ## 1. The maintainer's own mistakes report

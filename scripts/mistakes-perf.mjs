@@ -2,7 +2,7 @@
 // L4a perf gate: `ad mistakes` over 2,000 synthetic sessions per host in at
 // most 60 s on Linux (recorded per OS in the plan).
 //
-//   node runtime/scripts/mistakes-perf.mjs [--sessions 2000] [--entries 60] [--json out.json]
+//   node scripts/mistakes-perf.mjs [--sessions 2000] [--entries 60] [--json out.json]
 //
 // Generates Claude Code transcripts and Codex rollouts in a temp home (shapes
 // from the L0 captures, about 240 MB at the defaults), then times the whole

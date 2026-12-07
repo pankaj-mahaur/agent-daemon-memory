@@ -15,13 +15,13 @@
 //   guard        a guard sold as protection ("protects you from", "keeps you safe", "prevents any/all"):
 //                the rules and the starter safety policy ask before; they are not a sandbox (D3, L7b)
 //
-// node runtime/scripts/check-claims.mjs [files…]   (default: the public copy) → exit 1 on a finding.
+// node scripts/check-claims.mjs [files…]   (default: the public copy) → exit 1 on a finding.
 
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const APPROVED_CROSS = "Notes from one project are never served in another unless you accept them as cross-project";
 // Hosts people know by name; the matrix adds its own rows.
 const OTHER_HOSTS = ["Claude Code", "Cursor", "Windsurf", "VS Code", "Copilot", "Gemini CLI", "Kiro", "OpenHands", "OpenCode", "Devin Desktop", "Zed", "Cline", "Aider", "Continue", "Amp", "JetBrains"];
@@ -66,7 +66,7 @@ export function checkClaims(text, { testedLive = [], hosts = [], file = "(text)"
 }
 
 // The public copy the lint covers (P8.1); files that don't exist yet are skipped.
-export const PUBLIC_COPY = ["README.md", "docs/compare.md", "docs/memory", "docs/site", "packages/host-templates"];
+export const PUBLIC_COPY = ["README.md", "docs", "package"];
 
 function filesOf(p) {
   const abs = path.join(ROOT, p);
@@ -89,6 +89,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const targets = process.argv.slice(2).length ? process.argv.slice(2).map((f) => path.resolve(f)) : PUBLIC_COPY.flatMap(filesOf);
   const found = targets.flatMap((f) => checkClaims(renderHosts(fs.readFileSync(f, "utf8"), testedLive), { hosts, testedLive, file: path.relative(ROOT, f) }));
   for (const f of found) console.log(`${f.file}:${f.line}  ${f.rule}  ${f.text}`);
-  console.log(found.length ? `${found.length} claim(s) to fix (rules: runtime/scripts/check-claims.mjs).` : `No claim problems in ${targets.length} file(s).`);
+  console.log(found.length ? `${found.length} claim(s) to fix (rules: scripts/check-claims.mjs).` : `No claim problems in ${targets.length} file(s).`);
   process.exit(found.length ? 1 : 0);
 }

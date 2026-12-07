@@ -50,7 +50,7 @@ you accept them with `npx agent-daemon-memory review` (or `ad review`) in your
 own terminal, the agent sees them only when it searches, marked unreviewed, and
 they are never shown at session start. Review is a checklist: `a`, `enter`, `y`
 accepts the new notes from your prompts on the page; flagged notes are decided one at a
-time. It refuses inside an agent's shell. More: [capture, review and forget](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/memory/review.md).
+time. It refuses inside an agent's shell. More: [capture, review and forget](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/review.md).
 
 Part of [agent-daemon](https://github.com/pankaj-mahaur/Agent-Daemon). Needs
 Node 22.16 or newer; no native build.

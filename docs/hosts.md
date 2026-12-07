@@ -32,7 +32,7 @@ Then one step in your own terminal, `npx -y agent-daemon-memory@<version> setup`
   There is no end-of-session digest, routing advice or rules check: those need ad itself.
 - **Where capture files go:** ad's own folder (`~/.agent-daemon/projects/<project>/`), so a repository without `ad init` gets no folder.
 - **No double capture.** If `ad init` already put ad's own hook for a step in Claude Code's settings (`~/.claude/settings.json`, or the project's `.claude/settings.json` or `settings.local.json`), the plugin's hook for that step does nothing.
-  - Only ad's own entries count: its dispatcher (`runtime/bin/hook.mjs <event>`) or its older commands (`ad …`, `agent-daemon …`, or node with ad's `runtime/src/cli.mjs`), never another tool's `session-start.sh` or `hook.mjs`.
+  - Only ad's own entries count: its dispatcher (`bin/hook.mjs <event>`) or its older commands (`ad …`, `agent-daemon …`, or node with ad's `src/cli.mjs`), never another tool's `session-start.sh` or `hook.mjs`.
   - A hook with an `if` condition doesn't count, since it may not run; nor does one whose script is gone (an `ad init` from a copy of ad that was removed).
   - Plugin versions from before the dispatcher only know ad's older commands. While one is on, `ad init` writes its prompt and session-start hooks with those words after a shell comment, so the plugin still stands aside; `ad doctor` says when it doesn't. Update the plugin, then run `ad init` again.
 - **Session start shows memory only:** what came in since last time, this project's memory file, notes about the files you're changing, recent lessons and how you work. It adds no CLAUDE.md, no other tools' rules and no ad setup hints; the host loads its own.
@@ -70,8 +70,8 @@ A host gets skills only when ad's memory is installed there. A skill you accepte
 ## Building the packages
 
 ```bash
-node runtime/scripts/build-host-packages.mjs --out <dir>              # every target
-node runtime/scripts/build-host-packages.mjs --out <dir> --target claude-code
+node scripts/build-host-packages.mjs --out <dir>              # every target
+node scripts/build-host-packages.mjs --out <dir> --target claude-code
 ```
 
 - **What gets written:**
@@ -97,10 +97,10 @@ node runtime/scripts/build-host-packages.mjs --out <dir> --target claude-code
 
 `.github/workflows/release-memory.yml` runs only when the owner dispatches it.
 
-- **The build is one script**, `runtime/scripts/release-memory-build.mjs --out <empty folder>`, so running it locally is a dry run of the job (it needs `npm`, `zip` and the npm registry for the SBOM; `--no-sbom` stays offline).
-- **A dry run** (the default) builds and checks everything and uploads the artifacts with `SHA256SUMS`: the npm tarball and its SBOM (CycloneDX, from a scratch install of that tarball), `tools-list.json` (the sha256 of each shipped server's `tools/list` per host and capture mode, which must match the reviewed `runtime/test/fixtures/tools-list.golden.json`: after changing a tool's text, review it and run `node runtime/scripts/tools-list.mjs --out runtime/test/fixtures/tools-list.golden.json`), and the ZIPs for Agent Plugins, Cursor, the Claude Code marketplace (exec-form hooks), the same marketplace with command-string hooks (for Claude Code before 2.1.314), the product repository and the Gemini extension. It publishes nothing.
+- **The build is one script**, `scripts/release-memory-build.mjs --out <empty folder>`, so running it locally is a dry run of the job (it needs `npm`, `zip` and the npm registry for the SBOM; `--no-sbom` stays offline).
+- **A dry run** (the default) builds and checks everything and uploads the artifacts with `SHA256SUMS`: the npm tarball and its SBOM (CycloneDX, from a scratch install of that tarball), `tools-list.json` (the sha256 of each shipped server's `tools/list` per host and capture mode, which must match the reviewed `runtime/test/fixtures/tools-list.golden.json`: after changing a tool's text, review it and run `node scripts/tools-list.mjs --out runtime/test/fixtures/tools-list.golden.json`), and the ZIPs for Agent Plugins, Cursor, the Claude Code marketplace (exec-form hooks), the same marketplace with command-string hooks (for Claude Code before 2.1.314), the product repository and the Gemini extension. It publishes nothing.
 - **Inputs:** `dist_tag` (`beta`, the default, or `latest`). The launch publishes its new version straight to `latest` (a prerelease version is refused there); the workflow never moves a tag onto an already-published version, which trusted publishing doesn't cover.
-- **Two gates on every run:** the release name (`agent-daemon-memory` is final; a retired name or a half-done rename in `runtime/src/product.mjs` fails, `runtime/scripts/release-name-gate.mjs`) and the flows check (F1r, `runtime/scripts/release-flows-check.mjs`: a beta, RC or launch build whose artifacts hold anything of the flows layer fails).
+- **Two gates on every run:** the release name (`agent-daemon-memory` is final; a retired name or a half-done rename in `src/product.mjs` fails, `scripts/release-name-gate.mjs`) and the flows check (F1r, `scripts/release-flows-check.mjs`: a beta, RC or launch build whose artifacts hold anything of the flows layer fails).
 - **A real run** publishes from the `release-memory` environment (npm's trusted publisher is bound to it; it has no required reviewer, so the dispatch is the approval). Then it:
   - checks the downloads against `SHA256SUMS` and runs `npm publish --provenance --tag <dist_tag>` through npm's trusted publisher (this repository, `release-memory.yml`, environment `release-memory`; set on the package's npm settings page), so no npm token is stored;
   - pushes the product repository's tree (the marketplace and a README for every host) to `PRODUCT_REPO` (deploy key `PRODUCT_DEPLOY_KEY`), the command-string marketplace to `MEMORY_MARKETPLACE_REPO` (where 3.1.0's plugin users update from; `MARKETPLACE_DEPLOY_KEY`), and the Gemini extension to `MEMORY_GEMINI_REPO` (`GEMINI_DEPLOY_KEY`);

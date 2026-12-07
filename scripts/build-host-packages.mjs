@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Build the host packages of agent-daemon-memory (P5.4) from one source.
-//   node runtime/scripts/build-host-packages.mjs --out <dir> [--target claude-code,agent-plugin]
+//   node scripts/build-host-packages.mjs --out <dir> [--target claude-code,agent-plugin]
 //
 // Targets (P5.4a):
 //   claude-code   <out>/claude-code: a marketplace repo tree
@@ -44,7 +44,7 @@ import { EXEC_FORM_MIN_VERSION } from "../src/hooks/routes.mjs";
 import { iconPng } from "./plugin-icon.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const REPO = path.resolve(RUNTIME, "..");
+const REPO = RUNTIME;
 export const NAME = PRODUCT.plugin;
 export const TARGETS = ["claude-code", "product-repo", "agent-plugin", "cursor", "gemini", "registry"];
 // The plugin's server/: the MCP server, the hook entries (memory-package's
@@ -53,27 +53,27 @@ export const TARGETS = ["claude-code", "product-repo", "agent-plugin", "cursor",
 export const SERVER_ENTRIES = ["src/mcp/memory-server.mjs", ...HOOK_ENTRIES, "src/memory/report.mjs"];
 const SKILL = path.join(REPO, "skills", "daemon", PRODUCT.skill, "SKILL.md");
 const DESCRIPTION = "Local memory for coding agents: lessons and corrections from past sessions in this project, recalled when they matter. Nothing leaves your computer.";
-const AUTHOR = { name: "Agent Daemon", url: "https://github.com/pankaj-mahaur/Agent-Daemon" };
-const REPOSITORY = "https://github.com/pankaj-mahaur/Agent-Daemon";
+const AUTHOR = { name: "Agent Daemon", url: "https://github.com/pankaj-mahaur/agent-daemon-memory" };
+const REPOSITORY = "https://github.com/pankaj-mahaur/agent-daemon-memory";
 const AP_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
 const AP_MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
 const NODE_ARGS = ["--disable-warning=ExperimentalWarning"];
 
-const SERVER_MAIN = `// ${PRODUCT.package}'s MCP server (built by runtime/scripts/build-host-packages.mjs).
+const SERVER_MAIN = `// ${PRODUCT.package}'s MCP server (built by scripts/build-host-packages.mjs).
 import "./src/mcp/memory-server.mjs";
 `;
 // The plugin's hooks run ad's hook dispatcher with --plugin (memory only; a step
 // passes through when ad init's own entry runs it).
-const HOOK_MAIN = `// ${PRODUCT.package}'s hook runner for host plugins (built by runtime/scripts/build-host-packages.mjs).
+const HOOK_MAIN = `// ${PRODUCT.package}'s hook runner for host plugins (built by scripts/build-host-packages.mjs).
 import "./bin/hook.mjs";
 `;
 // The plugin's report command runs this, offline: node "${CLAUDE_PLUGIN_ROOT}/server/report.mjs".
-const REPORT_MAIN = `// ${PRODUCT.package}'s memory report for host plugins (built by runtime/scripts/build-host-packages.mjs).
+const REPORT_MAIN = `// ${PRODUCT.package}'s memory report for host plugins (built by scripts/build-host-packages.mjs).
 import { reportMain } from "./src/memory/report.mjs";
 process.exitCode = await reportMain(process.argv.slice(2));
 `;
 
-export const packageVersion = () => JSON.parse(fs.readFileSync(path.join(REPO, "packages", PRODUCT.package, "package.json"), "utf8")).version;
+export const packageVersion = () => JSON.parse(fs.readFileSync(path.join(REPO, "package", "package.json"), "utf8")).version;
 
 const writeJson = (file, value) => {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -182,7 +182,7 @@ Your notes stay on this computer. Generated from ${REPOSITORY} (version ${versio
 // npm package's own README (one source for every other host). repo: the repository's
 // owner/name when the release knows it (vars.PRODUCT_REPO), for a copyable command.
 function productReadme(version, repo) {
-  const npmReadme = fs.readFileSync(path.join(REPO, "packages", PRODUCT.package, "README.md"), "utf8").replace(/\r\n/g, "\n").replace(/^# .*\n+/, "");
+  const npmReadme = fs.readFileSync(path.join(REPO, "package", "README.md"), "utf8").replace(/\r\n/g, "\n").replace(/^# .*\n+/, "");
   return `# ${PRODUCT.displayName}
 
 ${DESCRIPTION}
@@ -333,8 +333,8 @@ function buildGemini(out, version) {
 // with `serve`. name = the package's mcpName (the Registry checks npm ownership by it).
 export const REGISTRY_SCHEMA = "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json";
 function buildRegistry(out, version) {
-  const pkg = JSON.parse(fs.readFileSync(path.join(REPO, "packages", PRODUCT.package, "package.json"), "utf8"));
-  if (!pkg.mcpName) throw new Error(`packages/${PRODUCT.package}/package.json has no mcpName`);
+  const pkg = JSON.parse(fs.readFileSync(path.join(REPO, "package", "package.json"), "utf8"));
+  if (!pkg.mcpName) throw new Error(`package/package.json has no mcpName`);
   // The short copy, rendered and checked like every listing (render-copy.mjs).
   const short = renderAll()["short.txt"].trim();
   const dir = path.join(out, "registry");
@@ -345,7 +345,7 @@ function buildRegistry(out, version) {
     description: short,
     version,
     repository: { url: REPOSITORY, source: "github" },
-    websiteUrl: `${REPOSITORY}/blob/main/docs/memory/README.md`,
+    websiteUrl: `${REPOSITORY}/blob/main/docs/README.md`,
     packages: [
       {
         registryType: "npm",
@@ -396,11 +396,11 @@ export function build({ out, targets = TARGETS, hookForm = "exec", productRepo =
   if (!out) throw new Error("--out <dir> is required");
   const version = packageVersion();
   const runtimeVersion = JSON.parse(fs.readFileSync(path.join(RUNTIME, "package.json"), "utf8")).version;
-  if (version !== runtimeVersion) throw new Error(`packages/${PRODUCT.package}/package.json is ${version}, the runtime ${runtimeVersion}: bump them together`);
+  if (version !== runtimeVersion) throw new Error(`package/package.json is ${version}, the runtime ${runtimeVersion}: bump them together`);
   out = checkOut(out);
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
-  fs.writeFileSync(path.join(out, BUILD_MARK), "Made by runtime/scripts/build-host-packages.mjs; the next build empties this folder.\n");
+  fs.writeFileSync(path.join(out, BUILD_MARK), "Made by scripts/build-host-packages.mjs; the next build empties this folder.\n");
   const built = {};
   for (const t of targets) {
     if (!BUILDERS[t]) throw new Error(`unknown target "${t}" (${TARGETS.join(", ")})`);

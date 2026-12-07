@@ -15,7 +15,7 @@
 //   npm/       the package folder · hosts/ the host trees (product-repo/ among them)
 //   hosts-legacy/ the shell-form marketplace · listing/ the rendered listing copy
 // What setup writes for each host (hooks and command skills) rides in the npm package.
-//   node runtime/scripts/release-memory-build.mjs --out <dir> [--no-sbom]
+//   node scripts/release-memory-build.mjs --out <dir> [--no-sbom]
 
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 import { PRODUCT } from "../src/product.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const REPO = path.resolve(RUNTIME, "..");
+const REPO = RUNTIME;
 const GOLDEN = path.join(RUNTIME, "test", "fixtures", "tools-list.golden.json");
 const isWin = process.platform === "win32";
 
@@ -108,7 +108,7 @@ export async function releaseBuild({ out, sbom = true, golden = GOLDEN, log = co
   if (!out) throw new Error("--out <dir> is required");
   out = path.resolve(out);
   if (fs.existsSync(out) && fs.readdirSync(out).length) throw new Error(`refusing --out ${out}: pick an empty folder`);
-  const v = JSON.parse(fs.readFileSync(path.join(REPO, "packages", PRODUCT.package, "package.json"), "utf8")).version;
+  const v = JSON.parse(fs.readFileSync(path.join(REPO, "package", "package.json"), "utf8")).version;
   const p = PRODUCT.package;
   const dist = path.join(out, "dist");
   if (spawnSync("zip", ["-v"]).status !== 0) throw new Error("the release build needs `zip` on PATH (it is on GitHub's Ubuntu runners)");
@@ -127,7 +127,7 @@ export async function releaseBuild({ out, sbom = true, golden = GOLDEN, log = co
     fs.mkdirSync(scratch);
     fs.writeFileSync(path.join(scratch, "package.json"), JSON.stringify({ name: `${p}-sbom`, version: v, private: true }, null, 2) + "\n");
     run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", tgz], { cwd: scratch });
-    const pkg = JSON.parse(fs.readFileSync(path.join(REPO, "packages", p, "package.json"), "utf8"));
+    const pkg = JSON.parse(fs.readFileSync(path.join(REPO, "package", "package.json"), "utf8"));
     const raw = JSON.parse(run("npm", ["sbom", "--sbom-format", "cyclonedx", "--omit", "dev"], { cwd: scratch, maxBuffer: 64 * 1024 * 1024 }));
     fs.writeFileSync(path.join(dist, `${p}-${v}.cdx.json`), JSON.stringify(packageSbom(raw, { name: p, version: v, dependencies: pkg.dependencies }), null, 2) + "\n");
     fs.rmSync(scratch, { recursive: true, force: true });
