@@ -1,0 +1,37 @@
+# agent-daemon memory for Claude Code
+
+Local memory for coding agents: lessons and corrections from past sessions in this project, recalled when they matter. Nothing leaves your computer.
+
+## Install
+
+```
+/plugin marketplace add pankaj-mahaur/agent-daemon-memory
+/plugin install agent-daemon-memory@agent-daemon
+```
+
+Then one step in your own terminal finishes setup. It marks the agent's shell, so the review can tell you from the agent, and adds the check that later runs your rules before a tool call:
+
+```
+npx -y agent-daemon-memory@3.2.0 setup
+```
+
+Until you run it, the plugin says so once a week at session start.
+
+## Commands
+
+- `/agent-daemon-memory:remember <text>`: save a note. It is saved for review (you see "Saved for review: …") and recalled only after you accept it.
+- `/agent-daemon-memory:recall [topic]`: what this session received from your notes and why, or the ones matching a topic.
+- `/agent-daemon-memory:report`: is memory working here: what it captured, what waits for review, what it recalled.
+
+Review and accept notes in your own terminal: `npx -y agent-daemon-memory@3.2.0 review`.
+
+## Requirements
+
+- Claude Code 2.1.314 or later. The plugin's hooks use the exec form; an older Claude Code may ignore their arguments and show a hook error on each prompt.
+- Node.js 22.16 or later on your PATH (the plugin uses Node's own SQLite; nothing to build).
+
+## Uninstall
+
+`/plugin uninstall agent-daemon-memory@agent-daemon`, then in your own terminal `npx -y agent-daemon-memory@3.2.0 uninstall` (it removes what setup added and keeps anything you changed).
+
+Your notes stay on this computer. Generated from https://github.com/pankaj-mahaur/agent-daemon-memory (version 3.2.0); don't edit here.

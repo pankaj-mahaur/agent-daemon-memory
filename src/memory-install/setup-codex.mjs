@@ -35,8 +35,21 @@ export const codexHooksFile = (ctx) => path.join(codexHome(ctx), "hooks.json");
 export const UNSAFE_ROOT = /[$`%!"\u{201C}\u{201D}\u{201E}\u{0}-\u{1F}\u{7F}]/u;
 
 const slash = (p, platform) => (platform === "win32" ? String(p).replace(/\\/g, "/") : String(p));
-/** The node word of Codex's line: the resolved node, quoted; bare `node` when there is none or its path holds a character the shell would read. */
-export const codexNode = (node, platform = process.platform) => (!node || node === "node" || UNSAFE_ROOT.test(String(node)) ? "node" : `"${slash(node, platform)}"`);
+/**
+ * The node word of Codex's line. Codex runs a hook line through the session's shell: sh -lc
+ * on POSIX, and on Windows the user's shell (PowerShell -Command) or cmd /C. PowerShell
+ * reads a quoted first word as a string, not a command, so on Windows the resolved node is
+ * written only when it needs no quotes; otherwise (and when there is none, or its path holds
+ * a character the shell would read) the word is bare `node`. Unquoted, it keeps its
+ * backslashes (C:\\nvm4w\\nodejs\\node.exe): both PowerShell and cmd start that as is.
+ */
+export const WIN_PLAIN_PATH = /^[A-Za-z0-9_.:\/\\-]+$/;
+export const codexNode = (node, platform = process.platform) => {
+  if (!node || node === "node" || UNSAFE_ROOT.test(String(node))) return "node";
+  // Windows keeps the backslashes: `cmd /C` reads an unquoted C:/… as a switch.
+  if (platform === "win32") return WIN_PLAIN_PATH.test(String(node)) ? String(node).replace(/\//g, "\\") : "node";
+  return `"${slash(node, platform)}"`;
+};
 /** The exact line Codex runs: stable across updates (the resolved, unversioned node; the launcher's fixed path). */
 export const codexCommand = (launcher, event, platform = process.platform, node = "node") => `${codexNode(node, platform)} "${slash(launcher, platform)}" hook ${event} --host codex`;
 export const codexHandler = (launcher, route, platform, node) => ({ type: "command", command: codexCommand(launcher, route.event, platform, node), timeout: route.timeout });

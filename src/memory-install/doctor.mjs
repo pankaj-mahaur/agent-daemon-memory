@@ -31,6 +31,11 @@ const HOOK_ROW_CODES = {
 };
 
 import { meetsMin } from "../install/node-path.mjs";
+import { codexNode } from "./setup-codex.mjs";
+const nodeVersionOf = (file) => {
+  const r = spawnSync(file, ["--version"], { encoding: "utf8", timeout: 5000, windowsHide: true });
+  return r.status === 0 ? String(r.stdout).trim().replace(/^v/, "") : null;
+};
 export const MIN_NODE = [22, 13];
 const META = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} };
 
@@ -78,6 +83,8 @@ export function smoke(entry, requests, { cwd, env = process.env, timeoutMs = 150
     };
     const timer = setTimeout(() => done({ error: "no answer in time" }), timeoutMs);
     child.on("error", (e) => done({ error: e.message }));
+    // A child that exits before answering won't answer later: report it now, not after timeoutMs.
+    child.once("close", (code, signal) => done({ error: `exited (${signal ?? code}) before answering` }));
     child.stderr.on("data", (c) => (err += c));
     child.stdout.on("data", (c) => {
       buf += c;
@@ -109,6 +116,24 @@ export async function doctor(opts = {}) {
   const add = (code, ok, note, host) => checks.push({ code, ok, note, ...(host ? { host } : {}) });
 
   add("node.version", nodeOk(process.versions.node), `Node ${process.versions.node}${nodeOk(process.versions.node) ? "" : ` (needs ${MIN_NODE.join(".")} or newer)`}`);
+  // Bare `node` from PATH: the Claude Code plugin's server and hooks always (a plugin can't
+  // carry a portable absolute path), and Codex's hooks on Windows when the resolved Node needs
+  // quotes. Advice, not a failure: a host started from the desktop may see another PATH.
+  const users = [
+    claudePluginEnabled(ctx.home, ctx.env) && "the Claude Code plugin",
+    (opts.platform ?? process.platform) === "win32" && readLedger(ctx.root).hosts?.codex && codexNode(ctx.node, "win32") === "node" && "Codex's hooks",
+  ].filter(Boolean);
+  if (users.length) {
+    const fix = "put a Node that meets it (or a mise/asdf shim) on the PATH the host starts with: docs/install.md#omarchy-mise-and-other-version-managers";
+    const r = ctx.resolve("node");
+    const file = r?.file ?? r?.cmd;
+    const engines = ctx.engines ?? ">=22.16";
+    const v = file ? (opts.nodeVersionOf ?? nodeVersionOf)(file) : null;
+    if (!file) add("node.path", false, `${users.join(" and ")} start \`node\` from PATH, and this shell's PATH has none (Node ${engines} needed): ${fix}`);
+    else if (!meetsMin(v, engines)) add("node.path", false, `${users.join(" and ")} start \`node\` from PATH: ${ctx.display(file)} is ${v ?? "of unknown version"}, below ${engines}: ${fix}`);
+    else add("node.path", true, `${users.join(" and ")} start \`node\` from PATH: ${ctx.display(file)} (${v}); a host started from the desktop may see another PATH`);
+    if (!checks.at(-1).ok) checks.at(-1).advice = true;
+  }
   const drivers = await availableDrivers();
   add("sqlite.driver", drivers.length > 0, drivers.length ? drivers.join(", ") : "no SQLite driver: needs Node 22.16+ (node:sqlite with full-text search)");
   try {
@@ -179,7 +204,7 @@ export async function doctor(opts = {}) {
       add("smoke.modern", listsTools(modern.got?.[2]), modern.error ? `${modern.error} ${modern.stderr ?? ""}`.trim() : "server/discover + tools/list answered", id);
     }
     if (id === "claude-code") {
-      const double = claudeHasAdHooks(ctx.home) && rec.capture === "tools";
+      const double = claudeHasAdHooks(ctx.home, ctx.env) && rec.capture === "tools";
       add("capture.double", !double, double ? "ad's hooks and the record tools both capture here: run install --capture hooks" : "one capture path", id);
       // The installer's entry and the plugin both serve memory: tools twice, notes twice.
       const plugin = claudePluginEnabled(ctx.home, ctx.env);
@@ -251,11 +276,11 @@ export async function doctor(opts = {}) {
   }
   if (opts.json) ctx.out(JSON.stringify([...checks, ...readinessRows(ready)]));
   else {
-    for (const c of checks) ctx.out(`${c.ok ? "✓" : "✗"} ${c.host ? `${hostById(c.host)?.name ?? c.host} ` : ""}${c.code}: ${c.note}`);
+    for (const c of checks) ctx.out(`${c.ok ? "✓" : c.advice ? "!" : "✗"} ${c.host ? `${hostById(c.host)?.name ?? c.host} ` : ""}${c.code}: ${c.note}`);
     for (const l of renderReadiness(ready)) ctx.out(l);
     if (!Object.keys(ledger.hosts).length) ctx.out(`No hosts set up yet: run install (${HOSTS.map((h) => h.id).join(", ")}).`);
   }
-  return checks.every((c) => c.ok) ? 0 : 1;
+  return checks.every((c) => c.ok || c.advice) ? 0 : 1;
 }
 
 // The user's Codex version (for the trust check), or null when it can't be asked.

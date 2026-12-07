@@ -163,8 +163,8 @@ test("the product README carries the repository's owner/name when the release kn
     return fs.readFileSync(path.join(build({ out, targets: ["product-repo"], productRepo: repo }).built["product-repo"], "README.md"), "utf8");
   };
   assert.match(read("acme/memory"), /\/plugin marketplace add acme\/memory\n/);
-  assert.match(read("not a repo; rm -rf"), /\/plugin marketplace add <this repository>\n/);
-  assert.match(read(undefined), /<this repository>/);
+  assert.match(read("not a repo; rm -rf"), /\/plugin marketplace add pankaj-mahaur\/agent-daemon-memory\n/);
+  assert.match(read(undefined), /pankaj-mahaur\/agent-daemon-memory/);
 });
 
 const hasZip = spawnSync("zip", ["-v"], { encoding: "utf8" }).status === 0;
@@ -203,4 +203,14 @@ test("the build refuses a package whose tools/list isn't the reviewed one", { sk
   const real = JSON.parse(fs.readFileSync(path.join(RUNTIME, "test", "fixtures", "tools-list.golden.json"), "utf8"));
   fs.writeFileSync(golden, JSON.stringify({ ...real, hashes: { ...real.hashes, "cursor/auto": "0".repeat(64) } }));
   await assert.rejects(releaseBuild({ out: path.join(TMP, "skewed"), sbom: false, golden, log: () => {} }), /the package's tools\/list isn't the reviewed one:\n {2}cursor\/auto/);
+});
+
+test("the marketplace tree is committed to main by the publish job only (never a dry run, never the build job)", () => {
+  const wf = fs.readFileSync(FILE, "utf8");
+  const publish = wf.slice(wf.indexOf("  publish:"));
+  assert.match(publish, /Commit the released plugin tree to main/);
+  assert.match(publish, /cp -R \.\.\/out\/hosts\/claude-code\/\.claude-plugin \.\.\/out\/hosts\/claude-code\/plugins \./);
+  assert.match(publish, /git push origin HEAD:main/);
+  const build = wf.slice(wf.indexOf("  build:"), wf.indexOf("  publish:"));
+  assert.doesNotMatch(build, /plugins/);
 });

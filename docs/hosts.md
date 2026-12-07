@@ -16,9 +16,13 @@ ad's memory reaches other agents two ways:
 ## The Claude Code plugin
 
 ```
-/plugin marketplace add <the agent-daemon marketplace repository>
+/plugin marketplace add pankaj-mahaur/agent-daemon-memory
 /plugin install agent-daemon-memory@agent-daemon
 ```
+
+The marketplace serves the last release: its `plugins/` tree is committed to `main`
+by the release workflow when a version is published, never from unreleased code
+(`node scripts/build-host-packages.mjs --sync-marketplace` regenerates it locally).
 
 Then one step in your own terminal, `npx -y agent-daemon-memory@<version> setup`, adds what the plugin can't, in your user `settings.json`: the check before tool calls (`tool.before`, which does nothing until you have rules) and the marker on the agent's shell (`env.AD_TOOL_SHELL`; the plugin sets it through `CLAUDE_ENV_FILE` too, but settings also reach shells that file doesn't). See Setup in [the installer guide](install.md). Until you run it, the plugin says so at session start, once a week. To remove the plugin: `/plugin uninstall agent-daemon-memory@agent-daemon`, then `npx -y agent-daemon-memory@<version> uninstall --host claude-code` in your terminal for what setup added (without `--host`, uninstall removes memory from every host).
 

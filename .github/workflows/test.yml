@@ -34,7 +34,19 @@ jobs:
         run: npm ci
 
       - name: Run test suite
-        run: npm test
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -o pipefail
+          node --test --test-timeout=180000 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=test-results.tap
+
+      - name: Upload TAP output
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tap-${{ matrix.os }}-node${{ matrix.node }}
+          path: test-results.tap
+          if-no-files-found: ignore
 
       - name: Hook budgets (serial)
         env:

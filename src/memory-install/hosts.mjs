@@ -42,9 +42,10 @@ function settingsJson(file) {
 }
 
 /** ad init's hooks are in Claude Code's settings (the prompt hook captures there): a dispatcher route or an older entry. */
-export function claudeHasAdHooks(home) {
+export function claudeHasAdHooks(home, env = {}) {
   try {
-    const j = settingsJson(path.join(home, ".claude", "settings.json"));
+    // CLAUDE_CONFIG_DIR (an Omarchy agent account) moves the settings file.
+    const j = settingsJson(path.join(claudeConfigDir({ env, home }), "settings.json"));
     return installedSteps(j?.hooks, { live: true }).has("user-prompt-extract");
   } catch {
     return false;
@@ -84,10 +85,10 @@ export const HOSTS = Object.freeze([
     detect(ctx) {
       if (ctx.resolve("claude")) return { found: true };
       // A ~/.claude folder without the CLI: show the command, run nothing.
-      if (exists(path.join(ctx.home, ".claude"))) return { found: true, manualOnly: true, why: "the claude command isn't on PATH" };
+      if (exists(claudeConfigDir({ env: ctx.env, home: ctx.home }))) return { found: true, manualOnly: true, why: "the claude command isn't on PATH" };
       return { found: false };
     },
-    defaultCapture: (ctx) => (claudeHasAdHooks(ctx.home) ? "hooks" : "tools"),
+    defaultCapture: (ctx) => (claudeHasAdHooks(ctx.home, ctx.env) ? "hooks" : "tools"),
     entry: (ctx, capture) => ({ command: ctx.node, args: args(ctx, "claude-code", capture) }),
     where: () => "`claude mcp add` (user scope)",
   },
