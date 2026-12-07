@@ -25,6 +25,7 @@ import { backup, inspect, writeChecked } from "./fsx.mjs";
 import { claudePluginEnabled } from "./hosts.mjs";
 import { canonicalSha256, itemId, openLedger2ForWrite, readLedger2, removalDecision, upsertItem, writeLedger2 } from "./ledger2.mjs";
 import { CODEX_MARKER_PATH, UNSAFE_ROOT, codexConfigFile, codexHandler, codexHooksFile, inlineHooks, markerFiltered, safeToml, tomlAppendGroup, tomlGroupBlock, tomlMarkerAdd, tomlMarkerRemove, tomlRemoveGroup } from "./setup-codex.mjs";
+import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
 
 /** The memory steps setup routes through the launcher (with the always-installed ones: the plugin's routes + tool.before). */
 export const MEMORY_STEPS = Object.freeze(["session-start", "user-prompt-extract", "query-retrieve"]);
@@ -34,13 +35,13 @@ export const SETUP_HOSTS = Object.freeze(["claude-code", "codex"]);
 
 /** Claude Code's user settings file (CLAUDE_CONFIG_DIR when set). */
 export function claudeSettingsFile(ctx) {
-  const dir = ctx.env.CLAUDE_CONFIG_DIR && path.isAbsolute(ctx.env.CLAUDE_CONFIG_DIR) ? ctx.env.CLAUDE_CONFIG_DIR : path.join(ctx.home, ".claude");
+  const dir = claudeConfigDir({ env: ctx.env, home: ctx.home });
   return path.join(dir, "settings.json");
 }
 
 /** One route's handler through the launcher (exec form: no shell). */
-export function launcherHandler(launcher, route, host = "claude-code") {
-  const h = { type: "command", command: "node", args: [launcher, "hook", route.event, "--host", host], timeout: route.timeout };
+export function launcherHandler(launcher, route, host = "claude-code", node = "node") {
+  const h = { type: "command", command: node || "node", args: [launcher, "hook", route.event, "--host", host], timeout: route.timeout };
   // A tool.before that can't run never blocks a tool call (02 §3): ad's rules check fails
   // open, with or without rules, and nothing of ad's writes "block" (28 Nov 2026).
   if (route.event === "tool.before") h.onFailure = "continue";
@@ -321,7 +322,7 @@ export function locateHook(root, { hostEvent, event, script }) {
  *   owned: ledger v2 items of this host and file (ad's earlier writes)
  * @returns {{ok:false, error:string} | {ok:true, ops:object[], expected:object, root:object, results:object[]}}
  */
-export function planClaudeSetup(text, { launcher, routes, marker = true, owned = [], file, host = "claude-code", handlerFor = (route) => launcherHandler(launcher, route), rewrite = true }) {
+export function planClaudeSetup(text, { launcher, routes, marker = true, owned = [], file, host = "claude-code", node = "node", handlerFor = (route) => launcherHandler(launcher, route, host, node), rewrite = true }) {
   const p = parseSettings(text);
   if (!p.ok) return p;
   const { root } = p;
@@ -552,7 +553,7 @@ async function setupClaude(ctx, work, { dryRun }) {
     }
     if (opened.note) out(`· ${opened.note}`);
     const owned = opened.ledger.items.filter((i) => i.host === "claude-code" && !i.source);
-    const plan = planClaudeSetup(t.text, { launcher, routes: work.routes, marker: work.marker, owned, file });
+    const plan = planClaudeSetup(t.text, { launcher, routes: work.routes, marker: work.marker, owned, file, node: ctx.node });
     if (!plan.ok) {
       out(`✗ Claude Code: ${ctx.display(file)}: ${plan.error}; nothing changed`);
       return { code: 1 };
@@ -630,7 +631,7 @@ export async function setupPending(ctx, id, work) {
         const loc = { hostEvent: r.hostEvent, event: r.event, script: launcher };
         if (locateHook(parsed.doc, loc).length || locateHook(jsonRoot, loc).length) continue;
         if (inline) {
-          const a = tomlAppendGroup(toml, r, codexHandler(launcher, r, ctx.platform ?? process.platform));
+          const a = tomlAppendGroup(toml, r, codexHandler(launcher, r, ctx.platform ?? process.platform, ctx.node));
           if (a.refuse) continue;
           toml = a.text;
         }
@@ -641,7 +642,7 @@ export async function setupPending(ctx, id, work) {
       return writes;
     }
     const file = claudeSettingsFile(ctx);
-    const plan = planClaudeSetup(inspect(file).text, { launcher, routes: work.routes, marker: work.marker, owned, file });
+    const plan = planClaudeSetup(inspect(file).text, { launcher, routes: work.routes, marker: work.marker, owned, file, node: ctx.node });
     return plan.ok ? plan.results.filter((r) => r.action === "add" || r.action === "update").map((r) => ({ ...r, file })) : [{ error: plan.error, file }];
   } catch (e) {
     return [{ error: e.message }];
@@ -692,7 +693,7 @@ async function setupCodex(ctx, work, { dryRun }) {
     const owned = opened.ledger.items.filter((i) => i.host === "codex" && !i.source);
     const inline = inlineHooks(parsed.doc);
     const hooksFile = inline ? config : codexHooksFile(ctx);
-    const handlerOf = (route) => codexHandler(launcher, route, ctx.platform ?? process.platform);
+    const handlerOf = (route) => codexHandler(launcher, route, ctx.platform ?? process.platform, ctx.node);
     const results = [];
     // ad's entries already in the other file (the placement flips when the user adds hook
     // arrays to config.toml later): they stay there, recorded there, never added twice.
@@ -1158,8 +1159,8 @@ export function launcherReferenceFiles(ctx, ledgerFiles = []) {
   files.add(path.join(claudeDir, "settings.json"));
   files.add(path.join(claudeDir, "settings.local.json"));
   // ~/.claude.json holds `claude mcp add`'s user entries (inside CLAUDE_CONFIG_DIR when that is set).
-  files.add(ctx.env.CLAUDE_CONFIG_DIR && path.isAbsolute(ctx.env.CLAUDE_CONFIG_DIR) ? path.join(ctx.env.CLAUDE_CONFIG_DIR, ".claude.json") : path.join(ctx.home, ".claude.json"));
-  const codexHome = ctx.env.CODEX_HOME && path.isAbsolute(ctx.env.CODEX_HOME) ? ctx.env.CODEX_HOME : path.join(ctx.home, ".codex");
+  files.add(path.isAbsolute(ctx.env.CLAUDE_CONFIG_DIR ?? "") ? path.join(claudeConfigDir({ env: ctx.env, home: ctx.home }), ".claude.json") : path.join(ctx.home, ".claude.json"));
+  const codexHome = codexHomeDir({ env: ctx.env, home: ctx.home });
   files.add(path.join(codexHome, "config.toml"));
   files.add(path.join(codexHome, "hooks.json"));
   // ad's own engine home: its hooks.json runs tool.before through the launcher (L7 D10).

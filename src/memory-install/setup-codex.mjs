@@ -17,12 +17,13 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { parse as parseToml } from "smol-toml";
 import { tomlString } from "./edit-toml.mjs";
+import { codexHomeDir } from "../env/host-dirs.mjs";
 
 export const CODEX_MARKER_PATH = Object.freeze(["shell_environment_policy", "set", "AD_TOOL_SHELL"]);
 const SET_HEADER = "[shell_environment_policy.set]";
 const MARKER_LINE = 'AD_TOOL_SHELL = "1"';
 
-export const codexHome = (ctx) => (ctx.env.CODEX_HOME && path.isAbsolute(ctx.env.CODEX_HOME) ? ctx.env.CODEX_HOME : path.join(ctx.home, ".codex"));
+export const codexHome = (ctx) => codexHomeDir({ env: ctx.env, home: ctx.home });
 export const codexConfigFile = (ctx) => path.join(codexHome(ctx), "config.toml");
 export const codexHooksFile = (ctx) => path.join(codexHome(ctx), "hooks.json");
 
@@ -33,9 +34,12 @@ export const codexHooksFile = (ctx) => path.join(codexHome(ctx), "hooks.json");
  */
 export const UNSAFE_ROOT = /[$`%!"\u{201C}\u{201D}\u{201E}\u{0}-\u{1F}\u{7F}]/u;
 
-/** The exact line Codex runs: stable across updates (node from PATH, the launcher's fixed path). */
-export const codexCommand = (launcher, event, platform = process.platform) => `node "${platform === "win32" ? String(launcher).replace(/\\/g, "/") : String(launcher)}" hook ${event} --host codex`;
-export const codexHandler = (launcher, route, platform) => ({ type: "command", command: codexCommand(launcher, route.event, platform), timeout: route.timeout });
+const slash = (p, platform) => (platform === "win32" ? String(p).replace(/\\/g, "/") : String(p));
+/** The node word of Codex's line: the resolved node, quoted; bare `node` when there is none or its path holds a character the shell would read. */
+export const codexNode = (node, platform = process.platform) => (!node || node === "node" || UNSAFE_ROOT.test(String(node)) ? "node" : `"${slash(node, platform)}"`);
+/** The exact line Codex runs: stable across updates (the resolved, unversioned node; the launcher's fixed path). */
+export const codexCommand = (launcher, event, platform = process.platform, node = "node") => `${codexNode(node, platform)} "${slash(launcher, platform)}" hook ${event} --host codex`;
+export const codexHandler = (launcher, route, platform, node) => ({ type: "command", command: codexCommand(launcher, route.event, platform, node), timeout: route.timeout });
 export const codexGroup = (route, handler) => (route.matcher ? { matcher: route.matcher, hooks: [handler] } : { hooks: [handler] });
 
 /** The hooks go into config.toml only when it already holds hook event arrays ([hooks] alone may hold only trust state). */

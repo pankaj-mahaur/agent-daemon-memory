@@ -10,9 +10,10 @@ import path from "node:path";
 import { EXEC_FORM_MIN_VERSION, OLD_PLUGIN_TAGS, duplicateSteps, entryAlive, ourHandlers } from "./routes.mjs";
 import { cmpVersion } from "./host-capabilities.mjs";
 import { PRODUCT } from "../product.mjs";
+import { claudeConfigDir } from "../env/host-dirs.mjs";
 
 const PLUGIN_NAME = PRODUCT.plugin;
-const claudeDir = (env, home) => (env.CLAUDE_CONFIG_DIR && path.isAbsolute(env.CLAUDE_CONFIG_DIR) ? env.CLAUDE_CONFIG_DIR : path.join(home, ".claude"));
+const claudeDir = (env, home) => claudeConfigDir({ env, home });
 const readJson = (file) => {
   try {
     return JSON.parse(fs.readFileSync(file, "utf8"));

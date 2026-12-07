@@ -9,6 +9,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { FAMILY_TEXT } from "../rules/policy.mjs";
+import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
 
 /** What each tool checks among the four families (its own rules, by default). */
 export const OTHER_GUARDS = Object.freeze({
@@ -66,7 +67,7 @@ export function findOtherGuards({ home = os.homedir(), cwd = process.cwd(), env 
     const key = `${tool}|${where}`;
     if (!found.has(key)) found.set(key, { tool, name: OTHER_GUARDS[tool].name, where, host, families: [...OTHER_GUARDS[tool].families] });
   };
-  const claudeDir = env.CLAUDE_CONFIG_DIR || path.join(home, ".claude");
+  const claudeDir = claudeConfigDir({ env, home });
   const claudeFiles = [path.join(claudeDir, "settings.json"), path.join(claudeDir, "settings.local.json"), path.join(cwd, ".claude", "settings.json"), path.join(cwd, ".claude", "settings.local.json")];
   for (const f of [...new Set(claudeFiles)]) {
     const j = readJson(f);
@@ -77,7 +78,7 @@ export function findOtherGuards({ home = os.homedir(), cwd = process.cwd(), env 
     }
     for (const [id, on] of Object.entries(j.enabledPlugins ?? {})) if (on && /^(?:cc-safety-net|claude-code-safety-net)@/i.test(id)) add("cc-safety-net", f, "claude-code");
   }
-  const codexDir = env.CODEX_HOME || path.join(home, ".codex");
+  const codexDir = codexHomeDir({ env, home });
   const hooks = readJson(path.join(codexDir, "hooks.json"));
   for (const c of hooks ? hookCommands(hooks) : []) {
     const tool = guardOfCommand(c);
