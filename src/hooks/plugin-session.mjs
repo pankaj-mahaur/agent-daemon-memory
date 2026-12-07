@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import { PRODUCT, pinnedCommand } from "../product.mjs";
 import { distsFile, launcherFile, readDists, registerDist } from "../memory/launch/dists.mjs";
 import { adStepInClaudeSettings } from "./routes.mjs";
+import { claudeConfigDir } from "../env/host-dirs.mjs";
 
 // tool.before's step: a live entry of ad's (ad init's dispatcher, setup's launcher entry).
 const toolBeforeLive = (o) => adStepInClaudeSettings("rules-check", o);
@@ -42,7 +43,7 @@ export function writeEnvMarker(file) {
   return "added";
 }
 
-const configDir = (env, home) => (env.CLAUDE_CONFIG_DIR && path.isAbsolute(env.CLAUDE_CONFIG_DIR) ? env.CLAUDE_CONFIG_DIR : path.join(home, ".claude"));
+const configDir = (env, home) => claudeConfigDir({ env, home });
 const same = (a, b) => {
   const norm = (p) => {
     let r = path.resolve(p);

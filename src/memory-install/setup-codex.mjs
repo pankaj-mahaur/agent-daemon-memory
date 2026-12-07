@@ -17,12 +17,13 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { parse as parseToml } from "smol-toml";
 import { tomlString } from "./edit-toml.mjs";
+import { codexHomeDir } from "../env/host-dirs.mjs";
 
 export const CODEX_MARKER_PATH = Object.freeze(["shell_environment_policy", "set", "AD_TOOL_SHELL"]);
 const SET_HEADER = "[shell_environment_policy.set]";
 const MARKER_LINE = 'AD_TOOL_SHELL = "1"';
 
-export const codexHome = (ctx) => (ctx.env.CODEX_HOME && path.isAbsolute(ctx.env.CODEX_HOME) ? ctx.env.CODEX_HOME : path.join(ctx.home, ".codex"));
+export const codexHome = (ctx) => codexHomeDir({ env: ctx.env, home: ctx.home });
 export const codexConfigFile = (ctx) => path.join(codexHome(ctx), "config.toml");
 export const codexHooksFile = (ctx) => path.join(codexHome(ctx), "hooks.json");
 

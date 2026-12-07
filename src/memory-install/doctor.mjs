@@ -208,6 +208,9 @@ export async function doctor(opts = {}) {
     if (by("changed").length) parts.push(`you changed ad's ${by("changed").join(", ")} hook`);
     add("hooks.trust", trust.every((t) => !["pending", "modified", "unknown"].includes(t.state)), parts.join("; ") || "no hooks of ad's found", "codex");
   }
+  // Hook/MCP commands that can't start here: missing binary, versioned Node, another OS's path.
+  if (ctx.nodeWarning) add("node.versioned", false, ctx.nodeWarning);
+  for (const c of await (await import("./doctor-commands.mjs")).commandChecks({ env: ctx.env, home: ctx.home, cwd: opts.cwd ?? process.cwd() })) add(c.code, c.ok, redactHome(ctx, c.note));
   // The plugin and Codex's command skills (L3 P4): their own module.
   for (const c of await (await import("./doctor-product.mjs")).productChecks(ctx, opts)) add(c.code, c.ok, c.note, c.host);
   // The hook checks `ad doctor` runs too (L2): one builder, two callers (L8b).

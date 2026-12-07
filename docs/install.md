@@ -280,3 +280,9 @@ See [the memory server](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/
 If something goes wrong: [troubleshooting](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/troubleshooting.md#53-the-memory-installer-refused-my-config),
 and for setup, Codex's `/hooks` trust, a missing package copy and entries
 uninstall kept, [#104–#109](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/troubleshooting.md#104-memory-setup-refused-or-added-nothing).
+
+## Omarchy, mise and other version managers
+
+- **Which Node goes into the configs.** Install never writes a version manager's versioned Node path (mise/asdf `installs/`, nvm, fnm, Volta's tool image, Homebrew's Cellar): those break on the next upgrade or prune. It writes, in order: the Node you ran it with if it isn't versioned; a shim (`~/.local/share/mise/shims/node`, `~/.asdf/shims/node`, `~/.volta/bin/node`); a system Node new enough for the package (`/usr/bin`, `/usr/local/bin`, `/opt/homebrew/bin`, `%ProgramFiles%\nodejs`); an unversioned `node` on PATH. If none exists it falls back to the versioned path and doctor shows `node.versioned`: install a shim or a system Node, then run `repair`.
+- **Per-account config dirs.** Launchers such as Omarchy's `omarchy-agent-account-exec` set `CLAUDE_CONFIG_DIR` and `CODEX_HOME` for non-default accounts. Install, uninstall, doctor and the hooks all read them (absolute values only), so run install from the same account launcher you use the host with.
+- **Configs synced from another machine.** Doctor flags hook and MCP entries that can't start here, each with a repair command: `command.missing` (the binary, e.g. `ad`, isn't on PATH), `command.versioned` (a versioned Node path), `command.foreign` (another OS's path, such as `C:\…` on Linux).

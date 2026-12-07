@@ -25,6 +25,7 @@ import { backup, inspect, writeChecked } from "./fsx.mjs";
 import { claudePluginEnabled } from "./hosts.mjs";
 import { canonicalSha256, itemId, openLedger2ForWrite, readLedger2, removalDecision, upsertItem, writeLedger2 } from "./ledger2.mjs";
 import { CODEX_MARKER_PATH, UNSAFE_ROOT, codexConfigFile, codexHandler, codexHooksFile, inlineHooks, markerFiltered, safeToml, tomlAppendGroup, tomlGroupBlock, tomlMarkerAdd, tomlMarkerRemove, tomlRemoveGroup } from "./setup-codex.mjs";
+import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
 
 /** The memory steps setup routes through the launcher (with the always-installed ones: the plugin's routes + tool.before). */
 export const MEMORY_STEPS = Object.freeze(["session-start", "user-prompt-extract", "query-retrieve"]);
@@ -34,7 +35,7 @@ export const SETUP_HOSTS = Object.freeze(["claude-code", "codex"]);
 
 /** Claude Code's user settings file (CLAUDE_CONFIG_DIR when set). */
 export function claudeSettingsFile(ctx) {
-  const dir = ctx.env.CLAUDE_CONFIG_DIR && path.isAbsolute(ctx.env.CLAUDE_CONFIG_DIR) ? ctx.env.CLAUDE_CONFIG_DIR : path.join(ctx.home, ".claude");
+  const dir = claudeConfigDir({ env: ctx.env, home: ctx.home });
   return path.join(dir, "settings.json");
 }
 
@@ -1158,8 +1159,8 @@ export function launcherReferenceFiles(ctx, ledgerFiles = []) {
   files.add(path.join(claudeDir, "settings.json"));
   files.add(path.join(claudeDir, "settings.local.json"));
   // ~/.claude.json holds `claude mcp add`'s user entries (inside CLAUDE_CONFIG_DIR when that is set).
-  files.add(ctx.env.CLAUDE_CONFIG_DIR && path.isAbsolute(ctx.env.CLAUDE_CONFIG_DIR) ? path.join(ctx.env.CLAUDE_CONFIG_DIR, ".claude.json") : path.join(ctx.home, ".claude.json"));
-  const codexHome = ctx.env.CODEX_HOME && path.isAbsolute(ctx.env.CODEX_HOME) ? ctx.env.CODEX_HOME : path.join(ctx.home, ".codex");
+  files.add(path.isAbsolute(ctx.env.CLAUDE_CONFIG_DIR ?? "") ? path.join(claudeConfigDir({ env: ctx.env, home: ctx.home }), ".claude.json") : path.join(ctx.home, ".claude.json"));
+  const codexHome = codexHomeDir({ env: ctx.env, home: ctx.home });
   files.add(path.join(codexHome, "config.toml"));
   files.add(path.join(codexHome, "hooks.json"));
   // ad's own engine home: its hooks.json runs tool.before through the launcher (L7 D10).

@@ -18,6 +18,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { claudeConfigDir } from "../env/host-dirs.mjs";
 
 export const HOOK_PATH = fileURLToPath(new URL("../../bin/hook.mjs", import.meta.url));
 
@@ -319,7 +320,7 @@ export function planClaudeHooks(hooks, { steps = [], hookPath = HOOK_PATH, form 
 
 /** Claude Code's settings files that can hold hooks: the user's, the project's, the project's local one. */
 export function claudeSettingsFiles({ env = process.env, home = os.homedir(), cwd = env.CLAUDE_PROJECT_DIR || process.cwd() } = {}) {
-  const userDir = env.CLAUDE_CONFIG_DIR && path.isAbsolute(env.CLAUDE_CONFIG_DIR) ? env.CLAUDE_CONFIG_DIR : path.join(home, ".claude");
+  const userDir = claudeConfigDir({ env, home });
   const files = [path.join(userDir, "settings.json")];
   if (cwd) files.push(path.join(cwd, ".claude", "settings.json"), path.join(cwd, ".claude", "settings.local.json"));
   return files;
