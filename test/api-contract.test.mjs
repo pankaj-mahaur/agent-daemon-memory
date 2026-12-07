@@ -1,0 +1,161 @@
+// The public API (docs/api.md): its names and arities are a contract. Changing the
+// snapshot below needs an API_VERSION bump. A consumer installs the packed package and
+// reaches it only through the exports map; deep imports into src/ are blocked.
+
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const made = [];
+after(() => {
+  for (const d of made) fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+});
+const tmp = (p) => {
+  const d = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), p)));
+  made.push(d);
+  return d;
+};
+
+const shape = (o, p = "") =>
+  Object.entries(o).flatMap(([k, v]) =>
+    typeof v === "function" ? [[p + k, v.length]] : v && typeof v === "object" && !Array.isArray(v) && k !== "context" ? shape(v, p + k + ".") : [[p + k, typeof v]]
+  );
+
+// API_VERSION 1. A change here is a change to the public contract: bump API_VERSION with it.
+const SNAPSHOT = {
+  version: 1,
+  index: { API_VERSION: "number", createMemory: 0 },
+  hooks: { runHook: 1 },
+  cli: { runCli: 1 },
+  mcp: { SERVER_PATH: "string", startServer: 0 },
+  memory: {
+    apiVersion: "number", context: "object",
+    "store.open": 0, "store.close": 0, "store.schemaVersion": 0,
+    record: 0, recall: 0,
+    "rules.list": 0, "rules.snapshot": 0, "rules.pause": 1, "rules.finish": 1,
+    "review.pending": 0, "review.token": 0, "review.accept": 2, "review.reject": 2, "review.guard": 0,
+    "projects.keysOf": 1, "projects.idOf": 1,
+    "ingest.apply": 1, "ingest.sanitize": 1, "ingest.isGeneratedPrompt": 1,
+    "install.launcherPath": 0, "install.hookCommand": 1, "install.guardStatus": 0,
+    doctor: 0,
+  },
+};
+
+test("the exported names and arities match the API_VERSION snapshot", async () => {
+  const got = {};
+  for (const m of ["index", "hooks", "cli", "mcp"]) got[m] = Object.fromEntries(shape(await import(`../src/api/${m}.mjs`)));
+  const { createMemory, API_VERSION } = await import("../src/api/index.mjs");
+  const home = tmp("ad-api-shape-");
+  got.memory = Object.fromEntries(shape(createMemory({ root: path.join(home, ".agent-daemon"), home })));
+  got.version = API_VERSION;
+  assert.deepEqual(got, SNAPSHOT, "the public API changed: update the snapshot and bump API_VERSION");
+});
+
+test("both package.json files export only the API entries", () => {
+  const keys = ["." , "./api", "./hooks", "./mcp", "./cli", "./package.json"];
+  const root = JSON.parse(fs.readFileSync(path.join(RUNTIME, "package.json"), "utf8"));
+  const pub = JSON.parse(fs.readFileSync(path.join(RUNTIME, "package", "package.json"), "utf8"));
+  assert.deepEqual(Object.keys(root.exports), keys);
+  assert.deepEqual(Object.keys(pub.exports), keys);
+  for (const k of keys.slice(0, -1)) {
+    assert.ok(fs.existsSync(path.join(RUNTIME, root.exports[k])), root.exports[k]);
+    assert.match(pub.exports[k], /^\.\/dist\/src\/api\/[a-z]+\.mjs$/);
+    assert.equal(pub.exports[k], root.exports[k].replace("./src/", "./dist/src/"));
+  }
+  assert.deepEqual(pub.bin, { "agent-daemon-memory": "dist/cli.mjs" });
+});
+
+const CONSUMER = `
+import fs from "node:fs";
+import path from "node:path";
+import { API_VERSION, createMemory } from "agent-daemon-memory/api";
+import * as same from "agent-daemon-memory";
+import { runHook } from "agent-daemon-memory/hooks";
+import { runCli } from "agent-daemon-memory/cli";
+import { startServer } from "agent-daemon-memory/mcp";
+const [root, home, project] = process.argv.slice(2);
+const out = { version: API_VERSION, sameRoot: same.createMemory === createMemory };
+const mem = createMemory({ root, home, env: { ...process.env, AD_ROOT: root, HOME: home, USERPROFILE: home } });
+out.id = await mem.record({ text: "use pnpm, not npm, in this repo", cwd: project });
+out.recall = await mem.recall({ cwd: project, includePending: true });
+out.keys = await mem.projects.keysOf(project);
+out.sanitized = mem.ingest.sanitize("plain text");
+out.launcher = mem.install.launcherPath();
+mem.store.close();
+const env = { ...process.env, AD_ROOT: root, HOME: home, USERPROFILE: home };
+out.hook = await runHook("tool.after", { tool_name: "Read", cwd: project, session_id: "s1" }, { env, root, home });
+out.cli = await runCli(["doctor"], { env, root, home });
+const srv = startServer({ env, root, home, cwd: project, project });
+out.init = await srv.request("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } });
+srv.notify("notifications/initialized");
+out.tools = await srv.request("tools/list");
+out.stopped = await srv.stop();
+for (const deep of ["agent-daemon-memory/src/memory/sqlite.mjs", "agent-daemon-memory/dist/src/memory/sqlite.mjs"]) {
+  try {
+    await import(deep);
+    out[deep] = "resolved";
+  } catch (err) {
+    out[deep] = err.code;
+  }
+}
+fs.writeFileSync(path.join(process.cwd(), "out.json"), JSON.stringify(out));
+process.exit(0);
+`;
+
+test("a consumer installs the packed package and uses only its exports", { timeout: 240_000 }, async () => {
+  const { build } = await import("../scripts/build-memory-package.mjs");
+  const pkgDir = tmp("ad-api-pkg-");
+  build({ out: pkgDir });
+  const npm = process.platform === "win32" ? "npm.cmd" : "npm";
+  const packs = tmp("ad-api-tgz-");
+  const p = spawnSync(npm, ["pack", "--json", "--pack-destination", packs], { cwd: pkgDir, encoding: "utf8", shell: process.platform === "win32" });
+  assert.equal(p.status, 0, p.stderr);
+  const tgz = path.join(packs, JSON.parse(p.stdout)[0].filename);
+
+  // The consumer: the tarball unpacked as node_modules/agent-daemon-memory, its two
+  // dependencies copied from this checkout (no registry needed).
+  const app = tmp("ad-api-app-");
+  fs.writeFileSync(path.join(app, "package.json"), JSON.stringify({ name: "consumer", private: true, type: "module" }));
+  const nm = path.join(app, "node_modules");
+  const dest = path.join(nm, "agent-daemon-memory");
+  fs.mkdirSync(dest, { recursive: true });
+  const t = spawnSync("tar", ["-xzf", tgz, "-C", dest, "--strip-components=1"], { encoding: "utf8" });
+  assert.equal(t.status, 0, t.stderr);
+  for (const dep of ["jsonc-parser", "smol-toml", "better-sqlite3", "bindings", "file-uri-to-path"]) {
+    const src = path.join(RUNTIME, "node_modules", dep);
+    if (fs.existsSync(src)) fs.cpSync(src, path.join(nm, dep), { recursive: true });
+  }
+  fs.writeFileSync(path.join(app, "consumer.mjs"), CONSUMER);
+
+  const home = tmp("ad-api-home-");
+  const root = path.join(home, ".agent-daemon");
+  const project = path.join(home, "work", "app");
+  fs.mkdirSync(path.join(project, ".git"), { recursive: true });
+  const env = { ...process.env, HOME: home, USERPROFILE: home, AD_ROOT: root };
+  for (const k of ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "AD_HOME", "AD_MEMORY_DB", "AD_HOOK_NO_MIGRATE", "AD_TOOL_SHELL", "CLAUDE_PROJECT_DIR"]) delete env[k];
+  const r = spawnSync(process.execPath, ["consumer.mjs", root, home, project], { cwd: app, env, encoding: "utf8", timeout: 200_000 });
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(fs.readFileSync(path.join(app, "out.json"), "utf8"));
+
+  assert.equal(out.version, 1);
+  assert.equal(out.sameRoot, true, '"." and "./api" are one module');
+  assert.ok(out.id, "record saved a note");
+  assert.ok(out.recall.pending.some((n) => n.text === "use pnpm, not npm, in this repo"), JSON.stringify(out.recall));
+  assert.ok(out.keys.length > 0);
+  assert.equal(out.sanitized, "plain text");
+  assert.equal(out.launcher, path.join(root, "memory", "launch", "run.mjs"));
+  assert.equal(out.hook.code, 0);
+  assert.deepEqual(out.hook.output, {});
+  assert.equal(typeof out.cli.code, "number");
+  assert.ok(out.cli.lines.join("\n").length > 0, "doctor printed its checks");
+  assert.ok(out.init.result?.serverInfo, JSON.stringify(out.init));
+  assert.ok(out.tools.result.tools.some((x) => x.name === "memory_search"));
+  assert.equal(out.stopped, 0);
+  assert.equal(out["agent-daemon-memory/src/memory/sqlite.mjs"], "ERR_PACKAGE_PATH_NOT_EXPORTED");
+  assert.equal(out["agent-daemon-memory/dist/src/memory/sqlite.mjs"], "ERR_PACKAGE_PATH_NOT_EXPORTED");
+});

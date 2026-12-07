@@ -2,6 +2,7 @@
 
 ## Unreleased: moved from Agent-Daemon
 
+- Public API, version 1 (docs/api.md): `agent-daemon-memory` and `/api` (`API_VERSION`, `createMemory`), `/hooks` (`runHook`), `/cli` (`runCli`), `/mcp` (`startServer`). The `exports` map now names only these and `./package.json`: deep imports such as `agent-daemon-memory/src/*` no longer resolve. A contract test snapshots the names and arities and installs the packed package into a temp project.
 - Docs: the README is now an install guide (quick start per host, per-OS notes,
   check, update, uninstall, privacy, troubleshooting). Links to pages that now
   live here point here.
@@ -10,8 +11,6 @@
   [Agent-Daemon](https://github.com/pankaj-mahaur/Agent-Daemon) with their git
   history. Runtime paths are unchanged (`src/`, `bin/`, `scripts/`, `test/`); the
   package template is `package/` and the docs are `docs/`.
-- The published package gains an `exports` map: `agent-daemon-memory/src/*`
-  resolves to `dist/src/*`, next to the `agent-daemon-memory` bin.
 - The release workflow builds and publishes from this repository; the step that
   pushed a separate product repository is gone.
 - No behaviour change. Earlier releases are in Agent-Daemon's CHANGELOG.
