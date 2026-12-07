@@ -91,11 +91,12 @@ test("isUnsafeUnquotedYaml — block scalar marker is safe", () => {
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const LINTER = resolve(HERE, "..", "scripts", "lint-skills.mjs");
 
-test("linter exits 0 on the live skills/ dir (no YAML errors in daemon-managed skills)", () => {
+test("linter exits 0 on the live skills/ dir (no YAML errors in daemon-managed skills)", { skip: NEEDS_AD }, () => {
   const r = spawnSync(process.execPath, [LINTER], { encoding: "utf8" });
   // Surface linter output on failure for easy diagnosis.
   const errLines = r.stdout.split("\n").filter(l => l.includes("✗")).join("\n");

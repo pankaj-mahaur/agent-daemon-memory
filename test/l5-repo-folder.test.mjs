@@ -12,6 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openFilesUnder } from "../testkit/open-files.mjs";
+import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "ad-l5-repofolder-"));
 process.env.HOME = ROOT;
@@ -249,7 +250,7 @@ test("a hook never adopts, even into the user's own folder; ad init does it in t
   assert.ok(fs.existsSync(path.join(repo, ".agent-daemon", "learning-journal.jsonl")));
 });
 
-test("ad init run again records a folder set up before the mark, even with nothing else to do; ad doctor names it until then", { skip, timeout: 180_000 }, async () => {
+test("ad init run again records a folder set up before the mark, even with nothing else to do; ad doctor names it until then", { skip: skip || NEEDS_AD, timeout: 180_000 }, async () => {
   const repo = real(H.gitProject(path.join(ROOT, "work", `p${++n}`)));
   const { spawnSync } = await import("node:child_process");
   const cli = fileURLToPath(new URL("../src/cli.mjs", import.meta.url));
@@ -277,7 +278,7 @@ test("ad init run again records a folder set up before the mark, even with nothi
   assert.doesNotMatch(ad("doctor", "--cwd", repo).stdout, /isn't marked as yours/);
 });
 
-test("ad init in a repo that ships .agent-daemon/ with a .gitignore of !* records nothing and says why; ad doctor says the repo ships it", { skip, timeout: 180_000 }, async () => {
+test("ad init in a repo that ships .agent-daemon/ with a .gitignore of !* records nothing and says why; ad doctor says the repo ships it", { skip: skip || NEEDS_AD, timeout: 180_000 }, async () => {
   const repo = shippedRepo(`p${++n}`);
   const { spawnSync } = await import("node:child_process");
   const cli = fileURLToPath(new URL("../src/cli.mjs", import.meta.url));

@@ -13,6 +13,7 @@ import { toolBefore, selfProtectTriggered } from "../src/hooks/tool-before.mjs";
 import { selfProtect } from "../src/hooks/self-protect.mjs";
 import { ENTRY_NAMES } from "../src/hooks/self-protect-words.mjs";
 import { substitute } from "../testkit/rule-examples.mjs";
+import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad-l7-gate-")));
 after(() => fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 30, retryDelay: 100 }));
@@ -107,7 +108,7 @@ test("the dev set's c, d, f and g items (writes to ad's state, host config, the 
   assert.equal(realIds.has("sd-180"), false);
 });
 
-test("generated: every .agent-daemon path the shipped skills and commands name can be written (bar the listed ones), and ad sp workers can work — Linux and Windows paths", () => {
+test("generated: every .agent-daemon path the shipped skills and commands name can be written (bar the listed ones), and ad sp workers can work — Linux and Windows paths", { skip: NEEDS_AD }, () => {
   const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
   const files = [];
   const walk = (dir) => {

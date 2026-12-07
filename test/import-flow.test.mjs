@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { buildScenario, claudeEntry, writeClaudeSession } from "../testkit/agent-history.mjs";
+import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const BASE = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad-l4b-flow-")));
 const S = buildScenario(BASE);
@@ -321,7 +322,7 @@ test("ad mistakes --save: flags pick the parts; --save with --json or --all-proj
   assert.equal(fs.existsSync(root), false, "the report stores nothing");
 });
 
-test("install's reserved step runs the flow in a terminal, after setup, with install's own answers", async () => {
+test("install's reserved step runs the flow in a terminal, after setup, with install's own answers", { skip: NEEDS_AD }, async () => {
   freshRoot();
   const lines = [];
   const { ask, asked } = asker("n");

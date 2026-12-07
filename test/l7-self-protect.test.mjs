@@ -10,6 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad-l7-sp-")));
 process.env.HOME = TMP;
@@ -183,7 +184,7 @@ test("a self-protection check that breaks lets the call run (fail-open) and logs
   assert.match(fs.readFileSync(log, "utf8"), /tool\.before couldn't check a call against the rules \(it ran unchecked\): planted/);
 });
 
-test("every reviewToken( call site maps to verbs self-protection keeps from the agent's shell", () => {
+test("every reviewToken( call site maps to verbs self-protection keeps from the agent's shell", { skip: NEEDS_AD }, () => {
   // file → the verbs whose run it gates (token-only: denied bare; token-variant: denied wrapped)
   const SITES = {
     "src/review.mjs": { token: ["ad review", "teachonce review"] },

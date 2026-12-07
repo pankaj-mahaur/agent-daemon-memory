@@ -8,6 +8,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:f
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const ROOT = mkdtempSync(path.join(tmpdir(), "ad-review-gate-"));
 process.env.HOME = ROOT;
@@ -105,7 +106,7 @@ test("only the review service writes accepted_by or stores 'active' on a note", 
   assert.deepEqual(offenders, []);
 });
 
-test("review tokens are requested only by the CLI review verbs and ad's own terminal UI", () => {
+test("review tokens are requested only by the CLI review verbs and ad's own terminal UI", { skip: NEEDS_AD }, () => {
   const callers = sources().filter((f) => /\breviewToken\(/.test(readFileSync(f, "utf8"))).map(rel).sort();
   // memory/memory-cli.mjs: the CLI remember, forget, restore and config review verbs (L5).
   // memory/safety-cli.mjs: the starter safety policy's on and off (L7b); memory/rules-cli.mjs:

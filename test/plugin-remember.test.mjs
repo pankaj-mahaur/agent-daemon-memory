@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { recordScheduled } from "../src/hooks/prompt-source.mjs";
 import { MAX_REMEMBER } from "../src/hooks/remember.mjs";
 import { projectSlug } from "../src/memory/episodic.mjs";
+import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { build, NAME } = await import("../scripts/build-host-packages.mjs");
@@ -233,7 +234,7 @@ test("nothing saved: a note over the limit, or a folder sharing its memory key w
   assert.equal(journal(w).length, 0);
 });
 
-test("the env-file line: written once across startup, resume and compact, and before the step passes through", () => {
+test("the env-file line: written once across startup, resume and compact, and before the step passes through", { skip: NEEDS_AD }, () => {
   const w = world();
   const envFile = path.join(w.h, "session-env.sh");
   for (const source of ["startup", "resume", "compact"]) out(pluginHook("session.start", w, { session_id: "s1", cwd: w.repo, source }, { CLAUDE_ENV_FILE: envFile }));

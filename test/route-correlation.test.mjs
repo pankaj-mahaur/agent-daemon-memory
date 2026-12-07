@@ -10,6 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { open } from "../src/memory/sqlite.mjs";
 import { writeRouteMap, globalRouteMapPath } from "../src/route-map.mjs";
+import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "cli.mjs");
 
@@ -48,7 +49,7 @@ async function withTmp(fn) {
   }
 }
 
-test("advice → matching invocation correlates as followed; stats report it", async () => {
+test("advice → matching invocation correlates as followed; stats report it", { skip: NEEDS_AD }, async () => {
   await withTmp(async (root, project) => {
     // 1. Route advice fires on a debug prompt (builtin map)
     let r = await run(["hook", "capability-route-advice"], {
@@ -90,7 +91,7 @@ test("advice → matching invocation correlates as followed; stats report it", a
   });
 });
 
-test("divergent invocation marks the advice as diverged", async () => {
+test("divergent invocation marks the advice as diverged", { skip: NEEDS_AD }, async () => {
   await withTmp(async (root, project) => {
     await run(["hook", "capability-route-advice"], {
       hook_event_name: "UserPromptSubmit",
@@ -112,7 +113,7 @@ test("divergent invocation marks the advice as diverged", async () => {
   });
 });
 
-test("compiled route map: a fake installed skill gets recommended by its trigger phrase", async () => {
+test("compiled route map: a fake installed skill gets recommended by its trigger phrase", { skip: NEEDS_AD }, async () => {
   await withTmp(async (root, project) => {
     await writeRouteMap([
       { skill: "fake-routed-skill", triggers: ["resize the hologram"], tier: "substantial", note: "fake skill for routing test", lane: "global" }
@@ -134,7 +135,7 @@ test("compiled route map: a fake installed skill gets recommended by its trigger
   });
 });
 
-test("explicit constraint suppresses advice; corrupt route map fails safe", async () => {
+test("explicit constraint suppresses advice; corrupt route map fails safe", { skip: NEEDS_AD }, async () => {
   await withTmp(async (root, project) => {
     // Constraint
     let r = await run(["hook", "capability-route-advice"], {

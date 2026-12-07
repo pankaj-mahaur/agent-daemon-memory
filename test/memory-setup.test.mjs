@@ -9,6 +9,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const { makeContext, install, uninstall } = await import("../src/memory-install/install.mjs");
 const S = await import("../src/memory-install/setup.mjs");
@@ -158,7 +159,7 @@ test("setup --no-plugin routes every memory step through the launcher; neither p
   assert.equal(readLedger2(t.env.AD_ROOT).items.length, 6);
 });
 
-test("setup adopts ad init's own rules-check (L7: it runs in the launcher's entry); refuses hooks on an old Claude Code; leaves a marker the user set", async () => {
+test("setup adopts ad init's own rules-check (L7: it runs in the launcher's entry); refuses hooks on an old Claude Code; leaves a marker the user set", { skip: NEEDS_AD }, async () => {
   const adEntry = { matcher: "Bash|PowerShell|Write|Edit", hooks: [{ type: "command", command: "node", args: [R.HOOK_PATH, "tool.before"], timeout: 5 }] };
   const t = home({ plugin: true, settings: { hooks: { PreToolUse: [adEntry] } } });
   assert.equal(await S.setup({ ctx: t.ctx }), 0);
@@ -277,7 +278,7 @@ test("while rules exist, tool.before and the marker go only with the review toke
   assert.ok(!fs.existsSync(t.file), "the settings file setup created goes once ad's items are out");
 });
 
-test("ad init adopts the launcher's entries; memory uninstall then leaves ad's routes", async () => {
+test("ad init adopts the launcher's entries; memory uninstall then leaves ad's routes", { skip: NEEDS_AD }, async () => {
   // --no-plugin: the launcher runs the memory routes too, so ad init has entries to adopt.
   const t = home({ plugin: false });
   assert.equal(await S.setup({ ctx: t.ctx, noPlugin: true }), 0, t.text());
@@ -431,7 +432,7 @@ test("a settings file with comments still shows the plugin to setup", async () =
   assert.equal(ours(S.parseSettings(fs.readFileSync(t.file, "utf8")).root).length, 1);
 });
 
-test("with ad init's hooks capturing and no plugin, setup writes the marker, skips every memory hook and adopts ad's rules-check", async () => {
+test("with ad init's hooks capturing and no plugin, setup writes the marker, skips every memory hook and adopts ad's rules-check", { skip: NEEDS_AD }, async () => {
   const adPrompt = { hooks: [{ type: "command", command: "node", args: [R.HOOK_PATH, "prompt.submit"], timeout: 10 }] };
   const adTool = { matcher: "Bash|PowerShell|Write|Edit", hooks: [{ type: "command", command: "node", args: [R.HOOK_PATH, "tool.before"], timeout: 5 }] };
   const adStart = { hooks: [{ type: "command", command: "node", args: [R.HOOK_PATH, "session.start"], timeout: 10 }] };
@@ -481,7 +482,7 @@ test("doctor, dry runs, backups, install and the gate's command after P3b's revi
   assert.match(lines.join("\n"), /Run it yourself in a terminal: (ad memory uninstall|npx -y agent-daemon-memory@\S+ uninstall)/);
 });
 
-test("L7: setup takes over ad init's rules check (fail-open, the longer timeout kept), and uninstall puts it back", async () => {
+test("L7: setup takes over ad init's rules check (fail-open, the longer timeout kept), and uninstall puts it back", { skip: NEEDS_AD }, async () => {
   const adTool = { matcher: "Bash|PowerShell|Write|Edit", hooks: [{ type: "command", command: "node", args: [R.HOOK_PATH, "tool.before"], timeout: 10, onFailure: "block" }] };
   const t = home({ plugin: true, settings: { hooks: { PreToolUse: [adTool] } } });
   assert.equal(await S.setup({ ctx: t.ctx }), 0, t.text());
@@ -505,7 +506,7 @@ test("L7: setup takes over ad init's rules check (fail-open, the longer timeout 
   assert.deepEqual(pre2.map((o) => [Boolean(o.info.launcher), o.handler.onFailure, o.handler.timeout]), [[true, "continue", 10]]);
 });
 
-test("L7: uninstall says so when ad init's hooks are left with no rules check", async () => {
+test("L7: uninstall says so when ad init's hooks are left with no rules check", { skip: NEEDS_AD }, async () => {
   const adPrompt = { hooks: [{ type: "command", command: "node", args: [R.HOOK_PATH, "prompt.submit"], timeout: 10 }] };
   const t = home({ plugin: true });
   assert.equal(await S.setup({ ctx: t.ctx }), 0, t.text());
@@ -526,7 +527,7 @@ test("L7: memory uninstall keeps the launcher while ad's engine hooks.json runs 
   assert.ok(fs.existsSync(t.launcher), "the launcher stays for ad's own workers");
 });
 
-test("L7: a launcher entry ad has no record of leaves ad's own check beside it; a hand-deleted one still gets ad's back on uninstall; ad init keeps both", async () => {
+test("L7: a launcher entry ad has no record of leaves ad's own check beside it; a hand-deleted one still gets ad's back on uninstall; ad init keeps both", { skip: NEEDS_AD }, async () => {
   const adTool = { matcher: "Bash|PowerShell|Write|Edit", hooks: [{ type: "command", command: "node", args: [R.HOOK_PATH, "tool.before"], timeout: 10, onFailure: "block" }] };
   // A launcher tool.before ad has no record of ("keep"): ad's own blocking entry stays.
   const t = home({ plugin: true });

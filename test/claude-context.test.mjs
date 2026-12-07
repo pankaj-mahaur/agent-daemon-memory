@@ -7,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { open } from "../src/memory/sqlite.mjs";
 import { projectSlug } from "../src/memory/episodic.mjs";
+import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "cli.mjs");
 
@@ -23,7 +24,7 @@ function runCli(args, input, home) {
   });
 }
 
-test("SessionStart prioritizes active memory and recent learnings under the 9 KB cap", async () => {
+test("SessionStart prioritizes active memory and recent learnings under the 9 KB cap", { skip: NEEDS_AD }, async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "ad-session-start-"));
   const project = path.join(root, "project");
   const memory = path.join(project, ".agent-daemon", "memory");
@@ -47,7 +48,7 @@ test("SessionStart prioritizes active memory and recent learnings under the 9 KB
   }
 });
 
-test("UserPromptSubmit retrieval reads the prompt payload and uses the official output envelope", async () => {
+test("UserPromptSubmit retrieval reads the prompt payload and uses the official output envelope", { skip: NEEDS_AD }, async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "ad-query-retrieve-"));
   const project = path.join(root, "project");
   await fs.mkdir(project);

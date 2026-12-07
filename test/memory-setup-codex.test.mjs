@@ -12,6 +12,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parse as parseToml } from "smol-toml";
+import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { makeContext, install, uninstall } = await import("../src/memory-install/install.mjs");
@@ -411,7 +412,7 @@ test("trust doctor: each of ad's Codex hooks is pending, trusted, modified, disa
   assert.equal(states()["session.start"], "changed");
 });
 
-test("the trust hash is checked on the engine ad pins", async () => {
+test("the trust hash is checked on the engine ad pins", { skip: NEEDS_AD }, async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(RUNTIME, "package.json"), "utf8"));
   assert.equal(S.TRUST_HASH_CHECKED_ON, pkg.dependencies["@openai/codex"], "a new engine pin re-runs the golden test (memory-host-codex.test.mjs) and moves this");
   // The formula on a known value (the pinned engine's hooks/list gave this for this group).

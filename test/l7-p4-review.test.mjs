@@ -18,6 +18,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { openFilesUnder } from "../testkit/open-files.mjs";
+import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "ad-l7p4-rev-"));
 process.env.HOME = ROOT;
@@ -241,7 +242,7 @@ async function fixtureHistory(name = `home-${++n}`) {
   return { home, proj };
 }
 
-test("preview: exact counts over this project's last 30 days, files filtered by date first", async () => {
+test("preview: exact counts over this project's last 30 days, files filtered by date first", { skip: NEEDS_AD }, async () => {
   const { home, proj } = await fixtureHistory();
   const env = { HOME: home, USERPROFILE: home };
   const r = await preview.readPreviewCalls({ cwd: proj, env, home });

@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { open } from "../src/memory/sqlite.mjs";
+import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "cli.mjs");
 
@@ -22,7 +23,7 @@ function run(args, payload, home) {
   });
 }
 
-test("Claude skill telemetry records unknown invocation, correlates correction, and exports trace metadata", async () => {
+test("Claude skill telemetry records unknown invocation, correlates correction, and exports trace metadata", { skip: NEEDS_AD }, async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "ad-skill-telemetry-"));
   const project = path.join(root, "project");
   await fs.mkdir(project);

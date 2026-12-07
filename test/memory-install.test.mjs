@@ -10,6 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseToml } from "smol-toml";
 import { parse as parseJsonc } from "jsonc-parser";
+import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const SHIM = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "testkit", "fake-claude.mjs");
 const REAL_HOME = (() => {
@@ -62,7 +63,7 @@ const read = (p) => fs.readFileSync(p);
 const codexFile = (h) => path.join(h, ".codex", "config.toml");
 const cursorFile = (h) => path.join(h, ".cursor", "mcp.json");
 
-test("install sets up all three hosts, through each host's own route, and is idempotent", async () => {
+test("install sets up all three hosts, through each host's own route, and is idempotent", { skip: NEEDS_AD }, async () => {
   const t = home();
   assert.equal(await install({ ctx: t.ctx, yes: true }), 0, t.text());
   assert.match(t.text(), /Found: Claude Code, Codex, Cursor\./);
@@ -123,7 +124,7 @@ test("P5.4: VS Code (the portable Copilot file) and Gemini CLI (user settings): 
   assert.equal(fs.readFileSync(path.join(t.h, ".gemini", "settings.json"), "utf8"), geminiText);
 });
 
-test("P5.4: one route per host — with the Claude Code plugin enabled, the installer leaves Claude Code alone and doctor flags both", async () => {
+test("P5.4: one route per host — with the Claude Code plugin enabled, the installer leaves Claude Code alone and doctor flags both", { skip: NEEDS_AD }, async () => {
   const t = home({ codex: false, cursor: false });
   t.ctx.noSetup = false;
   fs.writeFileSync(path.join(t.h, ".claude", "settings.json"), JSON.stringify({ enabledPlugins: { "agent-daemon-memory@agent-daemon": true, "other@x": true } }));
@@ -158,7 +159,7 @@ test("P5.4: COPILOT_HOME and GEMINI_CLI_HOME move the files; VS Code is found by
   assert.ok(!fs.existsSync(path.join(t.h, ".copilot")) && !fs.existsSync(path.join(t.h, ".gemini")));
 });
 
-test("uninstall restores untouched configs byte for byte, and keeps hand edits", async () => {
+test("uninstall restores untouched configs byte for byte, and keeps hand edits", { skip: NEEDS_AD }, async () => {
   const codexText = '# my config\nmodel = "o5"\n\n[mcp_servers.github]\ncommand = "gh-mcp" # keep me\n';
   const cursorText = '{\n  // mine\n  "mcpServers": {\n    "github": { "command": "gh-mcp" }\n  }\n}\n';
   // Unchanged since install → exact original bytes.
@@ -189,7 +190,7 @@ test("uninstall restores untouched configs byte for byte, and keeps hand edits",
   assert.ok(!fs.existsSync(codexFile(c.h)) && !fs.existsSync(cursorFile(c.h)));
 });
 
-test("ledger v2 mirrors every install; uninstall empties it and prints Removed, Kept and Left on disk", async () => {
+test("ledger v2 mirrors every install; uninstall empties it and prints Removed, Kept and Left on disk", { skip: NEEDS_AD }, async () => {
   const { readItems } = await import("../src/memory/ledger-read.mjs");
   const a = home();
   assert.equal(await install({ ctx: a.ctx, yes: true }), 0, a.text());
@@ -284,7 +285,7 @@ test("upgrade then uninstall puts back the bytes from before the first install",
   assert.equal(fs.readFileSync(codexFile(t.h), "utf8"), original);
 });
 
-test("--purge-data: refused while ad uses the same memory; --force asks for the typed words", async () => {
+test("--purge-data: refused while ad uses the same memory; --force asks for the typed words", { skip: NEEDS_AD }, async () => {
   const t = home({ claude: false, claudeDir: false, cursor: false });
   await install({ ctx: t.ctx, yes: true });
   fs.writeFileSync(path.join(t.env.AD_ROOT, "episodic.db"), "x");
@@ -398,7 +399,7 @@ test("review M1: a Codex config with dates and times: uninstall of an edited fil
   assert.ok(back.startsWith(text) && back.includes("# mine") && !back.includes("agent-daemon-memory"));
 });
 
-test("review M2: Claude Code — an unreadable list refuses, and only a user-scope entry is ad's", async () => {
+test("review M2: Claude Code — an unreadable list refuses, and only a user-scope entry is ad's", { skip: NEEDS_AD }, async () => {
   const t = home({ codex: false, cursor: false });
   const failing = { ...t.ctx, claudeOpts: { env: { ...t.env, FAKE_CLAUDE_GET_FAIL: "1" } } };
   assert.equal(await install({ ctx: failing, yes: true }), 1, t.text());
@@ -440,7 +441,7 @@ test("review L1: ad's entry already in place without a ledger record is recorded
   assert.ok(!fs.readFileSync(codexFile(t.h), "utf8").includes("agent-daemon-memory"));
 });
 
-test("doctor: both handshakes against the installed entry, and the per-host checks", async () => {
+test("doctor: both handshakes against the installed entry, and the per-host checks", { skip: NEEDS_AD }, async () => {
   const t = home({ claude: false, claudeDir: false });
   await install({ ctx: t.ctx, yes: true });
   t.lines.length = 0;

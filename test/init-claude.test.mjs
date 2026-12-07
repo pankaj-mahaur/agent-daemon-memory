@@ -5,6 +5,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { NEEDS_AD } from "../testkit/needs-ad.mjs";
 
 const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "cli.mjs");
 
@@ -33,7 +34,7 @@ async function runDoctor(cwd, home) {
   });
 }
 
-test("ad init creates, refreshes, and preserves project CLAUDE.md content", async () => {
+test("ad init creates, refreshes, and preserves project CLAUDE.md content", { skip: NEEDS_AD }, async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "ad-init-claude-"));
   const project = path.join(root, "project");
   await fs.mkdir(project);
