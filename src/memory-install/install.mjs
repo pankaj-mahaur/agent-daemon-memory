@@ -19,6 +19,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { adRoot } from "../ad-root.mjs";
+import { getContext } from "../env/context.mjs";
 import { PRODUCT, pinnedCommand } from "../product.mjs";
 import { resolveCommand } from "../safe-spawn.mjs";
 import { HOSTS, SERVER_NAME, claudePluginEnabled, hostById } from "./hosts.mjs";
@@ -59,7 +60,7 @@ export function makeContext(o = {}) {
   const home = o.home ?? os.homedir();
   const root = o.root ?? adRoot({ env, homedir: () => home });
   const pkg = packageInfo(o.packageRoot ?? PACKAGE_ROOT);
-  const viaLauncher = o.viaLauncher ?? pkg.name === PRODUCT.package;
+  const viaLauncher = o.viaLauncher ?? getContext().viaLauncher;
   let nodeCommand = o.node ? { command: o.node } : null;
   const nodeOf = () => (nodeCommand ??= resolveNodeCommand({ env, home, platform: o.platform ?? process.platform, engines: pkg.engines?.node }));
   return {
@@ -117,6 +118,8 @@ export function makeContext(o = {}) {
     platform: o.platform ?? process.platform,
     beforeWrite: o.beforeWrite,
     noSetup: o.noSetup,
+    /** Run by a user from the CLI: only that route refuses a project's own node_modules copy. */
+    cli: o.cli === true,
   };
 }
 
@@ -281,7 +284,7 @@ export function installLauncher(ctx, { now } = {}) {
   // The copy first (checked against the package, or made from it; L7 D10): a copy that
   // can't be checked, or a source the project can change, stops here, before any launcher
   // file is written.
-  refuseProjectInstall(ctx);
+  if (ctx.cli) refuseProjectInstall(ctx);
   let entry;
   if (ctx.viaLauncher) {
     const dest = copyDist(ctx);

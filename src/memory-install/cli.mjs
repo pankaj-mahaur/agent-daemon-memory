@@ -89,7 +89,8 @@ export function commandGate(cmd, { env = process.env, isTTY = realTTY, command =
   return null;
 }
 
-export async function main(argv = process.argv.slice(2), { log = (l) => console.log(l), env = process.env, isTTY = realTTY, ctx: ctxOpts = {} } = {}) {
+export async function main(argv = process.argv.slice(2), { log = (l) => console.log(l), env = process.env, isTTY = realTTY, ctx: ctxOpts0 = {} } = {}) {
+  const ctxOpts = { cli: true, ...ctxOpts0 };
   // Run in the user's own terminal: git-tracked may use the git on their PATH (hooks and jobs
   // use a trusted git only, L7 D12b).
   // (Only a command typed in a terminal: never serve, watch or a scheduled job, which run in the background.)
