@@ -859,6 +859,20 @@
         "A"
       ],
       "reason": "install E2E: sets up the real hosts' config files (Codex's config.toml, hooks.json, trust) and asserts what install wrote there"
+    },
+    {
+      "path": "src/env/host-dirs.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "A4: where the user's Codex host keeps its config (CODEX_HOME), not ad's engine"
+    },
+    {
+      "path": "test/install-robustness.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "A4: fake CODEX_HOME and Codex config fixtures for install/doctor, not ad's engine"
     }
   ]
 }

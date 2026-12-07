@@ -12,6 +12,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { PRODUCT, pinnedCommand } from "../product.mjs";
+import { claudeConfigDir } from "../env/host-dirs.mjs";
 
 export const MAX_REMEMBER = 2000;
 
@@ -68,7 +69,7 @@ export function rememberText(prompt, host, { bare = false } = {}) {
  * extractor as any other prompt).
  */
 export function bareRememberIsOurs({ env = process.env, home, cwd, name = "remember" } = {}) {
-  const dir = env.CLAUDE_CONFIG_DIR && path.isAbsolute(env.CLAUDE_CONFIG_DIR) ? env.CLAUDE_CONFIG_DIR : path.join(home ?? os.homedir(), ".claude");
+  const dir = claudeConfigDir({ env, home: home ?? os.homedir() });
   const readJson = (f) => {
     try {
       return JSON.parse(fs.readFileSync(f, "utf8"));

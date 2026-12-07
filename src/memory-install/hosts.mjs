@@ -20,6 +20,7 @@ import path from "node:path";
 import { parse as parseJsonc } from "jsonc-parser";
 import { installedSteps } from "../hooks/routes.mjs";
 import { PRODUCT } from "../product.mjs";
+import { claudeConfigDir, codexHomeDir, geminiDir } from "../env/host-dirs.mjs";
 
 export const SERVER_NAME = PRODUCT.mcpServerKey;
 
@@ -52,8 +53,7 @@ export function claudeHasAdHooks(home) {
 
 /** Every host's own config folder, env overrides included (L8: `learnings export` never writes into one). */
 export function hostConfigDirs({ env = {}, home }) {
-  const own = (v, dflt) => (v && path.isAbsolute(v) ? v : path.join(home, dflt));
-  return [own(env.CLAUDE_CONFIG_DIR, ".claude"), own(env.CODEX_HOME, ".codex"), path.join(home, ".gemini"), path.join(home, ".cursor")];
+  return [claudeConfigDir({ env, home }), codexHomeDir({ env, home }), geminiDir({ env, home }), path.join(home, ".cursor")];
 }
 
 /**
@@ -62,7 +62,7 @@ export function hostConfigDirs({ env = {}, home }) {
  * One route per host: with the plugin, the installer leaves Claude Code alone.
  */
 export function claudePluginEnabled(home, env = {}) {
-  const dir = env.CLAUDE_CONFIG_DIR && path.isAbsolute(env.CLAUDE_CONFIG_DIR) ? env.CLAUDE_CONFIG_DIR : path.join(home, ".claude");
+  const dir = claudeConfigDir({ env, home });
   try {
     const j = settingsJson(path.join(dir, "settings.json"));
     return Object.entries(j?.enabledPlugins ?? {}).find(([k, v]) => v === true && k.startsWith(`${PRODUCT.plugin}@`))?.[0] ?? null;
@@ -95,7 +95,7 @@ export const HOSTS = Object.freeze([
     id: "codex",
     name: "Codex",
     driver: "toml",
-    file: (ctx) => path.join(ctx.env.CODEX_HOME && path.isAbsolute(ctx.env.CODEX_HOME) ? ctx.env.CODEX_HOME : path.join(ctx.home, ".codex"), "config.toml"),
+    file: (ctx) => path.join(codexHomeDir({ env: ctx.env, home: ctx.home }), "config.toml"),
     detect(ctx) {
       const dir = path.dirname(this.file(ctx));
       return { found: Boolean(ctx.resolve("codex")) || exists(dir) };
@@ -146,7 +146,7 @@ export const HOSTS = Object.freeze([
     id: "gemini",
     name: "Gemini CLI",
     driver: "json",
-    file: (ctx) => path.join(ctx.env.GEMINI_CLI_HOME && path.isAbsolute(ctx.env.GEMINI_CLI_HOME) ? ctx.env.GEMINI_CLI_HOME : ctx.home, ".gemini", "settings.json"),
+    file: (ctx) => path.join(geminiDir({ env: ctx.env, home: ctx.home }), "settings.json"),
     detect(ctx) {
       return { found: Boolean(ctx.resolve("gemini")) || exists(path.dirname(this.file(ctx))) };
     },

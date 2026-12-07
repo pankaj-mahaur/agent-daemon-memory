@@ -225,27 +225,27 @@ function trustCodexHooks(box, pkg = pkgDir) {
 
 /** Unrelated entries a user already has; uninstall must leave them exactly. */
 function seedUserEntries(box) {
-  const sh = { type: "command", command: "echo user-hook" };
-  fs.writeFileSync(box.claudeJson, JSON.stringify({ numStartups: 3, mcpServers: { "user-server": { type: "stdio", command: "user-mcp", args: ["--x"] } } }, null, 2));
+  const sh = { type: "command", command: "node -e 0 user-hook" };
+  fs.writeFileSync(box.claudeJson, JSON.stringify({ numStartups: 3, mcpServers: { "user-server": { type: "stdio", command: "node", args: ["user-mcp.js"] } } }, null, 2));
   fs.writeFileSync(path.join(box.claude, "settings.json"), JSON.stringify({ model: "opus", hooks: { UserPromptSubmit: [{ hooks: [sh] }], Stop: [{ hooks: [sh] }] }, env: { USER_VAR: "1" } }, null, 2));
-  fs.writeFileSync(path.join(box.codex, "config.toml"), 'model = "gpt-5"\n\n[mcp_servers.user-server]\ncommand = "user-mcp"\nargs = ["--x"]\n');
+  fs.writeFileSync(path.join(box.codex, "config.toml"), 'model = "gpt-5"\n\n[mcp_servers.user-server]\ncommand = "node"\nargs = ["user-mcp.js"]\n');
   fs.writeFileSync(path.join(box.codex, "hooks.json"), JSON.stringify({ hooks: { SessionStart: [{ hooks: [sh] }] } }, null, 2));
 }
 
 function assertUserEntries(box) {
   const cj = readJson(box.claudeJson);
   assert.equal(cj.numStartups, 3);
-  assert.deepEqual(cj.mcpServers["user-server"], { type: "stdio", command: "user-mcp", args: ["--x"] });
+  assert.deepEqual(cj.mcpServers["user-server"], { type: "stdio", command: "node", args: ["user-mcp.js"] });
   const st = readJson(path.join(box.claude, "settings.json"));
   assert.equal(st.model, "opus");
   assert.equal(st.env.USER_VAR, "1");
-  assert.ok(st.hooks.UserPromptSubmit.some((g) => g.hooks.some((h) => h.command === "echo user-hook")));
-  assert.ok(st.hooks.Stop.some((g) => g.hooks.some((h) => h.command === "echo user-hook")));
+  assert.ok(st.hooks.UserPromptSubmit.some((g) => g.hooks.some((h) => h.command === "node -e 0 user-hook")));
+  assert.ok(st.hooks.Stop.some((g) => g.hooks.some((h) => h.command === "node -e 0 user-hook")));
   const toml = readText(path.join(box.codex, "config.toml"));
   assert.match(toml, /model = "gpt-5"/);
   assert.match(toml, /user-mcp/);
   const hj = readJson(path.join(box.codex, "hooks.json"));
-  assert.ok(hj.hooks.SessionStart.some((g) => g.hooks.some((h) => h.command === "echo user-hook")));
+  assert.ok(hj.hooks.SessionStart.some((g) => g.hooks.some((h) => h.command === "node -e 0 user-hook")));
 }
 
 /** → {claude: {mcp, hooks}, codex: {mcp, hooks}} as written in the host files. */
@@ -382,9 +382,7 @@ describe("install e2e (packed package, temp HOME)", { skip: !ENABLED && "set AD_
 
   // A host started from the desktop (GUI) gets the session's PATH, not the shell's:
   // no version manager, so `node` itself may not be on it.
-  // Open: the hooks start a bare `node` (the MCP entries use node's full path); lane A4's
-  // node-path work writes the full path there too. Drop the todo when that lands.
-  it("host started without node on PATH (GUI launch) still runs the hooks and the server", { todo: "hooks start a bare node: fixed by the node-path change" }, async () => {
+  it("host started without node on PATH (GUI launch) still runs the hooks and the server", async () => {
     const box = makeBox("gui-path");
     const r = cli(box, ["install", "--host", "claude-code", "--host", "codex", "--yes", "--no-plugin"]);
     assert.equal(r.code, 0, r.out);
