@@ -133,7 +133,11 @@ const LEGACY_STEPS = {
 };
 // The dispatcher: ad's runtime/bin/hook.mjs, or the memory plugin's server/hook.mjs (with --plugin).
 // Another tool's hook.mjs is never ad's.
-const DISPATCH_ARG_RE = /(?:^|[\\/])runtime[\\/]bin[\\/]hook\.mjs$/i;
+// This package's own bin/hook.mjs (what install writes) is the dispatcher too: by its exact
+// path, or under an agent-daemon-memory package folder (another install or version).
+const DISPATCH_ARG_RE = /(?:^|[\\/])(?:runtime|agent-daemon-memory)[\\/]bin[\\/]hook\.mjs$/i;
+const samePath = (a, b) => (process.platform === "win32" || process.platform === "darwin" ? a.toLowerCase() === b.toLowerCase() : a === b);
+const isDispatcher = (s) => DISPATCH_ARG_RE.test(s) || (path.isAbsolute(s) && samePath(path.normalize(s), HOOK_PATH));
 const PLUGIN_ARG_RE = /(?:^|[\\/])server[\\/]hook\.mjs$/i;
 // The memory product's stable launcher (L3, D23): `<root>/memory/launch/run.mjs hook <event> --host <id>`.
 const LAUNCHER_ARG_RE = /(?:^|[\\/])memory[\\/]launch[\\/]run\.mjs$/i;
@@ -176,7 +180,7 @@ export function classifyHandler(handler, { hostEvent = null, matcher = null } = 
     const ev = words[li + 2];
     return { kind: "dispatcher", event: ev, steps: stepsOfRoute(ev, hostEvent, matcher), plugin: false, script: words[li], launcher: true, host: hostArg(words.slice(li + 3)) };
   }
-  const isScript = (s) => DISPATCH_ARG_RE.test(s) || (plugin && PLUGIN_ARG_RE.test(s));
+  const isScript = (s) => isDispatcher(s) || (plugin && PLUGIN_ARG_RE.test(s));
   if (args && args.length >= 2 && EVENTS.includes(args[1]) && isScript(args[0])) [script, event] = args;
   else if (!args) {
     const words = shellWords(command);
