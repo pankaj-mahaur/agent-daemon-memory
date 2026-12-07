@@ -147,7 +147,9 @@ const LEGACY_STEPS = {
 // This package's own bin/hook.mjs (HOOK_PATH, what install writes) is the dispatcher too.
 const DISPATCH_ARG_RE = /(?:^|[\\/])runtime[\\/]bin[\\/]hook\.mjs$/i;
 const samePath = (a, b) => (process.platform === "win32" || process.platform === "darwin" ? a.toLowerCase() === b.toLowerCase() : a === b);
-const isDispatcher = (s) => DISPATCH_ARG_RE.test(s) || (path.isAbsolute(s) && samePath(path.normalize(s), HOOK_PATH));
+/** `s` is this package's own dispatcher (HOOK_PATH), however the path is spelled. */
+export const isOwnDispatcher = (s) => typeof s === "string" && path.isAbsolute(s) && samePath(path.normalize(s), HOOK_PATH);
+const isDispatcher = (s) => DISPATCH_ARG_RE.test(s) || isOwnDispatcher(s);
 const PLUGIN_ARG_RE = /(?:^|[\\/])server[\\/]hook\.mjs$/i;
 // The memory product's stable launcher (L3, D23): `<root>/memory/launch/run.mjs hook <event> --host <id>`.
 const LAUNCHER_ARG_RE = /(?:^|[\\/])memory[\\/]launch[\\/]run\.mjs$/i;
@@ -282,10 +284,13 @@ function carryInto(group, route, ours) {
 }
 
 /**
- * The Claude Code hooks map with ad's routes in place: ad's older entries and
- * routes elsewhere are removed, every step they ran stays served (carrying the
- * user's settings on them, carryInto), the user's own hooks are untouched. An
- * install that is already exactly this is left alone.
+ * The Claude Code hooks map with this package's routes in place: its own and ad's
+ * older entries and routes that run memory steps are replaced, every memory step they
+ * ran stays served (carrying the user's settings on them, carryInto), the user's own
+ * hooks are untouched. An entry that runs only ad's steps (AD_STEPS: its Bash guard,
+ * MCP audit, skill use, session-end digest, older `ad hook …` forms) is ad's to manage:
+ * kept as it is. An entry mixing both is replaced; ad's own init puts its steps back.
+ * An install that is already exactly this is left alone.
  * @param {object} hooks  settings.json `hooks`
  * @param {{steps?: string[], hookPath?: string, form?: "exec"|"string", oldPluginTags?: boolean}} opts
  *   steps: the profile's; oldPluginTags: a memory plugin from before the dispatcher is on (OLD_PLUGIN_TAGS)
@@ -297,7 +302,10 @@ export function planClaudeHooks(hooks, { steps = [], hookPath = HOOK_PATH, form 
   // L7 (D10): a live launcher tool.before is the rules check's entry (it runs the guard
   // copy): it stays as it is, and ad writes no rules-check route of its own beside it.
   const guard = new Set(all.filter((o) => o.info.launcher && o.info.event === "tool.before" && entryAlive(o.info, exists ? { exists } : {})).map((o) => o.handler));
-  const ours = all.filter((o) => !guard.has(o.handler));
+  // ad's own entries (only ad's steps): never this package's to remove or rewrite.
+  const adOnly = (info) => info.steps.length > 0 && info.steps.every((st) => AD_STEPS.includes(st));
+  const adKept = new Set(all.filter((o) => adOnly(o.info)).map((o) => o.handler));
+  const ours = all.filter((o) => !guard.has(o.handler) && !adKept.has(o.handler));
   // ad's own tool.before already beside it stays (a second check is safe; setup takes it
   // over with its onFailure and timeout): only a missing one isn't added.
   const ownCheck = ours.some((o) => !o.info.launcher && !o.info.plugin && o.info.event === "tool.before");
@@ -320,7 +328,7 @@ export function planClaudeHooks(hooks, { steps = [], hookPath = HOOK_PATH, form 
         kept.push(g);
         continue;
       }
-      const hs = g.hooks.filter((h) => guard.has(h) || !classifyHandler(h, { hostEvent, matcher: g.matcher }));
+      const hs = g.hooks.filter((h) => guard.has(h) || adKept.has(h) || !classifyHandler(h, { hostEvent, matcher: g.matcher }));
       if (hs.length) kept.push(hs.length === g.hooks.length ? g : { ...g, hooks: hs });
     }
     next[hostEvent] = kept;
