@@ -5,8 +5,12 @@
   "description": "Source repository of agent-daemon-memory: local memory for coding agents. The published package is built into package/ (npm run build).",
   "type": "module",
   "exports": {
-    "./package.json": "./package.json",
-    "./src/*": "./src/*"
+    ".": "./src/api/index.mjs",
+    "./api": "./src/api/index.mjs",
+    "./hooks": "./src/api/hooks.mjs",
+    "./mcp": "./src/api/mcp.mjs",
+    "./cli": "./src/api/cli.mjs",
+    "./package.json": "./package.json"
   },
   "scripts": {
     "test": "node --test",

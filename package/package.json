@@ -8,8 +8,12 @@
     "agent-daemon-memory": "dist/cli.mjs"
   },
   "exports": {
-    "./package.json": "./package.json",
-    "./src/*": "./dist/src/*"
+    ".": "./dist/src/api/index.mjs",
+    "./api": "./dist/src/api/index.mjs",
+    "./hooks": "./dist/src/api/hooks.mjs",
+    "./mcp": "./dist/src/api/mcp.mjs",
+    "./cli": "./dist/src/api/cli.mjs",
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
