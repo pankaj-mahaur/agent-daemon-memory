@@ -217,19 +217,6 @@ test("an ad init from before the mark is recognised (marker matches the registry
   assert.equal(probe(shipped), "false", "files git tracks under .agent-daemon/: a clone brought it");
 });
 
-test("full ad's session start writes no sweep flag into a repo's .agent-daemon/", { skip }, async () => {
-  const repo = shippedRepo(`p${++n}`);
-  const { spawnDigestSweep } = await import("../src/session-start.mjs");
-  const prev = process.env.AGENT_DAEMON_DISABLE_SWEEP;
-  delete process.env.AGENT_DAEMON_DISABLE_SWEEP;
-  try {
-    assert.equal(await spawnDigestSweep({ cwd: repo }), false);
-  } finally {
-    if (prev !== undefined) process.env.AGENT_DAEMON_DISABLE_SWEEP = prev;
-  }
-  assert.ok(!fs.existsSync(path.join(repo, ".agent-daemon", "last-digest-sweep.flag")));
-});
-
 function pathToFileURLHref(rel) {
   return new URL(rel, import.meta.url).href;
 }

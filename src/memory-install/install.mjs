@@ -740,8 +740,9 @@ async function uninstallLocked(ctx, opts) {
     }
     if (mcpOf(id)) outcome.set(mcpOf(id).id, { action: /gone already/.test(msg) ? "gone" : "removed" });
     try {
-      // Skill folders ad published there (P5.7), when nobody changed them.
-      for (const r of (await import("../skills/publish.mjs")).removePublishedSkills(rec)) {
+      // Skill folders ad published there (P5.7b), when nobody changed them: the host
+      // record is their only record, and it goes next.
+      for (const r of (await import("./published-skills.mjs")).removePublishedSkills(rec)) {
         if (r.line) out(`· ${host.name}: ${r.line}`);
         const item = skillOf(id, r.name);
         if (item) outcome.set(item.id, { action: r.action, why: r.why });

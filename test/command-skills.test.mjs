@@ -5,7 +5,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { COMMANDS, codexSkillName, invocation, renderCommandSkill, reportCommand, searchToolNames } from "../src/memory-install/command-skills.mjs";
-import { validateSkill } from "../src/skill-lint.mjs";
 import { PRODUCT } from "../src/product.mjs";
 
 const VERSION = "3.1.0";
@@ -49,7 +48,7 @@ test("both hosts: every command is explicit-only, named for its folder, with the
     }
   }
   for (const host of ["claude-code", "codex"]) {
-    for (const c of COMMANDS) assert.deepEqual(validateSkill(host === "codex" ? codexSkillName(c) : c, md(host, c)).filter((i) => i.severity === "error"), [], `${host} ${c}: the repo's own skill lint`);
+    for (const c of COMMANDS) assert.deepEqual(skillLintErrors(md(host, c)), [], `${host} ${c}: the skill lint's error rules`);
   }
   assert.equal(invocation("claude-code", "remember"), `/${PRODUCT.plugin}:remember`);
   assert.equal(invocation("codex", "remember"), `$${PRODUCT.package}-remember`);
@@ -102,3 +101,26 @@ test("bad input is refused", () => {
   assert.throws(() => renderCommandSkill("codex", "purge", { version: VERSION }), /unknown command/);
   assert.throws(() => renderCommandSkill("codex", "remember", {}), /version/);
 });
+
+// The skill lint's error rules (ad's skill-lint, which this package doesn't ship): frontmatter,
+// a kebab-case name, a description of at most 500 characters with a trigger phrase, and
+// frontmatter of at most 1,024 characters.
+function skillLintErrors(text) {
+  const m = /^\u{FEFF}?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/u.exec(String(text));
+  if (!m) return ["missing frontmatter"];
+  const field = (k) => {
+    const v = new RegExp(`^${k}:[ \\t]*(.*)$`, "m").exec(m[1])?.[1]?.trim() ?? "";
+    return /^(["']).*\1$/.test(v) ? v.slice(1, -1) : v;
+  };
+  const errors = [];
+  const name = field("name");
+  if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name)) errors.push(`name ${JSON.stringify(name)} is not kebab-case`);
+  const desc = field("description");
+  if (!desc) errors.push("missing description");
+  else {
+    if (desc.length > 500) errors.push(`description is ${desc.length} chars`);
+    if (!/\bUse\s+(when|for|whenever|only when|if|to)\b/i.test(desc)) errors.push("description has no trigger phrase");
+  }
+  if (m[1].length > 1024) errors.push("frontmatter over 1024 chars");
+  return errors;
+}

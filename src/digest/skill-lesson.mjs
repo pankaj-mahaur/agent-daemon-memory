@@ -1,34 +1,25 @@
-// Skill proposal format v1 (P5.7). One file per proposal:
+// ad's skill proposal format v1, copied (not shared) so this package never loads ad's
+// skill code: the digest writes skill-lesson proposals with it, and review recognises
+// every skill proposal (v1 and ad's older formats) to leave it for ad's own review.
+// ad's review applies them; this package never does.
 //
 //   ---
 //   ad-proposal: 1
-//   kind: skill-update | skill-lesson
-//   skill: <kebab-case name>          (skill-lesson: absent when no skill was named)
-//   base-sha256: <SKILL.md the change was made from>   (skill-update)
+//   kind: skill-lesson
+//   skill: <kebab-case name>          (absent when no skill was named)
 //   new-sha256: <the fenced content>
-//   origin: gepa | gepa-inline | digest
-//   run: <run or session id>
-//   host: <where the evidence came from>
+//   origin: digest
+//   run: <session id>
 //   created: <ISO time>
 //   ---
-//   # Proposed skill update — <name>
+//   # Proposed lesson for <name>
 //   <why, in prose>
-//   ## Proposed SKILL.md            (skill-lesson: ## Lesson)
+//   ## Lesson
 //   <N backticks>markdown            N = the longest backtick run inside + 1, at least 3
-//   <the full SKILL.md, frontmatter included>
+//   <the lesson>
 //   <N backticks>
-//
-// Checksums (skillSha) ignore a BOM and CRLF, so a file saved on another OS is not
-// "damaged". Older proposals (ad evolve's winner body, /evolve's full file) parse
-// best-effort and are marked legacy.
 
 import crypto from "node:crypto";
-
-export const PROPOSAL_TEXTS = Object.freeze({
-  damaged: "This proposal file is damaged (its content doesn't match its checksum).",
-  badName: "This proposal names a skill that isn't a valid skill name.",
-  oldFormat: "This proposal is in an old format ad can't apply. Apply it by hand, then accept to file it.",
-});
 
 export const KINDS = Object.freeze(["skill-update", "skill-lesson"]);
 const KEYS = ["ad-proposal", "kind", "skill", "base-sha256", "new-sha256", "origin", "run", "host", "created"];
@@ -45,13 +36,6 @@ const normalize = (text) => String(text ?? "").replace(/^\u{FEFF}/u, "").replace
 /** sha256 of a SKILL.md (or any proposal payload), BOM and line endings ignored. */
 export function skillSha(text) {
   return crypto.createHash("sha256").update(normalize(text), "utf8").digest("hex");
-}
-
-/** A body-only SKILL.md (ad evolve's variants) under the frontmatter of `skillMd`. */
-export function withFrontmatterOf(skillMd, body) {
-  const m = /^\u{FEFF}?---\r?\n[\s\S]*?\r?\n---[ \t]*\r?\n/u.exec(String(skillMd));
-  if (!m) return body;
-  return `${m[0]}\n${String(body).replace(/^(\s*\r?\n)+/, "")}`;
 }
 
 const fenceFor = (body) => "`".repeat(Math.max(3, ...[...String(body).matchAll(/`+/g)].map((m) => m[0].length + 1)));
@@ -75,6 +59,11 @@ export function renderSkillProposal({ kind = "skill-update", skill, base, body, 
   const prose = String(why).trimEnd().replace(/^(## (Proposed SKILL\.md|Lesson)[ \t]*)$/gm, " $1");
   return ["---", ...front, "---", title, "", ...(prose ? [prose, ""] : []), section, `${fence}markdown`, `${body}`, fence, ""].join("\n");
 }
+
+const PROPOSAL_TEXTS = Object.freeze({
+  damaged: "This proposal file is damaged (its content doesn't match its checksum).",
+  badName: "This proposal names a skill that isn't a valid skill name.",
+});
 
 // The text between an opening fence line (at `from`) and the first line that is exactly
 // that fence. → { body, end } | null. A CRLF file's separator before the fence is dropped whole.

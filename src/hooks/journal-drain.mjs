@@ -120,7 +120,7 @@ export async function drainJournal(opts) {
     // the existing content-hash uniqueness.
     const dedupKey = (e) => `${e.type}|${(e.text || "").toLowerCase().slice(0, 80)}`;
     const seen = new Set();
-    /** @type {import("../digest/extract.mjs").Learning[]} */
+    /** @type {import("../digest/classify.mjs").Learning[]} */
     const learnings = [];
     for (const e of entries) {
       const key = dedupKey(e);
@@ -208,7 +208,7 @@ async function readJournalFile(file) {
  * Coerce a journal entry into the Learning shape consumed by classify/apply.
  *
  * @param {object} e
- * @returns {import("../digest/extract.mjs").Learning}
+ * @returns {import("../digest/classify.mjs").Learning}
  */
 export function toLearning(e) {
   return {
