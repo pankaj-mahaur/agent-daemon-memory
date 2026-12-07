@@ -129,6 +129,27 @@ jobs:
           case "$DIST_TAG/$V" in latest/*-*) echo "::error::$V is a prerelease: it can't go to latest"; exit 1 ;; esac
           npm publish "out/dist/agent-daemon-memory-$V.tgz" --provenance --access public --tag "$DIST_TAG"
 
+      # This repository is the Claude Code marketplace, and marketplace users install from
+      # main's HEAD: its plugins/ tree changes only here, with the published release, so it
+      # never serves unreleased code. Publish job only (dry runs never get here).
+      - name: Checkout main for the marketplace tree
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          path: repo
+
+      - name: Commit the released plugin tree to main (the marketplace)
+        working-directory: repo
+        run: |
+          set -euo pipefail
+          rm -rf .claude-plugin plugins
+          cp -R ../out/hosts/claude-code/.claude-plugin ../out/hosts/claude-code/plugins .
+          git add -A .claude-plugin plugins
+          if git diff --cached --quiet; then echo "marketplace tree unchanged"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "chore(marketplace): the Claude Code plugin tree of $V"
+          git push origin HEAD:main
+        shell: bash
+
       - name: Push the shell-form plugin to the 3.1.0 marketplace repository
         env:
           KEY: ${{ secrets.MARKETPLACE_DEPLOY_KEY }}

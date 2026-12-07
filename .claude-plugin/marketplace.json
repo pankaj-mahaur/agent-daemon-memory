@@ -1,0 +1,19 @@
+{
+  "name": "agent-daemon",
+  "owner": {
+    "name": "Agent Daemon",
+    "url": "https://github.com/pankaj-mahaur/Agent-Daemon"
+  },
+  "metadata": {
+    "description": "Agent Daemon's plugins for Claude Code.",
+    "version": "3.2.0"
+  },
+  "plugins": [
+    {
+      "name": "agent-daemon-memory",
+      "source": "./plugins/agent-daemon-memory",
+      "description": "Local memory for coding agents: lessons and corrections from past sessions in this project, recalled when they matter. Nothing leaves your computer.",
+      "version": "3.2.0"
+    }
+  ]
+}

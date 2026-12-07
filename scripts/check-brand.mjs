@@ -493,6 +493,9 @@ export function lint({ root = REPO_ROOT, files, allowlist, methods, trackedOnly 
   const allowed = { A: 0, B: 0, C: 0, D: 0 };
   let scanned = 0;
   for (const file of files) {
+    // The committed marketplace plugin's server/ is a generated copy of src/ (build-host-packages.mjs;
+    // a test keeps it equal to a fresh build): its source is linted, not the copy.
+    if (/^plugins\/[^/]+\/server\//.test(file)) continue;
     const text = readText(root, file);
     if (text === undefined) continue;
     scanned++;

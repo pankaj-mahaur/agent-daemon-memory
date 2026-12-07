@@ -20,17 +20,21 @@ Local memory for your coding agents.
 With the plugin (brings the hooks):
 
 ```sh
-npx agent-daemon-memory install --host claude-code
+npx agent-daemon-memory@beta install --host claude-code
 ```
 
-Then, inside the host, run the two `/plugin` lines `setup` prints
-(`/plugin marketplace add …` and `/plugin install agent-daemon-memory@agent-daemon`),
-and run `npx agent-daemon-memory setup` once more.
+Then, inside Claude Code, add the plugin from this repository (it is the
+marketplace) and run `npx agent-daemon-memory@beta setup` once more:
+
+```
+/plugin marketplace add pankaj-mahaur/agent-daemon-memory
+/plugin install agent-daemon-memory@agent-daemon
+```
 
 Without the plugin (setup writes the hooks into your `settings.json` itself):
 
 ```sh
-npx agent-daemon-memory install --host claude-code --no-plugin
+npx agent-daemon-memory@beta install --host claude-code --no-plugin
 ```
 
 Restart the host. `$CLAUDE_CONFIG_DIR` is used when it is set.
@@ -38,7 +42,7 @@ Restart the host. `$CLAUDE_CONFIG_DIR` is used when it is set.
 ### `codex`
 
 ```sh
-npx agent-daemon-memory install --host codex
+npx agent-daemon-memory@beta install --host codex
 ```
 
 `install` runs `setup`, which adds the hooks to `~/.codex/hooks.json` (or
@@ -47,7 +51,7 @@ npx agent-daemon-memory install --host codex
 
 ### `cursor`, `vscode`, `gemini`
 
-`npx agent-daemon-memory install --host cursor` (or `vscode`, `gemini`) adds the
+`npx agent-daemon-memory@beta install --host cursor` (or `vscode`, `gemini`) adds the
 server only; capture works through the record tools. See [docs/hosts.md](docs/hosts.md).
 
 Without `--host`, `install` sets up every host it finds. `--dry-run` shows the
@@ -71,17 +75,17 @@ plan and changes nothing.
 ## Check that it works
 
 ```sh
-npx agent-daemon-memory doctor     # each host's entry, the hooks, Codex trust; ends with a Readiness section
-npx agent-daemon-memory report     # week by week: what it captured, what waits, what it recalled
-npx agent-daemon-memory status     # what is installed where
+npx agent-daemon-memory@beta doctor     # each host's entry, the hooks, Codex trust; ends with a Readiness section
+npx agent-daemon-memory@beta report     # week by week: what it captured, what waits, what it recalled
+npx agent-daemon-memory@beta status     # what is installed where
 ```
 
 ## Update and uninstall
 
 ```sh
-npx agent-daemon-memory@latest install    # updates the copy the hosts start
-npx agent-daemon-memory uninstall         # --host <id> for one host; memory data stays
-npx agent-daemon-memory uninstall --purge-data   # also deletes the memory database (asks you to type it)
+npx agent-daemon-memory@beta install      # updates the copy the hosts start
+npx agent-daemon-memory@beta uninstall         # --host <id> for one host; memory data stays
+npx agent-daemon-memory@beta uninstall --purge-data   # also deletes the memory database (asks you to type it)
 ```
 
 `uninstall` removes exactly what `install` and `setup` added, keeps what you
@@ -91,21 +95,21 @@ changed, and lists both.
 
 - Everything is in local SQLite under `~/.agent-daemon/`. The memory server makes
   no network calls; notes shown to an agent go wherever that agent sends its context.
-- Captured notes wait for your review (`npx agent-daemon-memory review`, in your
+- Captured notes wait for your review (`npx agent-daemon-memory@beta review`, in your
   own terminal). Until then an agent sees them only when it searches, marked
   unreviewed. More: [docs/review.md](docs/review.md), [docs/security.md](docs/security.md).
 
 ## Troubleshooting
 
 1. **`setup` says it needs a terminal (exit 2).** You ran it from a script, a pipe,
-   an agent, or Git Bash: run `npx agent-daemon-memory setup` in PowerShell,
+   an agent, or Git Bash: run `npx agent-daemon-memory@beta setup` in PowerShell,
    Windows Terminal or a normal terminal.
 2. **Codex hooks don't run.** `doctor` shows `hooks.trust` not trusted: open Codex,
    run `/hooks`, trust the agent-daemon-memory entries.
 3. **`doctor` shows `node.versioned`, `command.versioned`, `command.missing` or
    `command.foreign`.** An entry points at a Node that an upgrade will remove, or
    at a binary that isn't here: install a system Node or a shim, then run
-   `npx agent-daemon-memory repair` (each row prints its fix).
+   `npx agent-daemon-memory@beta repair` (each row prints its fix).
 4. **The host started from the desktop finds no memory, but from a terminal it
    works.** The desktop session may have a shorter `PATH` or another account's
    config dir: see [Omarchy, mise and other version managers](docs/install.md#omarchy-mise-and-other-version-managers).

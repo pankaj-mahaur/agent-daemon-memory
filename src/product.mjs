@@ -14,6 +14,8 @@ export const PRODUCT = Object.freeze({
   /** The Claude Code plugin: its name namespaces the commands (/agent-daemon-memory:remember). */
   plugin: "agent-daemon-memory",
   marketplace: "agent-daemon",
+  /** The GitHub repository that is the Claude Code marketplace (owner/name, for /plugin marketplace add). */
+  marketplaceRepo: "pankaj-mahaur/agent-daemon-memory",
   /** The key of the MCP server entry in each host's settings. */
   mcpServerKey: "agent-daemon-memory",
   /** The memory skill shipped in the plugin (skills/daemon/<skill>/SKILL.md in the repo). */

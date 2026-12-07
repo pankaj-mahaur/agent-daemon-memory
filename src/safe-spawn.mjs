@@ -87,6 +87,26 @@ function classifyWin(file, { fsx, execPath, via }) {
 }
 
 /**
+ * POSIX: the first executable regular file named `name` in PATH's absolute entries, or
+ * null. resolveCommand leaves POSIX names bare (execvp searches PATH itself); this is for
+ * callers that must know whether a program is installed at all.
+ */
+export function findOnPath(name, { env = process.env, platform = process.platform } = {}) {
+  if (platform === "win32") return null;
+  for (const dir of String(envGet(env, "PATH") || "").split(":")) {
+    if (!dir || !path.posix.isAbsolute(dir)) continue;
+    const file = path.posix.join(dir, name);
+    try {
+      if (fs.statSync(file).isFile()) {
+        fs.accessSync(file, fs.constants.X_OK);
+        return file;
+      }
+    } catch {}
+  }
+  return null;
+}
+
+/**
  * Resolve a program name to something spawn can start without a shell.
  *
  * @returns {{cmd:string, prefix:string[], via:"env"|"exe"|"npm-shim"|"posix", file:string} | {cmd:null, via:"missing"|"unreadable-shim", file?:string}}
