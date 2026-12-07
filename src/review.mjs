@@ -37,6 +37,7 @@ import { editorCommand, editorInvocation } from "./safe-spawn.mjs";
 import { stdin as input, stdout as output } from "node:process";
 import { globalProposedDir, projectDataDir } from "./memory/project-dir.mjs";
 import { readProposalMeta, appendToMemory } from "./digest/proposals.mjs";
+import { parseProposal } from "./digest/skill-lesson.mjs";
 import { scopedContentHash } from "./memory/sqlite.mjs";
 import { sameNote } from "./memory/episodic.mjs";
 import { acceptFactGlobal, acceptGlobal, acceptLearning, promoteLearning, reviewToken } from "./memory/review-service.mjs";
@@ -595,8 +596,11 @@ async function reviewLoop({ entries, opts, store, question, out, env, isTTY }) {
 /* Skill proposals (P5.7)                                              */
 /* ------------------------------------------------------------------ */
 
-// A skill proposal (ad's format v1, or an older ad evolve file): frontmatter naming one.
-const isSkillProposalText = (text) => /^\u{FEFF}?---\r?\n(?:[^\n]*\n)*?(?:ad-proposal:|kind:\s*skill-)/u.test(String(text)) && /^---[ \t]*\r?$/mu.test(String(text).replace(/^\u{FEFF}?---\r?\n/u, ""));
+// A skill proposal: ad's format v1 (a damaged one too) or one of ad's older formats.
+const isSkillProposalText = (text) => {
+  const p = parseProposal(text);
+  return p.legacy !== "unknown" || Boolean(p.error);
+};
 
 /** What review says about a skill proposal: ad's, left queued. */
 export const SKILL_NOTE = "This is a skill proposal: agent-daemon reviews those (ad review). Left queued.";

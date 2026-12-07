@@ -1,6 +1,7 @@
-// The digest's skill-lesson proposal: the writer half of ad's skill proposal format v1,
-// copied (not shared) so this package never loads ad's skill code. ad's review reads and
-// applies these files; this package only writes them.
+// ad's skill proposal format v1, copied (not shared) so this package never loads ad's
+// skill code: the digest writes skill-lesson proposals with it, and review recognises
+// every skill proposal (v1 and ad's older formats) to leave it for ad's own review.
+// ad's review applies them; this package never does.
 //
 //   ---
 //   ad-proposal: 1
@@ -57,4 +58,90 @@ export function renderSkillProposal({ kind = "skill-update", skill, base, body, 
   // for the real one: indented, it is no heading.
   const prose = String(why).trimEnd().replace(/^(## (Proposed SKILL\.md|Lesson)[ \t]*)$/gm, " $1");
   return ["---", ...front, "---", title, "", ...(prose ? [prose, ""] : []), section, `${fence}markdown`, `${body}`, fence, ""].join("\n");
+}
+
+const PROPOSAL_TEXTS = Object.freeze({
+  damaged: "This proposal file is damaged (its content doesn't match its checksum).",
+  badName: "This proposal names a skill that isn't a valid skill name.",
+});
+
+// The text between an opening fence line (at `from`) and the first line that is exactly
+// that fence. → { body, end } | null. A CRLF file's separator before the fence is dropped whole.
+function fenced(text, from, { last = false } = {}) {
+  const open = /^(`{3,})markdown[ \t]*(\r?\n)/m;
+  const rest = text.slice(from);
+  const m = open.exec(rest);
+  if (!m) return null;
+  const fence = m[1];
+  const start = from + m.index + m[0].length;
+  const close = new RegExp(`(\\r?\\n|^)${fence}[ \\t]*(\\r?\\n|$)`, "g");
+  close.lastIndex = start === 0 ? 0 : start - 1;
+  let hit = null;
+  for (let c; (c = close.exec(text)); ) {
+    if (c.index + c[1].length < start) continue;
+    hit = c;
+    if (!last) break;
+    close.lastIndex = c.index + c[0].length - (c[2] ? c[2].length : 0);
+  }
+  if (!hit) return null;
+  return { body: text.slice(start, hit.index), sep: hit[1], end: hit.index + hit[0].length };
+}
+
+function parseFront(text) {
+  const t = text.replace(/^\u{FEFF}/u, "");
+  const m = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(t);
+  if (!m) return null;
+  const meta = {};
+  for (const line of m[1].split(/\r?\n/)) {
+    const kv = /^([a-z0-9-]+):[ \t]*(.*)$/.exec(line);
+    if (kv) meta[kv[1]] = kv[2].trim().replace(/^(["'])(.*)\1$/, "$2");
+  }
+  return { meta, rest: m[0].length + (text.length - t.length) };
+}
+
+/**
+ * → { legacy: false, meta, body, error? }            a v1 proposal (error: damaged or a bad name)
+ *   { legacy: "evolve" | "evolve-inline", meta, body, bodyOnly }   an older skill proposal
+ *   { legacy: "unknown", meta: null, body: null }     anything else (memory proposals included)
+ * bodyOnly: the body has no frontmatter (ad evolve wrote only the body); apply adds today's.
+ */
+export function parseProposal(text) {
+  const s = String(text ?? "");
+  const unknown = { legacy: "unknown", meta: null, body: null };
+  const front = parseFront(s);
+  if (front && front.meta["ad-proposal"] !== undefined) {
+    const meta = front.meta;
+    if (meta["ad-proposal"] !== "1" || !KINDS.includes(meta.kind)) return unknown;
+    const heading = meta.kind === "skill-update" ? /^## Proposed SKILL\.md[ \t]*$/m : /^## Lesson[ \t]*$/m;
+    const h = heading.exec(s.slice(front.rest));
+    const f = h ? fenced(s, front.rest + h.index) : null;
+    if (!f) return { legacy: false, meta, body: null, error: PROPOSAL_TEXTS.damaged };
+    // In a CRLF file the line ending before the closing fence belongs to the file, not the body.
+    const body = f.body;
+    if ((meta.kind === "skill-update" || meta.skill !== undefined) && !isSkillName(meta.skill)) return { legacy: false, meta, body: null, error: PROPOSAL_TEXTS.badName };
+    if (meta["new-sha256"] !== skillSha(body)) return { legacy: false, meta, body: null, error: PROPOSAL_TEXTS.damaged };
+    return { legacy: false, meta, body };
+  }
+  // /evolve: the full SKILL.md, then a metadata block.
+  const marker = s.indexOf("<!-- evolve-metadata -->");
+  if (front && marker > 0) {
+    const name = front.meta.name;
+    if (!isSkillName(name)) return unknown;
+    return { legacy: "evolve-inline", meta: { kind: "skill-update", skill: name }, body: s.slice(0, marker).replace(/(\r?\n)+$/, "$1"), bodyOnly: false };
+  }
+  // ad evolve: "## Winner body", the body only (no frontmatter), in a 3-backtick fence.
+  const evolve = /^# Proposed skill update — (\S+)[ \t]*$/m.exec(s);
+  const winner = /^## Winner body[ \t]*$/m.exec(s);
+  if (evolve && winner && isSkillName(evolve[1])) {
+    const f = fenced(s, winner.index);
+    if (f) return { legacy: "evolve", meta: { kind: "skill-update", skill: evolve[1] }, body: f.body + f.sep, bodyOnly: true };
+  }
+  // The gepa-evolve-inline template: "## Proposed SKILL.md" with the full file, no ad-proposal key.
+  const proposed = /^## Proposed SKILL\.md[ \t]*$/m.exec(s);
+  if (proposed) {
+    const f = fenced(s, proposed.index, { last: true });
+    const inner = f ? parseFront(f.body) : null;
+    if (inner && isSkillName(inner.meta.name)) return { legacy: "evolve-inline", meta: { kind: "skill-update", skill: inner.meta.name }, body: f.body + f.sep, bodyOnly: false };
+  }
+  return unknown;
 }
