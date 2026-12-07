@@ -122,7 +122,7 @@ export async function runSessionStart(opts) {
   // then the drain note and "how this user works" in what is left.
   const briefSections = brief ? [brief.text] : [];
   const profileSections = profileText ? [`<!-- user profile -->\n${profileText}`] : [];
-  const { output: combined } = renderTokenBudget([
+  const { output: combined, stats: budgetStats } = renderTokenBudget([
     { label: "brief", sections: briefSections },
     { label: "warnings", sections },
     { label: "recent-learnings", sections: profileSections },
@@ -148,6 +148,12 @@ export async function runSessionStart(opts) {
       // local counters only
     }
   }
+
+  // Retrieval telemetry (SQLite retrieval_events, source session-start): what was
+  // considered, injected, cut. recall doctor and stats() read it. Best-effort.
+  try {
+    await recordSessionStartTelemetry(opts, budgetStats);
+  } catch { /* telemetry must never block session start */ }
 
   if (opts.outputJson) {
     process.stdout.write(JSON.stringify({
@@ -197,4 +203,19 @@ function renderTokenBudget(groups, budget) {
     stats.push({ label: group.label, bytesIn: Buffer.byteLength(text, "utf8"), bytesKept: Buffer.byteLength(chunk, "utf8"), truncated: chunk.length < text.length });
   }
   return { output, stats };
+}
+
+/**
+ * One SQLite retrieval_events row for this session-start render (no file under the
+ * repository: plan L6). Exported for tests.
+ */
+export async function recordSessionStartTelemetry(opts, budgetStats) {
+  if (!opts.cwd || !budgetStats || budgetStats.length === 0) return;
+  const consideredBytes = budgetStats.reduce((a, g) => a + g.bytesIn, 0);
+  const injectedBytes = budgetStats.reduce((a, g) => a + g.bytesKept, 0);
+  const truncated = budgetStats.some((g) => g.truncated);
+  try {
+    const { recordRetrievalEvent } = await import("./memory/episodic.mjs");
+    await recordRetrievalEvent({ sessionId: opts.sessionId, cwd: opts.cwd, source: "session-start", consideredBytes, injectedBytes, truncated, groups: budgetStats });
+  } catch { /* best-effort */ }
 }
