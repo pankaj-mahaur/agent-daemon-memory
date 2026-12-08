@@ -70,4 +70,10 @@ test("quiet at normal error levels", () => {
 });
 ```
 
-Run: `node --test burn.test.mjs`. Result: exit 0, pass 3 fail 0 (Node 26, 8 Dec 2026). promtool: not run: tool absent.
+**Ran:** `node --test burn.test.mjs` (temp dir, Node 26, 8 Dec 2026)
+
+**Result:** exit 0, pass 3 fail 0
+
+**Trust check:** the tests assert the safety property this file asks for; removing it turns them red.
+
+**Ran:** not run: tool absent (promtool)

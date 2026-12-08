@@ -82,4 +82,10 @@ test("hypothesis: a slow dependency hits the timeout", async () => {
 });
 ```
 
-Run: `node --test chaos.test.mjs`. Result: exit 0, pass 2 fail 0 (Node 26, 8 Dec 2026). toxiproxy, Chaos Mesh, Litmus: not run: tool absent.
+**Ran:** `node --test chaos.test.mjs` (temp dir, Node 26, 8 Dec 2026)
+
+**Result:** exit 0, pass 2 fail 0
+
+**Trust check:** the tests assert the safety property this file asks for; removing it turns them red.
+
+**Ran:** not run: tool absent (toxiproxy, Chaos Mesh, Litmus)

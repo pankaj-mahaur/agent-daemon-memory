@@ -68,4 +68,10 @@ console.log(top.map(([n, c]) => `${n} ${((100 * c) / p.samples.length).toFixed(0
 if (top[0][0] !== "slowFib") process.exit(1);
 ```
 
-Run: `node --cpu-prof --cpu-prof-dir=prof hot.mjs && node top.mjs`. Result: exit 0, printed `slowFib 55%, compileForInternalLoader 8%, (anon) 5%` (Node 26, 8 Dec 2026). py-spy: not run: tool absent.
+**Ran:** `node --cpu-prof --cpu-prof-dir=prof hot.mjs && node top.mjs` (temp dir, Node 26, 8 Dec 2026)
+
+**Result:** exit 0, printed `slowFib 55%, compileForInternalLoader 8%, (anon) 5%`
+
+**Trust check:** `top.mjs` exits 1 unless the known hot function is the top self-time frame.
+
+**Ran:** not run: tool absent (py-spy)

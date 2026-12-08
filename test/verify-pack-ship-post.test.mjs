@@ -11,7 +11,7 @@ const DIR = path.join(ROOT, "skills", "verify", "verify-ship", "references");
 const NAMES = ["teeing", "profiling", "logs-events", "chaos", "monitoring", "ab-tests", "tracing",
   "dynamic-exploration", "rum", "auditing", "on-call"].map((n) => `post-${n}.md`);
 const SECTIONS = ["When", "Skip when", "Steps", "Trust check", "Exit criteria", "Evidence", "Anti-patterns", "Scaffold"];
-const read = (f) => readFileSync(path.join(DIR, f), "utf8");
+const read = (f) => readFileSync(path.join(DIR, f), "utf8").replace(/\r\n/g, "\n");
 
 test("brand lint passes on these files", () => {
   const r = spawnSync(process.execPath, [path.join(ROOT, "scripts", "check-brand.mjs"), "--json"], { cwd: ROOT, encoding: "utf8" });
@@ -38,7 +38,9 @@ for (const f of NAMES) {
   test(`${f}: scaffold has code, a run command and a result line`, () => {
     const sc = read(f).split("## Scaffold")[1];
     assert.match(sc, /```js\n/);
-    assert.match(sc, /Run: `[^`]+`\. Result: (exit \d|not run: tool absent)/);
+    assert.match(sc, /\*\*Ran:\*\* (`[^`]+` \(|not run: tool absent \()/);
+    assert.match(sc, /\*\*Result:\*\* \S/);
+    assert.match(sc, /\*\*Trust check:\*\* \S/);
   });
 
   test(`${f}: tool-absent rule and approval rule are present`, () => {

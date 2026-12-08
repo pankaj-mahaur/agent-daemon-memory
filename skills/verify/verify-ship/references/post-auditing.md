@@ -85,4 +85,10 @@ test("an edited old entry is detected", () => {
 });
 ```
 
-Run: `node --test audit.test.mjs`. Result: exit 0, pass 2 fail 0 (Node 26, 8 Dec 2026). terraform plan: not run: tool absent.
+**Ran:** `node --test audit.test.mjs` (temp dir, Node 26, 8 Dec 2026)
+
+**Result:** exit 0, pass 2 fail 0
+
+**Trust check:** the tests assert the safety property this file asks for; removing it turns them red.
+
+**Ran:** not run: tool absent (terraform plan)

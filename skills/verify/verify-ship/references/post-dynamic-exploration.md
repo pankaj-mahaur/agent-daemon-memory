@@ -75,4 +75,8 @@ test("the check catches a write and a missing time bound", () => {
 });
 ```
 
-Run: `node --test queries.test.mjs`. Result: exit 0, pass 2 fail 0 (Node 26, 8 Dec 2026).
+**Ran:** `node --test queries.test.mjs` (temp dir, Node 26, 8 Dec 2026)
+
+**Result:** exit 0, pass 2 fail 0
+
+**Trust check:** the tests assert the safety property this file asks for; removing it turns them red.

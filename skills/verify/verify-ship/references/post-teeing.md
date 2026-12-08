@@ -80,4 +80,8 @@ test("a failing sink does not throw into the caller", () => {
 });
 ```
 
-Run: `node --test tee.test.mjs`. Result: exit 0, pass 3 fail 0 (Node 26, 8 Dec 2026).
+**Ran:** `node --test tee.test.mjs` (temp dir, Node 26, 8 Dec 2026)
+
+**Result:** exit 0, pass 3 fail 0
+
+**Trust check:** the tests assert the safety property this file asks for; removing it turns them red.
