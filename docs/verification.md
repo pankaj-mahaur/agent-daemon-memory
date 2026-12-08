@@ -49,12 +49,41 @@ No mode lets the agent deploy, shift traffic, or run load or chaos tests against
 - Runs anything against production or reads production credentials. Deploy, release and post-release techniques are written as scripts or manifests and checked locally or as a dry run; a person applies them.
 - Stores raw test output. Summaries keep commands (with secrets removed), exit codes, counts and durations.
 
-## Opt-outs (planned)
+## Trust guard
+
+While a verify run is active for this session and folder (the run state, kept 2 hours),
+an edit to a test file is checked before it is applied: Write, Edit, MultiEdit and
+NotebookEdit from the plugin, the same tools plus patches (`*** Update/Add/Delete File:`)
+and shell writes (`sed -i`, redirects, a command that names a test file) from the entry
+setup installs. When the edit adds a skip, only or xfail, drops assertions whose checks
+are gone, or weakens an assertion, the user is asked, with a one-line reason. It never
+denies, and it asks at most once per file per session. In `nonstop` runs (`verify run
+--mode nonstop`, or `AD_VERIFY_MODE=nonstop`), and on hosts or permission modes that
+can't show a question, the flag is written into the run's summary instead.
+
+With no run active the guard does nothing: node starts, reads one small file, and exits.
+When both the plugin and setup's entry are installed, only setup's runs the guard.
+
+## Status and the recorder
+
+- `verify_status` (MCP tool, read-only) and `verify status`: the last run's verdict, its
+  age and summary path, and the last recorded test run. The agent checks it before it
+  says a change is done.
+- Recorder (off by default): with `verify.recorder=on`, a test command the agent runs
+  (`npm test`, `pytest`, `go test`, `cargo test`, `mvn`/`gradle test`, `vitest`, `jest`)
+  is recorded as evidence: exit code and counts, the command with secrets removed, never
+  its output. Its hook is installed by setup, so run setup again after turning it on.
+
+## Opt-outs and settings
 
 - `verify.guard=off`: no question when a test file is loosened or a skip is added.
-- `verify.doneWarning=off`: no warning when the agent says it is done without running a test.
+  `verify config guard=off`, or `AD_VERIFY_GUARD=off` in the environment.
+- `verify.recorder=on`: record test runs (above). `verify config recorder=on`, or
+  `AD_VERIFY_RECORDER=on`.
+- `verify.doneWarning=off` (planned): no warning when the agent says it is done without
+  running a test. Until then, the agent checks `verify_status` itself.
 
-Both will be settings and environment variables, documented here when they ship.
+Settings live in `~/.agent-daemon/verify/settings.json`; the environment wins.
 
 ## What ships when
 

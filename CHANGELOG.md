@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- New (verification, part 7): the trust guard. While a verify run is active, an edit that
+  adds a skip, only or xfail to a test, drops its assertions or weakens one asks you first,
+  with a one-line reason; never a deny, once per file per session, recorded in the summary
+  instead in `nonstop`. The plugin gets a narrow PreToolUse entry for the edit tools; the
+  entry setup installs also covers patches and shell writes and now matches MultiEdit. With
+  no run active it is a no-op. Turn it off with `verify config guard=off` or
+  `AD_VERIFY_GUARD=off`.
+- New: the `verify_status` MCP tool (read-only) and `verify status`: the last run's verdict
+  and the last recorded test run, for the agent to check before saying done.
+- New, off by default: the test-run recorder (`verify.recorder=on`, installed by setup)
+  records a test command's exit code and counts, never its output.
 - Verification pack, first part: the `verify-tests` skill tells the agent to prove a
   change before calling it done, and how: unit, functional, component, regression, smoke,
   coverage, mutation, property-based and fuzz, each with when to use it, a trust check

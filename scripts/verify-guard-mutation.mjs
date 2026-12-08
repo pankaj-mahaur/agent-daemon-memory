@@ -4,7 +4,9 @@
 // write-targets case is renamed away) and run the guard tests. Every mutant must be
 // killed (a test fails). Prints the kill table; exits 1 on a survivor.
 //
-//   node scripts/verify-guard-mutation.mjs [--json]
+//   node scripts/verify-guard-mutation.mjs [--json] [--hook]
+// --hook: the trust guard hook's own conditions (guard.mjs, recorder.mjs, the dispatcher)
+// against test/verify-guard.test.mjs instead of the rule tables.
 // The source files are restored after each mutant, also on Ctrl-C.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -14,7 +16,43 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TRUST = path.join(ROOT, "src/verify/trust.mjs");
 const WT = path.join(ROOT, "src/verify/write-targets.mjs");
-const TESTS = ["test/verify-trust.test.mjs", "test/verify-write-targets.test.mjs"];
+const HOOK = process.argv.includes("--hook");
+const GUARD = path.join(ROOT, "src/verify/guard.mjs");
+const REC = path.join(ROOT, "src/verify/recorder.mjs");
+const DISPATCH = path.join(ROOT, "bin/hook.mjs");
+const TESTS = HOOK ? ["test/verify-guard.test.mjs"] : ["test/verify-trust.test.mjs", "test/verify-write-targets.test.mjs"];
+
+// Each guard condition disabled in turn: [file, name, from, to].
+const HOOK_MUTANTS = [
+  [GUARD, "edit tools matched", "if (EDIT_TOOLS.test(name))", "if (false)"],
+  [GUARD, "apply_patch matched", 'if (name === "apply_patch" || name === "ApplyPatch") return "patch";', ""],
+  [GUARD, "shell writes matched", 'return patchText(input) ? "patch" : shell ? "shell" : null;', 'return patchText(input) ? "patch" : null;'],
+  [DISPATCH, "plugin copy: no shell", "cwd: projectDir(input, host), shell: false, skip", "cwd: projectDir(input, host), shell: true, skip"],
+  [GUARD, "opt-out verify.guard=off", 'if (verifySetting("guard", { env }) === "off") return null;', ""],
+  [GUARD, "active run required", "  if (!run) return null;\n", "  if (!run) run = {};\n  dir ??= dirs[0];\n"],
+  [GUARD, "plugin skip (D21)", "if (skip && (await skip())) return null;", ""],
+  [GUARD, "once per file", "if (st.files?.[key]) return false;", ""],
+  [GUARD, "nonstop records", 'const nonstop = run.mode === "nonstop" ||', "const nonstop = false &&"],
+  [GUARD, "ask only where it shows", "caps.ask && caps.askModes.has(input?.permission_mode)", "true"],
+  [GUARD, "recorded in the summary", "for (const h of fresh) recordInSummary(run, describe(h));", ""],
+  [GUARD, "never deny", 'permissionDecision: "ask"', 'permissionDecision: "deny"'],
+  [GUARD, "test files only", "if (!lang || !T.isTestFile(change.file, change.new ?? \"\")) return [];", "if (!lang) return [];"],
+  [GUARD, "deleted test file", 'if (change.deleted) return [{ kind: "test-file-deleted"', 'if (false) return [{ kind: "test-file-deleted"'],
+  [GUARD, "shell write flag", 'if (change.shell) return [{ kind: "shell-write"', 'if (false) return [{ kind: "shell-write"'],
+  [GUARD, "unknown shell writers", "if (wt.unknown) for", "if (false) for"],
+  [GUARD, "trust detect", "return T.detect(change.old ?? \"\", change.new ?? \"\", lang).flags;", "return [];"],
+  [GUARD, "MultiEdit edits", 'name === "MultiEdit" ? (Array.isArray(ti.edits) ? ti.edits : []) : [ti]', "[ti]"],
+  [GUARD, "Windows case fold", ".replace(/\\\\/g, \"/\").toLowerCase()", ".replace(/\\\\/g, \"/\")"],
+  [GUARD, "patch deletes", '(p.op === "delete" ? { file: absOf(p.file, cwd), deleted: true }', '(false ? 0'],
+  [GUARD, "patch + lines", 'if (line.startsWith("+")) cur.new.push(line.slice(1));', ""],
+  [GUARD, "session required", "if (!session) return null;", ""],
+  [REC, "recorder opt-in", 'if (verifySetting("recorder", { env }) !== "on") return null;', ""],
+  [REC, "test-runner pre-filter", "TEST_RUNNER.test(String(", "true || TEST_RUNNER.test(String("],
+  [DISPATCH, "setup route runs the guard", "if (G.guardApplies(input)) {", "if (false) {"],
+  [DISPATCH, "plugin route: guard only", 'if (event === "tool.before" && plugin) return pluginGuardMain();', ""],
+  [DISPATCH, "plugin route: skip check", "skip: () => pluginSkips(G.GUARD_STEP, host)", "skip: null"],
+  [DISPATCH, "recorder wired", "if (R.isTestRun(input) && !(await pluginSkips(R.RECORDER_STEP, host)))", "if (false)"],
+];
 
 // Regex literals inside `key: [ ... ]` arrays of the LANG table, with their offsets.
 function ruleRegexes(src) {
@@ -39,6 +77,10 @@ function ruleRegexes(src) {
 
 function mutants() {
   const list = [];
+  if (HOOK) {
+    for (const [file, name, from, to] of HOOK_MUTANTS) list.push({ file, name: `${path.basename(file)}: ${name}`, apply: (s) => { if (!s.includes(from)) throw new Error(`mutant anchor missing: ${name}`); return s.replace(from, to); } });
+    return list;
+  }
   const t = fs.readFileSync(TRUST, "utf8");
   for (const r of ruleRegexes(t)) {
     if (r.key === "line") continue;
@@ -68,7 +110,7 @@ function mutants() {
   return list;
 }
 
-const originals = new Map([[TRUST, fs.readFileSync(TRUST, "utf8")], [WT, fs.readFileSync(WT, "utf8")]]);
+const originals = new Map([TRUST, WT, GUARD, REC, DISPATCH].map((f) => [f, fs.readFileSync(f, "utf8")]));
 const restore = () => { for (const [f, s] of originals) fs.writeFileSync(f, s); };
 process.on("SIGINT", () => { restore(); process.exit(130); });
 

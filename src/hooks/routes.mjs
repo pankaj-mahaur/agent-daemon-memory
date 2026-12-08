@@ -45,25 +45,28 @@ export const ROUTES = Object.freeze([
   { event: "session.start", hostEvent: "SessionStart", steps: ["session-start"], timeout: 10 },
   { ad: true, event: "session.end", hostEvent: "SessionEnd", steps: ["session-end"], timeout: 10 },
   { event: "prompt.submit", hostEvent: "UserPromptSubmit", steps: ["user-prompt-extract", "capability-route-advice", "query-retrieve"], timeout: 10 },
-  { event: "tool.before", hostEvent: "PreToolUse", matcher: ["Bash", "PowerShell", "Write", "Edit"], steps: ["rules-check"], timeout: 5 },
+  { event: "tool.before", hostEvent: "PreToolUse", matcher: ["Bash", "PowerShell", "Write", "Edit", "MultiEdit"], steps: ["rules-check", "verify-guard"], timeout: 5 },
   { ad: true, event: "bash.guard", hostEvent: "PreToolUse", matcher: ["Bash"], steps: ["bash-pre-guard"], timeout: 5 },
   { ad: true, event: "mcp.audit", hostEvent: "PreToolUse", matcher: ["mcp__.*"], steps: ["mcp-pre-audit"], timeout: 5 },
   { ad: true, event: "skill.use", hostEvent: "PreToolUse", matcher: ["Skill"], steps: ["skill-use"], hosts: ["claude"], timeout: 5 },
   { ad: true, event: "skill.use", hostEvent: "UserPromptExpansion", steps: ["slash-command-use"], hosts: ["claude"], timeout: 5 },
-  { event: "tool.after", hostEvent: "PostToolUse", steps: [], stepMatchers: { "scheduled-hashes": ["CronCreate", "ScheduleWakeup"], "bash-post-log": ["Bash"], "edit-post-lint": ["Edit", "Write", "MultiEdit"] }, timeout: 5 },
+  { event: "tool.after", hostEvent: "PostToolUse", steps: [], stepMatchers: { "scheduled-hashes": ["CronCreate", "ScheduleWakeup"], "bash-post-log": ["Bash"], "edit-post-lint": ["Edit", "Write", "MultiEdit"], "verify-recorder": ["Bash"] }, timeout: 5 },
   { event: "subagent.stop", hostEvent: "SubagentStop", steps: ["subagent-hashes"], hosts: ["claude"], timeout: 5 },
 ]);
 
 /**
  * Steps every install has, whatever the profile:
  * - rules-check: tool.before, installed at setup (02 §3); with no rules it prints nothing
+ * - verify-guard: tool.before beside it (verify D5): a no-op unless a verify run is active;
+ *   the plugin's own PreToolUse copy passes through when this entry runs it (D21)
+ * - verify-recorder (not always: only with verify.recorder=on at setup): tool.after Bash
  * - scheduled-hashes, subagent-hashes: CronCreate/ScheduleWakeup inputs and
  *   SubagentStop messages come back as prompts that look typed (02 §2.1)
  */
 /** ad's steps: recognised in entries (classification, repair), never installed or run here. */
 export const AD_STEPS = Object.freeze(["session-end", "capability-route-advice", "bash-pre-guard", "bash-post-log", "edit-post-lint", "mcp-pre-audit", "skill-use", "slash-command-use"]);
 
-export const ALWAYS_STEPS = Object.freeze({ claude: ["rules-check", "scheduled-hashes", "subagent-hashes"], codex: ["rules-check"] });
+export const ALWAYS_STEPS = Object.freeze({ claude: ["rules-check", "verify-guard", "scheduled-hashes", "subagent-hashes"], codex: ["rules-check", "verify-guard"] });
 
 // Codex's tool names (apply_patch also matches Edit and Write); a name it never sends is dropped.
 const CODEX_TOOLS = new Set(["Bash", "Edit", "Write"]);

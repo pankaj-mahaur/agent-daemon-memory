@@ -80,6 +80,13 @@ export const TOOLS = Object.freeze([
     inputSchema: closed({ id: ID, verdict: { type: "string", enum: ["useful", "stale", "wrong"] } }, ["id", "verdict"]),
     annotations: { title: "Rate a learning", ...WRITES },
   },
+  {
+    name: "verify_status",
+    title: "Verify status",
+    description: "This project's last verify run: verdict, age and summary path, plus the last recorded test run. Read-only. Check it before saying a change is done.",
+    inputSchema: closed({}),
+    annotations: { title: "Verify status", ...READ_ONLY },
+  },
 ]);
 
 // P5.2: the record tools, for hosts whose hooks don't run. What they save waits
