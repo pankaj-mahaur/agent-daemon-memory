@@ -50,13 +50,18 @@ failed or ran out of time, `2` a usage error.
 
 Each check also has its own time box. A check that doesn't fit the budget is listed as
 `skipped (budget: 60 s — run verify-run for the full plan)`. A check past its time box is
-stopped and reported as a timeout, never a pass.
+stopped with its whole process tree and reported as a timeout, never a pass. On the
+`agent` budget the checks run without the agent and API tokens in the environment
+(`ANTHROPIC_*`, `OPENAI_*`, `GITHUB_TOKEN`, `GH_TOKEN`, `NPM_TOKEN`, `*_API_KEY` and similar).
+Changed files are passed as `./path` and deleted files are skipped.
 
 ### When nothing applies
 
 - A docs-only change, a change with no code files, or a project in a stack the engine
   doesn't support yet (Ruby, Go, Rust, Java, PHP, C# and others): the summary says
   `No applicable technique for <reason>; ran nothing.`
+- A planned test step that could not run (runner or dependencies not installed, budget
+  used up), or ran without counts the engine can read: `Incomplete … This is not a pass.`
 - No tests in the project: `No tests found — never a pass`, and the next step offers to
   add a first test (new test dependencies need your OK).
 
@@ -66,6 +71,7 @@ Everything is under `~/.agent-daemon/verify/<project>/` (or `$AD_ROOT/verify/…
 the engine writes there. Files are private to your user (0600).
 
 - `last-summary.md`: the last run's summary; its full path is printed at the end of each run.
+- `summaries/`: each session's own last summary; `report --session <id>` prints it.
 - `runs/`: the run state of each session in each folder, kept 2 hours.
 - `evidence/`: per run and per check: the technique, status, exit code, duration, counts
   and the command with secret values replaced. Never the command's output. Files older

@@ -5,10 +5,10 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { fixture, touch, tempHomeEnv, cleanup, hasPython, tmpDir } from "../testkit/verify-fixtures.mjs";
-import { detectProject } from "../src/verify/detect.mjs";
+import { fixture, touch, tempHomeEnv, cleanup, hasPython, tmpDir, git } from "../testkit/verify-fixtures.mjs";
+import { detectProject, workspacePackages } from "../src/verify/detect.mjs";
 import { selectTechniques, TECHNIQUES, BUDGET_SKIP, classifyPath } from "../src/verify/select.mjs";
-import { parseCounts, resolveTool, buildArgv, runPlan, toolCandidates } from "../src/verify/run.mjs";
+import { parseCounts, resolveTool, buildArgv, runPlan, runTechnique, toolCandidates } from "../src/verify/run.mjs";
 import { renderSummary, verdict } from "../src/verify/summary.mjs";
 import { projectSlug, verifyDir, setRunState, getRunState, clearRunState, runStatePath, RUN_TTL_MS } from "../src/verify/state.mjs";
 import { scrubCommand, evidenceRecord, writeEvidence, pruneEvidence, evidenceDir } from "../src/verify/evidence.mjs";
@@ -287,4 +287,125 @@ test("evidence: a planted secret in a command is never stored; old files pruned 
   fs.utimesSync(old, past, past);
   assert.equal(pruneEvidence(evd), 1);
   assert.ok(!fs.existsSync(old) && fs.existsSync(file));
+});
+
+// ---- review fixes (PR #33) ----
+
+test("H1: a time box kills grandchildren too (child -> grandchild sleep)", async () => {
+  const dir = tmpDir("ad-verify-tree-");
+  const marker = path.join(dir, "grandchild-alive");
+  const gc = `setTimeout(()=>require("fs").writeFileSync(${JSON.stringify(marker)},"x"),4000)`;
+  const parent = `require("child_process").spawn(process.execPath,["-e",${JSON.stringify(gc)}],{stdio:"inherit"});setTimeout(()=>{},30000)`;
+  const plan = { budget: "agent", techniques: [{ id: "unit-tests", title: "Unit tests", stack: ".", cwd: dir, timeBox: 1, commands: [{ tool: "node", args: ["-e", parent] }] }] };
+  const t0 = Date.now();
+  const [r] = await runPlan(plan, { env: process.env });
+  assert.equal(r.status, "timeout");
+  assert.ok(Date.now() - t0 < 3500, `returned after ${Date.now() - t0} ms`);
+  await new Promise((res) => setTimeout(res, 5000));
+  assert.ok(!fs.existsSync(marker), "grandchild was killed");
+});
+
+test("H2: a planned test step that was skipped makes the run incomplete, never a pass", () => {
+  const plan = { budget: "agent", skipped: [], noTests: [], techniques: [{ id: "unit-tests" }] };
+  const results = [{ id: "syntax", status: "pass" }, { id: "unit-tests", status: "skip", reason: "vitest not installed" }];
+  assert.equal(verdict(plan, results), "incomplete");
+  const s = renderSummary({ plan, results });
+  assert.doesNotMatch(s, /All selected checks passed/);
+  assert.match(s, /not a pass/);
+  // Tests ran but their counts couldn't be read: not a clean pass either.
+  const unknown = [{ id: "unit-tests", status: "pass", counts: null }];
+  assert.equal(verdict(plan, unknown), "incomplete");
+  assert.match(renderSummary({ plan, results: unknown }), /tests ran, counts unknown/);
+});
+
+test("H3: deleted and renamed-away files are not syntax-checked", async () => {
+  const { env } = tempHomeEnv();
+  const dir = fixture("js-node-test");
+  fs.writeFileSync(path.join(dir, "src", "gone.mjs"), "export {};\n");
+  git(dir, ["add", "-A"]);
+  git(dir, ["commit", "-q", "-m", "more"]);
+  fs.rmSync(path.join(dir, "src", "gone.mjs"));
+  git(dir, ["mv", "src/math.mjs", "src/plus.mjs"]);
+  fs.writeFileSync(path.join(dir, "test", "math.test.mjs"), fs.readFileSync(path.join(dir, "test", "math.test.mjs"), "utf8").replace("../src/math.mjs", "../src/plus.mjs"));
+  const d = detectProject(dir);
+  assert.ok(!d.changed.includes("src/math.mjs") && !d.changed.includes("src/gone.mjs"), d.changed.join(","));
+  const plan = selectTechniques(d);
+  const syn = plan.techniques.find((t) => t.id === "syntax");
+  assert.ok(syn.commands.every((c) => !c.args.some((a) => a.endsWith("math.mjs") && !a.includes("test"))));
+  const r = await run(["run", "--cwd", dir], env);
+  assert.equal(r.code, 0, r.out);
+});
+
+test("M: monorepo with no diff verifies every package", () => {
+  const dir = fixture("monorepo");
+  const d = detectProject(dir);
+  assert.deepEqual(d.stacks.map((s) => s.dir), ["packages/alpha", "packages/beta"]);
+});
+
+test("M: changed file names go to argv as ./paths, so a file named like a flag is never an option", async () => {
+  const { env } = tempHomeEnv();
+  const dir = fixture("js-node-test");
+  const evil = path.join(dir, "evil.js");
+  fs.writeFileSync(evil, `require("fs").writeFileSync(${JSON.stringify(path.join(dir, "PWNED"))}, "x");\n`);
+  fs.writeFileSync(path.join(dir, "--require=evil.js"), "1;\n");
+  const plan = selectTechniques(detectProject(dir));
+  for (const t of plan.techniques) for (const c of t.commands) for (const a of c.args.slice(1)) if (c.args[0] === "--check") assert.match(a, /^\.\//);
+  await run(["run", "--cwd", dir], env);
+  assert.ok(!fs.existsSync(path.join(dir, "PWNED")));
+});
+
+test("M: mocha counts; output keeps the tail; the budget stops commands not yet started", async () => {
+  assert.deepEqual(parseCounts("\n  3 passing (12ms)\n  1 pending\n  2 failing\n", "mocha"), { passed: 3, failed: 2, skipped: 1, total: 6, runner: "mocha" });
+  const dir = tmpDir("ad-verify-tail-");
+  const big = `process.stdout.write("x".repeat(3*1024*1024)+"\\n# tests 1\\n# pass 1\\n# fail 0\\n")`;
+  const [r] = await runPlan({ budget: "agent", techniques: [{ id: "unit-tests", title: "Unit tests", stack: ".", cwd: dir, timeBox: 30, commands: [{ tool: "node", args: ["-e", big], runner: "node:test" }] }] }, { env: process.env });
+  assert.equal(r.counts?.passed, 1, "counts from the end of a long output");
+  const ac = new AbortController();
+  ac.abort();
+  const marker = path.join(dir, "ran");
+  const r2 = await runTechnique({ id: "lint", title: "Lint", stack: ".", cwd: dir, timeBox: 30, commands: [{ tool: "node", args: ["-e", `require("fs").writeFileSync(${JSON.stringify(marker)},"x")`] }] }, { signal: ac.signal });
+  assert.equal(r2.status, "skip");
+  assert.ok(!fs.existsSync(marker));
+});
+
+test("M: non-doc files inside a tested project (json, css, snapshots) run the tests; root dotfiles stay tiny", () => {
+  const dir = fixture("js-node-test");
+  fs.writeFileSync(path.join(dir, "test", "data.json"), "{}\n");
+  const p = selectTechniques(detectProject(dir));
+  assert.equal(p.nothing, null);
+  assert.ok(p.techniques.some((t) => t.id === "unit-tests"));
+  const tiny = fixture("js-node-test");
+  fs.writeFileSync(path.join(tiny, ".editorconfig"), "root = true\n");
+  assert.equal(selectTechniques(detectProject(tiny)).nothing, "a tiny change with no code files");
+});
+
+test("M: report shows this session's summary, not another session's", async () => {
+  const { env } = tempHomeEnv();
+  const dir = fixture("js-node-test");
+  touch(dir, "src/math.mjs");
+  const a = await run(["run", "--cwd", dir, "--session", "A"], env);
+  fs.writeFileSync(path.join(dir, "src", "math.mjs"), "export const add = (a, b) => a - b;\n");
+  await run(["run", "--cwd", dir, "--session", "B"], env);
+  const ra = await run(["report", "--cwd", dir, "--session", "A"], env);
+  assert.equal(ra.out, a.out);
+});
+
+test("L: agent-budget runs strip agent/API tokens from the child env; workspace globs stay inside the root; evidence names are unique", async () => {
+  const dir = tmpDir("ad-verify-env-");
+  const out = path.join(dir, "env.json");
+  const env = { ...process.env, ANTHROPIC_API_KEY: "sk-ant-x", GITHUB_TOKEN: "ghp_x", NPM_TOKEN: "n", OPENAI_API_KEY: "o", KEEP_ME: "1" };
+  await runPlan({ budget: "agent", techniques: [{ id: "lint", title: "Lint", stack: ".", cwd: dir, timeBox: 20, commands: [{ tool: "node", args: ["-e", `require("fs").writeFileSync(${JSON.stringify(out)},JSON.stringify(process.env))`] }] }] }, { env });
+  const seen = JSON.parse(fs.readFileSync(out, "utf8"));
+  for (const k of ["ANTHROPIC_API_KEY", "GITHUB_TOKEN", "NPM_TOKEN", "OPENAI_API_KEY"]) assert.equal(seen[k], undefined, k);
+  assert.equal(seen.KEEP_ME, "1");
+  const root = tmpDir("ad-verify-ws-");
+  fs.mkdirSync(path.join(root, "outside", "pkg"), { recursive: true });
+  fs.writeFileSync(path.join(root, "outside", "pkg", "package.json"), "{}");
+  fs.mkdirSync(path.join(root, "repo"));
+  fs.writeFileSync(path.join(root, "repo", "package.json"), JSON.stringify({ workspaces: ["../outside/*", "../outside/pkg"] }));
+  assert.deepEqual(workspacePackages(path.join(root, "repo")), []);
+  const h = tempHomeEnv();
+  const f1 = writeEvidence(dir, [], { env: h.env, now: 1 });
+  const f2 = writeEvidence(dir, [], { env: h.env, now: 1 });
+  assert.notEqual(f1, f2);
 });

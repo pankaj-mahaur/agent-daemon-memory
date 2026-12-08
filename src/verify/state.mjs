@@ -53,6 +53,11 @@ export function writeSummary(cwd, text, opts) {
   return writePrivate(summaryPath(cwd, opts), text);
 }
 
+/** This session's own copy of its last summary (two sessions in one project don't overwrite each other). */
+export function sessionSummaryPath(cwd, sessionId, opts) {
+  return path.join(verifyDir(cwd, opts), "summaries", `${sha(`${String(sessionId)}\0${canon(cwd)}`).slice(0, 24)}.md`);
+}
+
 export function readSummary(cwd, opts) {
   try {
     return fs.readFileSync(summaryPath(cwd, opts), "utf8");

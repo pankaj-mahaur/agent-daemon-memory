@@ -4,6 +4,7 @@
 //
 //   selectTechniques(detection, { budget })  ->  { techniques, skipped, nothing, notes, budget }
 
+import fs from "node:fs";
 import path from "node:path";
 import { isCodePath, isJsTestFile, isPyTestFile } from "./detect.mjs";
 
@@ -24,7 +25,14 @@ export function classifyPath(f) {
 }
 
 const runScript = (stack, name) => ({ tool: stack.manager === "npm" ? "npm" : stack.manager, args: ["run", name, ...(stack.manager === "npm" ? ["--silent"] : [])] });
-const inStack = (stack, changed, pred) => (changed ?? []).filter((f) => (stack.dir === "." || f.startsWith(`${stack.dir}/`)) && pred(f)).map((f) => (stack.dir === "." ? f : f.slice(stack.dir.length + 1)));
+// Changed files inside the stack, relative to it, that still exist. As argv they are "./x":
+// a file named like a flag ("--require=evil.js") is then never read as an option.
+const inStack = (stack, changed, pred) =>
+  (changed ?? [])
+    .filter((f) => (stack.dir === "." || f.startsWith(`${stack.dir}/`)) && pred(f))
+    .map((f) => (stack.dir === "." ? f : f.slice(stack.dir.length + 1)))
+    .filter((f) => stack.abs == null || fs.existsSync(path.join(stack.abs, f)));
+const asArg = (f) => `./${f}`;
 
 // priority: lower runs first and wins the budget. estimate/timeBox in seconds.
 export const TECHNIQUES = [
@@ -37,7 +45,7 @@ export const TECHNIQUES = [
     timeBox: { agent: 15, full: 30 },
     applies: (s, changed) => inStack(s, changed, (f) => /\.(c|m)?js$/.test(f)).length > 0,
     reason: () => "changed JavaScript files parse",
-    commands: (s, changed) => inStack(s, changed, (f) => /\.(c|m)?js$/.test(f)).slice(0, 20).map((f) => ({ tool: "node", args: ["--check", f] })),
+    commands: (s, changed) => inStack(s, changed, (f) => /\.(c|m)?js$/.test(f)).slice(0, 20).map((f) => ({ tool: "node", args: ["--check", asArg(f)] })),
   },
   {
     id: "syntax",
@@ -48,7 +56,7 @@ export const TECHNIQUES = [
     timeBox: { agent: 15, full: 30 },
     applies: (s, changed) => inStack(s, changed, (f) => f.endsWith(".py")).length > 0,
     reason: () => "changed Python files compile",
-    commands: (s, changed) => [{ tool: "python", args: ["-m", "py_compile", ...inStack(s, changed, (f) => f.endsWith(".py")).slice(0, 50)] }],
+    commands: (s, changed) => [{ tool: "python", args: ["-m", "py_compile", ...inStack(s, changed, (f) => f.endsWith(".py")).slice(0, 50).map(asArg)] }],
   },
   {
     id: "unit-tests",
@@ -133,14 +141,17 @@ export function selectTechniques(detection, { budget = "agent" } = {}) {
     out.nothing = detection.unsupported.length ? `an unsupported stack (${detection.unsupported.join(", ")})` : "no JavaScript/TypeScript or Python project found";
     return out;
   }
-  if (changed && changed.length && kinds.every((k) => k === "docs" || k === "other") && !changed.some((f) => /(^|\/)(package\.json|pyproject\.toml|setup\.(py|cfg)|requirements[^/]*\.txt|tsconfig[^/]*\.json)$/.test(f))) {
+  // Tiny: only docs and dotfiles (.editorconfig, .gitignore …). Data, styles, snapshots or
+  // fixtures inside a project can change what its tests see, so those run the tests.
+  if (changed && changed.length && changed.every((f, i) => kinds[i] === "docs" || (kinds[i] === "other" && /^\./.test(path.posix.basename(f))))) {
     out.nothing = "a tiny change with no code files";
     return out;
   }
   if (detection.unsupported.length) out.notes.push(`not verified here: ${detection.unsupported.join(", ")} (unsupported stack)`);
 
   const all = [];
-  for (const s of detection.stacks) {
+  for (const s0 of detection.stacks) {
+    const s = { ...s0, abs: s0.dir === "." ? detection.root : path.join(detection.root, s0.dir) };
     if (!s.hasTests) out.noTests.push(s.dir);
     for (const t of TECHNIQUES) {
       if (t.stack !== s.kind) continue;

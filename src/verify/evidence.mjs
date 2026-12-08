@@ -1,6 +1,7 @@
 // Evidence of a verify run: per technique the counts, exit code, duration and the
 // command with secrets scrubbed. Never the raw output. Kept 14 days.
 
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { redactSecrets } from "../security/secret-patterns.mjs";
@@ -41,7 +42,7 @@ export function evidenceDir(cwd, opts) {
 /** Write one run's evidence file and prune old ones. Returns the file. */
 export function writeEvidence(cwd, results, { now = Date.now(), budget, sessionId, ...opts } = {}) {
   const dir = evidenceDir(cwd, opts);
-  const file = path.join(dir, `${new Date(now).toISOString().replace(/[:.]/g, "-")}.json`);
+  const file = path.join(dir, `${new Date(now).toISOString().replace(/[:.]/g, "-")}-${process.pid}-${crypto.randomBytes(3).toString("hex")}.json`);
   writePrivate(file, JSON.stringify({ at: now, budget, session: sessionId ? String(sessionId).slice(0, 80) : undefined, results: results.map(evidenceRecord) }, null, 2) + "\n");
   pruneEvidence(dir, { now });
   return file;

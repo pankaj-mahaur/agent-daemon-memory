@@ -10,7 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
-import { resolveCommand } from "../safe-spawn.mjs";
+import { resolveCommand, systemTool } from "../safe-spawn.mjs";
 import { BUDGETS } from "./select.mjs";
 
 const MAX_OUTPUT = 2 * 1024 * 1024;
@@ -113,6 +113,13 @@ export function parseCounts(raw, runner = null) {
       const part = (k) => num(m[1].match(new RegExp(`(\\d+) ${k}`))?.[1]);
       return { passed: part("passed"), failed: part("failed"), skipped: part("skipped") + part("todo"), total: Number(m[2]) };
     },
+    mocha: () => {
+      const pass = text.match(/^\s*(\d+) passing\b/m);
+      if (!pass) return null;
+      const failed = num(text.match(/^\s*(\d+) failing\b/m)?.[1]);
+      const skipped = num(text.match(/^\s*(\d+) pending\b/m)?.[1]);
+      return { passed: Number(pass[1]), failed, skipped, total: Number(pass[1]) + failed + skipped };
+    },
     pytest: () => {
       const lines = text.split(/\r?\n/).filter((l) => /\d+ (passed|failed|error|errors|skipped)\b/.test(l) && /\bin [\d.]+s\b/.test(l));
       const l = lines[lines.length - 1];
@@ -141,24 +148,40 @@ export function parseCounts(raw, runner = null) {
   return null;
 }
 
-function runOne(cmd, args, { cwd, env, timeoutMs, signal }) {
+// Agent and API credentials a repo's own scripts have no need for on the agent's run.
+const AGENT_SECRET_ENV = /^(ANTHROPIC_[A-Z0-9_]*|OPENAI_[A-Z0-9_]*|CLAUDE_CODE_OAUTH_TOKEN|CODEX_[A-Z0-9_]*(TOKEN|KEY)[A-Z0-9_]*|GITHUB_TOKEN|GH_TOKEN|GH_ENTERPRISE_TOKEN|NPM_TOKEN|NODE_AUTH_TOKEN|AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|GOOGLE_API_KEY|GEMINI_API_KEY|OPENROUTER_API_KEY|HF_TOKEN|[A-Z0-9_]*_API_KEY)$/i;
+
+/** The env a check runs with: no colours, no parent test context; on the agent budget, no agent/API tokens. */
+export function childEnv(env, { stripSecrets = false } = {}) {
+  const e = { ...env, CI: env.CI ?? "1", FORCE_COLOR: "0", NO_COLOR: "1" };
+  // A parent node:test run sets this; a child test runner would then report to it, not print counts.
+  delete e.NODE_TEST_CONTEXT;
+  if (stripSecrets) for (const k of Object.keys(e)) if (AGENT_SECRET_ENV.test(k)) delete e[k];
+  return e;
+}
+
+function runOne(cmd, args, { cwd, env, timeoutMs, signal, stripSecrets }) {
   return new Promise((resolve) => {
     const started = Date.now();
+    if (signal?.aborted) {
+      resolve({ exitCode: null, timedOut: true, durationMs: 0, output: "" });
+      return;
+    }
     let out = "";
     let done = false;
     let timedOut = false;
     let child;
     try {
-      const childEnv = { ...env, CI: env.CI ?? "1", FORCE_COLOR: "0", NO_COLOR: "1" };
-      // A parent node:test run sets this; a child test runner would then report to it, not print counts.
-      delete childEnv.NODE_TEST_CONTEXT;
-      child = spawn(cmd, args, { cwd, env: childEnv, shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+      // POSIX: its own process group, so a time box kills the whole tree (npm -> sh -> node -> …).
+      child = spawn(cmd, args, { cwd, env: childEnv(env, { stripSecrets }), shell: false, windowsHide: true, detached: process.platform !== "win32", stdio: ["ignore", "pipe", "pipe"] });
     } catch (e) {
       resolve({ exitCode: null, error: e.code ?? e.message, durationMs: 0, output: "" });
       return;
     }
+    // Keep the tail: runners print their counts last.
     const take = (b) => {
-      if (out.length < MAX_OUTPUT) out += b.toString("utf8");
+      out += b.toString("utf8");
+      if (out.length > MAX_OUTPUT * 2) out = out.slice(-MAX_OUTPUT);
     };
     child.stdout.on("data", take);
     child.stderr.on("data", take);
@@ -174,21 +197,29 @@ function runOne(cmd, args, { cwd, env, timeoutMs, signal }) {
       done = true;
       clearTimeout(timer);
       signal?.removeEventListener("abort", onAbort);
-      resolve({ ...r, timedOut, durationMs: Date.now() - started, output: out });
+      resolve({ ...r, timedOut, durationMs: Date.now() - started, output: out.slice(-MAX_OUTPUT) });
     };
     child.on("error", (e) => finish({ exitCode: null, error: e.code ?? e.message }));
     child.on("close", (code, sig) => finish({ exitCode: code, signal: sig }));
+    // A grandchild holding the pipes open must not hold the run: after exit, drain briefly, then finish.
+    child.on("exit", (code, sig) => {
+      if (timedOut) killTree(child);
+      setTimeout(() => finish({ exitCode: code, signal: sig }), 500).unref();
+    });
   });
 }
 
 function killTree(child) {
-  if (process.platform === "win32" && child.pid) {
+  if (!child.pid) return;
+  if (process.platform === "win32") {
     try {
-      const sys = process.env.SystemRoot ? path.join(process.env.SystemRoot, "System32", "taskkill.exe") : null;
-      if (sys && fs.existsSync(sys)) {
-        spawnSync(sys, ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true, shell: false, timeout: 5000 });
-        return;
-      }
+      const taskkill = systemTool("taskkill");
+      if (taskkill) spawnSync(taskkill, ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true, shell: false, timeout: 5000 });
+    } catch {}
+  } else {
+    try {
+      process.kill(-child.pid, "SIGKILL");
+      return;
     } catch {}
   }
   try {
@@ -200,10 +231,11 @@ function killTree(child) {
  * Run one technique: its commands in order (stop at the first failure).
  * @returns {Promise<{id, stack, status:"pass"|"fail"|"skip"|"timeout"|"error", reason?, exitCode, durationMs, counts, commands: string[][]}>}
  */
-export async function runTechnique(t, { env = process.env, resolve = resolveTool, signal } = {}) {
+export async function runTechnique(t, { env = process.env, resolve = resolveTool, signal, stripSecrets = false } = {}) {
   const base = { id: t.id, title: t.title, stack: t.stack, kind: t.kind, timeBox: t.timeBox, commands: [], exitCode: null, durationMs: 0, counts: null };
   const deadline = Date.now() + t.timeBox * 1000;
   for (const c of t.commands) {
+    if (signal?.aborted) return { ...base, status: "skip", reason: "skipped (budget used up)" };
     const resolved = resolve(c.tool, { env });
     if (!resolved) return { ...base, status: "skip", reason: `${c.tool} not found on PATH` };
     if (c.requires && !fs.existsSync(path.join(t.cwd, c.requires))) return { ...base, status: "skip", reason: `${c.requires.split("/")[1]} not installed (install the project's dependencies first)` };
@@ -215,7 +247,7 @@ export async function runTechnique(t, { env = process.env, resolve = resolveTool
     base.commands.push([c.tool, ...c.args]);
     const left = deadline - Date.now();
     if (left <= 0) return { ...base, status: "timeout", reason: `time box ${t.timeBox} s used up` };
-    const r = await runOne(cmd, args, { cwd: t.cwd, env, timeoutMs: left, signal });
+    const r = await runOne(cmd, args, { cwd: t.cwd, env, timeoutMs: left, signal, stripSecrets });
     base.durationMs += r.durationMs;
     base.exitCode = r.exitCode;
     const counts = c.runner || t.id === "unit-tests" ? parseCounts(r.output, c.runner) : null;
@@ -246,7 +278,7 @@ export async function runPlan(plan, { env = process.env, concurrency = 4, onProg
       onProgress(`running ${list[i].id}${list[i].stack !== "." ? ` (${list[i].stack})` : ""} (${started}/${list.length})`);
       results[i] = ac.signal.aborted
         ? { id: list[i].id, title: list[i].title, stack: list[i].stack, status: "skip", reason: "skipped (budget used up)", commands: [], exitCode: null, durationMs: 0, counts: null }
-        : await runTechnique(list[i], { env, signal: ac.signal, ...(resolve ? { resolve } : {}) });
+        : await runTechnique(list[i], { env, signal: ac.signal, stripSecrets: plan.budget === "agent", ...(resolve ? { resolve } : {}) });
     }
   };
   try {

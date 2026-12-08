@@ -157,7 +157,12 @@ export function workspacePackages(root) {
       for (const e of ents) if (e.isDirectory() && exists(path.join(base, e.name, "package.json"))) dirs.push(path.join(base, e.name));
     } else if (exists(path.join(root, clean, "package.json"))) dirs.push(path.join(root, clean));
   }
-  return [...new Set(dirs)].sort();
+  // A glob that leads outside the repo (../x) names no package of this repo.
+  const inside = (d) => {
+    const rel = path.relative(root, d);
+    return rel && !rel.startsWith("..") && !path.isAbsolute(rel);
+  };
+  return [...new Set(dirs)].filter(inside).sort();
 }
 
 function git(cwd, args) {
@@ -188,7 +193,7 @@ export function gitChanges(cwd) {
   const top = git(cwd, ["rev-parse", "--show-toplevel"]);
   if (top == null) return null;
   const head = git(cwd, ["rev-parse", "--verify", "-q", "HEAD"]);
-  const tracked = head ? git(cwd, ["diff", "--name-only", "HEAD", "--"]) ?? "" : git(cwd, ["diff", "--name-only", "--cached", "--"]) ?? "";
+  const tracked = head ? git(cwd, ["diff", "--name-only", "--diff-filter=ACMR", "HEAD", "--"]) ?? "" : git(cwd, ["diff", "--name-only", "--diff-filter=ACMR", "--cached", "--"]) ?? "";
   const untracked = git(cwd, ["ls-files", "--others", "--exclude-standard", "--full-name"]) ?? "";
   const files = [...new Set(`${tracked}\n${untracked}`.split(/\r?\n/).map((s) => s.trim()).filter(Boolean))].sort();
   const prefix = (git(cwd, ["rev-parse", "--show-prefix"]) ?? "").trim();
@@ -214,7 +219,7 @@ export function detectProject(cwd, opts = {}) {
   if (monorepo) {
     for (const dir of packages) {
       const rel = toPosix(path.relative(root, dir));
-      const touched = changed == null || changed.some((f) => f === rel || f.startsWith(`${rel}/`));
+      const touched = changed == null || changed.length === 0 || changed.some((f) => f === rel || f.startsWith(`${rel}/`));
       const s = jsStack(dir, root) ?? pyStack(dir, root);
       if (!s) continue;
       if (touched) stacks.push(s);

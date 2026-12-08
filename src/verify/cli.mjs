@@ -10,7 +10,8 @@ import { detectProject } from "./detect.mjs";
 import { selectTechniques, BUDGETS } from "./select.mjs";
 import { runPlan, probeTools } from "./run.mjs";
 import { renderSummary, verdict } from "./summary.mjs";
-import { readSummary, setRunState, summaryPath, writeSummary } from "./state.mjs";
+import fs from "node:fs";
+import { getRunState, readSummary, sessionSummaryPath, setRunState, summaryPath, writeSummary, writePrivate } from "./state.mjs";
 import { writeEvidence } from "./evidence.mjs";
 
 export const VERIFY_USAGE = `verify run|plan|report [--budget agent|full] [--cwd <dir>] [--json] [--session <id>]
@@ -56,7 +57,15 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
     return 2;
   }
   if (o.cmd === "report") {
-    const text = readSummary(o.cwd, { env });
+    // With a session: the summary its own last run wrote (run state), else the project's last one.
+    const st = o.session ? getRunState(o.cwd, o.session, { env }) : null;
+    let text = null;
+    if (st?.sessionSummary) {
+      try {
+        text = fs.readFileSync(st.sessionSummary, "utf8");
+      } catch {}
+    }
+    text ??= readSummary(o.cwd, { env });
     if (o.json) out(JSON.stringify({ file: summaryPath(o.cwd, { env }), summary: text }));
     else out(text ?? `No verify summary for ${o.cwd} yet. Run: verify run`);
     return 0;
@@ -75,9 +84,10 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
   const text = renderSummary({ plan, results, detection, tools, file, at });
   writeSummary(o.cwd, text, { env });
   const session = o.session ?? env.AD_SESSION_ID ?? "cli";
+  const sessionSummary = writePrivate(sessionSummaryPath(o.cwd, session, { env }), text);
   writeEvidence(o.cwd, results, { env, now: at, budget: o.budget, sessionId: session });
   const v = verdict(plan, results);
-  setRunState(o.cwd, session, { budget: o.budget, verdict: v, summary: file }, { env, now: at });
+  setRunState(o.cwd, session, { budget: o.budget, verdict: v, summary: file, sessionSummary }, { env, now: at });
   if (o.json) out(JSON.stringify({ verdict: v, file, plan: planJson(plan), results: results.map((r) => ({ id: r.id, stack: r.stack, status: r.status, reason: r.reason, exitCode: r.exitCode, durationMs: r.durationMs, counts: r.counts })) }, null, 2));
   else out(text);
   return v === "fail" ? 1 : 0;
