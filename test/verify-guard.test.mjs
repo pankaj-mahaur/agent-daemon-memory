@@ -225,7 +225,7 @@ test("a path in the ask is JSON-quoted, without control characters, capped", asy
     const out = await verifyGuard(call(project, "Write", { file_path: path.join(project, name), content: TAMPERS["skip-added"] }), { env });
     assert.ok(asked(out));
     assert.doesNotMatch(reason(out), /[\u0000-\u001f\u2028]/);
-    assert.match(reason(out), /"test\/evil\\"x\.test\.js"/);
+    assert.match(reason(out), /"test(?:\/|\\\\)evil\\"x\.test\.js"/);
   } finally {
     done();
   }
@@ -413,7 +413,7 @@ test("end to end: the rendered verify-run command carries the session; a hook ca
   // Claude Code: the host fills ${CLAUDE_PLUGIN_ROOT} and ${CLAUDE_SESSION_ID} in the skill's text.
   const rendered = verifyCommand("claude-code", "verify-run");
   assert.match(rendered, /--session "\$\{CLAUDE_SESSION_ID\}"/);
-  const line = rendered.replace('${CLAUDE_PLUGIN_ROOT}/server/verify.mjs', VERIFY_BIN.replace(/\\/g, "/")).replace("${CLAUDE_SESSION_ID}", "e2e-claude");
+  const line = rendered.replace(/^node /, `${JSON.stringify(process.execPath)} `).replace('${CLAUDE_PLUGIN_ROOT}/server/verify.mjs', VERIFY_BIN.replace(/\\/g, "/")).replace("${CLAUDE_SESSION_ID}", "e2e-claude");
   const r = spawnSync(line, { cwd: dir, env, shell: true, encoding: "utf8", timeout: 300_000 });
   assert.ok(r.status === 0 || r.status === 1, r.stderr);
   assert.ok(asked(hook(["tool.before"], editCall("e2e-claude"), env)), "the setup route asks");
