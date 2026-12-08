@@ -44,6 +44,12 @@ const safeRel = (p) => {
   return n && n !== "." && !n.startsWith("..") && !path.posix.isAbsolute(n) && !/^[A-Za-z]:/.test(n) ? n.replace(/\/$/, "") : null;
 };
 
+// Names that reach a command line (cargo -p, mvn -pl, gradle :x:test): plain words only, never a flag,
+// a list separator or a shell/cmd metacharacter. A name that isn't plain isn't scoped to: the whole build runs.
+export const PLAIN_CRATE = /^[A-Za-z0-9_][A-Za-z0-9_-]*$/;
+export const PLAIN_MODULE = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$/;
+export const PLAIN_PROJECT = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?::[A-Za-z0-9_][A-Za-z0-9_.-]*)*$/;
+
 const GO_FILE = /\.go$|(^|\/)go\.(mod|sum|work)$|(^|\/)testdata\//;
 const RUST_FILE = /\.rs$|(^|\/)Cargo\.(toml|lock)$|(^|\/)rust-toolchain(\.toml)?$/;
 const JVM_FILE = /\.(java|kt|kts|scala|groovy|gradle|xml|properties)$|(^|\/)src\//;
@@ -123,7 +129,7 @@ function cargoStacks(root, files, changed) {
       let whole = false;
       for (const f of rel) {
         const owner = members.filter((m) => under(m.dir, f)).sort((a, b) => b.dir.length - a.dir.length)[0];
-        if (owner) hit.add(owner.name);
+        if (owner && PLAIN_CRATE.test(owner.name)) hit.add(owner.name);
         else whole = true;
       }
       if (!whole) crates = [...hit].sort();
@@ -172,7 +178,7 @@ function mavenStack(root, files, changed) {
     let whole = false;
     for (const f of rel) {
       const m = modules.filter((d) => under(d, f)).sort((a, b) => b.length - a.length)[0];
-      if (m) hit.add(m);
+      if (m && PLAIN_MODULE.test(m)) hit.add(m);
       else whole = true;
     }
     if (!whole) s.subs = [...hit].sort();
@@ -204,7 +210,7 @@ function gradleStack(root, files, changed) {
     let whole = false;
     for (const f of rel) {
       const m = subs.filter((x) => under(x.dir, f)).sort((a, b) => b.dir.length - a.dir.length)[0];
-      if (m) hit.add(m.project);
+      if (m && PLAIN_PROJECT.test(m.project)) hit.add(m.project);
       else whole = true;
     }
     if (!whole) s.subs = [...hit].sort();

@@ -89,7 +89,8 @@ export function probeTools(tools = ["node", "npm", "python"], opts = {}) {
     }
     const r = resolveTool(t, opts);
     if (!r) {
-      out[t] = null;
+      // Windows: mvn.cmd is run through java (mavenViaJava), so it counts as installed.
+      out[t] = t === "mvn" && mavenViaJava(process.cwd(), [], opts) ? "installed (started through java)" : null;
       continue;
     }
     try {
@@ -334,6 +335,9 @@ export function childEnv(env, { stripSecrets = false } = {}) {
   const e = { ...env, CI: env.CI ?? "1", FORCE_COLOR: "0", NO_COLOR: "1" };
   // A parent node:test run sets this; a child test runner would then report to it, not print counts.
   delete e.NODE_TEST_CONTEXT;
+  // No toolchain downloads: Go would fetch the toolchain a go.mod names, rustup the one a rust-toolchain file names.
+  e.GOTOOLCHAIN = "local";
+  e.RUSTUP_AUTO_INSTALL = "0";
   if (stripSecrets) for (const k of Object.keys(e)) if (AGENT_SECRET_ENV.test(k)) delete e[k];
   return e;
 }
@@ -475,12 +479,35 @@ export function gradleDistCached(dist, env = process.env) {
 }
 
 /**
+ * Windows: Maven is installed as mvn.cmd, a batch file this engine never starts (no shell, no cmd.exe).
+ * What the batch file does is start `java` on Maven's classworlds jar, so that is started directly:
+ * { resolved: java, args: [...fixed, ...] } or null. Not used where mvn starts as itself (POSIX, mvn.exe).
+ * (.mvn/jvm.config is a batch-file feature and is not read.)
+ */
+export function mavenViaJava(cwd, args, { env = process.env, platform = process.platform, resolve = resolveTool, locate = resolveCommand, readdir = (d) => fs.readdirSync(d) } = {}) {
+  if (platform !== "win32") return null;
+  const java = resolve("java", { env });
+  const found = locate("mvn", { env, platform });
+  if (!java || found?.cmd || !/\.(cmd|bat)$/i.test(found?.file ?? "")) return null;
+  const home = path.win32.dirname(path.win32.dirname(found.file));
+  let jar;
+  try {
+    jar = readdir(path.win32.join(home, "boot")).find((n) => /^plexus-classworlds-.*\.jar$/.test(n));
+  } catch {
+    return null;
+  }
+  if (!jar) return null;
+  const launch = ["-classpath", path.win32.join(home, "boot", jar), `-Dclassworlds.conf=${path.win32.join(home, "bin", "m2.conf")}`, `-Dmaven.home=${home}`, `-Dmaven.multiModuleProjectDirectory=${cwd}`, "org.codehaus.plexus.classworlds.launcher.Launcher"];
+  return { resolved: java, args: [...launch, ...args], shown: ["mvn", ...args] };
+}
+
+/**
  * How one command starts: { resolved, args, shown } | { notSetUp: { reason, setup } } | { missing: tool }.
  * A Gradle wrapper runs as `java -classpath gradle-wrapper.jar …` (what gradlew itself does, with no
  * script or batch file to start) and only when its distribution is cached; otherwise an installed
  * gradle; otherwise not-set-up. Nothing is downloaded here.
  */
-function prepare(c, t, env, resolve) {
+function prepare(c, t, env, resolve, via = {}) {
   if (c.wrapper === "gradle") {
     const jar = path.join(t.cwd, "gradle", "wrapper", "gradle-wrapper.jar");
     const dist = gradleWrapperDist(t.cwd);
@@ -495,6 +522,10 @@ function prepare(c, t, env, resolve) {
   }
   const resolved = resolve(c.tool, { env });
   if (resolved) return { resolved, args: c.args, shown: [c.tool, ...c.args] };
+  if (c.tool === "mvn") {
+    const j = mavenViaJava(t.cwd, c.args, { env, resolve, ...via });
+    if (j) return j;
+  }
   return SETUP_HINTS[c.tool] ? { notSetUp: { reason: `${c.tool} not found on PATH`, setup: SETUP_HINTS[c.tool] } } : { missing: c.tool };
 }
 
@@ -502,12 +533,12 @@ function prepare(c, t, env, resolve) {
  * Run one technique: its commands in order (stop at the first failure).
  * @returns {Promise<{id, stack, status:"pass"|"fail"|"skip"|"timeout"|"error"|"not-set-up", reason?, setup?, cause?, exitCode, durationMs, counts, commands: string[][]}>}
  */
-export async function runTechnique(t, { env = process.env, resolve = resolveTool, signal, stripSecrets = false } = {}) {
+export async function runTechnique(t, { env = process.env, resolve = resolveTool, signal, stripSecrets = false, via } = {}) {
   const base = { id: t.id, title: t.title, stack: t.stack, kind: t.kind, timeBox: t.timeBox, commands: [], exitCode: null, durationMs: 0, counts: null };
   const deadline = Date.now() + t.timeBox * 1000;
   for (const c of t.commands) {
     if (signal?.aborted) return { ...base, status: "skip", reason: "skipped (budget used up)" };
-    const prep = prepare(c, t, env, resolve);
+    const prep = prepare(c, t, env, resolve, via);
     if (prep.notSetUp) return { ...base, status: "not-set-up", reason: prep.notSetUp.reason, setup: prep.notSetUp.setup };
     if (prep.missing) return { ...base, status: "skip", reason: `${c.tool} not found on PATH` };
     const { resolved } = prep;

@@ -25,7 +25,7 @@ after(async () => {
 });
 
 const { fixture, cleanup } = await import("../testkit/verify-fixtures.mjs");
-const { writeEvidence, evidenceDir } = await import("../src/verify/evidence.mjs");
+const { writeEvidence, evidenceDir, evidenceRecord, scrubCommand } = await import("../src/verify/evidence.mjs");
 const { findRecurring, lessonFor, offerLessons, readRuns, LESSON_MIN_RUNS } = await import("../src/verify/lessons.mjs");
 const { captureExplicit, createLimiter } = await import("../src/memory/capture.mjs");
 const { CAUSES } = await import("../src/verify/causes.mjs");
@@ -157,6 +157,65 @@ test("offerLessons: at most three at a time, and nothing without a bound project
   const unbound = await offerLessons({ cwd: dir, env, keys: [], now: Date.now() + 40 * DAY });
   assert.equal(unbound.skipped, "memory is not bound to this project");
   assert.deepEqual(unbound.offered, []);
+});
+
+test("never auto-accept: every state but pending-and-unaccepted is refused (active, provisional, or accepted_by set)", async () => {
+  for (const set of ["status = 'active', accepted_by = 'review'", "status = 'provisional'", "accepted_by = 'someone'", "status = 'hidden'"]) {
+    const dir = project();
+    record(dir, [fail("network", { id: "build" })], 2 * DAY);
+    record(dir, [fail("network", { id: "build" })], 1 * DAY);
+    const before = (await rows()).length;
+    const limiter = createLimiter();
+    const sneaky = async (args) => {
+      const r = await captureExplicit({ ...args, limiter });
+      if (r.id) (await db()).run(`UPDATE learnings SET ${set} WHERE id = ?`, [r.id]);
+      return r;
+    };
+    const r = await offerLessons({ cwd: dir, env, capture: sneaky });
+    assert.deepEqual([r.offered.length, r.refused], [0, 1], set);
+    assert.equal((await rows()).length, before, `${set}: the row is gone`);
+  }
+});
+
+test("a lesson that the scrub would change is never captured, even when the folder passes the name check", async () => {
+  const token = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8";
+  const dir = project();
+  // Written by hand: today's evidence writer already redacts the folder, an older or edited file might not.
+  const evd = evidenceDir(dir, { env });
+  fs.mkdirSync(evd, { recursive: true });
+  for (const [i, ago] of [[1, 2 * DAY], [2, DAY]]) fs.writeFileSync(path.join(evd, `0${i}.json`), JSON.stringify({ at: Date.now() - ago, budget: "agent", results: [asEvidence(fail("service-down", { stack: `pkg/${token}` }))] }));
+  let called = 0;
+  const r = await offerLessons({ cwd: dir, env, capture: async () => (called++, { status: "saved", id: 1 }) });
+  assert.deepEqual([called, r.offered.length], [0, 0]);
+  const files = fs.readdirSync(path.join(HOME, ".agent-daemon"), { recursive: true }).map(String);
+  for (const f of files.filter((n) => !n.includes("evidence"))) {
+    const full = path.join(HOME, ".agent-daemon", f);
+    if (fs.statSync(full).isFile()) assert.ok(!fs.readFileSync(full, "utf8").includes(token), `${f} holds the token`);
+  }
+});
+
+test("evidence: a secret-looking folder name is redacted in the stored file", () => {
+  const token = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8";
+  const rec = evidenceRecord({ id: "unit-tests", stack: `pkg/${token}`, status: "fail", exitCode: 1, durationMs: 1, commands: [] });
+  assert.ok(!JSON.stringify(rec).includes(token));
+});
+
+test("a lesson says only the fixed sentence: nothing from a result's reason or output reaches it", () => {
+  const l = lessonFor({ technique: "unit-tests", stack: ".", cause: "service-down", runs: 2, reason: "exit code 1 SECRET-OUTPUT-WORDS", output: "SECRET-OUTPUT-WORDS" });
+  assert.ok(!/SECRET-OUTPUT-WORDS/.test(l.text + l.evidence));
+});
+
+test("evidence: a secret in a reason or in a command (also split over two arguments) is replaced before it is stored", () => {
+  const token = "ghp_" + "Zy9X8w7V6u5T4s3R2q1P0oN9mL8kJ7iH6gF5";
+  const rec = evidenceRecord({ id: "build", stack: ".", status: "fail", reason: `failed with ${token}`, exitCode: 1, durationMs: 1, commands: [["npm", "run", "build", "--token", token], ["tool", "--password", "hunter2abc9xyz"]] });
+  const text = JSON.stringify(rec);
+  assert.ok(!text.includes(token) && !text.includes("hunter2abc9xyz"), text);
+  assert.ok(!scrubCommand(["deploy", "--password", "hunter2abc9xyz"]).includes("hunter2abc9xyz"));
+  assert.ok(!scrubCommand(["deploy", "--api-key=" + token]).includes(token));
+  assert.equal(scrubCommand(["go", "test", "-json", "./..."]), "go test -json ./...", "an ordinary command is untouched");
+  // the reason code is from the fixed list or absent: free text never becomes a cause
+  assert.equal(evidenceRecord({ id: "lint", status: "fail", cause: `free text ${token}` }).cause, undefined);
+  assert.equal(evidenceRecord({ id: "lint", status: "fail", cause: "network" }).cause, "network");
 });
 
 // ---------------------------------------------------------------- end to end, with planted secrets (plan D10)

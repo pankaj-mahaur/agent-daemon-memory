@@ -25,8 +25,9 @@ export function scrubCommand(argv) {
 /** The record stored for one technique result: fixed fields only. */
 export function evidenceRecord(r) {
   return {
-    technique: String(r.id),
-    stack: String(r.stack ?? "."),
+    technique: redactSecrets(String(r.id)).text,
+    // A folder name is the project's own, but a secret in one is still never stored.
+    stack: redactSecrets(String(r.stack ?? ".")).text,
     status: String(r.status),
     reason: r.reason ? redactSecrets(String(r.reason)).text : undefined,
     // A code from the fixed list (causes.mjs), never the output's words.

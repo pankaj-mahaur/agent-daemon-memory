@@ -162,8 +162,9 @@ export async function offerLessons({ cwd, env = process.env, now = Date.now(), c
 async function acceptedBehindUs(id) {
   try {
     const handle = await (await import("../memory/episodic.mjs")).db();
-    const row = handle?.get("SELECT status FROM learnings WHERE id = ?", [id]);
-    if (row && row.status !== "pending" && row.status !== "quarantined") {
+    const row = handle?.get("SELECT status, accepted_by FROM learnings WHERE id = ?", [id]);
+    // Pending (or held back) and not accepted by anyone: anything else is active, or on its way to being so.
+    if (row && (row.accepted_by != null || (row.status !== "pending" && row.status !== "quarantined"))) {
       handle.run("DELETE FROM learnings WHERE id = ?", [id]);
       return true;
     }

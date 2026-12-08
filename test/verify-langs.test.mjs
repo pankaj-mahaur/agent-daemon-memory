@@ -13,7 +13,7 @@ import path from "node:path";
 import { fixture, tempHomeEnv, cleanup, tmpDir } from "../testkit/verify-fixtures.mjs";
 import { detectProject } from "../src/verify/detect.mjs";
 import { selectTechniques, classifyPath } from "../src/verify/select.mjs";
-import { parseCounts, createGoCounter, readJvmReports, runTechnique, runPlan, resolveTool, probeArgs, gradleWrapperDist, gradleDistCached, SETUP_HINTS } from "../src/verify/run.mjs";
+import { childEnv, mavenViaJava, parseCounts, createGoCounter, readJvmReports, runTechnique, runPlan, resolveTool, probeArgs, gradleWrapperDist, gradleDistCached, SETUP_HINTS } from "../src/verify/run.mjs";
 import { renderSummary, verdict } from "../src/verify/summary.mjs";
 import { classifyCause, CAUSES, isCause } from "../src/verify/causes.mjs";
 import { evidenceRecord } from "../src/verify/evidence.mjs";
@@ -226,9 +226,9 @@ test("select: Maven runs mvn -q test, only the touched modules (with what they n
 
 test("select: Gradle prefers the project's wrapper, scopes to touched subprojects, always reruns the tests", () => {
   const dir = fixture("gradle-multi", { commit: false });
-  assert.deepEqual(cmdLines(planFor(dir, ["web/src/main/java/example/web.java"])), ["unit-tests . gradle :web:cleanTest :web:test --no-daemon"]);
-  assert.deepEqual(cmdLines(planFor(dir, ["web/src/main/java/example/web.java", "core/build.gradle"])), ["unit-tests . gradle :core:cleanTest :core:test :web:cleanTest :web:test --no-daemon"]);
-  assert.deepEqual(cmdLines(planFor(dir, ["build.gradle"])), ["unit-tests . gradle cleanTest test --no-daemon"]);
+  assert.deepEqual(cmdLines(planFor(dir, ["web/src/main/java/example/web.java"])), ["unit-tests . gradle :web:cleanTest :web:test --no-daemon -Porg.gradle.java.installations.auto-download=false"]);
+  assert.deepEqual(cmdLines(planFor(dir, ["web/src/main/java/example/web.java", "core/build.gradle"])), ["unit-tests . gradle :core:cleanTest :core:test :web:cleanTest :web:test --no-daemon -Porg.gradle.java.installations.auto-download=false"]);
+  assert.deepEqual(cmdLines(planFor(dir, ["build.gradle"])), ["unit-tests . gradle cleanTest test --no-daemon -Porg.gradle.java.installations.auto-download=false"]);
   const wrapped = fixture("gradle-project", { commit: false });
   fs.mkdirSync(path.join(wrapped, "gradle/wrapper"), { recursive: true });
   fs.writeFileSync(path.join(wrapped, "gradlew"), "#!/bin/sh\n");
@@ -416,16 +416,83 @@ test("run: a Gradle wrapper runs only when its distribution is already cached; o
   // not cached, but gradle is installed: it runs instead
   r = await runTechnique(t, { env: env(), resolve: fake.resolve(["java", "gradle"]) });
   assert.equal(r.status, "fail");
-  assert.deepEqual(r.commands, [["gradle", "cleanTest", "test", "--no-daemon"]]);
-  assert.deepEqual(fake.calls(), [["cleanTest", "test", "--no-daemon"]]);
+  assert.deepEqual(r.commands, [["gradle", "cleanTest", "test", "--no-daemon", "-Porg.gradle.java.installations.auto-download=false"]]);
+  assert.deepEqual(fake.calls(), [["cleanTest", "test", "--no-daemon", "-Porg.gradle.java.installations.auto-download=false"]]);
   // cached: the wrapper's own jar runs, as gradlew itself would start it
   fs.mkdirSync(path.join(guh, "wrapper/dists/gradle-8.5-bin/abc123/gradle-8.5"), { recursive: true });
   assert.equal(gradleDistCached("gradle-8.5-bin", { GRADLE_USER_HOME: guh }), true);
   r = await runTechnique(t, { env: env(), resolve: fake.resolve(["java"]) });
   assert.equal(r.status, "fail");
-  assert.deepEqual(r.commands, [["./gradlew", "cleanTest", "test", "--no-daemon"]]);
-  assert.deepEqual(fake.calls(), [["-Dorg.gradle.appname=gradlew", "-classpath", path.join(dir, "gradle/wrapper/gradle-wrapper.jar"), "org.gradle.wrapper.GradleWrapperMain", "cleanTest", "test", "--no-daemon"]]);
+  assert.deepEqual(r.commands, [["./gradlew", "cleanTest", "test", "--no-daemon", "-Porg.gradle.java.installations.auto-download=false"]]);
+  assert.deepEqual(fake.calls(), [["-Dorg.gradle.appname=gradlew", "-classpath", path.join(dir, "gradle/wrapper/gradle-wrapper.jar"), "org.gradle.wrapper.GradleWrapperMain", "cleanTest", "test", "--no-daemon", "-Porg.gradle.java.installations.auto-download=false"]]);
   assert.deepEqual(r.counts && [r.counts.total, r.counts.failed], [2, 1]);
+});
+
+// ---------------------------------------------------------------- no downloads, plain names, Windows Maven
+
+test("no toolchain download: Go and rustup are pinned to what is installed, whatever the caller's env says", () => {
+  for (const strip of [false, true]) {
+    const e = childEnv({ GOTOOLCHAIN: "auto", RUSTUP_AUTO_INSTALL: "1", PATH: "/usr/bin" }, { stripSecrets: strip });
+    assert.equal(e.GOTOOLCHAIN, "local");
+    assert.equal(e.RUSTUP_AUTO_INSTALL, "0");
+  }
+  assert.equal(childEnv({}).GOTOOLCHAIN, "local");
+  // Gradle's own JDK auto-download is switched off on its command line
+  const c = planFor(fixture("gradle-project", { commit: false }), null).techniques[0].commands[0];
+  assert.ok(c.args.includes("-Porg.gradle.java.installations.auto-download=false"));
+});
+
+test("scoping only uses plain names: a crate, module or project name that could be read as a flag or list runs the whole build", () => {
+  const rust = tmpDir("ad-rust-names-");
+  fs.writeFileSync(path.join(rust, "Cargo.toml"), '[workspace]\nmembers = ["crates/*"]\n');
+  for (const [d, name] of [["good", "good-crate"], ["odd", "--manifest-path=x"]]) {
+    fs.mkdirSync(path.join(rust, "crates", d, "src"), { recursive: true });
+    fs.writeFileSync(path.join(rust, "crates", d, "Cargo.toml"), `[package]\nname = "${name}"\n`);
+    fs.writeFileSync(path.join(rust, "crates", d, "src/lib.rs"), "#[test]\nfn t() {}\n");
+  }
+  assert.deepEqual(cmdLines(planFor(rust, ["crates/good/src/lib.rs"])).slice(0, 1), ["unit-tests . cargo test -p good-crate"]);
+  assert.deepEqual(cmdLines(planFor(rust, ["crates/odd/src/lib.rs"])).slice(0, 1), ["unit-tests . cargo test"]);
+
+  const mvn = tmpDir("ad-mvn-names-");
+  fs.writeFileSync(path.join(mvn, "pom.xml"), "<project><artifactId>p</artifactId><modules><module>good</module><module>a,b</module><module>-f</module></modules></project>");
+  for (const d of ["good", "a,b", "-f"]) {
+    fs.mkdirSync(path.join(mvn, d, "src/test/java"), { recursive: true });
+    fs.writeFileSync(path.join(mvn, d, "src/test/java/T.java"), "class T {}\n");
+  }
+  assert.deepEqual(cmdLines(planFor(mvn, ["good/src/test/java/T.java"])), ["unit-tests . mvn -q test -pl good -am"]);
+  assert.deepEqual(cmdLines(planFor(mvn, ["a,b/src/test/java/T.java"])), ["unit-tests . mvn -q test"]);
+  assert.deepEqual(cmdLines(planFor(mvn, ["-f/src/test/java/T.java"])), ["unit-tests . mvn -q test"]);
+
+  const gr = tmpDir("ad-gradle-names-");
+  fs.writeFileSync(path.join(gr, "settings.gradle"), "include 'good', 'bad name', '--init-script'\n");
+  fs.writeFileSync(path.join(gr, "build.gradle"), "\n");
+  for (const d of ["good", "bad name", "--init-script"]) {
+    fs.mkdirSync(path.join(gr, d, "src/test/java"), { recursive: true });
+    fs.writeFileSync(path.join(gr, d, "src/test/java/T.java"), "class T {}\n");
+  }
+  assert.match(cmdLines(planFor(gr, ["good/src/test/java/T.java"]))[0], /^unit-tests \. gradle :good:cleanTest :good:test --no-daemon/);
+  assert.match(cmdLines(planFor(gr, ["bad name/src/test/java/T.java"]))[0], /^unit-tests \. gradle cleanTest test --no-daemon/);
+  assert.match(cmdLines(planFor(gr, ["--init-script/src/test/java/T.java"]))[0], /^unit-tests \. gradle cleanTest test --no-daemon/);
+});
+
+test("Windows Maven: mvn.cmd is started as java on Maven's classworlds jar, never through cmd.exe", () => {
+  const home = "C:\\tools\\apache-maven-3.9.9";
+  const locate = () => ({ cmd: null, via: "unreadable-shim", file: `${home}\\bin\\mvn.cmd` });
+  const readdir = (d) => {
+    assert.equal(d, `${home}\\boot`);
+    return ["plexus-classworlds-2.8.0.jar"];
+  };
+  const java = { cmd: "C:\\jdk\\bin\\java.exe", prefix: [] };
+  const r = mavenViaJava("D:\\proj", ["-q", "test"], { platform: "win32", resolve: () => java, locate, readdir });
+  assert.equal(r.resolved, java);
+  assert.deepEqual(r.args, ["-classpath", `${home}\\boot\\plexus-classworlds-2.8.0.jar`, `-Dclassworlds.conf=${home}\\bin\\m2.conf`, `-Dmaven.home=${home}`, "-Dmaven.multiModuleProjectDirectory=D:\\proj", "org.codehaus.plexus.classworlds.launcher.Launcher", "-q", "test"]);
+  assert.deepEqual(r.shown, ["mvn", "-q", "test"]);
+  // elsewhere, or without java, or without the jar: nothing (the step to set it up is shown instead)
+  assert.equal(mavenViaJava("/p", [], { platform: "linux", resolve: () => java, locate, readdir }), null);
+  assert.equal(mavenViaJava("D:\\p", [], { platform: "win32", resolve: () => null, locate, readdir }), null);
+  assert.equal(mavenViaJava("D:\\p", [], { platform: "win32", resolve: () => java, locate, readdir: () => [] }), null);
+  assert.equal(mavenViaJava("D:\\p", [], { platform: "win32", resolve: () => java, locate: () => ({ cmd: "C:\\m\\mvn.exe", prefix: [], file: "C:\\m\\mvn.exe" }), readdir }), null);
+  assert.equal(mavenViaJava("D:\\p", [], { platform: "win32", resolve: () => java, locate: () => ({ cmd: null, via: "missing" }), readdir }), null);
 });
 
 // ---------------------------------------------------------------- the real toolchains

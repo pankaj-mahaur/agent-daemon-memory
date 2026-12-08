@@ -125,6 +125,8 @@ export const TECHNIQUES = [
 // Maven modules, Gradle subprojects); Go modules are separate stacks already.
 const crateArgs = (s) => (s.crates ? s.crates.flatMap((c) => ["-p", c]) : []);
 const scopeNote = (s) => (s.crates ? `crates ${s.crates.join(", ")} (touched by the diff)` : s.subs ? `${s.kind === "maven" ? "modules" : "subprojects"} ${s.subs.join(", ")} (touched by the diff)` : "");
+// Gradle toolchain auto-provisioning would download a JDK the build asks for: off.
+export const NO_GRADLE_JDK_DOWNLOAD = "-Porg.gradle.java.installations.auto-download=false";
 const gradleTasks = (s, ...names) => (s.subs ? s.subs.flatMap((p) => names.map((n) => `:${p}:${n}`)) : names);
 const withScope = (what) => (s) => `${what}${scopeNote(s) ? `, ${scopeNote(s)}` : ""}`;
 
@@ -194,7 +196,7 @@ TECHNIQUES.push(
     applies: (s) => s.hasTests,
     reason: withScope("JVM test sources found (gradle test)"),
     // cleanTest: an up-to-date test task reruns nothing and would leave no counts.
-    commands: (s) => [{ tool: s.wrapper ? "./gradlew" : "gradle", wrapper: s.wrapper ? "gradle" : undefined, args: [...gradleTasks(s, "cleanTest", "test"), "--no-daemon"], runner: "gradle", reports: "gradle" }],
+    commands: (s) => [{ tool: s.wrapper ? "./gradlew" : "gradle", wrapper: s.wrapper ? "gradle" : undefined, args: [...gradleTasks(s, "cleanTest", "test"), "--no-daemon", NO_GRADLE_JDK_DOWNLOAD], runner: "gradle", reports: "gradle" }],
   }
 );
 

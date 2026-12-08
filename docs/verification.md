@@ -207,10 +207,18 @@ Gradle wrapper (`gradlew`) is used only when its Gradle distribution is already 
 cache: its first run would download Gradle, so otherwise an installed `gradle` runs, and with
 neither the check is not set up and the step offered is to run `./gradlew --version` yourself
 once. `cargo clippy` is optional: where clippy is not installed that check is skipped and the
-run is not incomplete. Windows: tools run by their real program (a Gradle wrapper as
-`java -classpath gradle/wrapper/gradle-wrapper.jar …`, what `gradlew` itself does), never
-through a shell or a batch file, so a toolchain that exists only as a `.cmd` or `.bat` file
-shows as not set up.
+run is not incomplete. Windows: tools run by their real program, never through a shell
+or a batch file: a Gradle wrapper as `java -classpath gradle/wrapper/gradle-wrapper.jar …`
+and Maven's `mvn.cmd` as `java` on Maven's classworlds jar (what those scripts themselves do;
+`.mvn/jvm.config` is not read); any other toolchain that exists only as a `.cmd` or `.bat`
+file shows as not set up.
+
+No toolchain download, in the child's environment too: `GOTOOLCHAIN=local` (Go would fetch the
+toolchain a `go.mod` names), `RUSTUP_AUTO_INSTALL=0` (rustup would fetch the one a
+`rust-toolchain` file names) and `-Porg.gradle.java.installations.auto-download=false` (Gradle
+would fetch a JDK). Maven, Cargo and Go still fetch the project's own dependencies on a first
+run, as the project's own `mvn test` would; that is not a toolchain. A crate, module or
+subproject name that is not a plain word is never put on a command line: the whole build runs.
 
 ### Budgets
 
