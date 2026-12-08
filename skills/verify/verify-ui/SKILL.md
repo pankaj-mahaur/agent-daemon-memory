@@ -54,8 +54,10 @@ Shared rules (trust checks, exit codes, evidence format): [../verify-tests/refer
 - No `sleep`/fixed waits. Wait for a role, text or network state.
 - Select by role, label or test id, never by CSS class.
 - Test at least one failure path (bad input, empty state, error from the server).
+- Never add a tool, dependency or config on your own. If a tool is absent, report "not run: tool absent" and ask. A temporary `npx` run that writes no repo files is fine.
+- Any new suppression, ignore rule, disabled axe rule or baseline update in the diff is listed in the report and needs the user's approval.
 - A tool you cannot run is reported as "not run: <reason>", never as a pass.
 
 ## Report
 
-Close with one block: criteria table (pass/fail per row), axe violation counts by impact, visual diff count and paths, smoke paths run, items left for a human.
+Close with one block: criteria table (pass/fail per row), axe violation counts by impact, visual diff count and paths, smoke paths run, new suppressions or baseline updates (awaiting approval), items left for a human.

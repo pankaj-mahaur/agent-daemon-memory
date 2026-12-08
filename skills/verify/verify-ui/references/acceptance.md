@@ -13,9 +13,11 @@ Shared rules: [_core](../../verify-tests/references/_core.md) (trust checks, exi
 ## Steps
 1. Repo config first: look for `playwright.config.*`, `cucumber.*`, `*.feature` files, and `test:e2e`/`test:acceptance` scripts in `package.json`. Reuse their folders and helpers.
 2. Write the criteria table before code or tests: one row per criterion, columns `id | given | when | then | check | result`. Include at least one failure row (bad input, empty state, server error).
-3. Turn each row into one test. With Playwright (verified tool): `npx playwright test <file>`; select with `getByRole`, `getByLabel`, `getByTestId`; assert with web-first `expect(locator).toBeVisible()`. With a BDD runner already in the repo, one scenario per row. Unknown runner flags: probe `--help`.
+3. Turn each row into one test. With Playwright [VERIFIED: Playwright]: `npx playwright test <file>`; select with `getByRole`, `getByLabel`, `getByTestId`; assert with web-first `expect(locator).toBeVisible()`. With a BDD runner already in the repo, one scenario per row. Unknown runner flags: probe `--help`.
 4. Run only the new or touched specs first, then the repo's full e2e script.
 5. Fill the result column from the real run, not from reading the code.
+
+- Tool absent from the repo: report "not run: tool absent" and ask before adding it; never add a dependency or config on your own. Any new suppression, ignore or baseline update goes in the report for the user's approval.
 
 ## Trust check
 - For each row, remove or break the behaviour (comment out the handler, drop the attribute), run the check, see it go red, restore. A row that stays green is not checking anything.
@@ -39,6 +41,8 @@ Shared rules: [_core](../../verify-tests/references/_core.md) (trust checks, exi
 
 ## Scaffold
 Run 8 Dec 2026 in a temp dir with Node 26, no packages: a static page plus a node script that turns the table into checks. `node acceptance-check.mjs page.html` exited 0 with three `pass` rows; removing `required` from the input made AC2 `FAIL` and exit 1 (trust check).
+
+Trust check run: `sed 's/ required//' page.html > noreq.html && node acceptance-check.mjs noreq.html` (exit 1 expected).
 
 Page (`page.html`, shared by the other UI references):
 

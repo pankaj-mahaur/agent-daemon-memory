@@ -13,9 +13,11 @@ Shared rules: [_core](../../verify-tests/references/_core.md) (trust checks, exi
 ## Steps
 1. Repo config first: `playwright.config.*` (`webServer` block), `test:e2e`/`start`/`preview` scripts. Boot with the repo's own command.
 2. Pick 1–3 critical paths touched by the diff. For each: open, do the main action, assert the visible result.
-3. Playwright (verified): `npx playwright test --project=chromium <smoke spec>`; let `webServer` start and stop the app. Other flags: probe `--help`.
+3. Playwright [VERIFIED: Playwright]: `npx playwright test --project=chromium <smoke spec>`; let `webServer` start and stop the app. Other flags: probe `--help`.
 4. Time-box: fail fast if the app does not answer within a fixed limit; always shut the server down.
 5. Check the browser console and failed network requests; an error there fails the smoke.
+
+- Tool absent from the repo: report "not run: tool absent" and ask before adding it; never add a dependency or config on your own. Any new suppression, ignore or baseline update goes in the report for the user's approval.
 
 ## Trust check
 - Break the path (rename the button text, return 500 from the route), run, see red, restore.
@@ -34,6 +36,8 @@ Shared rules: [_core](../../verify-tests/references/_core.md) (trust checks, exi
 
 ## Scaffold
 Run 8 Dec 2026 in a temp dir with Node 26, no packages: boots a server on a free port, hits `/api/health` and `/signup`, checks status and a content marker, shuts down. `node smoke.mjs page.html` passed both paths, exit 0; with the button text renamed, `/signup` still returned 200 but failed on the marker, exit 1 (trust check). Page: see [acceptance](acceptance.md).
+
+Trust check run: `sed 's/Create account/Join/' page.html > renamed.html && node smoke.mjs renamed.html` (exit 1 expected). Waits use a fetch timeout, never a sleep.
 
 ```js
 // Boot a server, hit the critical paths, assert status + a content marker, shut down.

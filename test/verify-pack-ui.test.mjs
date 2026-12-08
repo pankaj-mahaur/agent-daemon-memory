@@ -1,7 +1,7 @@
 // verify-ui skill pack: frontmatter, size budgets, the 8 sections in every reference.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -53,4 +53,39 @@ for (const r of REFS) {
 test("hard rules stay: no blind baselines, no usability pass claim", () => {
   assert.match(read(path.join(ROOT, "references", "ui-ux.md")), /Never accept new baselines without a human/);
   assert.match(read(path.join(ROOT, "references", "usability.md")), /NOT RUN/);
+});
+
+const FILES = ["SKILL.md", ...REFS.map((r) => `references/${r}.md`)];
+
+test("every relative markdown link resolves", () => {
+  for (const f of FILES) {
+    const text = read(path.join(ROOT, f));
+    for (const m of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+      const target = m[1].split("#")[0];
+      if (!target || /^[a-z]+:/i.test(target)) continue;
+      assert.ok(existsSync(path.join(ROOT, path.dirname(f), target)), `${f} -> ${m[1]}`);
+    }
+  }
+});
+
+// Tools confirmed in the verified round of the tool research (plan r2-tools.md).
+const R2_VERIFIED = new Set(["Playwright", "@axe-core/playwright", "BackstopJS", "Lighthouse CI"]);
+test("every [VERIFIED: tool] marker names a tool from the verified set", () => {
+  let n = 0;
+  for (const f of FILES) {
+    for (const m of read(path.join(ROOT, f)).matchAll(/\[VERIFIED: ([^\]]+)\]/g)) {
+      n++;
+      assert.ok(R2_VERIFIED.has(m[1]), `${f}: ${m[1]}`);
+    }
+    assert.doesNotMatch(read(path.join(ROOT, f)), /\(verified\b/i, `${f}: use the [VERIFIED: tool] marker`);
+  }
+  assert.ok(n > 0);
+});
+
+test("absent-tool and suppression rules are present", () => {
+  for (const f of FILES) {
+    const text = read(path.join(ROOT, f));
+    assert.match(text, /not run: tool absent/, f);
+    assert.match(text, /approval/, f);
+  }
 });
