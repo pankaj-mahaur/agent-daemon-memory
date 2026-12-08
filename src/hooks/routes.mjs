@@ -394,3 +394,54 @@ export function claudeHookSources(opts = {}) {
     .map((file) => ({ name: file, hooks: readHooks(file) }))
     .filter((s) => s.hooks);
 }
+
+// Claude Code's matcher: empty or "*" matches every tool; a plain name list (A|B) matches those
+// names exactly; anything else is a regular expression tested against the tool name.
+function matcherMatches(matcher, toolName) {
+  if (toolName == null) return true;
+  const m = String(matcher ?? "");
+  if (m === "" || m === "*") return true;
+  if (/^[\w|]+$/.test(m)) return m.split("|").includes(String(toolName));
+  try {
+    return new RegExp(m).test(String(toolName));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Does a live launcher entry in Claude Code's settings (the user's, the project's, its local
+ * one) serve this hook event for this tool? event: a dispatcher event (tool.before) or a host
+ * event (PreToolUse). An entry with an `if` condition, a dead launcher, a host the launcher has
+ * turned off or a matcher that doesn't take the tool doesn't count. step: also require that the
+ * entry runs that step. Reads files only; never throws.
+ * @param {{host?: string, event: string, toolName?: string, step?: string, home?: string, env?: object, cwd?: string}} o
+ */
+export function launcherServes({ host = "claude-code", event, toolName = null, step = null, home, env = process.env, cwd } = {}) {
+  try {
+    if (host !== "claude-code" && host !== "claude") return false;
+    const dispatcherEvent = EVENTS.includes(event) ? event : null;
+    const hostEvents = dispatcherEvent ? [...new Set(ROUTES.filter((r) => r.event === dispatcherEvent).map((r) => r.hostEvent))] : [String(event)];
+    const files = claudeSettingsFiles({ env, home: home ?? env.HOME ?? env.USERPROFILE ?? os.homedir(), ...(cwd !== undefined ? { cwd } : {}) });
+    for (const file of files) {
+      const hooks = readHooks(file);
+      if (!hooks || typeof hooks !== "object") continue;
+      for (const hostEvent of hostEvents) {
+        for (const group of Array.isArray(hooks[hostEvent]) ? hooks[hostEvent] : []) {
+          if (!matcherMatches(group?.matcher, toolName)) continue;
+          for (const handler of Array.isArray(group?.hooks) ? group.hooks : []) {
+            if (handler?.if !== undefined) continue;
+            const info = classifyHandler(handler, { hostEvent, matcher: group?.matcher ?? null });
+            if (!info?.launcher || (info.host !== "claude-code" && info.host !== "claude")) continue;
+            if (dispatcherEvent && info.event !== dispatcherEvent) continue;
+            if (step && !info.steps.includes(step)) continue;
+            if (entryAlive(info)) return true;
+          }
+        }
+      }
+    }
+  } catch {
+    // unreadable settings: nothing is known to serve it
+  }
+  return false;
+}

@@ -348,7 +348,7 @@ export async function capturePrompt(input, { source, host = "claude", cwd, remem
  * shell, any non-TTY run) it is a pending note of the agent's.
  * → { status, id, flags, phrases }
  */
-export async function captureCli(text, { handle, cwd, token = null, now = new Date() } = {}) {
+export async function captureCli(text, { handle, cwd, token = null, now = new Date(), projectId: knownId = null } = {}) {
   // Trust comes only from a token the review service issued (any other value is none).
   const { isReviewToken } = await import("./review-service.mjs");
   if (!isReviewToken(token)) token = null;
@@ -367,7 +367,8 @@ export async function captureCli(text, { handle, cwd, token = null, now = new Da
   const ep = await import("./episodic.mjs");
   const { projectIdOf } = await import("./projects.mjs");
   const projectSlug = ep.projectSlug(dir);
-  const projectId = projectIdOf(dir);
+  // knownId: the caller resolved the project against its own root (the API memory).
+  const projectId = knownId ?? projectIdOf(dir);
   const row = { projectSlug, projectId, projectPath: dir, category: "pattern", text: note, evidence: "you ran remember in a terminal", confidence: 0.9 };
   if (r.flags.length) {
     const id = handle.transaction(() => {

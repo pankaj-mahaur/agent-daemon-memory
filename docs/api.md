@@ -6,7 +6,7 @@ entry points; everything else in the package is private and may change in any re
 | Import | What it gives |
 |---|---|
 | `agent-daemon-memory` / `agent-daemon-memory/api` | `API_VERSION`, `createMemory(opts)` |
-| `agent-daemon-memory/hooks` | `dispatchHook(event, input, opts)`, `runHook(event, input, ctx)`, `HOOK_PATH` |
+| `agent-daemon-memory/hooks` | `dispatchHook(event, input, opts)`, `runHook(event, input, ctx)`, `HOOK_PATH`, `launcherServes(opts)`, `closeHooks()` |
 | `agent-daemon-memory/cli` | `runCli(argv, ctx)` |
 | `agent-daemon-memory/mcp` | `startServer(opts)`, `SERVER_PATH` |
 | `agent-daemon-memory/package.json` | the package's own metadata |
@@ -22,7 +22,9 @@ Returns:
 
 - `store`: `open()`, `close()`, `schemaVersion()`, and `store.sessions`:
   `upsert(row)`, `digestInfo(id)` (`{ status, digestedAt }` or null), `isDigested(id)`,
-  `latestDigestedAt({ cwd })`, `settledStatuses` (the digest statuses that count as done)
+  `latestDigestedAt({ cwd })`, `settledStatuses` (the digest statuses that count as done),
+  `list({ cwd, slug, status, limit })` (recent sessions, newest first, with `digestStatus`,
+  `digestReason`, `digestedAt`; every project unless `cwd` or `slug` names one)
 - `record({ text, cwd, category, evidence, origin, provenance, sessionId })` (provenance defaults to `agent`; `user-*` is refused): saves a
   pending note; the new id, or null when it was already there
 - `recall({ cwd, global, includePending })`: `{ rows, pending }`
@@ -33,9 +35,14 @@ Returns:
   or a global one, stops being served; its memory-file line goes; rows changed),
   `promote({ ref, io, out })` (`fact:<id>` applies in every project once the user types
   `accept`; the exit code), `counts({ cwd })` (what waits for review there),
-  `interactive({ cwd, onSkillProposal, ...opts })` (the review the CLI runs; the exit code).
-  Accept, reject, pause, archive and remove need a token, which is issued only in the
-  user's own terminal; archive and remove, like the CLI, also refuse in an agent's shell
+  `interactive({ cwd, onSkillProposal, ...opts })` (the review the CLI runs; the exit code),
+  `remember(token, text, { cwd })` (appId `"ad"` only: the note the user typed, such as
+  ad's `/remember`, stored and accepted at once in the project, provenance `user-cli`, as
+  the CLI `remember` does in the user's terminal; a secret is refused, an instruction-like
+  note is quarantined; `{ status, id }`, status `accepted`, `accepted-before`,
+  `quarantined`, `refused-secret`, `empty` or `too-long`).
+  Accept, reject, pause, archive, remove and remember need a token, which is issued only in the
+  user's own terminal; archive, remove and remember, like the CLI, also refuse in an agent's shell
   and without a terminal (an error with `code: "REVIEW_REFUSED"`). Skill proposals are
   the host's: `interactive` passes each one to `onSkillProposal({ name, file, content })`
   and leaves it queued, never accepting or deleting it.
@@ -53,7 +60,13 @@ is an object the review service issued in this process; any other value is refus
   register the project and adopt or move its older capture folder to the id-named one), `ensureIgnore(dir)` (writes `<dir>/.gitignore`
   when missing), `markOwnFolder(cwd)`, `ownFolderIsUsers(cwd)`
 - `skills`: `recordExecution(row)`, `sample({ skillName, total })`,
-  `needingEvolution({ minFailures, dayWindow })`
+  `needingEvolution({ minFailures, dayWindow })`, `failures({ skillName, days, limit })`
+  (runs with `succeeded = 0` in the last `days`, default 30, newest first)
+- `proposals`: `list({ status, kind, limit })` (newest first), `record({ kind, title,
+  description, diff, sourceSession, sourceRunId, status, resolvedAt, resolutionNote })`
+  (appId `"ad"` only, else an error with `code: "AD_ONLY"`; `status` is `queued`,
+  `accepted`, `rejected` or `expired`, a resolved one gets `resolvedAt`, default now; the
+  new id)
 - `routeAdvice`: `record(event)`, `correlate({ sessionId, skillName, windowMinutes })`
   (`"followed"`, `"diverged"` or null), `stats({ days })`
 - `stats({ cwd })`: store-wide counts; with `cwd`, `project` holds what that project's
@@ -61,9 +74,17 @@ is an object the review service issued in this process; any other value is refus
 - `learnings`: `search(query, { cwd, scope, limit, includePending })`,
   `recent({ cwd, limit, category })`. These and `representation` need `cwd`, or
   `global: true` for global notes only; other options are ignored and limits are capped
-  at 100
-- `user`: `representation({ cwd, global, format, compact, factLimit, learningLimit })`: the user's profile from notes in
-  use (null when empty); `format: "markdown"` renders it as text ("" when empty)
+  at 100. `list({ cwd | slug | global, status, category, origin, limit, offset })`: the
+  notes of exactly one scope (`cwd`: the project's slug and id; `slug`: rows of that slug;
+  `global: true`: rows with no project), newest first, any status but `quarantined`
+  unless `status` (a status or a list) names it; reported status as review reports it
+  (an unaccepted `active` row reads `pending`); limit capped at 500
+- `user`: `representation({ cwd, global, scope, format, compact, safeText, factLimit, learningLimit })`: the user's profile from notes in
+  use (null when empty); `format: "markdown"` renders it as text ("" when empty).
+  `scope: "global"` with `cwd` gives the global notes as that project sees them (what
+  session-start's profile shows), without `cwd` it is `global: true`; `safeText: true`
+  renders each line as session-start does (an instruction-like note is withheld)
+  instead of the default neutralizing
 - `ingest`: `run({ learnings, sessionId, cwd, source, sessionSummary, sessionFiles,
   availableSkills, summary, dryRun })` (strips `<private>` parts, classifies, applies to
   this store and writes the session-log line; `{ classified, applied, sessionLog }`),
@@ -95,6 +116,10 @@ is an object the review service issued in this process; any other value is refus
   own hooks untouched); `launcherPath()`, `hookCommand(event, { host })`, `guardStatus()`
 - `doctor(opts)`
 
+Without a SQLite driver the list readers (`store.sessions.list`, `learnings.list`,
+`skills.failures`, `proposals.list`) return `[]`, `proposals.record` returns null and
+`user.representation` returns null ("" as markdown); they never throw for that.
+
 A store written by a newer version (its schema version above this one's) is never
 opened, migrated or written: `store.open()`, `record()` and `recall()` reject with a
 `StoreNewerError` whose `code` is `"AD_STORE_NEWER"` (`version`: the store's, `expected`:
@@ -114,6 +139,19 @@ instead of failing; the newer version adds them.
   `AD_HOOK_NO_MIGRATE` and `AD_HOOK_EVENT` for the call (restored after): run one call
   at a time.
 - `HOOK_PATH`: the absolute path of this package's `bin/hook.mjs`.
+- `closeHooks()` closes the store handle that in-process `dispatchHook` calls share, so
+  the store's files can be deleted (Windows keeps an open file busy); the next call opens
+  it again. Call it after the last `dispatchHook`, not between calls (reopening costs time).
+- `launcherServes({ host, event, toolName, step, home, env, cwd })`: true when a live
+  launcher entry in Claude Code's settings (the user's `settings.json` under
+  `CLAUDE_CONFIG_DIR` or `~/.claude`, and the project's `.claude/settings.json` and
+  `settings.local.json` under `cwd`) serves `event` (a dispatcher event such as
+  `tool.before`, or a host event such as `PreToolUse`) for `toolName`. The entry's matcher
+  must take the tool (empty or `*`: every tool; `A|B`: those names; else a regular
+  expression); an entry with an `if` condition, a launcher whose file is gone or that has
+  turned the host off, does not count; `step` also requires that the entry runs that
+  step. Only `host: "claude-code"` is read (any other host: false). It reads files only,
+  never throws, and loads nothing beyond `./hooks` itself (about 10-25 ms to import).
 - `runHook(event, input, { root, home, env, host, plugin })` runs the hook dispatcher
   in a child process the way a host does and resolves `{ code, output, raw }`.
 - `runCli(argv, { root, home, env, commandName, out })` runs a CLI command in this
@@ -148,5 +186,7 @@ instead of failing; the newer version adds them.
 - Still v2 (no new name or arity): the `held`, `assign` and `consolidate` CLI verbs, and
   `runCli`'s `ctx.commandName` and `ctx.out`. `runCli` now streams to `process.stdout`
   unless `out` says otherwise.
+- Still v2 (additive): the list readers, `proposals`, `review.remember`, the
+  representation options, `launcherServes` and `closeHooks`.
 - Host settings: a dispatcher entry that carries `--ad-only` is ad's own; this package's
   setup and repair never remove, rewrite or take it over.

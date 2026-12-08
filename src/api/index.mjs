@@ -15,7 +15,9 @@ import {
 import { projectDataDir, ensureIgnoreFile } from "../memory/project-dir.mjs";
 import { recallRows, pendingRows } from "../memory/recall.mjs";
 import { hookProjectKeys } from "../memory/scope.mjs";
-import { projectIdOf, markOwnFolder, ownFolderIsUsers } from "../memory/projects.mjs";
+import { projectIdOf, markOwnFolder, ownFolderIsUsers, projectClause } from "../memory/projects.mjs";
+import { statusSql } from "../memory/trust.mjs";
+import { safeNoteText } from "../memory/render-safe.mjs";
 import { listRules, pauseRules, removeRule } from "../memory/rules-service.mjs";
 import { afterReview } from "../memory/rules-finish.mjs";
 import { loadGuards } from "../hooks/guards.mjs";
@@ -39,6 +41,8 @@ import { isReviewToken } from "../memory/review-service.mjs";
 import { entries as installEntries, adoptLegacy } from "../memory-install/adopt.mjs";
 
 export const API_VERSION = 2;
+
+const PROPOSAL_STATUSES = Object.freeze(["queued", "accepted", "rejected", "expired"]);
 
 /**
  * One memory, bound to one context (who runs it and where its state lives).
@@ -96,6 +100,16 @@ export function createMemory(opts = {}) {
     const x = await h();
     return run(() => withDb(x, fn));
   };
+  // A list reader: `empty` without a SQLite driver (what ad's own readers returned), never a throw.
+  const readStore = async (empty, fn) => {
+    const x = await store.open();
+    return x ? run(() => fn(x)) : empty;
+  };
+  const adOnly = (verb) => {
+    if (ctx.appId !== "ad") throw Object.assign(new Error(`${verb}: only for appId "ad"`), { code: "AD_ONLY" });
+  };
+  const LIST_LIMIT = 500;
+  const listLimit = (n, d) => Math.min(LIST_LIMIT, Math.max(1, Math.trunc(Number(n ?? d)) || d));
   const projects = {
     keysOf: (cwd) => run(() => hookProjectKeys(path.resolve(cwd), { env: keyEnv() })),
     idOf: (cwd) => run(() => projectIdOf(path.resolve(cwd), { env: keyEnv() })),
@@ -113,6 +127,22 @@ export function createMemory(opts = {}) {
     isDigested: (id) => onStore(() => isSessionDigested(id)),
     latestDigestedAt: ({ cwd = process.cwd() } = {}) => onStore(() => latestDigestedAt(projectSlug(path.resolve(cwd)))),
     settledStatuses: Object.freeze([...SETTLED_DIGEST_STATUSES]),
+    /** Recent sessions, newest first, with their digest status; [] without a SQLite driver. */
+    list: ({ cwd = null, slug = null, status = null, limit = 20 } = {}) =>
+      readStore([], (x) => {
+        const where = [];
+        const params = [];
+        const s = cwd ? projectSlug(path.resolve(cwd)) : slug;
+        if (s) (where.push("project_slug = ?"), params.push(String(s)));
+        if (status) (where.push("digest_status = ?"), params.push(String(status)));
+        return x.all(
+          `SELECT id, project_path AS projectPath, project_slug AS projectSlug, agent_type AS agentType, started_at AS startedAt,
+                  ended_at AS endedAt, user_turns AS userTurns, assistant_turns AS assistantTurns, tool_calls AS toolCalls,
+                  digest_status AS digestStatus, digest_reason AS digestReason, digested_at AS digestedAt
+             FROM sessions ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY started_at DESC, id LIMIT ?`,
+          [...params, listLimit(limit, 20)],
+        );
+      }),
   });
   store.sessions = sessions;
   // Token-gated verbs refuse where the CLI refuses (an agent's shell, no terminal), before the token.
@@ -183,6 +213,22 @@ export function createMemory(opts = {}) {
       token: ({ ask, out } = {}) => reviewToken({ env: gateEnv(ctxEnv), ask, out, ...testSeams }),
       accept: async (token, id, o = {}) => acceptLearning(await h(), token, id, o),
       reject: async (token, id, o = {}) => discardReviewed(await h(), token, id, o),
+      /**
+       * The user's own note, active at once (ad's /remember; appId "ad" only): the CLI remember
+       * path. Refused in an agent's shell or without a terminal, and without a review token.
+       * Screened: a secret is refused, an instruction-like note is quarantined. -> { status, id }.
+       */
+      async remember(token, text, { cwd = process.cwd() } = {}) {
+        adOnly("review.remember");
+        guarded();
+        if (!isReviewToken(token)) throw Object.assign(new Error("review.remember: this needs a review token (in your own terminal)"), { code: "REVIEW_REFUSED" });
+        const dir = path.resolve(cwd);
+        const handle = await h();
+        const projectId = await projects.idOf(dir);
+        const { captureCli } = await import("../memory/capture-prompt.mjs");
+        const r = await run(() => captureCli(String(text ?? ""), { handle, cwd: dir, token, projectId }));
+        return { status: r.status, id: r.id ?? null, ...(r.flags?.length ? { flags: r.flags } : {}) };
+      },
       /** The refusal text when accepting can't happen here (agent shell, no terminal), else null. */
       guard: () => reviewGuard({ env: gateEnv(ctxEnv), isTTY: testSeams.isTTY }),
       /** Archive one active note of the project at cwd (or a global one) and drop its memory-file line. Rows changed. */
@@ -221,6 +267,49 @@ export function createMemory(opts = {}) {
       recordExecution: (row) => onStore(() => recordSkillExecution(row)),
       sample: ({ skillName, total = 20 } = {}) => onStore(() => sampleSkillExecutions({ skillName, total })),
       needingEvolution: (o = {}) => onStore(() => findSkillsNeedingEvolution(o)),
+      /** Failed skill runs (succeeded = 0) of the last `days`, newest first; [] without a SQLite driver. */
+      failures: ({ skillName = null, days = 30, limit = 50 } = {}) =>
+        readStore([], (x) =>
+          x.all(
+            `SELECT id, session_id AS sessionId, skill_name AS skillName, skill_version AS skillVersion, trigger_text AS triggerText,
+                    failure_reason AS failureReason, outcome_source AS outcomeSource, created_at AS createdAt, completed_at AS completedAt
+               FROM skill_executions
+              WHERE succeeded = 0 AND julianday(created_at) >= julianday('now') - ? ${skillName ? "AND skill_name = ?" : ""}
+              ORDER BY created_at DESC, id DESC LIMIT ?`,
+            [Math.max(0, Number(days) || 0), ...(skillName ? [String(skillName)] : []), listLimit(limit, 50)],
+          ),
+        ),
+    }),
+    proposals: Object.freeze({
+      /** Rows of the proposals table, newest first; [] without a SQLite driver. */
+      list: ({ status = null, kind = null, limit = 50 } = {}) =>
+        readStore([], (x) =>
+          x.all(
+            `SELECT id, kind, title, description, diff, source_session AS sourceSession, source_run_id AS sourceRunId, status,
+                    created_at AS createdAt, resolved_at AS resolvedAt, resolution_note AS resolutionNote
+               FROM proposals WHERE 1 ${status ? "AND status = ?" : ""} ${kind ? "AND kind = ?" : ""} ORDER BY id DESC LIMIT ?`,
+            [...(status ? [String(status)] : []), ...(kind ? [String(kind)] : []), listLimit(limit, 50)],
+          ),
+        ),
+      /**
+       * Record one of ad's proposals (appId "ad" only). A resolved status gets resolvedAt (default now).
+       * The new id, or null without a SQLite driver.
+       */
+      async record({ kind, title, description = null, diff = null, sourceSession = null, sourceRunId = null, status = "queued", resolvedAt = null, resolutionNote = null } = {}) {
+        adOnly("proposals.record");
+        if (typeof kind !== "string" || !kind.trim() || kind.length > 64) throw new Error("proposals.record: kind is required");
+        if (typeof title !== "string" || !title.trim()) throw new Error("proposals.record: title is required");
+        if (!PROPOSAL_STATUSES.includes(status)) throw new Error(`proposals.record: status is one of ${PROPOSAL_STATUSES.join(", ")}`);
+        const at = status === "queued" ? null : resolvedAt instanceof Date ? resolvedAt.toISOString() : (resolvedAt ?? new Date().toISOString());
+        return readStore(null, (x) =>
+          Number(
+            x.run(
+              "INSERT INTO proposals (kind, title, description, diff, source_session, source_run_id, status, resolved_at, resolution_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+              [kind, title, description, diff, sourceSession, sourceRunId, status, at, resolutionNote],
+            ).lastInsertRowid,
+          ),
+        );
+      },
     }),
     routeAdvice: Object.freeze({
       record: (event) => onStore(() => recordRouteAdvice(event)),
@@ -233,16 +322,56 @@ export function createMemory(opts = {}) {
       return onStore(async () => ({ ...(await storeStats()), project: projectKeys ? await projectStats({ projectKeys }) : null }));
     },
     learnings: Object.freeze({
+      /**
+       * Notes of one project (cwd: its slug and id; slug: that slug only) or global ones (global: true),
+       * newest first. Quarantined notes only when status names them. [] without a SQLite driver.
+       */
+      async list({ cwd = null, slug = null, global = false, status = null, category = null, origin = null, limit = 50, offset = 0 } = {}) {
+        if ([cwd, slug, global === true || null].filter(Boolean).length !== 1) throw new Error("learnings.list: exactly one of cwd, slug or global: true");
+        const keys = cwd ? await projects.keysOf(cwd) : null;
+        return readStore([], (x) => {
+          const where = [];
+          const params = [];
+          if (cwd) {
+            const c = projectClause("", keys);
+            where.push(c.sql), params.push(...c.params);
+          } else if (slug) (where.push("project_slug = ?"), params.push(String(slug)));
+          else where.push("project_slug IS NULL");
+          const st = status == null ? null : [].concat(status).map(String);
+          if (st) (where.push(`${statusSql()} IN (${st.map(() => "?").join(",")})`), params.push(...st));
+          else where.push("status <> 'quarantined'");
+          if (category) (where.push("category = ?"), params.push(String(category)));
+          if (origin) (where.push("origin = ?"), params.push(String(origin)));
+          const rows = x.all(
+            `SELECT id, project_slug AS projectSlug, project_id AS projectId, category, text, evidence, confidence, ${statusSql()} AS status,
+                    origin, provenance, tags, created_at AS createdAt
+               FROM learnings WHERE ${where.join(" AND ")} ORDER BY id DESC LIMIT ? OFFSET ?`,
+            [...params, listLimit(limit, 50), Math.max(0, Math.trunc(Number(offset)) || 0)],
+          );
+          return rows.map((r) => {
+            let tags = [];
+            try {
+              tags = r.tags ? JSON.parse(r.tags) : [];
+            } catch {
+              tags = [];
+            }
+            return { ...r, tags: Array.isArray(tags) ? tags : [] };
+          });
+        });
+      },
       search: async (q, o = {}) => { const opts = await withKeys(o, ["includePending"]); return onStore(() => searchLearnings(String(q ?? ""), opts)); },
       recent: async (o = {}) => { const opts = await withKeys(o, ["category"]); return onStore(() => listRecentLearnings(opts)); },
     }),
     user: Object.freeze({
       /** The user's profile; format "markdown" renders it as text. */
-      async representation({ format = "json", compact = false, ...o } = {}) {
-        const opts = await withKeys(o, ["factLimit", "learningLimit"]);
-        const profile = await onStore(() => buildUserRepresentation(opts));
+      // scope "global" with cwd: global notes as that project sees them (session-start's profile);
+      // without cwd it is global: true. safeText: render with safeNoteText (instruction-like notes
+      // withheld, as session-start does) instead of neutralizeText. Null ("") without a SQLite driver.
+      async representation({ format = "json", compact = false, safeText = false, ...o } = {}) {
+        const opts = await withKeys(o.scope === "global" && !o.cwd ? { ...o, global: true } : o, ["factLimit", "learningLimit"]);
+        const profile = await readStore(null, (x) => withDb(x, () => buildUserRepresentation(opts)));
         if (format !== "markdown") return profile;
-        return profile ? representationToMarkdown(profile, { compact, neutralize: neutralizeText }) : "";
+        return profile ? representationToMarkdown(profile, { compact, neutralize: safeText === true ? (t) => safeNoteText(t) : neutralizeText }) : "";
       },
     }),
     ingest: Object.freeze({

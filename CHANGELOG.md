@@ -2,6 +2,17 @@
 
 ## Unreleased (after 3.3.0)
 
+- API v2 (additive, API_VERSION stays 2): read-only list readers for hosts instead of raw
+  SQL: `store.sessions.list({ cwd, slug, status, limit })`, `learnings.list({ cwd | slug |
+  global, status, category, origin, limit, offset })`, `skills.failures({ skillName, days,
+  limit })` and `proposals.list({ status, kind, limit })`; each returns `[]` without a
+  SQLite driver. `proposals.record(row)` (appId `"ad"` only). `review.remember(token, text,
+  { cwd })` (appId `"ad"` only): the user's note, active at once through the CLI remember
+  path; needs a review token and refuses in an agent's shell or without a terminal.
+  `user.representation` takes `scope: "global"` and `safeText` (render as session-start
+  does). `agent-daemon-memory/hooks` adds `launcherServes({ host, event, toolName, step,
+  home, env, cwd })` (does a live launcher entry in Claude Code's settings serve this event
+  for this tool) and `closeHooks()` (closes the store an in-process `dispatchHook` opened).
 - API v2: `agent-daemon-memory/hooks` exports `dispatchHook(event, input, opts)`, the
   hook dispatcher run in process (same output as the child process, never exits), and
   `HOOK_PATH`. `runHook` stays. `bin/hook.mjs` is now a thin wrapper around it.

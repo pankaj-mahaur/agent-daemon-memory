@@ -29,18 +29,20 @@ const shape = (o, p = "") =>
 // API_VERSION 2 (v2: ./hooks adds dispatchHook and HOOK_PATH; createMemory adds sessions, skills,
 // routeAdvice, stats, learnings, user and more projects verbs; ingest.run/screen/isInjectedContext,
 // review.archive/promote/counts/interactive, rules.remove, maintenance and safety; V4 adds the held,
-// assign and consolidate CLI verbs and runCli's ctx.commandName and ctx.out, no new name or arity). A change here is a change to the public contract: bump API_VERSION with it.
+// assign and consolidate CLI verbs and runCli's ctx.commandName and ctx.out, no new name or arity; V6 adds
+// the list readers, proposals, review.remember, launcherServes and closeHooks, additive). A change here is a change to the public contract: bump API_VERSION with it.
 const SNAPSHOT = {
   version: 2,
   index: { API_VERSION: "number", createMemory: 0 },
-  hooks: { HOOK_PATH: "string", dispatchHook: 1, runHook: 1 },
+  hooks: { HOOK_PATH: "string", dispatchHook: 1, runHook: 1, launcherServes: 0, closeHooks: 0 },
   cli: { runCli: 1 },
   mcp: { SERVER_PATH: "string", startServer: 0 },
   memory: {
     apiVersion: "number", context: "object",
     "store.open": 0, "store.close": 0, "store.schemaVersion": 0,
     "store.sessions.upsert": 1, "store.sessions.digestInfo": 1, "store.sessions.isDigested": 1,
-    "store.sessions.latestDigestedAt": 0, "store.sessions.settledStatuses": "object",
+    "store.sessions.latestDigestedAt": 0, "store.sessions.settledStatuses": "object", "store.sessions.list": 0,
+    "learnings.list": 0, "skills.failures": 0, "proposals.list": 0, "proposals.record": 0, "review.remember": 2,
     "skills.recordExecution": 1, "skills.sample": 0, "skills.needingEvolution": 0,
     "routeAdvice.record": 1, "routeAdvice.correlate": 1, "routeAdvice.stats": 0,
     stats: 0, "learnings.search": 1, "learnings.recent": 0, "user.representation": 0,

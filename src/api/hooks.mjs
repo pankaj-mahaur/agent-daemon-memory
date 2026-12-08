@@ -2,11 +2,21 @@
 // or in process (dispatchHook, API v2: the same dispatcher body, no child process).
 
 import { spawn } from "node:child_process";
-import { HOOK_PATH } from "../hooks/routes.mjs";
+import { HOOK_PATH, launcherServes } from "../hooks/routes.mjs";
 import { childEnv } from "./env.mjs";
 
-export { HOOK_PATH };
+export { HOOK_PATH, launcherServes };
 export { dispatchHook } from "../hooks/dispatch.mjs";
+
+/**
+ * Close the store an in-process dispatchHook opened (the process-wide handle hooks share),
+ * so its file can be deleted (Windows keeps an open file busy). The next dispatchHook opens
+ * it again. Cheap: the store module is normally loaded already by the hook that opened it.
+ */
+export async function closeHooks() {
+  const { closeDb } = await import("../memory/episodic.mjs");
+  closeDb();
+}
 
 /**
  * @param {string} event  tool.before, tool.after, prompt.submit, session.start, session.end, stop, subagent.stop
