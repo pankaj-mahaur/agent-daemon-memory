@@ -19,11 +19,11 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
    - OpenAPI: Schemathesis (VERIFIED: `schemathesis.toml`, `st run`) against a local server.
    - Consumer-driven: Pact — file paths unverified, probe `--help` at runtime.
    - protobuf: `buf breaking` — probe `--help` at runtime.
-4. If no tool is available, compare the schemas with a small script (see Scaffold).
+4. If no tool is available, compare the schemas with a small script (see Scaffold). That fallback covers response fields only — partial. It does not catch new required inputs, narrowed enums, changed status codes or removed paths; check those by hand or report them as not covered.
 
 ## Trust check
 
-- Seed a breaking rename and confirm provider verification fails. If it still passes, the check does not cover that field.
+- For each break class the diff touches (removed/renamed field, new required input, narrowed enum, status code, removed path), seed one break and confirm the check fails. If it still passes, that class is not covered — say so.
 - The spec used is the one the provider serves, not a stale copy.
 
 ## Exit criteria
@@ -42,7 +42,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 
 ## Scaffold
 
-Ran in a temp dir with node only (no Schemathesis). `v1.json` has required `id`, `name`; `v2.json` renames `name` to `fullName`.
+Response fields only — partial. Ran in a temp dir with node only (no Schemathesis). `v1.json` has required `id`, `name`; `v2.json` renames `name` to `fullName`.
 
 ```js
 // check.mjs — compare a 200 response schema in two OpenAPI docs.

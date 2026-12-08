@@ -29,6 +29,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 - The checker reports a counterexample for a seeded bug. A checker that never fails proves nothing.
 - The invariant is written down and matches the claim in words.
 - Bounds are reported; "holds" means "holds within these bounds".
+- The spec diff is reported, and invariants are unchanged unless the user asked to change them.
 
 ## Exit criteria
 

@@ -48,3 +48,36 @@ for (const t of TECHNIQUES) {
     assert.match(scaffold, /Result line|not run: tool absent/, "scaffold records what ran");
   });
 }
+
+const ALL_FILES = ["SKILL.md", ...TECHNIQUES.map((t) => `references/${t}.md`)];
+
+test("every relative link in the pack resolves", () => {
+  for (const f of ALL_FILES) {
+    const text = readFileSync(join(dir, f), "utf8");
+    for (const m of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+      const target = m[1].split("#")[0];
+      if (!target || /^[a-z]+:/i.test(target)) continue;
+      assert.ok(existsSync(join(dir, dirname(f), target)), `${f} links missing ${target}`);
+    }
+  }
+});
+
+// Tools whose config/commands were checked against their docs (plan round r2).
+const VERIFIED_TOOLS = ["ruff", "golangci-lint", "schemathesis", "kani", "k6", "locust", "py-spy",
+  "stryker", "mutmut", "cargo-mutants", "pit", "gremlins", "jazzer.js", "atheris", "cargo-llvm-cov",
+  "playwright", "backstopjs", "lighthouse ci", "zap", "pytm", "conftest", "kubeconform", "hadolint",
+  "toxiproxy", "promtool", "argo rollouts"];
+
+test("VERIFIED marks only on checked tools; CodeQL and clinic.js never defaults", () => {
+  for (const f of ALL_FILES) {
+    const text = readFileSync(join(dir, f), "utf8");
+    for (const line of text.split("\n")) {
+      if (/VERIFIED:/.test(line) || /\(VERIFIED/.test(line)) {
+        const before = line.slice(0, line.indexOf("VERIFIED")).toLowerCase();
+        assert.ok(VERIFIED_TOOLS.some((t) => before.includes(t)), `${f}: VERIFIED on an unchecked tool: ${line}`);
+      }
+      if (/codeql/i.test(line)) assert.match(line, /never a default/i, `${f}: CodeQL must be marked never a default`);
+      if (/clinic/i.test(line)) assert.match(line, /not a default/i, `${f}: clinic.js must be marked not a default`);
+    }
+  }
+});

@@ -27,7 +27,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 
 - New findings vs baseline = 0. Count findings, not just the exit code.
 - The config file is unchanged by this diff, or the change was asked for.
-- No new inline disables (`eslint-disable`, `noqa`, `nolint`, `#[allow]`) in the diff.
+- Every new inline disable in the diff (`eslint-disable`, `noqa`, `nolint`, `#[allow]`) is listed in the report and needs user approval, with or without a reason.
 
 ## Exit criteria
 

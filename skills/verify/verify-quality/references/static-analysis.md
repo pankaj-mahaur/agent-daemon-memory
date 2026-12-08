@@ -26,7 +26,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 ## Trust check
 
 - No new findings vs baseline, matched by rule and location.
-- No new `any`, `# type: ignore`, `@ts-ignore`, `@ts-expect-error` or `nosemgrep` in the diff without a reason in the same line.
+- Every new suppression in the diff (`any`, `# type: ignore`, `@ts-ignore`, `@ts-expect-error`, `nosemgrep`) is listed in the report and needs user approval, with or without a reason.
 - Strictness flags in the config are not lowered.
 
 ## Exit criteria
@@ -42,7 +42,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 - Casting to `any` or `unknown as T` to silence an error.
 - Turning off `strict` or excluding the changed folder.
 - Raising the baseline file to absorb new findings.
-- Running CodeQL by default on a private repo.
+- Running CodeQL by default on a private repo (it is never a default).
 
 ## Scaffold
 

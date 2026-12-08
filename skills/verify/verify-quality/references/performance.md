@@ -18,7 +18,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 2. Run only against local or staging. Never against production.
 3. Fix the load profile: request count or duration, concurrency, payload. Same profile before and after.
 4. Tools: k6 (VERIFIED: `k6 run`), Locust (VERIFIED: `--headless`), py-spy (VERIFIED: `record/top/dump`) for Python profiles, `node --cpu-prof` for Node. clinic.js is not a default (unmaintained).
-5. Record p50, p95, p99 and error count on the base branch, then on the change.
+5. Record p50, p95, p99 and error count on the base branch, then on the change: at least 3 runs per side, and report the spread across runs.
 6. If it regresses, profile (`node --cpu-prof`, py-spy) and name the hot frame.
 
 ## Trust check
@@ -44,7 +44,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 
 ## Scaffold
 
-Ran with node only (`node load.mjs`), a fixed profile against a local server:
+Ran with node only (`node load.mjs`, 3 runs), a fixed profile against a local server:
 
 ```js
 import http from "node:http";
@@ -60,4 +60,4 @@ console.log(`n=${lat.length} errors=${errors} p50=${p(0.5)}ms p95=${p(0.95)}ms p
 srv.close();
 ```
 
-Result line: `n=2000 errors=0 p50=50.20ms p95=97.62ms p99=177.20ms`. Profile: `node --cpu-prof --cpu-prof-dir=prof bench.mjs` wrote `prof/CPU.<date>.<pid>.0.001.cpuprofile`.
+Result lines (3 runs): `p50=43.26/44.69/45.56ms p95=108.72/129.99/129.06ms p99=280.41/173.38/230.21ms`, errors=0 each; p95 spread about 21 ms, so smaller p95 changes are noise on this machine. Profile: `node --cpu-prof --cpu-prof-dir=prof bench.mjs` wrote `prof/CPU.<date>.<pid>.0.001.cpuprofile`.

@@ -15,10 +15,11 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 ## Steps
 
 1. Use the repo's bench setup first (`bench` script, `benches/`, pytest-benchmark, Go `testing.B`, criterion). Tool flags: probe `--help` at runtime.
-2. Run before and after on the same machine, same input, interleaved, with warm-up.
-3. Take many rounds (≥ 20) per side. Report mean and standard deviation.
-4. Test significance (Welch t, or the tool's own comparison). Report the effect size.
-5. Compare relative numbers only; never compare absolute times across machines.
+2. Assert both versions return the same result first. Keep every result in a sink and print it, so the work cannot be optimised away.
+3. Run before and after on the same machine, same input, interleaved, with warm-up.
+4. Take at least 30 rounds per side. Report mean and standard deviation.
+5. Test significance (Welch t, or the tool's own comparison). Report the effect size.
+6. Compare relative numbers only; never compare absolute times across machines.
 
 ## Trust check
 
@@ -47,18 +48,21 @@ Ran with node only (`node bench.mjs`):
 
 ```js
 import { performance } from "node:perf_hooks";
+import assert from "node:assert/strict";
 const before = (a) => a.reduce((s, x) => s + x, 0);
 const after = (a) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return s; };
 const data = Array.from({ length: 1e5 }, (_, i) => i);
+assert.equal(before(data), after(data)); // same result before timing
 const ROUNDS = 30, ITERS = 50;
-const time = (fn) => { const t = performance.now(); for (let i = 0; i < ITERS; i++) fn(data); return (performance.now() - t) / ITERS; };
+let sink = 0; // results are kept so the work cannot be optimised away
+const time = (fn) => { const t = performance.now(); for (let i = 0; i < ITERS; i++) sink = (sink + fn(data)) % 1e9; return (performance.now() - t) / ITERS; };
 for (let i = 0; i < 5; i++) { time(before); time(after); } // warm-up
 const A = [], B = [];
 for (let r = 0; r < ROUNDS; r++) { A.push(time(before)); B.push(time(after)); }
 const stat = (x) => { const m = x.reduce((s, v) => s + v, 0) / x.length; const v = x.reduce((s, y) => s + (y - m) ** 2, 0) / (x.length - 1); return { m, v }; };
 const a = stat(A), b = stat(B);
 const t = (a.m - b.m) / Math.sqrt(a.v / A.length + b.v / B.length);
-console.log(`before ${a.m.toFixed(4)}±${Math.sqrt(a.v).toFixed(4)} ms  after ${b.m.toFixed(4)}±${Math.sqrt(b.v).toFixed(4)} ms  t=${t.toFixed(1)} ${Math.abs(t) > 2.7 ? "significant" : "NOT significant"}`);
+console.log(`before ${a.m.toFixed(4)}±${Math.sqrt(a.v).toFixed(4)} ms  after ${b.m.toFixed(4)}±${Math.sqrt(b.v).toFixed(4)} ms  t=${t.toFixed(1)} ${Math.abs(t) > 2.7 ? "significant" : "NOT significant"} sink=${sink}`);
 ```
 
-Result line: `before 6.7099±5.7193 ms  after 0.4170±0.2033 ms  t=6.0 significant`.
+Result line: `before 5.4971±2.1767 ms  after 0.5060±0.2270 ms  t=12.5 significant sink=825000000`.

@@ -45,7 +45,9 @@ contract, then benchmark or performance, then formal.
 ## Rules for every technique
 
 - Use the repo's own config and scripts first (`package.json` scripts,
-  `Makefile`, CI workflow). Add a tool only when the repo has none.
+  `Makefile`, CI workflow). If the repo has none, report "not run: tool
+  absent" and ask before adding any tool, dependency or config. Temporary
+  `npx`/`uvx` runs that write no repo files are allowed.
 - Compare against a baseline from the base branch. A finding that existed
   before the change is not a new failure; a new one is.
 - Never edit the config, raise a threshold or add an ignore to make a check
