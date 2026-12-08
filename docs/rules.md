@@ -131,6 +131,12 @@ would change ad itself:
 - writes to the Windows folder;
 - writes to startup and persistence files (shell profiles, autostart entries);
 - programs built at run time that run one of ad's commands.
+- a cd or write target with a glob, braces or `CDPATH` that can name ad's state, a link
+  or mount that replaces ad's root or a folder above it, and a program not known to only
+  read that names ad's state in inline code, a mount or a remote path (asked).
+
+Calls of tools other than the shell and the Write and Edit file tools (an MCP file
+server's `write_file`) are not routed to the check; `doctor` lists this limit.
 
 Claude Code asks or stops as for a rule; bypass and don't-ask modes and Codex
 stop. To make such a change yourself, run the command or edit the file in your own

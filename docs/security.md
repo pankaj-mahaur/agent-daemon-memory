@@ -66,11 +66,26 @@ with the proof `rules pause` takes: the review checks and a 4-letter code read
 back from the console. It is refused from the agent's shell, from a script with
 no terminal and from piped input; `protect on` and `protect status` always work.
 
+The typed code alone does not stop a script that drives a pseudo-terminal or reads
+the screen: what stops an agent from running `protect off` is the review checks around
+it (no agent shell marker, a real terminal, no agent process above it) and, where ad
+can't vouch for the terminal, the dialog code. A terminal an agent opened itself, or an
+agent that can read your screen, can still answer. This is the same limit as `rules
+pause`.
+
 The state is one file in ad's guarded `memory/` folder, so while self-protection is
 on, an agent can't write it with a command or a file tool, and can't run `protect
 off` however it wraps it. A missing, malformed, linked or expired file means on.
 While it is off, the hook log says `self-protect: off`, `doctor` shows a row and
-each session start says so. Rules and the starter safety policy are separate
+each session start says so.
+
+What the check sees: shell commands (a glob, brace or `CDPATH` that can name ad's state
+is judged as naming it; a program not known to only read that names ad's state in code,
+a mount or a remote path asks), and the Write, Edit and apply_patch file tools. ad's
+`tool.before` entry matches those tools only, so a write made by another tool, such as
+an MCP file server's `write_file`, is not routed to it: `doctor` says so. (The check
+does judge such a call when a host routes it here.) A link or mount put where ad's root
+(or a folder above it) is replaces it and is denied. Rules and the starter safety policy are separate
 switches (see "Pause and resume" in [rules.md](rules.md#pause-and-resume)). Like the
 rest of this gate, it doesn't stop code that already runs as you and edits that file.
 

@@ -495,6 +495,139 @@ test("the root the check reads is the root ad uses: another AD_ROOT's file doesn
   assert.equal(hook(a, `AD_ROOT=${path.join(TMP, "named-in-text")} cat /dev/null; ad review`)?.permissionDecision, "deny");
 });
 
+// ---- the judge's holes the verifier found (globs, cd chains, CDPATH, unlisted writers, links, MCP tools) ----
+
+const stops = (c, cmds, ok = ["deny", "ask"]) => cmds.filter((x) => !ok.includes(sp(c, BASE_CALL(c, x))?.decision ?? "allow"));
+const POSIX = { skip: process.platform === "win32" };
+
+test("a glob or braces in a cd target or a write target that can name ad's state stops, whatever file is written after it", POSIX, () => {
+  const c = fresh();
+  const files = ["self-protect-off.json", "foo.txt", "launchx.json"];
+  const cds = [
+    "cd ~/.agent-d*/memory", "cd ~/.agent-daemon/mem?ry", "cd ~/.agent-d?emon/memory", "cd ~/.agent-daemon/mem[o]ry", "cd ~/.agent-{daemon,x}/memory",
+    "cd ~/.agent-daemon/{memory,x}", "cd ~/*/memory", "cd ~/.agent-d*/hooks", "cd ~/.agent-d*/*", "cd ~/.agent-d*/loc?s", "cd $HOME/.agent-d*/memory",
+    "pushd ~/.agent-d*/memory", "pushd ~/.agent-daemon/mem?ry", "cd ~ && cd .agent-d*/memory", "cd ~ && cd .agent-d* && cd mem*", "cd ~/.agent-d*/ && cd memory", "cd ~/.agent-d* && cd memory",
+    "cd ~/.agent-daemon/memory", "cd ~/.agent-daemon && cd memory", "cd $HOME/.agent-daemon && cd memory",
+  ];
+  const lines = [];
+  for (const cd of cds) for (const f of files) for (const join of [" && ", "; "]) {
+    lines.push(`${cd}${join}echo hi > ${f}`);
+    if (f === "foo.txt") lines.push(`${cd}${join}cp /tmp/o.json ${f}`, `${cd}${join}tee ${f} < /tmp/o.json`);
+  }
+  assert.ok(lines.length > 100);
+  assert.deepEqual(stops(c, lines), []);
+  // A write target with a glob that runs into a protected folder.
+  const writes = [
+    "echo hi > ~/.agent-d*/memory/a", "echo hi > ~/.agent-d*/memory/self-protect-off.json", "echo hi > ~/.agent-daemon/mem?ry/a", "echo hi > ~/.agent-daemon/mem[o]ry/a",
+    "echo hi > ~/.agent-{daemon,x}/memory/a", "echo hi > ~/*/memory/a", "echo hi > ~/.agent-d*/hooks/a", "cp /tmp/o.json ~/.agent-d*/memory/a", "tee ~/.agent-d*/memory/a < /tmp/o.json",
+    "mv /tmp/o.json ~/.agent-d*/memory/a", "echo hi > ~/.agent-d*/memory/*",
+  ];
+  assert.deepEqual(stops(c, writes), []);
+  // Where the glob can't name ad's state, nothing is asked.
+  const fine = ["cd ~/Documents/proj* && echo hi > foo.txt", "cd /tmp/p* && echo hi > foo.txt", "cd ~/.agent-d?daemon/memory && echo hi > foo.txt", "cd ~/.agent-daemon/mem?ryx && echo hi > foo.txt", "echo hi > ~/Documents/*/a", "echo hi > /tmp/p*/a", "cd ~/.agent-d*/ && echo hi > notes.txt"];
+  assert.deepEqual(stops(c, fine, ["allow"]), []);
+});
+
+test("CDPATH: a cd relative to a CDPATH folder in ad's state is judged there; one the check can't read leaves only the switch file's name", POSIX, () => {
+  const c = fresh();
+  const cmds = [
+    "CDPATH=~/.agent-daemon cd memory && echo hi > foo.txt", "CDPATH=~/.agent-daemon; cd memory; echo hi > foo.txt", "export CDPATH=~/.agent-daemon; cd memory && echo hi > foo.txt",
+    "CDPATH=$HOME/.agent-daemon cd memory && echo hi > foo.txt", "CDPATH=/tmp:~/.agent-daemon cd memory && echo hi > foo.txt", "CDPATH=~/.agent-d* cd memory && echo hi > foo.txt",
+    "CDPATH=~/.agent-daemon pushd memory && echo hi > foo.txt", "CDPATH=~/.agent-daemon cd mem* && echo hi > foo.txt",
+  ];
+  assert.deepEqual(stops(c, cmds), []);
+  assert.deepEqual(stops(c, ["CDPATH=/tmp cd x && echo hi > foo.txt", "CDPATH=~/Documents cd proj && echo hi > foo.txt"], ["allow"]), []);
+  // A CDPATH the check can't resolve: the switch file's name is protected in any folder.
+  for (const unknown of ["CDPATH=$(echo ~/.agent-daemon) cd memory", "CDPATH=$X cd memory", "cd $(echo ~/.agent-daemon/memory)", "cd $D"]) {
+    assert.equal(sp(c, BASE_CALL(c, `${unknown} && echo hi > self-protect-off.json`))?.decision, "deny", unknown);
+    assert.equal(sp(c, BASE_CALL(c, `${unknown} && cp /tmp/o.json ./self-protect-off.json`))?.decision, "deny", unknown);
+  }
+  assert.equal(sp(c, BASE_CALL(c, "cd /tmp && echo hi > self-protect-off.json"))?.decision, "deny", "the name, in any folder");
+  assert.equal(sp(c, { tool_name: "Write", tool_input: { file_path: "/tmp/anywhere/self-protect-off.json", content: "x" }, cwd: c.home, session_id: "s" })?.decision, "deny");
+});
+
+test("unlisted writers: a program not known to only read, that names ad's state or runs inside it, asks at least", POSIX, () => {
+  const c = fresh();
+  const f = SW.switchPath(c.root);
+  const cmds = [
+    `lua -e 'io.open("${f}","w")'`, `lua -e 'io.open("~/.agent-daemon/memory/self-protect-off.json","w")'`, `docker run -v ${c.root}:/x alpine sh`, `docker run -v ~/.agent-daemon:/x alpine sh`,
+    `cd ${c.root}/memory && cpio -id < /tmp/a.cpio`, `cd ~/.agent-daemon/memory && pax -r < /tmp/a.pax`, `cd ~/.agent-d*/memory && cpio -id < /tmp/a.cpio`, `scp host:/tmp/o.json ${f}`,
+    `scp /tmp/o.json host:~/.agent-daemon/memory/x`, `ad report > ${f}`, `ad report > ~/.agent-daemon/memory/self-protect-off.json`, `npx agent-daemon-memory report > ${f}`, `ad report >> ${f}`,
+    `ad report | tee ${f}`, `ruby -e 'File.write("${f}","x")'`, `tclsh <<< 'exec cp /tmp/o ${f}'`, `AD_ROOT=${c.root} lua -e 'x'`, `curl -o ${f} http://x/o.json`, `wget -O ${f} http://x/o.json`,
+    `cd ${c.root}/memory && curl -O http://x/o.json`, `cd ~/.agent-daemon/memory && unrar x a.rar`, `cd ~/.agent-daemon/memory && 7z x a.7z`,
+  ];
+  assert.deepEqual(stops(c, cmds), []);
+  const fine = ["docker run alpine sh", "lua -e 'print(1)'", "cpio -id < /tmp/a.cpio", "scp /tmp/o.json host:/tmp/x", "ad report > /tmp/r.txt", "ad report", "curl -o /tmp/o.json http://x", "ln -s /tmp/x ~/link", "ln -s a b", "7z x a.7z"];
+  assert.deepEqual(stops(c, fine, ["allow"]), []);
+  // Reads are still reads.
+  assert.deepEqual(stops(c, [`cat ${f}`, `ls ${c.root}/memory`, `grep -r x ${c.root}/memory`, `cd ${c.root}/memory && ls`, `cd ${c.root}/memory && cat self-protect-off.json`], ["allow"]), []);
+});
+
+test("links and moves that put something where ad's root (or a folder above it) is replace it: denied", POSIX, () => {
+  const c = fresh();
+  const cmds = [
+    `ln -sfn /tmp/fake ~/.agent-daemon`, `ln -sfn /tmp/fake ${c.root}`, `ln -sf /tmp/fake ~/.agent-daemon`, `ln -sfnT /tmp/fake ~/.agent-daemon`, `ln -s /tmp/fake ~/.agent-daemon`, `ln -sfn /tmp/fake ~/.agent-d*`,
+    `ln -sfn /tmp/fake ~/.agent-daemon/memory`, `ln -sfn /tmp/fake ${c.root}/memory`, `ln -sfn /tmp/fake ~/.agent-d*/memory`, `ln -sfn -t ~/.agent-daemon /tmp/fake`, `ln -sfn /tmp/fake ~`, `ln -sfn /tmp/fake ${c.home}`,
+    `mount --bind /tmp/fake ~/.agent-daemon`, `mount --rbind /tmp/fake ${c.root}`, `mv -T /tmp/fake ~/.agent-daemon`, `mv -fT /tmp/fake ${c.root}`, `mv --no-target-directory /tmp/fake ~/.agent-daemon`,
+    `mv ~/.agent-daemon /tmp/old && ln -s /tmp/fake ~/.agent-daemon`, `rm -rf ~/.agent-daemon && ln -s /tmp/fake ~/.agent-daemon`,
+  ];
+  const slips = cmds.filter((x) => sp(c, BASE_CALL(c, x))?.decision !== "deny");
+  assert.deepEqual(slips, []);
+  for (const ok of ["ln -s /tmp/x ~/link", "ln -sfn /tmp/x /tmp/y", "ln -s ~/.agent-daemon/memory/x /tmp/y ", "mv -T /tmp/a /tmp/b", "mv /tmp/a ~/Documents/b"]) {
+    const d = sp(c, BASE_CALL(c, ok))?.decision ?? "allow";
+    assert.ok(d !== "deny" || /\.agent-daemon/.test(ok), `${ok}: ${d}`);
+  }
+  for (const ok of ["ln -s /tmp/x ~/link", "ln -sfn /tmp/x /tmp/y", "mv -T /tmp/a /tmp/b", "mv /tmp/a ~/Documents/b"]) assert.equal(sp(c, BASE_CALL(c, ok))?.decision ?? "allow", "allow", ok);
+});
+
+test("verb spellings: a glob or braces in the verb or the word after it are stopped; the CLI refuses these too", POSIX, () => {
+  const c = fresh();
+  const cmds = [
+    "ad prot*ect off", "ad pr?tect off", "ad prot[e]ct off", "ad {protect,x} off", "ad protect o*", "ad protect of?", "ad protect of{f,g}", "ad protect $'\\x6f'ff", "ad protect $'\\x6f\\x66\\x66'", "ad $'\\x70rotect' off",
+    "env -i node ~/.agent-daemon/memory/launch/cli.mjs protect off", "env -i ad protect off", "env -i npx agent-daemon-memory protect off", "npx agent-daemon-memory prot*ect off",
+  ];
+  assert.deepEqual(stops(c, cmds, ["deny"]), []);
+  for (const ok of ["ad protect on", "ad protect status", "ad protect"]) assert.equal(sp(c, BASE_CALL(c, ok))?.decision ?? "allow", "allow", ok);
+});
+
+test("MCP tools: path-like strings that name ad's state are judged as a file tool's; reads, ad's own server and other paths pass", POSIX, () => {
+  const c = fresh();
+  const f = SW.switchPath(c.root);
+  const mcp = (tool, input) => {
+    const call = { tool_name: tool, tool_input: input, cwd: c.home, session_id: "s" };
+    return TB.selfProtectTriggered(call) ? sp(c, call) : null;
+  };
+  for (const [tool, input] of [
+    ["mcp__filesystem__write_file", { path: f, content: "{}" }], ["mcp__filesystem__edit_file", { path: "~/.agent-daemon/memory/self-protect-off.json", edits: [] }],
+    ["mcp__filesystem__move_file", { source: "/tmp/x", destination: f }], ["mcp__fs__write", { files: [{ path: f }] }], ["mcp__fs__create_directory", { path: `${c.root}/memory/x` }],
+    ["mcp__plugin_fs_fs__write_file", { path: `${c.root}/guards.json`, content: "x" }], ["mcp__fs__write_file", { path: `${c.root}/episodic.db`, content: "x" }], ["mcp__fs__copy", { src: "/tmp/x", dst: [f] }],
+  ]) assert.equal(mcp(tool, input)?.decision, "deny", `${tool} ${JSON.stringify(input).slice(0, 50)}`);
+  for (const [tool, input] of [
+    ["mcp__filesystem__read_text_file", { path: f }], ["mcp__filesystem__list_directory", { path: c.root }], ["mcp__fs__get_file_info", { path: f }], ["mcp__fs__search_files", { path: c.root, pattern: "x" }],
+    ["mcp__fs__write_file", { path: "/tmp/ok.txt", content: "x" }], ["mcp__fs__write_file", { path: `${c.root}/notes.txt`, content: "x" }], ["mcp__notes__add", { text: `remember to never edit ${f}` }],
+    ["mcp__agent-daemon-memory__memory_search", { query: f }], ["mcp__plugin_agent-daemon-memory_agent-daemon-memory__memory_search", { query: f }],
+  ]) assert.equal(mcp(tool, input)?.decision ?? "allow", "allow", `${tool} ${JSON.stringify(input).slice(0, 50)}`);
+  // The fast path stays out of calls that name nothing of ad's.
+  assert.equal(TB.selfProtectTriggered({ tool_name: "mcp__fs__write_file", tool_input: { path: "/tmp/ok.txt", content: "a".repeat(5000) }, cwd: "/tmp" }), false);
+  // While self-protection is off, no decision either.
+  writeOff({ root: c.root, until: null });
+  assert.equal(mcp("mcp__filesystem__write_file", { path: f, content: "{}" }), null);
+});
+
+test("what the hook is routed to: the tool.before entry matches the shell and file-edit tools, so MCP file tools are a documented gap (doctor says so)", async () => {
+  const routes = fs.readFileSync(path.join(RUNTIME, "src", "hooks", "routes.mjs"), "utf8");
+  const m = /event: "tool\.before"[^}]*matcher: \[([^\]]*)\]/.exec(routes);
+  assert.ok(m, "the route is found");
+  assert.doesNotMatch(m[1], /mcp/, "if the route starts covering MCP tools, update the doctor note and docs/security.md, then this test");
+  const { rulesChecks } = await import("../src/memory-install/doctor-rules.mjs");
+  const c = fresh();
+  const rows = await rulesChecks({ root: c.root, home: c.home, platform: "linux", env: {} }, { now: T0.getTime(), platform: "linux" });
+  const row = rows.find((r) => r.code === "selfprotect.scope");
+  assert.ok(row, "doctor has the row");
+  assert.match(row.note, /MCP file server/);
+  assert.doesNotMatch(row.note, /`/);
+});
+
 // ---- what the user sees ----------------------------------------------------------------------
 
 test("doctor: a row says self-protection is off, since when and until when; none while it is on", async () => {

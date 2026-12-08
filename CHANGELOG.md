@@ -12,6 +12,15 @@
   `memory/` folder; a missing, malformed, linked or expired file means on. Rules and the starter
   safety policy are not affected (docs/rules.md says how to pause all three). An agent can't
   turn it off: not with the verb (bare, wrapped, nested), not by writing the file.
+- Fix: self-protection judges a `cd` or write target with a glob or braces that can name ad's
+  state (`cd ~/.agent-d*/memory`, `echo x > ~/.agent-d*/memory/a`, `~/.agent-{daemon,x}/…`), a
+  `cd` through `CDPATH`, and the file name of the self-protection switch in any folder. A
+  program not known to only read that names ad's state in inline code, a bind mount or a remote
+  path, or runs inside it with no file argument, asks. A redirect on an ad command is a write
+  (`ad report > <state file>`). A link, mount or `mv -T` that replaces ad's root or a folder above
+  it is denied. A verb with a glob in it (`ad prot*ect off`) is stopped. Path-like strings in MCP
+  tool input are judged as a file tool's when a host routes the call to the check; ad's own entry
+  matches the shell and Write/Edit tools only, which `doctor` now says.
 
 - Fix: self-protection no longer stops Python or JavaScript that only reads a path
   (`json.load(open('.claude/settings.json'))` from a heredoc). A path in such code counts as
