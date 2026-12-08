@@ -18,7 +18,7 @@ Which changed lines did no test execute? A gap finder, never a quality gate on i
 
 1. Use the repo's coverage command if it has one (a `coverage` script, CI config).
 2. Otherwise a built-in or already-installed tool:
-   - JS/TS: `node --test --experimental-test-coverage` (VERIFIED on Node 22+, built in); c8 or the runner's `--coverage` (probe at runtime).
+   - JS/TS: `node --test --experimental-test-coverage` (built in, Node 22+; run here); c8 or the runner's `--coverage` (probe at runtime).
    - Python: coverage.py `coverage run -m pytest` then `coverage report` (probe at runtime).
    - Go: `go test -cover ./...` / `-coverprofile` (built in). Rust: cargo-llvm-cov (VERIFIED). Java: JaCoCo (probe at runtime).
 3. Read coverage for the changed files and lines only (diff coverage), not the project total.
@@ -46,7 +46,9 @@ Command, exit code, coverage of the changed files (lines/branches) before and af
 
 ## Scaffold
 
-Ran `node --test --experimental-test-coverage unit.test.mjs` (Node 26) against `price.mjs` and `unit.test.mjs` from `unit.md`: `price.mjs | 100.00 | 100.00 | 100.00` (line, branch, function %). The hand mutations in `unit.md` still decide whether those tests check anything.
+**Ran:** `node --test --experimental-test-coverage unit.test.mjs` (Node 26, `price.mjs` and `unit.test.mjs` from `unit.md`)
+**Result:** `price.mjs | 100.00 | 100.00 | 100.00` (line, branch, function %)
+**Trust check:** coverage is not a trust check; the hand mutations in `unit.md` (both killed) decide whether those tests check anything
 
 ```sh
 node --test --experimental-test-coverage unit.test.mjs
