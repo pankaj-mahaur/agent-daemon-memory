@@ -336,3 +336,43 @@ test("the record tool doesn't count again a correction the prompt hook recorded 
   await captureExplicit({ kind: "correction", fields: { wrong: "floating node", right: "always pin the node version in ci" }, scope, mode: "tools", limiter: createLimiter() });
   assert.deepEqual(rows(p.key).map((e) => e.source), ["hooks", "tools"]);
 });
+
+const dcor = (text, ref) => ({ learning: { type: "correction", text, evidence_quote: "x", evidence_speaker: "user", source_speaker: "user", confidence: 0.7, tags: [], capture_ref: ref }, targets: [] });
+
+test("the digest skips its paraphrase of a hook correction (compared with the hook note's text, not the hash)", async () => {
+  const p = await project();
+  await hookCapture(p, "no, use the staging bucket for uploads, not prod", "P1");
+  await applyLearnings({ classified: [dcor("Uploads should use the staging bucket instead of prod", "P1")], sessionId: "P1", sessionSummary: "t", cwd: p.dir });
+  assert.deepEqual(rows(p.key).map((e) => e.source), ["hooks"]);
+});
+
+test("a different correction with overlapping words is not skipped (push vs merge)", async () => {
+  const p = await project();
+  await hookCapture(p, "no, never push directly to the main branch", "G1");
+  await applyLearnings({ classified: [dcor("never merge directly to the main branch", "G1")], sessionId: "G1", sessionSummary: "t", cwd: p.dir });
+  assert.deepEqual(rows(p.key).map((e) => e.source), ["hooks", "digest"]);
+});
+
+test("sameCorrection: subset, strong overlap, or fair overlap on the same lesson", async () => {
+  const { sameCorrection } = await import("../src/memory/metrics.mjs");
+  assert.equal(sameCorrection("use the staging bucket for uploads, not prod", "Uploads should use the staging bucket instead of prod"), true);
+  assert.equal(sameCorrection("never push directly to the main branch", "never merge directly to the main branch"), false);
+  assert.equal(sameCorrection("never push directly to the main branch", "never merge directly to the main branch", { matchedA: 7, matchedB: 7 }), true);
+  assert.equal(sameCorrection("we use deno here, not npm", "Use deno for this project (not: npm)"), true);
+});
+
+test("a reworded record tool correction after the hook's isn't counted twice", async () => {
+  const p = await project();
+  const { captureExplicit, createLimiter } = await import("../src/memory/capture.mjs");
+  await hookCapture(p, "no, we use deno here, not npm", "T9");
+  await captureExplicit({ kind: "correction", fields: { wrong: "npm", right: "Use deno for this project" }, scope: { kind: "project", keys: [p.key], dir: p.dir }, mode: "tools", limiter: createLimiter() });
+  assert.deepEqual(rows(p.key).map((e) => e.source), ["hooks"]);
+});
+
+test("tool first, then the hook: one event", async () => {
+  const p = await project();
+  const { captureExplicit, createLimiter } = await import("../src/memory/capture.mjs");
+  await captureExplicit({ kind: "correction", fields: { wrong: "npm", right: "we use deno here, not npm" }, scope: { kind: "project", keys: [p.key], dir: p.dir }, mode: "tools", limiter: createLimiter() });
+  await hookCapture(p, "no, we use deno here, not npm", "T8");
+  assert.deepEqual(rows(p.key).map((e) => e.source), ["tools"]);
+});

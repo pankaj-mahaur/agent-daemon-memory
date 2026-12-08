@@ -27,8 +27,8 @@ import { findSecrets } from "../security/secret-patterns.mjs";
 import { screenLearning, stripPrivate, neutralizeText } from "../digest/sanitize.mjs";
 import { writeMemoryProposal } from "../digest/proposals.mjs";
 import { ensureProjectDataDir } from "./project-dir.mjs";
-import { classifyCorrection, mcpCaptureRef } from "./metrics.mjs";
-import { idOfKeys, isProjectId, projectClause, slugOfKeys } from "./projects.mjs";
+import { alreadyRecorded, classifyCorrection, mcpCaptureRef } from "./metrics.mjs";
+import { idOfKeys, isProjectId, slugOfKeys } from "./projects.mjs";
 import { PRODUCT, command as pinned } from "../product.mjs";
 import { getContext } from "../env/context.mjs";
 
@@ -42,16 +42,9 @@ const PER_PROCESS = 100;
 const HOOKS_FRESH_MS = 30 * 60 * 1000;
 const HOOK_EVENT_WINDOW_MS = 30 * 60 * 1000;
 
-/** A prompt-hook correction event with these words in this project within 30 minutes. */
+/** The prompt hook recorded this correction (or a paraphrase) in this project within 30 minutes. */
 function hookEventNear(handle, keys, text, now) {
-  try {
-    const nk = normKey(text);
-    if (!nk) return false;
-    const c = projectClause("", keys);
-    return Boolean(handle.get(`SELECT 1 AS x FROM correction_events WHERE source = 'hooks' AND norm_key = ? AND ts >= ? AND ${c.sql} LIMIT 1`, [nk, new Date(now - HOOK_EVENT_WINDOW_MS).toISOString(), ...c.params]));
-  } catch {
-    return false;
-  }
+  return alreadyRecorded(handle, { keys, text, source: "hooks", since: new Date(now - HOOK_EVENT_WINDOW_MS).toISOString(), now });
 }
 
 export const TEXTS = Object.freeze({

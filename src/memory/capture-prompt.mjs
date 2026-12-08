@@ -16,7 +16,10 @@ import { writeProvisional } from "./provisional-write.mjs";
 import { recordEvent, tombstoneHash } from "./l5-tables.mjs";
 import { normKey } from "./sqlite.mjs";
 import { ownWords } from "../mistakes/classify.mjs";
-import { classifyCorrection } from "./metrics.mjs";
+import { alreadyRecorded, classifyCorrection } from "./metrics.mjs";
+
+// The record tools' window, as capture.mjs's for the hook (30 minutes).
+const TOOL_EVENT_WINDOW_MS = 30 * 60 * 1000;
 
 const ownWordsOf = (t) => ownWords(stripPasted(t));
 
@@ -214,7 +217,10 @@ export async function captureNote(o) {
     const at = o.now ?? new Date();
     const hour = at.toISOString().slice(0, 13).replace(/\D/g, "");
     const captureRef = row.captureRef ?? `proc:prompt:${process.pid}:${hour}:${nk ?? ""}`.slice(0, 128);
-    cls = classifyCorrection(handle, { keys, text, captureRef, source: "hooks", host: o.host ?? null, now: (o.now ?? new Date()).getTime() });
+    const ms = at.getTime();
+    // A record tool may have recorded it first (tool, then the user's own words): one event.
+    if (alreadyRecorded(handle, { keys, text, source: "tools", since: new Date(ms - TOOL_EVENT_WINDOW_MS).toISOString(), now: ms })) return;
+    cls = classifyCorrection(handle, { keys, text, captureRef, source: "hooks", host: o.host ?? null, now: ms });
   };
   const reword = async () => {
     if (!cls?.reword) return;

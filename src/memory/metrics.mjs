@@ -24,7 +24,7 @@
 import { normKey } from "./sqlite.mjs";
 import { learningVisibility } from "./episodic.mjs";
 import { acceptedSql } from "./trust.mjs";
-import { idOfKeys, slugOfKeys } from "./projects.mjs";
+import { idOfKeys, projectClause, slugOfKeys } from "./projects.mjs";
 
 const EARLIER_MS = 10 * 60 * 1000;
 const SIMILAR = 0.6;
@@ -47,6 +47,64 @@ export function jaccard(a, b) {
   let both = 0;
   for (const w of A) if (B.has(w)) both++;
   return both / (A.size + B.size - both);
+}
+
+// Words that name where a correction applies, not what it says ("here", "this project").
+const SCOPE_WORDS = new Set(["here", "project", "repo", "repository", "codebase", "this", "that"]);
+const SAME_JACCARD = 0.8;
+const SAME_WITH_LESSON = 0.6;
+
+/**
+ * Two captures of one correction (the prompt hook's, the digest's, a record tool's)? One says
+ * nothing the other doesn't (scope words aside), or they overlap strongly, or fairly and
+ * repeat the same lesson. "never push to main" vs "never merge to main" stay two.
+ */
+export function sameCorrection(a, b, { matchedA = null, matchedB = null } = {}) {
+  const words = (t) => new Set([...contentWords(t)].filter((w) => !SCOPE_WORDS.has(w)));
+  const A = words(a);
+  const B = words(b);
+  if (!A.size || !B.size) return false;
+  let both = 0;
+  for (const w of A) if (B.has(w)) both++;
+  if (both === Math.min(A.size, B.size) && both >= 2) return true;
+  const j = both / (A.size + B.size - both);
+  return j >= SAME_JACCARD || (j >= SAME_WITH_LESSON && matchedA != null && matchedA === matchedB);
+}
+
+const PROMPT_PROVENANCE = "('prompt', 'user-prompt', 'headless')";
+
+/**
+ * What one capture path recorded as corrections: in one session (captureRef) or in this
+ * project since `since`. → [{text, matched}] (the lesson a repeat matched, the note a new one made).
+ * correction_events keeps only a hash of the words, so the text comes from learnings.
+ */
+export function recordedCorrections(handle, { keys, source, captureRef = null, since = null }) {
+  try {
+    const c = projectClause("", keys ?? []);
+    const evWhere = captureRef ? "capture_ref = ?" : `julianday(ts) >= julianday(?) AND ${c.sql}`;
+    const evParams = captureRef ? [captureRef] : [since, ...c.params];
+    const events = handle.all(`SELECT matched_learning_id AS m FROM correction_events WHERE source = ? AND ${evWhere}`, [source, ...evParams]);
+    if (!events.length) return [];
+    const out = [];
+    for (const e of events) {
+      const t = e.m ? handle.get("SELECT text FROM learnings WHERE id = ?", [e.m])?.text : null;
+      if (t) out.push({ text: t, matched: e.m });
+    }
+    const made = source === "tools" ? "origin = 'agent' AND provenance = 'agent'" : `provenance IN ${PROMPT_PROVENANCE}`;
+    const lw = captureRef ? "capture_ref = ?" : `julianday(created_at) >= julianday(?) AND ${c.sql}`;
+    for (const r of handle.all(`SELECT text FROM learnings WHERE category = 'correction' AND ${made} AND ${lw}`, captureRef ? [captureRef] : [since, ...c.params])) out.push({ text: r.text, matched: null });
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+/** Did `source` already record this correction? (Classifying again would count it twice.) */
+export function alreadyRecorded(handle, { keys, text, source, captureRef = null, since = null, now = Date.now() }) {
+  const done = recordedCorrections(handle, { keys, source, captureRef, since });
+  if (!done.length) return false;
+  const m = findRepeat(handle, { keys, text, captureRef, now })?.row.id ?? null;
+  return done.some((d) => sameCorrection(text, d.text, { matchedA: m, matchedB: d.matched }));
 }
 
 /** Record that `ids` were shown to a session. Never throws. */
