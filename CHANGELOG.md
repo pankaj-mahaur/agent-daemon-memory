@@ -6,6 +6,19 @@ The first release from this repository (npm dist-tag `beta`: `npx agent-daemon-m
 The memory product moved here from Agent-Daemon; this repository is now its home,
 its Claude Code marketplace and its release pipeline.
 
+- Fix: older `ad hook …` entries in a host's hook settings (Claude Code and the others) counted as working
+  capture even when `ad` wasn't installed (settings synced from another machine), so
+  install turned the record tools off and nothing captured at all. An older entry now
+  counts only when its program resolves the way doctor's command.missing resolves it (a
+  name on PATH, an absolute path that exists); otherwise setup's own hooks or the record
+  tools capture, and install names the entries and the program not found on its shell's
+  PATH. The entries are never removed for you. The host's PATH can differ from that
+  shell's, so the launcher's hooks check again when they run: an older entry whose `ad`
+  resolves there captures, and the launcher's copy of that step passes through.
+- Fix: with cwd = HOME, doctor's hooks.routes said every route ran twice: the project's
+  `.claude/settings.json` is the user's settings file. Settings files are now read once
+  each (same real path, case-folded on Windows and macOS) in doctor, setup, the plugin's
+  duplicate guard and the coexistence checks.
 - Security: the public API could bypass the human-review gates. `review.token(opts)` and
   `review.guard(opts)` passed caller options through, so an agent's `node -e` could
   stand in for the terminal and the ancestry probe and mint a real token, and
