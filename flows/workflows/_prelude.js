@@ -26,7 +26,7 @@ const family = FLOWS.families.includes(A.session) ? A.session : 'unknown'
 const profile = FLOWS.profiles.includes(A.profile) ? A.profile : 'default'
 const usage = []
 const text = (v) => (typeof v === 'string' ? v : JSON.stringify(v ?? ''))
-// Windows paths travel with forward slashes (C:/Users/...), as templates.mjs writes them.
+// Windows paths travel with forward slashes (C:/dir/...), as templates.mjs writes them.
 const q = (s) => '"' + String(s).replace(/\\/g, '/') + '"'
 const ANCHOR = ['Git lines: git -C "<root>" <subcommand> ..., only status, diff, log, show, ls-files, rev-parse, cat-file, grep and the lines given here.', 'Every other Bash line: cd "<root>" && <command>.', 'Never put that prefix in front of a git line: it always prompts. The run guard denies anything else.']
 const brief = (lines, root = A.root) => ['Run root: ' + root, 'Meta folder: ' + A.meta, 'Run id: ' + A.runId, ...ANCHOR, ...lines].join('\n')
