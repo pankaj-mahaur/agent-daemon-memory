@@ -106,7 +106,8 @@ if (code !== null) process.exitCode = code;
 // The published package carries no test stand-ins: gate-env.mjs ships with its seam switch
 // replaced by a constant false (src/memory/gate-env.mjs, between the @test-seams markers).
 export const GATE_ENV = "src/memory/gate-env.mjs";
-const SEAMS_RE = /\/\/ @test-seams-begin\n[\s\S]*?\/\/ @test-seams-end\n/;
+// \r?\n: a Windows checkout may have CRLF line ends.
+const SEAMS_RE = /\/\/ @test-seams-begin\r?\n[\s\S]*?\/\/ @test-seams-end\r?\n/;
 export function stripSeams(text) {
   if (!SEAMS_RE.test(text)) throw new Error(`${GATE_ENV}: @test-seams markers missing`);
   const out = text.replace(SEAMS_RE, "export const seamsOn = () => false;\n");
