@@ -89,13 +89,16 @@ export default function () {
 
 Stub: a `node:http` server on 127.0.0.1 that answers `/health` with 200.
 
-Ran (8 Dec 2026, temp dir, image grafana/k6:0.54.0):
+Ran (8 Dec 2026, temp dir; stub started with `PORT=39017 node stub.mjs`):
 
 ```
-k6 inspect smoke.js                                        -> exit 0
-k6 run --quiet -e BASE_URL=http://127.0.0.1:39017 smoke.js -> exit 0
-k6 run (same, stub stopped)                                -> exit 99
+docker run --rm --network host -v "$PWD:/s:ro" grafana/k6:0.54.0 inspect /s/smoke.js   -> exit 0
+docker run --rm --network host -e BASE_URL=http://127.0.0.1:39017 -v "$PWD:/s:ro" grafana/k6:0.54.0 run --quiet /s/smoke.js   -> exit 0
+(same run, stub stopped)                                                                -> exit 99
 ```
+
+`--network host` lets the container reach the stub on 127.0.0.1; it is a
+local-only target.
 
 Result line: `checks 100.00% 5 out of 5`, `http_req_failed 0.00% 0 out of 5`;
 with the stub down the thresholds failed the run (exit 99).

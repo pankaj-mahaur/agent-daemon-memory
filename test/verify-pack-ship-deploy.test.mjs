@@ -56,8 +56,7 @@ test("verify-ship SKILL.md: hard safety block comes first and covers R1-R5", () 
   assert.match(heads[0], /^HARD SAFETY/);
   const block = text.slice(text.indexOf("## HARD SAFETY"), text.indexOf("\n## ", text.indexOf("## HARD SAFETY") + 3));
   for (const r of ["R1", "R2", "R3", "R4", "R5"]) assert.ok(block.includes(`**${r}`), `safety block has ${r}`);
-  assert.match(block, /production credentials/);
-  assert.match(block, /terraform validate/);
+  assert.match(block, /helm lint/);
   assert.match(block, /per-run OK/);
   assert.match(block, /current-context/);
   assert.match(block, /not run: tool absent/);
@@ -77,11 +76,13 @@ test("verify-ship: relative links resolve (release-* and post-* checked once pre
   // TODO(integration): release-* and post-* are written on sibling branches;
   // once merged, every link below must resolve and this skip list goes away.
   const pending = new Set([...RELEASE, ...POST].map((t) => `references/${t}.md`));
+  // The skip expires: once any sibling file exists, every router link must resolve.
+  const anySibling = [...pending].some((l) => existsSync(join(dir, l)));
   const files = [join(dir, "SKILL.md"), join(refs, "_safety.md"), ...DEPLOY.map((t) => join(refs, `${t}.md`))];
   for (const f of files) {
     for (const link of relLinks(read(f))) {
       const target = resolve(dirname(f), link);
-      if (!existsSync(target) && pending.has(link)) continue;
+      if (!existsSync(target) && pending.has(link) && !anySibling) continue;
       assert.ok(existsSync(target), `${f}: link ${link} resolves`);
     }
   }
@@ -119,7 +120,8 @@ for (const t of DEPLOY) {
 
 test("k6 scaffolds: every check has a threshold, base URL from env", () => {
   for (const t of ["deploy-load", "deploy-soak"]) {
-    const s = read(join(refs, `${t}.md`));
+    const full = read(join(refs, `${t}.md`));
+    const s = full.slice(full.indexOf("## Scaffold"));
     assert.match(s, /__ENV\.BASE_URL \|\| "http:\/\/localhost/);
     assert.match(s, /checks: \["rate>0\.99"\]/);
     assert.match(s, /http_req_failed/);
@@ -127,7 +129,7 @@ test("k6 scaffolds: every check has a threshold, base URL from env", () => {
 });
 
 test("server-side commands appear only with the per-run OK wording (or as forbidden / anti-patterns)", () => {
-  const SERVER = /dry-run=server|terraform (plan|apply)|helm (upgrade|rollback|diff|install)|kubectl (diff|rollout|delete|apply(?![^`\n]*dry-run=client))/;
+  const SERVER = /dry-run=server|terraform (plan|apply)|helm (upgrade|rollback|diff|install)|kubectl (diff|rollout|delete|apply)/;
   const GUARD = /per-run OK|forbidden|[Nn]ever|needs OK/;
   const files = [join(dir, "SKILL.md"), join(refs, "_safety.md"), ...DEPLOY.map((t) => join(refs, `${t}.md`))];
   for (const f of files) {
@@ -135,11 +137,12 @@ test("server-side commands appear only with the per-run OK wording (or as forbid
     for (const section of text.split(/^(?=## )/m)) {
       if (section.startsWith("## Anti-patterns")) continue;
       for (const para of section.split(/\n\s*\n/)) {
-        for (const line of para.split("\n")) {
-          if (!SERVER.test(line)) continue;
-          const listItem = line.startsWith("- ");
-          assert.ok(GUARD.test(listItem ? line : para) || (listItem && GUARD.test(section.split("\n").find((l) => /:$/.test(l)) ?? "")) || GUARD.test(line),
-            `${f}: server-side command without OK wording: ${line.trim()}`);
+        for (const line of para.split("\n").filter((l) => l.trim().startsWith("- "))) {
+          if (SERVER.test(line)) assert.ok(GUARD.test(line), `${f}: list item with a server-side command lacks OK wording: ${line.trim()}`);
+        }
+        const prose = para.split("\n").filter((l) => !l.trim().startsWith("- ")).join(" ");
+        for (const sentence of prose.split(/(?<=[.!?])\s+/)) {
+          if (SERVER.test(sentence)) assert.ok(GUARD.test(sentence) && !/is fine|is safe|go ahead/.test(sentence), `${f}: sentence with a server-side command lacks OK wording: ${sentence.trim()}`);
         }
       }
     }
@@ -148,4 +151,50 @@ test("server-side commands appear only with the per-run OK wording (or as forbid
   assert.match(safety, /kubectl config current-context/);
   assert.match(safety, /terraform workspace show/);
   assert.match(safety, /stop and ask/);
+});
+
+// Each safety rule's key phrase: deleting it must fail this test.
+const SAFETY_PHRASES = {
+  "SKILL.md": [
+    ["R1 never-read-credentials", /Never read credentials, secret stores or anything from\s+production/],
+    ["R1 no OK exception", /no OK makes that allowed/],
+    ["R1 current-context stop rule", /`kubectl config current-context`[\s\S]{0,120}`docker context show`\);\s+if it looks like prod or is unknown, stop and ask/],
+    ["R2 offline list", /Fully offline: kubeconform, `helm template`,\s+`helm lint`/],
+    ["R2 client dry-run needs OK", /`kubectl apply\s+--dry-run=client` \(it still calls the API server\)/],
+    ["R3 flags off", /Flags default off/],
+    ["R3 localhost", /default to a `localhost` base URL/],
+    ["R3 mirror cap", /mirroring at 10% or less/],
+    ["No silent loosening", /\*\*No silent loosening\.\*\* Any new suppression, policy exception or looser\s+threshold goes in the report and needs the user's approval/],
+  ],
+  "references/_safety.md": [
+    ["R1 never-read-credentials", /Never read credentials, secret stores or anything from production\. No OK\s+makes this allowed/],
+    ["R1 current-context stop rule", /Current-context stop rule:[\s\S]*?or is unknown,\s+stop and ask\./],
+    ["R1 docker context", /`docker context show` \(and `DOCKER_HOST`\)/],
+    ["R2 offline list", /Fully offline, allowed without asking/],
+    ["R2 terraform init network", /`terraform init -backend=false` still downloads providers/],
+    ["R2b client dry-run", /`kubectl apply --dry-run=client` \(still calls the API server for discovery; needs per-run OK\)/],
+    ["R2b docker context", /any `docker` command when `docker context show` is not local/],
+    ["R3 flags off", /New feature flags default to off\./],
+    ["R3 localhost", /defaults to `http:\/\/localhost:\.\.\.`/],
+    ["R3 mirror cap", /Mirroring starts at 10% or less/],
+    ["No silent loosening", /## No silent loosening\n\nAny new suppression, policy exception, ignore rule or looser threshold/],
+  ],
+};
+
+for (const [file, phrases] of Object.entries(SAFETY_PHRASES)) {
+  test(`safety key phrases present in ${file}`, () => {
+    const text = read(join(dir, file));
+    for (const [name, re] of phrases) assert.match(text, re, `${file}: ${name}`);
+  });
+}
+
+test("credential reads are never allowed, even with OK", () => {
+  const text = read(join(refs, "_safety.md"));
+  const r1 = text.slice(text.indexOf("## R1"), text.indexOf("## R2"));
+  for (const cmd of ["cat ~/.aws/credentials", "kubectl get secret -o yaml", ".env.production"]) {
+    const line = r1.split("\n").find((l) => l.includes(cmd));
+    assert.ok(line, `R1 lists ${cmd}`);
+    assert.doesNotMatch(line, /without OK|per-run OK/, `${cmd} must not be allowed with OK`);
+  }
+  assert.match(r1, /never, even with OK/);
 });

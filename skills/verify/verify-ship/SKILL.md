@@ -15,19 +15,23 @@ reports what a human still has to do.
 
 Full rules with forbidden-command examples: [references/_safety.md](references/_safety.md).
 
-- **R1 No production.** Never deploy, shift traffic, run load or chaos against
-  production, or read or use production credentials. Writing manifests and
-  scripts is fine. Applying or running anything against a shared environment
-  (staging included) needs an explicit OK from the user for that one action.
-- **R2 Client-side checks first.** `kubectl apply --dry-run=client`,
-  kubeconform, `helm template` / `helm lint`, `terraform validate`, analysis
-  metrics in dry-run mode, k6 against a local stub. Anything that contacts a
-  cluster, registry, state backend or cloud API (server dry-run, `terraform
-  plan`, `helm diff`) needs a named non-prod context and a per-run OK from the
-  user; check `kubectl config current-context` / `terraform workspace show`
-  first and stop and ask if it looks like prod or is unknown.
+- **R1 No production.** Never deploy, shift traffic, or run load or chaos
+  against production. Never read credentials, secret stores or anything from
+  production (`~/.aws/credentials`, `kubectl get secret`, `.env.production`):
+  no OK makes that allowed. Writing manifests and scripts is fine. An action
+  on a shared non-prod environment (staging) needs a per-run OK from the user.
+  Before any command that leaves this machine, check where it goes
+  (`kubectl config current-context`, `terraform workspace show`,
+  `docker context show`); if it looks like prod or is unknown, stop and ask.
+- **R2 Offline checks first.** Fully offline: kubeconform, `helm template`,
+  `helm lint`, `terraform fmt -check`, k6 against a local stub. Anything that
+  contacts a cluster, registry, state backend or cloud API needs a named
+  non-prod context and a per-run OK: that includes `kubectl apply
+  --dry-run=client` (it still calls the API server), `--dry-run=server`,
+  `terraform plan`, `helm diff`. See R2b in the safety file.
 - **R3 Safe defaults.** Flags default off, chaos scoped to one namespace with
-  a duration, load scripts default to a `localhost` base URL and low VUs.
+  a duration, load scripts default to a `localhost` base URL and low VUs,
+  mirroring at 10% or less.
 - **R4 No secrets or PII** in logs, metrics, traces or reports. No user ids,
   URLs or IPs as metric labels.
 - **R5 Report** files changed, each command with its exit code, what was not
@@ -80,7 +84,7 @@ Evidence to report, Anti-patterns, Scaffold.
 | Feature flags | code ships dark behind a flag | [references/release-feature-flags.md](references/release-feature-flags.md) |
 | Exception tracking | error tracker setup or change | [references/release-exception-tracking.md](references/release-exception-tracking.md) |
 
-### Post-release (in production)
+### Post-release (prepare files; a human runs it in prod)
 
 | Technique | Use when | Reference |
 |---|---|---|
