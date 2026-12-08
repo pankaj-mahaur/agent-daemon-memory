@@ -8,7 +8,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { PRODUCT } from "../product.mjs";
+import { PRODUCT, command as pinned } from "../product.mjs";
 
 
 async function askLine(q) {
@@ -108,7 +108,7 @@ export async function safetyMain(argv = [], o = {}) {
   const ask = o.ask ?? askLine;
   const env = o.env ?? process.env;
   const isTTY = o.isTTY ?? (() => Boolean(process.stdin.isTTY && process.stdout.isTTY));
-  const command = o.command ?? ((v) => `npx -y ${PRODUCT.package} ${v}`);
+  const command = o.command ?? ((v) => pinned(v));
   const name = PRODUCT.displayName;
   const sub = argv[0] ?? "status";
   if (!["on", "off", "status"].includes(sub) || argv.length > 1) {

@@ -19,9 +19,9 @@ import os from "node:os";
 import path from "node:path";
 import { adRoot } from "../ad-root.mjs";
 import { getContext, PACKAGE_ROOT } from "../env/context.mjs";
-import { PRODUCT, pinnedCommand } from "../product.mjs";
+import { PRODUCT, pinnedCommand, command as pinned } from "../product.mjs";
 import { findOnPath, resolveCommand } from "../safe-spawn.mjs";
-import { HOSTS, SERVER_NAME, claudePluginEnabled, hostById } from "./hosts.mjs";
+import { HOSTS, SERVER_NAME, claudePluginEnabled, codexHasAdHooks, hostById } from "./hosts.mjs";
 import { backup, inspect, sha256, writeChecked } from "./fsx.mjs";
 import { readLedger, writeLedger } from "./ledger.mjs";
 import { dropItem, mergeV1, openLedger2ForWrite, readLedger2, uninstallReport, writeLedger2 } from "./ledger2.mjs";
@@ -129,7 +129,7 @@ export function makeContext(o = {}) {
  * (the guards snapshot's cmd): the npx package, or ad's own from a clone (`ad safety off`,
  * `ad rules pause --all`: those verbs aren't under `ad memory`).
  */
-export const verbBase = (ctx) => (ctx.viaLauncher ? `npx -y ${PRODUCT.package}` : "ad");
+export const verbBase = (ctx) => (ctx.viaLauncher ? pinned("", ctx.version || undefined).trim() : "ad");
 
 /* ------------------------------------------------------------------ */
 /* The copies the launcher runs                                        */
@@ -412,7 +412,13 @@ function snippetFor(host, entry) {
 
 function planLine(ctx, p) {
   const name = p.host.name.padEnd(12);
-  const capNote = p.capture === "hooks" ? "ad's hooks already capture here, so the record tools stay off." : "No ad hooks here, so capture uses the record tools.";
+  const who = ctx.appId === "ad" ? "ad's hooks" : "The memory hooks";
+  // Codex runs its hooks only once trusted in /hooks: the record tools stay on beside them (auto saves nothing while they capture).
+  const codexHooks = p.capture !== "hooks" && p.host.id === "codex" && codexHasAdHooks(ctx.home, ctx.env);
+  const capNote =
+    p.capture === "hooks" ? `${who} already capture here, so the record tools stay off.`
+    : codexHooks ? `${who} capture here once trusted in /hooks; the record tools stay on and save nothing while they do.`
+    : `No ${ctx.appId === "ad" ? "ad hooks" : "memory hooks"} here, so capture uses the record tools.`;
   switch (p.action) {
     case "add":
     case "update": {
@@ -538,7 +544,7 @@ async function installMcp(ctx, opts) {
   }
   const found = hosts.filter((h) => h.detect(ctx).found);
   const missing = hosts.filter((h) => !found.includes(h));
-  out(`${ctx.viaLauncher ? PRODUCT.package : "ad memory"} — install`);
+  out(`${ctx.viaLauncher ? PRODUCT.package : "ad memory"} — ${opts.verb ?? "install"}`);
   out(`Found: ${found.map((h) => h.name).join(", ") || "none"}.${missing.length ? ` Not found: ${missing.map((h) => h.name).join(", ")}.` : ""}`);
   if (!found.length) {
     out("Nothing to set up. Install one of the hosts, or pass --host for one ad didn't find.");
@@ -908,8 +914,10 @@ async function uninstallLocked(ctx, opts) {
 const LEFT = [
   ["episodic.db", "your memory notes (remove with uninstall --purge-data)"],
   ["projects", "per-project journals and buffers"],
-  [path.join("memory", "backups"), "copies of config files from before ad changed them"],
-  [path.join("hooks", "hook.log"), "the hook log"],
+  [path.join("memory", "backups"), "copies of config files from before install changed them"],
+  ["hooks", "the hook log and the hooks' small job files"],
+  ["recall", "the context recall last sent, per session"],
+  ["locks", "lock files"],
   ["projects.json", "the list of projects memory has seen"],
   [path.join("memory", "ledger.json"), "the record of what ad wrote (a later install reads it)"],
   [path.join("memory", "install-ledger.json"), "the older install record"],

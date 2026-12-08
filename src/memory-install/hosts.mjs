@@ -18,7 +18,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parse as parseJsonc } from "jsonc-parser";
-import { installedSteps } from "../hooks/routes.mjs";
+import { parse as parseToml } from "smol-toml";
+import { installedSteps, ourHandlers } from "../hooks/routes.mjs";
 import { PRODUCT } from "../product.mjs";
 import { claudeConfigDir, codexHomeDir, geminiDir } from "../env/host-dirs.mjs";
 
@@ -47,6 +48,25 @@ export function claudeHasAdHooks(home, env = {}) {
     // CLAUDE_CONFIG_DIR (an Omarchy agent account) moves the settings file.
     const j = settingsJson(path.join(claudeConfigDir({ env, home }), "settings.json"));
     return installedSteps(j?.hooks, { live: true }).has("user-prompt-extract");
+  } catch {
+    return false;
+  }
+}
+
+/** True when Codex's hooks.json carries ad's prompt hook (it captures there, as Claude Code's does). */
+export function codexHasAdHooks(home, env = {}) {
+  try {
+    const dir = codexHomeDir({ env, home });
+    const ours = (hooks) => ourHandlers(hooks).some((o) => o.info.event === "prompt.submit");
+    let j = null;
+    try {
+      j = settingsJson(path.join(dir, "hooks.json"));
+    } catch {
+      // no hooks.json: config.toml's [hooks] may carry them
+    }
+    if (ours(j?.hooks)) return true;
+    const toml = path.join(dir, "config.toml");
+    return exists(toml) && ours(parseToml(fs.readFileSync(toml, "utf8"))?.hooks);
   } catch {
     return false;
   }

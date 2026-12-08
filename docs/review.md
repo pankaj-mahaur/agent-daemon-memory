@@ -29,7 +29,7 @@ The first time ever, it says `Saved your correction #12 … Approve it once in y
 
 Saving on purpose: type `/agent-daemon-memory:remember use pnpm here` (Claude Code),
 `$agent-daemon-memory-remember use pnpm here` (Codex), or run
-`npx agent-daemon-memory remember use pnpm here` (or `ad remember …`) in your own
+`npx agent-daemon-memory@beta remember use pnpm here` (or `ad remember …`) in your own
 terminal, where it is accepted at once.
 
 ## Review
@@ -37,7 +37,7 @@ terminal, where it is accepted at once.
 In your own terminal:
 
 ```sh
-npx agent-daemon-memory review      # or: ad review
+npx agent-daemon-memory@beta review      # or: ad review
 ```
 
 One screen of checkboxes, grouped: new from your prompts first, then what the agent
@@ -80,13 +80,13 @@ Bash's mintty, run it through `winpty` or use Windows Terminal).
 
 A note you delete leaves only a hash behind, so the same capture comes back as "You
 deleted this before" instead of being saved again. To save it anyway, run
-`npx agent-daemon-memory remember <text>` (or `ad remember …`) in your own terminal.
+`npx agent-daemon-memory@beta remember <text>` (or `ad remember …`) in your own terminal.
 
 ## Forget and restore
 
 `forget 12` and `restore 12` (and, as a typed command only, `forget last`: the newest
 note from your prompts in this session), typed as `/agent-daemon-memory:forget 12` in Claude Code,
-`$agent-daemon-memory-forget 12` in Codex, or run as `npx agent-daemon-memory forget 12`
+`$agent-daemon-memory-forget 12` in Codex, or run as `npx agent-daemon-memory@beta forget 12`
 (`ad forget 12`) in a terminal. What happens depends on who asks:
 
 | Asked by | Your own unaccepted note | The agent's unaccepted note | An accepted note |
@@ -105,7 +105,7 @@ and ends the rule only with the typed code; otherwise the rule stays, and
 
 ## Review mode
 
-`npx agent-daemon-memory config review strict` makes every learning wait for review on
+`npx agent-daemon-memory@beta config review strict` makes every learning wait for review on
 every host (it needs no confirmation: it only narrows trust). `config review auto`
 lets a correction you type apply at once, tagged and undoable, on a host that can
 prove you typed it; turning it back needs your own terminal. Today no host can prove
@@ -115,5 +115,5 @@ that, so every host is review-first either way. `config review` alone shows the 
 
 - Claude Code's session start says when new notes from your prompts wait: daily, then
   weekly after three reminders with no review.
-- `ad status` counts what waits; `npx agent-daemon-memory report` also shows what's in
+- `ad status` counts what waits; `npx agent-daemon-memory@beta report` also shows what's in
   use before review and what goes back to waiting this week. Both count the store.

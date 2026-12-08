@@ -80,6 +80,12 @@ These need the owner's accounts. Nothing in the repository can do them.
    - On a clean machine (or a fresh user account): `npx agent-daemon-memory@beta install`,
      then `npx agent-daemon-memory@beta doctor`.
 
+**At launch (the first `latest` release):** the docs and README pin every
+command to `npx agent-daemon-memory@beta …`, because the untagged package name
+resolves to `latest`, an older version until launch. When `latest` moves to the
+launch version, drop the `@beta` tag from them again and change
+`test/docs-npx-pinned.test.mjs` to forbid `@beta` instead.
+
 ## Recovering a failed real run
 
 Every step of a real run can be re-run safely, so the fix is nearly always

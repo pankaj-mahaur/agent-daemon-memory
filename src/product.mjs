@@ -7,6 +7,8 @@
 // tools are mcp__plugin_<plugin>_<server>__<tool> and an installed server's are
 // mcp__<server>__<tool>, so a prefixed name is wrong on one route or the other.
 
+import { ownVersion } from "./memory/own-version.mjs";
+
 export const PRODUCT = Object.freeze({
   /** The npm package and its bin. */
   package: "agent-daemon-memory",
@@ -33,3 +35,6 @@ export const RETIRED_NAMES = Object.freeze(["teachonce"]);
 
 /** What a user types for a verb, pinned to the installed version (no version skew, offline once cached). */
 export const pinnedCommand = (verb, version) => `npx -y ${PRODUCT.package}@${version} ${verb}`;
+
+/** The pinned command for a verb: this copy's own version unless one is given; plain only when neither is known. */
+export const command = (verb, version = ownVersion()) => (version ? pinnedCommand(verb, version) : `npx -y ${PRODUCT.package} ${verb}`);
