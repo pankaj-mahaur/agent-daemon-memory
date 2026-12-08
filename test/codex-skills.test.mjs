@@ -21,7 +21,7 @@ const made = [];
 after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
-const NAMES = ["remember", "recall", "report", "forget", "restore", "verify-run", "verify-report"].map((c) => `${PRODUCT.package}-${c}`);
+const NAMES = ["remember", "recall", "report", "forget", "restore", "mode", "verify-run", "verify-report", "verify-plan", "verify-trust"].map((c) => `${PRODUCT.package}-${c}`);
 
 function home() {
   const h = fs.mkdtempSync(path.join(os.tmpdir(), "ad-codex-skills-"));
