@@ -1,6 +1,6 @@
 # Penetration (dynamic scan, local only)
 
-Shared rules: [_core.md](_core.md) · [_evidence.md](_evidence.md)
+Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.md](../../verify-tests/references/_evidence.md)
 
 **Local or staging targets you own, only. Get the user's OK for the exact URL per run on staging or any shared host; a session-wide OK counts only for localhost. Never a third-party host, never production.**
 
@@ -18,7 +18,7 @@ Shared rules: [_core.md](_core.md) · [_evidence.md](_evidence.md)
 
 ## Steps
 
-1. Repo config first: existing ZAP rules file, nuclei templates, a `docker compose` file or start script for the app.
+1. Repo config first: existing ZAP rules file, nuclei templates (probe their paths at runtime), a `docker compose` file or start script for the app.
 2. Check `docker image ls` for the ZAP image; if it is not present, pulling it is a download and needs the user's OK first.
 3. Start the app locally (or use the staging URL the user approved for this run, with only credentials the user provides for this run). Confirm it answers on `localhost` or the approved host.
 4. Ask the user: "Scan <URL> with a passive baseline scan?" Proceed only on yes. Ask again for every run against staging or a shared host.
@@ -52,7 +52,7 @@ Target (local host and port only), tool and image tag, exit code, counts of PASS
 
 **Ran:** `docker run --rm --network host -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:18089` (Docker, our own throwaway Node server in a temp dir, stopped after)
 **Result:** `FAIL-NEW: 0  WARN-NEW: 7  PASS: 61`, exit 2 (warnings: missing CSP header [10038], absent anti-CSRF tokens [10202])
-**Trust check:** the test server sets no security headers on purpose → ZAP raised the header warnings, and alerts listed URLs from the target, so it reached the app. nuclei: tool absent.
+**Trust check:** the test server sets no security headers on purpose → ZAP raised the header warnings, and alerts listed URLs from the target, so it reached the app. nuclei: tool absent. Unverified tool names: probe at runtime.
 
 ```js
 // srv.mjs: throwaway local target, 127.0.0.1 only

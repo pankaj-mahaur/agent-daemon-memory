@@ -1,6 +1,6 @@
 # Dependency review
 
-Shared rules: [_core.md](_core.md) · [_evidence.md](_evidence.md)
+Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.md](../../verify-tests/references/_evidence.md)
 
 ## When
 

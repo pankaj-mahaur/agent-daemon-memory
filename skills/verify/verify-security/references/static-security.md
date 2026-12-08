@@ -1,6 +1,6 @@
 # Static security and secret scanning
 
-Shared rules: [_core.md](_core.md) · [_evidence.md](_evidence.md)
+Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.md](../../verify-tests/references/_evidence.md)
 
 ## When
 
@@ -17,7 +17,7 @@ Shared rules: [_core.md](_core.md) · [_evidence.md](_evidence.md)
 1. Repo config first: `.semgrep.yml` or `.semgrep/`, `.gitleaks.toml`, `[tool.bandit]` in `pyproject.toml` or `.bandit`, gosec flags in CI, existing ignore files. Use the repo's rules and ignores as they are.
 2. Probe availability: `<tool> --version`. Missing: report "not run: tool absent" and ask; if the user says yes to a download, pin the version. Never add a tool, dependency or config to the repo on your own. Npx, uvx or docker are fine only for tools already pinned in the repo lockfile or config, or images already present locally; any download (first npx or uvx fetch, docker pull, browser install) needs the user's OK first.
 3. Pick by language (flags not verified here; probe `--help` first):
-   - Any language: Semgrep OSS rules. The CLI is LGPL; Pro rules are closed, so do not assume them.
+   - Any language: Semgrep OSS rules. The CLI is LGPL; Pro rules are closed, so do not assume them. Unverified tool names: probe at runtime.
    - Python: Bandit.
    - Go: gosec.
    - Rust: cargo-audit (advisories; see dependency-review).
@@ -55,7 +55,7 @@ Tool, version, command, exit code, files scanned, counts by severity and rule id
 
 **Ran:** `node scan-secrets.mjs` (Node 26, temp git repo with app.js, config.js, clean.js and a binary bin.dat)
 **Result:** `app.js:1 generic-assignment`, `config.js:1 aws-access-key-id`, `files=4 hits=2`, exit 1; binary file skipped; no values printed
-**Trust check:** planted two fake keys → both flagged, exit 1; the clean file gave no hit; run outside a git repo → scanner error, exit 2. Semgrep, Bandit, gosec, gitleaks: tool absent.
+**Trust check:** planted two fake keys → both flagged, exit 1; the clean file gave no hit; run outside a git repo → scanner error, exit 2. Semgrep, Bandit, gosec, gitleaks: tool absent. Unverified tool names: probe at runtime.
 
 ```js
 // scan-secrets.mjs: prints file:line and rule name only, never the value.
