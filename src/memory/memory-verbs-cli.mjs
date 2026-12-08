@@ -69,7 +69,7 @@ export async function memoryVerbMain(verb, argv, { out = (l) => console.log(l), 
     const { memoryHeld } = await import("./held.mjs");
     const keys = flags.allProjects ? null : await hookProjectKeys(cwd, { env });
     const [action, ref] = positionals;
-    return memoryHeld(action, { ref, keys, handle, json: flags.json || false, env, ...(isTTY ? { isTTY } : {}), io, out, command });
+    return memoryHeld(action, { ref, keys, handle, json: flags.json || false, env, ...(isTTY ? { isTTY } : {}), io, out, command, rulesCmd });
   }
 
   if (verb === "assign") {
@@ -96,16 +96,23 @@ export async function memoryVerbMain(verb, argv, { out = (l) => console.log(l), 
   out(`  contradictions:   ${analysis.contradictions.length}`);
 
   if (flags.applyMerges || flags.applyStale) {
-    // Explicit apply: the user reviewed the proposal. Retiring accepted notes needs the
+    // Explicit apply: the user reviewed the proposal, so the ids it names are what's applied —
+    // never a fresh analysis. No proposal: nothing to apply. Retiring accepted notes needs the
     // review token, in the user's own terminal (review-service.mjs).
+    const merges = flags.applyMerges ? await con.readReviewedProposal(cwd, "merges") : null;
+    const stale = flags.applyStale ? await con.readReviewedProposal(cwd, "stale") : null;
+    if ((flags.applyMerges && !merges) || (flags.applyStale && !stale)) {
+      out(`${command} consolidate: no reviewed ${flags.applyMerges && !merges ? "merge" : "stale"} proposal to apply. Run ${command} consolidate first, review the file it writes, then apply.`);
+      return 1;
+    }
     const { reviewToken } = await import("./review-service.mjs");
     const gate = await reviewToken({ env, out, ...(isTTY ? { isTTY } : {}), ...(ask ? { ask } : {}) });
     if (gate.refused) {
       out(`${command} consolidate: ${gate.refused}`);
       return 2;
     }
-    if (flags.applyMerges) out(`  ✓ superseded ${await con.applyMerges(analysis, gate.token)} duplicate(s)`);
-    if (flags.applyStale) out(`  ✓ archived ${await con.applyStaleArchive(analysis, gate.token)} stale learning(s)`);
+    if (merges) out(`  ✓ superseded ${await con.applyReviewedMerges(merges.merges, gate.token)} duplicate(s) from ${path.basename(merges.path)}`);
+    if (stale) out(`  ✓ archived ${await con.applyReviewedStale(stale.stale, gate.token)} stale learning(s) from ${path.basename(stale.path)}`);
     // A merge moves its rules to the learning that replaced it; the snapshot follows.
     try {
       const handle = await ep.db();

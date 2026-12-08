@@ -72,6 +72,34 @@ test("consolidation finds near-duplicate clusters and picks the strongest surviv
   });
 });
 
+test("--apply acts on the reviewed proposal's stored ids, not a fresh analysis; none without a proposal", async () => {
+  await withTmpHome(async (root, ep) => {
+    const con = await import("../src/memory/consolidate.mjs");
+    const cwd = path.join(root, "work", "app");
+    await fs.mkdir(path.join(cwd, ".git"), { recursive: true });
+    assert.equal(await con.readReviewedProposal(cwd, "merges"), null, "no proposal yet");
+    await ep.insertLearning({ category: "pattern", projectSlug: "proj-z", confidence: 0.9, text: "run the formatter on staged files before every commit here" });
+    await ep.insertLearning({ category: "pattern", projectSlug: "proj-z", confidence: 0.4, text: "run the formatter on staged files before every commit" });
+    acceptAllPending(await ep.db());
+    const reviewed = await con.analyzeConsolidation({ projectSlug: "proj-z" });
+    await con.writeConsolidationProposals(reviewed, { cwd, command: "x" });
+    // A cluster that appears after the review is not applied.
+    await ep.insertLearning({ category: "gotcha", projectSlug: "proj-z", confidence: 0.9, text: "the staging database resets every night at two in the morning" });
+    await ep.insertLearning({ category: "gotcha", projectSlug: "proj-z", confidence: 0.4, text: "the staging database resets every night at two" });
+    acceptAllPending(await ep.db());
+    const p = await con.readReviewedProposal(cwd, "merges");
+    assert.deepEqual(p.merges, [{ survivor: reviewed.mergeClusters[0].survivor.id, duplicates: reviewed.mergeClusters[0].duplicates.map((d) => d.id) }]);
+    assert.equal(await con.applyReviewedMerges(p.merges, testReviewToken()), 1);
+    assert.equal(await con.applyReviewedMerges(p.merges, testReviewToken()), 0, "applying twice changes nothing");
+    const handle = await ep.db();
+    const left = handle.get("SELECT COUNT(*) AS n FROM learnings WHERE status = 'active' AND text LIKE '%staging database%'").n;
+    const survivor = handle.get("SELECT observed_count FROM learnings WHERE id = ?", [p.merges[0].survivor]);
+    ep.closeDb();
+    assert.equal(left, 2, "the unreviewed cluster stays");
+    assert.equal(survivor.observed_count, 2);
+  });
+});
+
 test("applyMerges supersedes duplicates and sums observed_count onto the survivor", async () => {
   await withTmpHome(async (root, ep) => {
     const con = await import("../src/memory/consolidate.mjs");

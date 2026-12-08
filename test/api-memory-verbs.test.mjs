@@ -63,6 +63,20 @@ test("ctx.out streams each line to a function or a writable; null keeps them in 
   assert.ok(none.lines.length > 0);
 });
 
+test("ctx.log given and no ctx.out: nothing goes to process.stdout (an MCP server's stdout is its protocol)", async () => {
+  const seen = [];
+  const write = process.stdout.write;
+  let leaked = "";
+  process.stdout.write = (s, ...rest) => { leaked += String(s); return true; };
+  try {
+    await runCli(["held", "--help"], { log: (l) => seen.push(l), commandName: "ad memory" });
+  } finally {
+    process.stdout.write = write;
+  }
+  assert.ok(seen.length > 0);
+  assert.ok(!leaked.includes("Usage: ad memory held"), leaked);
+});
+
 test("held lists what memory keeps back; accept refuses from the agent's shell", async () => {
   const cwd = process.cwd();
   process.chdir(PROJECT);
@@ -88,6 +102,13 @@ test("assign --list answers; assign itself needs your own terminal", async () =>
   assert.ok(parseVerbArgs("assign", ["--project"]).error);
 });
 
+test("assign takes the review token like held: an agent's ancestry is refused even with a TTY", async () => {
+  const { memoryAssign } = await import("../src/memory/assign.mjs");
+  const lines = [];
+  const code = await memoryAssign({ ref: "learnings:1", project: PROJECT, handle: await ep.db(), io: { ask: async () => "learnings:1" }, out: (l) => lines.push(l), env: {}, isTTY: () => true, ancestry: () => ({ verdict: "agent", agent: "some-agent" }), command: "ad memory" });
+  assert.equal(code, 2, lines.join("\n"));
+});
+
 test("consolidate scans; applying needs the review token", async () => {
   const cwd = process.cwd();
   process.chdir(PROJECT);
@@ -95,9 +116,10 @@ test("consolidate scans; applying needs the review token", async () => {
     const scan = await runCli(["consolidate", "--dry-run"], quiet);
     assert.equal(scan.code, 0, scan.lines.join("\n"));
     assert.match(scan.lines[0], /^Scanned \d+ active learning/);
+    // No reviewed proposal: nothing is applied, before any token is asked for.
     const apply = await runCli(["consolidate", "--apply-merges"], { ...quiet, commandName: "ad memory" });
-    assert.equal(apply.code, 2, apply.lines.join("\n"));
-    assert.match(apply.lines.join("\n"), /^ad memory consolidate: /m);
+    assert.equal(apply.code, 1, apply.lines.join("\n"));
+    assert.match(apply.lines.join("\n"), /^ad memory consolidate: no reviewed merge proposal to apply/m);
   } finally {
     process.chdir(cwd);
   }

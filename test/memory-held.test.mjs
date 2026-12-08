@@ -90,3 +90,14 @@ test("an id from another project can't be accepted from here", async () => {
   assert.equal(await memoryHeld("accept", { ref: `L${other}`, keys: [KEY], handle: h, env: {}, isTTY: tty, ancestry: TERMINAL, io: answer(`L${other}`), out: c.out }), 1);
   assert.equal(statusOf(h, other).status, "pending");
 });
+
+test("drop: the rules notice names the commands as the caller types them, never a hardcoded ad", async () => {
+  const { h, pending } = await seed();
+  const rule = Number(h.raw.prepare("INSERT INTO rules (learning_id, project_id, scope, kind, decision, pattern, reason, approved_at, source) VALUES (?, 'pid-x', 'project', 'command', 'ask', ?, 'r', ?, 'learning')")
+    .run(pending, JSON.stringify({ type: "command", program: "npm" }), new Date().toISOString()).lastInsertRowid);
+  const c = capture();
+  assert.equal(await memoryHeld("drop", { ref: `L${pending}`, keys: [KEY], handle: h, env: {}, isTTY: tty, ancestry: TERMINAL, io: answer(`L${pending}`), out: c.out, command: "npx -y pkg@1.0.0" }), 0);
+  const all = c.lines.join("\n");
+  assert.match(all, new RegExp(`npx -y pkg@1\\.0\\.0 rules rm ${rule}`), all);
+  assert.ok(!/`ad rules/.test(all), all);
+});
