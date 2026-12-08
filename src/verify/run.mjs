@@ -209,6 +209,44 @@ function runOne(cmd, args, { cwd, env, timeoutMs, signal, stripSecrets }) {
   });
 }
 
+/** POSIX: every live descendant of pid, found by parent pid (Linux /proc; elsewhere pgrep -P). */
+export function descendants(pid) {
+  const kids = (p) => {
+    if (process.platform === "linux") {
+      const out = [];
+      let names = [];
+      try {
+        names = fs.readdirSync("/proc").filter((n) => /^\d+$/.test(n));
+      } catch {
+        return out;
+      }
+      for (const n of names) {
+        try {
+          const stat = fs.readFileSync(`/proc/${n}/stat`, "utf8");
+          // pid (comm) state ppid …; comm may hold spaces or parens: read after the last ")".
+          if (Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1]) === p) out.push(Number(n));
+        } catch {}
+      }
+      return out;
+    }
+    try {
+      const r = spawnSync("pgrep", ["-P", String(p)], { encoding: "utf8", timeout: 3000, shell: false });
+      return String(r.stdout || "").split(/\s+/).filter(Boolean).map(Number);
+    } catch {
+      return [];
+    }
+  };
+  const all = [];
+  const queue = [pid];
+  while (queue.length && all.length < 1000) {
+    for (const k of kids(queue.shift())) if (!all.includes(k)) {
+      all.push(k);
+      queue.push(k);
+    }
+  }
+  return all;
+}
+
 function killTree(child) {
   if (!child.pid) return;
   if (process.platform === "win32") {
@@ -217,9 +255,15 @@ function killTree(child) {
       if (taskkill) spawnSync(taskkill, ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true, shell: false, timeout: 5000 });
     } catch {}
   } else {
+    // Descendants first (a grandchild that called setsid left our process group), then the group.
+    const tree = descendants(child.pid);
+    for (const p of tree) {
+      try {
+        process.kill(p, "SIGKILL");
+      } catch {}
+    }
     try {
       process.kill(-child.pid, "SIGKILL");
-      return;
     } catch {}
   }
   try {
@@ -264,9 +308,9 @@ export async function runTechnique(t, { env = process.env, resolve = resolveTool
  * Run the plan's techniques in parallel (at most `concurrency` at once) inside the budget.
  * @param {{techniques: any[], budget: "agent"|"full"}} plan
  */
-export async function runPlan(plan, { env = process.env, concurrency = 4, onProgress = () => {}, resolve } = {}) {
+export async function runPlan(plan, { env = process.env, concurrency = 4, onProgress = () => {}, resolve, budgetSeconds = BUDGETS[plan.budget].seconds } = {}) {
   const ac = new AbortController();
-  const overall = setTimeout(() => ac.abort(), BUDGETS[plan.budget].seconds * 1000);
+  const overall = setTimeout(() => ac.abort(), budgetSeconds * 1000);
   const list = plan.techniques;
   const results = new Array(list.length);
   let next = 0;

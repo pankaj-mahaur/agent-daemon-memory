@@ -409,3 +409,28 @@ test("L: agent-budget runs strip agent/API tokens from the child env; workspace 
   const f2 = writeEvidence(dir, [], { env: h.env, now: 1 });
   assert.notEqual(f1, f2);
 });
+
+test("overall budget: several slow checks together stop at the budget (+ small grace)", async () => {
+  const dir = tmpDir("ad-verify-budget-");
+  const slow = (id) => ({ id, title: id, stack: ".", cwd: dir, timeBox: 30, commands: [{ tool: "node", args: ["-e", "setTimeout(()=>{},60000)"] }] });
+  const t0 = Date.now();
+  const results = await runPlan({ budget: "agent", techniques: ["a", "b", "c", "d", "e", "f"].map(slow) }, { env: process.env, budgetSeconds: 2, concurrency: 3 });
+  const wall = Date.now() - t0;
+  assert.ok(wall < 2000 + 2500, `wall ${wall} ms`);
+  assert.ok(results.every((r) => r.status === "timeout" || r.status === "skip"), JSON.stringify(results.map((r) => r.status)));
+  assert.ok(results.filter((r) => r.status === "skip").every((r) => /budget/.test(r.reason)));
+  assert.equal(verdict({ skipped: [] }, results), "fail");
+});
+
+test("a grandchild that left the process group (setsid) is killed too", { skip: process.platform === "win32" }, async () => {
+  const dir = tmpDir("ad-verify-setsid-");
+  const marker = path.join(dir, "escaped");
+  const gc = `setTimeout(()=>require("fs").writeFileSync(${JSON.stringify(marker)},"x"),4000)`;
+  // detached: true makes the grandchild call setsid(): a new session and process group.
+  const parent = `require("child_process").spawn(process.execPath,["-e",${JSON.stringify(gc)}],{detached:true,stdio:"ignore"});setTimeout(()=>{},30000)`;
+  const plan = { budget: "agent", techniques: [{ id: "lint", title: "Lint", stack: ".", cwd: dir, timeBox: 1, commands: [{ tool: "node", args: ["-e", parent] }] }] };
+  const [r] = await runPlan(plan, { env: process.env });
+  assert.equal(r.status, "timeout");
+  await new Promise((res) => setTimeout(res, 5000));
+  assert.ok(!fs.existsSync(marker), "the setsid grandchild was killed");
+});
