@@ -266,7 +266,7 @@ test("trustReport skips a file over 1 MB", () => {
 
 // ---------------------------------------------------------------- red -> green
 
-const NODE_TEST = ["node", "--test", "test/"];
+const NODE_TEST = ["node", "--test", "test/*.test.mjs"];
 function fixRepo({ fixCode = true, testPasses = true } = {}) {
   const r = repo();
   r.w("src/sum.mjs", "export const sum = (a, b) => a - b;\n");
