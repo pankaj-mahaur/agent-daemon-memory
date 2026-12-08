@@ -104,7 +104,7 @@ export async function configWrapupMain(argv, { out = (l) => console.log(l), env 
   };
   if (!a) {
     const cfg = readConfig({ env });
-    out(`Wrap-up is ${effectiveMode({ env })}: ${effectiveMode({ env }) === "auto" ? "at the end of a session that changed something, one pass saves proposals (skills, docs, notes, a handoff) for your review" : effectiveMode({ env }) === "offer" ? "it only offers; type /${PRODUCT.plugin}:wrap-up to run it" : "nothing runs"}. Nothing is applied without your review.`);
+    out(`Wrap-up is ${effectiveMode({ env })}: ${effectiveMode({ env }) === "auto" ? "at the end of a session that changed something, one pass saves proposals (skills, docs, notes, a handoff) for your review" : effectiveMode({ env }) === "offer" ? `it only offers; type /${PRODUCT.plugin}:wrap-up to run it` : "nothing runs"}. Nothing is applied without your review.`);
     if (cfg.off.length) out(`Kinds switched off: ${cfg.off.join(", ")}.`);
     out(`Change: ${command("config wrapup")} ${MODES.join("|")}  ·  kinds -${Object.keys(KINDS)[0]} +<kind>  ·  exclude <path>`);
     return 0;

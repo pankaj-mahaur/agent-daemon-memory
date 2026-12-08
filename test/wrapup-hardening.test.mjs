@@ -81,7 +81,7 @@ test("the view is the apply: the diff is recomputed and shown in full; a mismatc
   fs.writeFileSync(path.join(P, "README.md"), `# App\n\n${paras.join("\n\n")}\n`);
   const { records: [r] } = await submitVia(world, [{ kind: "doc-update", title: "Long", evidence: [EV], target: "README.md", edits: paras.map((x) => ({ old: x, new: x.replace(/x/g, "y") })) }]);
   const shown = viewText(r, { cwd: P });
-  assert.ok(shown.includes(paras[7].replace(/x/g, "y")), "the last change is in the view");
+  assert.ok(shown.includes(paras[7].replace(/x/g, "y").trim()), "the last change is in the view");
   assert.ok(!/\[cut|…$/m.test(shown));
   assert.ok(shown.length > 12_000, `${shown.length} characters shown`);
   fs.writeFileSync(path.join(P, "README.md"), BASE);

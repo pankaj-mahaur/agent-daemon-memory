@@ -181,7 +181,7 @@ async function applyLocked(cwd, id, { token, scope, env, now }) {
       // A file the user changed since the proposal moves the diff too: that is "outdated", not a forgery.
       if (p.base_sha256 && currentBase(cwd, p, env) !== p.base_sha256) {
         updateProposal(cwd, id, { status: "outdated", outdated_at: now, updated_at: now });
-        return { ok: false, why: "its file changed since the proposal", outdated: true };
+        return { ok: false, why: p.kind.startsWith("skill") ? "the skill changed since the proposal" : "you edited this file since the proposal", outdated: true };
       }
       return { ok: false, why: "the stored diff isn't what this would write: the record was altered; reject it" };
     }

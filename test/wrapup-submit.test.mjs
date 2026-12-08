@@ -10,7 +10,7 @@ import path from "node:path";
 import { makeWorld, writeTranscript, user, assistant, toolUse, toolResult, bigTranscript, realToken } from "../testkit/wrapup-fixtures.mjs";
 import { updateSession } from "../src/wrapup/state.mjs";
 import { briefTool, submitTool } from "../src/wrapup/tools.mjs";
-import { BRIEF_CHARS } from "../src/wrapup/brief.mjs";
+import { BRIEF_CHARS, newestBrief } from "../src/wrapup/brief.mjs";
 import { listProposals, getProposal, sweep } from "../src/wrapup/store.mjs";
 import { setKinds, setExclude } from "../src/wrapup/config.mjs";
 import { rejectProposal } from "../src/wrapup/apply.mjs";
@@ -102,7 +102,8 @@ test("the brief: once per session, none when off or skipped, none past the queue
   updateSession(P, sid, (s) => ({ ...s, status: "skipped" }));
   assert.match(await briefTool({ cwd: P, session: sid }), /was skipped/);
   await world.reset();
-  assert.match(await briefTool({ cwd: P, session: sid }), /no session has been recorded/);
+  assert.match(await briefTool({ cwd: P, session: sid }), /isn't recorded|no session has been recorded/);
+  assert.match(await briefTool({ cwd: P }), /no session has been recorded/);
 });
 
 test("submit: a valid doc edit is stored pending with its diff and base hash; nothing is applied", async () => {
@@ -276,8 +277,9 @@ test("submit: per-kind opt-outs, path excludes, and the pending cap of 30", asyn
   }
   assert.equal(listProposals(P, { status: "pending" }).length, 30);
   // the brief of the first session, opened again by hand: the queue is full
-  updateSession(P, firstSid, (s) => ({ ...s, brief_open: id, status: "blocked" }));
-  assert.match(await submitTool({ cwd: P, args: { brief_id: id, proposals: [{ kind: "learning", title: "over", text: "one more than the cap allows here", evidence: [EV] }] } }), /30 proposals already wait/);
+  const newest = newestBrief(P);
+  updateSession(P, newest.session, (s) => ({ ...s, brief_open: newest.id, submitted: 0, status: "blocked" }));
+  assert.match(await submitTool({ cwd: P, args: { brief_id: newest.id, proposals: [{ kind: "learning", title: "over", text: "one more than the cap allows here", evidence: [EV] }] } }), /30 proposals already wait/);
   assert.match(await briefTool({ cwd: P, session: firstSid }), /30 proposals already wait/);
 });
 

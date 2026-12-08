@@ -41,7 +41,8 @@ test("wrapup status, skip, brief and submit from the command line (an agent's sh
 });
 
 test("config wrapup: narrowing needs nothing; turning it up needs the user's own terminal (an agent's shell is refused)", async () => {
-  assert.match((await run(["config", "wrapup"])).text, /Wrap-up is auto/);
+  // the loop has run here (a brief was built above) and no settings file was ever written: it reads as offer, never as the default
+  assert.match((await run(["config", "wrapup"])).text, /Wrap-up is offer/);
   assert.match((await run(["config", "wrapup", "off"])).text, /now off/);
   assert.equal(readConfig().mode, "off");
   // widening from a refused token: nothing changes
