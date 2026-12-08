@@ -6,6 +6,10 @@ The first release from this repository (npm dist-tag `beta`: `npx agent-daemon-m
 The memory product moved here from Agent-Daemon; this repository is now its home,
 its Claude Code marketplace and its release pipeline.
 
+- Fix: self-protection no longer asks about a line that only sets a variable from a home
+  path built at run time (`export PATH=~/.local/bin:$PATH`, `declare -x`, `typeset`,
+  `readonly`, `local`): setting a variable writes no file. Redirects on such a line, startup
+  variables and the agent-shell marker are still checked.
 - Fix: `setup` after an install made without a terminal now also switches Claude Code's
   memory server from the record tools to hooks capture (with a backup, as
   `install --capture hooks` does), so `doctor` no longer reports `capture.double`.
