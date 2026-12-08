@@ -1,7 +1,7 @@
 # Is memory working? The report and the repeat-correction rate
 
 ad's memory is meant to make you correct your agent less often. `ad memory
-report` (or `npx agent-daemon-memory report`) shows whether it does, from your
+report` (or `npx agent-daemon-memory@beta report`) shows whether it does, from your
 own store, for the project you run it in:
 
 ```

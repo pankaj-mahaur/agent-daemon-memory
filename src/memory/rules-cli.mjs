@@ -11,7 +11,7 @@
 // shell (AD_TOOL_SHELL=1, no terminal) the writes refuse and name no command; help and
 // usage there name only `rules list` (S4).
 
-import { PRODUCT } from "../product.mjs";
+import { PRODUCT, command as pinned } from "../product.mjs";
 
 const LOWERING = new Set(["rm", "pause", "allow-once"]);
 const WRITES = new Set(["add", "rm", "pause", "resume", "allow-once"]);
@@ -73,7 +73,7 @@ export async function rulesMain(argv = [], o = {}) {
   const out = o.out ?? ((l) => console.log(l));
   const env = o.env ?? process.env;
   const isTTY = o.isTTY ?? (() => Boolean(process.stdin.isTTY && process.stdout.isTTY));
-  const command = o.command ?? ((v) => `npx -y ${PRODUCT.package} ${v}`);
+  const command = o.command ?? ((v) => pinned(v));
   const name = PRODUCT.displayName;
   const fromAgent = env.AD_TOOL_SHELL === "1" || !isTTY();
   const sub = argv[0] ?? "list";

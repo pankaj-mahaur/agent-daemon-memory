@@ -5,7 +5,7 @@ corrections from your past sessions in the same project. One command adds it to
 each host you have:
 
 ```sh
-npx agent-daemon-memory install
+npx agent-daemon-memory@beta install
 ```
 
 (If you also use ad, `ad memory install` does the same, pointing the hosts at
@@ -86,9 +86,9 @@ One route per host for Claude Code: with the memory plugin enabled, install leav
 ## Setup: the hooks (Claude Code, Codex)
 
 ```sh
-npx agent-daemon-memory setup               # in your own terminal: every host found
-npx agent-daemon-memory setup --no-plugin   # Claude Code without the plugin
-npx agent-daemon-memory setup --host codex  # one host
+npx agent-daemon-memory@beta setup               # in your own terminal: every host found
+npx agent-daemon-memory@beta setup --no-plugin   # Claude Code without the plugin
+npx agent-daemon-memory@beta setup --host codex  # one host
 ```
 
 `setup` adds what a plugin can't add to Claude Code's user `settings.json`
@@ -178,10 +178,10 @@ Before the first change to a file it keeps the original under
 ## Doctor, repair, status, uninstall
 
 ```sh
-npx agent-daemon-memory doctor        # --json for the check codes
-npx agent-daemon-memory repair        # put back the entries it owns
-npx agent-daemon-memory status
-npx agent-daemon-memory uninstall     # --host <id> for one host
+npx agent-daemon-memory@beta doctor        # --json for the check codes
+npx agent-daemon-memory@beta repair        # put back the entries it owns
+npx agent-daemon-memory@beta status
+npx agent-daemon-memory@beta uninstall     # --host <id> for one host
 ```
 
 After its checks, `doctor` prints a Readiness section: one block per host that
@@ -239,7 +239,7 @@ knowing.
 host's settings; the older `install-ledger.json` stays as it is, for earlier
 versions of the package.
 
-An `npx agent-daemon-memory install` of a newer version updates the copy the
+An `npx agent-daemon-memory@beta install` of a newer version updates the copy the
 launcher starts, even when every host is already set up. `--purge-data` also deletes the memory database after you
 type `delete my memory`; it refuses while ad itself uses the same memory,
 unless you add `--force`.
@@ -247,9 +247,9 @@ unless you add `--force`.
 ## Acceptance record (beta testers)
 
 ```sh
-npx agent-daemon-memory accept --host claude-code --surface cli   # or desktop, vscode
-npx agent-daemon-memory accept --host codex
-npx agent-daemon-memory accept --host cursor   # or vscode, gemini (installer route)
+npx agent-daemon-memory@beta accept --host claude-code --surface cli   # or desktop, vscode
+npx agent-daemon-memory@beta accept --host codex
+npx agent-daemon-memory@beta accept --host cursor   # or vscode, gemini (installer route)
 ```
 
 `accept` checks the activation path on your host and writes one JSON file to
@@ -272,7 +272,7 @@ In hosts without ad's hooks, the agent saves corrections with the record tools,
 for your review. Accept them in your own terminal:
 
 ```sh
-npx agent-daemon-memory review     # or: ad review
+npx agent-daemon-memory@beta review     # or: ad review
 ```
 
 See [the recording tools](tools.md#recording-tools).

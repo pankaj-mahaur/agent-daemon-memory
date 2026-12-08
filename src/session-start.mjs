@@ -11,7 +11,7 @@ import { buildUserRepresentation, representationToMarkdown } from "./memory/epis
 import { hookProjectKeys } from "./memory/scope.mjs";
 import { drainJournal } from "./hooks/journal-drain.mjs";
 import { safeNoteText } from "./memory/render-safe.mjs";
-import { PRODUCT } from "./product.mjs";
+import { PRODUCT, command as pinned } from "./product.mjs";
 import { UNTRUSTED_LINE, estimateTokens, BRIEF_BUDGET } from "./memory/recall-render.mjs";
 
 // Plan L6 (01 §7): the whole session-start injection, in estimated tokens.
@@ -47,7 +47,7 @@ export async function runSessionStart(opts) {
         `## Carried over from prior session(s)`,
         ``,
         `${drain.drained} learning(s) captured by UserPromptSubmit hooks were applied: ${detail}.`,
-        a.proposalsQueued ? `Some wait for your review: npx ${PRODUCT.package} review.` : null
+        a.proposalsQueued ? `Some wait for your review: ${pinned("review")}.` : null
       ].filter((l) => l !== null).join("\n"));
     }
   } catch { /* fail-safe — never block session-start */ }

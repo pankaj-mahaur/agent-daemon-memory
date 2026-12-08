@@ -112,7 +112,7 @@ test("doctor: node.path is advice, only when the Claude Code plugin is enabled",
   enablePlugin(t);
   t.ctx.resolve = () => null;
   const r = await doctorLines(t);
-  assert.match(r.nodeLine, /^! node\.path: the Claude Code plugin start `node` from PATH, and this shell's PATH has none/);
+  assert.match(r.nodeLine, /^! node\.path: the Claude Code plugin starts `node` from PATH, and this shell's PATH has none/);
   const ok = homeCtx();
   enablePlugin(ok);
   ok.ctx.resolve = (n) => (n === "node" ? { cmd: "/usr/bin/node", file: "/usr/bin/node" } : null);
@@ -141,4 +141,14 @@ test("claudeHasAdHooks reads CLAUDE_CONFIG_DIR (an Omarchy agent account), so a 
   assert.equal(claudeHasAdHooks(h, env), true);
   assert.equal(HOSTS[0].defaultCapture({ home: h, env }), "hooks");
   assert.deepEqual(HOSTS[0].detect({ home: h, env, resolve: () => null }), { found: true, manualOnly: true, why: "the claude command isn't on PATH" });
+});
+
+test("doctor: the Claude Code plugin counts as set up (no 'No hosts set up yet')", async () => {
+  const off = homeCtx();
+  await doctorLines(off);
+  assert.match(off.text(), /No hosts set up yet/);
+  const t = homeCtx();
+  enablePlugin(t);
+  await doctorLines(t);
+  assert.doesNotMatch(t.text(), /No hosts set up yet/);
 });

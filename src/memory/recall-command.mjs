@@ -7,7 +7,7 @@
 // each line. Matching notes that wait for review go only to the user's line; the model
 // gets their count. Without a topic: what this session already received.
 
-import { PRODUCT, pinnedCommand } from "../product.mjs";
+import { PRODUCT, command as pinned } from "../product.mjs";
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const FORMS = {
@@ -61,7 +61,7 @@ export async function answerRecall(handle, { keys, topic, sessionId = null, host
   const { recallMode } = await import("./recall-mode.mjs");
   const { isProjectId } = await import("./projects.mjs");
   const { tagOf } = await import("./trust.mjs");
-  const cmd = (verb) => (version ? pinnedCommand(verb, version) : `npx -y ${PRODUCT.package} ${verb}`);
+  const cmd = (verb) => pinned(verb, version);
   const product = PRODUCT.displayName;
   if (!keys?.length) return { context: `## ${product} recall\nThis folder isn't a project, so there are no learnings to recall here.`, systemMessage: host === "claude" ? `${product}: this folder isn't a project; nothing to recall.` : null };
   if (recallMode(handle, keys.find(isProjectId) ?? null) === "off") {
