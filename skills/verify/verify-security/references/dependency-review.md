@@ -41,7 +41,8 @@ Auditor and version, lockfile path, exit code, counts by severity, advisory ids 
 ## Anti-patterns
 
 - `npm audit fix --force` without reading the major bumps it makes.
-- Adding an advisory to an ignore list with no reason or expiry.
+- Adding an advisory to an ignore list (--ignore-vuln, audit allow list) without the user's explicit decision.
+- Lowering --audit-level or the CI gate.
 - Treating an offline or failed audit as clean.
 
 ## Scaffold

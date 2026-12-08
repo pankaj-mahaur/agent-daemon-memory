@@ -29,13 +29,53 @@ test("SKILL.md frontmatter: name, description + when_to_use <= 1536 chars, trigg
   assert.match(fm.description.slice(0, 80), /auth, session or permissions change/);
 });
 
-test("SKILL.md opens with the safety block", () => {
+const refText = (r) => read(path.join(DIR, "references", `${r}.md`));
+const section = (text, head) => {
+  const i = text.indexOf(`\n## ${head}`);
+  assert.ok(i >= 0, `section ${head}`);
+  const j = text.indexOf("\n## ", i + 1);
+  return text.slice(i, j < 0 ? undefined : j);
+};
+
+test("SKILL.md opens with the safety block, and the block holds every rule", () => {
   const body = read(path.join(DIR, "SKILL.md")).replace(/^---[\s\S]*?\n---\n/, "");
-  const firstH2 = /^## (.+)$/m.exec(body)[1];
-  assert.match(firstH2, /^Safety/);
-  for (const rule of [/do not own/, /local or staging target only/, /explicit|says yes/, /exfiltrate/, /found credentials/]) {
-    assert.match(body, rule);
-  }
+  assert.match(/^## (.+)$/m.exec(body)[1], /^Safety/);
+  const safety = section("\n" + body, "Safety rules (read first, always apply)");
+  const rules = [
+    /^- Never scan, probe or attack a system you do not own\./m,
+    /^- Dynamic scans run against a local or staging target only\. Get the user's OK per run for staging or any shared host; a session-wide OK counts only for a localhost target\./m,
+    /^- Never exfiltrate data\./m,
+    /^- Never use found credentials/m,
+    /^- Evidence never holds a secret value\./m,
+    /^- Never read production credentials or production \.env files\. For staging, use only credentials the user provides for this run\./m,
+    /^- Never add a tool, dependency, config or download on your own\./m,
+    /any download needs the user's OK first, then pin the version or digest\./,
+    /^- Any new ignore, nosec, nosemgrep, \.gitleaksignore or --ignore-vuln entry, or a change to an audit level or CI gate, needs the user's explicit decision and is listed in the evidence\./m,
+  ];
+  for (const r of rules) assert.match(safety, r);
+});
+
+test("penetration keeps its local-only banner, per-run OK, and a localhost scaffold target", () => {
+  const t = refText("penetration");
+  assert.match(t, /^\*\*Local or staging targets you own, only\. Get the user's OK for the exact URL per run on staging or any shared host; a session-wide OK counts only for localhost\. Never a third-party host, never production\.\*\*$/m);
+  const urls = [...section(t, "Scaffold").matchAll(/zap-baseline\.py -t (\S+?)`?(?:\s|$)/g)].map((m) => m[1]);
+  assert.ok(urls.length > 0, "scaffold has a -t target");
+  for (const u of urls) assert.match(u, /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/, u);
+});
+
+test("secret scanner scaffold never prints a value", () => {
+  const sc = section(refText("static-security"), "Scaffold");
+  assert.doesNotMatch(sc, /console\.(log|error)\([^)]*\bline\b/);
+  const logs = [...sc.matchAll(/console\.log\((`[^`]*`)\)/g)].map((m) => m[1]);
+  assert.deepEqual(logs, ["`${f}:${i + 1} ${name}`", "`files=${files.length} hits=${hits}`"]);
+  assert.match(sc, /process\.exit\(2\)/);
+});
+
+test("anti-patterns ban suppressions, baselines, gate lowering and secret pasting", () => {
+  const ap = section(refText("static-security"), "Anti-patterns");
+  for (const r of [/nosec/, /nosemgrep/, /\.gitleaksignore/, /baseline/, /Lowering --audit-level or the CI gate/, /Pasting a found secret/]) assert.match(ap, r);
+  assert.match(section(refText("dependency-review"), "Anti-patterns"), /Lowering --audit-level or the CI gate/);
+  assert.match(refText("static-security"), /working tree only\. Use gitleaks on history/);
 });
 
 for (const [label, p] of files) {

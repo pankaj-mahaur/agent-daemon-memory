@@ -9,10 +9,13 @@ when_to_use: "Triggers: login, token, cookie, role, ACL, CORS, CSRF, new route o
 ## Safety rules (read first, always apply)
 
 - Never scan, probe or attack a system you do not own. Third-party sites, shared services and production are out of scope, always.
-- Dynamic scans run against a local or staging target only, and only after the user says yes to that exact target in this session.
+- Dynamic scans run against a local or staging target only. Get the user's OK per run for staging or any shared host; a session-wide OK counts only for a localhost target.
 - Never exfiltrate data. Nothing found leaves the machine.
 - Never use found credentials, not even to "confirm" them. Report the file and line; the owner rotates.
 - Evidence never holds a secret value. Record rule name, file and line, counts and exit codes.
+- Never read production credentials or production .env files. For staging, use only credentials the user provides for this run.
+- Never add a tool, dependency, config or download on your own. npx, uvx or docker only for tools pinned in the repo or images already present locally; any download needs the user's OK first, then pin the version or digest.
+- Any new ignore, nosec, nosemgrep, .gitleaksignore or --ignore-vuln entry, or a change to an audit level or CI gate, needs the user's explicit decision and is listed in the evidence.
 
 If any rule would be broken, stop and ask.
 
