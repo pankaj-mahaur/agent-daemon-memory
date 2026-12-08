@@ -1,0 +1,78 @@
+# Post-release: real user monitoring (RUM)
+
+Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-tests/references/_core.md) · [_evidence.md](../../verify-tests/references/_evidence.md)
+
+## When
+
+- A web or mobile UI ships and lab numbers (Lighthouse, local runs) may not match real devices and networks.
+- Users report "slow" or "broken" and the server side looks fine.
+
+## Skip when
+
+- No consent or privacy sign-off yet; write the setup but leave it off.
+- An internal tool with a few users; ask them instead.
+
+## Steps
+
+0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and ask.
+1. Get a privacy and consent sign-off before collection starts: what is sent, where, retention, cookie banner rules. A human signs it off.
+2. Collect Core Web Vitals (LCP, INP, CLS) and JS errors with release and route template; use the `web-vitals` library or the vendor SDK.
+3. Session replay, if used: mask all text and inputs by default, block media; unmask only named safe elements.
+4. Sample: for example 10% of sessions for vitals, 1% or less for replay.
+5. Strip query strings and fragments from URLs; no user ids or emails in events (R4).
+6. Ship it off or consent-gated (R3); enabling it is a human step.
+
+## Trust check
+
+- Any alert silencing, sampling change or redaction exception in the diff is listed in the report and needs user approval.
+- A test shows the event payload has no raw input values, emails or query strings.
+- Masking defaults are on in the committed config (grep the config for the mask flags).
+- Sampling is set and below 100%.
+
+## Exit criteria
+
+- Config committed with masking on and sampling set; scrub test green; sign-off recorded or marked pending.
+
+## Evidence
+
+- Test result, config lines for masking and sampling, the sign-off link or "pending".
+
+## Anti-patterns
+
+- Replay with masking off "to debug faster".
+- Full URLs with tokens in query strings sent to a vendor.
+- Turning on collection before consent.
+- Comparing p50 only; real pain is in p75 and p95.
+
+## Scaffold
+
+A beacon scrubber run before any event leaves the browser, tested in node. Save as `rum.test.mjs`:
+
+```js
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
+export function scrub(event, { sampleRate = 0.1, rng = Math.random } = {}) {
+  if (rng() >= sampleRate) return null;
+  const u = new URL(event.url);
+  return { name: event.name, value: event.value, release: event.release,
+    url: u.origin + u.pathname.replace(/\/\d+(?=\/|$)/g, "/:id"),
+    message: event.message?.replace(EMAIL, "[email]") };
+}
+
+test("drops query strings, ids and emails", () => {
+  const e = scrub({ name: "error", url: "https://app.test/orders/123?token=abc#x", message: "bad input for a@b.co", release: "1.4.0" }, { rng: () => 0 });
+  assert.equal(e.url, "https://app.test/orders/:id");
+  assert.equal(e.message, "bad input for [email]");
+  assert.ok(!JSON.stringify(e).includes("abc"));
+});
+
+test("sampling drops most events", () => {
+  let kept = 0;
+  for (let i = 0; i < 10000; i++) if (scrub({ name: "LCP", url: "https://app.test/" })) kept++;
+  assert.ok(kept > 800 && kept < 1200, String(kept));
+});
+```
+
+Run: `node --test rum.test.mjs`. Result: exit 0, pass 2 fail 0 (Node 26, 8 Dec 2026).
