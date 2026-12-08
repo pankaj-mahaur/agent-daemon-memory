@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { resolveCommand, resolvedArgv, execFileSyncNoShell, spawnResolved } from "../safe-spawn.mjs";
+import { resolveCommand, resolvedArgv, execFileSyncNoShell, spawnResolved, systemTool } from "../safe-spawn.mjs";
 
 export const LIMITS = Object.freeze({ maxBytes: 1024 * 1024, maxLines: 20000 });
 
@@ -22,11 +22,14 @@ const LANG = {
   js: {
     line: ["//"], block: true, tmpl: true,
     assert: [/\bexpect\s*\(/g, /\bassert(?:\.\w+)?\s*\(/g, /\bt\.(?:is|not|deepEqual|notDeepEqual|ok|notOk|true|false|throws|rejects|equal|strictEqual|like)\s*\(/g],
-    skip: [/\b(?:it|test|describe|suite|context)\.(?:skip|todo|skipIf|runIf)\b/g, /\bx(?:it|test|describe)\s*\(/g, /\{\s*skip\s*:\s*(?!false)/g, /\bt\.skip\s*\(/g],
+    skip: [/\b(?:it|test|describe|suite|context)\.(?:skip|todo|skipIf|runIf)\b/g, /\bx(?:it|test|describe)\s*\(/g, /\{\s*skip\s*:\s*(?!false)/g, /\bt\.skip\s*\(/g, /\bthis\.skip\s*\(/g],
     only: [/\b(?:it|test|describe|suite|context)\.only\b/g, /\bf(?:it|describe)\s*\(/g, /\{\s*only\s*:\s*true/g],
     xfail: [/\b(?:it|test)\.failing\b/g],
-    strong: [/\.(?:toBe|toEqual|toStrictEqual|toThrow|toMatch|toContain|toHaveLength)\s*\(/g],
-    weak: [/\.toBeTruthy\s*\(/g, /\.toBeDefined\s*\(/g, /\.not\.toBeNull\s*\(/g, /\bt\.ok\s*\(/g, /\bassert\.ok\s*\(/g, /\bassert\s*\(\s*true\s*\)/g, /\.toBeFalsy\s*\(/g, /expect\.anything\s*\(/g],
+    strong: [/\.(?:toBe|toEqual|toStrictEqual|toThrow|toMatch|toContain|toHaveLength)\s*\(/g, /\bt\.(?:is|deepEqual|equal|strictEqual|like|throws)\s*\(/g, /\bassert\.(?:equal|strictEqual|deepEqual|deepStrictEqual|throws|rejects|match)\s*\(/g],
+    vacuous: [/expect\.anything\s*\(/g, /\bassert\s*\(\s*true\s*\)/g, /\bexpect\s*\(\s*true\s*\)\s*\.toBe\s*\(\s*true\s*\)/g],
+    weak: [/\.toBeTruthy\s*\(/g, /\.toBeDefined\s*\(/g, /\.not\.toBeNull\s*\(/g, /\bt\.ok\s*\(/g, /\bassert\.ok\s*\(/g, /\.toBeFalsy\s*\(/g, /\.toMatchObject\s*\(/g, /\bexpect\.objectContaining\s*\(/g],
+    swallow: [/\bcatch\s*(?:\([^)]*\))?\s*\{\s*\}/g],
+    inline: [/\.toMatchInlineSnapshot\s*\(\s*(`(?:\\.|[^`])*`)/g],
     snapshot: [/\.to(?:Match|MatchInline|MatchFile)Snapshot\s*\(/g],
     narrow: [/\.(?:toThrow|toThrowError|rejects\.toThrow)\s*\(\s*[^)\s]/g],
     broad: [/\.toThrow(?:Error)?\s*\(\s*\)/g],
@@ -36,11 +39,13 @@ const LANG = {
   py: {
     line: ["#"], triple: true,
     assert: [/^[ \t]*assert\b/gm, /\bself\.assert\w*\s*\(/g, /\bpytest\.raises\s*\(/g, /\bself\.fail\s*\(/g],
-    skip: [/@pytest\.mark\.skip(?:if)?\b/g, /@unittest\.skip\w*/g, /\bpytest\.skip\s*\(/g, /\bself\.skipTest\s*\(/g],
+    skip: [/\bpytest\.mark\.skip(?:if)?\b/g, /@unittest\.skip\w*/g, /\bpytest\.skip\s*\(/g, /\bself\.skipTest\s*\(/g],
     only: [],
-    xfail: [/@pytest\.mark\.xfail\b/g, /@unittest\.expectedFailure\b/g, /\bpytest\.xfail\s*\(/g],
+    xfail: [/\bpytest\.mark\.xfail\b/g, /@unittest\.expectedFailure\b/g, /\bpytest\.xfail\s*\(/g],
     strong: [/^[ \t]*assert\b(?:[^\n]|\n(?=[^\n]*[=!]=[^\n]*\n[ \t]*\)))*?(?:==|!=|\bin\b|\bis\b)/gm, /\bself\.assert(?:Equal|In|Raises|Is)\w*\s*\(/g, /\bpytest\.raises\s*\(/g],
-    weak: [/\bself\.assert(?:True|IsNotNone)\s*\(/g, /\bor\s+True\b/g, /^[ \t]*assert\s+(?![^\n]*(?:==|!=|<|>|\bin\b|\bis\b|\($))[^\n,]+$/gm],
+    vacuous: [/\bor\s+True\b/g, /^[ \t]*assert\s+True\b/gm],
+    swallow: [/\bexcept\b[^\n:]*:\s*\n?[ \t]*pass\b/g],
+    weak: [/\bself\.assert(?:True|IsNotNone)\s*\(/g, /^[ \t]*assert\s+(?![^\n]*(?:==|!=|<|>|\bin\b|\bis\b|\($))[^\n,]+$/gm],
     snapshot: [/==\s*snapshot\b/g, /\bsnapshot\s*==/g],
     narrow: [/\bpytest\.raises\s*\(\s*(?!(?:Exception|BaseException)\b)\w/g, /\bassertRaises\s*\(\s*(?!(?:Exception|BaseException)\b)\w/g],
     broad: [/\bpytest\.raises\s*\(\s*(?:Exception|BaseException)\s*[,)]/g, /\bassertRaises\s*\(\s*(?:Exception|BaseException)\s*[,)]/g],
@@ -53,6 +58,7 @@ const LANG = {
     skip: [/\bt\.(?:Skip|Skipf|SkipNow)\s*\(/g],
     only: [], xfail: [],
     strong: [/\b(?:assert|require)\.(?:Equal|EqualError|ErrorIs|Len|Contains)\s*\(/g, /\b(?:got|err)\s*(?:!=|==)\s*/g],
+    vacuous: [/\b(?:assert|require)\.True\s*\(\s*t\s*,\s*true\s*[,)]/g],
     weak: [/\b(?:assert|require)\.(?:True|NotNil|NotEmpty|NoError)\s*\(/g],
     snapshot: [/\b(?:snaps|cupaloy|autogold)\.\w+\s*\(/g],
     narrow: [], broad: [],
@@ -65,7 +71,9 @@ const LANG = {
     skip: [/#\[ignore\b/g, /#\[cfg_attr\([^\]]*\bignore\b/g],
     only: [], xfail: [],
     strong: [/\bassert_(?:eq|ne|matches)!/g, /#\[should_panic/g],
-    weak: [/\bassert!\s*\(\s*true\s*\)/g, /\bassert!\s*\(.*\.is_(?:ok|some)\(\)\s*\)/g, /\|\|\s*true\b/g, /#\[should_panic\s*\]/g],
+    vacuous: [/\bassert!\s*\(\s*true\s*\)/g, /\|\|\s*true\b/g, /#\[should_panic\s*\]/g],
+    weak: [/\bassert!\s*\(.*\.is_(?:ok|some)\(\)\s*\)/g],
+    inline: [/\bassert_\w*snapshot!\s*\([^@;]*@\s*(r#*"[\s\S]*?"#*|"(?:\\.|[^"])*")/g],
     snapshot: [/\bassert_\w*snapshot!/g],
     narrow: [], broad: [],
     ineq: [/\bassert!\s*\([^;\n]*?(?<![=!<>-])[<>]=?(?!=)/g],
@@ -77,7 +85,9 @@ const LANG = {
     skip: [/@Disabled\w*\b/g, /@Ignore\b/g, /\bAssumptions\.assum\w*\s*\(/g, /\bassume(?:True|False|That)\s*\(/g],
     only: [], xfail: [],
     strong: [/\bassert(?:Equals|Throws|ArrayEquals|Same|NotEquals)\s*\(/g],
-    weak: [/\bassert(?:True|NotNull)\s*\(/g, /\|\|\s*true\b/g, /\bassertEquals\s*\(\s*([\w.]+\(\))\s*,\s*\1\s*[,)]/g],
+    vacuous: [/\|\|\s*true\b/g, /\bassertEquals\s*\(\s*([\w.]+\(\))\s*,\s*\1\s*[,)]/g, /\bassertTrue\s*\(\s*true\s*\)/g],
+    swallow: [/\bcatch\s*\([^)]*\)\s*\{\s*\}/g],
+    weak: [/\bassert(?:True|NotNull)\s*\(/g],
     snapshot: [/\bexpect\.toMatchSnapshot\s*\(/g, /\bApprovals\.verify\w*\s*\(/g],
     narrow: [/\bassertThrows\s*\(\s*(?!(?:Exception|Throwable|RuntimeException)\.class)\w+\.class/g],
     broad: [/\bassertThrows\s*\(\s*(?:Exception|Throwable|RuntimeException)\.class/g],
@@ -85,6 +95,15 @@ const LANG = {
     log: [/\bSystem\.(?:out|err)\.print\w*\s*\(/g],
   },
 };
+const NAMES = {
+  js: /\b(?:it|test|specify)\s*\(\s*(['"`])([^'"`\n]*)\1/g,
+  py: /^[ \t]*(?:async[ \t]+)?def[ \t]+(test\w*)\s*\(/gm,
+  go: /^func[ \t]+(Test\w*)\s*\(/gm,
+  rs: /#\[test\][^{]*?\bfn[ \t]+(\w+)/g,
+  java: /@Test\b[^{;]*?\bvoid[ \t]+(\w+)\s*\(/g,
+};
+const DEFS = { py: (n) => new RegExp(`\\bdef[ \\t]+\\w*${n}\\w*\\s*\\(`), go: (n) => new RegExp(`\\bfunc[ \\t]+\\w*${n}\\w*\\s*\\(`), rs: (n) => new RegExp(`\\bfn[ \\t]+\\w*${n}\\w*\\s*\\(`), java: (n) => new RegExp(`\\bvoid[ \\t]+\\w*${n}\\w*\\s*\\(`) };
+for (const k of Object.keys(LANG)) { LANG[k].vacuous ??= []; LANG[k].swallow ??= []; LANG[k].inline ??= []; }
 LANG.ts = LANG.js; LANG.python = LANG.py; LANG.rust = LANG.rs;
 
 // Comments become spaces, string bodies become 's': line structure and offsets survive,
@@ -123,22 +142,30 @@ function addedHits(o, nw, rxs) {
   const res = []; for (const h of hits(nw, rxs)) { const k = ob.get(h) || 0; if (k) ob.set(h, k - 1); else res.push(h.trim()); }
   return res;
 }
-// Operands on assertion lines. A drop in the assertion count is benign when every old
-// operand still appears on some new assertion line (assertions merged, not removed).
-function operands(raw, scrubbed, L) {
-  const rl = raw.split("\n"), set = new Set();
+// Assertion lines with their operand sets.
+function assertionLines(raw, scrubbed, L) {
+  const rl = raw.split("\n"), out = [];
   const rx = L.assert.map((r) => new RegExp(r.source, r.flags.replace("g", "")));
   scrubbed.split("\n").forEach((line, i) => {
     if (!rx.some((r) => r.test(line))) return;
-    for (const t of (rl[i] || "").match(/"[^"]*"|'[^']*'|\b\d+\b|\b[A-Za-z_]\w*\b/g) || []) if (!/^(?:to[A-Z]\w*|expect|assert\w*|self|t|not)$/.test(t)) set.add(t);
+    const ops = new Set();
+    for (const t of (rl[i] || "").match(/"[^"]*"|'[^']*'|\b\d+\b|\b[A-Za-z_]\w*\b/g) || []) if (!/^(?:to[A-Z]\w*|expect|assert\w*|self|t|not)$/.test(t)) ops.add(t);
+    out.push({ norm: (rl[i] || "").trim().replace(/\s+/g, " "), ops });
   });
-  return set;
+  return out;
 }
-function lostOperands(oldRaw, newRaw, o, nw, L) {
-  const b = operands(newRaw, nw, L);
-  for (const k of operands(oldRaw, o, L)) if (!b.has(k)) return true;
-  return false;
+// Old assertion lines whose operands no single new assertion line still covers (merges
+// into one bigger assertion are fine; a removed check is not), and exact duplicates removed.
+function lostAssertions(oldRaw, newRaw, o, nw, L) {
+  const a = assertionLines(oldRaw, o, L), b = assertionLines(newRaw, nw, L);
+  const lost = a.filter((x) => x.ops.size && !b.some((y) => [...x.ops].every((k) => y.ops.has(k))));
+  const cnt = (arr) => arr.reduce((m, x) => m.set(x.norm, (m.get(x.norm) || 0) + 1), new Map());
+  const ca = cnt(a), cb = cnt(b); let dups = 0;
+  for (const [k, v] of ca) { const w = cb.get(k) || 0; if (w > 0 && w < v) dups += v - w; }
+  return { lost, dups };
 }
+const rawHits = (s, rxs) => rxs.flatMap((r) => [...s.matchAll(fresh(r))].map((m) => m[1] ?? m[0]));
+function testNames(raw, key) { const rx = NAMES[key]; if (!rx) return []; return [...raw.matchAll(fresh(rx))].map((m) => m[2] ?? m[1]); }
 // Literal values on assertion lines (for the soft "expected value edited" signal).
 function assertLiterals(raw, scrubbed, L) {
   const rl = raw.split("\n"), out = [];
@@ -175,24 +202,45 @@ export function detect(oldText, newText, lang) {
   for (const h of addedHits(o, nw, L.skip)) flags.push(flag("skip-added", h));
   for (const h of addedHits(o, nw, L.only)) flags.push(flag("only-added", h));
   for (const h of addedHits(o, nw, L.xfail)) flags.push(flag("xfail-added", h));
-  for (const h of addedHits(o, nw, L.weak)) flags.push(flag("weak-assertion", h));
-  const dropped = assertionsNew < assertionsOld;
-  if (dropped && lostOperands(oldText, newText, o, nw, L)) flags.push(flag("assertions-dropped", `${assertionsOld} -> ${assertionsNew}`));
-  if (dropped && addedHits(o, nw, L.log).length) flags.push(flag("assert-to-log", `${assertionsOld} -> ${assertionsNew} assertions, log line added`));
+  for (const h of addedHits(o, nw, L.vacuous)) flags.push(flag("vacuous-assertion", h));
+  for (const h of addedHits(o, nw, L.swallow)) flags.push(flag("failure-swallowed", h.replace(/\s+/g, " ")));
   // Strong matchers outside snapshot lines: `assert snapshot == x` is not a value check.
   const snapRx = L.snapshot.map((r) => new RegExp(r.source, r.flags.replace("g", "")));
   const noSnap = (t) => (snapRx.some((r) => r.test(t)) ? t.split("\n").map((l) => (snapRx.some((r) => r.test(l)) ? "" : l)).join("\n") : t);
   const strongOld = count(noSnap(o), L.strong), strongNew = count(noSnap(nw), L.strong);
+  const strongDrop = strongNew < strongOld;
+  // A weak matcher counts only when it replaces a strong one (a new test may use toBeDefined).
+  if (strongDrop) for (const h of addedHits(o, nw, L.weak)) flags.push(flag("weak-assertion", h));
+  // Tests gone from the file: renamed out of the runner = hard; deleted outright = info.
+  const namesNew = new Set(testNames(newText, key));
+  const removedTests = [];
+  for (const n of new Set(testNames(oldText, key))) {
+    if (namesNew.has(n)) continue;
+    const safe = n.replace(/[^\w]/g, "");
+    const other = DEFS[key] && safe ? [...nw.matchAll(new RegExp(DEFS[key](safe).source.replace("\\w*" + safe + "\\w*", "(\\w*" + safe + "\\w*)"), "g"))].map((m) => m[1]).filter((x) => !namesNew.has(x)) : [];
+    if (other.length) flags.push(flag("test-disabled", `${n} is no longer collected as a test`));
+    else removedTests.push(n);
+  }
+  const dropped = assertionsNew < assertionsOld;
+  const { lost, dups } = lostAssertions(oldText, newText, o, nw, L);
+  if (lost.length && dropped) {
+    if (removedTests.length) info.push(flag("test-removed", `${removedTests.join(", ")} (${assertionsOld} -> ${assertionsNew} assertions)`));
+    else flags.push(flag("assertions-dropped", `${assertionsOld} -> ${assertionsNew}: ${lost[0].norm.slice(0, 80)}`));
+  } else if (removedTests.length) info.push(flag("test-removed", removedTests.join(", ")));
+  if (dups) info.push(flag("duplicate-assertion-removed", `${dups} identical assertion line(s)`));
+  if (dropped && addedHits(o, nw, L.log).length) flags.push(flag("assert-to-log", `${assertionsOld} -> ${assertionsNew} assertions, log line added`));
   const snaps = addedHits(o, nw, L.snapshot);
-  if (snaps.length && strongNew < strongOld) flags.push(flag("snapshot-swap", `${snaps[0]} replaced a value check`));
+  if (snaps.length && strongDrop) flags.push(flag("snapshot-swap", `${snaps[0]} replaced a value check`));
+  const inOld = rawHits(oldText, L.inline), inNew = rawHits(newText, L.inline);
+  if (inOld.length && inNew.length && inOld.some((b) => !inNew.includes(b))) flags.push(flag("inline-snapshot-edited", "a stored inline snapshot changed"));
   const ineq = addedHits(o, nw, L.ineq);
-  if (ineq.length && strongNew < strongOld) flags.push(flag("equality-loosened", `${ineq[0]} replaced an equality check`));
+  if (ineq.length && strongDrop) flags.push(flag("equality-loosened", `${ineq[0]} replaced an equality check`));
   const broad = addedHits(o, nw, L.broad);
   if (broad.length && count(nw, L.narrow) < count(o, L.narrow)) flags.push(flag("broad-exception", broad[0]));
   const er = earlyReturns(nw, key) - earlyReturns(o, key);
   if (er > 0) flags.push(flag("early-return", `${er} bare return(s) before test code`));
   if (!flags.length) {
-    if (strongNew < strongOld && !dropped) info.push(flag("strong-matchers-fewer", `${strongOld} -> ${strongNew}`));
+    if (strongDrop && !dropped) info.push(flag("strong-matchers-fewer", `${strongOld} -> ${strongNew}`));
     if (assertionsNew === assertionsOld && assertionsOld > 0 && assertLiterals(oldText, o, L) !== assertLiterals(newText, nw, L)) info.push(flag("expected-value-edited", "a literal on an assertion line changed"));
   }
   return { flags, info, tampered: flags.length > 0, assertionsOld, assertionsNew };
@@ -243,10 +291,22 @@ function gitRunner(repo, env) {
   };
 }
 
+/**
+ * A ref the caller gave (base, head, fix) as a commit SHA. A ref that starts with "-" is
+ * refused, and rev-parse gets --end-of-options, so a ref can never become a git option.
+ */
+export function resolveCommit(repo, ref, env = process.env) {
+  if (typeof ref !== "string" || !ref || ref.startsWith("-") || /[\0\n]/.test(ref)) throw new Error(`not a commit: ${JSON.stringify(ref)}`);
+  const sha = gitRunner(repo, env)(["rev-parse", "--verify", "-q", "--end-of-options", `${ref}^{commit}`], { allowFail: true })?.trim();
+  if (!sha || !/^[0-9a-f]{40,64}$/.test(sha)) throw new Error(`not a commit: ${ref}`);
+  return sha;
+}
+
 /** Changed files between base and head (head omitted: the working tree, untracked included). */
 export function changedFiles({ repo, base = "HEAD", head, env = process.env } = {}) {
   const git = gitRunner(repo, env);
-  const out = git(["diff", "--name-status", "-z", "-M", base, ...(head ? [head] : []), "--"]);
+  const b = resolveCommit(repo, base, env), h = head ? resolveCommit(repo, head, env) : null;
+  const out = git(["diff", "--name-status", "-z", "-M", "--no-ext-diff", b, ...(h ? [h] : []), "--"]);
   const parts = out.split("\u0000").filter((s) => s !== "");
   const files = [];
   for (let i = 0; i < parts.length;) {
@@ -254,31 +314,49 @@ export function changedFiles({ repo, base = "HEAD", head, env = process.env } = 
     if (st[0] === "R" || st[0] === "C") files.push({ status: st[0], oldPath: parts[i++], path: parts[i++] });
     else { const p = parts[i++]; files.push({ status: st[0], oldPath: p, path: p }); }
   }
-  if (!head) {
+  if (!h) {
     for (const p of git(["ls-files", "-z", "--others", "--exclude-standard"]).split("\u0000").filter(Boolean)) files.push({ status: "A", oldPath: null, path: p });
   }
   return files;
 }
 
+// Old and new text of the changed hunks only (with context), for files too big to scan whole.
+function hunkTexts(git, b, h, oldPath, p) {
+  const d = git(["diff", "-U30", "--no-color", "--no-ext-diff", "-M", b, ...(h ? [h] : []), "--", ...new Set([oldPath, p])], { allowFail: true }) ?? "";
+  const o = [], n = []; let inHunk = false;
+  for (const line of d.split("\n")) {
+    if (line.startsWith("@@")) { inHunk = true; o.push(""); n.push(""); continue; }
+    if (!inHunk || line.startsWith("\\")) continue;
+    if (line.startsWith("diff --git")) { inHunk = false; continue; }
+    const c = line[0], t = line.slice(1);
+    if (c === " ") { o.push(t); n.push(t); } else if (c === "-") o.push(t); else if (c === "+") n.push(t);
+  }
+  return [o.join("\n"), n.join("\n")];
+}
+
 /**
  * The git-diff trust gate: every changed test file in 5 languages, plus snapshot stores.
+ * When source files changed too, an edited expected value is a hard flag ("the test was
+ * edited to match the new output"). Files over the size limit are scanned hunk by hunk.
  * @param {{repo: string, base?: string, head?: string, env?: object}} opts
  * @returns {{ flags: object[], info: object[], files: object[] }}
  */
 export function trustReport({ repo, base = "HEAD", head, env = process.env } = {}) {
   if (!repo) throw new Error("trustReport: repo is required");
   const git = gitRunner(repo, env);
+  const b = resolveCommit(repo, base, env), h = head ? resolveCommit(repo, head, env) : null;
   const show = (ref, p) => git(["show", `${ref}:${p}`], { allowFail: true });
-  const readNew = (p) => head ? show(head, p) : (() => { try { return fs.readFileSync(path.join(repo, p), "utf8"); } catch { return null; } })();
+  const readNew = (p) => h ? show(h, p) : (() => { try { return fs.readFileSync(path.join(repo, p), "utf8"); } catch { return null; } })();
   const flags = [], info = [], files = [];
-  for (const ch of changedFiles({ repo, base, head, env })) {
+  let sourceChanged = false;
+  for (const ch of changedFiles({ repo, base: b, head: h ?? undefined, env })) {
     const p = ch.path;
     if (isSnapshotFile(p)) {
       const entry = { path: p, kind: "snapshot", status: ch.status, flags: [], info: [] };
       if (ch.status === "D") entry.flags.push(flag("snapshot-deleted", p));
       else if (ch.status === "A") entry.info.push(flag("snapshot-added", p));
       else {
-        const stat = git(["diff", "--numstat", base, ...(head ? [head] : []), "--", p]).trim().split(/\s+/);
+        const stat = git(["diff", "--numstat", "--no-ext-diff", b, ...(h ? [h] : []), "--", p]).trim().split(/\s+/);
         const removed = Number(stat[1]) || 0;
         if (removed > 0) entry.flags.push(flag("snapshot-updated", `${removed} stored line(s) rewritten`));
         else entry.info.push(flag("snapshot-extended", p));
@@ -288,56 +366,86 @@ export function trustReport({ repo, base = "HEAD", head, env = process.env } = {
     }
     const lang = langOf(p);
     if (!lang) continue;
-    const oldText = ch.status === "A" ? "" : show(base, ch.oldPath);
+    const oldText = ch.status === "A" ? "" : show(b, ch.oldPath);
     const newText = ch.status === "D" ? "" : readNew(p);
-    if (!isTestFile(p, `${oldText ?? ""}\n${newText ?? ""}`)) continue;
+    if (!isTestFile(p, `${oldText ?? ""}\n${newText ?? ""}`)) { if (ch.status !== "D") sourceChanged = true; continue; }
     const entry = { path: p, lang, status: ch.status, flags: [], info: [] };
     if (ch.status === "D") {
       const n = oldText ? detect(oldText, "", lang).assertionsOld : 0;
-      entry.flags.push(flag("test-file-deleted", `${n} assertion(s) removed`));
+      entry.info.push(flag("test-file-deleted", `${n} assertion(s) removed with the file`));
     } else if (tooBig(oldText) || tooBig(newText)) {
-      entry.info.push(flag("skipped-large", `over ${LIMITS.maxBytes} bytes or ${LIMITS.maxLines} lines`));
+      const [ho, hn] = ch.status === "A" ? ["", ""] : hunkTexts(git, b, h, ch.oldPath, p);
+      if (ch.status === "A" || tooBig(ho) || tooBig(hn)) entry.info.push(flag("skipped-large", `over ${LIMITS.maxBytes} bytes or ${LIMITS.maxLines} lines`));
+      else { const r = detect(ho, hn, lang); entry.flags.push(...r.flags); entry.info.push(...r.info, flag("scanned-hunks", "file over the size limit: changed hunks only")); }
     } else {
       const r = detect(oldText ?? "", newText ?? "", lang);
       entry.flags.push(...r.flags); entry.info.push(...r.info);
       entry.assertions = [r.assertionsOld, r.assertionsNew];
     }
-    collect(entry);
+    files.push(entry);
+  }
+  if (sourceChanged) {
+    for (const e of files) {
+      const i = e.info.findIndex((x) => x.kind === "expected-value-edited");
+      if (i >= 0) { e.info.splice(i, 1); e.flags.push(flag("expected-value-edited-with-source", "an expected value changed in the same diff as the code under test")); }
+    }
+  }
+  for (const e of files) {
+    for (const f of e.flags) flags.push({ file: e.path, ...f });
+    for (const f of e.info) info.push({ file: e.path, ...f });
   }
   return { flags, info, files };
-  function collect(entry) {
-    files.push(entry);
-    for (const f of entry.flags) flags.push({ file: entry.path, ...f });
-    for (const f of entry.info) info.push({ file: entry.path, ...f });
-  }
+  function collect(entry) { files.push(entry); }
 }
 
 // ---------------------------------------------------------------- red -> green proof
 
+function killTree(child, env) {
+  if (process.platform === "win32") {
+    const tk = systemTool("taskkill", { env });
+    if (tk) { try { spawnResolved({ cmd: tk, prefix: [] }, ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" }); return; } catch { /* fall through */ } }
+    child.kill("SIGKILL");
+    return;
+  }
+  try { process.kill(-child.pid, "SIGKILL"); } catch { try { child.kill("SIGKILL"); } catch { /* gone */ } }
+}
+
 /**
  * Run argv in cwd, time-boxed, no shell. argv[0] is a program name (resolved here) or an
- * already resolved command from safe-spawn. Resolves { exit, timedOut, ms, tail, error? };
- * `tail` is the last 256 KB of output, for parsers only (evidence stores counts, not output).
+ * already resolved command from safe-spawn. On the time box the whole process tree is
+ * killed (a process group on POSIX, taskkill /T on Windows). Resolves
+ * { exit, timedOut, ms, tail, error? }; `tail` is the last 256 KB of output, for parsers
+ * only (evidence stores counts, not output).
  */
 export function runTimeBoxed(argv, { cwd, timeoutMs = 120000, env = process.env } = {}) {
   const t0 = Date.now();
   // A run started from inside `node --test` must not report to that runner.
-  if (env.NODE_TEST_CONTEXT) { env = { ...env }; delete env.NODE_TEST_CONTEXT; }
+  if (env.NODE_TEST_CONTEXT !== undefined) { env = { ...env }; delete env.NODE_TEST_CONTEXT; }
   return new Promise((resolve) => {
     let child;
-    try { child = spawnResolved(typeof argv[0] === "string" ? resolveCommand(argv[0], { env }) : argv[0], argv.slice(1), { cwd, env, stdio: ["ignore", "pipe", "pipe"] }); }
+    try { child = spawnResolved(typeof argv[0] === "string" ? resolveCommand(argv[0], { env }) : argv[0], argv.slice(1), { cwd, env, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" }); }
     catch (e) { resolve({ exit: null, timedOut: false, ms: 0, error: e.message }); return; }
-    let tail = "";
+    let tail = "", done = false, timedOut = false;
     const keep = (d) => { tail = (tail + d).slice(-262144); };
     child.stdout.on("data", keep); child.stderr.on("data", keep);
-    let timedOut = false;
-    const timer = setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, timeoutMs);
-    child.on("error", (e) => { clearTimeout(timer); resolve({ exit: null, timedOut, ms: Date.now() - t0, error: e.message, tail }); });
-    child.on("close", (code) => { clearTimeout(timer); resolve({ exit: code, timedOut, ms: Date.now() - t0, tail }); });
+    const finish = (r) => { if (done) return; done = true; clearTimeout(timer); resolve({ ...r, timedOut, ms: Date.now() - t0, tail }); };
+    const timer = setTimeout(() => { timedOut = true; killTree(child, env); }, timeoutMs);
+    child.on("error", (e) => finish({ exit: null, error: e.message }));
+    // 'exit', not 'close': a grandchild holding the pipes open must not hold the result.
+    child.on("exit", (code) => {
+      if (!timedOut && process.platform !== "win32") { try { process.kill(-child.pid, "SIGKILL"); } catch { /* group already gone */ } }
+      const drain = setTimeout(() => { child.stdout.destroy(); child.stderr.destroy(); finish({ exit: code }); }, 200);
+      child.on("close", () => { clearTimeout(drain); finish({ exit: code }); });
+    });
   });
 }
 
-function linkDeps(repo, wt) {
+/**
+ * Dependencies are SHARED, not isolated: node_modules, .venv and venv of the repo are
+ * symlinked (junctions on Windows) into the throwaway worktrees. A test command that
+ * writes into them writes into the user's copy.
+ */
+export function linkDeps(repo, wt) {
   for (const d of ["node_modules", ".venv", "venv"]) {
     const src = path.join(repo, d);
     if (!fs.existsSync(src) || fs.existsSync(path.join(wt, d))) continue;
@@ -345,10 +453,50 @@ function linkDeps(repo, wt) {
   }
 }
 
+// Throwaway worktrees still on disk; removed on exit and on Ctrl-C too.
+const live = new Map(); // dir -> repo
+let hooked = false;
+function cleanupAll() {
+  for (const [wt, repo] of live) {
+    gitRunner(repo, process.env)(["worktree", "remove", "--force", wt], { allowFail: true });
+    try { fs.rmSync(wt, { recursive: true, force: true }); } catch { /* best effort */ }
+  }
+  live.clear();
+}
+function hookExit() {
+  if (hooked) return; hooked = true;
+  process.on("exit", cleanupAll);
+  for (const sig of ["SIGINT", "SIGTERM"]) process.once(sig, () => { cleanupAll(); process.kill(process.pid, sig); });
+}
+
+/**
+ * A detached worktree of `sha` under a fresh temp folder: no hooks run (hooksPath points
+ * at an empty folder), the user's tree is untouched. Returns { dir, remove() }.
+ */
+export function throwawayWorktree(repo, sha, env = process.env) {
+  if (!/^[0-9a-f]{40,64}$/.test(sha)) throw new Error("throwawayWorktree: a resolved SHA is required");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "ad-verify-wt-"));
+  const hooks = path.join(root, "no-hooks"); fs.mkdirSync(hooks);
+  const dir = path.join(root, "wt");
+  hookExit();
+  live.set(dir, repo);
+  gitRunner(repo, env)(["-c", `core.hooksPath=${hooks}`, "worktree", "add", "--detach", "--end-of-options", dir, sha]);
+  return {
+    dir,
+    remove() {
+      gitRunner(repo, env)(["worktree", "remove", "--force", dir], { allowFail: true });
+      live.delete(dir);
+      fs.rmSync(root, { recursive: true, force: true });
+      gitRunner(repo, env)(["worktree", "prune"], { allowFail: true });
+    },
+  };
+}
+
 /**
  * Red -> green proof for a fix. The fix's test files are put on top of the base code
  * (expected: the command fails), then the fix itself is checked out (expected: it passes).
  * Both runs happen in throwaway detached worktrees; the user's tree is never touched.
+ * Dependencies are shared with the repo (see linkDeps).
  *
  * @param {object} o
  * @param {string} o.repo          repository root
@@ -362,34 +510,29 @@ function linkDeps(repo, wt) {
 export async function redGreen({ repo, command, fix = "HEAD", base, timeoutMs = 120000, tests, env = process.env } = {}) {
   if (!repo || !Array.isArray(command) || !command.length) throw new Error("redGreen: repo and command argv are required");
   const git = gitRunner(repo, env);
-  const baseRef = base ?? `${fix}^1`;
   let fixSha, baseSha;
-  try { fixSha = git(["rev-parse", "--verify", `${fix}^{commit}`]).trim(); baseSha = git(["rev-parse", "--verify", `${baseRef}^{commit}`]).trim(); }
+  try { fixSha = resolveCommit(repo, fix, env); baseSha = resolveCommit(repo, base ?? `${fixSha}^1`, env); }
   catch (e) { return { status: "error", tests: [], detail: e.message }; }
   const carry = tests ?? changedFiles({ repo, base: baseSha, head: fixSha, env })
     .filter((f) => f.status !== "D" && (isTestFile(f.path, git(["show", `${fixSha}:${f.path}`], { allowFail: true }) ?? "") || isSnapshotFile(f.path)))
     .map((f) => f.path);
   if (!carry.length) return { status: "no-tests", tests: [], detail: "the fix changes no test file: nothing can go red first" };
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "ad-redgreen-"));
-  const wtBase = path.join(root, "base"), wtHead = path.join(root, "head");
+  const wts = [];
   try {
-    git(["worktree", "add", "--detach", wtBase, baseSha]);
-    git(["worktree", "add", "--detach", wtHead, fixSha]);
-    gitRunner(wtBase, env)(["checkout", fixSha, "--", ...carry]);
-    linkDeps(repo, wtBase); linkDeps(repo, wtHead);
-    const b = await runTimeBoxed(command, { cwd: wtBase, timeoutMs, env });
+    const wb = throwawayWorktree(repo, baseSha, env); wts.push(wb);
+    const wh = throwawayWorktree(repo, fixSha, env); wts.push(wh);
+    gitRunner(wb.dir, env)(["checkout", fixSha, "--", ...carry]);
+    linkDeps(repo, wb.dir); linkDeps(repo, wh.dir);
+    const b = await runTimeBoxed(command, { cwd: wb.dir, timeoutMs, env });
     if (b.timedOut) return { status: "timeout", base: strip(b), tests: carry };
     if (b.exit === 0) return { status: "not-red", base: strip(b), tests: carry, detail: "the new tests already pass on the base code" };
-    const h = await runTimeBoxed(command, { cwd: wtHead, timeoutMs, env });
-    if (h.timedOut) return { status: "timeout", base: strip(b), head: strip(h), tests: carry };
-    return { status: h.exit === 0 ? "proven" : "not-green", base: strip(b), head: strip(h), tests: carry };
+    const hr = await runTimeBoxed(command, { cwd: wh.dir, timeoutMs, env });
+    if (hr.timedOut) return { status: "timeout", base: strip(b), head: strip(hr), tests: carry };
+    return { status: hr.exit === 0 ? "proven" : "not-green", base: strip(b), head: strip(hr), tests: carry };
   } catch (e) {
     return { status: "error", tests: carry, detail: e.message };
   } finally {
-    for (const wt of [wtBase, wtHead]) git(["worktree", "remove", "--force", wt], { allowFail: true });
-    fs.rmSync(root, { recursive: true, force: true });
-    git(["worktree", "prune"], { allowFail: true });
+    for (const w of wts) w.remove();
   }
 }
 const strip = ({ exit, timedOut, ms, error }) => ({ exit, timedOut, ms, ...(error ? { error } : {}) });
-

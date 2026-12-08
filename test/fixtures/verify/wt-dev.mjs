@@ -5,7 +5,7 @@ export const DEV = [
  ['npm test 2> err.txt', ['err.txt'], true],
  ['ls -la 2>/dev/null', [], false],
  ['grep foo src/*.js > /tmp/out', ['/tmp/out'], false],
- ['cmd >out.txt 2>&1', ['out.txt'], false],
+ ['cmd >out.txt 2>&1', ['out.txt'], true],
  ['ls &> all.log', ['all.log'], false],
  ['echo x | tee a b', ['a', 'b'], false],
  ['echo x | tee -a notes.md', ['notes.md'], false],

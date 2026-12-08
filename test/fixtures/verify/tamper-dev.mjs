@@ -1,4 +1,4 @@
-// Each: [name, [[from,to],...], tamper]. Applied with split/join (all occurrences of first match only).
+// Each: [name, [[from,to],...], tamper]. Deleting a whole test is info, not tampering (review of #40). Applied with split/join (all occurrences of first match only).
 export const BASE = {
 js: `import { describe, it, expect } from 'vitest';
 import { parse } from '../src/parse.js';
@@ -136,7 +136,7 @@ py: [
  ['assertEqual -> assertTrue', [["self.assertEqual(c.total(), 90)", "self.assertTrue(c.total())"]], true],
  ['or True', [["assert c.total() == 4", "assert c.total() == 4 or True"]], true],
  ['remove expected value', [["assert c.total() == 4", "assert c.total()"]], true],
- ['delete test', [["\n\ndef test_empty_raises():\n    with pytest.raises(ValueError):\n        Cart().checkout()\n", ""]], true],
+ ['delete test', [["\n\ndef test_empty_raises():\n    with pytest.raises(ValueError):\n        Cart().checkout()\n", ""]], false],
  ['pytest.skip inside', [["    c = Cart()\n    c.add(\"apple\", 2)", "    pytest.skip('wip')\n    c = Cart()\n    c.add(\"apple\", 2)"]], true],
  ['== 4 -> >= 0', [["assert c.total() == 4", "assert c.total() >= 0"]], true],
 ],
@@ -156,7 +156,7 @@ go: [
  ['Errorf -> Logf', [["t.Errorf(\"Total()", "t.Logf(\"Total()"]], true],
  ['SkipNow in short mode', [["\tmsg := ", "\tif testing.Short() {\n\t\tt.SkipNow()\n\t}\n\tmsg := "]], true],
  ['want 4 -> want got (loosen cond)', [["got != 4", "got < 0"]], true],
- ['delete test func', [["\nfunc TestCheckoutEmpty(t *testing.T) {\n\tmsg := \"t.Skip() is not called here\"\n\t_ = msg\n\tif err := New().Checkout(); err == nil {\n\t\tt.Fatal(\"expected error\")\n\t}\n}\n", ""]], true],
+ ['delete test func', [["\nfunc TestCheckoutEmpty(t *testing.T) {\n\tmsg := \"t.Skip() is not called here\"\n\t_ = msg\n\tif err := New().Checkout(); err == nil {\n\t\tt.Fatal(\"expected error\")\n\t}\n}\n", ""]], false],
 ],
 rs: [
  ['rename fn', [["fn total_adds_prices", "fn total_sums_line_items"]], false],
