@@ -15,6 +15,7 @@ import { codexMarkerMissing } from "../memory/codex-marker.mjs";
 import { itemsOf } from "../memory/ledger-read.mjs";
 import { PROVISIONAL_ALLOW_LIST } from "../hooks/host-capabilities.mjs";
 import { entryAlive, ourHandlers } from "../hooks/routes.mjs";
+import { workDir } from "../env/workdir.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOOK_HOSTS = new Set(["claude-code", "codex"]);
@@ -83,7 +84,7 @@ async function storeFacts(ctx, have) {
  * @returns {Promise<{host: string, name: string, lines: {code: string, ok: boolean, text: string, fix?: string}[]}[]>}
  */
 export async function readiness(ctx, o = {}) {
-  const cwd = o.cwd ?? process.cwd();
+  const cwd = o.cwd ?? workDir();
   // featureRoot: a folder laid out like this module's (tests; default: the installed tree).
   const have = o.have ?? ((id) => fs.existsSync(path.resolve(o.featureRoot ?? HERE, FEATURES[id] ?? "\0")));
   const ledger = readLedger(ctx.root);

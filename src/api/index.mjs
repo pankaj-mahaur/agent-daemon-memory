@@ -39,6 +39,13 @@ import { doctor as runDoctor } from "../memory-install/doctor.mjs";
 import { exportStore, importStore, inspect as inspectStore } from "../memory/portability.mjs";
 import { isReviewToken } from "../memory/review-service.mjs";
 import { entries as installEntries, adoptLegacy } from "../memory-install/adopt.mjs";
+import { heldNotes } from "../memory/held.mjs";
+import { backfillProjectIds, unassignedCounts } from "../memory/project-db.mjs";
+import { buildBrief } from "../memory/recall-brief.mjs";
+import { recallMode, briefAllowed } from "../memory/recall-mode.mjs";
+import { readLedger } from "../memory-install/ledger.mjs";
+import { readLedger2 } from "../memory-install/ledger2.mjs";
+import { PRODUCT } from "../product.mjs";
 
 export const API_VERSION = 2;
 
@@ -128,6 +135,41 @@ export function createMemory(opts = {}) {
     ensureIgnore: (dir) => ensureIgnoreFile(path.resolve(dir)),
     markOwnFolder: (cwd) => run(() => markOwnFolder(path.resolve(cwd), { env: keyEnv() })),
     ownFolderIsUsers: (cwd) => run(() => ownFolderIsUsers(path.resolve(cwd), { env: keyEnv() })),
+    /**
+     * Project-id placement, read-only (ad memory migrate's report): this project's id and the
+     * rows still without one, here and store-wide. Null without a SQLite driver.
+     */
+    migrateReport: async ({ cwd = process.cwd() } = {}) => {
+      const dir = path.resolve(cwd);
+      const projectId = await projects.idOf(dir);
+      const slug = projectSlug(dir);
+      return readStore(null, (x) => {
+        const store = unassignedCounts(x);
+        const here = {};
+        for (const table of Object.keys(store)) {
+          try {
+            const c = x.get(`SELECT COUNT(*) AS n FROM ${table} WHERE project_id IS NULL AND project_slug = ?`, [slug]).n;
+            if (c) here[table] = c;
+          } catch {
+            // a table without these columns
+          }
+        }
+        let known = 0;
+        try {
+          known = x.get("SELECT COUNT(*) AS n FROM projects").n;
+        } catch {
+          known = 0;
+        }
+        return { projectId, slug, projects: known, unassigned: { project: here, store }, sharedSlug: slugCollides(x, slug, dir) };
+      });
+    },
+    /** Give every row a project id where one can be told (migrate's write): your own terminal and a review token. */
+    async migrate(token) {
+      guarded();
+      if (!isReviewToken(token)) throw Object.assign(new Error("projects.migrate: this needs a review token (in your own terminal)"), { code: "REVIEW_REFUSED" });
+      const x = await h();
+      return run(() => backfillProjectIds(x, { env: keyEnv() }));
+    },
   };
   const sessions = Object.freeze({
     upsert: (row) => onStore(() => upsertSession({ ...row, projectId: row?.projectPath ? projectIdOf(path.resolve(row.projectPath), { env: keyEnv() }) : null })),
@@ -198,11 +240,27 @@ export function createMemory(opts = {}) {
       return run(() => writeLearning(handle, { text, evidence, category, origin, provenance, sessionId, projectSlug: projectSlug(dir), projectPath: dir, projectId: projectIdOf(dir, { env: keyEnv() }) }));
     },
     /** The notes in use for the project at cwd; with includePending, also the ones saved but not reviewed. */
-    async recall({ cwd = process.cwd(), global = false, includePending = false } = {}) {
+    recall: Object.assign(async function recall({ cwd = process.cwd(), global = false, includePending = false } = {}) {
       const handle = await h();
       const keys = await projects.keysOf(cwd);
       return run(() => ({ rows: recallRows(handle, keys, { global }), pending: includePending ? pendingRows(handle, keys) : [] }));
-    },
+    }, {
+      /**
+       * The session brief, read-only: the text and token count session start would send for the
+       * project at cwd (nothing claimed, no context job started). { text, tokens, ids, notes,
+       * fallback, allowed }; allowed false when recall is off there. Null without a SQLite driver.
+       */
+      async brief({ cwd = process.cwd(), budget } = {}) {
+        const dir = path.resolve(cwd);
+        const keys = await projects.keysOf(dir);
+        const projectId = await projects.idOf(dir);
+        return readStore(null, (x) => {
+          const allowed = briefAllowed(recallMode(x, projectId));
+          const b = buildBrief(x, { cwd: dir, keys, product: PRODUCT.displayName, root: ctx.root, home: home ?? ctxEnv.HOME ?? ctxEnv.USERPROFILE ?? os.homedir(), spawn: false, ...(budget ? { budget } : {}) });
+          return { text: b.text, tokens: b.tokens, ids: b.ids, notes: b.notes, fallback: b.fallback, allowed };
+        });
+      },
+    }),
     rules: Object.freeze({
       list: async ({ projectId = null } = {}) => listRules(await h(), { projectId }),
       snapshot: () => run(() => loadGuards({ root: ctx.root })),
@@ -250,6 +308,22 @@ export function createMemory(opts = {}) {
       /** Make a user fact (ref "fact:<id>") apply in every project; asks the user to type "accept". The exit code. */
       promote: async ({ ref, io, out } = {}) =>
         run(async () => promoteFact({ ref, handle: await h(), env: gateEnv(ctxEnv), io, out, ...testSeams })),
+      /**
+       * Notes held back from sessions (pending or quarantined) of one project (cwd, or slug), read-only:
+       * [{ ref, kind, id, project, status, why, at, preview }] (previews neutralized, secrets redacted).
+       * [] without a SQLite driver.
+       */
+      async held({ cwd = null, slug = null, limit = 100 } = {}) {
+        if (Boolean(cwd) === Boolean(slug)) throw new Error("review.held: exactly one of cwd or slug");
+        const keys = cwd ? await projects.keysOf(cwd) : [String(slug)];
+        return readStore([], (x) => heldNotes(x, keys).slice(0, listLimit(limit, 100)));
+      },
+      /** How many notes review.held would list (no limit). 0 without a SQLite driver. */
+      async heldCount({ cwd = null, slug = null } = {}) {
+        if (Boolean(cwd) === Boolean(slug)) throw new Error("review.heldCount: exactly one of cwd or slug");
+        const keys = cwd ? await projects.keysOf(cwd) : [String(slug)];
+        return readStore(0, (x) => heldNotes(x, keys).length);
+      },
       /** What waits for review in the project at cwd: { waiting, ownNew, ... }. */
       async counts({ cwd = process.cwd() } = {}) {
         const dir = path.resolve(cwd);
@@ -262,7 +336,10 @@ export function createMemory(opts = {}) {
       },
       /**
        * The interactive review (ad review's body); the exit code. Skill proposals go to
-       * onSkillProposal({ name, file, content }) and stay queued: this package never accepts or deletes them.
+       * onSkillProposal({ name, file, content }). Its answer may decide one inline: { decision:
+       * "accept"|"reject"|"skip", note?, apply?({ decision, token }) }; accept and reject still need the
+       * review token (your own terminal), then apply runs and the file moves to applied/ (accept) or
+       * is deleted (reject). Anything else, a throw or a refused token leaves it queued.
        */
       async interactive({ cwd = process.cwd(), onSkillProposal, isTTY: _t, ancestry: _a, dialog: _d, probe: _p, ...o } = {}) {
         const dir = path.resolve(cwd);
@@ -335,9 +412,11 @@ export function createMemory(opts = {}) {
        * Notes of one project (cwd: its slug and id; slug: that slug only) or global ones (global: true),
        * newest first. Quarantined notes only when status names them. [] without a SQLite driver.
        */
-      async list({ cwd = null, slug = null, global = false, status = null, category = null, origin = null, limit = 50, offset = 0 } = {}) {
-        if ([cwd, slug, global === true || null].filter(Boolean).length !== 1) throw new Error("learnings.list: exactly one of cwd, slug or global: true");
-        const raw = ctx.appId === "ad";
+      async list({ cwd = null, slug = null, global = false, all = false, status = null, category = null, origin = null, limit = 50, offset = 0 } = {}) {
+        if ([cwd, slug, global === true || null, all === true || null].filter(Boolean).length !== 1) throw new Error("learnings.list: exactly one of cwd, slug, global: true or all: true");
+        // Every project's notes: ad's viewer only, the text rendered as an agent would see it.
+        if (all === true) adOnly("learnings.list (all: true)");
+        const raw = ctx.appId === "ad" && all !== true;
         if (status != null && !raw && [].concat(status).some((x) => !OPEN_STATUSES.includes(String(x)))) adOnly("learnings.list (that status)");
         const keys = cwd ? await projects.keysOf(cwd) : null;
         return readStore([], (x) => {
@@ -347,7 +426,7 @@ export function createMemory(opts = {}) {
             const c = projectClause("", keys);
             where.push(c.sql), params.push(...c.params);
           } else if (slug) (where.push("project_slug = ?"), params.push(String(slug)));
-          else where.push("project_slug IS NULL");
+          else if (all !== true) where.push("project_slug IS NULL");
           const st = status == null ? ["active", "pending"] : [].concat(status).map(String);
           where.push(`${statusSql()} IN (${st.map(() => "?").join(",")})`), params.push(...st);
           if (category) (where.push("category = ?"), params.push(String(category)));
@@ -460,6 +539,8 @@ export function createMemory(opts = {}) {
         return adoptLegacy({ root: ctx.root, env: ctxEnv, home: home ?? ctxEnv.HOME ?? ctxEnv.USERPROFILE ?? os.homedir() }, { ...(hosts ? { hosts } : {}), dryRun, adHook, ...(node ? { node } : {}) });
       },
       launcherPath: () => launcherFile(ctx.root),
+      /** What setup installed, read-only: { v1, items } from the ledger files under root. */
+      ledger: () => ({ v1: readLedger(ctx.root), items: readLedger2(ctx.root).items }),
       /** argv for one hook event, exec form (no shell). */
       hookCommand: (event, { host = null } = {}) => [process.execPath, HOOK_PATH, String(event), ...(host ? ["--host", host] : [])],
       async guardStatus() {

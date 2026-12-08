@@ -11,6 +11,7 @@
 import os from "node:os";
 import path from "node:path";
 import { PRODUCT, command as pinned } from "../product.mjs";
+import { workDir } from "../env/workdir.mjs";
 
 export const MEMORY_VERBS = Object.freeze(["remember", "forget", "restore", "config"]);
 
@@ -52,7 +53,7 @@ export async function cliToken({ token, ask = askLine, out = (l) => console.log(
 export async function memoryVerbMain(verb, argv = [], o = {}) {
   const out = o.out ?? ((l) => console.log(l));
   const ask = o.ask ?? askLine;
-  const cwd = path.resolve(o.cwd ?? process.cwd());
+  const cwd = path.resolve(o.cwd ?? workDir());
   const command = o.command ?? ((v) => pinned(v));
   const now = o.now ?? new Date();
   const ep = await import("./episodic.mjs");

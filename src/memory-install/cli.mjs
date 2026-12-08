@@ -89,6 +89,7 @@ async function ask(q) {
 // shell; setup's own step needs a terminal (install and repair then skip it and say so).
 const GATED = new Set(["install", "setup", "repair", "uninstall"]);
 import { agentShell, gateEnv, seam, realTTY } from "../memory/gate-env.mjs";
+import { workDir } from "../env/workdir.mjs";
 
 /** → why cmd can't run here, or null. */
 export function commandGate(cmd, { env = process.env, isTTY, command = (v) => pinned(v) } = {}) {
@@ -99,8 +100,11 @@ export function commandGate(cmd, { env = process.env, isTTY, command = (v) => pi
   return null;
 }
 
-export async function main(argv = process.argv.slice(2), { log = (l) => console.log(l), env = process.env, isTTY, ctx: ctxOpts = {}, commandName } = {}) {
-  const name = commandName || defaultCommandName();
+export async function main(argv = process.argv.slice(2), { log = (l) => console.log(l), env = process.env, isTTY, ctx: ctxOpts = {}, commandName, appId } = {}) {
+  // appId "ad": ad runs this in its own process, so every notice names ad's commands
+  // ("ad memory held", "ad rules", "ad safety"). A label for text only: it unlocks nothing.
+  const asAd = appId === "ad";
+  const name = commandName || (asAd ? "ad memory" : defaultCommandName());
   const USAGE = usage(name);
   // Every gate below reads the real terminal and the real agent-shell marker, whatever
   // the caller passed (only this package's tests may stand in for the terminal: gate-env.mjs).
@@ -122,8 +126,11 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
     // the trusted git only
   }
   const [cmd, ...rest] = argv;
+  // A command named by the caller (commandName or appId "ad"), else the pinned npx form.
+  const named = (v) => (commandName || asAd ? `${name} ${v}` : pinned(v));
   // How the policy and rules verbs are typed on this route (the hook's notices name it too).
   const verbBase = async () => {
+    if (asAd) return "ad";
     const inst = await import("./install.mjs");
     return inst.verbBase(inst.makeContext({ env, ...ctxOpts }));
   };
@@ -139,12 +146,12 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
   }
   // L9 / A2b: the acceptance record (read-only but for the record; runs from the agent's shell too).
   if (cmd === "accept") return (await import("./accept.mjs")).accept(rest, { out: log, env, isTTY, ...ctxOpts });
-  if (cmd === "view") return (await import("../memory/viewer-cli.mjs")).viewMain(rest, { out: log, env, command: (v) => pinned(v) });
+  if (cmd === "view") return (await import("../memory/viewer-cli.mjs")).viewMain(rest, { out: log, env, command: named });
   if (cmd === "report" && rest.includes("--purge")) return (await import("../memory/report-purge.mjs")).reportPurgeMain(rest, { out: log });
   if (cmd === "report") return (await import("../memory/report.mjs")).reportMain(rest, { out: log });
   if (cmd === "mistakes") {
     // L4a's read-only report (npx agent-daemon-memory@beta mistakes): offline, stores nothing.
-    return (await import("../mistakes/cli.mjs")).runMistakes(rest, { command: pinned("mistakes") });
+    return (await import("../mistakes/cli.mjs")).runMistakes(rest, { command: named("mistakes") });
   }
   if (cmd === "review") {
     // The same guarded review as `ad review` (D49: your own terminal, typed).
@@ -157,11 +164,11 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
     const { reviewOffer } = await import("../memory/safety-offer.mjs");
     const base = await verbBase();
     const command = (v) => `${base} ${v}`;
-    return (await import("../review.mjs")).runInteractiveReview({ cwd: process.cwd(), command, afterRuleStep: reviewOffer({ env, isTTY, cmdName: base, command }), ...r });
+    return (await import("../review.mjs")).runInteractiveReview({ cwd: workDir(), command, afterRuleStep: reviewOffer({ env, isTTY, cmdName: base, command }), ...r });
   }
   // L5: remember, forget, restore, config review (memory/memory-cli.mjs: trusted only with
   // the review token, in your own terminal).
-  if (["remember", "forget", "restore", "config"].includes(cmd)) return (await import("../memory/memory-cli.mjs")).memoryVerbMain(cmd, rest, { out: log });
+  if (["remember", "forget", "restore", "config"].includes(cmd)) return (await import("../memory/memory-cli.mjs")).memoryVerbMain(cmd, rest, { out: log, ...(commandName || asAd ? { command: named } : {}) });
   // L7b: the starter safety policy (off by default; on and off only in your own terminal).
   if (cmd === "safety") {
     const base = await verbBase();
@@ -177,7 +184,7 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
   if (["held", "assign", "consolidate"].includes(cmd)) {
     return (await import("../memory/memory-verbs-cli.mjs")).memoryVerbMain(cmd, rest, { out: log, env, isTTY, ask, command: name, rulesCmd: await verbBase() });
   }
-  if (cmd === "learnings") return (await import("../memory/learnings-cli.mjs")).learningsMain(rest[0], rest.slice(1), { out: log });
+  if (cmd === "learnings") return (await import("../memory/learnings-cli.mjs")).learningsMain(rest[0], rest.slice(1), { out: log, ...(commandName || asAd ? { command: named } : {}) });
   const flags = parseFlags(rest);
   if (flags.error) {
     log(`${flags.error}\n${USAGE}`);

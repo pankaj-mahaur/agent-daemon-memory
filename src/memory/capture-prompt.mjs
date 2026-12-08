@@ -16,6 +16,7 @@ import { writeProvisional } from "./provisional-write.mjs";
 import { recordEvent, tombstoneHash } from "./l5-tables.mjs";
 import { normKey } from "./sqlite.mjs";
 import { ownWords } from "../mistakes/classify.mjs";
+import { workDir } from "../env/workdir.mjs";
 
 const ownWordsOf = (t) => ownWords(stripPasted(t));
 
@@ -305,7 +306,7 @@ export async function capturePrompt(input, { source, host = "claude", cwd, remem
     text = c.sentence;
     adopted = c.why === "adopted";
   }
-  const dir = path.resolve(String(cwd || input?.cwd || process.cwd()));
+  const dir = path.resolve(String(cwd || input?.cwd || workDir()));
   const ep = await import("./episodic.mjs");
   const projectSlug = ep.projectSlug(dir);
   const store = handle === undefined ? await ep.db().catch(() => null) : handle;
@@ -363,7 +364,7 @@ export async function captureCli(text, { handle, cwd, token = null, now = new Da
     // the prompt screen above is the main check
   }
   if (r.flags.includes("secret")) return { status: "refused-secret", id: null, flags: r.flags, phrases: r.phrases, secretKind: r.phrases.secret };
-  const dir = path.resolve(String(cwd || process.cwd()));
+  const dir = path.resolve(String(cwd || workDir()));
   const ep = await import("./episodic.mjs");
   const { projectIdOf } = await import("./projects.mjs");
   const projectSlug = ep.projectSlug(dir);

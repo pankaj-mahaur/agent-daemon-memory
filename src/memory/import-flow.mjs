@@ -19,6 +19,7 @@ import { span, count } from "../mistakes/cli.mjs";
 import { neverValid } from "./scope.mjs";
 import { importHistory } from "./history-import.mjs";
 import { findInstructionFiles, importInstructionFiles } from "./instruction-import.mjs";
+import { workDir } from "../env/workdir.mjs";
 
 export const IMPORT_TEXTS = Object.freeze({
   question: "Save them for your review? [a]ll / [h]istory only / [f]iles only / [N]o ",
@@ -126,7 +127,7 @@ export async function runImport(o = {}) {
 
   // One root for the history, the files and the notes (decision 12).
   // The folder itself counts too: a stray .git above home must not make home a project.
-  const cwd = path.resolve(o.cwd ?? process.cwd());
+  const cwd = path.resolve(o.cwd ?? workDir());
   const { root } = findProject(cwd);
   const why = neverValid(cwd, { env, home }) ?? neverValid(root, { env, home });
   if (why) {

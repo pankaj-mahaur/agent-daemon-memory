@@ -23,14 +23,16 @@ const tmp = (p) => {
 
 const shape = (o, p = "") =>
   Object.entries(o).flatMap(([k, v]) =>
-    typeof v === "function" ? [[p + k, v.length]] : v && typeof v === "object" && !Array.isArray(v) && k !== "context" ? shape(v, p + k + ".") : [[p + k, typeof v]]
+    typeof v === "function" ? [[p + k, v.length], ...shape(v, p + k + ".")] : v && typeof v === "object" && !Array.isArray(v) && k !== "context" ? shape(v, p + k + ".") : [[p + k, typeof v]]
   );
 
 // API_VERSION 2 (v2: ./hooks adds dispatchHook and HOOK_PATH; createMemory adds sessions, skills,
 // routeAdvice, stats, learnings, user and more projects verbs; ingest.run/screen/isInjectedContext,
 // review.archive/promote/counts/interactive, rules.remove, maintenance and safety; V4 adds the held,
 // assign and consolidate CLI verbs and runCli's ctx.commandName and ctx.out, no new name or arity; V6 adds
-// the list readers, proposals, review.remember, launcherServes and closeHooks, additive). A change here is a change to the public contract: bump API_VERSION with it.
+// the list readers, proposals, review.remember, launcherServes and closeHooks, additive; V7 adds
+// review.held/heldCount, projects.migrateReport/migrate, recall.brief, install.ledger and runCli's
+// ctx.appId, ctx.memory and ctx.cwd, additive). A change here is a change to the public contract: bump API_VERSION with it.
 const SNAPSHOT = {
   version: 2,
   index: { API_VERSION: "number", createMemory: 0 },
@@ -46,7 +48,8 @@ const SNAPSHOT = {
     "skills.recordExecution": 1, "skills.sample": 0, "skills.needingEvolution": 0,
     "routeAdvice.record": 1, "routeAdvice.correlate": 1, "routeAdvice.stats": 0,
     stats: 0, "learnings.search": 1, "learnings.recent": 0, "user.representation": 0,
-    record: 0, recall: 0,
+    record: 0, recall: 0, "recall.brief": 0,
+    "review.held": 0, "review.heldCount": 0, "projects.migrateReport": 0, "projects.migrate": 1, "install.ledger": 0,
     "rules.list": 0, "rules.snapshot": 0, "rules.pause": 1, "rules.finish": 1, "rules.remove": 2,
     "review.pending": 0, "review.token": 0, "review.accept": 2, "review.reject": 2, "review.guard": 0,
     "review.archive": 2, "review.promote": 0, "review.counts": 0, "review.interactive": 0,

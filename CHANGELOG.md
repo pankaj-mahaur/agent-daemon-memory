@@ -2,6 +2,15 @@
 
 ## Unreleased (after 3.3.0)
 
+- API v2 (additive, API_VERSION stays 2), ad's last gaps: `runCli` takes `appId` (or an ad
+  `memory`) so notices name ad's commands (`ad rules …`, `ad safety …`), and `cwd` (no
+  `process.chdir`); `review.interactive`'s `onSkillProposal` may decide a skill proposal
+  inline (accept and reject still need the review token); read-only `review.held` /
+  `heldCount`, `projects.migrateReport`, `recall.brief` and `install.ledger`; the gated
+  `projects.migrate(token)`; `learnings.list({ all: true })` for ad's viewer (text always
+  rendered safely). `install.adoptLegacy` keeps ad's half of session start (a launcher
+  entry plus ad's `--ad-only` entry), writes nothing while the launcher isn't installed,
+  and a dry run returns the resulting hooks map.
 - API v2 (additive, API_VERSION stays 2): read-only list readers for hosts instead of raw
   SQL: `store.sessions.list({ cwd, slug, status, limit })`, `learnings.list({ cwd | slug |
   global, status, category, origin, limit, offset })`, `skills.failures({ skillName, days,

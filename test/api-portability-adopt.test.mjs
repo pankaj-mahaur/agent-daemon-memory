@@ -32,6 +32,9 @@ function memory(name, extraEnv = {}) {
   for (const k of ["AD_MEMORY_DB", "AD_TOOL_SHELL", "CLAUDE_PROJECT_DIR", "CLAUDE_CONFIG_DIR", "CODEX_HOME"]) if (!(k in extraEnv)) delete env[k];
   const mem = createMemory({ root, home, env });
   mems.push(mem);
+  // adoptLegacy refuses to write entries for a launcher that isn't installed.
+  fs.mkdirSync(path.dirname(mem.install.launcherPath()), { recursive: true });
+  fs.writeFileSync(mem.install.launcherPath(), "// launcher\n");
   return { mem, root, home, project };
 }
 const terminal = { isTTY: () => true, ancestry: () => ({ verdict: "terminal" }) };
@@ -232,6 +235,7 @@ test("Claude Code: every older form is rewritten (launcher + --ad-only), the use
   const before = sha(file);
   const dry = await m.mem.install.adoptLegacy({ hosts: ["claude-code"], dryRun: true });
   assert.equal(dry.files[0].changes.length, 6);
+  assert.ok(dry.files[0].hooks?.SessionStart?.some((g) => g.hooks.some((h) => h.args?.includes("--ad-only"))), "a dry run returns the resulting hooks map");
   assert.equal(sha(file), before, "a dry run writes nothing");
   assert.ok(!fs.existsSync(path.join(m.root, "memory", "backups")));
 
@@ -245,8 +249,11 @@ test("Claude Code: every older form is rewritten (launcher + --ad-only), the use
   const cmds = all.map((x) => [x.h.command, ...(x.h.args ?? [])].join(" "));
   for (const own of ["echo mine", "my-own-guard.sh", "say done"]) assert.ok(cmds.includes(own), own);
   const launcher = m.mem.install.launcherPath();
-  const ss = all.filter((x) => x.ev === "SessionStart");
+  const ss = all.filter((x) => x.ev === "SessionStart" && x.h.args?.[0] === launcher);
   assert.equal(ss.length, 1);
+  const adSs = all.filter((x) => x.ev === "SessionStart" && JSON.stringify(x.h.args) === JSON.stringify([adHook, "session.start", "--ad-only"]));
+  assert.equal(adSs.length, 1, "ad's half of session start survives adoption");
+  assert.equal(adSs[0].matcher, "startup");
   assert.deepEqual(ss[0].h.args, [launcher, "hook", "session.start", "--host", "claude-code"]);
   assert.equal(ss[0].matcher, "startup", "the user's matcher carries over");
   assert.equal(ss[0].h.timeout, 30, "the longer timeout carries over");
@@ -276,10 +283,11 @@ test("CLAUDE_CONFIG_DIR is honoured; an ad-only `ad hook …` stays when ad's di
   assert.equal(m.mem.install.entries({ host: "claude-code" }).hooks.length, 2);
   const r = await m.mem.install.adoptLegacy({ hosts: ["claude-code"] });
   assert.equal(r.files[0].file, file);
-  assert.equal(r.files[0].kept.length, 1);
+  // ad session-start has ad's half too: without ad's dispatcher it stays, as ad hook bash-pre does.
+  assert.equal(r.files[0].kept.length, 2);
   const j = JSON.parse(fs.readFileSync(file, "utf8"));
   assert.equal(j.hooks.PreToolUse[0].hooks[0].command, "ad hook bash-pre");
-  assert.equal(j.hooks.SessionStart[0].hooks[0].args[2], "session.start");
+  assert.equal(j.hooks.SessionStart[0].hooks[0].command, "ad session-start");
   assert.ok(!fs.existsSync(path.join(m.home, ".claude", "settings.json")));
   assert.equal((await m.mem.install.adoptLegacy({ hosts: ["claude-code"] })).files[0].changes.length, 0);
 });
@@ -360,7 +368,10 @@ test("Codex inline [hooks] in config.toml: rewritten as text, the rest of the fi
     "",
   ].join("\n");
   fs.writeFileSync(file, text);
-  const r = await m.mem.install.adoptLegacy({ hosts: ["codex"] });
+  const adHook = path.join(m.home, "ad", "runtime", "bin", "hook.mjs");
+  fs.mkdirSync(path.dirname(adHook), { recursive: true });
+  fs.writeFileSync(adHook, "");
+  const r = await m.mem.install.adoptLegacy({ hosts: ["codex"], adHook });
   const row = r.files.find((f) => f.file === file);
   assert.equal(row.written, true, row.refused);
   const out = fs.readFileSync(file, "utf8");
@@ -369,10 +380,11 @@ test("Codex inline [hooks] in config.toml: rewritten as text, the rest of the fi
   const doc = parseToml(out);
   assert.equal(doc.hooks.Stop[0].hooks[0].command, "echo mine");
   assert.equal(doc.mcp_servers.other.command, "x");
-  assert.equal(doc.hooks.SessionStart.length, 1);
+  assert.equal(doc.hooks.SessionStart.length, 2);
   assert.match(doc.hooks.SessionStart[0].hooks[0].command, /run\.mjs" hook session\.start --host codex$/);
+  assert.match(doc.hooks.SessionStart[1].hooks[0].command, /hook\.mjs' session\.start --host codex --ad-only$/);
   const after1 = sha(file);
-  assert.equal((await m.mem.install.adoptLegacy({ hosts: ["codex"] })).files.find((f) => f.file === file).changes.length, 0);
+  assert.equal((await m.mem.install.adoptLegacy({ hosts: ["codex"], adHook })).files.find((f) => f.file === file).changes.length, 0);
   assert.equal(sha(file), after1);
 });
 
@@ -442,4 +454,44 @@ test("the ledger is written before the config: a ledger that can't be written le
   const r = await m.mem.install.adoptLegacy({ hosts: ["claude-code"] }).catch((e) => ({ error: e }));
   assert.equal(sha(file), before, "no launcher entry without its ledger item");
   assert.match(r.files?.[0]?.refused ?? String(r.error), /ledger/);
+});
+
+test("adoptLegacy refuses to write when the launcher isn't installed (a dry run still shows the plan)", async () => {
+  const m = memory("adopt-no-launcher");
+  const { file } = claudeFixture(m.home);
+  fs.rmSync(m.mem.install.launcherPath());
+  const before = sha(file);
+  const dry = await m.mem.install.adoptLegacy({ hosts: ["claude-code"], dryRun: true });
+  assert.match(dry.files[0].refused, /launcher/);
+  assert.ok(dry.files[0].hooks && typeof dry.files[0].hooks === "object");
+  const r = await m.mem.install.adoptLegacy({ hosts: ["claude-code"] });
+  assert.equal(r.files[0].written, false);
+  assert.match(r.files[0].refused, /launcher/);
+  assert.equal(sha(file), before);
+  assert.ok(!fs.existsSync(path.join(m.root, "memory", "ledger.json")), "no ledger item either");
+});
+
+test("an unmarked dispatcher session.start of ad's becomes a launcher entry plus ad's --ad-only entry", async () => {
+  const m = memory("adopt-ss-dispatcher");
+  const adHook = AD_HOOK(m.home);
+  const dir = path.join(m.home, ".claude");
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, "settings.json");
+  fs.writeFileSync(file, JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: "command", command: "node", args: [adHook, "session.start"], timeout: 10 }] }] } }, null, 2));
+  const r = await m.mem.install.adoptLegacy({ hosts: ["claude-code"] });
+  assert.equal(r.files[0].written, true, r.files[0].refused);
+  const hs = JSON.parse(fs.readFileSync(file, "utf8")).hooks.SessionStart.flatMap((g) => g.hooks);
+  assert.ok(hs.some((h) => h.args?.[0] === m.mem.install.launcherPath() && h.args[2] === "session.start"), JSON.stringify(hs));
+  assert.ok(hs.some((h) => JSON.stringify(h.args) === JSON.stringify([adHook, "session.start", "--ad-only"])), JSON.stringify(hs));
+  assert.equal((await m.mem.install.adoptLegacy({ hosts: ["claude-code"] })).files[0].changes.length, 0);
+});
+
+test("install.ledger reads what setup recorded (read-only)", async () => {
+  const m = memory("ledger-read");
+  claudeFixture(m.home);
+  assert.deepEqual(m.mem.install.ledger().items, []);
+  await m.mem.install.adoptLegacy({ hosts: ["claude-code"] });
+  const l = m.mem.install.ledger();
+  assert.ok(l.items.some((i) => i.kind === "hook" && i.locator?.event === "session.start"), JSON.stringify(l));
+  assert.equal(typeof l.v1, "object");
 });

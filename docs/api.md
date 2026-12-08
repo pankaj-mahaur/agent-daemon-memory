@@ -33,7 +33,11 @@ Returns:
   database handle, so no caller can run SQL around the review gate.
 - `record({ text, cwd, category, evidence, origin, provenance, sessionId })` (provenance defaults to `agent`; `user-*` is refused): saves a
   pending note; the new id, or null when it was already there
-- `recall({ cwd, global, includePending })`: `{ rows, pending }`
+- `recall({ cwd, global, includePending })`: `{ rows, pending }`.
+  `recall.brief({ cwd, budget })`: read-only, the session brief session start would send
+  for the project: `{ text, tokens, ids, notes, fallback, allowed }` (`allowed` false when
+  recall is off there; the text is built anyway). Nothing is claimed or recorded and no
+  context job starts; null without a SQLite driver
 - `rules`: `list({ projectId })`, `snapshot()`, `pause(token, opts)`, `finish(token, opts)`,
   `remove(token, id)` (true when the rule was there)
 - `review`: `pending({ cwd })`, `token({ ask, out })`, `accept(token, id)`, `reject(token, id)`,
@@ -42,6 +46,10 @@ Returns:
   `promote({ ref, io, out })` (`fact:<id>` applies in every project once the user types
   `accept`; the exit code), `counts({ cwd })` (what waits for review there),
   `interactive({ cwd, onSkillProposal, ...opts })` (the review the CLI runs; the exit code),
+  `held({ cwd | slug, limit })` and `heldCount({ cwd | slug })` (read-only: the notes held
+  back from that one project's sessions, pending or quarantined, as `held` lists them:
+  `{ ref, kind, id, project, status, why, at, preview }`, previews neutralized and secrets
+  redacted; limit capped at 500; `[]` / 0 without a SQLite driver),
   `remember(token, text, { cwd })` (appId `"ad"` only: the note the user typed, such as
   ad's `/remember`, stored and accepted at once in the project, provenance `user-cli`, as
   the CLI `remember` does in the user's terminal; a secret is refused, an instruction-like
@@ -51,8 +59,13 @@ Returns:
   Accept, reject, pause, archive, remove and remember need a token, which is issued only in the
   user's own terminal; archive, remove and remember, like the CLI, also refuse in an agent's shell
   and without a terminal (an error with `code: "REVIEW_REFUSED"`). Skill proposals are
-  the host's: `interactive` passes each one to `onSkillProposal({ name, file, content })`
-  and leaves it queued, never accepting or deleting it.
+  the host's: `interactive` passes each one to `onSkillProposal({ name, file, content })`.
+  Its answer may decide it inline: `{ decision: "accept"|"reject"|"skip", note, apply }`
+  (or just the decision string). Accept and reject still need the review token, asked for
+  in the user's own terminal as for any accept; with it, `apply({ decision, token })` runs
+  (the host's own change), then the file moves to `applied/` (accept) or is deleted
+  (reject) and the line says so, with the note. A skip, any other answer, a throw, a
+  refused token or an `apply` that throws leaves it queued.
 
 The review gates (`review.token`, `review.guard`, and every token- or terminal-gated
 command `runCli` runs) read the real process: the real stdin/stdout TTY, the real
@@ -65,7 +78,12 @@ is an object the review service issued in this process; any other value is refus
 - `projects`: `keysOf(cwd)`, `idOf(cwd)`, `slugOf(cwd)`, `dataDir(cwd)` (where the
   project's capture files go; the folder isn't created, but outside a hook the call may
   register the project and adopt or move its older capture folder to the id-named one), `ensureIgnore(dir)` (writes `<dir>/.gitignore`
-  when missing), `markOwnFolder(cwd)`, `ownFolderIsUsers(cwd)`
+  when missing), `markOwnFolder(cwd)`, `ownFolderIsUsers(cwd)`,
+  `migrateReport({ cwd })` (read-only, what `ad memory migrate` reports: `{ projectId,
+  slug, projects, unassigned: { project, store }, sharedSlug }`, the rows per table still
+  without a project id in this project and store-wide; null without a SQLite driver),
+  `migrate(token)` (the write: every row that can be placed gets its project id; needs a
+  review token, refused in an agent's shell and without a terminal)
 - `skills`: `recordExecution(row)`, `sample({ skillName, total })`,
   `needingEvolution({ minFailures, dayWindow })`, `failures({ skillName, days, limit })`
   (runs with `succeeded = 0` in the last `days`, default 30, newest first)
@@ -80,8 +98,9 @@ is an object the review service issued in this process; any other value is refus
 - `learnings`: `search(query, { cwd, scope, limit, includePending })`,
   `recent({ cwd, limit, category })`. These and `representation` need `cwd`, or
   `global: true` for global notes only; other options are ignored and limits are capped
-  at 100. `list({ cwd | slug | global, status, category, origin, limit, offset })`: the
-  notes of exactly one scope (`cwd`: the project's slug and id; `slug`: rows of that slug;
+  at 100. `list({ cwd | slug | global | all, status, category, origin, limit, offset })`: the
+  notes of exactly one scope (`all: true`, appId `"ad"` only: every project's rows, for ad's
+  viewer, their text and evidence always rendered with `safeNoteText`, raw for no one) (`cwd`: the project's slug and id; `slug`: rows of that slug;
   `global: true`: rows with no project), newest first, `active` and `pending` unless
   `status` (a status or a list) names others; reported status as review reports it (an
   unaccepted `active` row reads `pending`); limit capped at 500. With appId `"ad"` the
@@ -123,7 +142,14 @@ is an object the review service issued in this process; any other value is refus
   `ad session-start`, `ad query-retrieve`, `ad digest` and `node …/runtime/bin/hook.mjs
   <event>` into launcher entries for memory steps and `--ad-only` entries for ad's steps
   (a backup of each file first, ledger items, a second run changes nothing, the user's
-  own hooks untouched); `launcherPath()`, `hookCommand(event, { host })`, `guardStatus()`
+  own hooks untouched). Session start is both halves' step: an older `ad session-start`, or an
+  unmarked ad dispatcher `session.start` entry, becomes a launcher entry and ad's `--ad-only`
+  entry, so ad's half survives; without ad's dispatcher path (`adHook`, or one of ad's
+  dispatcher entries in the file) it is kept as it is. Nothing is written while the launcher
+  file isn't installed (each changed file's `refused` says so: run setup first). A dry run
+  writes nothing and each file's row carries `hooks`, the hooks map the file would hold.
+  `ledger()`: read-only, what setup recorded (`{ v1, items }`).
+  `launcherPath()`, `hookCommand(event, { host })`, `guardStatus()`
 - `doctor(opts)`
 
 Without a SQLite driver the list readers (`store.sessions.list`, `learnings.list`,
@@ -169,13 +195,20 @@ instead of failing; the newer version adds them.
   never throws, and loads nothing beyond `./hooks` itself (about 10-25 ms to import).
 - `runHook(event, input, { root, home, env, host, plugin })` runs the hook dispatcher
   in a child process the way a host does and resolves `{ code, output, raw }`.
-- `runCli(argv, { root, home, env, commandName, out })` runs a CLI command in this
+- `runCli(argv, { root, home, env, commandName, appId, memory, cwd, out })` runs a CLI command in this
   process and resolves `{ code, lines }`. Its gates read the real terminal and
   `process.env` (above). `commandName` is how help, usage and notices
   name the commands (ad passes `"ad memory"`); the default is the package's pinned npx
   command (`npx -y agent-daemon-memory@<version>`). `out` gets each line as it is
   printed: a function gets the line, a writable (anything with `write`) gets the line and
-  a newline; the default is `process.stdout`, `null` prints nothing. Besides the install
+  a newline; the default is `process.stdout`, `null` prints nothing. `appId: "ad"` (or
+  `memory`, a `createMemory()` of appId `"ad"`, which also gives `root`) makes every notice
+  name ad's own commands (`ad rules …`, `ad safety …`, `ad memory held …`; help defaults to
+  `ad memory`); like `createMemory`'s, it is a label for text, never a pass through a gate.
+  `cwd` is the project folder the command runs for (default `process.cwd()`); the process's
+  own working folder is never changed, so concurrent calls for different folders are safe.
+  The verbs that read notes open the process's store (`AD_ROOT` or `HOME` of
+  `process.env`), as the CLI does. Besides the install
   and review commands, the verbs include `held [accept|release|drop <id>] [--all-projects]
   [--json]`, `assign <table>:<id> --project <folder>` / `assign --list` and `consolidate
   [--all-projects] [--dry-run] [--apply-merges] [--apply-stale]`, which behave as
@@ -203,5 +236,9 @@ instead of failing; the newer version adds them.
   unless `out` says otherwise.
 - Still v2 (additive): the list readers, `proposals`, `review.remember`, the
   representation options, `launcherServes` and `closeHooks`.
+- Still v2 (additive): `recall.brief`, `review.held`/`heldCount`, `projects.migrateReport`/
+  `migrate`, `install.ledger`, `learnings.list({ all })`, the decision `onSkillProposal` may
+  return, `adoptLegacy`'s session-start split, launcher check and dry-run `hooks`, and
+  `runCli`'s `appId`, `memory` and `cwd`.
 - Host settings: a dispatcher entry that carries `--ad-only` is ad's own; this package's
   setup and repair never remove, rewrite or take it over.

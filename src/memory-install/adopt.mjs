@@ -63,6 +63,10 @@ export function shellWord(p, platform = process.platform) {
   return `'${s.replace(/'/g, `'\\''`)}'`;
 }
 
+// Steps both halves run: this package's part through the launcher, ad's own part (its project
+// context at session start) through an --ad-only entry, so adoption never drops ad's half.
+export const SHARED_STEPS = Object.freeze(["session-start"]);
+
 const routeHost = (host) => (host === "codex" ? "codex" : "claude");
 const normHost = (host) => (host === "claude" ? "claude-code" : host);
 
@@ -249,8 +253,11 @@ export function planAdopt(hooks, { host = "claude-code", launcher, adHook = null
         }
         const mem = info.steps.filter((s) => !AD_STEPS.includes(s));
         const ad = info.steps.filter((s) => AD_STEPS.includes(s));
+        // ad's half of a shared step: from ad's own dispatcher when it has one, else ad's script.
+        const shared = info.steps.filter((s) => SHARED_STEPS.includes(s));
         const dispatcherForm = info.kind === "dispatcher";
-        if (!info.steps.length || (ad.length && !dispatcherForm && !adScript)) {
+        const adPart = [...ad, ...shared];
+        if (!info.steps.length || (adPart.length && !dispatcherForm && !adScript)) {
           // Nothing ad knows to rewrite it to: it stays as it is.
           hs.push(h);
           kept.push(h);
@@ -264,11 +271,11 @@ export function planAdopt(hooks, { host = "claude-code", launcher, adHook = null
           const matcher = route.matcher ?? (!spec?.matcher && !spec?.stepMatchers ? groupMatcher : null);
           to.push({ hostEvent: route.hostEvent, matcher, handler: launcherHandlerFor(route, timeoutOf(route.timeout)), kind: "launcher", event: route.event });
         }
-        if (ad.length) {
+        if (adPart.length) {
           if (dispatcherForm) to.push({ hostEvent, matcher: g.matcher ?? null, handler: withAdOnly(h), kind: "ad-only", event: info.event });
           else {
             const events = new Map();
-            for (const s of ad) {
+            for (const s of adPart) {
               const e = adEventOf(s, hostEvent);
               if (e) events.set(e.event, e.timeout);
             }
@@ -469,6 +476,8 @@ function tagGroups(before, plan, sources = null) {
 export async function adoptLegacy(ctx, { hosts = ADOPT_HOSTS, dryRun = false, adHook = null, node = "node", platform = process.platform, now = new Date() } = {}) {
   adHook = checkAdHook(adHook);
   const launcher = launcherFile(ctx.root);
+  // Entries that run a launcher that isn't there would break every hook: setup installs it first.
+  const noLauncher = fs.existsSync(launcher) ? null : `the launcher isn't installed (${launcher}); run setup first`;
   const files = [];
   for (const host of hosts.map(normHost)) {
     if (!ADOPT_HOSTS.includes(host)) throw new Error(`install.adoptLegacy: unknown host ${host}`);
@@ -482,9 +491,11 @@ export async function adoptLegacy(ctx, { hosts = ADOPT_HOSTS, dryRun = false, ad
       }
       const before = parsed.doc?.hooks;
       const plan = planAdopt(before, { host, launcher, adHook, node, platform });
-      const row = { host, file: f.file, changes: plan.changes, added: plan.added, kept: plan.kept, retrust: host === "codex" ? plan.moved : [], backup: null, written: false, refused: null };
+      const row = { host, file: f.file, changes: plan.changes, added: plan.added, kept: plan.kept, retrust: host === "codex" ? plan.moved : [], backup: null, written: false, refused: plan.changes.length ? noLauncher : null };
+      // A dry run shows the hooks map the file would hold.
+      if (dryRun) row.hooks = plan.hooks ?? null;
       files.push(row);
-      if (!plan.changes.length || dryRun) continue;
+      if (!plan.changes.length || dryRun || row.refused) continue;
       const edited = f.format === "toml" ? tomlWithHooks(t.text, parsed.doc, tagGroups(before, plan.hooks, plan.sources)) : jsonWithHooks(t.text, plan.hooks);
       if (edited.refuse) {
         row.refused = edited.refuse;

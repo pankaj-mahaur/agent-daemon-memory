@@ -9,6 +9,7 @@
 import path from "node:path";
 import { PRODUCT } from "../product.mjs";
 import { defaultCommandName } from "./command-name.mjs";
+import { workDir } from "../env/workdir.mjs";
 
 export const VERBS = Object.freeze(["held", "assign", "consolidate"]);
 
@@ -45,7 +46,7 @@ const USAGES = {
  *           ("ad memory" from ad); rulesCmd: the base the rules notices name (as the rules verbs get it)
  * @returns {Promise<number>} exit code
  */
-export async function memoryVerbMain(verb, argv, { out = (l) => console.log(l), env = process.env, isTTY, ask, cwd = process.cwd(), command = defaultCommandName(), rulesCmd = null } = {}) {
+export async function memoryVerbMain(verb, argv, { out = (l) => console.log(l), env = process.env, isTTY, ask, cwd = workDir(), command = defaultCommandName(), rulesCmd = null } = {}) {
   if (argv.includes("--help") || argv.includes("-h")) {
     out(USAGES[verb](command));
     return 0;

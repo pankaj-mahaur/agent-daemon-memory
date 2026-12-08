@@ -506,10 +506,40 @@ async function reviewLoop({ entries, opts, store, question, out, env, isTTY }) {
     out(`Proposal ${i + 1}/${entries.length}: ${name}`);
     out(DIVIDER);
     if (skill) {
-      out(`  ${SKILL_NOTE}`);
-      await handOver(opts, entries[i], content);
-      out("· skipped");
-      stats.skipped++;
+      const said = await handOver(opts, entries[i], content);
+      if (!said || said.decision === "skip") {
+        out(`  ${SKILL_NOTE}`);
+        out(said?.note ? `· skipped (${oneLine(said.note)})` : "· skipped");
+        stats.skipped++;
+        out("");
+        continue;
+      }
+      // The host decided inline: still the user's own terminal and a review token, as any accept.
+      const g = await gate({ env, isTTY, ask: question, out, ...standIns(opts) });
+      if (g.refused || !g.token) {
+        out(g.refused ?? "· no review token — left queued");
+        stats.skipped++;
+        out("");
+        continue;
+      }
+      try {
+        if (typeof said.apply === "function") await said.apply({ decision: said.decision, token: g.token });
+      } catch (e) {
+        out(`  The host's ${said.decision} failed (${oneLine(e?.message ?? e)}): left queued.`);
+        stats.skipped++;
+        out("");
+        continue;
+      }
+      const why = said.note ? ` (${oneLine(said.note)})` : "";
+      if (said.decision === "accept") {
+        const dst = await moveToApplied(entries[i]);
+        out(`✓ accepted${why} — moved to ${dst}`);
+        stats.accepted++;
+      } else {
+        await fs.unlink(entries[i].file).catch(() => {});
+        out(`✗ rejected${why} — file deleted`);
+        stats.rejected++;
+      }
       out("");
       continue;
     }
@@ -610,14 +640,22 @@ export const SKILL_NOTE = "This is a skill proposal: agent-daemon reviews those 
 
 // The host's own review of a skill proposal (createMemory().review.interactive's onSkillProposal):
 // it gets the file to decide on; this package never accepts or deletes it, so it stays queued here.
+// In the review loop its answer may decide the proposal: { decision: "accept"|"reject"|"skip", note?,
+// apply? } (anything else, or a throw, is a skip). accept and reject still need the review token.
 async function handOver(opts, entry, content = null) {
-  if (typeof opts.onSkillProposal !== "function") return;
+  if (typeof opts.onSkillProposal !== "function") return null;
   try {
-    await opts.onSkillProposal({ name: entry.name, file: entry.file, content: content ?? (await fs.readFile(entry.file, "utf8")) });
+    const r = await opts.onSkillProposal({ name: entry.name, file: entry.file, content: content ?? (await fs.readFile(entry.file, "utf8")) });
+    const decision = typeof r === "string" ? r : r?.decision;
+    if (!["accept", "reject", "skip"].includes(decision)) return null;
+    return { decision, note: typeof r?.note === "string" ? r.note : null, apply: typeof r?.apply === "function" ? r.apply : null };
   } catch {
-    // the host's callback failed: the proposal stays queued either way
+    // the host's callback failed: the proposal stays queued
+    return null;
   }
 }
+
+const oneLine = (t) => neutralizeText(String(t)).replace(/\s+/g, " ").trim().slice(0, 200);
 
 async function skillProposalNamed(entries, name) {
   const e = entries.find((x) => x.name === path.basename(String(name)));

@@ -11,6 +11,7 @@ import path from "node:path";
 import { FAMILY_TEXT } from "../rules/policy.mjs";
 import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
 import { uniqueFiles } from "../env/same-file.mjs";
+import { workDir } from "../env/workdir.mjs";
 
 /** What each tool checks among the four families (its own rules, by default). */
 export const OTHER_GUARDS = Object.freeze({
@@ -62,7 +63,7 @@ function hookCommands(j) {
  * → [{tool, name, where, host, families}] — one row per tool and config file that runs it.
  * @param {{home?:string, cwd?:string, env?:object}} [o]
  */
-export function findOtherGuards({ home = os.homedir(), cwd = process.cwd(), env = process.env } = {}) {
+export function findOtherGuards({ home = os.homedir(), cwd = workDir(), env = process.env } = {}) {
   const found = new Map();
   const add = (tool, where, host) => {
     const key = `${tool}|${where}`;
