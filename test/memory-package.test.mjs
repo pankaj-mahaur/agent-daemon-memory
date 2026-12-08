@@ -100,11 +100,11 @@ test("the built package's `mistakes` (L4a, read-only): the consent screen names 
   const r = spawnSync(process.execPath, [cli, "mistakes"], { cwd: project, env, encoding: "utf8", timeout: 60_000 });
   assert.equal(r.status, 2, r.stderr);
   assert.equal(r.stdout, "");
-  assert.match(r.stderr, new RegExp(`^npx ${PRODUCT.package} mistakes counts the corrections`));
+  assert.match(r.stderr, new RegExp(`^npx -y ${PRODUCT.package}@\\d+\\.\\d+\\.\\d+\\S* mistakes counts the corrections`));
   assert.match(r.stderr, /Run it again with --yes to read them\./);
   assert.doesNotMatch(r.stderr, /\bad mistakes\b/, "npm users have no `ad`");
   const help = spawnSync(process.execPath, [cli, "mistakes", "--help"], { cwd: project, env, encoding: "utf8", timeout: 60_000 });
-  assert.match(help.stdout, new RegExp(`^Usage: npx ${PRODUCT.package} mistakes `));
+  assert.match(help.stdout, new RegExp(`^Usage: npx -y ${PRODUCT.package}@\\d+\\.\\d+\\.\\d+\\S* mistakes `));
 });
 
 test("the product's names live in one module: no name literal in runtime/src or runtime/scripts", () => {

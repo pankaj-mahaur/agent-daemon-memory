@@ -8,10 +8,10 @@ computer, in one SQLite file, with no account.
 ## Quick start
 
 ```sh
-npx agent-daemon-memory install         # finds your agents, shows what it changes, asks first
-npx agent-daemon-memory mistakes        # the corrections you keep typing (read-only, offline)
-npx agent-daemon-memory mistakes --save # puts them up for review; nothing is used yet
-npx agent-daemon-memory review          # accept in your own terminal
+npx agent-daemon-memory@beta install         # finds your agents, shows what it changes, asks first
+npx agent-daemon-memory@beta mistakes        # the corrections you keep typing (read-only, offline)
+npx agent-daemon-memory@beta mistakes --save # puts them up for review; nothing is used yet
+npx agent-daemon-memory@beta review          # accept in your own terminal
 ```
 
 A correction you accept that names a command or a file can become your first
@@ -31,7 +31,7 @@ Restart your agents after install. Details: [install](install.md),
      agent records through the memory tools. A hook can't prove that you typed
      a prompt (scheduled prompts, background reports and other agents arrive
      the same way), so nothing is accepted on its word.
-   - You accept in your own terminal: `npx agent-daemon-memory review` (or
+   - You accept in your own terminal: `npx agent-daemon-memory@beta review` (or
      `ad review`) opens a checklist where `a`, `enter`, `y` accepts the new
      notes from your prompts on the page. Without a terminal it only lists;
      inside an agent's shell it refuses. Keys, forget and restore: [capture, review and forget](review.md). Until then the agent sees a note only when it

@@ -20,7 +20,7 @@ import { ensureL5Tables } from "./l5-tables.mjs";
 import { ensureRulesTables } from "./rules-tables.mjs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, rmSync, statSync } from "node:fs";
 import { adRoot, legacyAdRoots } from "../ad-root.mjs";
 import { availableDrivers, openDatabase } from "./driver.mjs";
 import { migrateProjectIds, syncProjectKeys } from "./project-db.mjs";
@@ -385,6 +385,8 @@ export async function schemaState(dbPath = defaultDbPath(), { env = process.env,
     return usable ? { state: "missing", version: null, expected } : { state: "unreadable", version: null, expected, error: "no SQLite driver" };
   }
   let raw = null;
+  // A read-only open can create an empty -wal and a -shm: remove the ones this read made.
+  const sidecars = ["-wal", "-shm"].filter((x) => !existsSync(dbPath + x));
   try {
     raw = await openDatabase(dbPath, { readonly: true });
     if (!raw) return { state: "unreadable", version: null, expected, error: "no SQLite driver" };
@@ -402,15 +404,42 @@ export async function schemaState(dbPath = defaultDbPath(), { env = process.env,
     } catch {
       // already closed
     }
+    dropEmptySidecars(dbPath, sidecars);
+  }
+}
+
+/** Remove the -wal/-shm a read-only open created, only while the -wal is still empty. */
+function dropEmptySidecars(dbPath, created) {
+  try {
+    if (!created.includes("-wal") || (existsSync(dbPath + "-wal") && statSync(dbPath + "-wal").size > 0)) return;
+    for (const x of created) rmSync(dbPath + x, { force: true });
+  } catch {
+    // another opener holds them: theirs to keep
+  }
+}
+
+const SCHEMA_PRAGMAS = SCHEMA.split("\n").filter((l) => /^PRAGMA /.test(l)).join("\n");
+const SCHEMA_BODY = SCHEMA.split("\n").filter((l) => !/^PRAGMA /.test(l)).join("\n");
+
+/** A store written by a newer ad: this code must not open, migrate or write it. */
+export class StoreNewerError extends Error {
+  constructor(dbPath, version, expected = SCHEMA_VERSION) {
+    super(`the memory store at ${dbPath} is schema v${version}, newer than this version's v${expected}: update this package to use it (nothing was changed)`);
+    this.name = "StoreNewerError";
+    this.code = "AD_STORE_NEWER";
+    this.version = version;
+    this.expected = expected;
   }
 }
 
 /**
- * Open (or create) the store. In a process the hook dispatcher started
+ * Open (or create) the store. A store at a newer schema version throws
+ * StoreNewerError before anything is written. In a process the hook dispatcher started
  * (AD_HOOK_NO_MIGRATE=1, or opts.noMigrate) it opens only a store already at
  * SCHEMA_VERSION and otherwise returns null without touching it, so the hook
  * buffers instead (memory/no-migrate.mjs: the upgrade runs detached).
- * opts.defer: what to do with the schemaState instead (tests).
+ * opts.defer: what to do with the schemaState instead (tests); opts.skipPrecheck:
+ * skip the read-only check, leaving only the in-transaction one (tests: the race).
  */
 export async function open(opts = {}) {
   const dbPath = opts.dbPath || defaultDbPath();
@@ -421,6 +450,11 @@ export async function open(opts = {}) {
       await defer(s);
       return null;
     }
+  } else if (!opts.skipPrecheck && existsSync(dbPath)) {
+    // Read-only check first: SCHEMA and the migrations below write, and an older
+    // version must never touch a newer store.
+    const s = await schemaState(dbPath);
+    if (s.state === "newer") throw new StoreNewerError(dbPath, s.version, s.expected);
   }
   await fs.mkdir(path.dirname(dbPath), { recursive: true });
 
@@ -435,25 +469,39 @@ export async function open(opts = {}) {
       // Freed pages are zeroed, so a forgotten note's text doesn't linger in them
       // (memory/purge.mjs). A per-connection setting: every opener sets it.
       raw.exec("PRAGMA secure_delete = ON");
-      raw.exec(SCHEMA);
-      // Run migrations AFTER SCHEMA exec. Each migration is idempotent + safe to
-      // re-run on already-migrated DBs.
-      migrateLearningsContentHash(raw);
-      migrateLearningsEvolution(raw);
-      migrateSkillExecutionTelemetry(raw);
-      migrateSkillRouteEvents(raw);
-      migrateRetrievalEvents(raw);
-      migrateMemoryContract(raw);
-      migrateLearningsCapture(raw);
-      migrateLearningValue(raw);
-      // P7.1a: project ids (additive), and the registry's slugs mirrored for the triggers.
-      migrateProjectIds(raw);
-      syncProjectKeys(raw);
-      migrateTrustCore(raw);
-      // L5: events and memory_settings, idempotent, no version bump (l5-tables.mjs).
-      ensureL5Tables(raw);
-      // L7: the rules table and its triggers, idempotent, no version bump (rules-tables.mjs).
-      ensureRulesTables(raw);
+      // Connection pragmas outside the transaction (foreign_keys is a no-op inside one).
+      raw.exec(SCHEMA_PRAGMAS);
+      // The version check, the schema and the migrations share one IMMEDIATE transaction:
+      // a newer version that upgrades the store after the read-only check above is seen
+      // here, before this version writes anything.
+      raw.transaction(() => {
+        let current = null;
+        try {
+          current = raw.prepare("SELECT MAX(version) AS v FROM schema_version").get()?.v ?? null;
+        } catch (e) {
+          if (!/no such table/i.test(String(e?.message))) throw e;
+        }
+        if (current != null && Number(current) > SCHEMA_VERSION) throw new StoreNewerError(dbPath, Number(current));
+        raw.exec(SCHEMA_BODY);
+        // Run migrations AFTER SCHEMA exec. Each migration is idempotent + safe to
+        // re-run on already-migrated DBs.
+        migrateLearningsContentHash(raw);
+        migrateLearningsEvolution(raw);
+        migrateSkillExecutionTelemetry(raw);
+        migrateSkillRouteEvents(raw);
+        migrateRetrievalEvents(raw);
+        migrateMemoryContract(raw);
+        migrateLearningsCapture(raw);
+        migrateLearningValue(raw);
+        // P7.1a: project ids (additive), and the registry's slugs mirrored for the triggers.
+        migrateProjectIds(raw);
+        syncProjectKeys(raw);
+        migrateTrustCore(raw);
+        // L5: events and memory_settings, idempotent, no version bump (l5-tables.mjs).
+        ensureL5Tables(raw);
+        // L7: the rules table and its triggers, idempotent, no version bump (rules-tables.mjs).
+        ensureRulesTables(raw);
+      }).immediate();
       break;
     } catch (e) {
       try {

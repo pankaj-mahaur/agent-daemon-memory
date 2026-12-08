@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
 import { isVersionedNodePath } from "../install/node-path.mjs";
-import { PRODUCT } from "../product.mjs";
+import { PRODUCT, command as pinned } from "../product.mjs";
 
 const readText = (f) => { try { return fs.readFileSync(f, "utf8"); } catch { return null; } };
 const readJson = (f) => { const t = readText(f); if (t == null) return null; try { return JSON.parse(t); } catch { return null; } };
@@ -89,7 +89,7 @@ export async function commandChecks({ env = process.env, home, cwd, platform = p
   const list = entries ?? (await collectEntries({ env, home, cwd }));
   const exists = isFile ?? ((f) => { try { return fs.statSync(f).isFile(); } catch { return false; } });
   const has = pathHas ?? ((n) => onPath(n, { env, platform, isFile: exists }));
-  const repairOurs = `npx -y ${PRODUCT.package} repair`;
+  const repairOurs = pinned("repair");
   const rows = [];
   const where = (e) => `${e.kind} ${e.name} in ${e.file}`;
   const fixFor = (e, what) => (e.kind === "mcp" && e.name === PRODUCT.mcpServerKey ? repairOurs : `edit ${e.file} and ${what}`);

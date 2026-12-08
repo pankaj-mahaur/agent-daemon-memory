@@ -10,7 +10,7 @@
 
 import os from "node:os";
 import path from "node:path";
-import { PRODUCT } from "../product.mjs";
+import { PRODUCT, command as pinned } from "../product.mjs";
 
 export const MEMORY_VERBS = Object.freeze(["remember", "forget", "restore", "config"]);
 
@@ -53,7 +53,7 @@ export async function memoryVerbMain(verb, argv = [], o = {}) {
   const out = o.out ?? ((l) => console.log(l));
   const ask = o.ask ?? askLine;
   const cwd = path.resolve(o.cwd ?? process.cwd());
-  const command = o.command ?? ((v) => `npx -y ${PRODUCT.package} ${v}`);
+  const command = o.command ?? ((v) => pinned(v));
   const now = o.now ?? new Date();
   const ep = await import("./episodic.mjs");
   const handle = o.handle ?? (await ep.db().catch(() => null));

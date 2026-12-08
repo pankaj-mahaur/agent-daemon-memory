@@ -18,8 +18,26 @@
 - A dispatcher entry with `--ad-only` is ad's own: setup and repair never remove,
   rewrite or take it over.
 
-## Unreleased
+## 3.3.0 (beta)
 
+The first release from this repository (npm dist-tag `beta`: `npx agent-daemon-memory@beta`).
+The memory product moved here from Agent-Daemon; this repository is now its home,
+its Claude Code marketplace and its release pipeline.
+
+- Fix: the history preview's worker (`src/memory/rule-preview-worker.mjs`) was missing
+  from this repository and the package, so the rule step's preview never ran. Copied from
+  Agent-Daemon (`runtime/src/memory/rule-preview-worker.mjs`, commit d35716d; a single-commit
+  file, so no history import). The package build now follows every
+  `new URL("./x.mjs", import.meta.url)` child script (quotes or backticks; `.mjs`, `.cjs`,
+  `.js`) into its closure, and a test walks
+  `src/` so a missing or unbuilt child script fails CI.
+- Fix: `open()` refuses a store at a newer schema version on the migrating path too
+  (`StoreNewerError`, code `AD_STORE_NEWER`), checked read-only before anything is
+  written, and checked again inside the IMMEDIATE transaction the schema and migrations
+  run in, so a newer version upgrading in between is still refused. Hooks still exit 0
+  and hold the capture in the journal; the MCP record tools journal the note instead of
+  erroring, and the server retries a failed scope bind. The read-only version check
+  removes the empty `-wal` and the `-shm` it created. Documented in docs/api.md.
 - Claude Code has one route: on the plugin route (no `--no-plugin`, no ad hooks),
   install adds no MCP server of its own and prints the `/plugin` lines.
 - `repair` fixes ad's own entry whose Node path alone changed (a synced config,
@@ -30,13 +48,18 @@
 - Uninstall's "Left on disk" also lists `projects.json` and the install records.
 - Docs: `@beta` for updates until launch; the second host gets five command skills; links
   into Agent-Daemon for pages that live here now point here.
-
-## 3.3.0 (beta)
-
-The first release from this repository (npm dist-tag `beta`: `npx agent-daemon-memory@beta`).
-The memory product moved here from Agent-Daemon; this repository is now its home,
-its Claude Code marketplace and its release pipeline.
-
+- Docs: every `npx agent-daemon-memory` command under `docs/` and README is
+  pinned to `@beta` until launch (a test keeps it so; docs/releasing.md says when to drop it).
+- Tool messages print the pinned command (`npx -y agent-daemon-memory@<version> …`):
+  doctor's `command.versioned` fix, `remember`'s "Accept it with", and every other fallback.
+- npm-only wording no longer points at `ad`: the record tools' replies, report's
+  review lines, the help header and install's capture note name the package's own
+  commands (ad's wording stays when ad runs it).
+- Doctor counts the Claude Code plugin as set up (no "No hosts set up yet"), and
+  says "the Claude Code plugin starts `node`".
+- `repair` says "repair" in its header, and where its own hooks are set up it says they
+  capture once trusted in /hooks (it said "No ad hooks here").
+- Uninstall's "Left on disk" lists `hooks/`, `recall/` and `locks/`.
 - Release: `release-memory.yml` publishes only from `main` (dry runs from any
   branch) in two jobs: npm (OIDC only, skips a version already published) and
   release (GitHub release on the built commit, replaced on re-run; mirrors; the

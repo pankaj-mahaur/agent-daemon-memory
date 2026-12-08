@@ -10,9 +10,9 @@
 
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { PRODUCT } from "../product.mjs";
+import { PRODUCT, command as pinned } from "../product.mjs";
 
-const USAGE = `${PRODUCT.package}: ad's memory server for Claude Code, Codex, Cursor, VS Code and Gemini CLI.
+const USAGE = `${PRODUCT.package}: the agent-daemon memory server for Claude Code, Codex, Cursor, VS Code and Gemini CLI.
   install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--no-plugin] [--no-setup]
   setup [--host claude-code|codex] [--no-plugin] [--dry-run]   the hooks (in your own terminal)
   doctor [--json]  ·  repair [--host <id>]  ·  status [--json]
@@ -82,7 +82,7 @@ const GATED = new Set(["install", "setup", "repair", "uninstall"]);
 const realTTY = () => Boolean(process.stdin.isTTY && process.stdout.isTTY);
 
 /** → why cmd can't run here, or null. */
-export function commandGate(cmd, { env = process.env, isTTY = realTTY, command = (v) => `npx -y ${PRODUCT.package} ${v}` } = {}) {
+export function commandGate(cmd, { env = process.env, isTTY = realTTY, command = (v) => pinned(v) } = {}) {
   if (!GATED.has(cmd)) return null;
   if (env.AD_TOOL_SHELL === "1") return `${cmd} can't run from the agent's own shell. Run it yourself in a terminal: ${command(cmd)}`;
   if (cmd === "setup" && !isTTY()) return "setup needs an interactive terminal. In Git Bash (mintty, which node doesn't see as a terminal), run it through winpty, or use PowerShell or Windows Terminal.";
@@ -123,12 +123,12 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
   }
   // L9 / A2b: the acceptance record (read-only but for the record; runs from the agent's shell too).
   if (cmd === "accept") return (await import("./accept.mjs")).accept(rest, { out: log, env, isTTY, ...ctxOpts });
-  if (cmd === "view") return (await import("../memory/viewer-cli.mjs")).viewMain(rest, { out: log, env, command: (v) => `npx -y ${PRODUCT.package} ${v}` });
+  if (cmd === "view") return (await import("../memory/viewer-cli.mjs")).viewMain(rest, { out: log, env, command: (v) => pinned(v) });
   if (cmd === "report" && rest.includes("--purge")) return (await import("../memory/report-purge.mjs")).reportPurgeMain(rest, { out: log });
   if (cmd === "report") return (await import("../memory/report.mjs")).reportMain(rest, { out: log });
   if (cmd === "mistakes") {
     // L4a's read-only report (npx agent-daemon-memory@beta mistakes): offline, stores nothing.
-    return (await import("../mistakes/cli.mjs")).runMistakes(rest, { command: `npx ${PRODUCT.package} mistakes` });
+    return (await import("../mistakes/cli.mjs")).runMistakes(rest, { command: pinned("mistakes") });
   }
   if (cmd === "review") {
     // The same guarded review as `ad review` (D49: your own terminal, typed).
@@ -190,7 +190,7 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
       const ctx = inst.makeContext(opts);
       // The hosts ad set up: MCP entries (v1) and setup's items (v2).
       const owned = [...new Set([...Object.keys(readLedger(ctx.root).hosts), ...readLedger2(ctx.root).items.filter((i) => !i.source).map((i) => i.host)])];
-      return inst.install({ ...opts, ctx, hosts: opts.hosts ?? (owned.length ? owned : undefined) });
+      return inst.install({ ...opts, ctx, verb: "repair", hosts: opts.hosts ?? (owned.length ? owned : undefined) });
     }
     case "uninstall":
       return inst.uninstall(opts);
