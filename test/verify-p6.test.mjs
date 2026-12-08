@@ -4,6 +4,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { fixture, touch, tempHomeEnv, cleanup, git } from "../testkit/verify-fixtures.mjs";
 import { verifyMain, verifyMode } from "../src/verify/cli.mjs";
 import { writeMode, noteCurrentSession } from "../src/hooks/work-mode.mjs";
@@ -153,7 +154,7 @@ test("modes: a corrupt session mode record fails safe (runs nothing, says so)", 
 });
 
 test("router: its 41 rows match COVERAGE.md row for row, and every link resolves", () => {
-  const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
+  const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
   const router = path.join(ROOT, "skills", "verify", "verify", "SKILL.md");
   const text = fs.readFileSync(router, "utf8");
   const cov = fs.readFileSync(path.join(ROOT, "docs", "COVERAGE.md"), "utf8");
