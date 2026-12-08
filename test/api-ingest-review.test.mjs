@@ -2,13 +2,14 @@
 // The token-gated verbs refuse without a review token, in an agent's shell and without a
 // terminal, exactly as the CLI does.
 
-import { test, after } from "node:test";
+import { test, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createMemory } from "../src/api/index.mjs";
 import { GUARD_TEXTS } from "../src/review.mjs";
+import { testSeams } from "../src/memory/gate-env.mjs";
 
 const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad-api-v3-")));
 const mems = [];
@@ -29,8 +30,16 @@ function memory(name, extraEnv = {}) {
   return { mem, root, home, project };
 }
 
-// The user's own terminal, as a test stands in for it.
+// The user's own terminal, as a test stands in for it: createMemory takes no stand-ins from
+// its callers, so the tests set the internal seam (honoured only under node's test runner).
 const terminal = { isTTY: () => true, ancestry: () => ({ verdict: "terminal" }) };
+const tty = (on) => {
+  for (const k of Object.keys(testSeams)) delete testSeams[k];
+  if (on) Object.assign(testSeams, terminal);
+  else testSeams.isTTY = () => false;
+};
+afterEach(() => { for (const k of Object.keys(testSeams)) delete testSeams[k]; });
+after(() => { for (const k of Object.keys(testSeams)) delete testSeams[k]; });
 const learning = (text, o = {}) => ({ text, type: "correction", scope: "project", confidence: 0.9, ...o });
 
 test("ingest.run: private parts stripped, classified, applied to this store, session log written", async () => {
@@ -76,19 +85,27 @@ test("review.counts sees what waits in the project", async () => {
 test("review.archive: refused without a terminal, in an agent shell, without a token; archives with one", async () => {
   const { mem, project, root } = memory("archive");
   const id = await mem.record({ text: "tests run with node --test", cwd: project });
-  await assert.rejects(mem.review.archive(null, id, { cwd: project, isTTY: () => false }), (e) => e.code === "REVIEW_REFUSED" && e.message === GUARD_TEXTS.noTty);
-  await assert.rejects(mem.review.archive(null, id, { cwd: project, isTTY: () => true }), /review token/);
-  await assert.rejects(mem.review.archive({}, id, { cwd: project, isTTY: () => true }), /review token/, "a look-alike token is no token");
-  const gate = await mem.review.token(terminal);
+  tty(false);
+  await assert.rejects(mem.review.archive(null, id, { cwd: project }), (e) => e.code === "REVIEW_REFUSED" && e.message === GUARD_TEXTS.noTty);
+  tty(true);
+  await assert.rejects(mem.review.archive(null, id, { cwd: project }), /review token/);
+  tty(true);
+  await assert.rejects(mem.review.archive({}, id, { cwd: project }), /review token/, "a look-alike token is no token");
+  const gate = await mem.review.token();
   assert.ok(gate.token);
   assert.equal(await mem.review.accept(gate.token, id), 1);
-  assert.equal(await mem.review.archive(gate.token, id, { cwd: project, isTTY: () => true, memoryFile: [path.join(root, "none.md")] }), 1);
+  tty(true);
+  assert.equal(await mem.review.archive(gate.token, id, { cwd: project, memoryFile: [path.join(root, "none.md")] }), 1);
   assert.equal((await mem.recall({ cwd: project })).rows.some((r) => r.id === id), false);
-  assert.equal(await mem.review.archive(gate.token, id, { cwd: project, isTTY: () => true, memoryFile: [] }), 0, "already archived");
+  tty(true);
+  assert.equal(await mem.review.archive(gate.token, id, { cwd: project, memoryFile: [] }), 0, "already archived");
 
   const shell = memory("archive-shell", { AD_TOOL_SHELL: "1" });
-  await assert.rejects(shell.mem.review.archive(gate.token, 1, { cwd: shell.project, isTTY: () => true }), (e) => e.message === GUARD_TEXTS.toolShell);
-  assert.ok((await shell.mem.review.token(terminal)).refused, "no token in an agent shell");
+  tty(true);
+  await assert.rejects(shell.mem.review.archive(gate.token, 1, { cwd: shell.project }), (e) => e.message === GUARD_TEXTS.toolShell);
+  assert.ok((await shell.mem.review.token()).refused, "no token in an agent shell");
+  tty(false);
+  await assert.rejects(mem.review.archive(gate.token, id, { cwd: project, isTTY: () => true }), (e) => e.code === "REVIEW_REFUSED", "a caller's isTTY is ignored");
 });
 
 test("rules.remove: refused without a token or terminal; removes with one", async () => {
@@ -98,23 +115,29 @@ test("rules.remove: refused without a token or terminal; removes with one", asyn
     "INSERT INTO rules (learning_id, project_id, scope, kind, decision, pattern, reason, approved_at, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
     [null, "prj_test", "project", "command", "ask", JSON.stringify({ argv0: "rm" }), "test", new Date().toISOString(), "learning"]
   ).lastInsertRowid);
-  await assert.rejects(mem.rules.remove(null, ruleId, { isTTY: () => false }), (e) => e.code === "REVIEW_REFUSED");
-  await assert.rejects(mem.rules.remove(null, ruleId, { isTTY: () => true }), /review token/);
-  const { token } = await mem.review.token(terminal);
-  assert.equal(await mem.rules.remove(token, ruleId, { isTTY: () => true }), true);
-  assert.equal(await mem.rules.remove(token, ruleId, { isTTY: () => true }), false);
+  tty(false);
+  await assert.rejects(mem.rules.remove(null, ruleId, {}), (e) => e.code === "REVIEW_REFUSED");
+  tty(true);
+  await assert.rejects(mem.rules.remove(null, ruleId, {}), /review token/);
+  const { token } = await mem.review.token();
+  tty(true);
+  assert.equal(await mem.rules.remove(token, ruleId, {}), true);
+  tty(true);
+  assert.equal(await mem.rules.remove(token, ruleId, {}), false);
 });
 
 test("review.promote refuses without a terminal; promotes a fact with one", async () => {
   const { mem } = memory("promote");
   const lines = [];
-  assert.equal(await mem.review.promote({ ref: "fact:1", isTTY: () => false, out: (l) => lines.push(l) }), 2);
+  tty(false);
+  assert.equal(await mem.review.promote({ ref: "fact:1", out: (l) => lines.push(l) }), 2);
   assert.match(lines.join("\n"), /ad memory promote/);
   assert.equal(await mem.review.promote({ ref: "bad", out: () => {} }), 1);
   const handle = await mem.store.open();
   const factId = Number(handle.run("INSERT INTO user_facts (category, text, status, accepted_by) VALUES ('preference', ?, 'active', 'user')", ["prefers short replies"]).lastInsertRowid);
   const out = [];
-  const code = await mem.review.promote({ ref: `fact:${factId}`, ...terminal, io: { ask: async () => "accept" }, out: (l) => out.push(l) });
+  tty(true);
+  const code = await mem.review.promote({ ref: `fact:${factId}`, io: { ask: async () => "accept" }, out: (l) => out.push(l) });
   assert.equal(code, 0, out.join("\n"));
   assert.ok(handle.get("SELECT global_accepted_at FROM user_facts WHERE id = ?", [factId]).global_accepted_at);
 });
@@ -129,8 +152,9 @@ test("review.interactive hands skill proposals to onSkillProposal and leaves the
   fs.writeFileSync(file, renderSkillProposal({ skill: "demo", base: skillSha("# demo\n"), body: "# demo\nskill: demo\n", origin: "evolve", run: "r1", host: "claude" }));
   const got = [];
   const out = [];
+  tty(true);
   const code = await mem.review.interactive({
-    cwd: project, proposals: true, isTTY: () => true, out: (l) => out.push(l),
+    cwd: project, proposals: true, out: (l) => out.push(l),
     io: { ask: async () => "q" }, onSkillProposal: (p) => got.push(p),
   });
   assert.equal(typeof code, "number", out.join("\n"));

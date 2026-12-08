@@ -24,6 +24,15 @@ The first release from this repository (npm dist-tag `beta`: `npx agent-daemon-m
 The memory product moved here from Agent-Daemon; this repository is now its home,
 its Claude Code marketplace and its release pipeline.
 
+- Security: the public API could bypass the human-review gates. `review.token(opts)` and
+  `review.guard(opts)` passed caller options through, so an agent's `node -e` could
+  stand in for the terminal and the ancestry probe and mint a real token, and
+  `createMemory({ env: {} })` or `runCli(argv, { env: {}, isTTY })` dropped the
+  agent-shell marker the gates read. The gates now read the real TTY, ancestry probe,
+  dialog and `process.env` marker (`src/memory/gate-env.mjs`); test stand-ins work only
+  under node's test runner and never in the agent's shell. `review.token` takes only
+  `{ ask, out }`, `review.guard()` takes nothing, `runCli` drops `isTTY`, and child
+  entries (`runHook`, `startServer`) keep the marker. Documented in docs/api.md.
 - Fix: the history preview's worker (`src/memory/rule-preview-worker.mjs`) was missing
   from this repository and the package, so the rule step's preview never ran. Copied from
   Agent-Daemon (`runtime/src/memory/rule-preview-worker.mjs`, commit d35716d; a single-commit
