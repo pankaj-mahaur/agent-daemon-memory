@@ -113,7 +113,7 @@ test("rm: the token and the typed code; a wrong code or none changes nothing", a
   await cli(s, ["add", String(a)]);
   const noTok = await cli(s, ["rm", "1"], { token: refused });
   assert.equal(noTok.code, 1);
-  assert.match(noTok.out, /nothing changed: this needs your own terminal \(not your own terminal\)/);
+  assert.match(noTok.out, /nothing changed: this needs your own terminal: not your own terminal\./);
   assert.deepEqual(noTok.codes, [], "no token: not even the code is asked");
   const wrong = await cli(s, ["rm", "1"], { confirm: noCode });
   assert.equal(wrong.code, 1);

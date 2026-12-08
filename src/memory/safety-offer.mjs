@@ -8,6 +8,7 @@
 
 import { getSetting, putSetting } from "./l5-tables.mjs";
 import { PRODUCT, command as pinned } from "../product.mjs";
+import { ownTerminalWhy } from "./dialog-code.mjs";
 
 export const OFFER_KEY = "safety_offered";
 
@@ -20,6 +21,13 @@ export function offerRecord(handle) {
   } catch {
     return { answer: String(v) };
   }
+}
+
+// o.canAccept: a test's stand-in; else the review service's own check.
+async function canAccept(o, env, isTTY) {
+  if (typeof o.canAccept === "function") return Boolean(await o.canAccept());
+  const { canAcceptHere } = await import("./review-service.mjs");
+  return canAcceptHere({ env, isTTY });
 }
 
 const record = (handle, answer, now) => putSetting(handle, OFFER_KEY, JSON.stringify({ at: now.toISOString(), answer }), { now });
@@ -46,6 +54,13 @@ export async function offerPolicyOnce(o) {
     record(handle, "on-already", now);
     return { asked: false, answer: "on-already" };
   }
+  // A yes needs the review token: where none can be issued (an editor's terminal, tmux or
+  // ssh with no dialog to show), the question isn't asked and nothing is recorded.
+  if (!o.token && !(await canAccept(o, env, isTTY))) {
+    out("");
+    out(`Starter safety policy (off): to turn it on, run \`${command("safety on")}\` in a terminal window of its own (not inside an editor, tmux or ssh).`);
+    return { asked: false, why: "can't accept here" };
+  }
   out("");
   out("Starter safety policy (off by default), for every project. It asks before:");
   for (const f of policy.policyState(handle).families) out(`  ${f.text}`);
@@ -65,7 +80,7 @@ export async function offerPolicyOnce(o) {
     token = t?.token ?? null;
     if (!token) {
       // Not recorded: the yes didn't take, so it is asked again next time.
-      out(`  Nothing changed: this needs your own terminal (${t?.refused ?? "not your own terminal"}). \`${command("safety on")}\` turns it on.`);
+      out(`  Nothing changed: ${ownTerminalWhy(t?.refused)} \`${command("safety on")}\` turns it on.`);
       return { asked: true, why: "no token" };
     }
   }

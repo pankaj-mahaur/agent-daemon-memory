@@ -815,7 +815,7 @@ async function setupCodex(ctx, work, { dryRun }) {
     for (const r of results.filter((x) => ACTION_WORD[x.action])) out(`${r.action === "same" ? "·" : "✓"} Codex: ${what(r)} ${ACTION_WORD[r.action]}${r.action === "same" ? "" : ` in ${ctx.display(fileOf(r))}`}`);
     const changed = tomlChanged || jsonText !== null;
     // Codex runs a new or changed hook only after the user trusts it (D16).
-    if (changed && writes.some((r) => r.kind === "hook")) out("  Codex: open it and run /hooks to trust ad's hooks; until then Codex doesn't run them.");
+    if (changed && writes.some((r) => r.kind === "hook")) out("  Codex: open it and run /hooks to trust the memory hooks; until then Codex doesn't run them.");
     return { code: work.refused || results.some((r) => r.action === "refuse") ? 2 : 0, changed };
   }
 }
@@ -891,9 +891,41 @@ export async function setup(opts = {}) {
     out(`✗ ${e.message}`);
     return 1;
   }
+  // install (no terminal) left the record tools capturing; the hooks now capture too, so
+  // the entry switches to hooks capture (as `install --capture hooks`), else doctor's capture.double.
+  // Not on a dry run or the plugin route; whenever still needed, so a re-run retries a failed switch.
+  const claudeSetUp = works.some(([id, w]) => id === "claude-code" && w && !w.none);
+  if (!opts.dryRun && claudeSetUp && (await switchClaudeToHooks(ctx, { noPlugin: opts.noPlugin })) === 1) codes.push(2);
   if (restartClaude) out("Restart Claude Code (or start a new session) to load the hooks.");
   if (codes.length && codes.every((c) => c === 1)) return 1;
   return codes.some((c) => c !== 0) ? 2 : 0;
+}
+
+/** Claude Code's MCP entry installed with record-tool capture → hooks capture, once the hooks are there. 0 done / nothing to do, 1 failed. */
+async function switchClaudeToHooks(ctx, { noPlugin = false } = {}) {
+  const { readLedger } = await import("./ledger.mjs");
+  const { claudeHasAdHooks } = await import("./hosts.mjs");
+  const capture = () => readLedger(ctx.root).hosts?.["claude-code"]?.capture;
+  if (capture() !== "tools" || !claudeHasAdHooks(ctx.home, ctx.env)) return 0;
+  const lines = [];
+  const flush = () => {
+    for (const l of lines.splice(0)) ctx.out(l);
+  };
+  // install's lines are held back, but shown before any question it asks.
+  const quiet = Object.create(ctx, {
+    out: { value: (l) => lines.push(l) },
+    ask: { value: async (q) => (flush(), ctx.ask(q)) },
+  });
+  const { install } = await import("./install.mjs");
+  await install({ ctx: quiet, hosts: ["claude-code"], capture: "hooks", yes: true, noSetup: true, noPlugin });
+  // install's 0 also means "nothing changed": only the ledger says the switch took.
+  if (capture() === "hooks") {
+    ctx.out("✓ Claude Code: the memory hooks capture now, so the record tools are off");
+    return 0;
+  }
+  flush();
+  ctx.out(`! Claude Code: the record tools still capture beside the hooks: run ${ctx.command(`install --host claude-code${noPlugin ? " --no-plugin" : ""} --capture hooks`)}`);
+  return 1;
 }
 
 /* ------------------------------------------------------------------ */

@@ -226,7 +226,7 @@ export async function buildRecord(opts = {}) {
     ...(p?.leftover ? { probeLeftover: ctx.display(p.leftover) } : {}),
     manualSteps: manual,
   };
-  if (host === "codex" && !record.hooksTrust.ok) manual.push("Open Codex, run /hooks and trust ad's hooks, then rerun accept.");
+  if (host === "codex" && !record.hooksTrust.ok) manual.push("Open Codex, run /hooks and trust the memory hooks, then rerun accept.");
   const failed = [
     ...(route === "none" ? ["route"] : []),
     ...(toolsOk ? [] : ["toolsVisible"]),

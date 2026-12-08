@@ -6,6 +6,15 @@ The first release from this repository (npm dist-tag `beta`: `npx agent-daemon-m
 The memory product moved here from Agent-Daemon; this repository is now its home,
 its Claude Code marketplace and its release pipeline.
 
+- Fix: `setup` after an install made without a terminal now also switches Claude Code's
+  memory server from the record tools to hooks capture (with a backup, as
+  `install --capture hooks` does), so `doctor` no longer reports `capture.double`.
+- Fix: setup's starter safety policy offer no longer asks `(y/N)` where a yes can't take
+  (an editor's terminal, tmux or ssh with no dialog to show): it prints how to turn it on
+  from a terminal window of its own and records nothing. "Needs your own terminal" messages
+  no longer nest parentheses.
+- Fix: user-facing text says the product's name or "the memory hooks" instead of "ad's"
+  (doctor, setup, accept, the self-protection block reason).
 - Fix: an install whose input ended before the `Continue? [Y/n]` answer (a pipe,
   `</dev/null`, a CI step) died with "unsettled top-level await". It now says no answer
   came, writes nothing and exits 1; add `--yes` to answer it. The starter safety policy's
