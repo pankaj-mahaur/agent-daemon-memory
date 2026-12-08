@@ -238,7 +238,8 @@ test("Codex hooks.json under CODEX_HOME: older forms (paths with spaces) rewritt
   const j = JSON.parse(fs.readFileSync(file, "utf8"));
   const cmds = Object.values(j.hooks).flatMap((gs) => gs.flatMap((g) => g.hooks.map((h) => h.command)));
   const launcher = m.mem.install.launcherPath();
-  assert.ok(cmds.some((c) => c.includes(`"${launcher}" hook session.start --host codex`)), cmds.join("\n"));
+  // Codex commands carry forward slashes on Windows too.
+  assert.ok(cmds.some((c) => [launcher, launcher.replace(/\\/g, "/")].some((l) => c.includes(`"${l}" hook session.start --host codex`))), cmds.join("\n"));
   assert.ok(cmds.some((c) => c.includes("hook prompt.submit --host codex")));
   assert.ok(cmds.includes("echo codex-own"));
   assert.equal(j.hooks.UserPromptSubmit[0].hooks[0].command, "echo codex-own", "the user's group keeps its place first");
