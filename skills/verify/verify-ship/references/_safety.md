@@ -91,8 +91,12 @@ looser thresholds need approval.
 
 ## Tools and scaffolds
 
-- If a tool is absent, report `not run: tool absent` and ask. A temporary
-  `npx` or `docker run` that writes no repo files is fine.
+- If a tool is absent, report `not run: tool absent` and ask.
+- `npx`, `uvx` or `docker run` only for a tool already pinned in the repo's
+  lockfile or config, or an image already present locally
+  (`docker image inspect <image>` exits 0). Any download needs the user's OK
+  first: a first-time `npx`/`uvx` fetch, or a `docker pull` (also the implicit
+  pull of `docker run`/`compose up` when the image is missing).
 - Never add a dependency, config file or CI step without the user asking.
 - Write a technique's scaffold into the repo only when the user asked for that
   technique; otherwise list it under "Suggested scaffolds" in the report.

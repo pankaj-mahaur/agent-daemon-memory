@@ -62,7 +62,8 @@ Tools:
 
 ## Scaffold
 
-A compose file for a throwaway Postgres, validated and run in a temp dir,
+A compose file for a throwaway Postgres (image pulled with the user's OK),
+validated and run in a temp dir,
 with a red run proving the check depends on the database.
 
 ```yaml

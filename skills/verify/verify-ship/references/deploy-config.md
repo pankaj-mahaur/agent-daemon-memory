@@ -20,8 +20,9 @@ Tools:
 ## Skip when
 
 - The diff does not touch deploy config.
-- The tool is absent: report `not run: tool absent` and ask. A temporary
-  `docker run` of the tool is fine; adding it to the repo is not.
+- The tool is absent: report `not run: tool absent` and ask. A `docker run`
+  of the tool needs the image present locally or the user's OK to pull it;
+  adding it to the repo needs the user to ask.
 
 ## Steps
 
@@ -66,7 +67,7 @@ Tools:
 ## Scaffold
 
 A Rego policy for Deployments, run on a good and a bad manifest with
-temporary `docker run` images in a temp dir.
+`docker run` images in a temp dir (images pulled with the user's OK).
 
 ```rego
 # policy/deployment.rego
@@ -107,7 +108,7 @@ deny contains msg if {
 `runAsNonRoot: true`; `digest.yaml` pins by `@sha256:`; `bad.yaml` drops all
 three; `untagged.yaml` uses `registry.example.com/api` with no tag.
 
-Ran (8 Dec 2026, temp dir, temporary `docker run` images):
+Ran (8 Dec 2026, temp dir, `docker run` images pulled with the user's OK):
 
 ```
 conftest test good.yaml digest.yaml --policy policy  (conftest:v0.56.0)   -> exit 0 (8 tests, 8 passed)

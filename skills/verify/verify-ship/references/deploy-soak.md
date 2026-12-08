@@ -61,7 +61,7 @@ Tools:
 ## Scaffold
 
 A soak script, run for 10 seconds against a local node stub in a temp dir
-with a temporary `docker run` of the k6 image.
+with `docker run` of the k6 image (image pulled with the user's OK).
 
 ```js
 // soak.js

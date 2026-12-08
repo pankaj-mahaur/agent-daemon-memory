@@ -64,7 +64,7 @@ Tools:
 
 An Istio mirror at 5% for staging, a Rego policy with one bad fixture per
 rule, and a test that shadow mode makes zero real side-effect calls. conftest
-ran through a temporary `docker run`; nothing was applied.
+ran through `docker run` (image pulled with the user's OK); nothing was applied.
 
 ```yaml
 # mirror.yaml

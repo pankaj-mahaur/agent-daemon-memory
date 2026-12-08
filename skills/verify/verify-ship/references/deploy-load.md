@@ -62,7 +62,7 @@ Tools:
 ## Scaffold
 
 A 1-VU smoke script, run against a local node stub in a temp dir, using a
-temporary `docker run` of the k6 image (no repo files written).
+`docker run` of the k6 image (image pulled with the user's OK; no repo files written).
 
 ```js
 // smoke.js

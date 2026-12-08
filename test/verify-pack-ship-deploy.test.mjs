@@ -198,3 +198,19 @@ test("credential reads are never allowed, even with OK", () => {
   }
   assert.match(r1, /never, even with OK/);
 });
+
+test("downloads need the user's OK: no 'temporary npx/docker run is fine' wording", () => {
+  const files = [join(dir, "SKILL.md"), join(refs, "_safety.md"), ...DEPLOY.map((t) => join(refs, `${t}.md`))];
+  for (const f of files) {
+    const text = read(f).replace(/\s+/g, " ");
+    assert.doesNotMatch(text, /temporary `?(npx|uvx|docker run)/i, `${f}: old temporary-run wording`);
+    assert.doesNotMatch(text, /`(npx|uvx|docker run)`[^.]*\bis fine\b/i, `${f}: download allowed without OK`);
+  }
+  for (const f of ["SKILL.md", "references/_safety.md"]) {
+    assert.match(read(join(dir, f)).replace(/\s+/g, " "), /Any download .*needs the user's OK first/, `${f}: download rule`);
+  }
+  for (const t of DEPLOY.filter((x) => x !== "deploy-tap-compare")) {
+    const sc = read(join(refs, `${t}.md`));
+    assert.match(sc.slice(sc.indexOf("## Scaffold")), /pulled with the user's OK/, `${t}: scaffold notes the pull OK`);
+  }
+});
