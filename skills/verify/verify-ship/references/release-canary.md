@@ -96,4 +96,6 @@ spec:
 python3 -I -c "import yaml,sys; d=yaml.safe_load(open(sys.argv[1])); ..." analysis.yaml
 ```
 
-Result line: `parsed ok: kind=AnalysisTemplate metrics=2 dryRun=True` (partial: kubeconform not run: tool absent).
+**Ran:** not run: tool absent (kubeconform). Fallback: `python3 -I -c "import yaml ..." analysis.yaml` (YAML parse, field check; partial)
+**Result:** `parsed ok: kind=AnalysisTemplate metrics=2 dryRun=True`
+**Trust check:** planted bug (new metric set to `dryRun: false`): the check failed with AssertionError.

@@ -86,4 +86,6 @@ test("bad key", async () => assert.equal(await makeFlags(memoryProvider({ "x y":
 node --test flags.test.mjs
 ```
 
-Result line: `ℹ pass 5` / `ℹ fail 0`.
+**Ran:** `node --test flags.test.mjs` (Node 26, temp folder, in-memory provider)
+**Result:** 5 passed, 0 failed
+**Trust check:** planted bug (wrapper rethrows instead of returning the default): 4 passed, 1 failed (provider throws).

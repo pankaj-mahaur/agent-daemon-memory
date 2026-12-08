@@ -76,4 +76,6 @@ spec:
 python3 -I -c "import yaml,sys; docs=list(yaml.safe_load_all(open(sys.argv[1]))); ..." vs.yaml
 ```
 
-Result line: `parsed ok: docs=2 weights sum=100` (kubeconform not run: tool absent).
+**Ran:** not run: tool absent (kubeconform). Fallback: `python3 -I -c "import yaml ..." vs.yaml` (YAML parse, weight sum; partial)
+**Result:** `parsed ok: docs=2 weights sum=100`
+**Trust check:** planted bug (canary weight 15): the check failed with `AssertionError: 105`.

@@ -95,4 +95,6 @@ tests:
 promtool check rules rules.yml && promtool test rules tests.yml
 ```
 
-Result line: `parsed ok: rules=1 all have runbook_url` (promtool not run: tool absent).
+**Ran:** not run: tool absent (promtool). Fallback: `python3 -I -c "import yaml ..." rules.yml` (YAML parse, runbook check; partial)
+**Result:** `parsed ok: rules=1 all have runbook_url`
+**Trust check:** planted bug (runbook_url line removed): the check failed with AssertionError.

@@ -24,7 +24,9 @@ for (const r of REFS) {
     assert.ok(text.split("\n").length < 300, "short");
     assert.ok(Buffer.byteLength(text) < 12000, "under 12 KB");
     const scaffold = text.slice(text.indexOf("## Scaffold"));
-    assert.match(scaffold, /Result line|not run: tool absent/, "scaffold records what ran");
+    assert.match(scaffold, /\*\*Ran:\*\* /, "scaffold records what ran");
+    assert.match(scaffold, /\*\*Result:\*\* /);
+    assert.match(scaffold, /\*\*Trust check:\*\* /);
   });
 }
 

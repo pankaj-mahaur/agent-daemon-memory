@@ -91,4 +91,6 @@ test("scrubs secrets, PII and request bodies", () => {
 node --test scrub.test.mjs
 ```
 
-Result line: `ℹ pass 1` / `ℹ fail 0`. Staging test event: not run (no staging project in this context).
+**Ran:** `node --test scrub.test.mjs` (Node 26, temp folder, no SDK)
+**Result:** 1 passed, 0 failed
+**Trust check:** planted bug (email regex removed from the scrubber): 1 failed, `a@b.co` named in the message. Staging test event: not run (no staging project).
