@@ -21,7 +21,7 @@ A whole path across units, from the entry point to the result: an HTTP route, a 
 3. Cover the happy path and each error path the diff touches; assert on status, body and side effects.
 4. Close servers and connections in teardown so the run ends.
 5. Tools per stack (repo's choice first):
-   - JS/TS: `node --test` with `fetch` (VERIFIED, built in); supertest, Fastify `inject` (probe at runtime).
+   - JS/TS: `node --test` with `fetch` (built in; run here); supertest, Fastify `inject` (probe at runtime).
    - Python: Flask/Django/FastAPI test clients (probe at runtime).
    - Go: `net/http/httptest` (built in). Java: Spring MockMvc (probe at runtime).
 
@@ -49,7 +49,9 @@ Command, exit code, counts, which endpoints or commands were covered, which link
 
 ## Scaffold
 
-Ran with `node --test` (Node 26) in a temp folder: 1 passed. Loosening the range check in `price.mjs` (`> 100` → `> 1000`) made it fail (status 200, expected 400).
+**Ran:** `node --test functional.test.mjs` (Node 26, temp folder, `price.mjs` from `unit.md`)
+**Result:** 1 passed, 0 failed
+**Trust check:** loosened the range check in `price.mjs` (`> 100` → `> 1000`): 1 failed (status 200, expected 400)
 
 ```js
 import { test } from "node:test";
