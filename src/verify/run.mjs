@@ -148,8 +148,8 @@ export function parseCounts(raw, runner = null) {
   return null;
 }
 
-// Agent and API credentials a repo's own scripts have no need for on the agent's run.
-const AGENT_SECRET_ENV = /^(ANTHROPIC_[A-Z0-9_]*|OPENAI_[A-Z0-9_]*|CLAUDE_CODE_OAUTH_TOKEN|CODEX_[A-Z0-9_]*(TOKEN|KEY)[A-Z0-9_]*|GITHUB_TOKEN|GH_TOKEN|GH_ENTERPRISE_TOKEN|NPM_TOKEN|NODE_AUTH_TOKEN|AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|GOOGLE_API_KEY|GEMINI_API_KEY|OPENROUTER_API_KEY|HF_TOKEN|[A-Z0-9_]*_API_KEY)$/i;
+// Credentials (*_API_KEY, *_TOKEN, *_SECRET, *_PASSWORD) a repo's own scripts get only on the full run.
+const AGENT_SECRET_ENV = /(^|_)(API_KEY|TOKEN|SECRET|SECRET_ACCESS_KEY|PASSWORD|AUTH_TOKEN)$/i;
 
 /** The env a check runs with: no colours, no parent test context; on the agent budget, no agent/API tokens. */
 export function childEnv(env, { stripSecrets = false } = {}) {

@@ -51,8 +51,8 @@ failed or ran out of time, `2` a usage error.
 Each check also has its own time box. A check that doesn't fit the budget is listed as
 `skipped (budget: 60 s — run verify-run for the full plan)`. A check past its time box is
 stopped with its whole process tree and reported as a timeout, never a pass. On the
-`agent` budget the checks run without the agent and API tokens in the environment
-(`ANTHROPIC_*`, `OPENAI_*`, `GITHUB_TOKEN`, `GH_TOKEN`, `NPM_TOKEN`, `*_API_KEY` and similar).
+`agent` budget the checks run without credential variables in the environment
+(names ending in `_API_KEY`, `_TOKEN`, `_SECRET`, `_PASSWORD`).
 Changed files are passed as `./path` and deleted files are skipped.
 
 ### When nothing applies
