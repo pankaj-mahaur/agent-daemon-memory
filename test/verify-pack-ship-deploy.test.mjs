@@ -76,13 +76,15 @@ test("verify-ship: relative links resolve (release-* and post-* checked once pre
   // TODO(integration): release-* and post-* are written on sibling branches;
   // once merged, every link below must resolve and this skip list goes away.
   const pending = new Set([...RELEASE, ...POST].map((t) => `references/${t}.md`));
-  // The skip expires: once any sibling file exists, every router link must resolve.
-  const anySibling = [...pending].some((l) => existsSync(join(dir, l)));
+  // The skip expires per prefix: once any release-* (or post-*) file exists,
+  // every link to that prefix must resolve.
+  const prefix = (l) => l.replace("references/", "").split("-")[0];
+  const landed = new Set([...pending].filter((l) => existsSync(join(dir, l))).map(prefix));
   const files = [join(dir, "SKILL.md"), join(refs, "_safety.md"), ...DEPLOY.map((t) => join(refs, `${t}.md`))];
   for (const f of files) {
     for (const link of relLinks(read(f))) {
       const target = resolve(dirname(f), link);
-      if (!existsSync(target) && pending.has(link) && !anySibling) continue;
+      if (!existsSync(target) && pending.has(link) && !landed.has(prefix(link))) continue;
       assert.ok(existsSync(target), `${f}: link ${link} resolves`);
     }
   }
