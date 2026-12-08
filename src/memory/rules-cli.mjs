@@ -12,6 +12,7 @@
 // usage there name only `rules list` (S4).
 
 import { PRODUCT, command as pinned } from "../product.mjs";
+import { ownTerminalWhy } from "./dialog-code.mjs";
 
 const LOWERING = new Set(["rm", "pause", "allow-once"]);
 const WRITES = new Set(["add", "rm", "pause", "resume", "allow-once"]);
@@ -117,7 +118,7 @@ export async function rulesMain(argv = [], o = {}) {
   const ask = o.ask ?? askLine;
   const t = await (o.token ?? (() => rs.reviewToken({ ask, out })))();
   if (!t?.token || !rs.isReviewToken(t.token)) {
-    out(`${name}: nothing changed: this needs your own terminal (${t?.refused ?? "not your own terminal"}).`);
+    out(`${name}: nothing changed: ${ownTerminalWhy(t?.refused)}`);
     return 1;
   }
   const token = t.token;

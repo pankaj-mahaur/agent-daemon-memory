@@ -6,7 +6,9 @@
 //        terminal  a terminal emulator from a protected install folder: pass
 //        editor    an editor's integrated terminal, where editor-hosted agents also run
 //                  their commands: needs the one-time code from a native dialog
-//        unknown   anything else: a PTY wrapper or multiplexer (script, tmux, ssh), an
+//        unknown   a terminal the desktop session started under two minutes before
+//                  (an agent can open one with hyprctl, setsid or open -a), or
+//                  anything else: a PTY wrapper or multiplexer (script, tmux, ssh), an
 //                  unknown app, a terminal-named program outside an install folder, a broken
 //                  chain (an exited parent, a reused pid): needs the dialog code too
 // Names alone prove nothing (a copy or a symlink can take any name), so a terminal counts
@@ -88,10 +90,41 @@ export function classifyChain(chain) {
   const name = exe(host);
   if (WRAPPERS.has(name)) return { verdict: "unknown", why: name };
   if (EDITORS.has(name)) return { verdict: "editor", editor: name, host };
-  if (TERMINALS.has(name) && host.trusted === true) return { verdict: "terminal", root: name };
+  if (TERMINALS.has(name) && host.trusted === true) {
+    // A terminal the desktop itself just started (hyprctl dispatch exec, setsid -f, xdg-open):
+    // any process of the user's can open one that runs `ad review`, so it needs the dialog code.
+    if (freshDetached(chain, host)) return { verdict: "unknown", why: "fresh-detached-terminal" };
+    return { verdict: "terminal", root: name };
+  }
   return { verdict: "unknown", why: TERMINALS.has(name) ? `${name} outside an install folder` : `host ${name}` };
 }
 
+// Session roots: init, the service manager, the compositor or desktop shell, and launch helpers.
+export const SESSION_ROOTS = Object.freeze(new Set([
+  "init", "systemd", "launchd", "explorer", "uwsm", "app2unit", "dbus-daemon", "xdg-desktop-portal",
+  "hyprland", "sway", "river", "niri", "wayfire", "labwc", "weston", "kwin_wayland", "kwin_x11", "gnome-shell", "mutter", "xfwm4", "openbox", "i3", "dwm", "plasmashell", "krunner",
+]));
+// How recently a desktop-started terminal must have opened to need the dialog code.
+export const FRESH_TERMINAL_SECONDS = 120;
+// Start time in seconds on one clock per platform (Linux: ticks since boot at 100 Hz;
+// Windows: creation time; macOS: minus the elapsed time). Null when unknown.
+const startSeconds = (p) => {
+  if (Number.isFinite(p?.started)) return p.started / 100;
+  if (p?.created && Number.isFinite(Date.parse(p.created))) return Date.parse(p.created) / 1000;
+  if (p?.etime !== undefined) return -etimeSeconds(p.etime);
+  return null;
+};
+/** Is the host terminal a child of the session root (or orphaned) and started just before this process? */
+export function freshDetached(chain, host) {
+  const at = chain.indexOf(host);
+  const parent = chain[at + 1];
+  const rooted = !parent || parent.pid === 1 || host.ppid === 1 || SESSION_ROOTS.has(exe(parent));
+  if (!rooted) return false;
+  const [self, term] = [startSeconds(chain[0]), startSeconds(host)];
+  // Every real walk carries start times; a chain without them can't be judged on age.
+  if (self === null || term === null) return false;
+  return self - term < FRESH_TERMINAL_SECONDS;
+}
 const MAX_DEPTH = 32;
 const W = path.win32;
 
