@@ -65,29 +65,34 @@ test("cwd gate: the project folder, and a linked worktree of the same repo, pass
   assert.equal(resolveVerifyCwd(r.project, r.wt, { env: r.env }).ok, true);
 });
 
-test("cwd gate: traversal and look-alike paths are refused", () => {
+test("cwd gate: traversal and look-alike paths are refused, each at its own check", () => {
   const r = repo();
   const other = fixture("js-node-test");
-  const refused = (cwd, why) => {
+  const NOT_MINE = /not a work tree of this project's repository/;
+  const refused = (cwd, why, reason) => {
     const res = resolveVerifyCwd(cwd, r.project, { env: r.env });
     assert.equal(res.ok, false, `${why}: ${JSON.stringify(cwd)} must be refused`);
     assert.match(res.error, /^cwd refused: /);
+    if (reason) assert.match(res.error, reason, `${why}: refused at the wrong check`);
   };
-  refused(other, "another repo, absolute");
-  refused(path.relative(r.project, other), "another repo, relative to the project");
-  refused(path.join(r.project, "..", path.basename(path.dirname(other)), "js-node-test"), "another repo through ..");
-  refused(path.join(r.wt, "..", ".."), "the folders above a worktree");
-  refused("..", "the parent of the project");
-  refused("/", "the filesystem root");
-  refused(path.join(r.project, "src"), "a subfolder of the project");
-  refused(path.join(r.wt, "test"), "a subfolder of a worktree");
+  refused(other, "another repo, absolute", NOT_MINE);
+  refused(path.relative(r.project, other), "another repo, relative to the project", NOT_MINE);
+  refused(path.join(r.project, "..", "..", path.basename(path.dirname(other)), "js-node-test"), "another repo through ..", NOT_MINE);
+  refused(path.join(r.wt, "..", ".."), "the folders above a worktree", NOT_MINE);
+  refused("..", "the parent of the project", NOT_MINE);
+  refused("/", "the filesystem root", NOT_MINE);
+  refused(path.join(r.project, "src"), "a subfolder of the project", /not the top of a work tree/);
+  refused(path.join(r.wt, "test"), "a subfolder of a worktree", /not the top of a work tree/);
   refused(path.join(r.project, ".git"), "the git folder");
-  refused(path.join(r.project, "nope-not-here"), "a folder that does not exist");
-  refused(path.join(r.project, "package.json"), "a file");
-  refused(`${r.project}\0${other}`, "a NUL");
-  refused(`${r.project}\n${other}`, "a newline");
-  refused("x".repeat(2000), "too long");
-  for (const bad of [42, true, ["a"], { a: 1 }]) refused(bad, "not a string");
+  refused(path.join(r.project, "nope-not-here"), "a folder that does not exist", /not an existing folder/);
+  refused(path.join(r.project, "package.json"), "a file", /not an existing folder/);
+  refused(`${r.project}\0${other}`, "a NUL", /not a folder path/);
+  refused(`${r.project}\n${other}`, "a newline", /not a folder path/);
+  refused("x".repeat(2000), "too long", /not a folder path/);
+  for (const bad of [42, true, ["a"], { a: 1 }]) refused(bad, "not a string", /not a folder path/);
+  // a relative path is read from the project's folder, not from this process's
+  assert.deepEqual(resolveVerifyCwd(path.relative(r.project, r.wt), r.project, { env: r.env }), { ok: true, dir: r.wt, worktree: true });
+  assert.deepEqual(resolveVerifyCwd(".", r.project, { env: r.env }), { ok: true, dir: r.project, worktree: false });
 });
 
 test("cwd gate: a symlink to another repo is refused, one to the project or a worktree resolves to it", (t) => {
@@ -114,18 +119,18 @@ test("cwd gate: a clone, a stranger and a forged worktree pointer are not worktr
   // The pointer file of the real worktree, copied: git still resolves the same common dir from here.
   fs.copyFileSync(path.join(r.wt, ".git"), path.join(forgedDir, ".git"));
   assert.match(fs.readFileSync(path.join(forgedDir, ".git"), "utf8"), /^gitdir: /);
-  assert.equal(resolveVerifyCwd(forgedDir, r.project, { env: r.env }).ok, false, "not listed by git worktree list");
+  assert.match(resolveVerifyCwd(forgedDir, r.project, { env: r.env }).error, /does not list it as a worktree/, "same common dir and its own top, but not listed by git worktree list");
   // A pointer into the project's git folder that names no worktree.
   const ghost = path.join(tmpDir("ad-vx-ghost-"), "ghost");
   fs.mkdirSync(ghost);
   fs.writeFileSync(path.join(ghost, ".git"), `gitdir: ${path.join(r.project, ".git", "worktrees", "ghost")}\n`);
-  assert.equal(resolveVerifyCwd(ghost, r.project, { env: r.env }).ok, false);
+  assert.match(resolveVerifyCwd(ghost, r.project, { env: r.env }).error, /not a work tree of this project's repository/);
   // A clone of the project: the same files, another repository.
   const clone = path.join(tmpDir("ad-vx-clone-"), "clone");
   git(path.dirname(clone), ["clone", "-q", r.project, clone]);
-  assert.equal(resolveVerifyCwd(clone, r.project, { env: r.env }).ok, false);
+  assert.match(resolveVerifyCwd(clone, r.project, { env: r.env }).error, /not a work tree of this project's repository/);
   // A plain folder, no git at all.
-  assert.equal(resolveVerifyCwd(tmpDir("ad-vx-plain-"), r.project, { env: r.env }).ok, false);
+  assert.match(resolveVerifyCwd(tmpDir("ad-vx-plain-"), r.project, { env: r.env }).error, /not a work tree of this project's repository/);
 });
 
 test("cwd gate: a project that is not a git repo has no worktrees, and a missing project refuses everything", () => {
@@ -264,6 +269,8 @@ test("mode matrix: read-only and plan-only run nothing, however the mode reaches
         assert.ok(ran(out), `${label}: should run\n${out}`);
         assert.match(out, /^budget: agent \(60 s\)/m, label);
         assert.equal(JSON.parse(fs.readFileSync(lastRunFile(r.project, r.env), "utf8")).budget, "agent", `${label}: the run's own budget`);
+        assert.match(out, /^- Budget: agent \(60 s\)$/m, `${label}: the plan is the agent plan`);
+        assert.doesNotMatch(out, /Budget: full/, label);
       } else {
         assert.match(out, /^verdict: not-run /, label);
         assert.match(out, /This is not a pass\./, label);
@@ -311,6 +318,10 @@ test("mode gate: a user-set nonstop does not widen a tool call; --mode only tigh
   assert.equal(verifyMode({ cwd, session: "ns", override: "loop", env }).budget, "full", "--mode adds to the session's own mode");
   assert.equal(verifyMode({ cwd, session: "ns", override: "guided", env }).budget, null, "guided tightens a session's nonstop");
   assert.equal(verifyMode({ cwd, session: "none", env, also: ["ns"] }).budget, "full", "a named extra session counts");
+  // the CLI's own session: --session, AD_SESSION_ID, then CLAUDE_CODE_SESSION_ID
+  writeMode("ro-cc", ["read-only"], "user", { root: adRoot({ env }) });
+  assert.equal(verifyMode({ cwd, env: { ...env, CLAUDE_CODE_SESSION_ID: "ro-cc" } }).runs, false, "CLAUDE_CODE_SESSION_ID names the session");
+  assert.equal(verifyMode({ cwd, env: { ...env, CLAUDE_CODE_SESSION_ID: "ro-cc", AD_SESSION_ID: "other" } }).runs, true, "AD_SESSION_ID comes first");
 });
 
 test("verify_trust: mutation is skipped in read-only and plan-only; the flags are still computed", async () => {
