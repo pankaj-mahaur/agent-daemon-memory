@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Flows sources: two new optional packs of typed recipes, `flow-playbooks` (adopt a repo, bake-off,
+  bearings, incident, research, wrap-up, commit-and-ship, nudge loop, recon, spike) and `flow-habits`
+  (spend guard, long-run continuity, progress check, plain-language debrief, backlog grooming,
+  competitor teardown, stakeholder message). None is model-invocable. They merge onto the flows port
+  and need no wiring (`docs/flows-library.md`).
+- New: `npm run check:flows-personal` scans the flows sources for personal content (paths, personal
+  fields, third-person wording, reserved command names) and reads private terms from an untracked
+  file named by `AD_PRIVATE_DENYLIST`.
 - Fix: self-protection no longer stops Python or JavaScript that only reads a path
   (`json.load(open('.claude/settings.json'))` from a heredoc). A path in such code counts as
   a read only when every mention of it is the argument of a known read-only call (`open(p)`
