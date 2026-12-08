@@ -23,7 +23,7 @@ A test that reproduces a reported bug, fails on the unfixed code, and passes aft
 ## Trust check
 
 - The red run on the unfixed code is the trust check. Show both runs. A test that was never red proves nothing about the fix.
-- If you wrote the fix first, stash it (or comment it out), run the test, see red, restore.
+- If you wrote the fix first, revert only your own fix hunk from your own copy (never `git stash` the user's tree), run the test, see red, put the fix back.
 
 ## Exit criteria
 

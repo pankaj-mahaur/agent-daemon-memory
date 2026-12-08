@@ -98,6 +98,8 @@ test("verify-run and verify-report: one engine call each, the plugin's copy or t
   assert.match(md("claude-code", "verify-run"), /not a pass/, "no applicable technique is never a pass");
   assert.match(md("claude-code", "verify-run"), /fix the code, not the test/);
   assert.match(md("codex", "verify-report"), /\$agent-daemon-memory-verify-run/, "points at the run when there is no summary");
+  assert.match(md("claude-code", "verify-run"), /verification engine is not installed yet: update the package/, "a clear message before the engine ships");
+  assert.match(md("codex", "verify-report"), /verification engine is not installed yet/);
   assert.throws(() => verifyProgram("codex", {}), /launcher/);
   assert.ok(!COMMANDS.includes("verify-tests") && !COMMANDS.includes("verify"), "typed names never collide with the entry skills");
 });

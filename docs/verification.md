@@ -23,7 +23,7 @@ You don't have to type anything for the everyday case: the `verify-tests` skill 
 
 The summary file lives under your state folder: `~/.agent-daemon/verify/<project>/last-summary.md` (the full path is printed).
 
-After install, and once per project at the start of a session, you see one line naming the command. It does not repeat.
+After install, and once per project on each host at the start of a session, you see one line naming the command (only once the verification engine is installed). It does not repeat.
 
 ## Budgets
 
