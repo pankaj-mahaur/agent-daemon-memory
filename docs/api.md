@@ -62,7 +62,25 @@ Returns:
   what ran, or null without a store
 - `safety`: `scan({ once })`: the check of older notes for secrets and instructions;
   with `once` (the default) null when it already ran
-- `install`: `launcherPath()`, `hookCommand(event, { host })`, `guardStatus()`
+- `portability`: `exportStore({ dest, projectIds, slugs, globalMemory })`: a copy of
+  this store for those projects (null: every project) at `dest` (must not exist);
+  machine-local tables, unshared notes and other projects' rows stay behind; global
+  tables go only with `globalMemory` (default: when every project goes).
+  `inspect(path)`: read-only `{ schemaVersion, current, newer, tables, problems }`.
+  `importStore({ src, token, dryRun, projects, isTTY })`: merges a copy into this store;
+  needs a review token, refused in an agent's shell or without a terminal and for a copy
+  from a newer schema; every note arrives pending (or quarantined) and re-screened, its
+  hashes recomputed; `projects` maps a copy's project id (or slug) to `{ id, dir }`;
+  `dryRun` writes nothing
+- `install`: `entries({ host })`: the hook and MCP entries of this package and of ad
+  on `"claude-code"` (settings.json, the memory plugin's hooks, `.claude.json`) or
+  `"codex"` (hooks.json, config.toml with inline `[hooks]`), honouring
+  `CLAUDE_CONFIG_DIR` and `CODEX_HOME`, each classified (`legacy` marks ad's older
+  forms); `adoptLegacy({ hosts, dryRun, adHook })`: rewrites `ad hook …`,
+  `ad session-start`, `ad query-retrieve`, `ad digest` and `node …/runtime/bin/hook.mjs
+  <event>` into launcher entries for memory steps and `--ad-only` entries for ad's steps
+  (a backup of each file first, ledger items, a second run changes nothing, the user's
+  own hooks untouched); `launcherPath()`, `hookCommand(event, { host })`, `guardStatus()`
 - `doctor(opts)`
 
 ## dispatchHook, runHook, runCli, startServer

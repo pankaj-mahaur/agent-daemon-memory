@@ -27,6 +27,13 @@
   e.g. `"ad memory"`; default the pinned npx command) and `ctx.out` (a function or a
   writable that gets each line; default `process.stdout`, `null` for none). Help names it
   in a `Usage:` line. API_VERSION stays 2.
+- API v2: `createMemory()` adds `portability.exportStore`/`importStore`/`inspect` (the
+  store copy, scoping, content hashes and merge that ad's `runtime/src/portability`
+  did with the package's tables directly; import is token-gated, refuses an agent's
+  shell and a newer schema, and dry runs write nothing) and `install.entries`/
+  `adoptLegacy` (ad's older hook entries on Claude Code and Codex rewritten to launcher
+  and `--ad-only` entries, with a backup and ledger items, idempotent). API_VERSION
+  stays 2.
 
 ## Unreleased
 

@@ -1,0 +1,281 @@
+// API v2 portability and install verbs (V5), each on its own temp home and root:
+// export → import round trip, inspect on a newer-schema copy, the token gate, dry runs;
+// install.entries and install.adoptLegacy over every older form of ad's hook entries on
+// Claude Code, Codex (hooks.json and inline config.toml), CLAUDE_CONFIG_DIR, CODEX_HOME,
+// Windows .cmd shims and paths with spaces.
+
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { parse as parseToml } from "smol-toml";
+import { createMemory } from "../src/api/index.mjs";
+import { openDatabase } from "../src/memory/driver.mjs";
+
+const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad api v5 ")));
+const mems = [];
+after(() => {
+  for (const m of mems) m.store.close();
+  fs.rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+});
+
+function memory(name, extraEnv = {}) {
+  const home = path.join(base, name);
+  const root = path.join(home, ".agent-daemon");
+  const project = path.join(home, "work", "my app");
+  fs.mkdirSync(path.join(project, ".git"), { recursive: true });
+  const env = { ...process.env, HOME: home, USERPROFILE: home, AD_ROOT: root, ...extraEnv };
+  for (const k of ["AD_MEMORY_DB", "AD_TOOL_SHELL", "CLAUDE_PROJECT_DIR", "CLAUDE_CONFIG_DIR", "CODEX_HOME"]) if (!(k in extraEnv)) delete env[k];
+  const mem = createMemory({ root, home, env });
+  mems.push(mem);
+  return { mem, root, home, project };
+}
+const terminal = { isTTY: () => true, ancestry: () => ({ verdict: "terminal" }) };
+const sha = (f) => fs.readFileSync(f).toString("base64");
+
+/* ---------------- portability ---------------- */
+
+test("export → import round trip on temp roots: scoped, pending, re-hashed, deduped on a second import", async () => {
+  const a = memory("export-a");
+  const other = path.join(a.home, "work", "other");
+  fs.mkdirSync(path.join(other, ".git"), { recursive: true });
+  await a.mem.record({ text: "use pnpm, not npm, in this repo", cwd: a.project });
+  await a.mem.record({ text: "this note belongs to another project", cwd: other });
+  const pid = await a.mem.projects.idOf(a.project);
+  const dest = path.join(a.home, "out dir", "copy.db");
+  const slug = a.mem.projects.slugOf(a.project);
+  const scope = { projectIds: pid ? [pid] : [], slugs: [slug] };
+  const ex = await a.mem.portability.exportStore({ dest, ...scope });
+  assert.equal(ex.dest, dest);
+  assert.equal(ex.tables.learnings, 1, JSON.stringify(ex.tables));
+  assert.ok(!("messages" in ex.tables) && !("project_keys" in ex.tables), "machine-local tables never travel");
+  await assert.rejects(a.mem.portability.exportStore({ dest, ...scope }), /already exists/);
+
+  const seen = await a.mem.portability.inspect(dest);
+  assert.deepEqual(seen.problems, []);
+  assert.equal(seen.newer, false);
+  assert.equal(seen.schemaVersion, seen.current);
+
+  const b = memory("import-b");
+  const { token } = await b.mem.review.token(terminal);
+  assert.ok(token);
+  const before = (await b.mem.stats()).counts.learnings;
+  const dry = await b.mem.portability.importStore({ src: dest, token, dryRun: true, isTTY: () => true });
+  assert.equal(dry.dryRun, true);
+  assert.equal(dry.inserted.learnings, 1);
+  assert.equal((await b.mem.stats()).counts.learnings, before, "a dry run writes nothing");
+
+  const real = await b.mem.portability.importStore({ src: dest, token, isTTY: () => true, projects: { [pid ?? slug]: { id: pid, dir: b.project } } });
+  assert.ok(real.importId);
+  assert.equal(real.inserted.learnings, 1);
+  const pending = await b.mem.review.pending({ cwd: b.project });
+  assert.ok(pending.some((n) => n.text === "use pnpm, not npm, in this repo"), JSON.stringify(pending));
+  assert.ok(!pending.some((n) => /another project/.test(n.text)));
+  const again = await b.mem.portability.importStore({ src: dest, token, isTTY: () => true, projects: { [pid ?? slug]: { id: pid, dir: b.project } } });
+  assert.equal(again.inserted.learnings ?? 0, 0);
+  assert.equal(again.deduped, 1, "the same note twice is one note");
+});
+
+test("importStore is token-gated, refused in an agent shell, and refuses a newer-schema copy (inspect says why)", async () => {
+  const a = memory("gate-a");
+  await a.mem.record({ text: "keep commits small", cwd: a.project });
+  const dest = path.join(a.home, "copy.db");
+  await a.mem.portability.exportStore({ dest });
+  const b = memory("gate-b");
+  await assert.rejects(b.mem.portability.importStore({ src: dest, token: null, isTTY: () => true }), (e) => e.code === "REVIEW_REFUSED");
+  await assert.rejects(b.mem.portability.importStore({ src: dest, token: {}, isTTY: () => true }), /review token/, "a look-alike token is no token");
+  await assert.rejects(b.mem.portability.importStore({ src: dest, token: null }), (e) => e.code === "REVIEW_REFUSED", "no terminal");
+  const shell = memory("gate-shell", { AD_TOOL_SHELL: "1" });
+  const { token } = await b.mem.review.token(terminal);
+  await assert.rejects(shell.mem.portability.importStore({ src: dest, token, isTTY: () => true }), (e) => e.code === "REVIEW_REFUSED");
+
+  const newer = path.join(a.home, "newer.db");
+  fs.copyFileSync(dest, newer);
+  const db = await openDatabase(newer);
+  db.prepare("INSERT INTO schema_version (version) VALUES (?)").run(999);
+  db.close();
+  const before = sha(newer);
+  const seen = await b.mem.portability.inspect(newer);
+  assert.equal(seen.newer, true);
+  assert.equal(seen.schemaVersion, 999);
+  assert.match(seen.problems[0], /newer version/);
+  assert.equal(sha(newer), before, "inspect writes nothing");
+  await assert.rejects(b.mem.portability.importStore({ src: newer, token, isTTY: () => true }), (e) => e.code === "IMPORT_NEWER_SCHEMA");
+});
+
+/* ---------------- install.entries / adoptLegacy ---------------- */
+
+const node = "node";
+const AD_HOOK = (home) => path.join(home, "my tools", "agent-daemon", "runtime", "bin", "hook.mjs");
+
+function claudeFixture(home, dir = path.join(home, ".claude")) {
+  const adHook = AD_HOOK(home);
+  const settings = {
+    model: "opus",
+    hooks: {
+      SessionStart: [{ matcher: "startup", hooks: [{ type: "command", command: "ad session-start", timeout: 30 }] }],
+      UserPromptSubmit: [
+        { hooks: [{ type: "command", command: "ad hook user-prompt-extract" }, { type: "command", command: "echo mine" }] },
+        { hooks: [{ type: "command", command: "C:\\Users\\me\\AppData\\Roaming\\npm\\ad.cmd query-retrieve" }] },
+        { hooks: [{ type: "command", command: "node", args: [adHook, "prompt.submit"], timeout: 10 }] },
+      ],
+      PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "ad.cmd hook bash-pre" }, { type: "command", command: "my-own-guard.sh" }] }],
+      SessionEnd: [{ hooks: [{ type: "command", command: "ad digest" }] }],
+      Stop: [{ hooks: [{ type: "command", command: "say done" }] }],
+    },
+  };
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "settings.json"), JSON.stringify(settings, null, 2) + "\n");
+  return { file: path.join(dir, "settings.json"), adHook };
+}
+
+test("Claude Code: every older form is rewritten (launcher + --ad-only), the user's hooks stay, backup and ledger written, a second run changes nothing", async () => {
+  const m = memory("claude-adopt");
+  const { file, adHook } = claudeFixture(m.home);
+  const listed = m.mem.install.entries({ host: "claude-code" });
+  assert.equal(listed.hooks.filter((e) => e.legacy).length, 6, JSON.stringify(listed.hooks.map((e) => e.handler)));
+  assert.ok(!listed.hooks.some((e) => /echo mine|my-own-guard|say done/.test(e.handler.command)), "the user's own hooks aren't listed");
+
+  const before = sha(file);
+  const dry = await m.mem.install.adoptLegacy({ hosts: ["claude-code"], dryRun: true });
+  assert.equal(dry.files[0].changes.length, 6);
+  assert.equal(sha(file), before, "a dry run writes nothing");
+  assert.ok(!fs.existsSync(path.join(m.root, "memory", "backups")));
+
+  const r = await m.mem.install.adoptLegacy({ hosts: ["claude-code"] });
+  const row = r.files[0];
+  assert.equal(row.written, true, row.refused);
+  assert.ok(fs.existsSync(row.backup) && fs.readFileSync(row.backup).toString("base64") === before, "backup holds the original");
+  const j = JSON.parse(fs.readFileSync(file, "utf8"));
+  assert.equal(j.model, "opus");
+  const all = Object.entries(j.hooks).flatMap(([ev, gs]) => gs.flatMap((g) => g.hooks.map((h) => ({ ev, matcher: g.matcher, h }))));
+  const cmds = all.map((x) => [x.h.command, ...(x.h.args ?? [])].join(" "));
+  for (const own of ["echo mine", "my-own-guard.sh", "say done"]) assert.ok(cmds.includes(own), own);
+  const launcher = m.mem.install.launcherPath();
+  const ss = all.filter((x) => x.ev === "SessionStart");
+  assert.equal(ss.length, 1);
+  assert.deepEqual(ss[0].h.args, [launcher, "hook", "session.start", "--host", "claude-code"]);
+  assert.equal(ss[0].matcher, "startup", "the user's matcher carries over");
+  assert.equal(ss[0].h.timeout, 30, "the longer timeout carries over");
+  const ups = all.filter((x) => x.ev === "UserPromptSubmit" && x.h.args?.[0] === launcher);
+  assert.equal(ups.length, 1, "one launcher entry for three older ones");
+  assert.ok(all.some((x) => x.ev === "UserPromptSubmit" && JSON.stringify(x.h.args) === JSON.stringify([adHook, "prompt.submit", "--ad-only"])), "ad's step: --ad-only");
+  assert.ok(all.some((x) => x.ev === "PreToolUse" && x.matcher === "Bash" && JSON.stringify(x.h.args) === JSON.stringify([adHook, "bash.guard", "--ad-only"])), "ad hook bash-pre → ad's dispatcher, --ad-only");
+  assert.ok(all.some((x) => x.ev === "SessionEnd" && JSON.stringify(x.h.args) === JSON.stringify([adHook, "session.end", "--ad-only"])));
+  const ledger = JSON.parse(fs.readFileSync(path.join(m.root, "memory", "ledger.json"), "utf8"));
+  const items = ledger.items.filter((i) => i.kind === "hook" && i.host === "claude-code");
+  assert.ok(items.some((i) => i.locator.event === "session.start" && i.adopted?.length === 1), JSON.stringify(items));
+
+  const after1 = sha(file);
+  const second = await m.mem.install.adoptLegacy({ hosts: ["claude-code"] });
+  assert.equal(second.files[0].changes.length, 0);
+  assert.equal(second.files[0].written, false);
+  assert.equal(sha(file), after1, "idempotent");
+  assert.equal(m.mem.install.entries({ host: "claude-code" }).hooks.filter((e) => e.legacy).length, 0);
+});
+
+test("CLAUDE_CONFIG_DIR is honoured; an ad-only `ad hook …` stays when ad's dispatcher path is unknown", async () => {
+  const cfg = path.join(base, "custom claude cfg");
+  const m = memory("claude-cfgdir", { CLAUDE_CONFIG_DIR: cfg });
+  const file = path.join(cfg, "settings.json");
+  fs.mkdirSync(cfg, { recursive: true });
+  fs.writeFileSync(file, JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: "command", command: "ad session-start" }] }], PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "ad hook bash-pre" }] }] } }, null, 2));
+  assert.equal(m.mem.install.entries({ host: "claude-code" }).hooks.length, 2);
+  const r = await m.mem.install.adoptLegacy({ hosts: ["claude-code"] });
+  assert.equal(r.files[0].file, file);
+  assert.equal(r.files[0].kept.length, 1);
+  const j = JSON.parse(fs.readFileSync(file, "utf8"));
+  assert.equal(j.hooks.PreToolUse[0].hooks[0].command, "ad hook bash-pre");
+  assert.equal(j.hooks.SessionStart[0].hooks[0].args[2], "session.start");
+  assert.ok(!fs.existsSync(path.join(m.home, ".claude", "settings.json")));
+  assert.equal((await m.mem.install.adoptLegacy({ hosts: ["claude-code"] })).files[0].changes.length, 0);
+});
+
+test("the memory plugin's hooks and the MCP entry are listed, never rewritten", async () => {
+  const m = memory("claude-plugin");
+  const dir = path.join(m.home, ".claude");
+  const plug = path.join(m.home, "plugin copy");
+  fs.mkdirSync(path.join(plug, "hooks"), { recursive: true });
+  fs.mkdirSync(path.join(dir, "plugins"), { recursive: true });
+  const plugHooks = { hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "node", args: ["${CLAUDE_PLUGIN_ROOT}/server/hook.mjs", "prompt.submit", "--plugin"] }] }] } };
+  fs.writeFileSync(path.join(plug, "hooks", "hooks.json"), JSON.stringify(plugHooks));
+  fs.writeFileSync(path.join(dir, "plugins", "installed_plugins.json"), JSON.stringify({ version: 2, plugins: { "agent-daemon-memory@market": [{ installPath: plug }] } }));
+  fs.writeFileSync(path.join(m.home, ".claude.json"), JSON.stringify({ mcpServers: { "agent-daemon-memory": { command: "node", args: [path.join(m.root, "memory", "launch", "run.mjs"), "serve"] }, other: { command: "x" } } }));
+  const e = m.mem.install.entries({ host: "claude-code" });
+  const p = e.hooks.find((x) => x.source === "claude-plugin");
+  assert.ok(p?.info.plugin, JSON.stringify(e.hooks));
+  assert.equal(p.legacy, false);
+  assert.deepEqual(e.mcp.map((x) => [x.name, x.ours]), [["agent-daemon-memory", true]]);
+  const before = sha(path.join(plug, "hooks", "hooks.json"));
+  await m.mem.install.adoptLegacy({ hosts: ["claude-code"] });
+  assert.equal(sha(path.join(plug, "hooks", "hooks.json")), before);
+});
+
+test("Codex hooks.json under CODEX_HOME: older forms (paths with spaces) rewritten, idempotent", async () => {
+  const ch = path.join(base, "codex home");
+  const m = memory("codex-json", { CODEX_HOME: ch });
+  const adHook = AD_HOOK(m.home);
+  fs.mkdirSync(ch, { recursive: true });
+  const file = path.join(ch, "hooks.json");
+  fs.writeFileSync(file, JSON.stringify({ hooks: {
+    SessionStart: [{ hooks: [{ type: "command", command: `'${node}' '${adHook}' session.start --host ad`, timeout: 10 }] }],
+    UserPromptSubmit: [{ hooks: [{ type: "command", command: "ad hook user-prompt-extract" }] }, { hooks: [{ type: "command", command: "echo codex-own" }] }],
+  } }, null, 2));
+  fs.writeFileSync(path.join(ch, "config.toml"), 'model = "gpt"\n');
+  const e = m.mem.install.entries({ host: "codex" });
+  assert.equal(e.hooks.filter((x) => x.legacy).length, 2);
+  const r = await m.mem.install.adoptLegacy({ hosts: ["codex"] });
+  assert.equal(r.files.length, 1, "config.toml without hook arrays isn't a hooks file");
+  assert.equal(r.files[0].written, true, r.files[0].refused);
+  const j = JSON.parse(fs.readFileSync(file, "utf8"));
+  const cmds = Object.values(j.hooks).flatMap((gs) => gs.flatMap((g) => g.hooks.map((h) => h.command)));
+  const launcher = m.mem.install.launcherPath();
+  assert.ok(cmds.some((c) => c.includes(`"${launcher}" hook session.start --host codex`)), cmds.join("\n"));
+  assert.ok(cmds.some((c) => c.includes("hook prompt.submit --host codex")));
+  assert.ok(cmds.includes("echo codex-own"));
+  assert.equal(j.hooks.UserPromptSubmit[0].hooks[0].command, "echo codex-own", "the user's group keeps its place first");
+  const after1 = sha(file);
+  assert.equal((await m.mem.install.adoptLegacy({ hosts: ["codex"] })).files[0].changes.length, 0);
+  assert.equal(sha(file), after1);
+});
+
+test("Codex inline [hooks] in config.toml: rewritten as text, the rest of the file kept", async () => {
+  const m = memory("codex-toml");
+  const ch = path.join(m.home, ".codex");
+  fs.mkdirSync(ch, { recursive: true });
+  const file = path.join(ch, "config.toml");
+  const text = [
+    "# my codex config",
+    'model = "gpt"',
+    "",
+    "[[hooks.SessionStart]]",
+    "[[hooks.SessionStart.hooks]]",
+    "type = 'command'",
+    "command = 'ad session-start'",
+    "timeout = 10",
+    "",
+    "[[hooks.Stop]]",
+    "[[hooks.Stop.hooks]]",
+    "type = 'command'",
+    "command = 'echo mine'",
+    "",
+    "[mcp_servers.other]",
+    "command = 'x'",
+    "",
+  ].join("\n");
+  fs.writeFileSync(file, text);
+  const r = await m.mem.install.adoptLegacy({ hosts: ["codex"] });
+  const row = r.files.find((f) => f.file === file);
+  assert.equal(row.written, true, row.refused);
+  const out = fs.readFileSync(file, "utf8");
+  assert.match(out, /^# my codex config/);
+  const doc = parseToml(out);
+  assert.equal(doc.hooks.Stop[0].hooks[0].command, "echo mine");
+  assert.equal(doc.mcp_servers.other.command, "x");
+  assert.equal(doc.hooks.SessionStart.length, 1);
+  assert.match(doc.hooks.SessionStart[0].hooks[0].command, /run\.mjs" hook session\.start --host codex$/);
+  const after1 = sha(file);
+  assert.equal((await m.mem.install.adoptLegacy({ hosts: ["codex"] })).files.find((f) => f.file === file).changes.length, 0);
+  assert.equal(sha(file), after1);
+});

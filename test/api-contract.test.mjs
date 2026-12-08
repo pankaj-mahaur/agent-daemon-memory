@@ -52,7 +52,8 @@ const SNAPSHOT = {
     "projects.ensureIgnore": 1, "projects.markOwnFolder": 1, "projects.ownFolderIsUsers": 1,
     "ingest.apply": 1, "ingest.run": 0, "ingest.screen": 1, "ingest.sanitize": 1, "ingest.isGeneratedPrompt": 1,
     "ingest.isInjectedContext": 1, "maintenance.run": 0, "safety.scan": 0,
-    "install.launcherPath": 0, "install.hookCommand": 1, "install.guardStatus": 0,
+    "portability.exportStore": 0, "portability.importStore": 0, "portability.inspect": 1,
+    "install.entries": 0, "install.adoptLegacy": 0, "install.launcherPath": 0, "install.hookCommand": 1, "install.guardStatus": 0,
     doctor: 0,
   },
 };
@@ -108,6 +109,11 @@ out.counts = await mem.review.counts({ cwd: project });
 try { await mem.rules.remove(null, 1); out.removeRefused = null; } catch (e) { out.removeRefused = e.code; }
 out.maintenance = await mem.maintenance.run();
 out.scan = await mem.safety.scan({ once: false });
+out.exported = await mem.portability.exportStore({ dest: path.join(home, "copy.db") });
+out.inspected = await mem.portability.inspect(path.join(home, "copy.db"));
+try { await mem.portability.importStore({ src: path.join(home, "copy.db"), token: null }); out.importRefused = null; } catch (e) { out.importRefused = e.code; }
+out.entries = mem.install.entries({ host: "claude-code" });
+out.adopt = await mem.install.adoptLegacy({ dryRun: true });
 mem.store.close();
 const env = { ...process.env, AD_ROOT: root, HOME: home, USERPROFILE: home };
 out.hook = await runHook("tool.after", { tool_name: "Read", cwd: project, session_id: "s1" }, { env, root, home });
@@ -192,6 +198,12 @@ test("a consumer installs the packed package and uses only its exports", { timeo
   assert.equal(out.removeRefused, "REVIEW_REFUSED", "no token, no terminal: refused");
   assert.equal(typeof out.maintenance, "object");
   assert.equal(typeof out.scan.checked, "number");
+  assert.ok(out.exported.tables.learnings >= 1, JSON.stringify(out.exported));
+  assert.deepEqual(out.inspected.problems, []);
+  assert.equal(out.importRefused, "REVIEW_REFUSED");
+  assert.equal(out.entries.host, "claude-code");
+  assert.ok(Array.isArray(out.entries.hooks) && Array.isArray(out.entries.mcp));
+  assert.equal(out.adopt.dryRun, true);
   assert.equal(out.hook.code, 0);
   assert.deepEqual(out.hook.output, {});
   assert.deepEqual(out.dispatch, { code: 0, output: {}, text: "{}" }, "dispatchHook answers in process, as the child does");

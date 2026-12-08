@@ -2,6 +2,7 @@
 // package's own modules and never reimplements them; everything not named here stays private.
 // Changing a name or an arity here needs an API_VERSION bump (test/api-contract.test.mjs).
 
+import os from "node:os";
 import path from "node:path";
 import { createContext, withContext } from "../env/context.mjs";
 import { open as openStore, schemaState, SCHEMA_VERSION } from "../memory/sqlite.mjs";
@@ -32,6 +33,9 @@ import { runMemoryMaintenance } from "../memory/maintenance.mjs";
 import { launcherFile, readGuard, guardIntact } from "../memory/launch/dists.mjs";
 import { HOOK_PATH } from "../hooks/routes.mjs";
 import { doctor as runDoctor } from "../memory-install/doctor.mjs";
+import { exportStore, importStore, inspect as inspectStore } from "../memory/portability.mjs";
+import { isReviewToken } from "../memory/review-service.mjs";
+import { entries as installEntries, adoptLegacy } from "../memory-install/adopt.mjs";
 
 export const API_VERSION = 2;
 
@@ -244,7 +248,30 @@ export function createMemory(opts = {}) {
         return runSafetyScan(handle);
       },
     }),
+    portability: Object.freeze({
+      /** A copy of this store for projectIds (null: every project), written to dest (must not exist). */
+      async exportStore({ dest, projectIds = null, slugs = [], globalMemory } = {}) {
+        store.close();
+        return run(() => exportStore(dbPath(), { dest, projectIds, slugs, ...(globalMemory !== undefined ? { globalMemory } : {}) }));
+      },
+      /**
+       * Merge a copy into this store (needs a review token; refused in an agent's shell or without a
+       * terminal, and for a copy from a newer schema). dryRun: what would arrive, nothing written.
+       */
+      async importStore({ src, token, dryRun = false, projects = {}, isTTY } = {}) {
+        guarded(isTTY);
+        if (!isReviewToken(token)) throw Object.assign(new Error("importStore: this needs a review token (in your own terminal)"), { code: "REVIEW_REFUSED" });
+        return run(async () => importStore(await h(), { src, dryRun, projects }));
+      },
+      /** What a copy holds, read-only: { schemaVersion, current, newer, tables, problems }. */
+      inspect: (file) => run(() => inspectStore(file)),
+    }),
     install: Object.freeze({
+      /** The classified hook and MCP entries of this package and of ad on host ("claude-code" | "codex"). */
+      entries: ({ host = "claude-code" } = {}) => installEntries({ root: ctx.root, env: ctxEnv, home: home ?? ctxEnv.HOME ?? ctxEnv.USERPROFILE ?? os.homedir() }, { host }),
+      /** ad's older hook entries rewritten to launcher and --ad-only entries (backup first, ledger items, idempotent). */
+      adoptLegacy: ({ hosts, dryRun = false, adHook = null, node } = {}) =>
+        adoptLegacy({ root: ctx.root, env: ctxEnv, home: home ?? ctxEnv.HOME ?? ctxEnv.USERPROFILE ?? os.homedir() }, { ...(hosts ? { hosts } : {}), dryRun, adHook, ...(node ? { node } : {}) }),
       launcherPath: () => launcherFile(ctx.root),
       /** argv for one hook event, exec form (no shell). */
       hookCommand: (event, { host = null } = {}) => [process.execPath, HOOK_PATH, String(event), ...(host ? ["--host", host] : [])],
