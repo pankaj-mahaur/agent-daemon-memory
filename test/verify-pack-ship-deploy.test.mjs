@@ -203,6 +203,9 @@ test("downloads need the user's OK: no 'temporary npx/docker run is fine' wordin
   }
   for (const t of DEPLOY.filter((x) => x !== "deploy-tap-compare")) {
     const sc = read(join(refs, `${t}.md`));
-    assert.match(sc.slice(sc.indexOf("## Scaffold")), /pulled with the user's OK/, `${t}: scaffold notes the pull OK`);
+    const scaffold = sc.slice(sc.indexOf("## Scaffold"));
+    // Evidence states where the image came from; no OK is claimed that was never given.
+    assert.match(scaffold, /already present locally \(pulled during authoring/, `${t}: scaffold says the image was already local`);
+    assert.doesNotMatch(sc, /pulled with the user's OK/, `${t}: no claimed pull OK`);
   }
 });

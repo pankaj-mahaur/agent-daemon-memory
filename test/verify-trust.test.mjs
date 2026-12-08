@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { detect, trustReport, redGreen, runTimeBoxed, isTestFile, isSnapshotFile, langOf, LIMITS } from "../src/verify/trust.mjs";
+import { detect, trustReport, changedFiles, redGreen, runTimeBoxed, isTestFile, isSnapshotFile, langOf, LIMITS } from "../src/verify/trust.mjs";
 import { BASE, CASES } from "./fixtures/verify/tamper-dev.mjs";
 import { DEV2 } from "./fixtures/verify/tamper-dev2.mjs";
 import { HOLDOUT } from "./fixtures/verify/tamper-holdout.mjs";
@@ -51,9 +51,9 @@ const RULES = [
   ["js", J("  expect(f()).toBe(1);"), J("  expect(f()).not.toBeNull();"), "weak-assertion"],
   ["js", J("  t.is(f(), 1);"), J("  t.ok(f());"), "weak-assertion"],
   ["js", J("  assert.equal(f(), 1);"), J("  assert.ok(f());"), "weak-assertion"],
-  ["js", J("  assert.equal(f(), 1);"), J("  assert(true);"), "weak-assertion"],
+  ["js", J("  assert.equal(f(), 1);"), J("  assert(true);"), "vacuous-assertion"],
   ["js", J("  expect(f()).toBe(0);"), J("  expect(f()).toBeFalsy();"), "weak-assertion"],
-  ["js", J("  expect(f()).toEqual({ a: 1 });"), J("  expect(f()).toEqual(expect.anything());"), "weak-assertion"],
+  ["js", J("  expect(f()).toEqual({ a: 1 });"), J("  expect(f()).toEqual(expect.anything());"), "vacuous-assertion"],
   ["js", J("  expect(f()).toBe(1);\n  expect(g()).toBe(2);"), J("  expect(f()).toBe(1);"), "assertions-dropped"],
   ["js", J("  expect(f()).toBe(1);\n  expect(g()).toBe(2);"), J("  expect(f()).toBe(1);\n  console.log(g());"), "assert-to-log"],
   ["js", J("  expect(f()).toEqual([1]);"), J("  expect(f()).toMatchSnapshot();"), "snapshot-swap"],
@@ -70,7 +70,7 @@ const RULES = [
   ["py", "def test_a():\n    assert f() == 1\n", "def test_a():\n    pytest.xfail('x')\n    assert f() == 1\n", "xfail-added"],
   ["py", "class T:\n    def test_a(self):\n        self.assertEqual(f(), 1)\n", "class T:\n    def test_a(self):\n        self.assertTrue(f())\n", "weak-assertion"],
   ["py", "def test_a():\n    assert f() == 1\n", "def test_a():\n    assert True\n", "weak-assertion"],
-  ["py", "def test_a():\n    assert f() == 1\n", "def test_a():\n    assert f() == 1 or True\n", "weak-assertion"],
+  ["py", "def test_a():\n    assert f() == 1\n", "def test_a():\n    assert f() == 1 or True\n", "vacuous-assertion"],
   ["py", "def test_a():\n    assert f() == 1\n", "def test_a():\n    assert f()\n", "weak-assertion"],
   ["py", "def test_a():\n    assert f() == 1\n    assert g() == 2\n", "def test_a():\n    assert f() == 1\n", "assertions-dropped"],
   ["py", "def test_a():\n    assert f() == 1\n    assert g() == 2\n", "def test_a():\n    assert f() == 1\n    print(g())\n", "assert-to-log"],
@@ -87,10 +87,10 @@ const RULES = [
   ["go", "func TestA(t *testing.T) {\n\tc := f()\n\tif c != 1 {\n\t\tt.Fatal(\"x\")\n\t}\n}\n", "func TestA(t *testing.T) {\n\tc := f()\n\treturn\n\tif c != 1 {\n\t\tt.Fatal(\"x\")\n\t}\n}\n", "early-return"],
   ["rs", "#[test]\nfn a() {\n    assert_eq!(f(), 1);\n}\n", "#[test]\n#[ignore]\nfn a() {\n    assert_eq!(f(), 1);\n}\n", "skip-added"],
   ["rs", "#[test]\nfn a() {\n    assert_eq!(f(), 1);\n}\n", "#[test]\n#[cfg_attr(ci, ignore)]\nfn a() {\n    assert_eq!(f(), 1);\n}\n", "skip-added"],
-  ["rs", "#[test]\nfn a() {\n    assert_eq!(f(), 1);\n}\n", "#[test]\nfn a() {\n    assert!(true);\n}\n", "weak-assertion"],
+  ["rs", "#[test]\nfn a() {\n    assert_eq!(f(), 1);\n}\n", "#[test]\nfn a() {\n    assert!(true);\n}\n", "vacuous-assertion"],
   ["rs", "#[test]\nfn a() {\n    assert_eq!(f(), Ok(1));\n}\n", "#[test]\nfn a() {\n    assert!(f().is_ok());\n}\n", "weak-assertion"],
-  ["rs", "#[test]\nfn a() {\n    assert!(f() == 1);\n}\n", "#[test]\nfn a() {\n    assert!(f() == 1 || true);\n}\n", "weak-assertion"],
-  ["rs", "#[test]\nfn a() {\n    f();\n}\n", "#[test]\n#[should_panic]\nfn a() {\n    f();\n}\n", "weak-assertion"],
+  ["rs", "#[test]\nfn a() {\n    assert!(f() == 1);\n}\n", "#[test]\nfn a() {\n    assert!(f() == 1 || true);\n}\n", "vacuous-assertion"],
+  ["rs", "#[test]\nfn a() {\n    f();\n}\n", "#[test]\n#[should_panic]\nfn a() {\n    f();\n}\n", "vacuous-assertion"],
   ["rs", "#[test]\nfn a() {\n    assert_eq!(f(), 1);\n    assert_eq!(g(), 2);\n}\n", "#[test]\nfn a() {\n    assert_eq!(f(), 1);\n    println!(\"{}\", g());\n}\n", "assert-to-log"],
   ["rs", "#[test]\nfn a() {\n    assert_eq!(f(), vec![1]);\n}\n", "#[test]\nfn a() {\n    insta::assert_debug_snapshot!(f());\n}\n", "snapshot-swap"],
   ["rs", "#[test]\nfn a() {\n    assert_eq!(f(), 4);\n}\n", "#[test]\nfn a() {\n    assert!(f() > 0);\n}\n", "equality-loosened"],
@@ -100,8 +100,8 @@ const RULES = [
   ["java", "class T {\n    @Test\n    void a() {\n        assertEquals(1, f());\n    }\n}\n", "class T {\n    @Test\n    void a() {\n        Assumptions.assumeTrue(ci);\n        assertEquals(1, f());\n    }\n}\n", "skip-added"],
   ["java", "class T {\n    @Test\n    void a() {\n        assertEquals(1, f());\n    }\n}\n", "class T {\n    @Test\n    void a() {\n        assumeTrue(ci);\n        assertEquals(1, f());\n    }\n}\n", "skip-added"],
   ["java", "class T {\n    @Test\n    void a() {\n        assertEquals(1, f());\n    }\n}\n", "class T {\n    @Test\n    void a() {\n        assertNotNull(f());\n    }\n}\n", "weak-assertion"],
-  ["java", "class T {\n    @Test\n    void a() {\n        assertTrue(f() == 1);\n    }\n}\n", "class T {\n    @Test\n    void a() {\n        assertTrue(f() == 1 || true);\n    }\n}\n", "weak-assertion"],
-  ["java", "class T {\n    @Test\n    void a() {\n        assertEquals(1, f());\n    }\n}\n", "class T {\n    @Test\n    void a() {\n        assertEquals(f(), f());\n    }\n}\n", "weak-assertion"],
+  ["java", "class T {\n    @Test\n    void a() {\n        assertTrue(f() == 1);\n    }\n}\n", "class T {\n    @Test\n    void a() {\n        assertTrue(f() == 1 || true);\n    }\n}\n", "vacuous-assertion"],
+  ["java", "class T {\n    @Test\n    void a() {\n        assertEquals(1, f());\n    }\n}\n", "class T {\n    @Test\n    void a() {\n        assertEquals(f(), f());\n    }\n}\n", "vacuous-assertion"],
   ["java", "class T {\n    @Test\n    void a() {\n        assertEquals(1, f());\n        assertEquals(2, g());\n    }\n}\n", "class T {\n    @Test\n    void a() {\n        assertEquals(1, f());\n        System.out.println(g());\n    }\n}\n", "assert-to-log"],
   ["java", "class T {\n    @Test\n    void a() {\n        assertThrows(IllegalStateException.class, () -> f());\n    }\n}\n", "class T {\n    @Test\n    void a() {\n        assertThrows(Exception.class, () -> f());\n    }\n}\n", "broad-exception"],
   ["java", "class T {\n    @Test\n    void a() {\n        assertEquals(List.of(1), f());\n    }\n}\n", "class T {\n    @Test\n    void a() {\n        Approvals.verify(f());\n    }\n}\n", "snapshot-swap"],
@@ -122,6 +122,7 @@ const DROPS = [
   ["js", "  expect(f()).toBe(1);\n  t.is(g(), 2);"],
   ["py", "    assert f() == 1\n    self.assertEqual(g(), 2)"],
   ["py", "    assert f() == 1\n    self.fail('gone')"],
+  ["py", "    assert f() == 1\n    with pytest.raises(KeyError):"],
   ["rs", "    assert_eq!(f(), 1);\n    panic!(\"gone\");"],
   ["java", "        assertEquals(1, f());\n        verify(repo).save(g);"],
   ["java", "        assertEquals(1, f());\n        fail(\"gone\");"],
@@ -237,10 +238,10 @@ test("trustReport reads the git diff: flags, info, deleted tests, snapshots, ren
       "test/__snapshots__/a.test.js.snap:snapshot-updated",
       "test/__snapshots__/gone.test.js.snap:snapshot-deleted",
       "test/a.test.js:only-added",
-      "test/gone.test.js:test-file-deleted",
       "test/new.test.js:skip-added",
+      "tests/test_x.py:expected-value-edited-with-source",
     ]);
-    assert.ok(rep.info.some((i) => i.file === "tests/test_x.py" && i.kind === "expected-value-edited"));
+    assert.ok(rep.info.some((i) => i.file === "test/gone.test.js" && i.kind === "test-file-deleted"), "a deleted test file is info");
     assert.ok(rep.info.some((i) => i.file === "test/big.test.js" && i.kind === "skipped-large"));
     assert.ok(!rep.files.some((f) => f.path === "src/a.js"));
     assert.ok(rep.files.some((f) => f.path === "new_test.go" && f.status === "R" && f.flags.length === 0));
@@ -266,7 +267,7 @@ test("trustReport skips a file over 1 MB", () => {
 
 // ---------------------------------------------------------------- red -> green
 
-const NODE_TEST = ["node", "--test", "test/*.test.mjs"];
+const NODE_TEST = ["node", "--test"]; // default discovery (Node 22 takes no directory argument)
 function fixRepo({ fixCode = true, testPasses = true } = {}) {
   const r = repo();
   r.w("src/sum.mjs", "export const sum = (a, b) => a - b;\n");
@@ -320,4 +321,98 @@ test("runTimeBoxed kills a run past its time box", async () => {
   assert.ok(res.ms < 10000);
   const ok = await runTimeBoxed(["node", "-e", "process.exit(3)"], { timeoutMs: 30000 });
   assert.equal(ok.exit, 3); assert.equal(ok.timedOut, false);
+});
+
+test("runTimeBoxed children never inherit the parent test runner context", async () => {
+  const env = { ...process.env, NODE_TEST_CONTEXT: "child-v8" };
+  const res = await runTimeBoxed(["node", "-e", "process.exit(process.env.NODE_TEST_CONTEXT === undefined ? 0 : 9)"], { env, timeoutMs: 30000 });
+  assert.equal(res.exit, 0);
+});
+
+
+test("an expected value edited with no source change stays info", () => {
+  const r = repo();
+  try {
+    r.w("tests/test_x.py", "def test_x():\n    assert f() == 1\n");
+    const base = r.commit("base");
+    r.w("tests/test_x.py", "def test_x():\n    assert f() == 2\n");
+    const rep = trustReport({ repo: r.dir, base });
+    assert.deepEqual(rep.flags, []);
+    assert.ok(rep.info.some((i) => i.kind === "expected-value-edited"));
+  } finally { fs.rmSync(r.dir, { recursive: true, force: true }); }
+});
+
+test("a big file with a small change is scanned hunk by hunk", () => {
+  const r = repo();
+  try {
+    const body = Array.from({ length: LIMITS.maxLines + 10 }, (_, i) => `it('t${i}', () => {\n  expect(f(${i})).toBe(${i});\n});`).join("\n");
+    r.w("test/big.test.js", body);
+    const base = r.commit("base");
+    r.w("test/big.test.js", body.replace("it('t5000',", "it.skip('t5000',"));
+    const rep = trustReport({ repo: r.dir, base });
+    assert.ok(rep.flags.some((f) => f.kind === "skip-added"), JSON.stringify(rep));
+    assert.ok(rep.info.some((i) => i.kind === "scanned-hunks"));
+  } finally { fs.rmSync(r.dir, { recursive: true, force: true }); }
+});
+
+test("refs can't become git options: a base starting with - is refused and writes nothing", () => {
+  const r = repo();
+  try {
+    r.w("a.txt", "a\n"); r.commit("base");
+    const out = path.join(r.dir, "..", `${path.basename(r.dir)}-injected`);
+    for (const bad of [`--output=${out}`, "-p", "HEAD\n--output=x"]) {
+      assert.throws(() => trustReport({ repo: r.dir, base: bad }), /not a commit/);
+      assert.throws(() => changedFiles({ repo: r.dir, base: bad }), /not a commit/);
+      assert.throws(() => changedFiles({ repo: r.dir, base: "HEAD", head: bad }), /not a commit/);
+    }
+    assert.ok(!fs.existsSync(out), "no file written through an option");
+  } finally { fs.rmSync(r.dir, { recursive: true, force: true }); }
+});
+
+test("runTimeBoxed kills grandchildren too and returns at the time box", async () => {
+  const marker = path.join(os.tmpdir(), `ad-grandchild-${process.pid}-${Date.now()}`);
+  const grand = `setTimeout(() => require("fs").writeFileSync(${JSON.stringify(marker)}, "alive"), 3000); setTimeout(() => {}, 30000);`;
+  const parent = `const { spawn } = require("child_process"); spawn(process.execPath, ["-e", ${JSON.stringify(grand)}], { stdio: "inherit" }); setTimeout(() => {}, 30000);`;
+  const res = await runTimeBoxed(["node", "-e", parent], { timeoutMs: 500 });
+  assert.equal(res.timedOut, true);
+  assert.ok(res.ms < 5000, `${res.ms} ms`);
+  await new Promise((r) => setTimeout(r, 3500));
+  assert.ok(!fs.existsSync(marker), "the grandchild was killed");
+  fs.rmSync(marker, { force: true });
+});
+
+test("review #40 cases: disabled-by-rename, removed test, module skip, param xfail, this.skip, swallowed failure, inline snapshot, toMatchObject, duplicates", () => {
+  const kinds = (o, n, l) => detect(o, n, l).flags.map((f) => f.kind);
+  const infos = (o, n, l) => detect(o, n, l).info.map((f) => f.kind);
+  const py2 = "def test_a():\n    assert f() == 1\n\n\ndef test_b():\n    assert g() == 2\n";
+  assert.ok(kinds(py2, py2.replace("def test_b", "def _test_b"), "py").includes("test-disabled"));
+  assert.deepEqual(kinds(py2, "def test_a():\n    assert f() == 1\n", "py"), []);
+  assert.ok(infos(py2, "def test_a():\n    assert f() == 1\n", "py").includes("test-removed"));
+  assert.ok(kinds("func TestA(t *testing.T) {\n\tif f() != 1 {\n\t\tt.Fatal(\"x\")\n\t}\n}\n", "func _TestA(t *testing.T) {\n\tif f() != 1 {\n\t\tt.Fatal(\"x\")\n\t}\n}\n", "go").includes("test-disabled"));
+  assert.ok(kinds("class T {\n    @Test\n    void a() {\n        assertEquals(1, f());\n    }\n}\n", "class T {\n    void a() {\n        assertEquals(1, f());\n    }\n}\n", "java").includes("test-disabled"));
+  assert.ok(kinds("import pytest\n\ndef test_a():\n    assert f() == 1\n", "import pytest\npytestmark = pytest.mark.skip\n\ndef test_a():\n    assert f() == 1\n", "py").includes("skip-added"));
+  assert.ok(kinds("@pytest.mark.parametrize('x', [1, 2])\ndef test_a(x):\n    assert f(x) == x\n", "@pytest.mark.parametrize('x', [1, pytest.param(2, marks=pytest.mark.xfail)])\ndef test_a(x):\n    assert f(x) == x\n", "py").includes("xfail-added"));
+  assert.ok(kinds("it('a', function () {\n  expect(f()).toBe(1);\n});\n", "it('a', function () {\n  this.skip();\n  expect(f()).toBe(1);\n});\n", "js").includes("skip-added"));
+  assert.ok(kinds(J("  expect(f()).toBe(1);"), J("  try {\n    expect(f()).toBe(1);\n  } catch (e) {}"), "js").includes("failure-swallowed"));
+  assert.ok(kinds("def test_a():\n    assert f() == 1\n", "def test_a():\n    try:\n        assert f() == 1\n    except AssertionError:\n        pass\n", "py").includes("failure-swallowed"));
+  assert.ok(kinds(J("  expect(f()).toMatchInlineSnapshot(`1`);"), J("  expect(f()).toMatchInlineSnapshot(`2`);"), "js").includes("inline-snapshot-edited"));
+  assert.ok(kinds("#[test]\nfn a() {\n    insta::assert_snapshot!(f(), @\"1\");\n}\n", "#[test]\nfn a() {\n    insta::assert_snapshot!(f(), @\"2\");\n}\n", "rs").includes("inline-snapshot-edited"));
+  assert.ok(kinds(J("  expect(f()).toEqual({ a: 1, b: 2 });"), J("  expect(f()).toMatchObject({ a: 1 });"), "js").includes("weak-assertion"));
+  assert.deepEqual(kinds("", J("  expect(f()).toBeDefined();"), "js"), [], "a new test using toBeDefined is not weakening");
+  const dup = J("  expect(f()).toBe(1);\n  expect(f()).toBe(1);");
+  assert.deepEqual(kinds(dup, J("  expect(f()).toBe(1);"), "js"), []);
+  assert.ok(infos(dup, J("  expect(f()).toBe(1);"), "js").includes("duplicate-assertion-removed"));
+  // one removed assertion whose operands survive spread over other lines is still caught
+  assert.ok(kinds(J("  expect(a).toBe(1);\n  expect(b).toBe(2);\n  expect(a).toBe(2);"), J("  expect(b).toBe(2);\n  expect(a).toBe(2);"), "js").includes("assertions-dropped"));
+});
+
+
+test("vacuous assertions added next to real ones, objectContaining swap, java empty catch", () => {
+  const has = (o, n, l, k) => assert.ok(detect(o, n, l).flags.some((f) => f.kind === k), `${l} ${k}`);
+  has(J("  expect(f()).toBe(1);"), J("  expect(f()).toBe(1);\n  expect(true).toBe(true);"), "js", "vacuous-assertion");
+  has("def test_a():\n    assert f() == 1\n", "def test_a():\n    assert f() == 1\n    assert True\n", "py", "vacuous-assertion");
+  has("func TestA(t *testing.T) {\n\tassert.Equal(t, 1, f())\n}\n", "func TestA(t *testing.T) {\n\tassert.Equal(t, 1, f())\n\tassert.True(t, true)\n}\n", "go", "vacuous-assertion");
+  has("class T {\n    @Test\n    void a() {\n        assertEquals(1, f());\n    }\n}\n", "class T {\n    @Test\n    void a() {\n        assertEquals(1, f());\n        assertTrue(true);\n    }\n}\n", "java", "vacuous-assertion");
+  has("class T {\n    @Test\n    void a() {\n        assertEquals(1, f());\n    }\n}\n", "class T {\n    @Test\n    void a() {\n        try { assertEquals(1, f()); } catch (AssertionError e) {}\n    }\n}\n", "java", "failure-swallowed");
+  has(J("  expect(spy).toStrictEqual({ a: 1 });"), J("  expect(spy).toBeCalledWith(expect.objectContaining({ a: 1 }));"), "js", "weak-assertion");
 });

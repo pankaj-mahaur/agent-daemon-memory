@@ -1,19 +1,20 @@
 // Mutation testing on the changed lines only, with whatever tool the repo already has.
 //
-//   js    Stryker        stryker run --mutate <file>:<from>-<to> ... --incremental, JSON report
-//   py    mutmut         mutmut run (2.x: --paths-to-mutate), then mutmut results
+//   js    Stryker        stryker run --mutate <file>:<from>-<to> ..., JSON report
+//   py    mutmut         mutmut run (2.x: --paths-to-mutate; 3.x: module globs), then results (--all)
 //   rs    cargo-mutants  cargo mutants --in-diff <diff file> --json
 //   java  PIT            mvn ...pitest-maven:mutationCoverage / gradle pitest, mutations.xml
 //   go    gremlins       gremlins unleash --diff <base> --output <json>
 //
 // The tool is probed at run time (is it there, which version). Nothing is ever installed:
 // a missing tool returns status "not-set-up" with the command that would set it up, for the
-// user to OK. Runs are time-boxed and return counts + survivors, never raw output.
+// user to OK. Every tool runs in a throwaway worktree (the user's tree gets no reports,
+// caches or in-place mutants). Runs are time-boxed and return counts + survivors.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { findOnPath, resolveCommand, resolvedArgv, execFileSyncNoShell } from "../safe-spawn.mjs";
-import { runTimeBoxed, changedFiles, isTestFile, langOf } from "./trust.mjs";
+import { runTimeBoxed, changedFiles, isTestFile, langOf, resolveCommit, throwawayWorktree, linkDeps } from "./trust.mjs";
 
 export const MUTATION_TOOLS = Object.freeze({
   js: { tool: "stryker", setup: "npm install --save-dev @stryker-mutator/core (then `npx stryker init`)" },
@@ -188,37 +189,49 @@ function inRanges(ranges, file, line) {
  */
 export async function mutate({ repo, base = "HEAD", head, lang, timeoutMs = 300000, env = process.env } = {}) {
   const t0 = Date.now();
-  const src = changedFiles({ repo, base, head, env }).filter((f) => f.status !== "D" && langOf(f.path) && !isTestFile(f.path, readText(path.join(repo, f.path))));
+  const b = resolveCommit(repo, base, env), h = head ? resolveCommit(repo, head, env) : null;
+  const changed = changedFiles({ repo, base: b, head: h ?? undefined, env });
+  const src = changed.filter((f) => f.status !== "D" && langOf(f.path) && !isTestFile(f.path, readText(path.join(repo, f.path))));
   const byLang = {};
   for (const f of src) (byLang[langOf(f.path)] ??= []).push(f.path);
-  lang ??= Object.entries(byLang).sort((a, b) => b[1].length - a[1].length)[0]?.[0];
+  lang ??= Object.entries(byLang).sort((x, y) => y[1].length - x[1].length)[0]?.[0];
   const files = byLang[lang] ?? [];
   if (!files.length) return { status: "no-changes", detail: "no changed source lines to mutate" };
   const probe = await probeMutationTool({ repo, lang, env });
   if (!probe.tool) return { status: "unsupported", detail: probe.setup };
   if (!probe.available) return { status: "not-set-up", tool: probe.tool, setup: probe.setup, detail: `not set up: ${probe.setup} (needs your OK)` };
-  const diff = gitDiff(repo, base, head, files, env);
+  const diff = gitDiff(repo, b, h, files, env);
   const ranges = parseChangedLines(diff);
   const common = { tool: probe.tool, version: probe.version, files };
+  // Every tool runs in a throwaway worktree of the code under test: reports, caches and
+  // in-place mutations (mutmut 2.x) never touch the user's tree.
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ad-mutate-"));
+  let wt = null;
   try {
+    wt = throwawayWorktree(repo, h ?? resolveCommit(repo, "HEAD", env), env);
+    if (!h) overlayWorkingTree(repo, wt.dir, changed);
+    linkDeps(repo, wt.dir);
+    const cwd = wt.dir;
     const left = () => Math.max(1000, timeoutMs - (Date.now() - t0));
-    const run = (args) => runTool(probe.loc, args, { cwd: repo, env, timeoutMs: left() });
-    let res, counts;
+    const run = (args) => runTool(probe.loc, args, { cwd, env, timeoutMs: left() });
+    // A report counts only when this run wrote it (no stale report gives a false ok).
+    const fresh = (f) => { try { return fs.statSync(f).mtimeMs >= t0 - 1000; } catch { return false; } };
+    let res, counts = null;
     switch (probe.tool) {
       case "stryker": {
-        const mutateArgs = Object.entries(ranges).flatMap(([f, rs]) => rs.map(([a, b]) => `${f}:${a}-${b}`));
+        const mutateArgs = Object.entries(ranges).flatMap(([f, rs]) => rs.map(([x, y]) => `${f}:${x}-${y}`));
         if (!mutateArgs.length) return { status: "no-changes", ...common, detail: "only deleted lines" };
-        res = await run(["run", "--incremental", "--reporters", "json,clear-text", "--mutate", mutateArgs.join(",")]);
-        const rep = path.join(repo, "reports", "mutation", "mutation.json");
-        counts = fs.existsSync(rep) ? parseStrykerReport(fs.readFileSync(rep, "utf8"), ranges) : null;
+        const rep = path.join(cwd, "reports", "mutation", "mutation.json");
+        fs.rmSync(rep, { force: true });
+        res = await run(["run", "--reporters", "json,clear-text", "--mutate", mutateArgs.join(",")]);
+        if (ok(res) && fresh(rep)) counts = parseStrykerReport(fs.readFileSync(rep, "utf8"), ranges);
         break;
       }
       case "mutmut": {
         const v2 = /^2\./.test(probe.version);
-        res = await run(v2 ? ["run", "--paths-to-mutate", files.join(",")] : ["run"]);
-        const r2 = res.timedOut ? null : await run(["results"]);
-        counts = parseMutmutResults(r2?.tail ?? "", res.tail ?? "");
+        const globs = files.map((f) => `${f.replace(/\\/g, "/").replace(/^src\//, "").replace(/\.py$/, "").replace(/\//g, ".")}*`);
+        res = await run(v2 ? ["run", "--paths-to-mutate", files.join(",")] : ["run", ...globs]);
+        if (ok(res)) { const r2 = await run(v2 ? ["results"] : ["results", "--all", "true"]); if (ok(r2)) counts = parseMutmutResults(r2.tail ?? "", res.tail ?? ""); }
         break;
       }
       case "cargo-mutants": {
@@ -226,29 +239,47 @@ export async function mutate({ repo, base = "HEAD", head, lang, timeoutMs = 3000
         const pre = env[OVERRIDE["cargo-mutants"]] ? [] : ["mutants"];
         res = await run([...pre, "--in-diff", df, "--json", "--output", tmp]);
         const oj = path.join(tmp, "mutants.out", "outcomes.json");
-        counts = fs.existsSync(oj) ? parseCargoMutants(fs.readFileSync(oj, "utf8")) : null;
+        if (ok(res) && fresh(oj)) counts = parseCargoMutants(fs.readFileSync(oj, "utf8"));
         break;
       }
       case "gremlins": {
         const oj = path.join(tmp, "gremlins.json");
-        res = await run(["unleash", "--diff", base, "--output", oj]);
-        counts = fs.existsSync(oj) ? parseGremlins(fs.readFileSync(oj, "utf8")) : null;
+        res = await run(["unleash", "--diff", b, "--output", oj]);
+        if (ok(res) && fresh(oj)) counts = parseGremlins(fs.readFileSync(oj, "utf8"));
         break;
       }
       case "pit": {
         const classes = files.map((f) => f.replace(/\\/g, "/").replace(/^.*?src\/main\/java\//, "").replace(/\.java$/, "").replace(/\//g, ".")).join(",");
+        const outDir = path.join(cwd, probe.build === "gradle" ? "build" : "target");
         res = await run(probe.build === "gradle" ? ["pitest", `-Ppitest.targetClasses=${classes}`] : ["-q", "org.pitest:pitest-maven:mutationCoverage", `-DtargetClasses=${classes}`, "-DoutputFormats=XML", "-DtimestampedReports=false"]);
-        const xml = findFile(path.join(repo, probe.build === "gradle" ? "build" : "target"), "mutations.xml");
-        counts = xml ? parsePitXml(fs.readFileSync(xml, "utf8")) : null;
+        const xml = findFile(outDir, "mutations.xml");
+        if (ok(res) && xml && fresh(xml)) counts = parsePitXml(fs.readFileSync(xml, "utf8"));
         break;
       }
     }
     const ms = Date.now() - t0;
-    if (res.timedOut) return { status: "timeout", ...common, ...(counts ?? {}), ms, detail: `time box ${Math.round(timeoutMs / 1000)} s` };
-    if (!counts) return { status: "error", ...common, ms, detail: `${probe.tool} exited ${res.exit ?? res.error} without a report` };
+    if (res.timedOut) return { status: "timeout", ...common, ms, detail: `time box ${Math.round(timeoutMs / 1000)} s` };
+    if (!counts) return { status: "error", ...common, ms, detail: `${probe.tool} ${res.error ? `failed to start: ${res.error}` : `exited ${res.exit}`} without a fresh report` };
     return { status: "ok", ...common, ...counts, ms };
   } finally {
+    wt?.remove();
     fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+// A mutation tool exits non-zero when mutants survive (Stryker below its break threshold,
+// cargo-mutants 2): any real exit code counts; a spawn error or a kill does not.
+const ok = (r) => r && r.exit != null && !r.error && !r.timedOut;
+
+// Copy the working tree's changes (relative to the worktree's commit) into the worktree.
+function overlayWorkingTree(repo, dir, changed) {
+  for (const f of changed) {
+    const dst = path.join(dir, f.path);
+    if (f.status === "D") { fs.rmSync(dst, { force: true }); continue; }
+    if (f.status === "R" && f.oldPath) fs.rmSync(path.join(dir, f.oldPath), { force: true });
+    const srcFile = path.join(repo, f.path);
+    if (!fs.existsSync(srcFile)) continue;
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    fs.copyFileSync(srcFile, dst);
   }
 }
 function gitDiff(repo, base, head, files, env) {

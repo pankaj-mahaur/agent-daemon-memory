@@ -39,7 +39,10 @@
   Java, reads the git diff (`trustReport`), and proves a fix red to green in throwaway
   worktrees (`redGreen`). `write-targets.mjs` names the paths a shell command writes.
   `mutate.mjs` runs Stryker, mutmut, cargo-mutants, PIT or gremlins on the changed lines
-  only, never installs a tool, and is time-boxed. See docs/verification.md, "Trust checks".
+  only, in a throwaway worktree, never installs a tool, and is time-boxed (the whole
+  process tree is killed). Shell commands not on a read-only list count as unknown
+  writes; refs are resolved to commits so they can't become git options. See
+  docs/verification.md, "Trust checks".
 
 ## 3.3.0 (beta)
 

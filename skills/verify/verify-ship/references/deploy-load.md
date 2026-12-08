@@ -61,12 +61,12 @@ Tools:
 
 ## Scaffold
 
-**Ran:** `docker run --rm --network host -e BASE_URL=http://127.0.0.1:39017 -v "$PWD:/s:ro" grafana/k6:0.54.0 run --quiet /s/smoke.js` (k6 0.54.0, image pulled with the user's OK, temp folder with a local node stub)
+**Ran:** `docker run --rm --network host -e BASE_URL=http://127.0.0.1:39017 -v "$PWD:/s:ro" grafana/k6:0.54.0 run --quiet /s/smoke.js` (k6 0.54.0, image already present locally (pulled during authoring, before the downloads rule), temp folder with a local node stub)
 **Result:** exit 0; `checks 100.00% 5 out of 5`, `http_req_failed 0.00% 0 out of 5`; `k6 inspect` exit 0
 **Trust check:** stopped the stub → the same run exited 99 (thresholds failed)
 
 A 1-VU smoke script, run against a local node stub in a temp dir, using a
-`docker run` of the k6 image (image pulled with the user's OK; no repo files written).
+`docker run` of the k6 image (image already present locally (pulled during authoring, before the downloads rule); no repo files written).
 
 ```js
 // smoke.js

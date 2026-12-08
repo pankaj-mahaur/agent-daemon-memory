@@ -47,8 +47,8 @@ test("caps: over 64 KB or over 200 commands is unknown", () => {
   assert.equal(r.unknown, true); assert.ok(r.reasons.includes("over 200 commands")); assert.equal(r.targets.length, 200);
   assert.equal(writeTargets(Array.from({ length: 200 }, (_, i) => `touch f${i}`).join("; ")).unknown, false);
   assert.equal(writeTargets(null).unknown, true);
-  assert.equal(writeTargets("echo $(".repeat(3) + "x" + ")".repeat(3)).unknown, false, "shallow nesting is parsed");
-  assert.equal(writeTargets("echo $(".repeat(20) + "x" + ")".repeat(20)).unknown, true, "deep nesting fails closed");
+  assert.equal(writeTargets("echo $(".repeat(3) + "echo x" + ")".repeat(3)).unknown, false, "shallow nesting is parsed");
+  assert.equal(writeTargets("echo $(".repeat(20) + "echo x" + ")".repeat(20)).unknown, true, "deep nesting fails closed");
 });
 
 test("one case per write rule", () => {
@@ -69,4 +69,13 @@ test("pure and fast: < 200 µs per command on average (CI headroom)", () => {
   const t0 = performance.now(); for (let i = 0; i < 200; i++) for (const c of all) writeTargets(c);
   const us = ((performance.now() - t0) * 1000) / (200 * all.length);
   assert.ok(us < 200, `${us} µs`);
+});
+
+test("unknown is the default: only read-only commands return no writes", () => {
+  for (const c of ["prettier --write src", "eslint --fix .", "gofmt -w main.go", "black app", "chmod -R 755 d", "pip install x", "python3.11 -c 'open(1)'", "vim a.txt", "tsc", "cmd"]) assert.equal(writeTargets(c).unknown, true, c);
+  for (const c of ["prettier --version", "ls -la", "cat a | sort | uniq", "git status", "git -C sub log --oneline", "git branch --show-current", "git config --get user.name"]) assert.equal(writeTargets(c).unknown, false, c);
+});
+
+test("git: global options are skipped; every subcommand but a read-only list is unknown", () => {
+  for (const c of ["git -C sub checkout -- f", "git commit -am x", "git -c core.x=1 reset --hard", "git --git-dir=.git stash", "git add .", "git branch new", "git diff --output=x.patch", "git $SUB"]) assert.equal(writeTargets(c).unknown, true, c);
 });
