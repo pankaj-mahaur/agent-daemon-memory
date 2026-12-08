@@ -680,7 +680,10 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
   if (RUNNERS.has(prog)) {
     const code = inlineCode(prog, argv) ?? (f.heredocs?.length ? f.heredocs.join("\n") : null);
     if (code !== null) {
-      for (const word of pathsInCode(code)) write(word);
+      // A path every mention of which is the argument of a known read-only call is not a write.
+      const scripted = /^(?:node|nodejs|bun|deno|python[23]?)$/.test(prog);
+      for (const word of pathsInCode(code)) if (!scripted || !onlyRead(code, word)) write(word);
+      if (scripted) worst(codeIntoFolder(code, s, cwd, cwdKnown));
       worst(splitPathRule(code));
       worst(deleteInCode(code, s, cwd, cwdKnown));
     }
@@ -688,6 +691,9 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
     for (const word of fileWords(rest)) write(word);
     return out;
   }
+  // Shell builtins that only set variables (`export PATH=~/bin:$PATH`): no file is written.
+  // (Their redirects were judged above; startup variables and ad's marker are checked elsewhere.)
+  if (/^(?:export|declare|typeset|readonly|local)$/.test(prog)) return out;
   // Any other program: a protected path in its argv (positional or option value) is a write.
   for (const word of fileWords(args)) write(word);
   return out;
@@ -708,11 +714,61 @@ function splitPathRule(code) {
   return null;
 }
 
+// An allowlist of read-only calls: the text right before a path literal's opening quote, and
+// what must follow its closing quote. Anything else keeps the write verdict.
+const READ_CALLS = [
+  // Python: open(p) or open(p, 'r'|'rb'|'rt') or mode= read-only; Path(p).read_text/read_bytes; os.path checks; os.stat.
+  [/(?<![\w.])open\s*\(\s*$/, /^\s*(?:,\s*(?:mode\s*=\s*)?["'](?:r|rb|rt)["']\s*)?\)/],
+  [/(?<![\w.])(?:pathlib\.)?Path\s*\(\s*$/, /^\s*\)\s*\.(?:read_text|read_bytes)\s*\(/],
+  [/(?<![\w.])os\.(?:path\.(?:exists|isfile|isdir|getsize)|stat)\s*\(\s*$/, /^\s*\)/],
+  // Node: fs.readFileSync(p[, 'utf8']), fs.existsSync(p), fs.statSync(p); require(p) of a .json file.
+  [/(?:(?<![\w.])fs|require\s*\(\s*["'](?:node:)?fs["']\s*\))\.(?:readFileSync|existsSync|statSync)\s*\(\s*$/, /^\s*(?:,\s*["']utf-?8["']\s*)?\)/],
+  [/(?<![\w.])require\s*\(\s*$/, /^\s*\)/, /\.json$/i],
+];
+// A rebinding of a read-only name (open = …, def open, import … as fs, from x import open, a patched prototype): no allowlist.
+const REBINDS = /(?<![\w.])(?:open|Path|os|fs|require|readFileSync|existsSync|statSync|read_text|read_bytes|exists|isfile|isdir|getsize|stat|json|load)\s*(?:=(?!=)|:=)|\bdef\s+(?:open|Path)\b|\bas\s+(?:open|Path|os|fs|json)\b|\bimport\s+[^\n;]*\b(?:open|Path)\b(?<!pathlib\s+import\s+Path)|setattr|__builtins__|builtins|defineProperty|prototype|__proto__|globalThis|Module\._/;
+
+/** Is every mention of `word` in the code the argument of a read-only call? */
+function onlyRead(code, word) {
+  const c = String(code);
+  // The one form of fs binding the allowlist accepts.
+  if (REBINDS.test(c.replace(/\b(?:const|let|var)\s+fs\s*=\s*require\s*\(\s*["'](?:node:)?fs["']\s*\)/g, " ").replace(/\bfrom\s+pathlib\s+import\s+Path\b/g, " "))) return false;
+  let all = 0;
+  for (let i = c.indexOf(word); i >= 0; i = c.indexOf(word, i + 1)) all++;
+  let read = 0;
+  for (const q of ["'", '"']) {
+    const lit = q + word + q;
+    for (let i = c.indexOf(lit); i >= 0; i = c.indexOf(lit, i + 1)) {
+      const before = c.slice(Math.max(0, i - 200), i);
+      const after = c.slice(i + lit.length, i + lit.length + 200);
+      if (READ_CALLS.some(([b, a, name]) => b.test(before) && a.test(after) && (!name || name.test(word)))) read++;
+    }
+  }
+  return all > 0 && read === all;
+}
+
+// Calls that write into, or run from, the folder a path names (an archive extracted, a venv, a temp file, a worker).
+const INTO_FOLDER = /extractall|\.extract\s*\(|unpack_archive|venv\.create|EnvBuilder|TemporaryFile|TemporaryDirectory|mkstemp|mkdtemp|copytree|\bWorker\b|fork\s*\(/;
+/** Code that puts files in, or runs a file from, a folder holding ad's state. */
+function codeIntoFolder(code, s, cwd, cwdKnown) {
+  const c = String(code);
+  if (!INTO_FOLDER.test(c)) return null;
+  for (const word of pathsInCode(c)) {
+    const w = pathOf(word, s, cwd, cwdKnown);
+    if (w?.path && word !== "/" && (holdsProtected(w.path, s) || stateRule(w.path, s) || s.roots.some((r) => below(w.path, r, s)))) return DENY("code writing into a folder that holds ad's state");
+  }
+  return null;
+}
+
+/** Is a shell delete or move run from code: a string (or list item) that starts with one, or one after ; & | ( in a string? */
+const SHELL_DELETE_IN_STRING = /(?:["'`]|\.(?:shell|system)\s|\bqx\s*\S|\bsystem\s+)(?:[^"'`\n]*?(?:[;&|(]|\$\())?\s*(?:sudo\s+|command\s+|exec\s+)?(?:rm|rmdir|mv|del|rd|erase|remove-item|ri|move-item|mi)(?:\.exe)?(?=["'`\s;&|)])/i;
+
 /** Code that runs a shell delete or move (system(), .shell, subprocess…): the folders it names, judged. */
 function deleteInCode(code, s, cwd, cwdKnown) {
   const c = String(code);
   if (!/system\s*\(|\.shell\b|\.system\b|subprocess|child_process|exec\w*\s*\(|spawn|popen|`/i.test(c)) return null;
-  if (!/\brm\b|\brmdir\b|remove-item|\bmv\b|\bdel\b|\brd\b/i.test(c)) return null;
+  // The verb as a command in a string the code runs, not a word in its own syntax (Python's `del`) or its text.
+  if (!SHELL_DELETE_IN_STRING.test(c)) return null;
   for (const tok of c.split(/[\s"'`(),;{}[\]]+/)) {
     if (!/^(?:~|\$HOME|\$\{HOME\}|\/|[A-Za-z]:\\|\.agent-daemon)/.test(tok)) continue;
     const w = pathOf(tok, s, cwd, cwdKnown);

@@ -1,7 +1,18 @@
 # Changelog
 
-## Unreleased (after 3.3.0)
+## Unreleased
 
+- Fix: self-protection no longer stops Python or JavaScript that only reads a path
+  (`json.load(open('.claude/settings.json'))` from a heredoc). A path in such code counts as
+  a read only when every mention of it is the argument of a known read-only call (`open(p)`
+  or `open(p, 'r')`, `Path(p).read_text()`, `os.path.exists`, `os.stat`, `fs.readFileSync`,
+  `fs.existsSync`, `fs.statSync`, `require` of a `.json` file); anything else is judged as before.
+- Fix: code that extracts an archive, makes a venv or a temp file in, or starts a worker
+  from, a folder that holds ad's state is now denied.
+- Fix: edit scripts are no longer taken for "code deleting ad's state" because of Python's
+  own `del`, a `~`, or the word `rm` in their text; the delete must be a command in a string
+  the code runs (`subprocess.run(['rm', ...])`, `os.system('rm ...')`, `.shell rm`).
+  Writes to ad's state, host settings, PATH shims and real deletes are judged as before.
 - API v2 (additive, V8), so ad carries no memory code of its own: a light
   `agent-daemon-memory/text` entry (token estimate, brief budget, untrusted line, the
   neutralizers, `safeNoteText`, managed-block read/replace, memory-file listing, host ids;
@@ -80,6 +91,10 @@ The first release from this repository (npm dist-tag `beta`: `npx agent-daemon-m
 The memory product moved here from Agent-Daemon; this repository is now its home,
 its Claude Code marketplace and its release pipeline.
 
+- Fix: self-protection no longer asks about a line that only sets a variable from a home
+  path built at run time (`export PATH=~/.local/bin:$PATH`, `declare -x`, `typeset`,
+  `readonly`, `local`): setting a variable writes no file. Redirects on such a line, startup
+  variables and the agent-shell marker are still checked.
 - Fix: `setup` after an install made without a terminal now also switches Claude Code's
   memory server from the record tools to hooks capture (with a backup, as
   `install --capture hooks` does), so `doctor` no longer reports `capture.double`.
@@ -165,6 +180,10 @@ its Claude Code marketplace and its release pipeline.
 - `repair` says "repair" in its header, and where its own hooks are set up it says they
   capture once trusted in /hooks (it said "No ad hooks here").
 - Uninstall's "Left on disk" lists `hooks/`, `recall/` and `locks/`.
+- Corrections the prompt hook captures are correction events too, so report's
+  "Corrections captured" matches its week rows: exact repeats of accepted lessons
+  count, a lesson shown twice and repeated gets a reword proposal, the event is
+  written with the note, and the digest doesn't count the same session again.
 - Release: `release-memory.yml` publishes only from `main` (dry runs from any
   branch) in two jobs: npm (OIDC only, skips a version already published) and
   release (GitHub release on the built commit, replaced on re-run; mirrors; the

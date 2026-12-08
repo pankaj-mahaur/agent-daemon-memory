@@ -27,7 +27,7 @@ import { findSecrets } from "../security/secret-patterns.mjs";
 import { screenLearning, stripPrivate, neutralizeText } from "../digest/sanitize.mjs";
 import { writeMemoryProposal } from "../digest/proposals.mjs";
 import { ensureProjectDataDir } from "./project-dir.mjs";
-import { classifyCorrection, mcpCaptureRef } from "./metrics.mjs";
+import { alreadyRecorded, attachEventNote, classifyCorrection, mcpCaptureRef } from "./metrics.mjs";
 import { idOfKeys, isProjectId, slugOfKeys } from "./projects.mjs";
 import { PRODUCT, command as pinned } from "../product.mjs";
 import { getContext } from "../env/context.mjs";
@@ -40,6 +40,12 @@ const WINDOW_MS = 10 * 60 * 1000;
 const PER_WINDOW = 20;
 const PER_PROCESS = 100;
 const HOOKS_FRESH_MS = 30 * 60 * 1000;
+const HOOK_EVENT_WINDOW_MS = 30 * 60 * 1000;
+
+/** The prompt hook recorded this correction (or a paraphrase) in this project within 30 minutes. */
+function hookEventNear(handle, keys, text, now) {
+  return alreadyRecorded(handle, { keys, text, source: "hooks", since: new Date(now - HOOK_EVENT_WINDOW_MS).toISOString(), now });
+}
 
 export const TEXTS = Object.freeze({
   saved: (t) => `Saved for review: "${t}". It shows in this project's searches as unreviewed; it reaches your sessions after you accept it (${reviewCmd()}).`,
@@ -178,8 +184,12 @@ export async function captureExplicit({ kind, fields, scope, host = null, mode =
   // The process ref ties them to what this server showed (it never learns the host session).
   // An agent can't inflate the report: one event per text per process (metrics.mjs),
   // a reword needs two different sessions, and events are capped like saves.
-  if (note.category === "correction" && eventLimiter.take(now)) {
+  // The prompt hook may have recorded these words already (explicit mode, or hooks not
+  // seen as active): one correction, one event.
+  let toolEvent = null;
+  if (note.category === "correction" && !hookEventNear(handle, scope.keys, text, now) && eventLimiter.take(now)) {
     const r = classifyCorrection(handle, { keys: scope.keys, text, captureRef: mcpCaptureRef(), source: "tools", host, now });
+    toolEvent = r.eventId ?? null;
     if (r.reword) {
       const old = handle.get("SELECT text FROM learnings WHERE id = ?", [r.learningId]);
       try {
@@ -194,9 +204,17 @@ export async function captureExplicit({ kind, fields, scope, host = null, mode =
   // The project's readable slugs, and its id (P7.1a): a ~slug two folders share is never read.
   const projectId = idOfKeys(scope.keys);
   for (const key of scope.keys.filter((k) => !isProjectId(k) && !k.startsWith("~"))) {
-    if (sameNote(handle, key, text, nk, projectId)) return { status: "duplicate", message: TEXTS.duplicate(neutralizeText(text)) };
+    const dup = sameNote(handle, key, text, nk, projectId);
+    if (dup) {
+      attachEventNote(handle, toolEvent, dup.id);
+      return { status: "duplicate", message: TEXTS.duplicate(neutralizeText(text)) };
+    }
   }
-  if (projectId && sameNote(handle, slugOfKeys(scope.keys), text, nk, projectId)) return { status: "duplicate", message: TEXTS.duplicate(neutralizeText(text)) };
+  const dupId = projectId ? sameNote(handle, slugOfKeys(scope.keys), text, nk, projectId)?.id : null;
+  if (dupId != null) {
+    attachEventNote(handle, toolEvent, dupId);
+    return { status: "duplicate", message: TEXTS.duplicate(neutralizeText(text)) };
+  }
   if (!limiter.take(now)) return { status: "rate-limited", message: TEXTS.rateLimited };
 
   // This server process, never an id the agent supplied: session identity behind the
@@ -229,6 +247,8 @@ export async function captureExplicit({ kind, fields, scope, host = null, mode =
   }
 
   const id = await insertLearning({ ...row, appliedTo: "proposed:mcp", status: "pending", promoteRequest: note.wantsGlobal ? "global" : null });
+  // The event's note (a duplicate's is attached above).
+  attachEventNote(handle, toolEvent, id);
   if (!id) return { status: "duplicate", message: TEXTS.duplicate(neutralizeText(text)) };
   const stamp = new Date(now).toISOString();
   const proposalPaths = [];
