@@ -151,6 +151,16 @@ export function readMode(session, { root = adRoot() } = {}) {
   return { modes: combine(r.modes).modes, source: r.source === "user" || r.source === "detected" ? r.source : null, at: r.at ?? null };
 }
 
+/** Whether this session's mode record is missing, readable, or present but corrupt (callers fail safe on corrupt). */
+export function modeRecordState(session, { root = adRoot() } = {}) {
+  if (!session) return "missing";
+  const f = fileOf(session, root);
+  if (!fs.existsSync(f)) return "missing";
+  const r = readJson(f);
+  if (!r || !Array.isArray(r.modes) || r.modes.some((m) => !MODE_NAMES.includes(m))) return "corrupt";
+  return "ok";
+}
+
 /** Save this session's modes (an empty list: back to auto, the file removed). */
 export function writeMode(session, modes, source, { root = adRoot(), now = Date.now() } = {}) {
   if (!session) return false;

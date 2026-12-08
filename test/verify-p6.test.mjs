@@ -112,3 +112,54 @@ test("trust: --base goes through resolveCommit; an option-like or unknown ref is
   const r = await run(["trust", "--cwd", dir, "--no-mutate", "--base", "HEAD"], env);
   assert.equal(r.code, 0, r.out);
 });
+
+test("modes: --mode only tightens; read-only + --mode nonstop still runs nothing", async () => {
+  const { env } = tempHomeEnv();
+  const dir = fixture("js-node-test");
+  touch(dir, "src/math.mjs");
+  writeMode("ro", ["read-only"], "user", { root: env.AD_ROOT });
+  const r = await run(["run", "--cwd", dir, "--session", "ro", "--mode", "nonstop", "--json"], env);
+  const j = JSON.parse(r.out);
+  assert.equal(j.mode.runs, false, r.out);
+  assert.equal(j.results, undefined);
+  assert.equal(verifyMode({ cwd: dir, session: "ro", override: "nonstop", env }).label, "read-only");
+  assert.equal(verifyMode({ cwd: dir, override: "read-only", env }).runs, false, "an override can tighten auto");
+});
+
+test("modes: unknown or misspelled names are refused with exit 2", async () => {
+  const { env } = tempHomeEnv();
+  const dir = fixture("js-node-test");
+  for (const bad of ["readonly", "Read-Only", "plan only", "nonstop+bogus"]) {
+    const r = await run(["run", "--cwd", dir, "--mode", bad], env);
+    assert.equal(r.code, 2, `${bad}: ${r.out}`);
+    assert.match(r.err, /unknown work mode/);
+    assert.equal(r.out, "", `${bad}: nothing ran or printed`);
+  }
+});
+
+test("modes: a corrupt session mode record fails safe (runs nothing, says so)", async () => {
+  const { env } = tempHomeEnv();
+  const dir = fixture("js-node-test");
+  touch(dir, "src/math.mjs");
+  writeMode("bad", ["nonstop"], "user", { root: env.AD_ROOT });
+  const modeDir = path.join(env.AD_ROOT, "state", "work-modes");
+  for (const body of ["{not json", JSON.stringify({ modes: ["readonly"] })]) {
+    for (const f of fs.readdirSync(modeDir)) fs.writeFileSync(path.join(modeDir, f), body);
+    const r = await run(["run", "--cwd", dir, "--session", "bad", "--json"], env);
+    assert.equal(JSON.parse(r.out).mode.runs, false, r.out);
+    const t = await run(["run", "--cwd", dir, "--session", "bad"], env);
+    assert.match(t.out, /mode record unreadable/);
+  }
+});
+
+test("router: its 41 rows match COVERAGE.md row for row, and every link resolves", () => {
+  const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
+  const router = path.join(ROOT, "skills", "verify", "verify", "SKILL.md");
+  const text = fs.readFileSync(router, "utf8");
+  const cov = fs.readFileSync(path.join(ROOT, "docs", "COVERAGE.md"), "utf8");
+  const covRows = [...cov.matchAll(/^\| (\d+) \| ([^|]+?) \| ([^|]+?) \| ([^|]+?) \|/gm)].map((m) => ({ n: m[1], name: m[2], refs: [...m[3].matchAll(/\(\.\.\/skills\/verify\/([^)]+)\)/g)].map((x) => x[1]), who: m[4].trim() }));
+  const rRows = [...text.matchAll(/^\| (\d+) \| [^|]+ \| ([^|]+?) \| ([^|]+?) \| ([^|]+?) \|$/gm)].map((m) => ({ n: m[1], name: m[2], refs: [...m[3].matchAll(/\(\.\.\/([^)]+)\)/g)].map((x) => x[1]), who: m[4].trim() }));
+  assert.equal(covRows.length, 41);
+  assert.deepEqual(rRows, covRows);
+  for (const m of text.matchAll(/\]\(([^)#]+)\)/g)) assert.ok(fs.existsSync(path.resolve(path.dirname(router), m[1])), `link ${m[1]}`);
+});

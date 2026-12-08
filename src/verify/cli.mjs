@@ -19,7 +19,8 @@ import { writeEvidence } from "./evidence.mjs";
 import { trustReport, resolveCommit } from "./trust.mjs";
 import { mutate } from "./mutate.mjs";
 import { adRoot } from "../ad-root.mjs";
-import { currentSession, readMode, label as modeLabel } from "../hooks/work-mode.mjs";
+import { MODE_NAMES, combine, currentSession, modeRecordState, readMode, label as modeLabel } from "../hooks/work-mode.mjs";
+import { redactSecrets } from "../security/secret-patterns.mjs";
 
 export const VERIFY_USAGE = `verify run|plan|report|trust [--budget agent|full] [--cwd <dir>] [--json] [--session <id>] [--mode <name>] [--base <ref>] [--no-mutate]
   run     plan the checks for this diff, run them (agent: 60 s; full: 5 min) and write the summary
@@ -29,17 +30,22 @@ export const VERIFY_USAGE = `verify run|plan|report|trust [--budget agent|full] 
 
 /**
  * The session's work mode and what it means for verification (plan D13).
+ * `override` (--mode) only tightens: it is combined with the session's modes and the most
+ * restrictive wins. An unknown mode name throws (the CLI exits 2). A session mode record that
+ * exists but can't be read fails safe: nothing runs.
  * @returns {{ modes: string[], label: string, runs: boolean, budget: string|null, note: string }}
  */
 export function verifyMode({ cwd, session, override, env = process.env } = {}) {
-  let modes = [];
-  if (override) modes = String(override).split(/[+,\s]+/).filter((m) => m && m !== "auto");
-  else {
-    const root = adRoot({ env });
-    const s = session ?? env.AD_SESSION_ID ?? currentSession(cwd, { root });
-    if (s) modes = readMode(s, { root }).modes;
-  }
+  const asked = override ? String(override).split(/[+,]/).map((m) => m.trim()).filter(Boolean) : [];
+  const unknown = asked.filter((m) => !MODE_NAMES.includes(m));
+  if (unknown.length) throw new Error(`unknown work mode ${unknown.map((m) => JSON.stringify(m)).join(", ")} (known: ${MODE_NAMES.join(", ")})`);
+  const root = adRoot({ env });
+  const s = session ?? env.AD_SESSION_ID ?? currentSession(cwd, { root });
+  const state = s ? modeRecordState(s, { root }) : "missing";
+  const sessionModes = state === "ok" ? readMode(s, { root }).modes : [];
+  const { modes } = combine([...sessionModes, ...asked]);
   const label = modeLabel(modes);
+  if (state === "corrupt") return { modes, label: `${label} (mode record unreadable)`, runs: false, budget: null, note: "the session's mode record is unreadable, so nothing runs; set the mode again with the mode command" };
   if (modes.includes("read-only")) return { modes, label, runs: false, budget: null, note: "plans only; runs no repo scripts" };
   if (modes.includes("plan-only")) return { modes, label, runs: false, budget: null, note: "plan only, as verify-plan" };
   if (modes.includes("nonstop")) return { modes, label, runs: true, budget: "full", note: "the full plan" };
@@ -100,7 +106,13 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
     else out(text ?? `No verify summary for ${o.cwd} yet. Run: verify run`);
     return 0;
   }
-  const mode = verifyMode({ cwd: o.cwd, session: o.session, override: o.mode, env });
+  let mode;
+  try {
+    mode = verifyMode({ cwd: o.cwd, session: o.session, override: o.mode, env });
+  } catch (e) {
+    err(`${e.message}\n${VERIFY_USAGE}`);
+    return 2;
+  }
   if (o.cmd === "trust") return trustMain(o, mode, { out, env });
   if (mode.budget === "full") o.budget = "full";
   const detection = detectProject(o.cwd);
@@ -134,7 +146,7 @@ async function trustMain(o, mode, { out, err = () => {}, env }) {
   try {
     base = resolveCommit(o.cwd, o.base, env);
   } catch (e) {
-    out(`verify trust: --base ${String(e?.message ?? e)}`);
+    out(`verify trust: --base ${redactSecrets(String(e?.message ?? e)).text}`);
     return 2;
   }
   o = { ...o, base };
@@ -146,7 +158,7 @@ async function trustMain(o, mode, { out, err = () => {}, env }) {
     try {
       mutation = await mutate({ repo: o.cwd, base: o.base, env, timeoutMs: mode.budget === "full" ? 300000 : 60000 });
     } catch (e) {
-      mutation = { status: "error", detail: String(e?.message ?? e).slice(0, 300) };
+      mutation = { status: "error", detail: redactSecrets(String(e?.message ?? e)).text.slice(0, 300) };
     }
   }
   if (o.json) {

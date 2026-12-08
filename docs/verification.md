@@ -47,7 +47,7 @@ Verification follows the session's work mode (`/agent-daemon-memory:mode`); ever
 | `nonstop` | the full plan without pausing; trust flags are recorded in the summary instead of asking | flags, and mutation in a 5-minute box |
 | any other mode | as `auto` | as `auto` |
 
-The engine reads the mode from the session (`--session`, `AD_SESSION_ID`, or the project's current session); `--mode <name>` overrides it.
+The engine reads the mode from the session (`--session`, `AD_SESSION_ID`, or the project's current session). `--mode <name>` only tightens: it is combined with the session's modes and the most restrictive wins, so `--mode nonstop` in a `read-only` session still runs nothing. An unknown mode name (`readonly`, `Read-Only`) is refused with exit 2 and the list of known modes. A session mode record that exists but can't be read fails safe: nothing runs, and the summary says so.
 
 No mode lets the agent deploy, shift traffic, or run load or chaos tests against production.
 
