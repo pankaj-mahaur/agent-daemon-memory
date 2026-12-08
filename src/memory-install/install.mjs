@@ -928,6 +928,7 @@ async function uninstallLocked(ctx, opts) {
 const LEFT = [
   ["episodic.db", "your memory notes (remove with uninstall --purge-data)"],
   ["projects", "per-project journals and buffers"],
+  ["verify", "verification summaries, evidence and settings (remove with uninstall --purge-data)"],
   [path.join("memory", "backups"), "copies of config files from before install changed them"],
   ["hooks", "the hook log and the hooks' small job files"],
   ["recall", "the context recall last sent, per session"],
@@ -1022,14 +1023,16 @@ async function purgeData(ctx, adOwned, opts) {
     out("Memory data kept: ad itself uses the same memory. Uninstall ad first, or add --force.");
     return 1;
   }
-  const answer = String(await ctx.ask(`This deletes every memory note in ${ctx.display(ctx.root)}. Type "${PURGE_WORD}" to confirm: `)).trim();
+  const answer = String(await ctx.ask(`This deletes every memory note and everything verification kept (summaries, evidence, settings) in ${ctx.display(ctx.root)}. Type "${PURGE_WORD}" to confirm: `)).trim();
   if (answer !== PURGE_WORD) {
     out("Not confirmed: memory data kept.");
     return 1;
   }
   for (const f of ["episodic.db", "episodic.db-wal", "episodic.db-shm"]) fs.rmSync(path.join(ctx.root, f), { force: true });
   fs.rmSync(path.join(ctx.root, "projects"), { recursive: true, force: true });
-  out("Memory data deleted.");
+  // Verification state and evidence are data too: only here, after the same confirmation.
+  fs.rmSync(path.join(ctx.root, "verify"), { recursive: true, force: true });
+  out("Memory data and verification state deleted.");
   return 0;
 }
 

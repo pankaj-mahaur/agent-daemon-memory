@@ -17,6 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PRODUCT } from "../src/product.mjs";
+import { VERIFY_PACK_SKILLS } from "../src/memory-install/verify-pack.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = RUNTIME;
@@ -121,6 +122,33 @@ export function copyRuntimeFile(rel, dest) {
   else fs.copyFileSync(path.join(RUNTIME, rel), dest);
 }
 
+/**
+ * The verification pack's skills as data (verification plan D12): dist/verify-pack/<skill>/
+ * SKILL.md and references/*.md, the source setup copies into a host's own skills folder.
+ * Only the six pack folders, only those files. → the files written (dist-relative).
+ */
+export function writeVerifyPack(dist, { src = path.join(REPO, "skills", "verify") } = {}) {
+  const written = [];
+  for (const skill of VERIFY_PACK_SKILLS) {
+    const from = path.join(src, skill);
+    const put = (rel) => {
+      const dest = path.join(dist, "verify-pack", skill, rel);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.copyFileSync(path.join(from, rel), dest);
+      written.push(`verify-pack/${skill}/${rel.split(path.sep).join("/")}`);
+    };
+    put("SKILL.md");
+    let refs = [];
+    try {
+      refs = fs.readdirSync(path.join(from, "references"), { withFileTypes: true }).filter((e) => e.isFile() && /^[\w.-]+\.md$/.test(e.name)).map((e) => e.name).sort();
+    } catch {
+      // a skill without references
+    }
+    for (const n of refs) put(path.join("references", n));
+  }
+  return written;
+}
+
 export function build({ out = TEMPLATE } = {}) {
   const c = closure();
   if (c.problems.length) throw new Error(`memory package closure:\n  ${c.problems.join("\n  ")}`);
@@ -134,6 +162,7 @@ export function build({ out = TEMPLATE } = {}) {
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     copyRuntimeFile(rel, dest);
   }
+  const pack = writeVerifyPack(dist);
   fs.writeFileSync(path.join(dist, "cli.mjs"), BIN);
   fs.writeFileSync(path.join(dist, "package.json"), JSON.stringify({ name: tpl.name, version: tpl.version, type: "module", private: true }, null, 2) + "\n");
   if (path.resolve(out) !== TEMPLATE) {
@@ -141,7 +170,7 @@ export function build({ out = TEMPLATE } = {}) {
     fs.copyFileSync(path.join(TEMPLATE, "README.md"), path.join(out, "README.md"));
   }
   fs.copyFileSync(path.join(REPO, "LICENSE"), path.join(out, "LICENSE"));
-  return { out, files: c.files.length + 2, version: tpl.version };
+  return { out, files: c.files.length + 2 + pack.length, version: tpl.version };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

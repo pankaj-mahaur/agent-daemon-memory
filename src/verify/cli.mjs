@@ -18,7 +18,7 @@ import { selectTechniques, BUDGETS } from "./select.mjs";
 import { runPlan, probeTools } from "./run.mjs";
 import { renderSummary, verdict } from "./summary.mjs";
 import fs from "node:fs";
-import { takeBoundSession, getRunState, readSummary, sessionSummaryPath, setRunState, summaryPath, writeSummary, writePrivate } from "./state.mjs";
+import { STATE_FORMAT, takeBoundSession, getRunState, readSummary, sessionSummaryPath, setRunState, summaryPath, writeSummary, writePrivate } from "./state.mjs";
 import { writeEvidence } from "./evidence.mjs";
 import { trustReport, resolveCommit } from "./trust.mjs";
 import { mutate } from "./mutate.mjs";
@@ -173,7 +173,7 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
   const v = verdict(plan, results);
   const ranMode = mode.modes.length ? mode.modes.join("+") : "auto";
   setRunState(o.cwd, session, { budget: o.budget, mode: ranMode, verdict: v, summary: file, sessionSummary }, { env, now: at });
-  writePrivate(lastRunPath(o.cwd, { env }), JSON.stringify({ at, budget: o.budget, mode: ranMode, verdict: v, summary: file }) + "\n");
+  writePrivate(lastRunPath(o.cwd, { env }), JSON.stringify({ format: STATE_FORMAT, at, budget: o.budget, mode: ranMode, verdict: v, summary: file }) + "\n");
   if (o.json) out(JSON.stringify({ verdict: v, mode: mode.label, file, plan: planJson(plan), results: results.map((r) => ({ id: r.id, stack: r.stack, status: r.status, reason: r.reason, exitCode: r.exitCode, durationMs: r.durationMs, counts: r.counts })) }, null, 2));
   else out(text);
   return v === "fail" ? 1 : 0;

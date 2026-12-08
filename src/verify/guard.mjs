@@ -13,7 +13,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { getRunState, verifyDir, writePrivate } from "./state.mjs";
+import { STATE_FORMAT, getRunState, readableState, verifyDir, writePrivate } from "./state.mjs";
 import { verifySetting } from "./settings.mjs";
 
 export const GUARD_STEP = "verify-guard";
@@ -184,9 +184,11 @@ async function claimOnce(cwd, session, key, entry, env) {
     release = null;
   }
   try {
-    const st = readJson(file) ?? { files: {} };
+    // A file of another format (a newer plugin's) is ignored: this session starts a fresh record.
+    const st = readableState(readJson(file)) ?? { files: {} };
     if (st.files?.[key]) return false;
-    st.files = { ...(st.files ?? {}), [key]: entry };
+    st.files = { ...(st.files && typeof st.files === "object" ? st.files : {}), [key]: entry };
+    st.format = STATE_FORMAT;
     writePrivate(file, JSON.stringify(st, null, 2) + "\n");
     return true;
   } finally {
