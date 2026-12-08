@@ -4,6 +4,7 @@
 // and the rule switch put those back exactly, with no token, and uninstall still restores
 // the file byte for byte. Temp homes and roots only.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

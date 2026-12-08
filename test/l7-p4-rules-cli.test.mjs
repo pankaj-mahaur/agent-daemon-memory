@@ -7,6 +7,7 @@
 //   - from the agent's shell every change refuses and names no command; help and usage there
 //     name only `rules list` (S4); each write rebuilds guards.json.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

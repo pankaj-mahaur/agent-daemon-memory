@@ -20,7 +20,9 @@ Deep imports (`agent-daemon-memory/src/...`, `.../dist/...`) are blocked by the
 `~/.agent-daemon`), `home`, `env`, `protect`, `excludeRoots`, `allowProjectInstall`.
 Returns:
 
-- `store`: `open()`, `close()`, `schemaVersion()`
+- `store`: `open()`, `close()`, `schemaVersion()`. `open()` resolves `true` (or `false`
+  without a SQLite driver); it never hands out the database handle, so no caller can run
+  SQL around the review gate.
 - `record({ text, cwd, category, evidence, origin, provenance, sessionId })` (provenance defaults to `agent`; `user-*` is refused): saves a
   pending note; the new id, or null when it was already there
 - `recall({ cwd, global, includePending })`: `{ rows, pending }`

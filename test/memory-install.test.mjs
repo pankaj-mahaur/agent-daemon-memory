@@ -2,6 +2,7 @@
 // APPDATA, XDG_CONFIG_HOME, CODEX_HOME, CLAUDE_CONFIG_DIR, AD_ROOT), with a
 // fake `claude` (testkit/fake-claude.mjs). Real host configs are never read.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

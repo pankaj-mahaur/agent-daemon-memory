@@ -1,6 +1,7 @@
 // New-user install fixes (lane F2): hosts found only on PATH (POSIX), engines enforced
 // before any write, a dry run writes nothing, and uninstall removes the empty
 // config.toml and skills folder ad created. Temp homes only.
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

@@ -4,6 +4,7 @@
 // removes them as written, never rewrites them, and gives the files back. Temp homes
 // and roots only; no real Codex runs.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

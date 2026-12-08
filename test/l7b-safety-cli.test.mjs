@@ -6,6 +6,7 @@
 //   - the copy asks before, never "protects you from" (the claims lint's guard rule);
 //   - dcg and claude-code-safety-net are found in host config, with the families both check.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

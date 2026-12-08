@@ -1,6 +1,7 @@
 // Skill proposals are ad's: review recognises v1 and every older format, and leaves the
 // file untouched (no accept to applied/, no reject delete) for ad's own review.
 
+import "./arm-seams.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

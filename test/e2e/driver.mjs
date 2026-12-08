@@ -10,8 +10,10 @@ if (!pkg) process.exit(0);
 const mod = (rel) => import(pathToFileURL(path.join(pkg, "dist", "src", ...rel.split("/"))).href);
 
 if (mode === "cli") {
+  // The built package has no test stand-ins: a terminal is faked on the real streams.
+  for (const s of [process.stdin, process.stdout]) Object.defineProperty(s, "isTTY", { value: true, configurable: true });
   const { main } = await mod("memory-install/cli.mjs");
-  const code = await main(argv, { isTTY: () => true, ctx: { ask: async () => "n" } });
+  const code = await main(argv, { ctx: { ask: async () => "n" } });
   process.exitCode = code ?? 0;
 } else if (mode === "trust") {
   const fs = await import("node:fs");

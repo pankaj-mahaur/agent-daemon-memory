@@ -103,6 +103,23 @@ const code = await main();
 if (code !== null) process.exitCode = code;
 `;
 
+// The published package carries no test stand-ins: gate-env.mjs ships with its seam switch
+// replaced by a constant false (src/memory/gate-env.mjs, between the @test-seams markers).
+export const GATE_ENV = "src/memory/gate-env.mjs";
+const SEAMS_RE = /\/\/ @test-seams-begin\n[\s\S]*?\/\/ @test-seams-end\n/;
+export function stripSeams(text) {
+  if (!SEAMS_RE.test(text)) throw new Error(`${GATE_ENV}: @test-seams markers missing`);
+  const out = text.replace(SEAMS_RE, "export const seamsOn = () => false;\n");
+  if (/armTestSeams|@test-seams|\barmed\b/.test(out)) throw new Error(`${GATE_ENV}: seams left after the strip`);
+  return out;
+}
+
+/** Copy one runtime file into a build, without the test seams. */
+export function copyRuntimeFile(rel, dest) {
+  if (rel.split(path.sep).join("/") === GATE_ENV) fs.writeFileSync(dest, stripSeams(fs.readFileSync(path.join(RUNTIME, rel), "utf8")));
+  else fs.copyFileSync(path.join(RUNTIME, rel), dest);
+}
+
 export function build({ out = TEMPLATE } = {}) {
   const c = closure();
   if (c.problems.length) throw new Error(`memory package closure:\n  ${c.problems.join("\n  ")}`);
@@ -114,7 +131,7 @@ export function build({ out = TEMPLATE } = {}) {
   for (const rel of c.files) {
     const dest = path.join(dist, rel);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.copyFileSync(path.join(RUNTIME, rel), dest);
+    copyRuntimeFile(rel, dest);
   }
   fs.writeFileSync(path.join(dist, "cli.mjs"), BIN);
   fs.writeFileSync(path.join(dist, "package.json"), JSON.stringify({ name: tpl.name, version: tpl.version, type: "module", private: true }, null, 2) + "\n");
