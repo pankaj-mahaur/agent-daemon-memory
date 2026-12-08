@@ -14,11 +14,12 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Steps
 
+0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, stop and ask. Live-cluster or state commands need a named non-production context and the user's OK for that run.
 0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and ask.
 1. Write the tee as code: a copy of each request goes to a sink (shadow service, file, queue). The live response never waits on the sink.
 2. Redact before the copy leaves the process: allowlist the fields that may be copied, drop the rest (auth headers, cookies, bodies with PII).
 3. Make the shadow side read-only: stub or block writes and outbound calls.
-4. Ship it OFF. A flag or env var enables it, a sample rate caps it. A human turns it on (R1, R3).
+4. Ship it off by default. A flag or env var enables it, a sample rate caps it. A human turns it on (R1, R3).
 5. Compare shadow and live answers offline; report diffs by kind, not by user.
 
 ## Trust check
@@ -55,7 +56,7 @@ export function makeTee({ enabled = false, sink }) {
   return (req, res) => {
     if (!enabled) return;
     const copy = Object.fromEntries(ALLOW.map((k) => [k, req[k] ?? res[k]]));
-    queueMicrotask(() => { try { sink(copy); } catch { /* never reach the live path */ } });
+    setImmediate(() => Promise.resolve().then(() => sink(copy)).catch(() => { /* never reach the live path */ }));
   };
 }
 
@@ -74,14 +75,30 @@ test("only allowlisted fields reach the sink", async () => {
   assert.deepEqual(got, [{ method: "POST", path: "/login", status: 201 }]);
 });
 
-test("a failing sink does not throw into the caller", () => {
+test("a failing sink does not throw, now or after a tick", async () => {
+  const errors = [];
+  const onErr = (e) => errors.push(e);
+  process.on("uncaughtException", onErr);
+  process.on("unhandledRejection", onErr);
   const tee = makeTee({ enabled: true, sink: () => { throw new Error("down"); } });
   assert.doesNotThrow(() => tee({ method: "GET", path: "/" }, { status: 200 }));
+  makeTee({ enabled: true, sink: async () => { throw new Error("down"); } })({ method: "GET", path: "/" }, { status: 200 });
+  await new Promise((r) => setTimeout(r, 20));
+  process.off("uncaughtException", onErr);
+  process.off("unhandledRejection", onErr);
+  assert.deepEqual(errors, []);
+});
+
+test("a slow or blocking sink does not delay the caller", () => {
+  const tee = makeTee({ enabled: true, sink: () => { const end = Date.now() + 300; while (Date.now() < end); } });
+  const t0 = performance.now();
+  tee({ method: "GET", path: "/" }, { status: 200 });
+  assert.ok(performance.now() - t0 < 50, "tee blocked the caller");
 });
 ```
 
 **Ran:** `node --test tee.test.mjs` (temp dir, Node 26, 8 Dec 2026)
 
-**Result:** exit 0, pass 3 fail 0
+**Result:** exit 0, pass 4 fail 0
 
-**Trust check:** the tests assert the safety property this file asks for; removing it turns them red.
+**Trust check:** hand mutations: drop the `enabled` check → 1 failed; copy the whole request instead of the allowlist → 1 failed

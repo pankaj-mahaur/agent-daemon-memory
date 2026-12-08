@@ -14,6 +14,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Steps
 
+0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, stop and ask. Live-cluster or state commands need a named non-production context and the user's OK for that run.
 0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and ask.
 1. Emit one JSON object per line. One wide event per request or job: route, status, duration, outcome, and the trace id.
 2. Take the trace id from the active trace context (or the incoming header); create one if missing.
@@ -26,7 +27,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 - Any alert silencing, sampling change or redaction exception in the diff is listed in the report and needs user approval.
 - The redaction test fails if the allowlist is removed (try it once).
 - Every line parses as JSON and has a trace id.
-- Error events keep the error class and message, not the request body.
+- Error events keep the error class only; messages can carry PII.
 
 ## Exit criteria
 
@@ -52,10 +53,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 
-const ALLOW = new Set(["event", "route", "status", "duration_ms", "trace_id", "error"]);
+const ALLOW = new Set(["event", "route", "status", "duration_ms", "trace_id"]);
 export function logEvent(fields, write = (s) => process.stdout.write(s + "\n")) {
   const out = { ts: new Date().toISOString(), trace_id: fields.trace_id ?? randomBytes(16).toString("hex") };
-  for (const [k, v] of Object.entries(fields)) out[k] = ALLOW.has(k) ? v : "[redacted]";
+  for (const [k, v] of Object.entries(fields)) {
+    if (k === "error") out.error_class = v?.constructor?.name ?? "Error"; // class only: messages can carry PII
+    else out[k] = ALLOW.has(k) ? v : "[redacted]";
+  }
   write(JSON.stringify(out));
 }
 
@@ -68,6 +72,13 @@ test("secrets and PII never reach the output", () => {
   assert.match(obj.trace_id, /^[0-9a-f]{32}$/);
 });
 
+test("errors keep the class, not the message", () => {
+  let line = "";
+  logEvent({ event: "signup", error: new TypeError("bad email a@b.c") }, (s) => (line = s));
+  assert.ok(!line.includes("a@b.c"));
+  assert.equal(JSON.parse(line).error_class, "TypeError");
+});
+
 test("a given trace id is kept", () => {
   let line = "";
   logEvent({ event: "x", trace_id: "abc" }, (s) => (line = s));
@@ -77,6 +88,6 @@ test("a given trace id is kept", () => {
 
 **Ran:** `node --test log.test.mjs` (temp dir, Node 26, 8 Dec 2026)
 
-**Result:** exit 0, pass 2 fail 0
+**Result:** exit 0, pass 3 fail 0
 
-**Trust check:** the tests assert the safety property this file asks for; removing it turns them red.
+**Trust check:** hand mutation: log every value instead of the allowlist → 1 failed

@@ -14,10 +14,11 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Steps
 
+0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, stop and ask. Live-cluster or state commands need a named non-production context and the user's OK for that run.
 0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and ask.
 1. Start local: inject the fault in-process (wrapper) or with toxiproxy between the app and its dependency on your machine.
 2. For a cluster, write the manifest only (Chaos Mesh or Litmus). Each one states: hypothesis, steady-state metric, abort condition, a narrow selector (one namespace, one label, a small percent), and a duration.
-3. Validate the manifest with a dry run (`kubectl apply --dry-run=server -f`), never a real apply (R2).
+3. Validate the manifest offline: `kubectl apply --dry-run=client -f` or `kubeconform`. A server dry-run only against a named staging context with the user's OK. Never a real apply without an OK (R2).
 4. Running it in staging needs an explicit OK for that run (R1, R3). Production: never.
 5. Compare the steady-state metric before, during and after; report whether the hypothesis held.
 
@@ -86,6 +87,6 @@ test("hypothesis: a slow dependency hits the timeout", async () => {
 
 **Result:** exit 0, pass 2 fail 0
 
-**Trust check:** the tests assert the safety property this file asks for; removing it turns them red.
+**Trust check:** hand mutation: remove the fallback `catch` → 2 failed
 
 **Ran:** not run: tool absent (toxiproxy, Chaos Mesh, Litmus)

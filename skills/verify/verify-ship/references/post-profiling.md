@@ -14,6 +14,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Steps
 
+0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, stop and ask. Live-cluster or state commands need a named non-production context and the user's OK for that run.
 0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and ask.
 1. Reproduce locally first with a CPU profile:
    - Node: `node --cpu-prof --cpu-prof-dir=prof app.mjs` writes a `.cpuprofile` (open in Chrome DevTools).
@@ -22,7 +23,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 2. Continuous profiling (Pyroscope, Go `net/http/pprof`) is written as config only, behind auth and not on a public port. Turning it on in a shared env needs an OK (R1).
 3. Read the top frames by self time, then by total time. Fix one thing, profile again.
 4. Profiles can hold paths, args and memory contents; do not upload them to public places (R4).
-5. clinic.js is not a default: it is unmaintained. Use the runtime's own profiler.
+5. clinic.js is not a default: it is unmaintained (per the plan's production research, r6 and r2 notes). Use the runtime's own profiler.
 
 ## Trust check
 
@@ -70,7 +71,7 @@ if (top[0][0] !== "slowFib") process.exit(1);
 
 **Ran:** `node --cpu-prof --cpu-prof-dir=prof hot.mjs && node top.mjs` (temp dir, Node 26, 8 Dec 2026)
 
-**Result:** exit 0, printed `slowFib 55%, compileForInternalLoader 8%, (anon) 5%`
+**Result:** exit 0, printed `slowFib 50%, (idle) 14%, compileForInternalLoader 14%`
 
 **Trust check:** `top.mjs` exits 1 unless the known hot function is the top self-time frame.
 

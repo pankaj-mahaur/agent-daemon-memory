@@ -14,13 +14,14 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Steps
 
+0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, stop and ask. Live-cluster or state commands need a named non-production context and the user's OK for that run.
 0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and ask.
 1. Get a privacy and consent sign-off before collection starts: what is sent, where, retention, cookie banner rules. A human signs it off.
 2. Collect Core Web Vitals (LCP, INP, CLS) and JS errors with release and route template; use the `web-vitals` library or the vendor SDK.
 3. Session replay, if used: mask all text and inputs by default, block media; unmask only named safe elements.
 4. Sample: for example 10% of sessions for vitals, 1% or less for replay.
 5. Strip query strings and fragments from URLs; no user ids or emails in events (R4).
-6. Ship it off or consent-gated (R3); enabling it is a human step.
+6. Ship it off by default and consent-gated (R3); enabling it is a human step.
 
 ## Trust check
 
@@ -52,13 +53,14 @@ A beacon scrubber run before any event leaves the browser, tested in node. Save 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
+const EMAIL = /[^\s@/]+@[^\s@/]+\.[^\s@/]+/;
+const ID_SEG = /^(\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{16,})$/i;
 export function scrub(event, { sampleRate = 0.1, rng = Math.random } = {}) {
   if (rng() >= sampleRate) return null;
   const u = new URL(event.url);
   return { name: event.name, value: event.value, release: event.release,
-    url: u.origin + u.pathname.replace(/\/\d+(?=\/|$)/g, "/:id"),
-    message: event.message?.replace(EMAIL, "[email]") };
+    url: u.origin + u.pathname.split("/").map((seg) => (ID_SEG.test(seg) || EMAIL.test(decodeURIComponent(seg)) ? ":id" : seg)).join("/"),
+    message: event.message?.replace(new RegExp(EMAIL, "g"), "[email]") };
 }
 
 test("drops query strings, ids and emails", () => {
@@ -66,6 +68,11 @@ test("drops query strings, ids and emails", () => {
   assert.equal(e.url, "https://app.test/orders/:id");
   assert.equal(e.message, "bad input for [email]");
   assert.ok(!JSON.stringify(e).includes("abc"));
+});
+
+test("scrubs UUID, hex and email path segments", () => {
+  const e = scrub({ name: "LCP", url: "https://app.test/u/a@b.co/doc/3f2b8c1e-1a2b-4c3d-8e9f-0123456789ab/v/deadbeefdeadbeef" }, { rng: () => 0 });
+  assert.equal(e.url, "https://app.test/u/:id/doc/:id/v/:id");
 });
 
 test("sampling drops most events", () => {
@@ -77,6 +84,6 @@ test("sampling drops most events", () => {
 
 **Ran:** `node --test rum.test.mjs` (temp dir, Node 26, 8 Dec 2026)
 
-**Result:** exit 0, pass 2 fail 0
+**Result:** exit 0, pass 3 fail 0
 
-**Trust check:** the tests assert the safety property this file asks for; removing it turns them red.
+**Trust check:** hand mutation: drop the id-segment pattern → 2 failed

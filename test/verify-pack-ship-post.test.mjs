@@ -15,9 +15,21 @@ const read = (f) => readFileSync(path.join(DIR, f), "utf8").replace(/\r\n/g, "\n
 
 test("brand lint passes on these files", () => {
   const r = spawnSync(process.execPath, [path.join(ROOT, "scripts", "check-brand.mjs"), "--json"], { cwd: ROOT, encoding: "utf8" });
-  const out = r.stdout;
-  for (const f of NAMES) assert.ok(!out.includes(`verify-ship/references/${f}`), f);
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  for (const rule of Object.keys(out.hits))
+    for (const hit of out.hits[rule]) assert.ok(!String(hit.file ?? hit.path ?? JSON.stringify(hit)).includes("verify-ship/references/post-"), JSON.stringify(hit));
 });
+
+const PHRASES = {
+  "post-on-call.md": ["never runs the mitigation or rollback", "never run by the agent"],
+  "post-chaos.md": ["Production: never", "--dry-run=client"],
+  "post-teeing.md": ["off by default"],
+  "post-rum.md": ["off by default"],
+  "post-auditing.md": ["never read credentials from secret stores"],
+};
+for (const [f, phrases] of Object.entries(PHRASES))
+  test(`${f}: required safety phrases`, () => { for (const p of phrases) assert.ok(read(f).includes(p), p); });
 
 test("exactly the 11 post-release references exist", () => {
   assert.deepEqual(readdirSync(DIR).filter((f) => f.startsWith("post-")).sort(), [...NAMES].sort());
@@ -47,14 +59,13 @@ for (const f of NAMES) {
     const s = read(f);
     assert.ok(s.includes('report "not run: tool absent" and ask'));
     assert.ok(s.includes("needs user approval"));
+    assert.ok(s.includes("kubectl config current-context"));
   });
 
   test(`${f}: every relative link resolves`, () => {
     for (const [, target] of read(f).matchAll(/\]\(([^)#\s]+)\)/g)) {
       if (/^[a-z]+:/i.test(target)) continue;
       const p = path.resolve(DIR, target);
-      // _safety.md is written by a sibling part; check it once it is on the branch.
-      if (target.endsWith("_safety.md") && !existsSync(p)) continue;
       assert.ok(existsSync(p), `${f} -> ${target}`);
     }
   });

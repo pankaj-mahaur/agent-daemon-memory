@@ -14,12 +14,13 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Steps
 
+0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, stop and ask. Live-cluster or state commands need a named non-production context and the user's OK for that run.
 0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and ask.
 1. Turn on OpenTelemetry auto-instrumentation for the runtime (HTTP, database, queue clients).
 2. Add manual spans only at boundaries the auto layer misses: a job handler, a queue consumer, a slow business step.
-3. Name spans and attributes with the semantic conventions (`http.request.method`, `http.route`, `db.system`); use the route template, not the raw URL.
+3. Name spans and attributes with the semantic conventions (`http.request.method`, `http.route`, `db.system.name`); use the route template, not the raw URL.
 4. Propagate context across queues and threads (W3C `traceparent`).
-5. Set sampling up front: parent-based with a ratio (for example 10%), keep all errors if the backend supports tail sampling.
+5. Set sampling up front: parent-based with a ratio (for example 10%), keep all errors with Collector tail sampling if a Collector runs.
 6. No PII or unbounded values as attributes: no emails, tokens, full URLs with query strings, request bodies (R4).
 
 ## Trust check
@@ -53,7 +54,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 
-const ALLOWED = new Set(["http.request.method", "http.route", "http.response.status_code", "db.system"]);
+const ALLOWED = new Set(["http.request.method", "http.route", "http.response.status_code", "db.system.name"]);
 export function makeTracer(exporter) {
   return async function span(name, attrs, fn, parent) {
     const s = { name, traceId: parent?.traceId ?? randomBytes(16).toString("hex"), spanId: randomBytes(8).toString("hex"),
@@ -67,7 +68,7 @@ test("child span shares the trace id and drops disallowed attributes", async () 
   const out = [];
   const span = makeTracer(out);
   await span("GET /users/:id", { "http.route": "/users/:id", "user.email": "a@b.c" }, (p) =>
-    span("db.query", { "db.system": "sqlite" }, async () => 1, p));
+    span("db.query", { "db.system.name": "sqlite" }, async () => 1, p));
   const [child, parent] = out;
   assert.equal(child.traceId, parent.traceId);
   assert.equal(child.parentId, parent.spanId);
@@ -86,4 +87,4 @@ test("errors mark the span", async () => {
 
 **Result:** exit 0, pass 2 fail 0
 
-**Trust check:** the tests assert the safety property this file asks for; removing it turns them red.
+**Trust check:** hand mutation: keep every attribute (drop the allowlist) → 1 failed

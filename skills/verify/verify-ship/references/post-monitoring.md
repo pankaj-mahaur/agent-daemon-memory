@@ -14,6 +14,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Steps
 
+0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, stop and ask. Live-cluster or state commands need a named non-production context and the user's OK for that run.
 0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and ask.
 1. Pick 1–3 SLIs that users feel: success rate and latency of the main paths. Write them as ratios of good events to all events.
 2. Set an SLO with a window (for example 99.5% over 28 days). The error budget is 1 − SLO.
@@ -24,7 +25,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Trust check
 
-- Any alert silencing, sampling change or redaction exception in the diff is listed in the report and needs user approval.
+- Any alert silencing, sampling change or redaction exception in the diff is listed in the report and needs user approval. Deleting or tuning alerts, dashboards or thresholds also needs user approval.
 - A unit test (or the tool's rule test, such as `promtool test rules`) shows the alert fires at the target burn rate and stays quiet below it.
 - Rule files pass the tool's check command (`promtool check rules`) before merge.
 - The dashboard was opened in the last month (view stats), or it goes.
@@ -74,6 +75,6 @@ test("quiet at normal error levels", () => {
 
 **Result:** exit 0, pass 3 fail 0
 
-**Trust check:** the tests assert the safety property this file asks for; removing it turns them red.
+**Trust check:** hand mutation: `&&` → `||` between the windows → 1 failed
 
 **Ran:** not run: tool absent (promtool)

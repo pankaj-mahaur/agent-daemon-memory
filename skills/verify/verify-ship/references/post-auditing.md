@@ -15,11 +15,12 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Steps
 
+0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, stop and ask. Live-cluster or state commands need a named non-production context and the user's OK for that run.
 0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and ask.
 1. Emit an audit event for each sensitive action: actor, action, target, time, result, request or trace id. Not the payload.
 2. Store it append-only: no update or delete path in code; a hash chain or a write-once store makes tampering visible.
 3. Test it: one test per action proves the event is written; one proves an edit to an old entry is detected.
-4. Drift: run `terraform plan -detailed-exitcode` (exit 2 = drift) read-only. Never `apply` (R2). Report the drift; a human fixes it.
+4. Drift: `terraform plan -detailed-exitcode` (exit 2 = drift), only with the user's OK and read-only credentials the human provides; never read credentials from secret stores. Never `apply` (R2). Report the drift; a human fixes it.
 5. Audit events never carry secrets; actor is an id, not an email, unless policy says so (R4).
 
 ## Trust check
@@ -89,6 +90,6 @@ test("an edited old entry is detected", () => {
 
 **Result:** exit 0, pass 2 fail 0
 
-**Trust check:** the tests assert the safety property this file asks for; removing it turns them red.
+**Trust check:** hand mutation: skip the hash check in `verify` → 1 failed
 
 **Ran:** not run: tool absent (terraform plan)

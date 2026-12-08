@@ -14,6 +14,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Steps
 
+0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, stop and ask. Live-cluster or state commands need a named non-production context and the user's OK for that run.
 0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and ask.
 1. Get the user's OK before running any query against production telemetry or data (R1). Use read-only credentials the human provides; never read them yourself from secret stores.
 2. Write the query in a file under version control (saved query): the question, the query, the time range, the expected shape.
@@ -24,6 +25,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 ## Trust check
 
 - Any alert silencing, sampling change or redaction exception in the diff is listed in the report and needs user approval.
+- Read-only credentials are the real control; the check below is a second line.
 - A check proves every saved query is read-only (no INSERT, UPDATE, DELETE, DROP, ALTER, TRUNCATE).
 - Each query has a time bound so it cannot scan everything.
 - The result is cross-checked with one known number (a dashboard total).
@@ -57,7 +59,8 @@ export const SAVED = [
     sql: "SELECT tier, route, quantile(0.99)(duration_ms) FROM events WHERE ts > now() - interval '1 day' GROUP BY tier, route" },
 ];
 const WRITE = /\b(insert|update|delete|drop|alter|truncate|create|grant|merge|copy)\b/i;
-export function checkQuery(sql) {
+export function checkQuery(raw) {
+  const sql = raw.replace(/--[^\n]*/g, " ").replace(/\/\*[\s\S]*?\*\//g, " ");
   const problems = [];
   if (!/^\s*(select|with)\b/i.test(sql)) problems.push("not a SELECT");
   if (WRITE.test(sql)) problems.push("write keyword");
@@ -72,6 +75,7 @@ test("every saved query is read-only and time-bounded", () => {
 test("the check catches a write and a missing time bound", () => {
   assert.ok(checkQuery("DELETE FROM events").includes("write keyword"));
   assert.ok(checkQuery("SELECT * FROM events").includes("no time bound"));
+  assert.ok(checkQuery("SELECT * FROM events -- ts > now()").includes("no time bound"));
 });
 ```
 
@@ -79,4 +83,4 @@ test("the check catches a write and a missing time bound", () => {
 
 **Result:** exit 0, pass 2 fail 0
 
-**Trust check:** the tests assert the safety property this file asks for; removing it turns them red.
+**Trust check:** hand mutation: remove the write-keyword check → 1 failed
