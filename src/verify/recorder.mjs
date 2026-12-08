@@ -9,7 +9,15 @@ export const RECORDER_STEP = "verify-recorder";
 export const TEST_RUNNER = /(?:^|[\s;&|(])(?:(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test\b|npx\s+(?:vitest|jest)\b|(?:vitest|jest)\b|(?:python3?\s+-m\s+)?pytest\b|go\s+test\b|cargo\s+test\b|(?:mvn|mvnw|\.\/mvnw)\s+(?:[^;&|\n]*\s)?test\b|(?:gradle|gradlew|\.\/gradlew)\s+(?:[^;&|\n]*\s)?test\b)/;
 
 /** Is this Bash call a test run the recorder looks at? No I/O. */
-export const isTestRun = (input) => String(input?.tool_name ?? "") === "Bash" && TEST_RUNNER.test(String(input?.tool_input?.command ?? "").slice(0, 4096));
+// After the runner, anything that could change its exit code or print counts of its own
+// (`|| true`, `; echo "50 passed"`, a pipe) means the result isn't the runner's: not recorded.
+const CHAINED = /\|\||&&|;|\||&|\n|`|\$\(|>/;
+export function isTestRun(input) {
+  if (String(input?.tool_name ?? "") !== "Bash") return false;
+  const cmd = String(input?.tool_input?.command ?? "").slice(0, 4096);
+  const m = TEST_RUNNER.exec(cmd);
+  return Boolean(m) && !CHAINED.test(cmd.slice(m.index + m[0].length));
+}
 
 const exitOf = (r) => {
   for (const k of ["exit_code", "exitCode", "returnCode", "return_code", "status"]) if (typeof r?.[k] === "number") return r[k];

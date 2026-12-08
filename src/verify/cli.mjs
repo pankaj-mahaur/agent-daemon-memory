@@ -13,7 +13,7 @@ import { selectTechniques, BUDGETS } from "./select.mjs";
 import { runPlan, probeTools } from "./run.mjs";
 import { renderSummary, verdict } from "./summary.mjs";
 import fs from "node:fs";
-import { getRunState, readSummary, sessionSummaryPath, setRunState, summaryPath, writeSummary, writePrivate } from "./state.mjs";
+import { takeBoundSession, getRunState, readSummary, sessionSummaryPath, setRunState, summaryPath, writeSummary, writePrivate } from "./state.mjs";
 import { writeEvidence } from "./evidence.mjs";
 import { setVerifySetting, verifySetting } from "./settings.mjs";
 import { lastRunPath, verifyStatus } from "./status.mjs";
@@ -68,7 +68,7 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
   }
   if (o.cmd === "config") {
     try {
-      for (const [k, v] of o.sets) setVerifySetting(k, v, { env });
+      for (const [k, v] of o.sets) setVerifySetting(k, v, { env, interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY) });
     } catch (e) {
       err(e.message);
       return 2;
@@ -103,13 +103,17 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
     else out(renderSummary({ plan, detection, ran: false }));
     return 0;
   }
+  // An empty --session (a host that left ${CLAUDE_SESSION_ID} unfilled) falls back to the hook's binding.
+  const given = (v) => (typeof v === "string" && v.trim() && !v.includes("${") ? v.trim() : null);
+  // Taken before the run (the binding lasts 2 min), and always: a leftover never reaches a later run.
+  const bound = takeBoundSession(o.cwd, { env });
+  const session = given(o.session) ?? given(env.AD_SESSION_ID) ?? bound ?? "cli";
   const tools = probeTools(["node", ...(detection.stacks.some((s) => s.kind === "js") ? ["npm"] : []), ...(detection.stacks.some((s) => s.kind === "python") ? ["python"] : [])], { env });
   const results = plan.nothing ? [] : await runPlan(plan, { env, onProgress: (m) => (o.json ? null : err(m)) });
   const at = Date.now();
   const file = summaryPath(o.cwd, { env });
   const text = renderSummary({ plan, results, detection, tools, file, at });
   writeSummary(o.cwd, text, { env });
-  const session = o.session ?? env.AD_SESSION_ID ?? "cli";
   const sessionSummary = writePrivate(sessionSummaryPath(o.cwd, session, { env }), text);
   writeEvidence(o.cwd, results, { env, now: at, budget: o.budget, sessionId: session });
   const v = verdict(plan, results);

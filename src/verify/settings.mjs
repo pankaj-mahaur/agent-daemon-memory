@@ -33,11 +33,16 @@ export function verifySetting(key, { env = process.env } = {}) {
   return onOff(env[ENV[key]]) ?? onOff(readFile(env)[key]) ?? VERIFY_SETTINGS[key];
 }
 
-/** Write one setting ("guard=off"). Returns the new value. */
-export function setVerifySetting(key, value, { env = process.env } = {}) {
+/**
+ * Write one setting ("guard=off"). Returns the new value. Turning the guard off is the
+ * user's decision: refused from an agent's shell (AD_TOOL_SHELL=1) and without a terminal
+ * (interactive false). Turning it on, and the recorder, stay free.
+ */
+export function setVerifySetting(key, value, { env = process.env, interactive = false } = {}) {
   if (!(key in VERIFY_SETTINGS)) throw new Error(`unknown verify setting ${key} (guard, recorder)`);
   const v = onOff(value);
   if (!v) throw new Error(`${key} takes on or off`);
+  if (key === "guard" && v === "off" && (env.AD_TOOL_SHELL === "1" || !interactive)) throw new Error("Turning the verify guard off is the user's decision: run `verify config guard=off` in your own terminal.");
   const cur = readFile(env);
   writePrivate(settingsPath({ env }), JSON.stringify({ ...cur, [key]: v }, null, 2) + "\n");
   return v;

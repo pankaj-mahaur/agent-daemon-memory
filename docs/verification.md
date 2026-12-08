@@ -57,12 +57,20 @@ NotebookEdit from the plugin, the same tools plus patches (`*** Update/Add/Delet
 and shell writes (`sed -i`, redirects, a command that names a test file) from the entry
 setup installs. When the edit adds a skip, only or xfail, drops assertions whose checks
 are gone, or weakens an assertion, the user is asked, with a one-line reason. It never
-denies, and it asks at most once per file per session. In `nonstop` runs (`verify run
---mode nonstop`, or `AD_VERIFY_MODE=nonstop`), and on hosts or permission modes that
-can't show a question, the flag is written into the run's summary instead.
+denies, and it asks at most once per file per session. When you set
+`AD_VERIFY_MODE=nonstop` in the hook's environment, and on hosts or permission modes that
+can't show a question, the flag is written into the run's summary instead, with a one-line
+notice. A run's own `--mode nonstop` never loosens the guard. A test file moved to a
+non-test path counts as deleted.
+
+The run belongs to the session that started it: the `verify-run` command passes the
+session id, and on hosts whose commands can't, setup's hook binds the session as the
+command starts.
 
 With no run active the guard does nothing: node starts, reads one small file, and exits.
-When both the plugin and setup's entry are installed, only setup's runs the guard.
+When both the plugin and setup's entry are installed, only setup's runs the guard. The
+plugin stands aside only for entries this package's setup wrote, never for another
+dispatcher's tool.before entry.
 
 ## Status and the recorder
 
@@ -72,12 +80,15 @@ When both the plugin and setup's entry are installed, only setup's runs the guar
 - Recorder (off by default): with `verify.recorder=on`, a test command the agent runs
   (`npm test`, `pytest`, `go test`, `cargo test`, `mvn`/`gradle test`, `vitest`, `jest`)
   is recorded as evidence: exit code and counts, the command with secrets removed, never
-  its output. Its hook is installed by setup, so run setup again after turning it on.
+  its output. A command chained after the runner (`|| true`, `; echo`, a pipe) isn't
+  recorded, and `verify_status` marks recorded runs as the agent's own, unverified. Its hook is installed by setup, so run setup again after turning it on.
 
 ## Opt-outs and settings
 
 - `verify.guard=off`: no question when a test file is loosened or a skip is added.
-  `verify config guard=off`, or `AD_VERIFY_GUARD=off` in the environment.
+  Your decision: `verify config guard=off` in your own terminal (refused from the agent's
+  shell or without a terminal), or `AD_VERIFY_GUARD=off` in the hook's environment. While
+  it is off, a verify run shows one notice that test edits aren't checked.
 - `verify.recorder=on`: record test runs (above). `verify config recorder=on`, or
   `AD_VERIFY_RECORDER=on`.
 - `verify.doneWarning=off` (planned): no warning when the agent says it is done without

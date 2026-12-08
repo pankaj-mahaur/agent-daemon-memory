@@ -119,7 +119,14 @@ export function parsePatch(text) {
 }
 
 function patchChanges(text, cwd) {
-  return parsePatch(text).map((p) => (p.op === "delete" ? { file: absOf(p.file, cwd), deleted: true } : { file: absOf(p.moveTo ?? p.file, cwd), old: p.old, new: p.new, fragment: true }));
+  const out = [];
+  for (const p of parsePatch(text)) {
+    if (p.op === "delete") out.push({ file: absOf(p.file, cwd), deleted: true });
+    else out.push({ file: absOf(p.moveTo ?? p.file, cwd), old: p.old, new: p.new, fragment: true });
+    // A test file moved away: the source is gone unless it lands on a test path.
+    if (p.moveTo) out.push({ file: absOf(p.file, cwd), deleted: true, movedTo: absOf(p.moveTo, cwd) });
+  }
+  return out;
 }
 
 // A word in a shell command that looks like a path (for unknown writers).
@@ -143,7 +150,8 @@ export async function flagsFor(change) {
   const lang = T.langOf(change.file);
   if (T.isSnapshotFile(change.file)) return change.shell || change.deleted || change.old !== change.new ? [{ kind: "snapshot-rewritten", detail: "a stored snapshot changes" }] : [];
   if (!lang || !T.isTestFile(change.file, change.new ?? "")) return [];
-  if (change.deleted) return [{ kind: "test-file-deleted", detail: "the patch deletes it" }];
+  if (change.movedTo && T.isTestFile(change.movedTo, change.new ?? "")) return [];
+  if (change.deleted) return [{ kind: "test-file-deleted", detail: change.movedTo ? "the patch moves it to a non-test path" : "the patch deletes it" }];
   if (change.shell) return [{ kind: "shell-write", detail: change.unknown ? "a command the guard can't read names it" : "a shell command writes it; its new text can't be checked first" }];
   const big = (s) => Buffer.byteLength(s ?? "") > T.LIMITS.maxBytes;
   if (big(change.old) || big(change.new)) return [];
@@ -188,6 +196,10 @@ async function claimOnce(cwd, session, key, entry, env) {
   }
 }
 
+const OFF_NOTICE = "\0guard-off-notice";
+// A path as shown to the user and the model: JSON-quoted, no control characters, capped.
+export const showPath = (p) => JSON.stringify(String(p).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g, "").slice(0, 160));
+
 function recordInSummary(run, line) {
   const f = run?.sessionSummary;
   if (!f) return false;
@@ -211,7 +223,7 @@ function recordInSummary(run, line) {
 export async function verifyGuard(input, { host = "claude", cwd = null, env = process.env, shell = true, now = Date.now(), maxBytes = 1024 * 1024, skip = null } = {}) {
   const kind = guardApplies(input, { shell });
   if (!kind) return null;
-  if (verifySetting("guard", { env }) === "off") return null;
+  const off = verifySetting("guard", { env }) === "off";
   const session = input?.session_id;
   if (!session) return null;
   const dirs = [...new Set([cwd, input?.cwd].filter((d) => typeof d === "string" && d))];
@@ -228,6 +240,11 @@ export async function verifyGuard(input, { host = "claude", cwd = null, env = pr
   // The plugin's copy stands aside when the setup entry runs the step (D21): decided
   // before anything is claimed, as both entries fire for the same call.
   if (skip && (await skip())) return null;
+  // Off during a run: say so once per session (turning it off is the user's call, see settings.mjs).
+  if (off) {
+    const fresh = await claimOnce(dir, String(session), OFF_NOTICE, { at: now }, env);
+    return fresh ? { systemMessage: "verify guard is off (verify.guard=off) during this verify run: test edits are not checked." } : null;
+  }
   const base = input?.cwd || dir;
   const changes = kind === "edit" ? editChanges(input, base, maxBytes) : kind === "patch" ? patchChanges(patchText(input) ?? "", base) : await shellChanges(input?.tool_input?.command, base);
   const hits = [];
@@ -236,7 +253,8 @@ export async function verifyGuard(input, { host = "claude", cwd = null, env = pr
     if (flags.length) hits.push({ file: c.file, flags });
   }
   if (!hits.length) return null;
-  const nonstop = run.mode === "nonstop" || String(env.AD_VERIFY_MODE ?? "").toLowerCase() === "nonstop";
+  // nonstop comes from the user's hook environment only: a run's own --mode can't loosen the guard.
+  const nonstop = String(env.AD_VERIFY_MODE ?? "").toLowerCase() === "nonstop";
   const { HOSTS } = await import("../hooks/host-capabilities.mjs");
   const caps = HOSTS[host] ?? HOSTS.claude;
   const canAsk = !nonstop && caps.ask && caps.askModes.has(input?.permission_mode);
@@ -250,11 +268,10 @@ export async function verifyGuard(input, { host = "claude", cwd = null, env = pr
     const r = winLike(f) ? path.win32.relative(base, f) : path.posix.relative(base, f);
     return r && !r.startsWith("..") ? r : f;
   };
-  const describe = (h) => `${rel(h.file)}: ${h.flags.map((f) => `${f.kind} (${String(f.detail).slice(0, 80)})`).join(", ")}`;
+  const describe = (h) => `${showPath(rel(h.file))}: ${h.flags.map((f) => `${f.kind} (${String(f.detail).slice(0, 80)})`).join(", ")}`;
   if (!canAsk) {
     for (const h of fresh) recordInSummary(run, describe(h));
-    if (nonstop) return null;
-    return caps.systemMessage ? { systemMessage: `verify guard: recorded in the verify summary (not asked here): ${fresh.map(describe).join("; ")}` } : null;
+    return caps.systemMessage ? { systemMessage: `verify guard: recorded in the verify summary (not asked${nonstop ? ": nonstop" : " here"}): ${fresh.map(describe).join("; ")}` } : null;
   }
   const reason = `verify guard: this edit may weaken a test while a verify run is active — ${fresh.map(describe).join("; ")}. Asked once per file; turn off with verify.guard=off.`;
   return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: reason }, systemMessage: reason };

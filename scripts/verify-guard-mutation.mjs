@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "ad-guard-mutation-"));
-for (const rel of ["package.json", "src", "test/fixtures/verify", "test/verify-trust.test.mjs", "test/verify-write-targets.test.mjs", "test/verify-guard.test.mjs", "bin"]) fs.cpSync(path.join(REPO, rel), path.join(ROOT, rel), { recursive: true });
+for (const rel of ["package.json", "src", "test/fixtures/verify", "test/verify-trust.test.mjs", "test/verify-write-targets.test.mjs", "test/verify-guard.test.mjs", "bin", "testkit"]) fs.cpSync(path.join(REPO, rel), path.join(ROOT, rel), { recursive: true });
 process.on("exit", () => fs.rmSync(ROOT, { recursive: true, force: true }));
 const TRUST = path.join(ROOT, "src/verify/trust.mjs");
 const WT = path.join(ROOT, "src/verify/write-targets.mjs");
@@ -24,6 +24,11 @@ const HOOK = process.argv.includes("--hook");
 const GUARD = path.join(ROOT, "src/verify/guard.mjs");
 const REC = path.join(ROOT, "src/verify/recorder.mjs");
 const DISPATCH = path.join(ROOT, "bin/hook.mjs");
+const ROUTES = path.join(ROOT, "src/hooks/routes.mjs");
+const SETTINGS = path.join(ROOT, "src/verify/settings.mjs");
+const STATE = path.join(ROOT, "src/verify/state.mjs");
+const CLI = path.join(ROOT, "src/verify/cli.mjs");
+const SKILLS = path.join(ROOT, "src/memory-install/command-skills.mjs");
 const TESTS = HOOK ? ["test/verify-guard.test.mjs"] : ["test/verify-trust.test.mjs", "test/verify-write-targets.test.mjs"];
 
 // Each guard condition disabled in turn: [file, name, from, to].
@@ -32,11 +37,11 @@ const HOOK_MUTANTS = [
   [GUARD, "apply_patch matched", 'if (name === "apply_patch" || name === "ApplyPatch") return "patch";', ""],
   [GUARD, "shell writes matched", 'return patchText(input) ? "patch" : shell ? "shell" : null;', 'return patchText(input) ? "patch" : null;'],
   [DISPATCH, "plugin copy: no shell", "cwd: projectDir(input, host), shell: false, skip", "cwd: projectDir(input, host), shell: true, skip"],
-  [GUARD, "opt-out verify.guard=off", 'if (verifySetting("guard", { env }) === "off") return null;', ""],
+  [GUARD, "opt-out verify.guard=off", 'const off = verifySetting("guard", { env }) === "off";', "const off = false;"],
   [GUARD, "active run required", "  if (!run) return null;\n", "  if (!run) run = {};\n  dir ??= dirs[0];\n"],
   [GUARD, "plugin skip (D21)", "if (skip && (await skip())) return null;", ""],
   [GUARD, "once per file", "if (st.files?.[key]) return false;", ""],
-  [GUARD, "nonstop records", 'const nonstop = run.mode === "nonstop" ||', "const nonstop = false &&"],
+  [GUARD, "nonstop records", 'const nonstop = String(env.AD_VERIFY_MODE ?? "").toLowerCase() === "nonstop";', "const nonstop = false;"],
   [GUARD, "ask only where it shows", "caps.ask && caps.askModes.has(input?.permission_mode)", "true"],
   [GUARD, "recorded in the summary", "for (const h of fresh) recordInSummary(run, describe(h));", ""],
   [GUARD, "never deny", 'permissionDecision: "ask"', 'permissionDecision: "deny"'],
@@ -47,15 +52,37 @@ const HOOK_MUTANTS = [
   [GUARD, "trust detect", "return T.detect(change.old ?? \"\", change.new ?? \"\", lang).flags;", "return [];"],
   [GUARD, "MultiEdit edits", 'name === "MultiEdit" ? (Array.isArray(ti.edits) ? ti.edits : []) : [ti]', "[ti]"],
   [GUARD, "Windows case fold", ".replace(/\\\\/g, \"/\").toLowerCase()", ".replace(/\\\\/g, \"/\")"],
-  [GUARD, "patch deletes", '(p.op === "delete" ? { file: absOf(p.file, cwd), deleted: true }', '(false ? 0'],
+  [GUARD, "patch deletes", 'if (p.op === "delete") out.push({ file: absOf(p.file, cwd), deleted: true });', ""],
   [GUARD, "patch + lines", 'if (line.startsWith("+")) cur.new.push(line.slice(1));', ""],
   [GUARD, "session required", "if (!session) return null;", ""],
   [REC, "recorder opt-in", 'if (verifySetting("recorder", { env }) !== "on") return null;', ""],
-  [REC, "test-runner pre-filter", "TEST_RUNNER.test(String(", "true || TEST_RUNNER.test(String("],
+  [REC, "test-runner pre-filter", "const m = TEST_RUNNER.exec(cmd);", "const m = { index: 0, 0: '' };"],
   [DISPATCH, "setup route runs the guard", "if (G.guardApplies(input)) {", "if (false) {"],
   [DISPATCH, "plugin route: guard only", 'if (event === "tool.before" && plugin) return pluginGuardMain();', ""],
   [DISPATCH, "plugin route: skip check", "skip: () => pluginSkips(G.GUARD_STEP, host)", "skip: null"],
   [DISPATCH, "recorder wired", "if (R.isTestRun(input) && !(await pluginSkips(R.RECORDER_STEP, host)))", "if (false)"],
+  // Review round (#42): who stands aside, who may turn it off, nonstop, moves, forgery, quoting.
+  [ROUTES, "credit only own entries", "const own = (info) => !opts.ownOnly ||", "const own = (info) => true ||"],
+  [DISPATCH, "plugin asks for own-only crediting", "{ ownOnly: OWN_ONLY_STEPS.includes(step) }", "{}"],
+  [SETTINGS, "agent can't turn the guard off", '(env.AD_TOOL_SHELL === "1" || !interactive)', "false"],
+  [SETTINGS, "agent shell refused even with a TTY", 'env.AD_TOOL_SHELL === "1" ||', ""],
+  [GUARD, "off during a run: notice", "  if (off) {\n", "  if (off) return null;\n  if (false) {\n"],
+  [GUARD, "a run's --mode can't loosen", 'const nonstop = String(env.AD_VERIFY_MODE', 'const nonstop = run.mode === "nonstop" || String(env.AD_VERIFY_MODE'],
+  [GUARD, "nonstop still tells the user", "    for (const h of fresh) recordInSummary(run, describe(h));\n", "    for (const h of fresh) recordInSummary(run, describe(h));\n    if (nonstop) return null;\n"],
+  [GUARD, "move away = deleted", "if (p.moveTo) out.push(", "if (false) out.push("],
+  [GUARD, "move to a test path is fine", "if (change.movedTo && T.isTestFile(change.movedTo", "if (false && T.isTestFile(change.movedTo"],
+  [GUARD, "CRLF patches", "String(text).split(/\\r?\\n/)", 'String(text).split("\\n")'],
+  [GUARD, "path: control characters stripped", 'String(p).replace(/[', 'String(p).replace(/(?!)[', ],
+  [GUARD, "path: capped", ".slice(0, 160));", ".slice(0, 100000));"],
+  [GUARD, "path: JSON-quoted", "export const showPath = (p) => JSON.stringify(", "export const showPath = (p) => ("],
+  [STATE, "run state names this session and folder", "if (v?.sessionId !== String(sessionId) || v?.cwd !== canon(cwd)) return null;", ""],
+  [STATE, "binding expires", "now - v.at > BIND_TTL_MS ||", ""],
+  [CLI, "run takes the bound session", "?? bound ??", "??"],
+  [CLI, "an unfilled session falls back", '!v.includes("${")', "true"],
+  [DISPATCH, "hook binds the session at run start", ".bindSession(projectDir(input, host) || input.cwd, input.session_id);", ";"],
+  [SKILLS, "rendered command carries the session", 'host === "claude-code" && command === "verify-run" ? SESSION_ARG : ""', '""'],
+  [REC, "chained commands not recorded", "!CHAINED.test(cmd.slice(", "true || !CHAINED.test(cmd.slice("],
+
 ];
 
 // Regex literals inside `key: [ ... ]` arrays of the LANG table, with their offsets.
@@ -117,7 +144,7 @@ function mutants() {
   return list;
 }
 
-const originals = new Map([TRUST, WT, GUARD, REC, DISPATCH].map((f) => [f, fs.readFileSync(f, "utf8")]));
+const originals = new Map([TRUST, WT, GUARD, REC, DISPATCH, ROUTES, SETTINGS, STATE, CLI, SKILLS].map((f) => [f, fs.readFileSync(f, "utf8")]));
 const restore = () => { for (const [f, s] of originals) fs.writeFileSync(f, s); };
 process.on("SIGINT", () => process.exit(130));
 

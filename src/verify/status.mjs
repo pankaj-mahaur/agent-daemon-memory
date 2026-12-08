@@ -55,7 +55,7 @@ export function verifyStatus(cwd, { env = process.env, session = null, now = Dat
   }
   if (recorded) {
     const c = recorded.counts;
-    L.push(`Last recorded test run: ${recorded.status}${recorded.exitCode != null ? `, exit ${recorded.exitCode}` : ""}${c ? `, ${c.passed} passed, ${c.failed} failed` : ""} (${ago(now - recorded.at)}).`);
+    L.push(`Last recorded test run (agent-run, unverified: the agent's own command, not a verify run): ${recorded.status}${recorded.exitCode != null ? `, exit ${recorded.exitCode}` : ""}${c ? `, ${c.passed} passed, ${c.failed} failed` : ""} (${ago(now - recorded.at)}).`);
   }
   return { verdict: run?.verdict ?? null, at: run?.at ?? null, budget: run?.budget, mode: run?.mode, summary, recorded, text: L.join("\n") };
 }

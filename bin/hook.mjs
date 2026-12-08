@@ -66,8 +66,8 @@ const quietly = async (fn) => {
 // differ from the host's (ad under another Node), and that must never capture twice.
 async function pluginSkips(step, host) {
   if (plugin && host === "claude") {
-    const { adStepInClaudeSettings } = await import("../src/hooks/routes.mjs");
-    return adStepInClaudeSettings(step);
+    const { adStepInClaudeSettings, OWN_ONLY_STEPS } = await import("../src/hooks/routes.mjs");
+    return adStepInClaudeSettings(step, { ownOnly: OWN_ONLY_STEPS.includes(step) });
   }
   if (!plugin && launched && (host === "claude" || host === "codex")) {
     const { legacyRunsStep } = await import("../src/hooks/routes.mjs");
@@ -126,6 +126,15 @@ async function toolBeforeMain() {
       if (selfProtect) out = tb.selfProtectDecision(selfProtect, input, host);
     }
   }
+  // A `verify run` starting in the agent's shell: bind this session to it, so the run state
+  // carries the session the guard looks up (hosts whose command text can't name it).
+  if (input && /^(?:Bash|PowerShell|shell|exec_command)$/.test(String(input.tool_name ?? "")) && VERIFY_RUN.test(tb.callText(input)) && input.session_id && !out?.hookSpecificOutput?.permissionDecision) {
+    try {
+      (await import("../src/verify/state.mjs")).bindSession(projectDir(input, host) || input.cwd, input.session_id);
+    } catch (err) {
+      await log(`couldn't bind the verify run to this session: ${err?.message ?? err}`);
+    }
+  }
   // The trust guard (verify), when no rule or self-protection decided: asks only, fails open.
   if (input && !out?.hookSpecificOutput?.permissionDecision) {
     try {
@@ -143,6 +152,9 @@ async function toolBeforeMain() {
   if (out) print(out);
   return 0;
 }
+
+// The verify engine's run command (plugin copy, launcher verb, npx), as typed in a shell.
+const VERIFY_RUN = /\bverify(?:\.mjs)?["']?\s+run\b/;
 
 // ad's tool.before entry has a 5 s limit and fails open: a check still running near it is
 // about to be stopped by the host and the call to run unchecked. Logged first (unref'd: it

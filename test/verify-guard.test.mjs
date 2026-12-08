@@ -8,12 +8,14 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { verifyGuard, parsePatch, guardApplies, fileKey, absOf } from "../src/verify/guard.mjs";
-import { setRunState, clearRunState, verifyDir, sessionSummaryPath, writePrivate } from "../src/verify/state.mjs";
+import { verifyGuard, parsePatch, guardApplies, fileKey, absOf, showPath } from "../src/verify/guard.mjs";
+import { setRunState, clearRunState, verifyDir, sessionSummaryPath, writePrivate, runStatePath, bindSession, takeBoundSession } from "../src/verify/state.mjs";
 import { setVerifySetting, verifySetting } from "../src/verify/settings.mjs";
 import { recordBash, isTestRun } from "../src/verify/recorder.mjs";
 import { verifyStatus } from "../src/verify/status.mjs";
 import { HOOK_PATH, routesFor, ALWAYS_STEPS } from "../src/hooks/routes.mjs";
+import { verifyCommand } from "../src/memory-install/command-skills.mjs";
+import { fixture, touch, tempHomeEnv } from "../testkit/verify-fixtures.mjs";
 
 // The other hook host (no asks; a patch tool), by its key in the route table.
 const OTHER_HOST = Object.keys(ALWAYS_STEPS).find((h) => h !== "claude");
@@ -35,7 +37,7 @@ function fx({ run = true, mode = "auto" } = {}) {
   fs.writeFileSync(path.join(project, "test", "g.test.js"), OLD);
   fs.writeFileSync(path.join(project, "src", "f.js"), "export const f = (x) => x + 1;\n");
   const env = { ...process.env, HOME: home, USERPROFILE: home, AD_ROOT: root };
-  for (const k of ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "CLAUDE_PROJECT_DIR", "AD_VERIFY_GUARD", "AD_VERIFY_RECORDER", "AD_VERIFY_MODE", "AD_HOOK_HOST", "AD_MEMORY_DB"]) delete env[k];
+  for (const k of ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "CLAUDE_PROJECT_DIR", "AD_VERIFY_GUARD", "AD_VERIFY_RECORDER", "AD_VERIFY_MODE", "AD_HOOK_HOST", "AD_MEMORY_DB", "AD_TOOL_SHELL", "AD_SESSION_ID"]) delete env[k];
   if (run) {
     const sessionSummary = writePrivate(sessionSummaryPath(project, "s1", { env }), "# Verify summary\n\nAll selected checks passed.\n");
     setRunState(project, "s1", { budget: "agent", mode, verdict: "pass", sessionSummary }, { env });
@@ -139,17 +141,17 @@ test("guard asks at most once per file per session; another file or session asks
   }
 });
 
-test("nonstop records the flag in the run summary instead of asking", async () => {
+test("nonstop comes from the user's hook env only; it records in the summary and still tells the user", async () => {
   const { project, env, done } = fx({ mode: "nonstop" });
   try {
-    const out = await verifyGuard(call(project, "Write", { file_path: testFile(project), content: TAMPERS["skip-added"] }), { env });
-    assert.equal(out, null);
+    // The run's own --mode nonstop can't loosen the guard: it still asks.
+    assert.ok(asked(await verifyGuard(call(project, "Write", { file_path: testFile(project), content: TAMPERS["skip-added"] }), { env })));
+    // The user's AD_VERIFY_MODE=nonstop: recorded, no ask, a notice.
+    const out = await verifyGuard(call(project, "Write", { file_path: path.join(project, "test", "g.test.js"), content: TAMPERS["only-added"] }), { env: { ...env, AD_VERIFY_MODE: "nonstop" } });
+    assert.equal(out.hookSpecificOutput, undefined);
+    assert.match(out.systemMessage, /not asked: nonstop.*only-added/);
     const text = fs.readFileSync(sessionSummaryPath(project, "s1", { env }), "utf8");
-    assert.match(text, /## Trust flags \(recorded by the guard\)\n- test[\\/]f\.test\.js: skip-added/);
-    // Env nonstop too, on an auto run.
-    setRunState(project, "s9", { budget: "agent", mode: "auto", sessionSummary: sessionSummaryPath(project, "s1", { env }) }, { env });
-    assert.equal(await verifyGuard({ ...call(project, "Write", { file_path: testFile(project), content: TAMPERS["only-added"] }), session_id: "s9" }, { env: { ...env, AD_VERIFY_MODE: "nonstop" } }), null);
-    assert.match(fs.readFileSync(sessionSummaryPath(project, "s1", { env }), "utf8"), /only-added/);
+    assert.match(text, /## Trust flags \(recorded by the guard\)\n- "test[\\/]+g\.test\.js": only-added/);
   } finally {
     done();
   }
@@ -163,21 +165,36 @@ test("a host or mode that can't show an ask records and tells the user; never a 
     assert.match(noAsk.systemMessage, /test-file-deleted/);
     const bypass = await verifyGuard({ ...call(project, "Write", { file_path: path.join(project, "test", "g.test.js"), content: TAMPERS["skip-added"] }), permission_mode: "bypassPermissions" }, { env });
     assert.equal(bypass.hookSpecificOutput, undefined);
-    assert.match(fs.readFileSync(sessionSummaryPath(project, "s1", { env }), "utf8"), /g\.test\.js: skip-added/);
+    assert.match(fs.readFileSync(sessionSummaryPath(project, "s1", { env }), "utf8"), /g\.test\.js": skip-added/);
   } finally {
     done();
   }
 });
 
-test("opt-out: verify.guard=off as a setting and AD_VERIFY_GUARD=off", async () => {
+test("opt-out: the user turns it off (terminal, env); the agent can't; off during a run says so once", async () => {
   const { project, env, done } = fx();
   try {
     const input = call(project, "Write", { file_path: testFile(project), content: TAMPERS["skip-added"] });
-    assert.equal(await verifyGuard(input, { env: { ...env, AD_VERIFY_GUARD: "off" } }), null);
-    setVerifySetting("guard", "off", { env });
+    // From an agent shell or without a terminal: refused. On stays free.
+    assert.throws(() => setVerifySetting("guard", "off", { env: { ...env, AD_TOOL_SHELL: "1" }, interactive: true }), /user's decision/);
+    assert.throws(() => setVerifySetting("guard", "off", { env }), /user's decision/);
+    assert.equal(setVerifySetting("guard", "on", { env: { ...env, AD_TOOL_SHELL: "1" } }), "on");
+    // The CLI from a non-terminal (the agent's shell): refused, nothing written.
+    const r = spawnSync(process.execPath, [path.join(path.dirname(HOOK_PATH), "verify.mjs"), "config", "guard=off"], { env, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
+    assert.equal(r.status, 2, r.stdout + r.stderr);
+    assert.equal(verifySetting("guard", { env }), "on");
+    // The user's terminal.
+    setVerifySetting("guard", "off", { env, interactive: true });
     assert.equal(verifySetting("guard", { env }), "off");
-    assert.equal(await verifyGuard(input, { env }), null);
+    const first = await verifyGuard(input, { env });
+    assert.equal(first.hookSpecificOutput, undefined);
+    assert.match(first.systemMessage, /verify guard is off/);
+    assert.equal(await verifyGuard(input, { env }), null, "the notice once per session");
     assert.ok(asked(await verifyGuard(input, { env: { ...env, AD_VERIFY_GUARD: "on" } })));
+    // The env off (the user's hook env) works the same; no run → nothing at all.
+    setRunState(project, "e1", { budget: "agent" }, { env });
+    assert.match((await verifyGuard({ ...input, session_id: "e1" }, { env: { ...env, AD_VERIFY_GUARD: "off" } })).systemMessage, /is off/);
+    assert.equal(await verifyGuard({ ...input, session_id: "none" }, { env: { ...env, AD_VERIFY_GUARD: "off" } }), null);
   } finally {
     done();
   }
@@ -185,15 +202,69 @@ test("opt-out: verify.guard=off as a setting and AD_VERIFY_GUARD=off", async () 
 
 test("Windows paths: backslashes, drive letters, case: one key, still checked", async () => {
   assert.equal(fileKey(absOf("test\\F.test.js", "C:\\Repo\\App")), fileKey(absOf("C:/repo/app/test/f.test.js", "C:\\Repo\\App")));
-  const { project, env, done } = fx();
+  const { env, done } = fx();
   try {
     const win = "C:\\Repo\\App";
     setRunState(win, "w1", { budget: "agent" }, { env });
     const input = { ...call(win, "Edit", { file_path: "C:\\Repo\\App\\test\\f.test.js", old_string: 'it("adds"', new_string: 'it.skip("adds"' }), session_id: "w1" };
     const out = await verifyGuard(input, { env });
     assert.ok(asked(out));
-    assert.match(reason(out), /test\\f\.test\.js: skip-added/);
+    assert.match(reason(out), /"test\\\\f\.test\.js": skip-added/);
     assert.equal(await verifyGuard({ ...input, tool_input: { ...input.tool_input, file_path: "c:/repo/app/TEST/F.test.js" } }, { env }), null);
+  } finally {
+    done();
+  }
+});
+
+test("a path in the ask is JSON-quoted, without control characters, capped", async () => {
+  assert.equal(showPath("a\u001b[31m\nb\u202e.test.js"), '"a[31mb.test.js"');
+  assert.ok(showPath("x".repeat(500)).length <= 162);
+  const { project, env, done } = fx();
+  try {
+    const name = `test/evil\u0007"x\u2028.test.js`;
+    const out = await verifyGuard(call(project, "Write", { file_path: path.join(project, name), content: TAMPERS["skip-added"] }), { env });
+    assert.ok(asked(out));
+    assert.doesNotMatch(reason(out), /[\u0000-\u001f\u2028]/);
+    assert.match(reason(out), /"test\/evil\\"x\.test\.js"/);
+  } finally {
+    done();
+  }
+});
+
+test("patches: CRLF line endings; a test file moved to a non-test path counts as deleted", async () => {
+  const { project, env, done } = fx();
+  try {
+    const crlf = `*** Begin Patch\r\n*** Update File: test/f.test.js\r\n@@\r\n-it("adds", () => {\r\n+it.skip("adds", () => {\r\n*** End Patch\r\n`;
+    const p = parsePatch(crlf);
+    assert.equal(p[0].file, "test/f.test.js");
+    assert.equal(p[0].new, 'it.skip("adds", () => {');
+    assert.ok(!p[0].old.includes("\r"));
+    assert.ok(asked(await verifyGuard(call(project, "apply_patch", { command: crlf }), { env })));
+    const move = `*** Begin Patch\n*** Update File: test/g.test.js\n*** Move to: src/g.js\n@@\n keep\n*** End Patch`;
+    const out = await verifyGuard(call(project, "apply_patch", { command: move }), { env });
+    assert.ok(asked(out));
+    assert.match(reason(out), /test-file-deleted \(the patch moves it to a non-test path\)/);
+    // Moved to another test path: no deletion flag.
+    setRunState(project, "m2", { budget: "agent" }, { env });
+    assert.equal(await verifyGuard({ ...call(project, "apply_patch", { command: `*** Begin Patch\n*** Update File: test/g.test.js\n*** Move to: test/h.test.js\n@@\n keep\n*** End Patch` }), session_id: "m2" }, { env }), null);
+  } finally {
+    done();
+  }
+});
+
+test("a run state file edited to name another session or folder is not this session's run", async () => {
+  const { project, env, done } = fx({ run: false });
+  try {
+    const input = call(project, "Write", { file_path: testFile(project), content: TAMPERS["skip-added"] });
+    setRunState(project, "s1", { budget: "agent" }, { env });
+    const f = runStatePath(project, "s1", { env });
+    const v = JSON.parse(fs.readFileSync(f, "utf8"));
+    fs.writeFileSync(f, JSON.stringify({ ...v, sessionId: "someone-else" }));
+    assert.equal(await verifyGuard(input, { env }), null);
+    fs.writeFileSync(f, JSON.stringify({ ...v, cwd: "/elsewhere" }));
+    assert.equal(await verifyGuard(input, { env }), null);
+    fs.writeFileSync(f, JSON.stringify(v));
+    assert.ok(asked(await verifyGuard(input, { env })));
   } finally {
     done();
   }
@@ -304,7 +375,7 @@ test("recorder: off by default; on records exit code and counts, never output, s
     assert.equal(e.results[0].exitCode, 1);
     assert.equal(e.results[0].status, "fail");
     assert.equal(e.results[0].counts.passed, 7);
-    assert.match(verifyStatus(project, { env }).text, /Last recorded test run: fail, exit 1, 7 passed, 1 failed/);
+    assert.match(verifyStatus(project, { env }).text, /Last recorded test run \(agent-run, unverified[^)]*\): fail, exit 1, 7 passed, 1 failed/);
     // Through the hook process.
     const r = spawnSync(process.execPath, [HOOK_PATH, "tool.after"], { input: JSON.stringify({ ...input, tool_input: { command: "npm test" } }), env: { ...env, AD_VERIFY_RECORDER: "on" }, encoding: "utf8" });
     assert.equal(r.stdout, "{}");
@@ -322,6 +393,83 @@ test("verify_status: no run says nothing is verified; a run gives its verdict", 
     const s = verifyStatus(project, { env });
     assert.equal(s.verdict, "fail");
     assert.match(s.text, /FAIL .* This is not a pass\./);
+  } finally {
+    done();
+  }
+});
+
+// ---------------------------------------------------------------- end to end, and who stands aside
+
+test("end to end: the rendered verify-run command carries the session; a hook call adding .skip then asks", () => {
+  const dir = fixture("js-node-test");
+  touch(dir, "src/math.mjs");
+  const env = tempHomeEnv();
+  for (const k of ["AD_TOOL_SHELL", "AD_SESSION_ID", "CLAUDE_PROJECT_DIR", "CLAUDE_CONFIG_DIR", "AD_VERIFY_GUARD", "AD_VERIFY_MODE"]) delete env[k];
+  const VERIFY_BIN = path.join(path.dirname(HOOK_PATH), "verify.mjs");
+  const testRel = fs.readdirSync(path.join(dir, "test"))[0];
+  const testAbs = path.join(dir, "test", testRel);
+  const skipped = fs.readFileSync(testAbs, "utf8").replace(/\btest\(/, "test.skip(");
+  const editCall = (sid) => ({ session_id: sid, cwd: dir, hook_event_name: "PreToolUse", permission_mode: "default", tool_name: "Write", tool_input: { file_path: testAbs, content: skipped } });
+  // Claude Code: the host fills ${CLAUDE_PLUGIN_ROOT} and ${CLAUDE_SESSION_ID} in the skill's text.
+  const rendered = verifyCommand("claude-code", "verify-run");
+  assert.match(rendered, /--session "\$\{CLAUDE_SESSION_ID\}"/);
+  const line = rendered.replace('${CLAUDE_PLUGIN_ROOT}/server/verify.mjs', VERIFY_BIN.replace(/\\/g, "/")).replace("${CLAUDE_SESSION_ID}", "e2e-claude");
+  const r = spawnSync(line, { cwd: dir, env, shell: true, encoding: "utf8", timeout: 300_000 });
+  assert.ok(r.status === 0 || r.status === 1, r.stderr);
+  assert.ok(asked(hook(["tool.before"], editCall("e2e-claude"), env)), "the setup route asks");
+  assert.ok(asked(hook(["tool.before", "--host", "claude-code", "--plugin"], editCall("e2e-claude"), env)) === false, "asked once per file: the plugin copy (alone) finds it claimed");
+  // A host whose command text can't carry the session: the setup route's hook binds it as
+  // the command starts; the engine (no --session) takes it.
+  const start = { session_id: "e2e-bound", turn_id: "t1", cwd: dir, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: `node "/x/memory/launch/run.mjs" verify run --budget agent` } };
+  hook(["tool.before", "--host", OTHER_HOST], start, env);
+  const r2 = spawnSync(process.execPath, [VERIFY_BIN, "run", "--budget", "agent", "--session", "${CLAUDE_SESSION_ID}", "--cwd", dir], { cwd: dir, env, encoding: "utf8", timeout: 300_000 });
+  assert.ok(r2.status === 0 || r2.status === 1, r2.stderr);
+  assert.ok(asked(hook(["tool.before"], editCall("e2e-bound"), env)));
+  // Without either, the run belongs to no session: the guard stays quiet for this one.
+  const r3 = spawnSync(process.execPath, [VERIFY_BIN, "run", "--budget", "agent", "--cwd", dir], { cwd: dir, env, encoding: "utf8", timeout: 300_000 });
+  assert.ok(r3.status === 0 || r3.status === 1, r3.stderr);
+  assert.deepEqual(hook(["tool.before"], editCall("unbound"), env), {});
+});
+
+function writeEntry(home, handler) {
+  const d = path.join(home, ".claude");
+  fs.mkdirSync(d, { recursive: true });
+  fs.writeFileSync(path.join(d, "settings.json"), JSON.stringify({ hooks: { PreToolUse: [{ matcher: "Bash|PowerShell|Write|Edit|MultiEdit", hooks: [handler] }] } }));
+}
+
+test("the plugin does NOT stand aside for an entry that doesn't run the guard: ad's dispatcher, another plugin copy", () => {
+  const { home, project, env, done } = fx();
+  try {
+    const plugin = ["tool.before", "--host", "claude-code", "--plugin"];
+    // ad's own dispatcher (runtime/bin/hook.mjs): a tool.before entry, but no guard in it.
+    const adHook = path.join(home, "ad", "runtime", "bin", "hook.mjs");
+    fs.mkdirSync(path.dirname(adHook), { recursive: true });
+    fs.writeFileSync(adHook, "");
+    writeEntry(home, { type: "command", command: "node", args: [adHook, "tool.before"], timeout: 5 });
+    assert.ok(asked(hook(plugin, call(project, "Write", { file_path: testFile(project), content: TAMPERS["skip-added"] }), env)));
+    // A plugin-style entry only (--plugin): not setup's either.
+    writeEntry(home, { type: "command", command: "node", args: [HOOK_PATH, "tool.before", "--plugin"], timeout: 5 });
+    assert.ok(asked(hook(plugin, call(project, "Write", { file_path: path.join(project, "test", "g.test.js"), content: TAMPERS["skip-added"] }), env)));
+  } finally {
+    done();
+  }
+});
+
+test("recorder: a chained command after the runner isn't recorded (its result isn't the runner's)", () => {
+  for (const c of ["npm test || true", "npm test; echo '50 passed'", "pytest && echo ok", "npm test | tail -3", "go test ./... > out.txt", "cargo test & echo done", "npm test\necho 9 passed"]) assert.equal(isTestRun({ tool_name: "Bash", tool_input: { command: c } }), false, c);
+  assert.ok(isTestRun({ tool_name: "Bash", tool_input: { command: "cd app && npm test" } }), "set-up before the runner is fine");
+});
+
+test("a session binding is taken once and expires after 2 minutes", () => {
+  const { project, env, done } = fx({ run: false });
+  try {
+    bindSession(project, "b1", { env });
+    assert.equal(takeBoundSession(project, { env }), "b1");
+    assert.equal(takeBoundSession(project, { env }), null, "taken once");
+    bindSession(project, "b2", { env, now: Date.now() - 3 * 60 * 1000 });
+    assert.equal(takeBoundSession(project, { env }), null, "expired");
+    bindSession(path.join(project, "src"), "b3", { env });
+    assert.equal(takeBoundSession(project, { env }), null, "another folder's");
   } finally {
     done();
   }
