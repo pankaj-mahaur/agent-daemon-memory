@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Feature: flows, the typed presets for Claude Code (`/flow:build`, `iterate`, `critique`, `parallel`,
+  `fix`, `project`), ships from this repository as a second plugin, `flow`, in the same marketplace and
+  version as `agent-daemon-memory`. It depends on memory (`>=<line>.0-0 <next major`), and memory is
+  unchanged when it is absent: the store version, the default hooks and the default MCP tool list do not
+  move (`test/flows-isolation.test.mjs`). The `flows` verb of the memory CLI holds its settings, run
+  counters and the Codex setup. The plugin keeps its scripts in `scripts/` and runs them by path, so its
+  tree has no `bin/` folder. The release check now asserts that flows is complete.
+- Change: `prove` is a typed alias with no setting, the `debug` slot is `diagnose`, and the six `*-run`
+  workflows say they are started by their preset. A part step on a preset without a part cap no longer
+  stops (and brakes) the run.
 - Fix: self-protection no longer stops Python or JavaScript that only reads a path
   (`json.load(open('.claude/settings.json'))` from a heredoc). A path in such code counts as
   a read only when every mention of it is the argument of a known read-only call (`open(p)`

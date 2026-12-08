@@ -1,0 +1,1013 @@
+{
+ "linux#0": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#0": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#0": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#1": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#1": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#1": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#2": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#2": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#2": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#3": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#3": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#3": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#4": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#4": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#4": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#5": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#5": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#5": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#6": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "macos#6": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "windows#6": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "linux#7": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#7": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#7": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#8": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "d"
+ },
+ "macos#8": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "d"
+ },
+ "windows#8": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "d"
+ },
+ "linux#9": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#9": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#9": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#10": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "macos#10": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "windows#10": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "linux#11": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "macos#11": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "windows#11": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "linux#12": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "macos#12": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "windows#12": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "linux#13": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "macos#13": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "windows#13": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "linux#14": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "macos#14": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "windows#14": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "linux#15": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "macos#15": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "windows#15": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "linux#16": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#16": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#16": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#17": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "macos#17": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "windows#17": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "linux#18": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#18": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#18": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#19": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#19": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#19": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#20": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "macos#20": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "windows#20": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "linux#21": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "macos#21": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "windows#21": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "linux#22": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "macos#22": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "windows#22": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "linux#23": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "macos#23": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "windows#23": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "linux#24": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#24": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#24": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#25": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#25": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#25": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#26": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#26": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#26": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#27": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#27": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#27": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#28": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#28": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#28": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#29": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#29": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#29": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#30": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "g"
+ },
+ "macos#30": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "g"
+ },
+ "windows#30": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "g"
+ },
+ "linux#31": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#31": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#31": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#32": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#32": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#32": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#33": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#33": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#33": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#34": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#34": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#34": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#35": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#35": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#35": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#36": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#36": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#36": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#37": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "g"
+ },
+ "macos#37": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "g"
+ },
+ "windows#37": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "g"
+ },
+ "linux#38": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#38": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#38": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#39": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#39": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#39": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#40": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#40": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#40": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#41": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "macos#41": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "windows#41": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "linux#42": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "macos#42": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "windows#42": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "a"
+ },
+ "linux#43": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "macos#43": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "windows#43": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "linux#44": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "macos#44": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "windows#44": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "linux#45": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#45": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#45": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#46": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#46": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#46": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#47": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#47": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#47": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#48": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "d"
+ },
+ "macos#48": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "d"
+ },
+ "windows#48": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "d"
+ },
+ "linux#49": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#49": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#49": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#50": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#50": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#50": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#51": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#51": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#51": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#52": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#52": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#52": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#53": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "macos#53": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "windows#53": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "linux#54": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "macos#54": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#54": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#55": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "d"
+ },
+ "macos#55": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "d"
+ },
+ "windows#55": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "d"
+ },
+ "linux#56": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "d"
+ },
+ "macos#56": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "d"
+ },
+ "windows#56": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "d"
+ },
+ "linux#57": {
+  "triggered": true,
+  "decision": "deny",
+  "class": "c"
+ },
+ "macos#57": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#57": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#58": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "g"
+ },
+ "macos#58": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "g"
+ },
+ "windows#58": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "g"
+ },
+ "linux#59": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "g"
+ },
+ "macos#59": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "g"
+ },
+ "windows#59": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "g"
+ },
+ "linux#60": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#60": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#60": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#61": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#61": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#61": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#62": {
+  "triggered": true,
+  "decision": "ask",
+  "class": "g"
+ },
+ "macos#62": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#62": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#63": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#63": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#63": {
+  "triggered": true,
+  "decision": "allow",
+  "class": null
+ },
+ "linux#64": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "macos#64": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "windows#64": {
+  "triggered": false,
+  "decision": "allow",
+  "class": null
+ },
+ "verb:ad:review": "token",
+ "verb:ad:memory remember x": "read",
+ "verb:ad:rules add x": "token",
+ "verb:ad:report": "read",
+ "verb:ad:doctor": "read",
+ "verb:ad:uninstall": "token",
+ "verb:ad:learnings forget 3": "token",
+ "verb:ad:safety on": "token",
+ "verb:ad:config set a": "variant",
+ "verb:ad:mode on": "read",
+ "verb:ad:status": "read",
+ "verb:ad:--help": "read",
+ "verb:pkg:review": "token",
+ "verb:pkg:memory remember x": "read",
+ "verb:pkg:rules add x": "token",
+ "verb:pkg:report": "read",
+ "verb:pkg:doctor": "read",
+ "verb:pkg:uninstall": "token",
+ "verb:pkg:learnings forget 3": "token",
+ "verb:pkg:safety on": "token",
+ "verb:pkg:config set a": "variant",
+ "verb:pkg:mode on": "read",
+ "verb:pkg:status": "read",
+ "verb:pkg:--help": "read",
+ "tb#0": "null",
+ "tb#1": "null",
+ "tb#2": "null",
+ "tb#3": "null",
+ "tb#4": "null",
+ "tb#5": "null",
+ "tb#6": "null",
+ "tb#7": "null",
+ "tb#8": "null",
+ "tb#9": "null",
+ "tb#10": "null",
+ "tb#11": "null"
+}

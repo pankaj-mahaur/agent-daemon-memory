@@ -946,13 +946,6 @@
       "reason": "flows F1e: the flows CLI routes `--host codex` (the user's own Codex CLI) to its module"
     },
     {
-      "path": "docs/memory/flows.md",
-      "rules": [
-        "A"
-      ],
-      "reason": "flows F1e: the docs tell users how to set flows up in their own Codex CLI (the --host codex verb, CODEX_HOME folders)"
-    },
-    {
       "path": "src/flows/render-beta.mjs",
       "rules": [
         "A",
@@ -996,14 +989,6 @@
       "reason": "flows S-CODEX: drives the user's own Codex CLI against a mock server to test the workspace guard"
     },
     {
-      "path": "docs/testing.md",
-      "rules": [
-        "A"
-      ],
-      "match": "flows-codex-(?:render|host|package)",
-      "reason": "flows F1e: the second host's test files named in the testing guide"
-    },
-    {
       "path": "src/flows/packs.mjs",
       "rules": [
         "A"
@@ -1026,6 +1011,27 @@
         "C"
       ],
       "reason": "flows F7 (O10): the cross-vendor second opinion calls the other vendor's CLI by name (codex exec --sandbox read-only from a Claude Code run) and names it in its labels; it is outside the plugin's server closure"
+    },
+    {
+      "path": "test/flows-f7.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "flows F7 (the cross-vendor second opinion): the tests drive and stub the other vendor's CLI (codex from a Claude Code run, claude from a Codex run) by name, the feature being asked to do exactly that"
+    },
+    {
+      "path": "scripts/release-flows-check.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the release check asserts the second host's flows pieces (Codex setup in the npm package) are present and that none sit in another host's tree: it names that host"
+    },
+    {
+      "path": "test/release-flows-check.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "covers release-flows-check.mjs: its fixtures build trees for the second host (Codex) to prove the check fires"
     }
   ]
 }
