@@ -266,7 +266,7 @@ test("trustReport skips a file over 1 MB", () => {
 
 // ---------------------------------------------------------------- red -> green
 
-const NODE_TEST = ["node", "--test", "test/"];
+const NODE_TEST = ["node", "--test"]; // default discovery (Node 22 takes no directory argument)
 function fixRepo({ fixCode = true, testPasses = true } = {}) {
   const r = repo();
   r.w("src/sum.mjs", "export const sum = (a, b) => a - b;\n");
@@ -320,4 +320,10 @@ test("runTimeBoxed kills a run past its time box", async () => {
   assert.ok(res.ms < 10000);
   const ok = await runTimeBoxed(["node", "-e", "process.exit(3)"], { timeoutMs: 30000 });
   assert.equal(ok.exit, 3); assert.equal(ok.timedOut, false);
+});
+
+test("runTimeBoxed children never inherit the parent test runner context", async () => {
+  const env = { ...process.env, NODE_TEST_CONTEXT: "child-v8" };
+  const res = await runTimeBoxed(["node", "-e", "process.exit(process.env.NODE_TEST_CONTEXT === undefined ? 0 : 9)"], { env, timeoutMs: 30000 });
+  assert.equal(res.exit, 0);
 });
