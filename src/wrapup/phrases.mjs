@@ -31,17 +31,41 @@ function visible(prompt) {
     .trim();
 }
 
-/** Does this typed prompt end the session ("bye", "done for today", "kal milte hain")? */
+// Words that may sit beside an end phrase without being a task: "ok bye", "thanks, bye for now".
+const FILLERS = new Set("ok okay thanks thank you thx ty alright all right cool well so then chalo accha theek hai for now everyone guys folks claude again see ya".split(" "));
+const EDGES = new Set(["bye", "bye bye", "goodbye", "good bye", "good night", "goodnight", "tata", "see you", "see ya", "signing off"]);
+
+/** A clause is an end phrase when, with its filler words taken off the edges, it is exactly one. */
+function clauseIsEnd(clause) {
+  let words = clause.split(" ").filter(Boolean);
+  const phrase = (ws) => ws.join(" ");
+  const known = new Set(END_PHRASES);
+  while (words.length) {
+    if (known.has(phrase(words)) || EDGES.has(phrase(words))) return phrase(words);
+    // peel one filler off the left or the right and look again
+    if (FILLERS.has(words[0]) && words.length > 1) words = words.slice(1);
+    else if (FILLERS.has(words[words.length - 1]) && words.length > 1) words = words.slice(0, -1);
+    else return null;
+  }
+  return null;
+}
+
+/**
+ * Does this typed prompt end the session ("bye", "done for today", "kal milte hain")? Only when the phrase is
+ * the whole prompt or a whole clause at its start or end ("thanks, bye"; not "add a bye endpoint to the api",
+ * "wrap up this function in a try/catch", "I'm done with step 1, now do step 2", "end the session cookie after 5 minutes").
+ */
 export function endPhrase(prompt) {
-  const text = visible(prompt).toLowerCase();
+  const text = visible(prompt).toLowerCase().replace(/[“”"]/g, "");
   if (!text || text.length > MAX_CHARS || text.split(" ").length > MAX_WORDS) return null;
   if (text.endsWith("?")) return null;
   if (NO_WRAPUP.test(text)) return null;
-  for (const phrase of END_PHRASES) {
-    const re = new RegExp(`(?<![\\w'])${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w'])`, "g");
-    for (const m of text.matchAll(re)) {
-      if (!NEGATION.test(text.slice(Math.max(0, m.index - 30), m.index))) return phrase;
-    }
+  const clauses = text.split(/[.,;!?:\u2014\u2013]+|\s-\s|\s+(?:and|aur)\s+/).map((c) => c.trim().replace(/\s+/g, " ")).filter(Boolean);
+  if (!clauses.length) return null;
+  for (const c of [clauses[0], clauses[clauses.length - 1]]) {
+    if (NEGATION.test(c)) continue;
+    const hit = clauseIsEnd(c);
+    if (hit) return hit;
   }
   return null;
 }

@@ -40,10 +40,8 @@ export function makeWorld({ prefix = "ad-wrapup-" } = {}) {
     reset: async () => {
       const ep = await import("../src/memory/episodic.mjs");
       ep.closeDb?.();
-      const { wrapupDir } = await import("../src/wrapup/util.mjs");
       const rm = (p) => fs.rmSync(p, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-      rm(wrapupDir(project));
-      rm(path.join(root, "memory", "wrapup.json"));
+      for (const f of ["wrapup", "wrapup.json", "wrapup.key", "wrapup.seen"]) rm(path.join(root, "memory", f));
       rm(path.join(root, "state"));
     },
     cleanup: () => {
@@ -116,7 +114,7 @@ export async function submitVia(world, proposals, { session = `sub-${Math.random
   const { listProposals } = await import("../src/wrapup/store.mjs");
   const transcript = writeTranscript(world, `t-${session}`, entries ?? [user("rename parse to parseText in src/parser.js and update the docs"), assistant([toolUse("Edit", { file_path: path.join(world.project, "src/parser.js") }, "e1"), { type: "text", text: "Renamed." }]), user("bye")]);
   updateSession(world.project, session, (s) => ({ ...s, cwd: world.project, transcript, typed: 3, corrections: 0, started: Date.now() - 60_000, status: "blocked" }));
-  const text = await briefTool({ cwd: world.project });
+  const text = await briefTool({ cwd: world.project, session });
   const id = /^brief_id: (\S+)/m.exec(text)?.[1];
   const before = new Set(listProposals(world.project).map((p) => p.id));
   const line = await submitTool({ cwd: world.project, args: { brief_id: id, proposals } });

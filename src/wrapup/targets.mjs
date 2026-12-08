@@ -7,6 +7,7 @@ import { KINDS } from "./kinds.mjs";
 import { skillsDir } from "./skills.mjs";
 import { resolveDocTarget } from "./docs.mjs";
 import { sha256 } from "./util.mjs";
+import { applyEdits, unifiedDiff } from "./diff.mjs";
 import path from "node:path";
 
 const shaOf = (file) => {
@@ -52,4 +53,21 @@ export function targetText(cwd, p, env = process.env) {
     // unreadable
   }
   return null;
+}
+
+/**
+ * The diff a proposal would produce right now, from its body or edits and the target as it is on
+ * disk: what the user is shown and what apply checks the stored diff against. null when the target
+ * can't be read; undefined-free for kinds with no file (those have no diff).
+ * @returns {{text:string, lines:number, tooLarge:boolean}|null}
+ */
+export function expectedDiff(cwd, p, env = process.env) {
+  const fam = KINDS[p.kind]?.family;
+  if (fam === "skill" && p.kind === "skill-new") return unifiedDiff(null, p.body ?? "", { path: `${p.target}/SKILL.md` });
+  if (fam === "doc" && p.kind === "doc-new") return unifiedDiff(null, p.body ?? "", { path: p.target });
+  const text = targetText(cwd, p, env);
+  if (text === null) return null;
+  const r = applyEdits(text, { edits: p.edits ?? [], append: p.append ?? "" });
+  if (!r.ok) return null;
+  return unifiedDiff(text, r.text, { path: fam === "skill" ? `${p.target}/SKILL.md` : p.target });
 }

@@ -29,7 +29,9 @@ export function readConfig({ env = process.env } = {}) {
   try {
     raw = fs.readFileSync(configPath({ env }), "utf8");
   } catch (e) {
-    if (e?.code === "ENOENT") return { mode: DEFAULT_MODE, off: [], exclude: [], damaged: false };
+    // Never installed: the default. But a file that was there and is gone (the loop has run here before, or the
+    // marker below exists) reads as offer: deleting the settings never widens what the loop may do.
+    if (e?.code === "ENOENT") return everRan({ env }) ? { mode: "offer", off: [], exclude: [], damaged: true } : { mode: DEFAULT_MODE, off: [], exclude: [], damaged: false };
     return { mode: "offer", off: [], exclude: [], damaged: true };
   }
   try {
@@ -41,6 +43,30 @@ export function readConfig({ env = process.env } = {}) {
     return { mode, off, exclude, damaged: false };
   } catch {
     return { mode: "offer", off: [], exclude: [], damaged: true };
+  }
+}
+
+const seenFile = ({ env = process.env } = {}) => path.join(adRoot({ env }), "memory", "wrapup.seen");
+const dataRoot = ({ env = process.env } = {}) => path.join(adRoot({ env }), "memory", "wrapup");
+const everRan = ({ env = process.env } = {}) => {
+  try {
+    return fs.existsSync(dataRoot({ env })) || fs.existsSync(path.join(adRoot({ env }), "memory", "wrapup.key")) || fs.existsSync(seenFile({ env }));
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * First use writes the settings file (the default, auto), so a later deletion is noticed. Called by the
+ * prompt step before it writes any state; does nothing when the file is there or the loop ran before.
+ */
+export function ensureConfig({ env = process.env } = {}) {
+  try {
+    const file = configPath({ env });
+    if (fs.existsSync(file) || everRan({ env })) return;
+    write({ mode: DEFAULT_MODE, off: [], exclude: [] }, { env });
+  } catch {
+    // best effort
   }
 }
 
@@ -56,6 +82,12 @@ function write(cfg, { env = process.env } = {}) {
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify({ mode: cfg.mode, off: cfg.off, exclude: cfg.exclude ?? [] }), { mode: 0o600 });
   fs.renameSync(tmp, file);
+  // A marker that the settings existed: a file deleted later is noticed (it reads as offer, never as the default).
+  try {
+    fs.writeFileSync(seenFile({ env }), "1", { mode: 0o600 });
+  } catch {
+    // best effort
+  }
 }
 
 /**
@@ -110,4 +142,6 @@ export async function setExclude({ add = null, remove = null }, { token = null, 
 }
 
 export const kindEnabled = (kind, cfg = readConfig()) => !cfg.off.includes(kind);
-export const excluded = (target, cfg = readConfig()) => cfg.exclude.some((p) => String(target).replace(/\\/g, "/").startsWith(p));
+// Compared after normalising both sides (separators, a leading ./, case): a target spelled `Docs\Internal\x.md` is the excluded path.
+const normPath = (s) => String(s).replace(/\\/g, "/").replace(/^\.?\//, "").toLowerCase();
+export const excluded = (target, cfg = readConfig()) => cfg.exclude.some((p) => normPath(target).startsWith(normPath(p)));

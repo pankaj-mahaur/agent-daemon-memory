@@ -113,7 +113,8 @@ export function buildBrief({ cwd, session, scope = "full", journal = null, lastA
 
   // The corpus quotes are checked against: the typed turns, the final message, failure excerpts and the git summary (never the brief's own wrapper or schema text).
   const corpus = scrub([typed.join("\n"), final, t.failures.map((f) => f.excerpt).join("\n"), git?.stat ?? "", changed.join("\n")].join("\n"), { max: 120_000 }).text;
-  return { id, text, corpus, tokens: Math.ceil(text.length / 4), touched, others, redactions: { secrets: scrubbed.secrets.length, personal: scrubbed.personal }, transcriptOk: t.ok };
+  const userCorpus = scrub(typed.join("\n"), { max: 60_000 }).text;
+  return { id, text, corpus, userCorpus, tokens: Math.ceil(text.length / 4), touched, others, redactions: { secrets: scrubbed.secrets.length, personal: scrubbed.personal }, transcriptOk: t.ok };
 }
 
 // Saved briefs --------------------------------------------------------------------
@@ -121,7 +122,7 @@ export function buildBrief({ cwd, session, scope = "full", journal = null, lastA
 const briefFile = (cwd, id) => path.join(sub(cwd, "briefs"), `${String(id).replace(/[^A-Za-z0-9._-]/g, "_")}.json`);
 
 export function saveBrief(cwd, brief, session) {
-  writeJson(briefFile(cwd, brief.id), { id: brief.id, session: session.session, at: Date.now(), corpus: brief.corpus, touched: brief.touched, others: brief.others });
+  writeJson(briefFile(cwd, brief.id), { id: brief.id, session: session.session, at: Date.now(), corpus: brief.corpus, user_corpus: brief.userCorpus, touched: brief.touched, others: brief.others });
   // keep the 12 newest
   const files = listJson(sub(cwd, "briefs")).map((f) => ({ f, t: fs.statSync(f).mtimeMs })).sort((a, b) => b.t - a.t);
   for (const x of files.slice(12)) fs.rmSync(x.f, { force: true });

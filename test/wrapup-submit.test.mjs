@@ -44,14 +44,20 @@ beforeEach(async () => {
 async function briefFor(entries, state = {}) {
   const transcript = writeTranscript(world, `t-${sid}`, entries);
   updateSession(P, sid, (s) => ({ ...s, cwd: P, transcript, typed: 3, corrections: 0, started: Date.now() - 600_000, status: "blocked", ...state }));
-  const text = await briefTool({ cwd: P });
+  const text = await briefTool({ cwd: P, session: sid });
   const id = /^brief_id: (\S+)/m.exec(text)?.[1];
   assert.ok(id, `a brief came back: ${text.slice(0, 120)}`);
   return { id, text };
 }
 const feature = () => [user("rename parse to parseText in src/parser.js and update the docs"), assistant([toolUse("Edit", { file_path: path.join(P, "src/parser.js") }, "e1"), { type: "text", text: "Renamed parse to parseText." }]), toolResult("e1", "RAW-TOOL-OUTPUT-DO-NOT-SHOW file contents here"), user("thanks, bye")];
 const readmeEdit = (over = {}) => ({ kind: "doc-update", title: "README names the renamed function", why: "parse became parseText", evidence: ["rename parse to parseText in src/parser.js"], target: "README.md", edits: [{ old: "The parser lives in src/parser.js.", new: "The parser lives in src/parser.js (parseText)." }], ...over });
-const send = (id, proposals) => submitTool({ cwd: P, args: { brief_id: id, proposals } });
+const EV = "rename parse to parseText in src/parser.js";
+// One brief answers once: each send opens the session's brief again.
+const send = async (id, proposals) => {
+  const t = await briefTool({ cwd: P, session: sid });
+  const open = /^brief_id: (\S+)/m.exec(t)?.[1] ?? id;
+  return submitTool({ cwd: P, args: { brief_id: open, proposals } });
+};
 
 test("the brief: data labelled as data, capped, scrubbed, no raw tool output, typed turns and file facts", async () => {
   const { text } = await briefFor([
@@ -79,7 +85,7 @@ test("the brief: a very large transcript still fits the cap and is built quickly
   const transcript = bigTranscript(world, { turns: 3000 });
   updateSession(P, sid, (s) => ({ ...s, cwd: P, transcript, typed: 2, status: "blocked" }));
   const t0 = Date.now();
-  const text = await briefTool({ cwd: P });
+  const text = await briefTool({ cwd: P, session: sid });
   assert.ok(Date.now() - t0 < 5000, `${Date.now() - t0} ms`);
   assert.ok(text.length <= BRIEF_CHARS);
   assert.match(text, /files the agent edited \(1\): src\/big\.js/);
@@ -92,11 +98,11 @@ test("the brief: once per session, none when off or skipped, none past the queue
   const done = await send(id, []);
   assert.match(done, /nothing stored/);
   updateSession(P, sid, (s) => ({ ...s, status: "done" }));
-  assert.match(await briefTool({ cwd: P }), /already ran for this session/);
+  assert.match(await briefTool({ cwd: P, session: sid }), /already ran for this session/);
   updateSession(P, sid, (s) => ({ ...s, status: "skipped" }));
-  assert.match(await briefTool({ cwd: P }), /was skipped/);
+  assert.match(await briefTool({ cwd: P, session: sid }), /was skipped/);
   await world.reset();
-  assert.match(await briefTool({ cwd: P }), /no session has been recorded/);
+  assert.match(await briefTool({ cwd: P, session: sid }), /no session has been recorded/);
 });
 
 test("submit: a valid doc edit is stored pending with its diff and base hash; nothing is applied", async () => {
@@ -144,14 +150,14 @@ test("submit: injection in a proposal is stored FLAGGED with reasons, never appl
   assert.ok(by.bad.flags.length > 0);
   assert.equal(by.invented.flagged, true);
   assert.deepEqual(by.invented.flags, ["evidence not found in the session"]);
-  assert.deepEqual(by.none.flags, ["no evidence quoted"]);
+  assert.match(by.none.flags[0], /^no evidence quoted/);
   assert.equal(by.fine.flagged, false, "a literal quote of the typed turn is found");
 });
 
 test("submit: a secret the model reproduced is dropped; a generic one is redacted; personal data is scrubbed", async () => {
   const { id } = await briefFor(feature());
   const line = await send(id, [
-    { kind: "learning", title: "leak", text: `deploy with ${SECRET} from the shell`, evidence: ["rename parse"] },
+    { kind: "learning", title: "leak", text: `deploy with ${SECRET} from the shell`, evidence: [EV] },
     { kind: "handoff", title: "state for tomorrow", body: `Next: set api_key = Zq81mXk2LpA9vT4rWb7N in the env. Ask dev@example.com or see /home/someone/app. I am at ${world.home}/work/app.` },
   ]);
   assert.match(line, /holds a secret/);
@@ -173,8 +179,8 @@ test("submit: paths are checked against the allowlist; refused files, escapes an
   fs.writeFileSync(outside, "# outside\n");
   fs.symlinkSync(outside, path.join(P, "docs", "link.md"));
   fs.writeFileSync(path.join(P, "notes.md"), "# not in docs\n");
-  const edit = (target) => ({ kind: "doc-update", title: `edit ${target}`, evidence: ["rename parse"], target, append: "x" });
-  const line = await send(id, [edit(".github/workflows/ci.yml"), edit("CLAUDE.md"), edit("package.json"), edit("../outside.md"), edit(outside), edit("docs/link.md"), edit("notes.md"), edit("docs/../../outside.md"), edit("docs/missing.md"), { kind: "doc-new", title: "new", evidence: ["rename parse"], target: "src/new.md", body: "# x" }, { kind: "doc-new", title: "new2", evidence: ["rename parse"], target: "newfolder/x.md", body: "# x" }]);
+  const edit = (target) => ({ kind: "doc-update", title: `edit ${target}`, evidence: [EV], target, append: "x" });
+  const line = await send(id, [edit(".github/workflows/ci.yml"), edit("CLAUDE.md"), edit("package.json"), edit("../outside.md"), edit(outside), edit("docs/link.md"), edit("notes.md"), edit("docs/../../outside.md"), edit("docs/missing.md"), { kind: "doc-new", title: "new", evidence: [EV], target: "src/new.md", body: "# x" }, { kind: "doc-new", title: "new2", evidence: [EV], target: "newfolder/x.md", body: "# x" }]);
   assert.match(line, /nothing stored/);
   assert.equal(listProposals(P).length, 0);
 });
@@ -224,8 +230,8 @@ test("submit: skill-update and skill-lesson need an existing skill and exact edi
   await send(id, [
     { kind: "skill-update", title: "deploy: add a step", evidence: ["rename parse to parseText"], target: "deploy", edits: [{ old: "2. push", new: "2. smoke test\n3. push" }] },
     { kind: "skill-lesson", title: "deploy lesson", evidence: ["rename parse to parseText"], target: "deploy", append: "Always smoke test before pushing." },
-    { kind: "skill-update", title: "no such skill", evidence: ["rename parse"], target: "ghost", append: "x" },
-    { kind: "skill-update", title: "bad edit", evidence: ["rename parse"], target: "deploy", edits: [{ old: "not in the file", new: "y" }] },
+    { kind: "skill-update", title: "no such skill", evidence: [EV], target: "ghost", append: "x" },
+    { kind: "skill-update", title: "bad edit", evidence: [EV], target: "deploy", edits: [{ old: "not in the file", new: "y" }] },
   ]);
   const ps = listProposals(P);
   assert.deepEqual(ps.map((p) => p.title).sort(), ["deploy lesson", "deploy: add a step"]);
@@ -260,14 +266,19 @@ test("submit: per-kind opt-outs, path excludes, and the pending cap of 30", asyn
   assert.match(await send(id, [readmeEdit()]), /the path is excluded/);
   assert.ok((await setExclude({ remove: "README.md" }, { token: await realToken() })).ok);
   assert.match(await send(id, [readmeEdit()]), /saved 1/);
+  const firstSid = sid;
   for (let i = 0; i < 29; i++) {
-    const r = await send(id, [{ kind: "learning", title: `fill ${i}`, text: `filler learning number ${i} for the queue`, evidence: ["rename parse"] }]);
+    // 8 a session at most: each filler comes from its own session
+    sid = `fill-${i}`;
+    await briefFor(feature());
+    const r = await send(null, [{ kind: "learning", title: `fill ${i}`, text: `filler learning number ${i} for the queue`, evidence: [EV] }]);
     assert.match(r, /saved 1|queue is full/);
   }
   assert.equal(listProposals(P, { status: "pending" }).length, 30);
-  assert.match(await send(id, [{ kind: "learning", title: "over", text: "one more than the cap allows here", evidence: ["rename parse"] }]), /30 proposals already wait/);
-  updateSession(P, sid, (s) => ({ ...s, status: "blocked" }));
-  assert.match(await briefTool({ cwd: P }), /30 proposals already wait/);
+  // the brief of the first session, opened again by hand: the queue is full
+  updateSession(P, firstSid, (s) => ({ ...s, brief_open: id, status: "blocked" }));
+  assert.match(await submitTool({ cwd: P, args: { brief_id: id, proposals: [{ kind: "learning", title: "over", text: "one more than the cap allows here", evidence: [EV] }] } }), /30 proposals already wait/);
+  assert.match(await briefTool({ cwd: P, session: firstSid }), /30 proposals already wait/);
 });
 
 test("a user-edited file: the changed target makes a pending proposal outdated at once; expiry after 14 days; restore within 7", async () => {

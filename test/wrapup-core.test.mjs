@@ -18,8 +18,8 @@ const world = makeWorld();
 after(() => world.cleanup());
 
 test("end phrases: English and Hinglish, typed prompts only; negations, quotes, code and questions are no end", () => {
-  for (const yes of ["bye", "ok bye", "thanks, bye!", "done for today", "that's it for today", "wrapping up", "kal milte hain", "session khatam", "aaj ka kaam ho gaya", "chalo bye"]) assert.ok(endPhrase(yes), yes);
-  for (const no of ["don't say bye yet", "not yet done for today", "what does bye do in this repo?", "add a bye endpoint to the api and write tests for the whole module with the new fixtures and docs please", 'the string "bye" is printed', "`bye`", "> bye", "```\nbye\n```", "nahi bye mat bolo", "", "good morning"]) assert.equal(endPhrase(no), null, no);
+  for (const yes of ["bye", "ok bye", "thanks, bye!", "done for today", "that's it for today", "wrapping up", "kal milte hain", "session khatam", "aaj ka kaam ho gaya", "chalo bye", "Thanks, that is all for now. Bye!", "ok thanks bye", "ok, done for today"]) assert.ok(endPhrase(yes), yes);
+  for (const no of ["don't say bye yet", "not yet done for today", "what does bye do in this repo?", "add a bye endpoint to the api and write tests for the whole module with the new fixtures and docs please", 'the string "bye" is printed', "`bye`", "> bye", "```\nbye\n```", "nahi bye mat bolo", "", "good morning", "add a bye endpoint to the api", "wrap up this function in a try/catch", "I'm done with step 1, now do step 2", "tata steel ticker add", "end the session cookie after 5 minutes", "fix the parser and then say bye to the old api", "done for today's standup notes parser please"]) assert.equal(endPhrase(no), null, no);
 });
 
 test("opt-outs and the typed command", () => {

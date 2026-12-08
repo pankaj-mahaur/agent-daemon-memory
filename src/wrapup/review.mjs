@@ -14,13 +14,12 @@ import { neutralizeText } from "../digest/sanitize.mjs";
 import { KINDS, kindsOfWord, tierOf, batchable } from "./kinds.mjs";
 import { applyProposal, rejectProposal, undoProposal, undoRecord } from "./apply.mjs";
 import { getProposal, listProposals, restore, sweep, updateProposal } from "./store.mjs";
-import { currentBase, targetText } from "./targets.mjs";
+import { currentBase, targetText, expectedDiff } from "./targets.mjs";
 import { resetReminder } from "./hooks.mjs";
 import { validateProposal } from "./schema.mjs";
-import { screenPrompt, FLAG_PHRASES } from "../memory/prompt-screen.mjs";
-import { screenLearning } from "../digest/sanitize.mjs";
+import { contentFlags, skillRisks } from "./screen.mjs";
 import { scrub } from "./scrub.mjs";
-import { applyEdits, unifiedDiff } from "./diff.mjs";
+import { withinDiffCap } from "./diff.mjs";
 import { sha256 } from "./util.mjs";
 
 const PAGE = 10;
@@ -36,25 +35,57 @@ export function queueRows(cwd, { kinds = null, env = process.env, now = Date.now
   return { pending, outdated };
 }
 
+/** One line of what a proposal does, for a summary: the note's text, a handoff's first line, a diffstat. */
+export function detail(p) {
+  if (p.text) return clean(p.text, 100);
+  const d = String(p.diff ?? "");
+  if (d) {
+    const lines = d.split("\n");
+    const add = lines.filter((l) => l.startsWith("+") && !l.startsWith("+++")).length;
+    const del = lines.filter((l) => l.startsWith("-") && !l.startsWith("---")).length;
+    return `${/^--- \/dev\/null/m.test(d) ? "new file, " : ""}+${add} -${del} lines`;
+  }
+  if (p.body) return clean(String(p.body).split("\n").find((l) => l.trim()) ?? "", 100);
+  return "";
+}
+
 const rowLine = (p, n, picked) => {
   const k = KINDS[p.kind];
   const where = p.target ? ` ${p.target}${p.scope ? ` [${p.scope}]` : ""}` : "";
   const flag = p.flagged ? "  FLAGGED" : "";
   const dedup = p.rewritten_from ? `  (was ${p.rewritten_from}; overlaps an existing one)` : p.near ? `  (near ${p.near.name})` : "";
-  return `${picked ? "[x]" : "[ ]"} ${String(n).padStart(2)}. ${k?.tier ?? "C"} ${(k?.label ?? p.kind).padEnd(12)} ${clean(p.title, 90)}${where}${flag}${dedup}`;
+  const d = detail(p);
+  const risks = skillRisks(p);
+  return `${picked ? "[x]" : "[ ]"} ${String(n).padStart(2)}. ${k?.tier ?? "C"} ${(k?.label ?? p.kind).padEnd(12)} ${clean(p.title, 90)}${where}${flag}${dedup}${d ? `  [${d}]` : ""}${risks.length ? `  ADDS ${risks.join(", ").toUpperCase()}` : ""}`;
 };
 
 /** The text `v <n>` shows: neutralised, the diff or draft, why, evidence, flags. */
-export function viewText(p) {
+export function viewText(p, { cwd = null, env = process.env } = {}) {
+  // A bare carriage return would let the text redraw over itself in a terminal: it is shown as a visible mark.
+  const full = (t, n = 1_000_000) => neutralizeText(String(t).replace(/\r(?!\n)/g, "\u240d"), { maxChars: n }).trimEnd();
   const lines = [`${KINDS[p.kind]?.label ?? p.kind}: ${clean(p.title, 160)}`];
   if (p.why) lines.push(`why: ${clean(p.why, 400)}`);
   if (p.flagged) lines.push(`FLAGGED: ${p.flags.map((f) => clean(f, 100)).join("; ")} (it can't be applied: edit it until it is clean, or reject it)`);
   for (const q of p.evidence ?? []) lines.push(`evidence: "${clean(q, 300)}"`);
   if (p.rewritten_from) lines.push(`(this draft overlapped an existing ${p.rewritten_from === "skill-new" ? "skill" : "doc"}: it is shown as an edit of it)`);
   if (p.near) lines.push(`closest existing skill: ${clean(p.near.name, 80)} (${Math.round(p.near.score * 100)}% alike)`);
-  if (p.diff) lines.push("", neutralizeText(p.diff, { maxChars: 12_000 }).trimEnd());
-  else if (p.text) lines.push("", clean(p.text, 400));
-  else if (p.body) lines.push("", neutralizeText(p.body, { maxChars: 6000 }).trimEnd());
+  const risks = skillRisks(p);
+  if (risks.length) lines.push(`ADDS: ${risks.join(", ")} (this changes what an agent may do)`);
+  if (p.evidence_from) lines.push(`the evidence is quoted from ${p.evidence_from}; it shows the text exists in the session, not that the proposal is right`);
+  // What is shown is what apply would write: the diff is recomputed from the body, the edits and the file as it is now, in full.
+  let diff = p.diff;
+  if (cwd && p.diff !== undefined) {
+    const d = expectedDiff(cwd, p, env);
+    if (d === null) lines.push("WARNING: its target can't be read now: it can't be applied");
+    else {
+      if (d.text !== p.diff) lines.push("WARNING: the stored diff is not what this would write now (the file changed, or the record was altered): do not accept it");
+      if (!withinDiffCap(d)) lines.push("WARNING: the change is over 200 lines: it can't be applied");
+      diff = d.text;
+    }
+  }
+  if (diff) lines.push("", full(diff));
+  else if (p.text) lines.push("", full(p.text));
+  else if (p.body) lines.push("", full(p.body));
   return lines.join("\n");
 }
 
@@ -138,7 +169,7 @@ export async function runWrapupReview({ cwd, out, ask, gate, isTTY, command = (v
       show();
     } else if (/^v\s+\d+$/.test(line)) {
       const p = at(line.split(/\s+/)[1]);
-      out(p ? viewText(p) : "No such row.");
+      out(p ? viewText(p, { cwd, env }) : "No such row.");
     } else if (/^x\s+\d+$/.test(line)) {
       const p = at(line.split(/\s+/)[1]);
       if (!p) out("No such row.");
@@ -208,7 +239,8 @@ async function applyPicked({ cwd, chosen, out, ask, gate, env, now }) {
     scopes[p.id] = a === "p" ? "project" : a === "u" ? "user" : null;
   }
   if (tierC.length) {
-    out(`These change what your agents do (${tierC.length}): ${tierC.map((p) => clean(p.title, 50)).join("; ")}`);
+    out(`These change what your agents do (${tierC.length}):`);
+    for (const p of tierC) out(`  - ${clean(p.title, 60)} [${detail(p)}]${skillRisks(p).length ? ` ADDS ${skillRisks(p).join(", ").toUpperCase()}` : ""}`);
     const yes = String((await ask("Type yes to apply them: ")) ?? "").trim().toLowerCase();
     if (yes !== "yes") {
       out("Skills and rules not applied.");
@@ -269,20 +301,17 @@ export async function editProposal(cwd, p, { editText, env = process.env }) {
   const next = { ...p, [field]: scrub(edited, { max: 6 * 1024 }).text };
   const v = validateProposal(next);
   if (!v.ok) return { ok: false, why: v.why };
-  const flags = [];
-  for (const f of screenPrompt([next.title, next.why, next.body, next.text, next.append].filter(Boolean).join("\n"), { userWords: false }).flags) if (f !== "secret") flags.push(FLAG_PHRASES[f] ?? f);
-  for (const r of screenLearning({ text: [next.body, next.text, next.append].filter(Boolean).join("\n") }).reasons) flags.push(r);
-  // The diff shown is recomputed against the file as it is now.
+  const flags = contentFlags(next);
+  // The diff is recomputed from the edited record and the file as it is now (the same function apply checks it with).
+  const merged = { ...p, [field]: next[field] };
   let diff = p.diff;
   let base = p.base_sha256;
-  if (p.target && ["doc-update", "skill-update", "skill-lesson"].includes(p.kind)) {
-    const text = targetText(cwd, p, env);
-    if (text !== null) {
-      const r = applyEdits(text, { edits: p.edits ?? [], append: next.append ?? "" });
-      if (r.ok) diff = unifiedDiff(text, r.text, { path: p.target }).text;
-      base = sha256(text);
-    }
-  } else if (field === "body") diff = unifiedDiff(null, next.body, { path: p.target ?? "file" }).text;
+  if (p.diff !== undefined) {
+    const d = expectedDiff(cwd, merged, env);
+    if (d) diff = d.text;
+    const text = targetText(cwd, merged, env);
+    if (text !== null) base = sha256(text);
+  }
   const kept = [...new Set(flags)];
   updateProposal(cwd, p.id, { [field]: next[field], diff, base_sha256: base, flagged: kept.length > 0, flags: kept, edited: true });
   return { ok: true, flagged: kept.length > 0, flags: kept };

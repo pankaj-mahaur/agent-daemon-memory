@@ -8,18 +8,31 @@
 import { readJournal } from "../hooks/journal.mjs";
 import { effectiveMode } from "./config.mjs";
 import { buildBrief, saveBrief } from "./brief.mjs";
-import { clearPending, currentSession, listPending, updateSession } from "./state.mjs";
+import { clearPending, listPending, listSessions, readSession, updateSession } from "./state.mjs";
 import { pendingCount } from "./store.mjs";
 import { submit } from "./submit.mjs";
 import { MAX_PENDING } from "./util.mjs";
 
 /** The brief for the current session (or, with `last`, the newest session that ended without a pass). → text for the model. */
-export async function briefTool({ cwd, scope = "full", last = false, env = process.env, lastAssistant = "", now = Date.now() }) {
+/** A session is active while it was touched in the last 20 minutes and has not had its pass. */
+const ACTIVE_MS = 20 * 60_000;
+
+export async function briefTool({ cwd, scope = "full", last = false, session: hostSession = null, env = process.env, lastAssistant = "", now = Date.now() }) {
   const mode = effectiveMode({ env });
-  const cur = currentSession(cwd);
+  // The session is the one the caller names (the host's session id, from the command or the Stop reason). Without a
+  // name the newest session is used only when it is the only active one: two sessions open here are never guessed between.
+  let cur = null;
+  if (hostSession) {
+    cur = readSession(cwd, String(hostSession).slice(0, 96));
+    if (!cur && !last) return "wrapup_brief: that session isn't recorded for this project.";
+  } else {
+    const active = listSessions(cwd).filter((s) => now - (s.updated ?? 0) < ACTIVE_MS && !["done", "skipped"].includes(s.status ?? ""));
+    if (active.length > 1 && !last) return "wrapup_brief: more than one session is active in this project, so it can't tell which to wrap up. Run the wrap-up command from the session you mean.";
+    cur = active[0] ?? listSessions(cwd)[0] ?? null;
+  }
   let session = null;
   if (last) {
-    const m = listPending(cwd, { except: cur?.session ?? null })[0];
+    const m = hostSession ? listPending(cwd).find((x) => x.session === String(hostSession)) : listPending(cwd, { except: cur?.session ?? null })[0];
     if (!m) return "wrapup_brief: no earlier session is waiting for a wrap-up.";
     session = { session: m.session, transcript: m.transcript, head: m.head_start, started: null, typed: m.typed, corrections: m.corrections };
   } else {
@@ -34,6 +47,8 @@ export async function briefTool({ cwd, scope = "full", last = false, env = proce
   const journal = await readJournal({ cwd }).catch(() => null);
   const brief = buildBrief({ cwd, session, scope: scope === "lessons" ? "lessons" : "full", journal, lastAssistant, env, now });
   saveBrief(cwd, brief, session);
+  // One open brief per session: a submit answers it once (a malformed answer leaves it open to retry).
+  updateSession(cwd, session.session, (s) => ({ ...s, brief_open: brief.id }));
   return brief.text;
 }
 
@@ -49,7 +64,7 @@ export async function submitTool({ cwd, args, host = "unknown", env = process.en
 export async function callWrapupTool(name, args, { scope, host }) {
   const cwd = scope?.dir;
   if (!cwd) return "This memory server isn't bound to a project folder, so there is no session to wrap up.";
-  if (name === "wrapup_brief") return briefTool({ cwd, scope: args?.scope, last: args?.last === true });
+  if (name === "wrapup_brief") return briefTool({ cwd, scope: args?.scope, last: args?.last === true, session: typeof args?.session === "string" && args.session ? args.session : null });
   if (name === "wrapup_submit") return submitTool({ cwd, args, host });
   throw new Error(`unknown tool: ${name}`);
 }

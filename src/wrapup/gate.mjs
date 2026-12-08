@@ -8,7 +8,7 @@
 //   offer  say so, run nothing (the user types /wrap-up when they want it)
 //   skip   do nothing, silently (the reason is for tests and `status`)
 
-export const COST_LINE = "about 4k tokens";
+export const COST_LINE = "about 4-8k tokens";
 
 /**
  * @param {object} i

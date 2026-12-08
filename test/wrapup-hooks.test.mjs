@@ -13,7 +13,7 @@ import { dispatchHook } from "../src/api/hooks.mjs";
 import { wrapupDir } from "../src/wrapup/util.mjs";
 import { readSession, listPending } from "../src/wrapup/state.mjs";
 import { addProposal, listProposals } from "../src/wrapup/store.mjs";
-import { STOP_REASON } from "../src/wrapup/hooks.mjs";
+import { stopReason } from "../src/wrapup/hooks.mjs";
 import { runStopSteps, STEPS } from "../src/hooks/stop-steps.mjs";
 import { isGeneratedPrompt } from "../src/hooks/generated-prompts.mjs";
 import { setMode } from "../src/wrapup/config.mjs";
@@ -44,7 +44,8 @@ test("an end phrase after real work: one Stop block, once per session, a Stop re
   await prompt("thanks, bye", { transcript_path });
   const first = await stop({ transcript_path });
   assert.equal(first.decision, "block");
-  assert.equal(first.reason, STOP_REASON);
+  assert.equal(first.reason, stopReason(sid));
+  assert.ok(first.reason.includes(`"${sid}"`), "the reason names the session, so the brief is that session's");
   assert.ok(!/npx|review|`|\bad\b|--/.test(first.reason), "a model-visible reason names no command");
   assert.ok(isGeneratedPrompt(first.reason) && isGeneratedPrompt(`Stop hook feedback:\n${first.reason}`), "the reason is a generated prompt, never captured as the user's");
   assert.match(first.systemMessage, /saving what this session learned/);
@@ -147,7 +148,7 @@ test("modes: off writes nothing at all; offer only says so; AD_WRAPUP=off; read-
   await prompt("bye", { transcript_path });
   const o = await stop({ transcript_path });
   assert.equal(o.decision, undefined);
-  assert.match(o.systemMessage, /Type \/agent-daemon-memory:wrap-up to save what it learned \(about 4k tokens\)/);
+  assert.match(o.systemMessage, /Type \/agent-daemon-memory:wrap-up to save what it learned \(about 4-8k tokens\)/);
 
   assert.ok((await setMode("auto", { token: await realToken() })).ok);
   for (const [mode, expectBlock] of [["read-only", false], ["guided", false], ["step-through", false], ["nonstop", false], ["part-by-part", true], ["plan-only", true]]) {
@@ -309,6 +310,6 @@ test("a prompt the host generated (the Stop feedback) is not typed text and is n
   const transcript_path = editedTranscript();
   await prompt("fix the parser", { transcript_path });
   const before = readSession(P, sid).typed;
-  await prompt(`Stop hook feedback:\n${STOP_REASON}`, { transcript_path });
+  await prompt(`Stop hook feedback:\n${stopReason(sid)}`, { transcript_path });
   assert.equal(readSession(P, sid).typed, before);
 });

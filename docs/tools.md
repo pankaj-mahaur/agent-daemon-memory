@@ -158,6 +158,7 @@ Annotations: writes, not idempotent, local only.
 |---|---|---|---|
 | `scope` | `full` / `lessons` | no | full (default) or lessons only |
 | `last` | boolean | no | wrap up the earlier session that ended without one |
+| `session` | string (≤ 96 chars) | no | the session to wrap up (the id the wrap-up command or the Stop reason gives) |
 
 ### `wrapup_submit` — Submit wrap-up proposals
 

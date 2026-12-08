@@ -8,8 +8,13 @@
 // its once-per-session budget isn't spent). Steps that only talk to the user (systemMessage)
 // all run and their lines are joined.
 //
+// A block is also written to shared state (hooks/stop-state.mjs): a Stop step in another process (verification
+// run on its own) marks its block there, and the wrap-up skips its turn while another step's block is pending.
+//
 // Add a step by adding one row. A step is `async ({input, cwd, env, version, host}) => object|null`
 // and never throws (the runner catches anyway).
+
+import { clearStopBlock, markStopBlock } from "./stop-state.mjs";
 
 export const STEPS = Object.freeze([
   // verify P7 adds its row here, first: { name: "verify-stop", run: (ctx) => <its stop step>(ctx) }
@@ -29,12 +34,17 @@ export async function runStopSteps(ctx, steps = STEPS) {
     } catch {
       r = null;
     }
-    if (!r || typeof r !== "object") continue;
+    if (!r || typeof r !== "object") {
+      clearStopBlock(ctx.input?.session_id, step.name);
+      continue;
+    }
     if (r.decision === "block") {
+      markStopBlock(ctx.input?.session_id, step.name);
       // The block wins; the lines of the steps before it still reach the user.
       const joined = [...lines, r.systemMessage].filter(Boolean).join("\n");
       return { ...r, ...(joined ? { systemMessage: joined } : {}) };
     }
+    clearStopBlock(ctx.input?.session_id, step.name);
     if (r.systemMessage) lines.push(r.systemMessage);
   }
   return lines.length ? { systemMessage: lines.join("\n") } : {};

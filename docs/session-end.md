@@ -18,7 +18,7 @@ signal -> gate (code) -> brief (code) -> one pass in your session -> submit (cod
 | Signal | What happens |
 |---|---|
 | You type `/agent-daemon-memory:wrap-up` | The pass runs now, in this session. `skip` skips this session; `--last` wraps up the earlier session that ended without one. |
-| You type an end phrase ("bye", "done for today", "kal milte hain") | The prompt hook records it. No model call. |
+| You type an end phrase ("bye", "done for today", "kal milte hain") | The prompt hook records it. No model call. The phrase must be the whole prompt or a whole clause at its start or end, with only filler words beside it ("ok, thanks, bye"). "Add a bye endpoint", "wrap up this function", "I'm done with step 1, now step 2" and "end the session cookie after 5 minutes" are not goodbyes. |
 | The next Stop after an end phrase | The Stop hook asks the host for **one** continuation, at most once per session, if the session was not trivial. |
 | SessionEnd | A marker is written for a session that did something and got no pass. |
 | PreCompact | A snapshot of the counters and the files touched. It never blocks. |
@@ -28,9 +28,11 @@ signal -> gate (code) -> brief (code) -> one pass in your session -> submit (cod
 headless, `ad` worker and flow-run sessions are skipped. Negations ("don't say bye"), quoted
 text, code and questions are no end signal.
 
+The Stop block's reason names the session (`Call wrapup_brief with session "<id>"`), and `/wrap-up` passes the host's session id, so a brief is always the session you mean. Without a name, `wrapup_brief` works only when exactly one session is active in the project (touched in the last 20 minutes and not yet wrapped up); with two it refuses rather than guess. Cost line: about 4-8k tokens.
+
 The Stop step is one entry in a shared list (`src/hooks/stop-steps.mjs`). The first step that
 blocks wins the turn: verification's Stop step goes first, so a block from it beats this one,
-and the wrap-up waits for the next Stop without spending its once-per-session block. The
+and the wrap-up waits for the next Stop without spending its once-per-session block. A Stop step running in another process (verification on its own) writes its block to a shared state file (`<ad root>/state/stop-blocks/`, `src/hooks/stop-state.mjs`); the wrap-up skips its turn while another step's block is pending there (stale after ten minutes). The
 block's reason is short, names no command, and is registered as a generated prompt, so it is
 never captured as something you said.
 
@@ -93,14 +95,15 @@ loop never stages, commits or pushes.
   reaches it: the hooks, the MCP tools and the submit step cannot. A guard test checks the import
   graph and mutation-checks the gate: remove it from a copy of the source and a probe sees the
   write it stopped.
+- **A record can't be forged into the queue.** The loop's files live under the ad root's protected `memory/` folder (`<ad root>/memory/wrapup/<project>/`), never in the repository: an own-folder repository holds none of the briefs, sessions, proposals or undo records, so git cannot push them and an agent's write tools and shell cannot reach them. As a second layer every proposal and every undo record carries an HMAC made with this install's own key (`memory/wrapup.key`); apply refuses a record whose signature doesn't match, then re-validates and re-screens it, then recomputes the diff from its body or edits and the file as it is now, and refuses when that isn't the diff the user saw. The review shows the recomputed diff, in full.
+- **What you read is what is written.** A bare carriage return (it can redraw text in a terminal) is flagged, shown as a visible mark and never applied. A skill proposal that adds `allowed-tools`, `hooks` or inline shell (`!` followed by a backtick command, or a ```! block) is flagged, named in the row ("ADDS ALLOWED-TOOLS") and never applied as it is.
 - **The transcript is untrusted.** The brief holds typed turns, tool names, the final message
   and 200-character failure excerpts, never raw tool results or file contents. It opens by
-  saying it is data. Every proposal's evidence must be a literal quote from what the brief showed.
+  saying it is data. Every proposal's evidence must be a literal quote of 15 characters or more from what the brief showed, and the review says whether it came from your typed turns. Evidence only proves the quoted text exists in the session; it does not prove the proposal is right.
 - **Secrets and personal content are scrubbed** from the brief and from every proposal (secret
   patterns, your home folder, e-mail addresses, phone numbers, `<private>` regions). A proposal
   that carries a real secret is dropped, not stored.
-- **Write scope.** Apply writes only under the project root (real path, no symlink out), the skills
-  folder you chose, and the plugin's data. A file you edited since the proposal is never merged.
+- **Write scope.** Apply writes only under the project root, the skills folder you chose, and the project's data folder, judged by the real path (a link out is refused, and a `docs` folder that is really `.claude/commands` is not docs). The refused list applies to the real path too, a doc path never holds a colon (NTFS streams), and an undo record's paths are checked against the same folders again. A file you edited since the proposal is never merged: the hash is checked, and checked again just before the rename, and a per-proposal lock keeps two reviews from applying one proposal twice. Undoing a new doc removes only the folders it made.
 - **Self-protection.** `review` (anything but `--list`), `review undo`, and turning the loop up
   are token-only: an agent's shell is refused. `wrapup brief`, `wrapup submit`, `wrapup skip`
   write pending data only and may run anywhere.
@@ -108,8 +111,7 @@ loop never stages, commits or pushes.
 ## Modes and opt-outs
 
 `config wrapup off|offer|auto` (default **auto**: one pass per non-trivial session, still
-review-gated). Turning it up needs your own terminal; turning it down needs nothing. A damaged
-settings file reads as `offer`.
+review-gated). Turning it up needs your own terminal; turning it down needs nothing. The first use writes the settings file; a damaged file, or one deleted after that, reads as `offer`, never as the default. Switched off (the setting or `AD_WRAPUP=off`) also means `wrapup_submit` stores nothing, unless you ran the command yourself. At most 8 proposals per session counts across calls, and one brief takes one answer.
 
 | Work mode | Behaviour |
 |---|---|
@@ -125,8 +127,8 @@ accepted, the loop drops to offer.
 
 ## Where it lives
 
-Per project, in the project's data folder under `wrapup/`: `sessions/`, `pending/`, `briefs/`,
-`proposals/`, `undo/`, `ledger/`. The settings are `<ad root>/memory/wrapup.json`. The tools are
+Per project, under `<ad root>/memory/wrapup/<project>/`: `sessions/`, `pending/`, `briefs/`,
+`proposals/`, `undo/`, `locks/`, `ledger/`. The settings are `<ad root>/memory/wrapup.json`. Accepted handoffs and test gaps are written to the project's `handoffs/` folder (your data folder, or `.agent-daemon/handoffs/` for a repository you ran `ad init` in). The tools are
 `wrapup_brief` and `wrapup_submit` ([tools](tools.md)).
 
 ## Not built yet

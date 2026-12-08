@@ -94,7 +94,8 @@ export function matchingDoc(cwd, target, title) {
 export function resolveDocTarget(cwd, target, { create = false } = {}) {
   const root = realOrResolved(cwd);
   let rel = String(target ?? "").replace(/\\/g, "/").replace(/^\.\//, "");
-  if (!rel || rel.length > 200 || /[\0]/.test(rel) || rel.startsWith("/") || /^[A-Za-z]:/.test(rel) || rel.split("/").some((s) => s === ".." || s === "")) return { ok: false, why: "not a path inside the project" };
+  // A colon is never part of a doc path here: on NTFS `name:stream` writes an alternate data stream.
+  if (!rel || rel.length > 200 || /[\0:]/.test(rel) || rel.startsWith("/") || /^[A-Za-z]:/.test(rel) || rel.split("/").some((s) => s === ".." || s === "")) return { ok: false, why: "not a path inside the project" };
   if (refusedPath(rel)) return { ok: false, why: "that file is never edited by a proposal (hooks, settings, CI, secrets, agent instruction files)" };
   if (!DOC_EXT.test(rel)) return { ok: false, why: "not a documentation file (.md, .mdx, .txt, .rst)" };
   const segs = rel.split("/");
@@ -104,6 +105,13 @@ export function resolveDocTarget(cwd, target, { create = false } = {}) {
   if (create && rootDoc) return { ok: false, why: "a new doc goes under an existing docs folder" };
   const abs = path.join(root, rel);
   if (!inside(root, abs)) return { ok: false, why: "outside the project" };
+  // Where the file really is (symlinks resolved) must be a doc too: a `docs` link to .claude/commands is not docs.
+  const realRel = path.relative(root, realOrResolved(abs)).split(path.sep).join("/");
+  const rsegs = realRel.split("/");
+  if (!realRel || realRel.startsWith("..") || refusedPath(realRel)) return { ok: false, why: "its real location is outside the docs or a protected file" };
+  const realRootDoc = rsegs.length === 1 && ROOT_DOCS.test(rsegs[0]);
+  const realUnderDocs = rsegs.length > 1 && DOC_FOLDERS.includes(rsegs[0].toLowerCase());
+  if (!realRootDoc && !realUnderDocs) return { ok: false, why: "its real location isn't a docs folder (a link leads elsewhere)" };
   if (create) {
     if (!fs.existsSync(path.join(root, segs[0])) || !fs.statSync(path.join(root, segs[0])).isDirectory()) return { ok: false, why: `${segs[0]}/ doesn't exist: a new doc only goes under an existing docs folder` };
     if (fs.existsSync(abs)) return { ok: false, why: "that file already exists" };

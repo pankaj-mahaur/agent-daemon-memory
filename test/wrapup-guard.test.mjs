@@ -12,6 +12,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { SCRUB_ENV } from "../testkit/wrapup-fixtures.mjs";
+import { CASES } from "../testkit/wrapup-mutations.mjs";
 import { verbClass } from "../src/hooks/self-protect.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -95,9 +96,12 @@ function mutated(name, file, from, to) {
   if (fs.existsSync(path.join(ROOT, "node_modules"))) fs.symlinkSync(path.join(ROOT, "node_modules"), path.join(dir, "node_modules"));
   if (file) {
     const f = path.join(dir, "src", file);
-    const text = fs.readFileSync(f, "utf8");
-    assert.ok(text.includes(from), `the mutation target is in ${file}: ${from.slice(0, 50)}`);
-    fs.writeFileSync(f, text.replace(from, () => to));
+    let text = fs.readFileSync(f, "utf8");
+    [].concat(from).forEach((fr, i) => {
+      assert.equal(text.split(fr).length - 1, 1, `the mutation target occurs once in ${file}: ${fr.slice(0, 50)}`);
+      text = text.replace(fr, () => [].concat(to)[i]);
+    });
+    fs.writeFileSync(f, text);
   }
   return path.join(dir, "src");
 }
@@ -111,12 +115,6 @@ function probe(srcDir, scenario) {
   return JSON.parse(r.stdout.trim().split("\n").pop());
 }
 
-const CASES = [
-  { guard: "the review token gate in apply.mjs", scenario: "gate", file: "wrapup/apply.mjs", from: "if (!isReviewToken(token)) throw new Refused(", to: "if (false) throw new Refused(", bad: { applied: true }, good: { applied: false } },
-  { guard: "the base-hash check on a file the user edited", scenario: "base", file: "wrapup/apply.mjs", from: "if (sha256(before) !== p.base_sha256) return { ok: false, why: \"you edited this file since the proposal\", outdated: true };", to: "", bad: { applied: true }, good: { applied: false } },
-  { guard: "the refused-path allowlist", scenario: "allowlist", file: "wrapup/kinds.mjs", from: "export const refusedPath = (rel) => REFUSED_PATH.some(", to: "export const refusedPath = (rel) => false && REFUSED_PATH.some(", bad: { applied: true }, good: { applied: false } },
-  { guard: "the injection screen in submit", scenario: "screen", file: "wrapup/submit.mjs", from: "const flags = screenFlags(p);", to: "const flags = [];", bad: { flagged: false }, good: { flagged: true } },
-];
 
 test("the unmutated tree: every probe scenario shows its guard holding", () => {
   const src = mutated("real", null);

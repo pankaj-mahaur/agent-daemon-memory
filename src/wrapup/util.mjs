@@ -11,7 +11,8 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { createHash, randomBytes } from "node:crypto";
-import { projectDataDir } from "../memory/project-dir.mjs";
+import { outsideDir } from "../memory/project-dir.mjs";
+import { adRoot } from "../ad-root.mjs";
 
 export const DAY_MS = 86_400_000;
 /** Pending proposals expire after this long; an expired one can be restored for RESTORE_DAYS. */
@@ -23,7 +24,24 @@ export const MAX_PENDING = 30;
 export const MAX_BODY = 6 * 1024;
 export const MAX_DIFF_LINES = 200;
 
-export const wrapupDir = (cwd) => path.join(projectDataDir(cwd), "wrapup");
+/**
+ * Where the loop keeps its files for a project: under the ad root's protected memory/ folder
+ * (<root>/memory/wrapup/<project folder>), never inside the repository. A repository that is
+ * the user's own (`ad init` made .agent-daemon/ in it) therefore holds none of the briefs,
+ * sessions, proposals or undo records, git can't push them, and an agent's write tools and shell
+ * can't forge them (hooks/self-protect.mjs protects <root>/memory).
+ */
+const dirs = new Map();
+export function wrapupDir(cwd) {
+  const root = adRoot();
+  const key = `${root}\0${path.resolve(cwd)}`;
+  let d = dirs.get(key);
+  if (!d) {
+    d = path.join(root, "memory", "wrapup", path.basename(outsideDir(cwd)));
+    dirs.set(key, d);
+  }
+  return d;
+}
 export const sub = (cwd, name) => path.join(wrapupDir(cwd), name);
 
 /** A session id as a file name: itself when plain, else its hash. */

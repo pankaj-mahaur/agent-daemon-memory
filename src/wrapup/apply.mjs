@@ -12,22 +12,31 @@
 //   learning       a note in the store, accepted, and in the project's memory file
 //   handoff        a handoff file in the project's data folder
 //   test-gap       one line appended to the project's test-gaps list (never test code)
-// A file the user edited since the proposal was made (its sha256 isn't the proposal's base) is
-// never merged: the proposal becomes outdated. Every applied change keeps a reverse record;
-// undo restores it unless the file changed since. Nothing is staged, committed or pushed.
+//
+// Before anything is written, the record is checked as if it came from outside: its signature
+// (made by this install's submit or review), its shape, its screen (injection, a bare carriage
+// return, a skill's added powers), its exclusions, and the diff the user saw, recomputed from the
+// body and edits and the file as it is now. A file the user edited since the proposal (its sha256
+// isn't the base) is never merged: the proposal becomes outdated. The hash is checked again just
+// before the rename, and a per-proposal lock keeps two reviews from applying one proposal twice.
+// Every applied change keeps a signed reverse record; undo restores it unless the file changed
+// since, and re-checks every path against the allowed folders. Nothing is staged, committed or pushed.
 
 import fs from "node:fs";
 import path from "node:path";
 import { isReviewToken } from "../memory/review-service.mjs";
 import { projectDataDir } from "../memory/project-dir.mjs";
-import { screenPrompt } from "../memory/prompt-screen.mjs";
-import { KINDS, SKILL_NAME } from "./kinds.mjs";
+import { KINDS, SKILL_NAME, refusedPath } from "./kinds.mjs";
 import { validateProposal } from "./schema.mjs";
-import { applyEdits } from "./diff.mjs";
-import { parseSkill, skillsDir } from "./skills.mjs";
+import { applyEdits, withinDiffCap } from "./diff.mjs";
+import { parseSkill, skillsDir, userSkillsDir } from "./skills.mjs";
 import { resolveDocTarget } from "./docs.mjs";
 import { getProposal, updateProposal, recordRejected } from "./store.mjs";
 import { recordAccepted } from "./state.mjs";
+import { contentFlags } from "./screen.mjs";
+import { verifyRecord, signJson, verifyJson } from "./sign.mjs";
+import { expectedDiff, currentBase } from "./targets.mjs";
+import { excluded } from "./config.mjs";
 import { inside, readJson, realOrResolved, sha256, sub, writeJson } from "./util.mjs";
 
 class Refused extends Error {
@@ -43,6 +52,7 @@ function must(token) {
 }
 
 const undoFile = (cwd, id) => path.join(sub(cwd, "undo"), `${String(id).replace(/[^A-Za-z0-9._-]/g, "_")}.json`);
+const lockFile = (cwd, id) => path.join(sub(cwd, "locks"), `${String(id).replace(/[^A-Za-z0-9._-]/g, "_")}.lock`);
 const readText = (f) => {
   try {
     return fs.readFileSync(f, "utf8");
@@ -51,9 +61,23 @@ const readText = (f) => {
   }
 };
 
-/** Write inside an allowed root only: no `..`, no symlink out, the target not a link. */
-function writeInside(root, abs, text, { create = false } = {}) {
-  // Where the target really is (symlinks on the way resolved, a folder not made yet counted by its nearest real ancestor) must be inside the root's real place.
+/** The folders that don't exist yet on the way to a file, deepest first: what an undo may remove again. */
+function newDirs(file) {
+  const out = [];
+  let d = path.dirname(path.resolve(file));
+  while (!fs.existsSync(d) && d !== path.dirname(d)) {
+    out.push(d);
+    d = path.dirname(d);
+  }
+  return out;
+}
+
+/**
+ * Write inside an allowed root only: where the target really is (symlinks resolved, a folder not made
+ * yet counted by its nearest real ancestor) must be inside the root's real place, and the target
+ * itself is no link. `expectSha`: the file must still have this sha256 just before the rename.
+ */
+function writeInside(root, abs, text, { create = false, expectSha } = {}) {
   const realRoot = realOrResolved(root);
   const target = path.resolve(abs);
   if (!inside(realRoot, realOrResolved(target))) throw new Refused("outside the allowed folder", "OUTSIDE");
@@ -72,14 +96,47 @@ function writeInside(root, abs, text, { create = false } = {}) {
   }
   const tmp = `${target}.${process.pid}.${Date.now().toString(36)}.tmp`;
   fs.writeFileSync(tmp, text, { mode: st ? st.mode & 0o777 : 0o644 });
+  if (expectSha !== undefined) {
+    const now = readText(target);
+    if (now === null || sha256(now) !== expectSha) {
+      fs.rmSync(tmp, { force: true });
+      throw new Refused("the file changed while it was being applied", "CHANGED");
+    }
+  }
   fs.renameSync(tmp, target);
 }
 
 function recordUndo(cwd, p, ops, now) {
-  writeJson(undoFile(cwd, p.id), { id: p.id, kind: p.kind, title: p.title, session: p.session, at: now, ops });
+  const rec = { id: p.id, kind: p.kind, title: p.title, session: p.session, at: now, ops };
+  writeJson(undoFile(cwd, p.id), { ...rec, sig: signJson({ id: rec.id, ops }) });
 }
 
 const skillFile = (scope, name, cwd, env) => path.join(skillsDir(scope, cwd, env), name, "SKILL.md");
+
+/** A project's skills folder must really be inside the project (a `.claude` link out would carry the write away). */
+const skillsInside = (scope, cwd, env) => scope !== "project" || inside(realOrResolved(cwd), realOrResolved(skillsDir("project", cwd, env)));
+
+/** Take the per-proposal lock; a lock older than a minute is stale. → release function or null. */
+function lock(cwd, id) {
+  const f = lockFile(cwd, id);
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  for (let i = 0; i < 2; i++) {
+    try {
+      const fd = fs.openSync(f, "wx");
+      fs.closeSync(fd);
+      return () => fs.rmSync(f, { force: true });
+    } catch (e) {
+      if (e.code !== "EEXIST") return null;
+      try {
+        if (Date.now() - fs.statSync(f).mtimeMs > 60_000) fs.rmSync(f, { force: true });
+        else return null;
+      } catch {
+        // gone: try again
+      }
+    }
+  }
+  return null;
+}
 
 /**
  * Apply one pending proposal. Throws a Refused without a review token; every other refusal
@@ -91,18 +148,44 @@ const skillFile = (scope, name, cwd, env) => path.join(skillsDir(scope, cwd, env
  */
 export async function applyProposal(cwd, id, { token, scope = null, env = process.env, now = Date.now() } = {}) {
   must(token);
+  const release = lock(cwd, id);
+  if (!release) return { ok: false, why: "another review is applying it right now" };
+  try {
+    return await applyLocked(cwd, id, { token, scope, env, now });
+  } finally {
+    release();
+  }
+}
+
+async function applyLocked(cwd, id, { token, scope, env, now }) {
   const p = getProposal(cwd, id);
   if (!p) return { ok: false, why: "no such proposal" };
   if (p.status !== "pending") return { ok: false, why: `it isn't waiting (${p.status})` };
   if (p.flagged) return { ok: false, why: "it is flagged (reasons shown in review): reject it, or edit it until it is clean" };
   const kind = KINDS[p.kind];
   if (!kind) return { ok: false, why: "an unknown kind" };
-  // What is on disk is what counts: the stored record is re-validated and re-screened, so a
-  // record written into the folder by something else gains nothing.
+  // The stored record is checked as if it came from outside. Its signature first: a record this
+  // install's submit or review didn't write is refused, whatever it says.
+  if (!verifyRecord(p)) return { ok: false, why: "the record wasn't made by this install's wrap-up (its signature doesn't match): reject it" };
   const v = validateProposal({ ...p, evidence: p.evidence });
   if (!v.ok) return { ok: false, why: `the record is malformed (${v.why})` };
-  const flags = screenPrompt([p.title, p.why, p.body, p.text, p.append, ...(p.edits ?? []).map((e) => e.new)].filter(Boolean).join("\n"), { userWords: false }).flags.filter((f) => f !== "secret");
+  const flags = contentFlags(p);
   if (flags.length) return { ok: false, why: `it screens as ${flags[0]}: reject it` };
+  if (p.target && p.kind !== "learning" && excluded(p.target)) return { ok: false, why: "its path is excluded in your settings" };
+  // The diff the user saw is the diff apply would write: recomputed from the body, the edits and the file as it is now.
+  if (p.diff !== undefined) {
+    const d = expectedDiff(cwd, p, env);
+    if (d === null) return { ok: false, why: "its target can't be read", outdated: true };
+    if (!withinDiffCap(d)) return { ok: false, why: "the change is over 200 lines" };
+    if (d.text !== p.diff) {
+      // A file the user changed since the proposal moves the diff too: that is "outdated", not a forgery.
+      if (p.base_sha256 && currentBase(cwd, p, env) !== p.base_sha256) {
+        updateProposal(cwd, id, { status: "outdated", outdated_at: now, updated_at: now });
+        return { ok: false, why: "its file changed since the proposal", outdated: true };
+      }
+      return { ok: false, why: "the stored diff isn't what this would write: the record was altered; reject it" };
+    }
+  }
   const ctx = { cwd, id, p, scope, env, now };
   let r;
   switch (p.kind) {
@@ -142,6 +225,8 @@ export async function applyProposal(cwd, id, { token, scope = null, env = proces
   return { ok: true, text: r.text, ops: r.ops };
 }
 
+const refuseWith = (e) => ({ ok: false, why: e instanceof Refused ? e.message : `couldn't write it (${e.code ?? e.message})`, ...(e.code === "CHANGED" ? { outdated: true } : {}) });
+
 // skills -----------------------------------------------------------------------------------
 
 function applySkillNew({ cwd, p, scope, env }) {
@@ -149,33 +234,31 @@ function applySkillNew({ cwd, p, scope, env }) {
   if (!SKILL_NAME.test(p.target)) return { ok: false, why: "not a skill name" };
   const sk = parseSkill(p.body);
   if (sk.name !== p.target || !sk.description) return { ok: false, why: "the skill's front matter doesn't name it" };
-  const dir = skillsDir(scope, cwd, env);
+  if (!skillsInside(scope, cwd, env)) return { ok: false, why: "the project's skills folder leads outside the project" };
   const file = skillFile(scope, p.target, cwd, env);
-  // The project's skills folder is under the project root; the user's is the one place outside it.
-  const root = scope === "project" ? cwd : path.dirname(dir);
+  const dirs = newDirs(file);
   try {
-    writeInside(root, file, p.body, { create: true });
+    writeInside(skillsDir(scope, cwd, env), file, p.body, { create: true });
   } catch (e) {
     if (e.code === "EXISTS") return { ok: false, why: "a skill with that name exists: it isn't overwritten" };
-    if (e instanceof Refused) return { ok: false, why: e.message };
-    return { ok: false, why: `couldn't write it (${e.code ?? e.message})` };
+    return refuseWith(e);
   }
-  return { ok: true, text: `Created the ${scope} skill ${p.target}.`, ops: [{ type: "create", path: file, after: sha256(p.body), display: `${scope} skill ${p.target}`, dir: path.dirname(file) }] };
+  return { ok: true, text: `Created the ${scope} skill ${p.target}.`, ops: [{ type: "create", path: file, after: sha256(p.body), display: `${scope} skill ${p.target}`, dirs }] };
 }
 
 function applySkillEdit({ cwd, p, env }) {
   if (!SKILL_NAME.test(p.target) || !["project", "user"].includes(p.scope)) return { ok: false, why: "no skill to edit" };
+  if (!skillsInside(p.scope, cwd, env)) return { ok: false, why: "the project's skills folder leads outside the project" };
   const file = skillFile(p.scope, p.target, cwd, env);
-  const root = p.scope === "project" ? cwd : path.dirname(skillsDir("user", cwd, env));
   const before = readText(file);
   if (before === null) return { ok: false, why: "the skill is gone", outdated: true };
   if (sha256(before) !== p.base_sha256) return { ok: false, why: "the skill changed since the proposal", outdated: true };
   const r = applyEdits(before, { edits: p.edits ?? [], append: p.append ?? "" });
   if (!r.ok) return { ok: false, why: r.why, outdated: true };
   try {
-    writeInside(root, file, r.text);
+    writeInside(skillsDir(p.scope, cwd, env), file, r.text, { expectSha: p.base_sha256 });
   } catch (e) {
-    return { ok: false, why: e instanceof Refused ? e.message : `couldn't write it (${e.code ?? e.message})` };
+    return refuseWith(e);
   }
   return { ok: true, text: `Updated the ${p.scope} skill ${p.target}.`, ops: [{ type: "modify", path: file, before, after: sha256(r.text), display: `${p.scope} skill ${p.target}` }] };
 }
@@ -191,9 +274,9 @@ function applyDocEdit({ cwd, p }) {
   const r = applyEdits(before, { edits: p.edits ?? [], append: p.append ?? "" });
   if (!r.ok) return { ok: false, why: r.why, outdated: true };
   try {
-    writeInside(cwd, t.abs, r.text);
+    writeInside(cwd, t.abs, r.text, { expectSha: p.base_sha256 });
   } catch (e) {
-    return { ok: false, why: e instanceof Refused ? e.message : `couldn't write it (${e.code ?? e.message})` };
+    return refuseWith(e);
   }
   return { ok: true, text: `Edited ${t.rel} (left uncommitted).`, ops: [{ type: "modify", path: t.abs, before, after: sha256(r.text), display: t.rel }] };
 }
@@ -201,13 +284,14 @@ function applyDocEdit({ cwd, p }) {
 function applyDocNew({ cwd, p }) {
   const t = resolveDocTarget(cwd, p.target, { create: true });
   if (!t.ok) return { ok: false, why: t.why, ...(/exists/.test(t.why) ? { outdated: true } : {}) };
+  const dirs = newDirs(t.abs);
   try {
     writeInside(cwd, t.abs, p.body, { create: true });
   } catch (e) {
     if (e.code === "EXISTS") return { ok: false, why: "that file now exists", outdated: true };
-    return { ok: false, why: e instanceof Refused ? e.message : `couldn't write it (${e.code ?? e.message})` };
+    return refuseWith(e);
   }
-  return { ok: true, text: `Created ${t.rel} (left uncommitted).`, ops: [{ type: "create", path: t.abs, after: sha256(p.body), display: t.rel, dir: path.dirname(t.abs) }] };
+  return { ok: true, text: `Created ${t.rel} (left uncommitted).`, ops: [{ type: "create", path: t.abs, after: sha256(p.body), display: t.rel, dirs }] };
 }
 
 // handoff, test gap -------------------------------------------------------------------------
@@ -218,12 +302,13 @@ function applyHandoff({ cwd, p, now }) {
   const dir = path.join(projectDataDir(cwd), "handoffs");
   const file = path.join(dir, `handoff-${stamp(now)}-${String(p.id).slice(-6)}.md`);
   const text = `# ${p.title}\n\n_Session ${p.session ?? "?"}, written by a wrap-up proposal you accepted._\n\n${p.body.trim()}\n`;
+  const dirs = newDirs(file);
   try {
     writeInside(path.dirname(dir), file, text, { create: true });
   } catch (e) {
-    return { ok: false, why: e instanceof Refused ? e.message : `couldn't write it (${e.code ?? e.message})` };
+    return refuseWith(e);
   }
-  return { ok: true, text: `Wrote the handoff ${path.relative(path.resolve(cwd), file) || file}.`, ops: [{ type: "create", path: file, after: sha256(text), display: "handoff", dir }] };
+  return { ok: true, text: `Wrote the handoff ${path.relative(path.resolve(cwd), file) || file}.`, ops: [{ type: "create", path: file, after: sha256(text), display: "handoff", dirs }] };
 }
 
 function applyTestGap({ cwd, p }) {
@@ -232,12 +317,13 @@ function applyTestGap({ cwd, p }) {
   const before = readText(file);
   const line = `- [ ] ${p.text.replace(/\s+/g, " ").trim()}${p.session ? ` _(session ${String(p.session).slice(0, 8)})_` : ""}`;
   const next = before === null ? `# Test gaps\n\nWhat sessions showed untested. Never test code: lines to pick up.\n\n${line}\n` : `${before.replace(/\s*$/, "")}\n${line}\n`;
+  const dirs = before === null ? newDirs(file) : [];
   try {
-    writeInside(path.dirname(dir), file, next, { create: before === null });
+    writeInside(path.dirname(dir), file, next, before === null ? { create: true } : { expectSha: sha256(before) });
   } catch (e) {
-    return { ok: false, why: e instanceof Refused ? e.message : `couldn't write it (${e.code ?? e.message})` };
+    return refuseWith(e);
   }
-  return { ok: true, text: "Added the test gap to the project's list.", ops: [{ type: before === null ? "create" : "modify", path: file, ...(before === null ? {} : { before }), after: sha256(next), display: "test-gaps.md", dir }] };
+  return { ok: true, text: "Added the test gap to the project's list.", ops: [{ type: before === null ? "create" : "modify", path: file, ...(before === null ? {} : { before }), after: sha256(next), display: "test-gaps.md", dirs }] };
 }
 
 // learning ----------------------------------------------------------------------------------
@@ -253,16 +339,15 @@ async function applyLearning({ cwd, p, now }, token) {
   const id = await ep.insertLearning({ sessionId: null, projectSlug: slug, projectPath: root, projectId: projectIdOf(root), category: p.type ?? "pattern", text: p.text, evidence: p.evidence?.[0] ?? null, confidence: p.confidence ?? 0.6, tags: ["wrapup"], origin: "agent", captureRef: `wrapup:${p.id}` });
   if (id == null) return { ok: true, text: "That note is already in your memory.", ops: [{ type: "none", display: "note (already known)" }] };
   rs.acceptLearning(handle, token, id, { appliedTo: "memory:project", now: new Date(now) });
-  let memoryFile = null;
   try {
     const { resolveProjectMemoryPath } = await import("../digest/apply.mjs");
     const { appendToMemory } = await import("../digest/proposals.mjs");
-    memoryFile = await resolveProjectMemoryPath(root);
+    const memoryFile = await resolveProjectMemoryPath(root);
     await appendToMemory(memoryFile, [{ learning: { type: p.type ?? "pattern", text: p.text, evidence_quote: p.evidence?.[0] ?? null, confidence: p.confidence ?? 0.6, tags: ["wrapup"] } }], null, new Date(now).toISOString());
   } catch {
     // the note is accepted; the markdown mirror is best effort
   }
-  return { ok: true, text: `Accepted the note #${id}: it reaches your sessions in this project.`, ops: [{ type: "learning", id, slug, memoryFile, display: `note #${id}` }] };
+  return { ok: true, text: `Accepted the note #${id}: it reaches your sessions in this project.`, ops: [{ type: "learning", id, slug, display: `note #${id}` }] };
 }
 
 // reject, undo --------------------------------------------------------------------------------
@@ -277,34 +362,53 @@ export function rejectProposal(cwd, id, { token, now = Date.now() } = {}) {
   return { ok: true };
 }
 
+/** Where an undo may touch: the project (not a protected file), the user's skills folder, the project's data folder. → root or null. */
+function undoRoot(cwd, file, env) {
+  const real = realOrResolved(file);
+  const project = realOrResolved(cwd);
+  if (inside(project, real) && !refusedPath(path.relative(project, real).split(path.sep).join("/"))) return path.resolve(cwd);
+  // The project's data folder sits inside the project for an own-folder repository: it is only for handoffs.
+  const data = projectDataDir(cwd);
+  if (inside(realOrResolved(data), real) && path.relative(realOrResolved(data), real).split(path.sep)[0] === "handoffs") return data;
+  const user = userSkillsDir(env);
+  if (inside(realOrResolved(user), real)) return user;
+  return null;
+}
+
 /**
  * Undo an applied proposal: restores every file it changed, unless a file changed since (then
- * nothing is touched). Needs the token.
+ * nothing is touched). Every path in the record is checked against the allowed folders again,
+ * and the record's signature must be this install's. Needs the token.
  */
-export async function undoProposal(cwd, id, { token, now = Date.now() } = {}) {
+export async function undoProposal(cwd, id, { token, env = process.env, now = Date.now() } = {}) {
   must(token);
   const rec = readJson(undoFile(cwd, id));
   const p = getProposal(cwd, id);
   if (!rec || !p || p.status !== "applied") return { ok: false, why: "that proposal isn't applied (or has no undo record)" };
-  // Check first, change after: any file that moved on blocks the whole undo.
+  if (!Array.isArray(rec.ops) || !verifyJson({ id: rec.id, ops: rec.ops }, rec.sig)) return { ok: false, why: "the undo record wasn't made by this install: nothing was undone" };
+  // Check first, change after: any file that moved on, or a path outside the allowed folders, blocks the whole undo.
+  const roots = new Map();
   for (const op of rec.ops) {
-    if (op.type === "create" || op.type === "modify") {
-      const cur = readText(op.path);
-      if (cur === null) return { ok: false, why: `${op.display ?? op.path} is gone` };
-      if (sha256(cur) !== op.after) return { ok: false, why: `${op.display ?? op.path} changed since: nothing was undone` };
-    }
+    if (op.type !== "create" && op.type !== "modify") continue;
+    const root = undoRoot(cwd, op.path, env);
+    if (!root) return { ok: false, why: `${op.display ?? "a file"} is outside the folders an undo may touch: nothing was undone` };
+    roots.set(op, root);
+    const cur = readText(op.path);
+    if (cur === null) return { ok: false, why: `${op.display ?? op.path} is gone` };
+    if (sha256(cur) !== op.after) return { ok: false, why: `${op.display ?? op.path} changed since: nothing was undone` };
   }
   const done = [];
   for (const op of rec.ops) {
     if (op.type === "modify") {
-      fs.writeFileSync(op.path, op.before);
+      writeInside(roots.get(op), op.path, op.before, { expectSha: op.after });
       done.push(op.display);
     } else if (op.type === "create") {
       fs.rmSync(op.path, { force: true });
-      // Remove a folder this proposal created, when nothing else is in it.
-      if (op.dir && op.type === "create") {
+      // Only the folders this proposal made, deepest first, and only when nothing else is in them.
+      for (const d of Array.isArray(op.dirs) ? op.dirs : []) {
+        if (!inside(realOrResolved(roots.get(op)), realOrResolved(d)) && realOrResolved(d) !== realOrResolved(roots.get(op))) continue;
         try {
-          fs.rmdirSync(op.dir);
+          fs.rmdirSync(d);
         } catch {
           // not empty, or not ours
         }
@@ -314,7 +418,16 @@ export async function undoProposal(cwd, id, { token, now = Date.now() } = {}) {
       const ep = await import("../memory/episodic.mjs");
       const rs = await import("../memory/review-service.mjs");
       const handle = await ep.db();
-      if (handle) rs.archiveLearning(handle, token, op.id, op.slug, { memoryFile: op.memoryFile ?? undefined });
+      if (handle) {
+        // The memory file is found again here, never taken from the record.
+        let memoryFile;
+        try {
+          memoryFile = await (await import("../digest/apply.mjs")).resolveProjectMemoryPath(path.resolve(cwd));
+        } catch {
+          memoryFile = undefined;
+        }
+        rs.archiveLearning(handle, token, op.id, op.slug, { memoryFile });
+      }
       done.push(op.display);
     }
   }

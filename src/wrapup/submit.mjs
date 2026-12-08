@@ -10,8 +10,7 @@
 // review service and no model client.
 
 import fs from "node:fs";
-import { screenPrompt, FLAG_PHRASES } from "../memory/prompt-screen.mjs";
-import { screenLearning } from "../digest/sanitize.mjs";
+import { contentFlags, texts } from "./screen.mjs";
 import { historyHashKey, keyedHash } from "../memory/proposal-tables.mjs";
 import { KINDS } from "./kinds.mjs";
 import { parseAnswer, validateProposal, LIMITS } from "./schema.mjs";
@@ -20,7 +19,7 @@ import { applyEdits, unifiedDiff, withinDiffCap } from "./diff.mjs";
 import { closestSkill, inventory, parseSkill, NEAR_AT } from "./skills.mjs";
 import { matchingDoc, resolveDocTarget } from "./docs.mjs";
 import { addProposal, duplicateOfPending, isRejected, pendingCount, supersedeOlder } from "./store.mjs";
-import { readConfig, kindEnabled, excluded } from "./config.mjs";
+import { readConfig, kindEnabled, excluded, effectiveMode } from "./config.mjs";
 import { newestBrief, readBrief } from "./brief.mjs";
 import { readSession, recordPass, updateSession } from "./state.mjs";
 import { MAX_PENDING, MAX_PER_SESSION, MAX_BODY, normText, sha256 } from "./util.mjs";
@@ -37,8 +36,8 @@ export function proposalKey(p) {
   return keyedHash(historyHashKey(), raw);
 }
 
-/** Every text a proposal carries, for screening. */
-const texts = (p) => [p.title, p.why, p.body, p.text, p.append, ...(p.edits ?? []).map((e) => e.new), ...(p.evidence ?? [])].filter(Boolean);
+/** A quote shorter than this proves nothing (a few common words appear in any session). */
+export const MIN_QUOTE = 15;
 
 function scrubFields(p) {
   const kinds = new Set();
@@ -55,14 +54,6 @@ function scrubFields(p) {
   if (p.append !== undefined) out.append = s(p.append, MAX_BODY);
   if (p.edits) out.edits = p.edits.map((e) => ({ old: e.old, new: s(e.new, LIMITS.editText) }));
   return { p: out, secrets: [...kinds], personal };
-}
-
-function screenFlags(p) {
-  const flags = [];
-  const joined = texts(p).join("\n");
-  for (const f of screenPrompt(joined, { userWords: false }).flags) if (f !== "secret") flags.push(FLAG_PHRASES[f] ?? f);
-  for (const r of screenLearning({ text: joined }).reasons) flags.push(r);
-  return [...new Set(flags)];
 }
 
 const read = (file) => {
@@ -85,9 +76,16 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   const brief = readBrief(cwd, briefId ?? parsed.value.brief_id) ?? newestBrief(cwd);
   if (!brief) return fail("no brief to check against: call wrapup_brief first");
   const corpus = norm(brief.corpus);
+  const userCorpus = norm(brief.user_corpus ?? "");
   const cfg = readConfig({ env });
   const session = brief.session;
   const state = readSession(cwd, session);
+  // Switched off (the setting or AD_WRAPUP=off) means nothing is stored either, unless the user ran the command themselves.
+  if (effectiveMode({ env }) === "off" && state?.status !== "typed") return fail("wrap-up is switched off");
+  // A submit answers an open brief of this session: one brief, one answer (a malformed answer leaves it open to retry).
+  if (!state || state.brief_open !== brief.id) return fail("no open brief for this session: call wrapup_brief first");
+  const room = MAX_PER_SESSION - (state.submitted ?? 0);
+  if (room <= 0) return fail(`this session already has ${MAX_PER_SESSION} proposals saved`);
 
   const saved = [];
   const skipped = [];
@@ -98,7 +96,7 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
 
   const inv = inventory(cwd, { env });
   for (const item of raw.slice(0, LIMITS.hardProposals)) {
-    if (saved.length >= MAX_PER_SESSION) {
+    if (saved.length >= room) {
       skip(`over the ${MAX_PER_SESSION}-per-session cap`, item?.title);
       continue;
     }
@@ -128,10 +126,17 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
       continue;
     }
     // Evidence: literal substrings of what the brief showed. Not found: flagged, never dropped silently.
-    const flags = screenFlags(p);
+    const flags = contentFlags(p);
     const needsEvidence = !["handoff", "test-gap"].includes(p.kind);
-    const missing = p.evidence.filter((q) => !corpus.includes(norm(q)));
-    if (needsEvidence && (!p.evidence.length || missing.length)) flags.push(p.evidence.length ? "evidence not found in the session" : "no evidence quoted");
+    // Evidence only proves the quoted text exists in what the brief showed; it does not prove the proposal is right.
+    const quotes = p.evidence.filter((q) => q.length >= MIN_QUOTE);
+    const missing = quotes.filter((q) => !corpus.includes(norm(q)));
+    if (needsEvidence) {
+      if (!quotes.length) flags.push(`no evidence quoted (a quote needs ${MIN_QUOTE} characters or more)`);
+      else if (missing.length) flags.push("evidence not found in the session");
+      else if (quotes.length < p.evidence.length) flags.push("an evidence quote is too short to count");
+    }
+    p.evidence_from = quotes.length && !missing.length ? (quotes.some((q) => userCorpus.includes(norm(q))) ? "your typed turns" : "the assistant's text or the diff") : null;
 
     const resolved = resolveTarget({ cwd, p, inv, env, cfg });
     if (!resolved.ok) {
@@ -139,6 +144,10 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
       continue;
     }
     p = resolved.p;
+    if (p.target && p.kind !== "learning" && excluded(p.target, cfg)) {
+      skip("the path is excluded", p.title);
+      continue;
+    }
     const key = proposalKey(p);
     if (key && isRejected(cwd, key)) {
       skip("rejected before", p.title);
@@ -154,7 +163,7 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   }
   if (session) {
     recordPass(cwd, { session, proposed: saved.length, kind: state?.status === "typed" ? "typed" : "auto", at: now });
-    updateSession(cwd, session, (s) => ({ ...s, submitted: (s.submitted ?? 0) + saved.length }));
+    updateSession(cwd, session, (s) => ({ ...s, submitted: (s.submitted ?? 0) + saved.length, brief_open: null }));
   }
   const by = {};
   for (const r of saved) by[KINDS[r.kind].label] = (by[KINDS[r.kind].label] ?? 0) + 1;

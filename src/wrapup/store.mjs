@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DAY_MS, EXPIRY_DAYS, RESTORE_DAYS, listJson, newId, readJson, sha256, sub, writeJson, normText } from "./util.mjs";
 import { KINDS } from "./kinds.mjs";
+import { signRecord, touchesSigned } from "./sign.mjs";
 
 const dir = (cwd) => sub(cwd, "proposals");
 const fileOf = (cwd, id) => path.join(dir(cwd), `${String(id).replace(/[^A-Za-z0-9._-]/g, "_")}.json`);
@@ -24,6 +25,7 @@ export const LIVE = new Set(["pending"]);
 export function addProposal(cwd, rec, { now = Date.now() } = {}) {
   const id = newId();
   const row = { ...rec, id, v: 1, status: "pending", origin: "wrapup", model_drafted: true, created: now, expires: now + EXPIRY_DAYS * DAY_MS, tier: KINDS[rec.kind]?.tier ?? "C" };
+  row.sig = signRecord(row);
   writeJson(fileOf(cwd, id), row);
   return row;
 }
@@ -34,6 +36,8 @@ export function updateProposal(cwd, id, patch) {
   const cur = getProposal(cwd, id);
   if (!cur) return null;
   const next = { ...cur, ...patch, updated_at: patch.updated_at ?? Date.now() };
+  // A change to what apply acts on or the user is shown is signed again; a status change is not.
+  if (touchesSigned(patch)) next.sig = signRecord(next);
   writeJson(fileOf(cwd, id), next);
   return next;
 }
