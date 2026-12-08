@@ -154,6 +154,14 @@ async function callTool(name, args) {
     const dir = s.dir || process.env.CLAUDE_PROJECT_DIR || process.cwd();
     return (await import("../verify/status.mjs")).verifyStatus(dir).text;
   }
+  if (name === "verify_plan") {
+    const dir = s.dir || process.env.CLAUDE_PROJECT_DIR || process.cwd();
+    try {
+      return (await import("../verify/plan.mjs")).verifyPlanText(dir);
+    } catch (e) {
+      return `Verify plan unavailable for ${dir}: ${String(e?.message ?? e).split("\n")[0].slice(0, 200)}`;
+    }
+  }
   if (s.kind === "collision") return COLLISION_TEXT;
   if (s.kind !== "project" && s.kind !== "cross-project") return UNBOUND_TEXT;
   if (!(await db())) throw new Error(storeUnavailable("better-sqlite3 not installed"));

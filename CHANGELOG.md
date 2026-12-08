@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- Verification, languages: the engine now runs Go, Rust and Java/Kotlin end to end. Go gets
+  `go test -json ./...` and `go vet ./...` (each Go module the diff touches), Rust gets
+  `cargo test` (the touched crates of a workspace, `-p`) and `cargo clippy` where it is
+  installed, Maven gets `mvn -q test` (touched modules, `-pl … -am`) and Gradle its wrapper
+  or installed `gradle` (`cleanTest test`, touched subprojects). Pass, fail and skip counts
+  come from each runner (go test events, cargo's result lines, the surefire and Gradle XML
+  reports). A toolchain that isn't installed is reported as not set up, with the step for
+  your OK, and the run is incomplete, never a pass; verify downloads no toolchain (a Gradle
+  wrapper runs only when its distribution is already cached). Go, Rust, Java and Kotlin are
+  no longer listed as unsupported. See docs/verification.md.
+- New: the `verify_plan` MCP tool (read-only, no parameters): what verify would run for the
+  project's current diff, the commands and why, without running or writing anything.
+- New: lessons from repeated failures. When the same check fails for the same reason in
+  two verify runs (a service not running, a config or dependency missing), verify offers a
+  note for your review. The reason is a code from a fixed list, never the output; the text is
+  scrubbed and holds no output or path; it is saved pending and only active after you accept
+  it in your own terminal, never accepted by verify.
 - Verification router: the `verify` skill plans first (`verify.mjs plan`), routes each of
   the 41 techniques to its pack skill and reference, and holds the honesty rules (fresh
   evidence, no faked pass, your OK for shared environments and downloads). New commands

@@ -6,7 +6,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { isCodePath, isJsTestFile, isPyTestFile } from "./detect.mjs";
+import { isCodePath, isJsTestFile, isPyTestFile, isGoTestFile, isRustTestFile, isJvmTestFile } from "./detect.mjs";
 
 export const BUDGETS = Object.freeze({
   agent: { seconds: 60, label: "60 s" },
@@ -18,7 +18,7 @@ const DOC_RE = /\.(md|mdx|markdown|rst|txt|adoc)$|(^|\/)(docs?|documentation)\/|
 
 /** docs, code, test or other, for one changed path. */
 export function classifyPath(f) {
-  if (isJsTestFile(f) || isPyTestFile(f)) return "test";
+  if (isJsTestFile(f) || isPyTestFile(f) || isGoTestFile(f) || isRustTestFile(f) || isJvmTestFile(f)) return "test";
   if (isCodePath(f)) return "code";
   if (DOC_RE.test(f)) return "docs";
   return "other";
@@ -121,6 +121,83 @@ export const TECHNIQUES = [
   },
 ];
 
+// Go, Rust, Java/Kotlin. Scoped by the diff where the project has parts (Cargo crates,
+// Maven modules, Gradle subprojects); Go modules are separate stacks already.
+const crateArgs = (s) => (s.crates ? s.crates.flatMap((c) => ["-p", c]) : []);
+const scopeNote = (s) => (s.crates ? `crates ${s.crates.join(", ")} (touched by the diff)` : s.subs ? `${s.kind === "maven" ? "modules" : "subprojects"} ${s.subs.join(", ")} (touched by the diff)` : "");
+const gradleTasks = (s, ...names) => (s.subs ? s.subs.flatMap((p) => names.map((n) => `:${p}:${n}`)) : names);
+const withScope = (what) => (s) => `${what}${scopeNote(s) ? `, ${scopeNote(s)}` : ""}`;
+
+TECHNIQUES.push(
+  {
+    id: "unit-tests",
+    title: "Unit tests",
+    stack: "go",
+    priority: 1,
+    estimate: 40,
+    timeBox: { agent: 45, full: 240 },
+    applies: (s) => s.hasTests,
+    reason: () => "Go test files found (go test ./...)",
+    commands: () => [{ tool: "go", args: ["test", "-json", "./..."], runner: "go" }],
+  },
+  {
+    id: "static",
+    title: "Static analysis (go vet)",
+    stack: "go",
+    priority: 2,
+    estimate: 20,
+    timeBox: { agent: 40, full: 120 },
+    applies: () => true,
+    reason: () => "go vet is part of the Go toolchain",
+    commands: () => [{ tool: "go", args: ["vet", "./..."] }],
+  },
+  {
+    id: "unit-tests",
+    title: "Unit tests",
+    stack: "rust",
+    priority: 1,
+    estimate: 60,
+    timeBox: { agent: 55, full: 240 },
+    applies: (s) => s.hasTests,
+    reason: withScope("Rust tests found (cargo test)"),
+    commands: (s) => [{ tool: "cargo", args: ["test", ...crateArgs(s)], runner: "cargo" }],
+  },
+  {
+    id: "static",
+    title: "Static analysis (cargo clippy)",
+    stack: "rust",
+    priority: 2,
+    estimate: 40,
+    timeBox: { agent: 50, full: 180 },
+    applies: () => true,
+    reason: withScope("clippy, when it is installed"),
+    commands: (s) => [{ tool: "cargo", args: ["clippy", ...crateArgs(s)], probe: ["clippy", "--version"] }],
+  },
+  {
+    id: "unit-tests",
+    title: "Unit tests",
+    stack: "maven",
+    priority: 1,
+    estimate: 60,
+    timeBox: { agent: 55, full: 240 },
+    applies: (s) => s.hasTests,
+    reason: withScope("JVM test sources found (mvn -q test)"),
+    commands: (s) => [{ tool: "mvn", args: ["-q", "test", ...(s.subs ? ["-pl", s.subs.join(","), "-am"] : [])], runner: "maven", reports: "maven" }],
+  },
+  {
+    id: "unit-tests",
+    title: "Unit tests",
+    stack: "gradle",
+    priority: 1,
+    estimate: 60,
+    timeBox: { agent: 55, full: 240 },
+    applies: (s) => s.hasTests,
+    reason: withScope("JVM test sources found (gradle test)"),
+    // cleanTest: an up-to-date test task reruns nothing and would leave no counts.
+    commands: (s) => [{ tool: s.wrapper ? "./gradlew" : "gradle", wrapper: s.wrapper ? "gradle" : undefined, args: [...gradleTasks(s, "cleanTest", "test"), "--no-daemon"], runner: "gradle", reports: "gradle" }],
+  }
+);
+
 /**
  * @param {ReturnType<import("./detect.mjs").detectProject>} detection
  * @param {{budget?: "agent"|"full"}} [opts]
@@ -138,7 +215,7 @@ export function selectTechniques(detection, { budget = "agent" } = {}) {
     return out;
   }
   if (!detection.stacks.length) {
-    out.nothing = detection.unsupported.length ? `an unsupported stack (${detection.unsupported.join(", ")})` : "no JavaScript/TypeScript or Python project found";
+    out.nothing = detection.unsupported.length ? `an unsupported stack (${detection.unsupported.join(", ")})` : "no supported project found (JavaScript/TypeScript, Python, Go, Rust, Java/Kotlin)";
     return out;
   }
   // Tiny: only docs and dotfiles (.editorconfig, .gitignore …). Data, styles, snapshots or
