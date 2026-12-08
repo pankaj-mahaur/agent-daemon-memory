@@ -177,7 +177,7 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
     const { reviewOffer } = await import("../memory/safety-offer.mjs");
     const base = await verbBase();
     const command = (v) => `${base} ${v}`;
-    return (await import("../review.mjs")).runInteractiveReview({ cwd: workDir(), command, afterRuleStep: reviewOffer({ env, isTTY, cmdName: base, command }), ...r });
+    return (await import("../review.mjs")).runInteractiveReview({ cwd: workDir(), out: log, command, afterRuleStep: reviewOffer({ env, isTTY, cmdName: base, command }), ...r });
   }
   // L5: remember, forget, restore, config review (memory/memory-cli.mjs: trusted only with
   // the review token, in your own terminal).

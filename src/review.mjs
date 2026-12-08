@@ -390,6 +390,8 @@ export async function runInteractiveReview(opts) {
     if (opts.accept || opts.acceptAll) return await acceptByFlag({ entries, opts, ...(await store()), question, out, token });
 
     if (entries.length === 0) {
+      // Nothing else waits: the wrap-up proposals still show (one queue).
+      if (!opts.accept && !opts.reject && !opts.proposals && (await import("./wrapup/store.mjs")).pendingCount(opts.cwd) > 0) return await wrapup();
       out("No queued proposals.");
       await owedSwitch({ env, isTTY, question, out, opts, token });
       return 0;

@@ -35,6 +35,8 @@ const BUDGET_MS = {
   "tool.before": { linux: 150, macos: 200, windows: 400 },
   "session.start": { linux: 250, macos: 350, windows: 900 },
   "prompt.submit": { linux: 250, macos: 350, windows: 900 },
+  // The session-end learning loop (src/wrapup): the Stop step does one small file read and answers {} when the session is no end.
+  stop: { linux: 150, macos: 200, windows: 400 },
 };
 // `node -e 0` p50 on the machines the budgets were set for (S-PERF: Windows 188–252 ms).
 const FLOOR_REF_MS = { linux: 45, macos: 60, windows: 220 };
@@ -92,6 +94,10 @@ const payloads = (project) => [
   [" (correction)", "prompt.submit", { session_id: "s", cwd: project, hook_event_name: "UserPromptSubmit", prompt: "no, actually we use pnpm in this repo, never npm" }],
   [" (large paste)", "prompt.submit", { session_id: "s", cwd: project, hook_event_name: "UserPromptSubmit", prompt: PASTE }],
   ["", "session.start", { session_id: "s", cwd: project, hook_event_name: "SessionStart", source: "startup" }],
+  // The wrap-up loop: an end phrase in the prompt (the state file is written) and a Stop that is no end.
+  [" (end phrase)", "prompt.submit", { session_id: "s", cwd: project, hook_event_name: "UserPromptSubmit", prompt: "ok thanks, bye" }],
+  ["", "stop", { session_id: "s", cwd: project, hook_event_name: "Stop" }],
+  [" (unknown session)", "stop", { session_id: "other", cwd: project, hook_event_name: "Stop" }],
 ];
 
 /**
