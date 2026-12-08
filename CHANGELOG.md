@@ -12,7 +12,7 @@ its Claude Code marketplace and its release pipeline.
   offer no longer records a "no" when the input ends: it asks again next time.
 - Fix: doctor's Claude Code hooks row (MCP route, hooks not wired) pointed at `install`
   again; it now points at `setup --host claude-code --no-plugin`, the step install itself
-  names. The Codex row no longer says "ad's hooks".
+  names. The hooks-file row no longer says "ad's hooks".
 - Fix: older `ad hook …` entries in a host's hook settings (Claude Code and the others) counted as working
   capture even when `ad` wasn't installed (settings synced from another machine), so
   install turned the record tools off and nothing captured at all. An older entry now
