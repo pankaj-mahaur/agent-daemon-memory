@@ -16,7 +16,7 @@ import { renderSummary, verdict } from "./summary.mjs";
 import fs from "node:fs";
 import { getRunState, readSummary, sessionSummaryPath, setRunState, summaryPath, writeSummary, writePrivate } from "./state.mjs";
 import { writeEvidence } from "./evidence.mjs";
-import { trustReport } from "./trust.mjs";
+import { trustReport, resolveCommit } from "./trust.mjs";
 import { mutate } from "./mutate.mjs";
 import { adRoot } from "../ad-root.mjs";
 import { currentSession, readMode, label as modeLabel } from "../hooks/work-mode.mjs";
@@ -129,7 +129,15 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
 const flagLine = (f) => `- ${f.file}: ${f.kind ?? f.id ?? f.code ?? "flag"}${f.detail ? ` — ${f.detail}` : ""}`;
 
 /** verify trust: tamper flags on the diff's tests, then mutation on changed lines (time-boxed, no downloads). */
-async function trustMain(o, mode, { out, env }) {
+async function trustMain(o, mode, { out, err = () => {}, env }) {
+  let base;
+  try {
+    base = resolveCommit(o.cwd, o.base, env);
+  } catch (e) {
+    out(`verify trust: --base ${String(e?.message ?? e)}`);
+    return 2;
+  }
+  o = { ...o, base };
   const report = trustReport({ repo: o.cwd, base: o.base, env });
   let mutation;
   if (!o.mutate) mutation = { status: "skipped", detail: "--no-mutate" };

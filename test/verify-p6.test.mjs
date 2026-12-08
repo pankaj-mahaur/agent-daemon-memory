@@ -100,3 +100,15 @@ test("commands: verify-plan and verify-trust render for both hosts with the engi
 });
 
 void git;
+
+test("trust: --base goes through resolveCommit; an option-like or unknown ref is refused (exit 2)", async () => {
+  const { env } = tempHomeEnv();
+  const dir = fixture("js-node-test");
+  for (const bad of ["--output=/tmp/x", "no-such-ref"]) {
+    const r = await run(["trust", "--cwd", dir, "--no-mutate", "--base", bad], env);
+    assert.equal(r.code, 2, `${bad}: ${r.out}`);
+    assert.match(r.out, /not a commit/);
+  }
+  const r = await run(["trust", "--cwd", dir, "--no-mutate", "--base", "HEAD"], env);
+  assert.equal(r.code, 0, r.out);
+});
