@@ -50,7 +50,10 @@ export async function offerPolicyOnce(o) {
   out("Starter safety policy (off by default), for every project. It asks before:");
   for (const f of policy.policyState(handle).families) out(`  ${f.text}`);
   out(`  ${policy.POLICY_COPY.limits}`);
-  const a = String((await o.ask(`${policy.POLICY_COPY.offer} `)) ?? "").trim().toLowerCase();
+  const raw = await o.ask(`${policy.POLICY_COPY.offer} `);
+  // No answer at all (the input ended): ask again next time rather than record a "no".
+  if (raw == null) return { asked: false, why: "no answer" };
+  const a = String(raw).trim().toLowerCase();
   if (a !== "y" && a !== "yes") {
     record(handle, "no", now);
     out(`  Left off; you won't be asked again. Turn it on any time: \`${command("safety on")}\``);

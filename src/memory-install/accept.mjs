@@ -220,7 +220,7 @@ export async function buildRecord(opts = {}) {
     projectBound,
     capturePath,
     recallCheck,
-    ...(host === "codex" ? { hooksTrust: { ok: Boolean(hooksRow?.ok), note: row(rows, "hooks.trust", "codex")?.note ?? hooksRow?.note ?? "none of ad's hooks found" } } : {}),
+    ...(host === "codex" ? { hooksTrust: { ok: Boolean(hooksRow?.ok), note: row(rows, "hooks.trust", "codex")?.note ?? hooksRow?.note ?? "none of the memory hooks found" } } : {}),
     doctor: { failed: doctorFailed },
     // The throw-away probe folder (no memory of yours in it) when it couldn't be removed.
     ...(p?.leftover ? { probeLeftover: ctx.display(p.leftover) } : {}),
