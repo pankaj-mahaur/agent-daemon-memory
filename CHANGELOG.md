@@ -109,6 +109,10 @@ its Claude Code marketplace and its release pipeline.
 - `repair` says "repair" in its header, and where its own hooks are set up it says they
   capture once trusted in /hooks (it said "No ad hooks here").
 - Uninstall's "Left on disk" lists `hooks/`, `recall/` and `locks/`.
+- Corrections the prompt hook captures are correction events too, so report's
+  "Corrections captured" matches its week rows: exact repeats of accepted lessons
+  count, a lesson shown twice and repeated gets a reword proposal, the event is
+  written with the note, and the digest doesn't count the same session again.
 - Release: `release-memory.yml` publishes only from `main` (dry runs from any
   branch) in two jobs: npm (OIDC only, skips a version already published) and
   release (GitHub release on the built commit, replaced on re-run; mirrors; the

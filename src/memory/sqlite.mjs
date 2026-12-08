@@ -811,6 +811,10 @@ export function migrateLearningValue(raw) {
     CREATE INDEX IF NOT EXISTS idx_feedback_learning ON feedback(learning_id, project_slug);
     INSERT OR IGNORE INTO schema_version (version) VALUES (3);
   `);
+  // The note a correction event came with (the hook's new or retyped note, the record
+  // tool's): additive, no version bump; a writer without it still records the event.
+  const ceCols = new Set(raw.prepare("PRAGMA table_info(correction_events)").all().map((c) => c.name));
+  if (!ceCols.has("learning_id")) addColumn(raw, "correction_events", "learning_id", "INTEGER");
 }
 
 /**
