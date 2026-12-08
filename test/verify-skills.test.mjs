@@ -183,3 +183,18 @@ test("COVERAGE.md numbers the chart's 41 techniques 1..41, stage counts 19 + 6 +
   assert.deepEqual(nums, Array.from({ length: 41 }, (_, i) => i + 1));
   for (const h of ["Pre-production (19)", "Deploy (6)", "Release (5)", "Post-release (11)"]) assert.ok(cov.includes(`## ${h}`), h);
 });
+
+test("one download rule across every pack: pinned tools or local images only, downloads need the user's OK", () => {
+  const core = read(path.join(PACK, "verify-tests", "references", "_core.md")).replace(/\s+/g, " ");
+  assert.match(core, /only for tools already pinned in the repo's lockfile or config, or images already present locally/);
+  assert.match(core, /Any download [^.]*needs the user's OK/);
+  for (const s of skills) {
+    const dir = path.join(PACK, s, "references");
+    const files = [path.join(PACK, s, "SKILL.md"), ...(fs.existsSync(dir) ? fs.readdirSync(dir).map((f) => path.join(dir, f)) : [])];
+    for (const f of files) {
+      const text = read(f).replace(/\s+/g, " ");
+      assert.doesNotMatch(text, /temporary `?(npx|uvx|docker)/i, `${f}: old temporary-run wording`);
+      assert.doesNotMatch(text, /`(npx|uvx|docker)[^`]*`[^.;]*\bis fine\b/i, `${f}: a run allowed without the user's OK`);
+    }
+  }
+});
