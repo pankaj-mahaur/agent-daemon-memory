@@ -581,7 +581,12 @@ async function installMcp(ctx, opts) {
   if (todo.length || setupAsks) {
     const symlinked = todo.some((p) => p.target?.symlink);
     if (!opts.yes || symlinked) {
-      const answer = String(await ctx.ask(symlinked && opts.yes ? "A config is a link (shown above). Write through it? [y/N] " : "Continue? [Y/n] ")).trim().toLowerCase();
+      const raw = await ctx.ask(symlinked && opts.yes ? "A config is a link (shown above). Write through it? [y/N] " : "Continue? [Y/n] ");
+      if (raw == null) {
+        out(`\nNo answer (the input ended): nothing changed. Run it in a terminal, or add --yes.`);
+        return { stop: true, code: 1 };
+      }
+      const answer = String(raw).trim().toLowerCase();
       const ok = symlinked ? answer === "y" || answer === "yes" : answer === "" || answer === "y" || answer === "yes";
       if (!ok) {
         out("Nothing changed.");

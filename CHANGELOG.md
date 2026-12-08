@@ -6,6 +6,13 @@ The first release from this repository (npm dist-tag `beta`: `npx agent-daemon-m
 The memory product moved here from Agent-Daemon; this repository is now its home,
 its Claude Code marketplace and its release pipeline.
 
+- Fix: an install whose input ended before the `Continue? [Y/n]` answer (a pipe,
+  `</dev/null`, a CI step) died with "unsettled top-level await". It now says no answer
+  came, writes nothing and exits 1; add `--yes` to answer it. The starter safety policy's
+  offer no longer records a "no" when the input ends: it asks again next time.
+- Fix: doctor's Claude Code hooks row (MCP route, hooks not wired) pointed at `install`
+  again; it now points at `setup --host claude-code --no-plugin`, the step install itself
+  names. The Codex row no longer says "ad's hooks".
 - Fix: older `ad hook …` entries in a host's hook settings (Claude Code and the others) counted as working
   capture even when `ad` wasn't installed (settings synced from another machine), so
   install turned the record tools off and nothing captured at all. An older entry now
