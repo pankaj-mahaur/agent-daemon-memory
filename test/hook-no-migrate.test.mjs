@@ -175,3 +175,51 @@ test("spawned prompt.submit on a newer store: journal only, no upgrade, the stor
     fs.rmSync(s.home, { recursive: true, force: true });
   }
 });
+
+test("open() refuses a store one schema version newer, on the migrating path and noMigrate, and never writes it", async () => {
+  const { home, dbPath } = setup();
+  try {
+    await storeAt(dbPath, SCHEMA_VERSION + 1);
+    // Every file in the folder (-wal and -shm included), with the store's bytes.
+    const bytes = () => JSON.stringify([fs.readdirSync(path.dirname(dbPath)).sort(), fs.readFileSync(dbPath).toString("base64")]);
+    const before = bytes();
+    await assert.rejects(open({ dbPath, noMigrate: false }), (e) => e.code === "AD_STORE_NEWER" && e.version === SCHEMA_VERSION + 1 && /newer than this version's/.test(e.message));
+    assert.equal(bytes(), before, "the migrating open wrote nothing");
+    assert.equal(await open({ dbPath, noMigrate: true, defer: () => {} }), null);
+    assert.equal(bytes(), before, "the hook open wrote nothing");
+    assert.equal(await versionOf(dbPath), SCHEMA_VERSION + 1);
+    assert.equal(bytes(), before, "reading the version left no -wal or -shm behind");
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("spawned hooks on a store one version newer exit 0 and hold the capture in the journal", async () => {
+  const s = setup();
+  try {
+    await storeAt(s.dbPath, SCHEMA_VERSION + 1);
+    for (const [event, payload] of [["session.start", { session_id: "s2", cwd: s.project }], ["prompt.submit", { session_id: "s2", cwd: s.project, prompt: "actually we use pnpm in this repo" }]]) {
+      const r = runHook(event, payload, s);
+      assert.equal(r.status, 0, `${event}: ${r.stderr}`);
+    }
+    assert.match(journalText(s), /pnpm/);
+    assert.equal(await versionOf(s.dbPath), SCHEMA_VERSION + 1);
+  } finally {
+    fs.rmSync(s.home, { recursive: true, force: true });
+  }
+});
+
+test("open() re-checks the version inside its transaction: a store upgraded after the read-only check is refused unwritten", async () => {
+  const { home, dbPath } = setup();
+  try {
+    await storeAt(dbPath, SCHEMA_VERSION);
+    // The race, made certain: the read-only check sees this version, then a newer one upgrades.
+    const db = await open({ dbPath, noMigrate: false });
+    db.raw.exec(`INSERT INTO schema_version (version) VALUES (${SCHEMA_VERSION + 1})`);
+    db.close();
+    await assert.rejects(open({ dbPath, noMigrate: false, skipPrecheck: true }), (e) => e.code === "AD_STORE_NEWER");
+    assert.equal(await versionOf(dbPath), SCHEMA_VERSION + 1);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});

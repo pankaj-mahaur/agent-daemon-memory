@@ -52,7 +52,7 @@ transcripts from the last 30 days, read on this computer, with nothing stored.
 
 ## The rules commands
 
-Run them as `npx agent-daemon-memory rules …` or `ad rules …`.
+Run them as `npx agent-daemon-memory@beta rules …` or `ad rules …`.
 
 | Command | What it does | Where |
 |---|---|---|

@@ -1,7 +1,7 @@
 # Your learnings: list, show, edit, forget, export, import
 
 Everything memory learned from your corrections is yours to see and change. The same
-commands work as `ad learnings …` and `npx agent-daemon-memory learnings …`.
+commands work as `ad learnings …` and `npx agent-daemon-memory@beta learnings …`.
 
 | Command | What it does | Where it runs |
 |---|---|---|

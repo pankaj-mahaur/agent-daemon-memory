@@ -85,8 +85,8 @@ test("rules: pattern and reason escaped; asked and stopped counts from the log; 
   assert.match(html, /&lt;b&gt;x&lt;\/b&gt;/);
   const row = html.slice(html.indexOf('id="tab-rules"'));
   assert.match(row, /<td class="num">1<\/td><td class="num">1<\/td>/, "asked 1, stopped 1");
-  assert.match(row, new RegExp(`npx -y ${PRODUCT.package} learnings forget ${t.ids[0]}`));
-  assert.match(html, new RegExp(`npx -y ${PRODUCT.package} review`), "an unaccepted learning shows review");
+  assert.match(row, new RegExp(`npx -y ${PRODUCT.package}@\\d+\\.\\d+\\.\\d+\\S* learnings forget ${t.ids[0]}`));
+  assert.match(html, new RegExp(`npx -y ${PRODUCT.package}@\\d+\\.\\d+\\.\\d+\\S* review`), "an unaccepted learning shows review");
 });
 
 test("a page never acts: no form, no button but the tabs, every change is a command to copy", async () => {

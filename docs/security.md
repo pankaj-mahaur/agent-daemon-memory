@@ -46,7 +46,7 @@ steering it, and where the limits are. The threat model behind it is in
 
 ## Starter safety policy (off by default)
 
-`npx agent-daemon-memory safety on` (or `ad safety on`), in your own terminal,
+`npx agent-daemon-memory@beta safety on` (or `ad safety on`), in your own terminal,
 asks before four kinds of catastrophic commands, in every project:
 
 - a recursive delete of your home folder, a drive or filesystem root, or the
@@ -126,7 +126,7 @@ what looks like a key in one row, from your own terminal, after you type the row
   change, keeps a ledger of what it wrote, and on uninstall restores files it
   didn't otherwise touch byte for byte.
 - **Your edits.** An entry you changed by hand is left alone.
-- **Removing everything.** `npx agent-daemon-memory uninstall --purge-data`
+- **Removing everything.** `npx agent-daemon-memory@beta uninstall --purge-data`
   also removes the notes:
   - after you type `delete my memory`;
   - not while ad itself is installed, since ad uses the same notes, unless you
