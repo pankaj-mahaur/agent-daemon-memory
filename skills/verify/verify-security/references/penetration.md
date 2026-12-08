@@ -19,12 +19,13 @@ Shared rules: [_core.md](_core.md) · [_evidence.md](_evidence.md)
 ## Steps
 
 1. Repo config first: existing ZAP rules file, nuclei templates, a `docker compose` file or start script for the app.
-2. Start the app locally (or use the user-approved staging URL). Confirm it answers on `localhost` or the approved host.
-3. Ask the user: "Scan <URL> with a passive baseline scan?" Proceed only on yes.
-4. ZAP baseline (VERIFIED): `docker run --rm -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t <url>`; `-c <rules file>` to set rule levels from the repo. It is passive: spider plus passive rules, no attacks. On Linux use `--network host` to reach a local port.
-5. nuclei (flags not verified; probe `nuclei --help`): local target only, repo-chosen templates only, no intrusive tags without a second explicit OK.
-6. Triage: real (fix + security-regression test), false positive (rule file entry with reason), or user-accepted.
-7. Stop the scan container and the app when done.
+2. Check `docker image ls` for the ZAP image; if it is not present, pulling it is a download and needs the user's OK first.
+3. Start the app locally (or use the user-approved staging URL). Confirm it answers on `localhost` or the approved host.
+4. Ask the user: "Scan <URL> with a passive baseline scan?" Proceed only on yes.
+5. ZAP baseline (VERIFIED): `docker run --rm -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t <url>`; `-c <rules file>` to set rule levels from the repo. It is passive: spider plus passive rules, no attacks. On Linux use `--network host` to reach a local port.
+6. nuclei (flags not verified; probe `nuclei --help`): local target only, repo-chosen templates only, no intrusive tags without a second explicit OK.
+7. Triage: real (fix + security-regression test), false positive (rule file entry with reason), or user-accepted.
+8. Stop the scan container and the app when done.
 
 ## Trust check
 

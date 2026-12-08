@@ -93,3 +93,10 @@ test("every tool marked verified is in the verified set", () => {
     if (label === "penetration" || label === "threat-modeling") assert.ok(n > 0, `${label}: expected a verified tool`);
   }
 });
+
+test("downloads need the user's OK: the old blanket npx/uvx/docker wording is gone", () => {
+  for (const [label, p] of files) {
+    assert.doesNotMatch(read(p), /temporary npx, uvx or docker run that writes no repo files is fine/, label);
+  }
+  assert.match(read(path.join(DIR, "SKILL.md")), /any download[^.]*needs the user's OK first/);
+});

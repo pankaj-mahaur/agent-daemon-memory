@@ -15,7 +15,7 @@ Shared rules: [_core.md](_core.md) · [_evidence.md](_evidence.md)
 ## Steps
 
 1. Repo config first: `.semgrep.yml` or `.semgrep/`, `.gitleaks.toml`, `[tool.bandit]` in `pyproject.toml` or `.bandit`, gosec flags in CI, existing ignore files. Use the repo's rules and ignores as they are.
-2. Probe availability: `<tool> --version`. Missing: report "not run: tool absent" and ask. Never add a tool, dependency or config to the repo on your own; a temporary npx, uvx or docker run that writes no repo files is fine.
+2. Probe availability: `<tool> --version`. Missing: report "not run: tool absent" and ask. Never add a tool, dependency or config to the repo on your own. Npx, uvx or docker are fine only for tools already pinned in the repo lockfile or config, or images already present locally; any download (first npx or uvx fetch, docker pull, browser install) needs the user's OK first.
 3. Pick by language (flags not verified here; probe `--help` first):
    - Any language: Semgrep OSS rules. The CLI is LGPL; Pro rules are closed, so do not assume them.
    - Python: Bandit.
