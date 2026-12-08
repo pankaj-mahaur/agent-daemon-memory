@@ -49,7 +49,8 @@ Returns:
 - `review`: `pending({ cwd })`, `token({ ask, out })`, `accept(token, id)`, `reject(token, id)`,
   `guard()`, `terminalProof()` (read-only, mints nothing: `{ ok: true, verdict }` or
   `{ ok: false, why }` with why `"AD_TOOL_SHELL"`, `"no terminal"` or `"<agent> runs it"`,
-  the check ad init makes before it writes hook entries), `archive(token, id, { cwd, memoryFile })` (an active note of the project,
+  the check ad init makes before it writes hook entries; an ancestry verdict of `"unknown"`
+  counts as ok, as in ad init), `archive(token, id, { cwd, memoryFile })` (an active note of the project,
   or a global one, stops being served; its memory-file line goes; rows changed),
   `promote({ ref, io, out })` (`fact:<id>` applies in every project once the user types
   `accept`; the exit code), `counts({ cwd })` (what waits for review there),
@@ -120,7 +121,8 @@ is an object the review service issued in this process; any other value is refus
   archived as `review.archive` does, its memory-file lines gone; a rule the note owned stays
   unless `removeRule: true`, then the user confirms its removal with the typed code in this
   terminal; review token, refused in an agent's shell and without a terminal; `{ archived,
-  rulesRemoved, rulesKept, notes }`), `search(query, { cwd, scope, limit, includePending })`,
+  rulesRemoved, rulesKept, notes }`; `memoryFile` may name only the project's memory file
+  or `user.md`), `search(query, { cwd, scope, limit, includePending })`,
   `recent({ cwd, limit, category })`. These and `representation` need `cwd`, or
   `global: true` for global notes only; other options are ignored and limits are capped
   at 100. `list({ cwd | slug | global | all, status, category, origin, limit, offset })`: the
@@ -146,7 +148,8 @@ is an object the review service issued in this process; any other value is refus
   instead of the default neutralizing
 - `ingest`: `run({ learnings, sessionId, cwd, source, sessionSummary, sessionFiles,
   availableSkills, summary, dryRun, logReason })` (`logReason`: the host's triage reason for
-  the session-log line, default `source`; strips `<private>` parts, classifies, applies to
+  the session-log line, control characters and line breaks made spaces, capped at 200,
+  default `source`; strips `<private>` parts, classifies, applies to
   this store and writes the session-log line; `{ classified, applied, sessionLog }`),
   `screen(text)` (`{ verdict: "clean"|"suspicious", reasons }`), `apply(opts)`,
   `sanitize(text)`, `isGeneratedPrompt(prompt)`, `isInjectedContext(text)` (context a
@@ -184,7 +187,10 @@ is an object the review service issued in this process; any other value is refus
   `ledger()`: read-only, what setup recorded (`{ v1, items }`).
   `adoptLauncher(handlers, { file })`: `ad init` replaced the launcher's Claude Code
   entries in `file` (default the user's `settings.json`, `CLAUDE_CONFIG_DIR` honoured) with
-  its own dispatcher routes; their ledger items are dropped so memory uninstall leaves them
+  its own dispatcher routes; their ledger items are dropped so memory uninstall leaves them,
+  each only when the file shows it: the launcher entry is gone from that host event or ad's
+  dispatcher serves it there. `file` may be only that settings.json or, with `cwd`, the
+  project's `.claude/settings.json` / `settings.local.json`
   (`handlers`: `[{ hostEvent, event, script }]`, script absolute; under the ledger lock;
   the user's own terminal only; the number dropped). `restoreFailOpen()`: a rules check a
   3.2.0 install raised to `onFailure: "block"` gets its earlier values back from the ledger

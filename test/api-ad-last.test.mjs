@@ -12,6 +12,10 @@ import path from "node:path";
 import { createMemory } from "../src/api/index.mjs";
 import { testSeams } from "../src/memory/gate-env.mjs";
 import { openLedger2ForWrite, writeLedger2, upsertItem, readLedger2 } from "../src/memory-install/ledger2.mjs";
+import { makeContext } from "../src/memory-install/install.mjs";
+import * as S from "../src/memory-install/setup.mjs";
+import { writeGuards } from "../src/hooks/guards.mjs";
+import { PRODUCT } from "../src/product.mjs";
 
 const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad api v8 ")));
 const mems = [];
@@ -54,6 +58,12 @@ test("install.adoptLauncher drops the launcher's ledger items ad init replaced; 
   await assert.rejects(mem.install.adoptLauncher([{ hostEvent: "PreToolUse", event: "tool.before", script: "rel.mjs" }]), /absolute script/);
   assert.equal(await mem.install.adoptLauncher([{ hostEvent: "PreToolUse", event: "tool.before", script }]), 1);
   assert.deepEqual(readLedger2(root).items.map((i) => i.locator.event), ["stop"]);
+  await assert.rejects(mem.install.adoptLauncher([{ hostEvent: "Stop", event: "stop", script }], { file: path.join(home, "elsewhere.json") }), /file must be/);
+  // The launcher entry is still in the file and no dispatcher serves the event: its item stays.
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: "command", command: "node", args: [script, "stop"] }] }] } }));
+  assert.equal(await mem.install.adoptLauncher([{ hostEvent: "Stop", event: "stop", script }]), 0);
+  assert.deepEqual(readLedger2(root).items.map((i) => i.locator.event), ["stop"]);
   testSeams.isTTY = () => false;
   await assert.rejects(mem.install.adoptLauncher([{ hostEvent: "Stop", event: "stop", script }]), { code: "REVIEW_REFUSED" });
 });
@@ -86,6 +96,7 @@ test("learnings.forget archives an accepted note; token-gated", async () => {
   assert.equal(r.archived, true);
   assert.deepEqual(r.rulesRemoved, []);
   assert.ok(!(await mem.recall({ cwd: project })).rows.some((x) => x.id === id));
+  await assert.rejects(mem.learnings.forget(token, id, { cwd: project, memoryFile: path.join(project, "notes.md") }), /memoryFile may name only/);
   assert.equal((await mem.learnings.forget(token, id, { cwd: project })).archived, false);
 });
 
@@ -97,10 +108,10 @@ test("review.interactive: afterRuleStep is never passed through; afterRules gets
 
 test("ingest.run keeps the host's triage reason in the session-log line", async () => {
   const { mem, project } = memory("ingest");
-  const r = await mem.ingest.run({ learnings: [{ text: "prefer rg over grep here", type: "preference" }], sessionId: "s-v8", cwd: project, logReason: "long-session" });
+  const r = await mem.ingest.run({ learnings: [{ text: "prefer rg over grep here", type: "preference" }], sessionId: "s-v8", cwd: project, logReason: "long-\nsession\u0007" });
   assert.ok(r.sessionLog?.ok, JSON.stringify(r.sessionLog));
   const last = fs.readFileSync(r.sessionLog.path, "utf8").trim().split("\n").pop();
-  assert.equal(JSON.parse(last).triage, "long-session");
+  assert.equal(JSON.parse(last).triage, "long- session");
 });
 
 test("portability: exportStore({ to }) and importStore(token, { from })", async () => {
@@ -114,4 +125,26 @@ test("portability: exportStore({ to }) and importStore(token, { from })", async 
   const dry = await b.mem.portability.importStore(token, { from: to, dryRun: true });
   assert.equal(dry.dryRun, true);
   await assert.rejects(b.mem.portability.importStore({ from: to }), { code: "REVIEW_REFUSED" });
+});
+
+test("rules.switch: with an .env rule in force and a valid token, Read stays in the rules check's matcher", async () => {
+  const h = fs.mkdtempSync(path.join(base, "switch-read-"));
+  fs.mkdirSync(path.join(h, ".claude"), { recursive: true });
+  const file = path.join(h, ".claude", "settings.json");
+  fs.writeFileSync(file, JSON.stringify({ enabledPlugins: { [`${PRODUCT.plugin}@${PRODUCT.marketplace}`]: true } }, null, 2) + "\n");
+  const root = path.join(h, ".agent-daemon");
+  const env = { HOME: h, USERPROFILE: h, CLAUDE_CONFIG_DIR: path.join(h, ".claude"), AD_ROOT: root, PATH: process.env.PATH, SystemRoot: process.env.SystemRoot };
+  const lines = [];
+  const ctx = makeContext({ env, home: h, root, viaLauncher: false, resolve: () => null, out: (l) => lines.push(String(l)), isTTY: () => true, claudeVersion: async () => "2.1.319", lockWaitMs: 50 });
+  assert.equal(await S.setup({ ctx, hosts: ["claude-code"] }), 0, lines.join("\n"));
+  const ENV_READ = { id: 2, kind: "command", decision: "ask", reason: "starter safety policy", scope: "all", project: "policy", rule: { type: "policy", family: "env-read" } };
+  writeGuards({ projects: {}, global: { rules: [ENV_READ] }, ruleCount: 1 }, { root });
+  const mem = createMemory({ appId: "ad", root, home: h, env: { ...env } });
+  mems.push(mem);
+  const { token } = await mem.review.token();
+  await mem.rules.switch(token);
+  await mem.rules.switch(token);
+  const group = (JSON.parse(fs.readFileSync(file, "utf8")).hooks?.PreToolUse ?? []).find((g) => (g.hooks ?? []).some((x) => x.args?.includes("tool.before")));
+  assert.ok(group, "the rules check entry is there");
+  assert.match(String(group.matcher ?? ""), /(^|\|)Read(\||$)/);
 });

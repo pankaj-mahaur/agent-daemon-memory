@@ -2,6 +2,7 @@
 // package's own modules and never reimplements them; everything not named here stays private.
 // Changing a name or an arity here needs an API_VERSION bump (test/api-contract.test.mjs).
 
+import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createContext, withContext } from "../env/context.mjs";
@@ -558,7 +559,11 @@ export function createMemory(opts = {}) {
         tokened("learnings.forget", token);
         const dir = path.resolve(cwd);
         const handle = await h();
-        const files = memoryFile ?? [await run(() => resolveProjectMemoryPath(dir)).catch(() => null), path.join(ctx.root, "user.md")];
+        const own = [await run(() => resolveProjectMemoryPath(dir)).catch(() => null), path.join(ctx.root, "user.md")];
+        const ownSet = own.filter(Boolean).map((f) => path.resolve(f));
+        const asked = memoryFile == null ? null : [].concat(memoryFile).filter((f) => f != null).map((f) => path.resolve(String(f)));
+        if (asked && asked.some((f) => !ownSet.includes(f))) throw new Error("learnings.forget: memoryFile may name only the project's memory file or user.md");
+        const files = asked ?? own;
         const R = await import("../memory/rule-removal.mjs");
         return run(async () => {
           const before = R.ruleOwners(handle);
@@ -605,7 +610,7 @@ export function createMemory(opts = {}) {
         const applied = await onStore(() => applyLearnings({ classified, sessionId, sessionSummary, cwd: dir, sessionFiles, dryRun, ...(source === "buffered" ? { provenance: "buffered" } : {}) }));
         let sessionLog = null;
         if (!dryRun) {
-          const entry = buildSessionLogEntry({ summary, adapter: source, sessionId, triage: { shouldDigest: true, reason: logReason != null && String(logReason).trim() ? String(logReason).slice(0, 200) : source }, extractResult: { learnings: clean, source }, applyResult: applied });
+          const entry = buildSessionLogEntry({ summary, adapter: source, sessionId, triage: { shouldDigest: true, reason: logReason != null && String(logReason).trim() ? String(logReason).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").trim().slice(0, 200) : source }, extractResult: { learnings: clean, source }, applyResult: applied });
           sessionLog = await run(() => appendSessionLog({ cwd: dir, entry }));
         }
         return { classified, applied, sessionLog };
@@ -671,15 +676,36 @@ export function createMemory(opts = {}) {
        * are dropped, so memory uninstall leaves those entries to ad. handlers: [{ hostEvent, event,
        * script }]. Under the ledger lock; the user's own terminal only. → items dropped
        */
-      async adoptLauncher(handlers, { file } = {}) {
+      async adoptLauncher(handlers, { file, cwd = null } = {}) {
         guarded();
         if (!Array.isArray(handlers) || handlers.some((x) => !x || typeof x.hostEvent !== "string" || typeof x.event !== "string" || typeof x.script !== "string" || !path.isAbsolute(x.script)))
           throw new Error("install.adoptLauncher: handlers must be [{ hostEvent, event, script }] with an absolute script");
-        const target = file ?? (await claudeSettings());
-        if (typeof target !== "string" || !path.isAbsolute(target)) throw new Error("install.adoptLauncher: file must be an absolute path");
-        const [{ withLedgerLock }, { adoptLauncherHooks }] = await Promise.all([import("../memory-install/setup.mjs"), import("../memory-install/ledger2.mjs")]);
-        const list = handlers.map(({ hostEvent, event, script }) => ({ hostEvent, event, script }));
-        return withLedgerLock({ root: ctx.root }, () => adoptLauncherHooks(ctx.root, { file: target, handlers: list }));
+        // Only the user's settings.json, or the project's .claude/settings(.local).json under cwd.
+        const user = await claudeSettings();
+        const allowed = [user, ...(cwd ? ["settings.json", "settings.local.json"].map((f) => path.join(path.resolve(cwd), ".claude", f)) : [])].map((f) => path.resolve(f));
+        const target = path.resolve(String(file ?? user));
+        if (!allowed.includes(target)) throw new Error("install.adoptLauncher: file must be the user's Claude Code settings.json or a project settings file under cwd");
+        const S = await import("../memory-install/setup.mjs");
+        const { adoptLauncherHooks } = await import("../memory-install/ledger2.mjs");
+        return S.withLedgerLock({ root: ctx.root }, () => {
+          // A handler's items go only when the file shows ad took the entry over: the launcher
+          // entry for that script is gone from the host event, or ad's dispatcher serves it there.
+          let hooks = {};
+          try {
+            const p = S.parseSettings(fs.readFileSync(target, "utf8"));
+            if (p.ok && p.root?.hooks && typeof p.root.hooks === "object") hooks = p.root.hooks;
+          } catch {
+            hooks = {};
+          }
+          const takenOver = ({ hostEvent, event, script }) => {
+            const entries = (Array.isArray(hooks[hostEvent]) ? hooks[hostEvent] : []).flatMap((g) => (Array.isArray(g?.hooks) ? g.hooks : [])).map((x) => JSON.stringify(x));
+            const launcher = entries.some((t) => t.includes(JSON.stringify(script).slice(1, -1)));
+            const dispatcher = entries.some((t) => /hook\.mjs/.test(t) && t.includes(event) && !t.includes(JSON.stringify(script).slice(1, -1)));
+            return !launcher || dispatcher;
+          };
+          const list = handlers.map(({ hostEvent, event, script }) => ({ hostEvent, event, script })).filter(takenOver);
+          return list.length ? adoptLauncherHooks(ctx.root, { file: target, handlers: list }) : 0;
+        });
       },
       /**
        * Put a 3.2.0-raised rules check back to fail-open (the onFailure and timeout before the raise,
