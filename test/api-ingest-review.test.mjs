@@ -60,6 +60,17 @@ test("ingest.run: private parts stripped, classified, applied to this store, ses
   await assert.rejects(mem.ingest.run({ cwd: project, learnings: "nope" }), /must be an array/);
 });
 
+test("ingest.run strips <private> parts from evidence_quote and tags too", async () => {
+  const { mem, project } = memory("ingest-quote");
+  const r = await mem.ingest.run({
+    cwd: project, sessionId: "s2", source: "digest", dryRun: true,
+    learnings: [learning("prefer pnpm in this repo", { evidence_quote: "use pnpm <private>tok-123</private>", tags: ["pnpm", "<private>tok-456</private>"] })],
+  });
+  const l = r.classified[0].learning;
+  assert.ok(!JSON.stringify(l).includes("tok-"), JSON.stringify(l));
+  assert.deepEqual(l.tags, ["pnpm"]);
+});
+
 test("ingest.run dryRun writes nothing", async () => {
   const { mem, project } = memory("dry");
   const r = await mem.ingest.run({ cwd: project, dryRun: true, learnings: [learning("prefer pnpm here")] });

@@ -121,7 +121,15 @@ export function createMemory(opts = {}) {
     if (refused) throw Object.assign(new Error(refused), { code: "REVIEW_REFUSED" });
   };
   // A learning's text without its <private> parts (what every ingestion entry point does).
-  const unprivate = (l) => ({ ...l, text: stripPrivate(String(l?.text ?? "")), ...(typeof l?.evidence === "string" ? { evidence: stripPrivate(l.evidence) } : {}) });
+  // Every text field a learning carries to the store: text, the quote (evidence_quote, or evidence on
+  // older shapes) and tags.
+  const unprivate = (l) => ({
+    ...l,
+    text: stripPrivate(String(l?.text ?? "")),
+    ...(typeof l?.evidence === "string" ? { evidence: stripPrivate(l.evidence) } : {}),
+    ...(typeof l?.evidence_quote === "string" ? { evidence_quote: stripPrivate(l.evidence_quote) } : {}),
+    ...(Array.isArray(l?.tags) ? { tags: l.tags.map((t) => (typeof t === "string" ? stripPrivate(t) : t)).filter((t) => t !== "") } : {}),
+  });
   // cwd → the project's keys, as the episodic readers take them. A read names its project
   // (cwd) or asks for global notes only (global: true); never every project's rows. Only
   // these options pass through (no status, no projectKeys), and limit is clamped.

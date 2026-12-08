@@ -10,6 +10,7 @@
 import path from "node:path";
 import { defaultCommandName } from "./command-name.mjs";
 import { refuseInAgentShell, confirmTyped } from "../security/agent-shell.mjs";
+import { reviewToken } from "./review-service.mjs";
 import { neutralizeText } from "../digest/sanitize.mjs";
 import { backfillProjectIds, unassignedCounts } from "./project-db.mjs";
 import { resolveProject } from "./projects.mjs";
@@ -33,7 +34,7 @@ export function memoryMigrate({ handle, out = console.log, env = process.env, co
  * @param {{ ref?: string, project?: string, list?: boolean, handle: any, io: { ask: (q: string) => Promise<string> },
  *           out?: (l: string) => void, env?: object, isTTY?: () => boolean, command?: string }} opts
  */
-export async function memoryAssign({ ref, project, list = false, handle, io, out = console.log, env = process.env, isTTY, command = defaultCommandName() }) {
+export async function memoryAssign({ ref, project, list = false, handle, io, out = console.log, env = process.env, isTTY, ancestry, dialog, command = defaultCommandName() }) {
   if (list) {
     const rows = handle.all("SELECT id, project_slug, text FROM learnings WHERE project_id IS NULL AND project_slug IS NOT NULL ORDER BY id LIMIT 200");
     if (!rows.length) {
@@ -49,6 +50,12 @@ export async function memoryAssign({ ref, project, list = false, handle, io, out
   const refused = refuseInAgentShell({ cmd: `${command} assign`, env, ...(isTTY ? { isTTY } : {}) });
   if (refused) {
     out(refused);
+    return 2;
+  }
+  // The same proof as held: the user's own terminal by ancestry, or the dialog code.
+  const gate = await reviewToken({ env, ...(isTTY ? { isTTY } : {}), ...(ancestry ? { ancestry } : {}), ...(dialog ? { dialog } : {}), ask: io?.ask, out });
+  if (gate.refused) {
+    out(gate.refused);
     return 2;
   }
   const m = /^([a-z_]+):(\d+)$/.exec(String(ref ?? ""));

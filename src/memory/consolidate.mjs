@@ -193,6 +193,7 @@ export async function writeConsolidationProposals(analysis, { cwd, dryRun, comma
       lines.push("");
     }
     lines.push("## Action", "", `Apply with: \`${command} consolidate --apply-merges\` — or reject by deleting this file.`, "");
+    lines.push(idsLine({ merges: analysis.mergeClusters.map((c) => ({ survivor: c.survivor.id, duplicates: c.duplicates.map((d) => d.id) })) }), "");
     const p = path.join(proposedDir, `memory-consolidate-merges-${stamp}.md`);
     if (!dryRun) {
       await fs.mkdir(proposedDir, { recursive: true });
@@ -214,6 +215,8 @@ export async function writeConsolidationProposals(analysis, { cwd, dryRun, comma
       "## Action",
       "",
       `Apply with: \`${command} consolidate --apply-stale\` — or reject by deleting this file.`,
+      "",
+      idsLine({ stale: analysis.staleCandidates.map((r) => r.id) }),
       ""
     ];
     const p = path.join(proposedDir, `memory-consolidate-stale-${stamp}.md`);
@@ -247,6 +250,74 @@ export async function writeConsolidationProposals(analysis, { cwd, dryRun, comma
   }
 
   return paths;
+}
+
+// The ids a proposal names, kept in the file so --apply acts on what the user reviewed, not on
+// a fresh analysis that may have changed since.
+const IDS_MARK = "<!-- consolidate-ids: ";
+const idsLine = (o) => `${IDS_MARK}${JSON.stringify(o)} -->`;
+const ints = (a) => (Array.isArray(a) ? a.filter((n) => Number.isSafeInteger(n) && n > 0) : []);
+
+/**
+ * The newest reviewed proposal of a kind ("merges" | "stale") in this project's proposed folder:
+ * { path, merges: [{ survivor, duplicates: [id] }] } or { path, stale: [id] }; null when there is none.
+ *
+ * @param {string} cwd
+ * @param {"merges"|"stale"} kind
+ */
+export async function readReviewedProposal(cwd, kind) {
+  const dir = path.join((await import("./project-dir.mjs")).projectDataDir(cwd), "proposed");
+  let names;
+  try {
+    names = (await fs.readdir(dir)).filter((n) => n.startsWith(`memory-consolidate-${kind}-`) && n.endsWith(".md")).sort();
+  } catch {
+    return null;
+  }
+  for (const n of names.reverse()) {
+    const p = path.join(dir, n);
+    const line = (await fs.readFile(p, "utf8")).split("\n").find((l) => l.startsWith(IDS_MARK) && l.endsWith(" -->"));
+    if (!line) continue;
+    let o;
+    try {
+      o = JSON.parse(line.slice(IDS_MARK.length, -4));
+    } catch {
+      continue;
+    }
+    if (kind === "stale") return { path: p, stale: ints(o?.stale) };
+    const merges = (Array.isArray(o?.merges) ? o.merges : [])
+      .map((c) => ({ survivor: Number.isSafeInteger(c?.survivor) ? c.survivor : null, duplicates: ints(c?.duplicates) }))
+      .filter((c) => c.survivor && c.duplicates.length && !c.duplicates.includes(c.survivor));
+    return { path: p, merges };
+  }
+  return null;
+}
+
+/**
+ * Apply a reviewed merge proposal's stored clusters ({ survivor: id, duplicates: [id] }): only
+ * duplicates still active are superseded, with their current observed counts.
+ *
+ * @returns {Promise<number>} rows superseded
+ */
+export async function applyReviewedMerges(merges, token) {
+  const handle = await db();
+  if (!handle) return 0;
+  const clusters = [];
+  for (const c of merges) {
+    const survivor = handle.get("SELECT id FROM learnings WHERE id = ? AND status = 'active'", [c.survivor]);
+    if (!survivor) continue;
+    const duplicates = c.duplicates.map((id) => handle.get("SELECT id, observed_count FROM learnings WHERE id = ? AND status = 'active'", [id])).filter(Boolean);
+    if (duplicates.length) clusters.push({ survivor, duplicates });
+  }
+  const { supersedeLearnings } = await import("./review-service.mjs");
+  return supersedeLearnings(handle, token, clusters);
+}
+
+/** Apply a reviewed stale proposal's stored ids. → rows archived */
+export async function applyReviewedStale(ids, token) {
+  const handle = await db();
+  if (!handle) return 0;
+  const { archiveStale } = await import("./review-service.mjs");
+  return archiveStale(handle, token, ids);
 }
 
 /**

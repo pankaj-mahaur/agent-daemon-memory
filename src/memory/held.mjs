@@ -62,7 +62,7 @@ export const heldLine = (n, command = defaultCommandName()) => `${n} memory note
  *           out?: (line:string)=>void, command?: string }} deps
  * @returns {Promise<number>} exit code
  */
-export async function memoryHeld(sub, { ref, keys, handle, json = false, env = process.env, isTTY, io, out = (l) => console.log(l), ancestry, dialog, command = defaultCommandName() }) {
+export async function memoryHeld(sub, { ref, keys, handle, json = false, env = process.env, isTTY, io, out = (l) => console.log(l), ancestry, dialog, command = defaultCommandName(), rulesCmd = null }) {
   if (!sub || sub === "list") {
     const rows = heldNotes(handle, keys);
     if (json) {
@@ -125,6 +125,6 @@ export async function memoryHeld(sub, { ref, keys, handle, json = false, env = p
     else acceptLearning(handle, gate.token, row.id, { appliedTo: null });
     out(`${sub === "accept" ? "Accepted" : "Released"} ${row.ref}: it is served in this project from the next session.`);
   }
-  await R.settleRun({ handle, token: gate.token, before, changed: sub === "drop" && row.kind !== "fact" ? [row.id] : [], out, tty: io?.tty, proven: gate.dialogProven === true, verb: "Dropping", command: (v) => `ad ${v}` });
+  await R.settleRun({ handle, token: gate.token, before, changed: sub === "drop" && row.kind !== "fact" ? [row.id] : [], out, tty: io?.tty, proven: gate.dialogProven === true, verb: "Dropping", command: (v) => `${rulesCmd ?? command} ${v}`, cmdName: rulesCmd });
   return 0;
 }

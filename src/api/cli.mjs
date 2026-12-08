@@ -9,13 +9,14 @@ import { main } from "../memory-install/cli.mjs";
  *          out?: ((line: string) => void) | {write: (chunk: string) => unknown} | null}} [ctx]
  *   commandName: how help, usage and notices name the commands (e.g. "ad memory"); default the
  *   package's pinned npx command. out: where each line streams as it is printed (a function gets
- *   the line, a writable gets the line and a newline); default process.stdout, null for none.
+ *   the line, a writable gets the line and a newline); default process.stdout, or none when
+ *   ctx.log is given (the caller has the lines already; an MCP server's stdout is its protocol), null for none.
  *   The gates read the real terminal and the real process.env's agent-shell marker; env steers paths only.
  * @returns {Promise<{code: number|null, lines: string[]}>}
  */
 export async function runCli(argv, ctx = {}) {
   const lines = [];
-  const sink = ctx.out === undefined ? process.stdout : ctx.out;
+  const sink = ctx.out === undefined ? (typeof ctx.log === "function" ? null : process.stdout) : ctx.out;
   const stream = typeof sink === "function" ? sink : sink && typeof sink.write === "function" ? (l) => sink.write(`${l}\n`) : () => {};
   const log = (l) => {
     const line = String(l);
