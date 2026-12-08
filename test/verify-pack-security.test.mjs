@@ -9,7 +9,7 @@ const DIR = path.join(ROOT, "skills", "verify", "verify-security");
 const REFS = ["threat-modeling", "penetration", "static-security", "dependency-review", "security-regression"];
 const SECTIONS = ["When", "Skip when", "Steps", "Trust check", "Exit criteria", "Evidence", "Anti-patterns", "Scaffold"];
 const files = [["SKILL.md", path.join(DIR, "SKILL.md")], ...REFS.map((r) => [r, path.join(DIR, "references", `${r}.md`)])];
-const read = (p) => readFileSync(p, "utf8");
+const read = (p) => readFileSync(p, "utf8").replace(/\r\n/g, "\n");
 
 function frontmatter(text) {
   const m = /^---\n([\s\S]*?)\n---\n/.exec(text);
