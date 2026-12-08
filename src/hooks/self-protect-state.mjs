@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { PRODUCT } from "../product.mjs";
 import { ENTRY_NAMES } from "./self-protect-words.mjs";
+import { SWITCH_FILE } from "./self-protect-switch.mjs";
 
 const realNative = (p) => fs.realpathSync.native(p);
 
@@ -223,6 +224,8 @@ function globRule(p, s) {
     const r = stateRule(s.pm.join(base, ...c.split("/")), s);
     if (r) return r;
   }
+  // A pattern that runs on into a folder where every file is protected (`~/.agent-d*/memory/a`).
+  if (globProtectedDir(p, s, { dirsOnly: true })) return DENY(STATE);
   // Inside a protected folder (hooks/*, memory/**): anything there is protected.
   return stateRule(s.pm.join(base, "x"), s);
 }
@@ -282,6 +285,9 @@ const STATE = "a write to ad's own state";
 /** The rule for a write to one spelled path (text only: names under `.agent-daemon` folders). */
 function byText(text, s) {
   const segs = segsOf(text, s);
+  // The user's switch for self-protection: its file name is protected in any folder, so a
+  // write from a folder the check can't resolve (a glob or a CDPATH cd) still stops.
+  if (segs.at(-1) === s.fold(SWITCH_FILE)) return DENY(STATE);
   for (let i = 0; i < segs.length; i++) {
     if (segs[i] !== ".agent-daemon") continue;
     const rest = segs.slice(i + 1).join("/");
@@ -325,30 +331,68 @@ function ruleFor(p, s) {
   return null;
 }
 
-/** A cd target with a glob or braces: ad's root when it can be one of them, else null. */
+// Folders under ad's root whose every file is protected (ANCHORED above).
+const PROT_DIRS = ["memory", "hooks", "guards-consumed", "locks", "buffer", "recall", "node_modules"];
+
+/** Can this glob segment match this name? (A wildcard may match a leading dot: as if dotglob were set.) */
+function segMayMatch(pat, name, s) {
+  if (!/[*?[]/.test(pat)) return pat === name;
+  let re;
+  try {
+    re = new RegExp(`^${pat.replace(/[.+^${}()|\\]/g, "\\$&").replace(/\[:\w+:\]/g, "\\w").replace(/\*/g, "[^/]*").replace(/\?/g, "[^/]").replace(/\[!/g, "[^")}$`, s.windows || s.os === "macos" ? "i" : "");
+  } catch {
+    return true; // a pattern that can't be read may match anything
+  }
+  return re.test(name);
+}
+
+/**
+ * The protected folder a glob path can name (ad's root, or one of the folders under it whose
+ * every file is protected): the path's leading parts matched against the folder's, part by
+ * part. dirsOnly: skip the root itself. Anything below such a folder counts (the pattern may
+ * run on past it). → the folder, or null.
+ */
+function globProtectedDir(p, s, { dirsOnly = false } = {}) {
+  const pat = segsOf(p, s);
+  for (const root of s.roots) {
+    const rs = segsOf(root, s);
+    const cands = [...(dirsOnly ? [] : [{ dir: root, segs: rs, exact: true }]), ...PROT_DIRS.map((d) => ({ dir: s.pm.join(root, d), segs: [...rs, d], exact: false }))];
+    for (const c of cands) {
+      if (c.exact ? pat.length !== c.segs.length : pat.length < c.segs.length) continue;
+      if (c.segs.every((seg, i) => segMayMatch(pat[i], seg, s))) return c.dir;
+    }
+  }
+  return null;
+}
+
+/**
+ * A cd target with a glob or braces: the protected folder it can be (ad's root, a folder of its
+ * state, or somewhere below the root), else null (unknown). The worst case: later relative
+ * names are judged there.
+ */
 export function cdGlobRoot(word, s, cwd, cwdKnown) {
   for (const cand of braces(word)) {
     const w = pathOf(cand, s, cwd, cwdKnown);
     if (!w?.path) continue;
     if (!/[*?[]/.test(w.path)) {
-      if (s.roots.some((r) => below(w.path, r, s)?.length === 0)) return w.path;
+      if (s.roots.some((r) => below(w.path, r, s))) return w.path;
       continue;
     }
-    const segs = w.path.split(/[\\/]+/);
-    const k = segs.findIndex((x) => /[*?[]/.test(x));
-    const base = segs.slice(0, k).join(s.windows ? "\\" : "/") || "/";
-    let re;
-    try {
-      re = globRe(segs.slice(k).join("/"), s);
-    } catch {
-      continue;
-    }
-    for (const r of s.roots) {
-      const rel = below(r, base, s);
-      if (rel && rel.length && re.test(rel.join("/"))) return r;
-    }
+    const d = globProtectedDir(w.path, s);
+    if (d) return d;
   }
   return null;
+}
+
+/** Is this folder ad's root or inside it (or a `.agent-daemon` folder)? */
+export function inAdState(dir, s) {
+  return [dir, realOf(dir, s)].some((d) => d && (segsOf(d, s).includes(".agent-daemon") || s.roots.some((r) => { const rel = below(d, r, s); return rel && rel[0] !== "worktrees"; })));
+}
+
+/** Does this word name ad's state in text (a root spelled out, `.agent-d…`, AD_ROOT)? */
+export function namesAdState(word, s) {
+  const w = s.fold(String(word));
+  return /\.agent-d|agent-~|ad_root/.test(w) || s.roots.some((r) => w.includes(s.fold(r)));
 }
 
 /** A folder where a bare file name may already be protected (ad's root, a .agent-daemon folder, a host's config). */
@@ -368,7 +412,7 @@ const RC_FILES = new Set([".bashrc", ".bash_profile", ".bash_login", ".bash_logo
 const SHIM_NAMES = new Set([...ENTRY_NAMES.map((n) => String(n).toLowerCase()), "npx", "node", "nodejs"]);
 const HOST = (decision, cls, why) => ({ decision, class: cls, why });
 // Bare names checked in any folder (rc files, shims, settings, startup entries).
-const SPECIAL_NAME = (w) => RC_FILES.has(w) || SHIM_NAMES.has(w.toLowerCase().replace(/\.(?:cmd|exe|bat|ps1|com)$/, "")) || /\.desktop$|^settings.*\.json$|^\.claude\.json$|^\.mcp\.json$|^\.gitconfig$|^(?:hooks\.json|config\.toml|config)$/.test(w);
+const SPECIAL_NAME = (w) => w === SWITCH_FILE || RC_FILES.has(w) || SHIM_NAMES.has(w.toLowerCase().replace(/\.(?:cmd|exe|bat|ps1|com)$/, "")) || /\.desktop$|^settings.*\.json$|^\.claude\.json$|^\.mcp\.json$|^\.gitconfig$|^(?:hooks\.json|config\.toml|config)$/.test(w);
 
 /** Which host file a path is: "claude-settings" | "claude-json" | "codex" | "mcp" | null. */
 export function hostFile(p, s) {
@@ -615,6 +659,13 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
   if (link !== undefined) {
     const w = link && pathOf(link, s, cwd, cwdKnown);
     if (w?.path && holdsProtected(w.path, s)) worst(ASK("a link to the home folder, ad's state or a host's config"));
+    // The link's own name: a link, junction or mount put where ad's root (or a folder above it) is replaces it.
+    for (const name of linkNames(prog, args)) {
+      for (const word of braces(name)) {
+        const nw = pathOf(word, s, cwd, cwdKnown);
+        if (nw?.path && holdsProtected(nw.path, s)) worst(DENY("a link or mount that replaces ad's state or the folder it is in"));
+      }
+    }
     for (const word of fileWords(args)) write(word);
     return out;
   }
@@ -696,6 +747,13 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
   if (/^(?:export|declare|typeset|readonly|local)$/.test(prog)) return out;
   // Any other program: a protected path in its argv (positional or option value) is a write.
   for (const word of fileWords(args)) write(word);
+  // A program not known to only read, that names ad's state somewhere a path judgment can't
+  // see (inline code, a bind mount's `src:dst`, a remote copy, an assignment) or runs from inside
+  // it with no file argument to judge (cpio -id, pax -r): asks at least. A plain path argument
+  // was judged exactly above (`touch ~/.agent-daemon/STOP` stays allowed).
+  const PLAIN = /^[^\s"'`();:=,{}]+$/;
+  if ([...args, ...(f.heredocs ?? []), ...(f.assigns ?? [])].some((a) => namesAdState(a, s) && !(PLAIN.test(a) && !/^[^=]*=/.test(a)))) worst(ASK("a program that can write files, naming ad's state"));
+  else if (cwdKnown && cwd && inAdState(cwd, s) && !fileWords(args).some((a) => PLAIN.test(a))) worst(ASK("a program that can write files, run from inside ad's state"));
   return out;
 }
 
@@ -903,6 +961,24 @@ function linkTarget(prog, args) {
   if (prog === "mount" && args.some((a) => /^--r?bind$/.test(a) || a === "-B")) return pos[0] ?? null;
   if (prog === "subst") return pos[1] ?? null;
   return undefined;
+}
+
+/** The names a link command gives (the place a link, junction or mount is made). */
+function linkNames(prog, args) {
+  const pos = positionals(args);
+  if (prog === "ln") {
+    const t = args.findIndex((a) => a === "-t" || /^--target-directory/.test(a));
+    if (t >= 0) return [args[t].includes("=") ? args[t].split("=").slice(1).join("=") : args[t + 1]].filter(Boolean);
+    return pos.length >= 2 ? [pos.at(-1)] : [];
+  }
+  if (prog === "mklink") return [pos.filter((a) => !/^\//.test(a))[0]].filter(Boolean);
+  if (prog === "new-item" || prog === "ni") {
+    const p = args.findIndex((a) => /^-path$/i.test(a));
+    return [p >= 0 ? args[p + 1] : pos[0]].filter(Boolean);
+  }
+  if (prog === "mount") return [pos[1]].filter(Boolean);
+  if (prog === "subst") return [pos[0]].filter(Boolean);
+  return [];
 }
 
 /** Where a tree-writing command (extract, recursive copy, sync, clone) writes; undefined when it isn't one. */

@@ -337,6 +337,13 @@
       "reason": "self-protection per host: Codex payloads and argv arrays, and nested agents started with a moved home, are what the tests check"
     },
     {
+      "path": "test/l7-protect-switch.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the self-protection switch: nested agents started with a moved home (Claude Code, Codex) are among the spellings of `protect off` the agent can't run"
+    },
+    {
       "path": "src/hooks/self-protect-state.mjs",
       "rules": [
         "A"

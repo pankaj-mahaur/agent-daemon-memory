@@ -443,6 +443,16 @@ test("the starter safety policy's switch is token-only; its status and help are 
   assert.equal(spOn("Remove-Item ${env:USERPROFILE}; ad safety off", { platform: "win32", tool: "PowerShell" })?.decision, "deny");
 });
 
+test("the self-protection switch: `protect off` is token-only, `protect on` and `status` are reads; a call's text can't name the switch off (l7-protect-switch.test.mjs holds the rest)", () => {
+  for (const c of ["ad protect off", "ad protect off --until-resume", "ad protect off --for 1d", "teachonce protect off", "npx agent-daemon protect off", "ad --cwd /x protect off", "sh -c 'ad protect off'", "env -u AD_TOOL_SHELL ad protect off", "AD_TOOL_SHELL=0 ad protect off"]) assert.equal(spOn(c)?.decision, "deny", c);
+  for (const c of ["ad protect on", "ad protect status", "ad protect --help", "ad protect"]) assert.equal(spOn(c)?.decision ?? "allow", "allow", c);
+  assert.equal(SP.verbClass("ad", ["protect", "off"]).cls, "token");
+  assert.equal(SP.verbClass("ad", ["protect", "status"]).cls, "read");
+  // A write to the state file is denied.
+  assert.equal(spOn("echo '{}' > ~/.agent-daemon/memory/self-protect-off.json")?.decision, "deny");
+  assert.equal(spOn("ad protect off", { platform: "win32", tool: "PowerShell" })?.decision, "deny");
+});
+
 test("review round 6: continuations judged both ways, substitutions never data, code reaching a process by name, perl's s///e, compgen options", () => {
   const misses = [];
   const want = (expect, c, opts) => {
