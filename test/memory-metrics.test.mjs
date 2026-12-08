@@ -361,6 +361,16 @@ test("sameCorrection: subset, strong overlap, or fair overlap on the same lesson
   assert.equal(sameCorrection("we use deno here, not npm", "Use deno for this project (not: npm)"), true);
 });
 
+test("sameCorrection keeps opposites and short notes apart", async () => {
+  const { sameCorrection } = await import("../src/memory/metrics.mjs");
+  assert.equal(sameCorrection("use yarn, not npm", "use npm, not yarn"), false);
+  assert.equal(sameCorrection("don't run the migrations on the prod database", "run the migrations on the prod database"), false);
+  assert.equal(sameCorrection("dont use npm", "use npm"), false);
+  assert.equal(sameCorrection("never push to main", "push to main for hotfixes"), false);
+  assert.equal(sameCorrection("wrong file", "you edited the wrong file in the api folder"), false, "a subset needs 3 words on its side");
+  assert.equal(sameCorrection("use pnpm", "use pnpm not npm in CI only"), false);
+});
+
 test("a reworded record tool correction after the hook's isn't counted twice", async () => {
   const p = await project();
   const { captureExplicit, createLimiter } = await import("../src/memory/capture.mjs");
@@ -375,4 +385,26 @@ test("tool first, then the hook: one event", async () => {
   await captureExplicit({ kind: "correction", fields: { wrong: "npm", right: "we use deno here, not npm" }, scope: { kind: "project", keys: [p.key], dir: p.dir }, mode: "tools", limiter: createLimiter() });
   await hookCapture(p, "no, we use deno here, not npm", "T8");
   assert.deepEqual(rows(p.key).map((e) => e.source), ["tools"]);
+});
+
+test("a hook that only retyped an older unreviewed note still keeps the digest and the record tool from counting again", async () => {
+  const p = await project();
+  await hookCapture(p, "no, use the staging bucket for uploads, not prod", "S5");
+  handle.run("UPDATE learnings SET created_at = datetime('now','-2 days') WHERE project_slug = ?", [p.key]);
+  await hookCapture(p, "no, use the staging bucket for uploads, not prod", "S6");
+  await applyLearnings({ classified: [dcor("Uploads should use the staging bucket instead of prod", "S6")], sessionId: "S6", sessionSummary: "t", cwd: p.dir });
+  const { captureExplicit, createLimiter } = await import("../src/memory/capture.mjs");
+  await captureExplicit({ kind: "correction", fields: { wrong: "prod", right: "use the staging bucket for uploads, not prod" }, scope: { kind: "project", keys: [p.key], dir: p.dir }, mode: "tools", limiter: createLimiter() });
+  assert.deepEqual(rows(p.key).map((e) => `${e.source}:${e.capture_ref}`), ["hooks:S5", "hooks:S6"]);
+  const ids = handle.all("SELECT learning_id FROM correction_events WHERE project_slug = ?", [p.key]).map((e) => e.learning_id);
+  assert.equal(new Set(ids).size, 1, "both hook events name the one note");
+  assert.ok(ids[0]);
+});
+
+test("the prompt hook's notes are found by the event's note, not by evidence wording", async () => {
+  const p = await project();
+  await hookCapture(p, "no, use the staging bucket for uploads, not prod", "E1");
+  handle.run("UPDATE learnings SET evidence = 'reworded evidence' WHERE project_slug = ?", [p.key]);
+  await applyLearnings({ classified: [dcor("Uploads should use the staging bucket instead of prod", "E1")], sessionId: "E1", sessionSummary: "t", cwd: p.dir });
+  assert.deepEqual(rows(p.key).map((e) => e.source), ["hooks"]);
 });

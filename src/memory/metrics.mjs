@@ -51,51 +51,93 @@ export function jaccard(a, b) {
 
 // Words that name where a correction applies, not what it says ("here", "this project").
 const SCOPE_WORDS = new Set(["here", "project", "repo", "repository", "codebase", "this", "that"]);
+// Words that flip what follows them in their clause: "use yarn, not npm" isn't "use npm, not yarn".
+const NEGATIONS = new Set(["not", "no", "never", "dont", "avoid", "instead", "without", "stop"]);
 const SAME_JACCARD = 0.8;
 const SAME_WITH_LESSON = 0.6;
+const SUBSET_MIN = 3;
+
+/** Content words with their polarity: word → "+" or "-" (after a negation in its clause). */
+export function polarWords(text) {
+  const out = new Map();
+  const clauses = String(text ?? "").toLowerCase().replace(/n['’]t\b/g, " not").replace(/\bdon['’]?t\b/g, " not").split(/[,;.!?]|\bbut\b/);
+  for (const clause of clauses) {
+    let neg = false;
+    for (const w of clause.match(/[\p{L}\p{N}_]+/gu) ?? []) {
+      if (NEGATIONS.has(w)) {
+        neg = true;
+        continue;
+      }
+      if (w.length < 3 || STOP.has(w) || SCOPE_WORDS.has(w)) continue;
+      const p = neg ? "-" : "+";
+      // A word both ways in one text: neither side decides it.
+      out.set(w, out.has(w) && out.get(w) !== p ? "?" : p);
+    }
+  }
+  return out;
+}
 
 /**
- * Two captures of one correction (the prompt hook's, the digest's, a record tool's)? One says
- * nothing the other doesn't (scope words aside), or they overlap strongly, or fairly and
+ * Two captures of one correction (the prompt hook's, the digest's, a record tool's)? Never
+ * when a shared word is wanted in one and refused in the other. Otherwise: one says nothing
+ * the other doesn't (its side has at least 3 words), or they overlap strongly, or fairly and
  * repeat the same lesson. "never push to main" vs "never merge to main" stay two.
  */
 export function sameCorrection(a, b, { matchedA = null, matchedB = null } = {}) {
-  const words = (t) => new Set([...contentWords(t)].filter((w) => !SCOPE_WORDS.has(w)));
-  const A = words(a);
-  const B = words(b);
+  const A = polarWords(a);
+  const B = polarWords(b);
   if (!A.size || !B.size) return false;
   let both = 0;
-  for (const w of A) if (B.has(w)) both++;
-  if (both === Math.min(A.size, B.size) && both >= 2) return true;
+  for (const [w, p] of A) {
+    if (!B.has(w)) continue;
+    if (B.get(w) !== p) return false;
+    both++;
+  }
+  const small = Math.min(A.size, B.size);
+  if (both === small && small >= SUBSET_MIN) return true;
   const j = both / (A.size + B.size - both);
   return j >= SAME_JACCARD || (j >= SAME_WITH_LESSON && matchedA != null && matchedA === matchedB);
 }
 
+/** Tie a correction event to the note it came with (a new note exists only after its event). */
+export function attachEventNote(handle, eventId, learningId) {
+  if (!eventId || learningId == null) return;
+  try {
+    handle.run("UPDATE correction_events SET learning_id = ? WHERE id = ? AND learning_id IS NULL", [Number(learningId), eventId]);
+  } catch {
+    // a store without the column: the event stays without its note
+  }
+}
+
 /**
  * What one capture path recorded as corrections: in one session (captureRef) or in this
- * project since `since`. → [{text, matched}] (the lesson a repeat matched, the note a new one made: the prompt hook's
- * notes carry the evidence "from your prompt", capture-prompt.mjs).
- * correction_events keeps only a hash of the words, so the text comes from learnings.
+ * project since `since`. → [{text, matched}]: the note each event came with and the lesson
+ * a repeat matched. correction_events keeps only a hash of the words, so the text comes
+ * from learnings.
  */
 export function recordedCorrections(handle, { keys, source, captureRef = null, since = null }) {
+  const c = projectClause("", keys ?? []);
+  const where = captureRef ? "capture_ref = ?" : `julianday(ts) >= julianday(?) AND ${c.sql}`;
+  const params = [source, ...(captureRef ? [captureRef] : [since, ...c.params])];
+  let events;
   try {
-    const c = projectClause("", keys ?? []);
-    const evWhere = captureRef ? "capture_ref = ?" : `julianday(ts) >= julianday(?) AND ${c.sql}`;
-    const evParams = captureRef ? [captureRef] : [since, ...c.params];
-    const events = handle.all(`SELECT matched_learning_id AS m FROM correction_events WHERE source = ? AND ${evWhere}`, [source, ...evParams]);
-    if (!events.length) return [];
-    const out = [];
-    for (const e of events) {
-      const t = e.m ? handle.get("SELECT text FROM learnings WHERE id = ?", [e.m])?.text : null;
-      if (t) out.push({ text: t, matched: e.m });
-    }
-    const made = source === "tools" ? "origin = 'agent' AND provenance = 'agent'" : "evidence = 'from your prompt'";
-    const lw = captureRef ? "capture_ref = ?" : `julianday(created_at) >= julianday(?) AND ${c.sql}`;
-    for (const r of handle.all(`SELECT text FROM learnings WHERE category = 'correction' AND ${made} AND ${lw}`, captureRef ? [captureRef] : [since, ...c.params])) out.push({ text: r.text, matched: null });
-    return out;
+    events = handle.all(`SELECT matched_learning_id AS m, learning_id AS n FROM correction_events WHERE source = ? AND ${where}`, params);
   } catch {
-    return [];
+    try {
+      events = handle.all(`SELECT matched_learning_id AS m, NULL AS n FROM correction_events WHERE source = ? AND ${where}`, params);
+    } catch {
+      return [];
+    }
   }
+  const text = (id) => (id ? handle.get("SELECT text FROM learnings WHERE id = ?", [id])?.text : null);
+  const out = [];
+  for (const e of events) {
+    const m = text(e.m);
+    if (m) out.push({ text: m, matched: e.m });
+    const n = e.n !== e.m ? text(e.n) : null;
+    if (n) out.push({ text: n, matched: e.m ?? null });
+  }
+  return out;
 }
 
 /** Did `source` already record this correction? (Classifying again would count it twice.) */
@@ -219,9 +261,9 @@ export function findRepeat(handle, { keys, text, captureRef, now = Date.now() })
 
 /**
  * Classify a new correction and record its event; apply the effects.
- * @returns {{repeat: boolean, kind?: string, learningId?: number, wasInjected?: string, reword?: boolean}}
+ * @returns {{repeat: boolean, kind?: string, learningId?: number, wasInjected?: string, reword?: boolean, eventId?: number}}
  */
-export function classifyCorrection(handle, { keys, text, captureRef = null, source, host = null, now = Date.now() }) {
+export function classifyCorrection(handle, { keys, text, captureRef = null, source, host = null, now = Date.now(), learningId = null }) {
   if (!handle || !keys?.length) return { repeat: false };
   try {
     // One correction, one event: the hook path and the session's digest both see
@@ -235,11 +277,16 @@ export function classifyCorrection(handle, { keys, text, captureRef = null, sour
       const shown = captureRef && handle.get("SELECT 1 AS x FROM injections WHERE capture_ref = ? AND learning_id = ? LIMIT 1", [captureRef, found.row.id]);
       wasInjected = shown ? "yes" : isSessionRef(captureRef) ? "no" : "unknown";
     }
-    handle.run(
-      "INSERT INTO correction_events (ts, capture_ref, project_slug, project_id, norm_key, source, matched_learning_id, match_kind, was_injected, host) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      [new Date(now).toISOString(), captureRef, slugOfKeys(keys), idOfKeys(keys), normKey(text), source ?? null, found?.row.id ?? null, found?.kind ?? null, wasInjected, host]
-    );
-    if (!found) return { repeat: false };
+    const vals = [new Date(now).toISOString(), captureRef, slugOfKeys(keys), idOfKeys(keys), normKey(text), source ?? null, found?.row.id ?? null, found?.kind ?? null, wasInjected, host];
+    let eventId;
+    try {
+      eventId = Number(handle.run("INSERT INTO correction_events (ts, capture_ref, project_slug, project_id, norm_key, source, matched_learning_id, match_kind, was_injected, host, learning_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [...vals, learningId]).lastInsertRowid);
+    } catch (e) {
+      // A store not migrated yet (hooks never migrate): the event without its note.
+      if (!/learning_id/.test(String(e?.message))) throw e;
+      eventId = Number(handle.run("INSERT INTO correction_events (ts, capture_ref, project_slug, project_id, norm_key, source, matched_learning_id, match_kind, was_injected, host) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", vals).lastInsertRowid);
+    }
+    if (!found) return { repeat: false, eventId };
     let reword = false;
     // A cross-project lesson isn't changed from one project (its feedback is per project too).
     const projectRow = handle.get("SELECT project_slug FROM learnings WHERE id = ?", [found.row.id])?.project_slug != null;
@@ -252,7 +299,7 @@ export function classifyCorrection(handle, { keys, text, captureRef = null, sour
       const n = handle.get("SELECT COUNT(DISTINCT capture_ref) AS n FROM correction_events WHERE matched_learning_id = ? AND was_injected = 'yes'", [found.row.id]).n;
       if (n === 2 && handle.get("SELECT COUNT(*) AS n FROM correction_events WHERE matched_learning_id = ? AND was_injected = 'yes' AND capture_ref = ?", [found.row.id, captureRef]).n === 1) reword = true;
     }
-    return { repeat: true, kind: found.kind, learningId: found.row.id, wasInjected, reword };
+    return { repeat: true, kind: found.kind, learningId: found.row.id, wasInjected, reword, eventId };
   } catch {
     return { repeat: false };
   }
