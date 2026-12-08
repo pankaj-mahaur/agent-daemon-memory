@@ -4,7 +4,10 @@ Safety first: [_safety.md](_safety.md). Shared rules:
 [../../verify-tests/references/_core.md](../../verify-tests/references/_core.md),
 [../../verify-tests/references/_evidence.md](../../verify-tests/references/_evidence.md).
 
-Tools: k6 (VERIFIED: `k6 run`), Locust (VERIFIED: `--headless`).
+Tools:
+
+- k6 (VERIFIED: `k6 run`)
+- Locust (VERIFIED: `--headless`)
 
 ## When
 

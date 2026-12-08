@@ -4,10 +4,12 @@ Safety first: [_safety.md](_safety.md). Shared rules:
 [../../verify-tests/references/_core.md](../../verify-tests/references/_core.md),
 [../../verify-tests/references/_evidence.md](../../verify-tests/references/_evidence.md).
 
-Tools: conftest (VERIFIED: `conftest test`, `policy/`), kubeconform
-(VERIFIED: `-summary`), hadolint (VERIFIED: `.hadolint.yaml`). helm
-(`helm lint`, `helm template`) and terraform (`terraform validate`): verify at
-runtime with `--help`.
+Tools:
+
+- conftest (VERIFIED: `conftest test`, `policy/`)
+- kubeconform (VERIFIED: `-summary`)
+- hadolint (VERIFIED: `.hadolint.yaml`)
+- helm (`helm lint`, `helm template`) and terraform (`terraform validate`): verify at runtime with `--help`
 
 ## When
 

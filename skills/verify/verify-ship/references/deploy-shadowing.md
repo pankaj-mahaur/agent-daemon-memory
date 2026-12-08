@@ -4,8 +4,10 @@ Safety first: [_safety.md](_safety.md). Shared rules:
 [../../verify-tests/references/_core.md](../../verify-tests/references/_core.md),
 [../../verify-tests/references/_evidence.md](../../verify-tests/references/_evidence.md).
 
-Tools: conftest (VERIFIED: `conftest test`, `policy/`); the mesh or proxy the
-repo already uses (Istio, Envoy, nginx `mirror`): verify at runtime.
+Tools:
+
+- conftest (VERIFIED: `conftest test`, `policy/`)
+- the mesh or proxy the repo already uses (Istio, Envoy, nginx `mirror`): verify at runtime
 
 ## When
 

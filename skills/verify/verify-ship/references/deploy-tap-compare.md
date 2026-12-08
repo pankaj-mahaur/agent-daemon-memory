@@ -4,7 +4,10 @@ Safety first: [_safety.md](_safety.md). Shared rules:
 [../../verify-tests/references/_core.md](../../verify-tests/references/_core.md),
 [../../verify-tests/references/_evidence.md](../../verify-tests/references/_evidence.md).
 
-Tools: node (or the repo's language); no extra tool needed.
+Tools:
+
+- node (or the repo's language)
+- no extra tool needed
 
 ## When
 

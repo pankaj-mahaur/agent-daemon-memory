@@ -4,8 +4,10 @@ Safety first: [_safety.md](_safety.md). Shared rules:
 [../../verify-tests/references/_core.md](../../verify-tests/references/_core.md),
 [../../verify-tests/references/_evidence.md](../../verify-tests/references/_evidence.md).
 
-Tools: docker compose; Testcontainers (verify at runtime: read the library's
-docs for the repo's language and version, do not guess the API).
+Tools:
+
+- docker compose
+- Testcontainers (verify at runtime: read the library's docs for the repo's language and version, do not guess the API)
 
 ## When
 
