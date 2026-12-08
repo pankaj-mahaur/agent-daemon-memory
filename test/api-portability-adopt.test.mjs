@@ -382,7 +382,7 @@ test("Codex inline [hooks] in config.toml: rewritten as text, the rest of the fi
   assert.equal(doc.mcp_servers.other.command, "x");
   assert.equal(doc.hooks.SessionStart.length, 2);
   assert.match(doc.hooks.SessionStart[0].hooks[0].command, /run\.mjs" hook session\.start --host codex$/);
-  assert.match(doc.hooks.SessionStart[1].hooks[0].command, /hook\.mjs' session\.start --host codex --ad-only$/);
+  assert.match(doc.hooks.SessionStart[1].hooks[0].command, /hook\.mjs['"] session\.start --host codex --ad-only$/);
   const after1 = sha(file);
   assert.equal((await m.mem.install.adoptLegacy({ hosts: ["codex"], adHook })).files.find((f) => f.file === file).changes.length, 0);
   assert.equal(sha(file), after1);

@@ -18,9 +18,15 @@ const { runCli } = await import("../src/api/cli.mjs");
 const { safeNoteText } = await import("../src/memory/render-safe.mjs");
 
 const mems = [];
-after(() => {
+after(async () => {
   for (const m of mems) m.close?.();
-  fs.rmSync(BASE, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  // The CLI verbs opened the process's store: closed too, so Windows lets the folder go.
+  (await import("../src/memory/episodic.mjs")).closeDb?.();
+  try {
+    fs.rmSync(BASE, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  } catch {
+    // a handle Windows still holds: the temp folder is left behind
+  }
 });
 
 function setup(name, appId = "standalone") {
