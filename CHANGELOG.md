@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Fix: self-protection no longer stops Python or JavaScript that only reads a path
+  (`json.load(open('.claude/settings.json'))` from a heredoc). A path in such code counts as
+  a read only when every mention of it is the argument of a known read-only call (`open(p)`
+  or `open(p, 'r')`, `Path(p).read_text()`, `os.path.exists`, `os.stat`, `fs.readFileSync`,
+  `fs.existsSync`, `fs.statSync`, `require` of a `.json` file); anything else is judged as before.
+- Fix: code that extracts an archive, makes a venv or a temp file in, or starts a worker
+  from, a folder that holds ad's state is now denied.
+- Fix: edit scripts are no longer taken for "code deleting ad's state" because of Python's
+  own `del`, a `~`, or the word `rm` in their text; the delete must be a command in a string
+  the code runs (`subprocess.run(['rm', ...])`, `os.system('rm ...')`, `.shell rm`).
+  Writes to ad's state, host settings, PATH shims and real deletes are judged as before.
+
 ## 3.3.0 (beta)
 
 The first release from this repository (npm dist-tag `beta`: `npx agent-daemon-memory@beta`).
