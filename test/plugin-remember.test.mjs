@@ -248,3 +248,19 @@ test("the racing order: a remember journaled before the store existed and the sa
   out(pluginHook("session.start", w, { session_id: "s3", cwd: w.repo, source: "startup" }));
   assert.equal((await rows(w)).filter((r) => r.text === said).length, 1, "the drained journal copy dedupes against the store's note");
 });
+
+test("launcher hook: an older `ad hook` entry install judged dead runs on the hook's PATH → the launcher's copy passes through (one capture)", () => {
+  const launcherHook = (w, extraEnv) => spawnSync(process.execPath, [path.join(RUNTIME, "bin", "hook.mjs"), "prompt.submit", "--host", "claude", "--memory-only"], { env: { ...w.env, ...extraEnv }, cwd: w.repo, input: JSON.stringify({ session_id: "s1", cwd: w.repo, prompt: "Actually we use pnpm for installs, not npm." }), encoding: "utf8" });
+  const pathKey = (w) => Object.keys(w.env).find((k) => k.toUpperCase() === "PATH") ?? "PATH";
+  const settings = JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "ad hook user-prompt-extract" }] }] } });
+  // ad on the host's PATH (not install's): the older entry captures, the launcher's doesn't.
+  const a = world();
+  fs.writeFileSync(path.join(a.h, ".claude", "settings.json"), settings);
+  assert.equal(launcherHook(a, fakeAdEnv(a.h)).status, 0);
+  assert.equal(journal(a).length, 0, "ad's older entry captures this prompt");
+  // No ad anywhere: the launcher's copy captures.
+  const b = world();
+  fs.writeFileSync(path.join(b.h, ".claude", "settings.json"), settings);
+  assert.equal(launcherHook(b, { [pathKey(b)]: path.join(b.h, "no-bin") }).status, 0);
+  assert.equal(journal(b).length, 1, "the launcher's copy captures");
+});

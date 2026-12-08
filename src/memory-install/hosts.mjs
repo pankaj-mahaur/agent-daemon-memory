@@ -76,12 +76,17 @@ export function codexHasAdHooks(home, env = {}) {
 
 /**
  * Older `ad …` hook entries that can't run (the program, `ad` say, doesn't resolve:
- * settings synced from a machine with agent-daemon). Per host: {host, files}. Never
+ * settings synced from a machine with agent-daemon). Per host: {host, files, programs}. Never
  * removed here: install names them, doctor's command.missing lists each one.
  */
 export function deadLegacyHooks(home, env = {}) {
   const live = { env: { ...process.env, ...env } };
-  const dead = (hooks) => ourHandlers(hooks).some((o) => o.info.kind === "legacy" && !entryAlive(o.info, live));
+  const programs = new Set();
+  const dead = (hooks) => {
+    const d = ourHandlers(hooks).filter((o) => o.info.kind === "legacy" && !entryAlive(o.info, live));
+    for (const o of d) programs.add(o.info.program ?? "ad");
+    return d.length > 0;
+  };
   const read = (file, toml = false) => {
     try {
       return toml ? parseToml(fs.readFileSync(file, "utf8"))?.hooks : settingsJson(file)?.hooks;
@@ -91,10 +96,11 @@ export function deadLegacyHooks(home, env = {}) {
   };
   const out = [];
   const claude = path.join(claudeConfigDir({ env, home }), "settings.json");
-  if (dead(read(claude))) out.push({ host: "claude-code", files: [claude] });
+  if (dead(read(claude))) out.push({ host: "claude-code", files: [claude], programs: [...programs] });
+  programs.clear();
   const cdir = codexHomeDir({ env, home });
   const codex = [path.join(cdir, "hooks.json"), path.join(cdir, "config.toml")].filter((f) => dead(read(f, f.endsWith(".toml"))));
-  if (codex.length) out.push({ host: "codex", files: codex });
+  if (codex.length) out.push({ host: "codex", files: codex, programs: [...programs] });
   return out;
 }
 

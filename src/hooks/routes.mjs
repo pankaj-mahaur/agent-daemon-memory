@@ -18,7 +18,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { claudeConfigDir } from "../env/host-dirs.mjs";
+import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
 import { onPath } from "../env/on-path.mjs";
 import { uniqueFiles } from "../env/same-file.mjs";
 
@@ -404,4 +404,17 @@ export function claudeHookSources(opts = {}) {
   return claudeSettingsFiles(opts)
     .map((file) => ({ name: file, hooks: readHooks(file) }))
     .filter((s) => s.hooks);
+}
+
+/**
+ * At hook time: an older `ad …` entry that runs `step` resolves on THIS process's PATH
+ * (the host's, which can differ from the shell install ran in). The launcher's own copy
+ * of the step then passes through, so nothing is captured twice. host: "claude" (every
+ * Claude Code settings file) or "codex" (hooks.json; JSON only: the plugin's closure has no TOML parser).
+ */
+export function legacyRunsStep(step, { host, env = process.env, home = os.homedir(), cwd = env.CLAUDE_PROJECT_DIR || process.cwd() } = {}) {
+  const runs = (hooks) => ourHandlers(hooks).some((o) => o.info.kind === "legacy" && o.handler.if === undefined && o.info.steps.includes(step) && entryAlive(o.info, { env }));
+  if (host === "claude") return claudeSettingsFiles({ env, home, cwd }).some((f) => runs(readHooks(f)));
+  if (host === "codex") return runs(readHooks(path.join(codexHomeDir({ env, home }), "hooks.json")));
+  return false;
 }

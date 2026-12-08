@@ -163,7 +163,7 @@ test("older `ad hook …` entries with no `ad` on PATH don't count as capture: t
   const noAd = { PATH: path.join(h, "empty-bin") };
   assert.equal(claudeHasAdHooks(h, noAd), false);
   assert.equal(HOSTS[0].defaultCapture({ home: h, env: noAd }), "tools");
-  assert.deepEqual(deadLegacyHooks(h, noAd), [{ host: "claude-code", files: [path.join(h, ".claude", "settings.json")] }]);
+  assert.deepEqual(deadLegacyHooks(h, noAd), [{ host: "claude-code", files: [path.join(h, ".claude", "settings.json")], programs: ["ad"] }]);
   // With ad on PATH they run again.
   const withAd = fakeAdEnv(h, noAd);
   assert.equal(claudeHasAdHooks(h, withAd), true);
@@ -179,12 +179,19 @@ test("install with dead older `ad` entries (settings synced, no ad): capture sta
   const text = JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "ad hook user-prompt-extract" }] }], SessionStart: [{ hooks: [{ type: "command", command: "ad session-start --output-json" }] }] } });
   fs.writeFileSync(settings, text);
   t.ctx.env.PATH = path.join(t.h, "no-bin");
-  await install({ ctx: t.ctx, yes: true, dryRun: true });
+  await install({ ctx: t.ctx, yes: true, dryRun: true, hosts: ["claude-code"], noPlugin: true });
   const out = t.text();
   assert.doesNotMatch(out, /already capture here/);
-  assert.match(out, /Found older `ad hook …` entries in .* but `ad` isn't installed: they don't run\. Remove them \(doctor shows which\) or install agent-daemon\./);
-  assert.match(out, /setup: add the prompt\.submit hook/, "setup's own hooks capture instead");
+  assert.match(out, /Found older `ad hook …` entries in .*: `ad` not found on this shell's PATH, so they don't run\. Remove them \(doctor shows which\) or install agent-daemon\./);
+  assert.match(out, /Claude Code +setup: add the prompt\.submit hook/, "setup's own hooks capture instead");
   assert.equal(fs.readFileSync(settings, "utf8"), text);
+  // With ad on PATH the entries run: setup leaves prompt capture to them, and no note.
+  const u = homeCtx();
+  fs.mkdirSync(path.join(u.h, ".claude-none"));
+  fs.writeFileSync(path.join(u.h, ".claude-none", "settings.json"), text);
+  u.ctx.env.PATH = Object.entries(fakeAdEnv(u.h)).find(([k]) => k.toUpperCase() === "PATH")[1];
+  await install({ ctx: u.ctx, yes: true, dryRun: true, hosts: ["claude-code"], noPlugin: true });
+  assert.doesNotMatch(u.text(), /Claude Code +setup: add the prompt\.submit hook|Found older/, u.text());
 });
 
 test("cwd = HOME: the project's .claude/settings.json is the user's, read once (no route counted twice)", async () => {

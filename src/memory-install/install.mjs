@@ -565,7 +565,7 @@ async function installMcp(ctx, opts) {
   for (const p of plans) out(planLine(ctx, p));
   // Older `ad hook …` entries whose `ad` doesn't resolve never run: capture above doesn't count on them.
   for (const d of deadLegacyHooks(ctx.home, ctx.env).filter((x) => found.some((h) => h.id === x.host))) {
-    out(`  ${hostById(d.host).name.padEnd(12)} Found older \`ad hook …\` entries in ${d.files.map((f) => ctx.display(f)).join(", ")} but \`ad\` isn't installed: they don't run. Remove them (doctor shows which) or install agent-daemon.`);
+    out(`  ${hostById(d.host).name.padEnd(12)} Found older \`ad hook …\` entries in ${d.files.map((f) => ctx.display(f)).join(", ")}: ${d.programs.map((x) => `\`${x}\``).join(", ")} not found on this shell's PATH, so they don't run. Remove them (doctor shows which) or install agent-daemon.`);
   }
   for (const s of setupPlans) {
     for (const r of s.writes) out(`  ${hostById(s.id).name.padEnd(12)} setup: ${r.error ? `won't change ${ctx.display(r.file ?? "its config")}: ${r.error}` : `${r.action} ${pendingWhat(r)} in ${ctx.display(r.file)}`}`);

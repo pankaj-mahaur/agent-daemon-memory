@@ -13,7 +13,8 @@
 //
 // --plugin: run as the agent-daemon-memory plugin's hook: a step passes through
 // when ad's own entry in Claude Code's settings runs it, so nothing is captured
-// or injected twice. --memory-only is accepted for older launchers and ignored.
+// or injected twice. --memory-only (the launcher's): a step passes through when an
+// older `ad …` entry runs it and `ad` resolves on this hook's PATH.
 //
 // Memory hooks always exit 0 with valid JSON; a failure never blocks the
 // session. tool.before answers ask when it can't check a call that a rule
@@ -32,6 +33,8 @@ const flag = (name) => {
 };
 const hostFlag = flag("--host");
 const plugin = args.includes("--plugin");
+// --memory-only: started by the stable launcher (memory/launch/run.mjs).
+const launched = args.includes("--memory-only");
 // hooks/io.mjs adapts input and output to Codex-protocol hosts by this variable.
 if (hostFlag) process.env.AD_HOOK_HOST = hostFlag;
 // A hook never migrates the memory store (memory/sqlite.mjs open, memory/no-migrate.mjs);
@@ -57,11 +60,20 @@ const quietly = async (fn) => {
   }
 };
 
-// The plugin's copy of a step passes through when ad's own entry runs it (ad init).
+// The plugin's copy of a step passes through when ad's own entry runs it (ad init). The
+// launcher's (--memory-only) passes through when an older `ad …` entry runs it and `ad`
+// resolves on this hook's PATH: install judged it dead from its own shell's PATH, which can
+// differ from the host's (ad under another Node), and that must never capture twice.
 async function pluginSkips(step, host) {
-  if (!plugin || host !== "claude") return false;
-  const { adStepInClaudeSettings } = await import("../src/hooks/routes.mjs");
-  return adStepInClaudeSettings(step);
+  if (plugin && host === "claude") {
+    const { adStepInClaudeSettings } = await import("../src/hooks/routes.mjs");
+    return adStepInClaudeSettings(step);
+  }
+  if (!plugin && launched && (host === "claude" || host === "codex")) {
+    const { legacyRunsStep } = await import("../src/hooks/routes.mjs");
+    return legacyRunsStep(step, { host });
+  }
+  return false;
 }
 
 /** The project folder: Claude Code's CLAUDE_PROJECT_DIR (only there: elsewhere it is an outer session's), else the payload's cwd. */
@@ -259,12 +271,17 @@ async function main() {
           return pluginSessionStart({ input, home: os.homedir(), root: adRoot(), version: ownVersion() });
         });
       }
-      if (await pluginSkips("session-start", host)) {
+      if (plugin && (await pluginSkips("session-start", host))) {
         print(pluginNote ? { systemMessage: pluginNote } : {});
         return 0;
       }
       // L7 (D3): the rules snapshot's refresh, detached through the launcher, while rules may exist.
       await quietly(async () => (await import("../src/hooks/guards-refresh-start.mjs")).startGuardsRefresh());
+      // The launcher's: an older `ad session-start` that runs here injects the context (after the refresh).
+      if (!plugin && (await pluginSkips("session-start", host))) {
+        print({});
+        return 0;
+      }
       const path = await import("node:path");
       const { runSessionStart } = await import("../src/session-start.mjs");
       const cwd = String(input?.cwd || projectDir(input, host) || process.cwd());
