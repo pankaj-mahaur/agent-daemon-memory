@@ -149,6 +149,11 @@ async function callTool(name, args) {
   // Record tools: memory/capture.mjs decides (an unbound server records nothing).
   if (RECORDERS[name]) return (await captureExplicit({ kind: RECORDERS[name], fields: args, scope: s, host: HOST, mode: CAPTURE })).message;
   if (name === "memory_stats" && s.kind !== "project" && s.kind !== "cross-project") return `scope: ${s.kind}${s.kind === "unbound" ? " (no project signal)" : ""}`;
+  // Read-only, no store: the verify engine's files for the bound project.
+  if (name === "verify_status") {
+    const dir = s.dir || process.env.CLAUDE_PROJECT_DIR || process.cwd();
+    return (await import("../verify/status.mjs")).verifyStatus(dir).text;
+  }
   if (s.kind === "collision") return COLLISION_TEXT;
   if (s.kind !== "project" && s.kind !== "cross-project") return UNBOUND_TEXT;
   if (!(await db())) throw new Error(storeUnavailable("better-sqlite3 not installed"));

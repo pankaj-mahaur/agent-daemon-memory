@@ -98,3 +98,30 @@ export function getRunState(cwd, sessionId, { now = Date.now(), ttlMs = RUN_TTL_
 export function clearRunState(cwd, sessionId, opts = {}) {
   fs.rmSync(runStatePath(cwd, sessionId, opts), { force: true });
 }
+
+// The session a `verify run` belongs to, when its command line can't carry it: the setup
+// route's tool.before hook sees the command start and binds the hook's session id here;
+// the engine takes it if it is fresh (2 min) and removes it.
+export const BIND_TTL_MS = 2 * 60 * 1000;
+const bindPath = (cwd, opts) => path.join(verifyDir(cwd, opts), "bound-session.json");
+
+export function bindSession(cwd, sessionId, { now = Date.now(), ...opts } = {}) {
+  if (!sessionId) return null;
+  writePrivate(bindPath(cwd, opts), JSON.stringify({ sessionId: String(sessionId).slice(0, 200), cwd: canon(cwd), at: now }) + "\n");
+  return String(sessionId);
+}
+
+export function takeBoundSession(cwd, { now = Date.now(), ...opts } = {}) {
+  const f = bindPath(cwd, opts);
+  let v = null;
+  try {
+    v = JSON.parse(fs.readFileSync(f, "utf8"));
+  } catch {
+    return null;
+  }
+  try {
+    fs.rmSync(f, { force: true });
+  } catch {}
+  if (v?.cwd !== canon(cwd) || typeof v.at !== "number" || now - v.at > BIND_TTL_MS || now < v.at - 60_000 || !v.sessionId) return null;
+  return String(v.sessionId);
+}

@@ -121,6 +121,14 @@ Annotations: writes, not idempotent, local only.
 | `action` | `get` / `set` | no | default get |
 | `mode` | string (≤ 120 chars) | no | for set: one or more mode names separated by spaces, or off |
 
+### `verify_status` — Verify status
+
+This project's last verify run: verdict, age and summary path, plus the last recorded test run. Read-only. Check it before saying a change is done.
+
+Annotations: read-only, idempotent, local only.
+
+No arguments.
+
 ## Recording tools
 
 Listed when capture is `tools` or `auto` (the default). With `auto`, a call saves nothing while this host's hooks already capture in this project. Notes an agent records wait for your review (`ad review`, or `npx agent-daemon-memory@beta review`) before any session is shown them as accepted.

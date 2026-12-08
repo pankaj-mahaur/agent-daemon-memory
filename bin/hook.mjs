@@ -66,8 +66,8 @@ const quietly = async (fn) => {
 // differ from the host's (ad under another Node), and that must never capture twice.
 async function pluginSkips(step, host) {
   if (plugin && host === "claude") {
-    const { adStepInClaudeSettings } = await import("../src/hooks/routes.mjs");
-    return adStepInClaudeSettings(step);
+    const { adStepInClaudeSettings, OWN_ONLY_STEPS } = await import("../src/hooks/routes.mjs");
+    return adStepInClaudeSettings(step, { ownOnly: OWN_ONLY_STEPS.includes(step) });
   }
   if (!plugin && launched && (host === "claude" || host === "codex")) {
     const { legacyRunsStep } = await import("../src/hooks/routes.mjs");
@@ -140,18 +140,61 @@ async function toolBeforeMain() {
       if (selfProtect) out = tb.selfProtectDecision(selfProtect, input, host);
     }
   }
+  // A `verify run` starting in the agent's shell: bind this session to it, so the run state
+  // carries the session the guard looks up (hosts whose command text can't name it).
+  if (input && /^(?:Bash|PowerShell|shell|exec_command)$/.test(String(input.tool_name ?? "")) && VERIFY_RUN.test(tb.callText(input)) && input.session_id && !out?.hookSpecificOutput?.permissionDecision) {
+    try {
+      (await import("../src/verify/state.mjs")).bindSession(projectDir(input, host) || input.cwd, input.session_id);
+    } catch (err) {
+      await log(`couldn't bind the verify run to this session: ${err?.message ?? err}`);
+    }
+  }
+  // The trust guard (verify), when no rule or self-protection decided: asks only, fails open.
+  if (input && !out?.hookSpecificOutput?.permissionDecision) {
+    try {
+      const G = await import("../src/verify/guard.mjs");
+      if (G.guardApplies(input)) {
+        const g = await G.verifyGuard(input, { host, cwd: projectDir(input, host) });
+        if (g) out = { ...(out ?? {}), ...g, ...(out?.systemMessage && g.systemMessage ? { systemMessage: `${out.systemMessage}\n${g.systemMessage}` } : {}) };
+      }
+    } catch (err) {
+      await log(`verify guard failed (the call ran unasked): ${err?.message ?? err}`);
+    }
+  }
   if (checkFail) await log(`couldn't check a call (it ran unchecked): ${checkFail}`);
   if (warning) await log(warning);
   if (out) print(out);
   return 0;
 }
 
+// The verify engine's run command (plugin copy, launcher verb, npx), as typed in a shell.
+const VERIFY_RUN = /\bverify(?:\.mjs)?["']?\s+run\b/;
+
 // ad's tool.before entry has a 5 s limit and fails open: a check still running near it is
 // about to be stopped by the host and the call to run unchecked. Logged first (unref'd: it
 // never keeps a finished hook alive), so doctor can count it.
 const CHECK_SLOW_MS = 4500;
 
+// The plugin's PreToolUse entry (edit tools only): the trust guard and nothing else; the
+// rules check stays the setup entry's. Passes through when that entry runs the guard (D21).
+async function pluginGuardMain() {
+  try {
+    const input = await (await io()).readStdinJson();
+    const G = await import("../src/verify/guard.mjs");
+    if (!input || !G.guardApplies(input)) return print({}), 0;
+    const { hostOf } = await import("../src/hooks/host-capabilities.mjs");
+    const host = hostOf(input, { flag: hostFlag });
+    const out = await G.verifyGuard(input, { host, cwd: projectDir(input, host), shell: false, skip: () => pluginSkips(G.GUARD_STEP, host) });
+    print(out ?? {});
+  } catch (err) {
+    await log(`verify guard failed (the call ran unasked): ${err?.message ?? err}`);
+    print({});
+  }
+  return 0;
+}
+
 async function main() {
+  if (event === "tool.before" && plugin) return pluginGuardMain();
   if (event === "tool.before") {
     setTimeout(() => void log(`timed out: the rules check was still running after ${CHECK_SLOW_MS / 1000} s; at its time limit the call runs unchecked`), CHECK_SLOW_MS).unref();
     try {
@@ -176,6 +219,13 @@ async function main() {
           const { recordScheduled } = await import("../src/hooks/prompt-source.mjs");
           recordScheduled(input?.tool_input?.prompt, { session: input?.session_id ?? null, kind: "scheduled" });
         }
+      }
+      // The opt-in verify recorder: a test run's exit code and counts, never its output.
+      if (name === "Bash") {
+        await quietly(async () => {
+          const R = await import("../src/verify/recorder.mjs");
+          if (R.isTestRun(input) && !(await pluginSkips(R.RECORDER_STEP, host))) await R.recordBash(input, { cwd: projectDir(input, host) || input?.cwd });
+        });
       }
       print({});
       return 0;

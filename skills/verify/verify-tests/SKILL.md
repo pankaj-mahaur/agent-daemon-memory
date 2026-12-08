@@ -47,4 +47,10 @@ Several rows can apply; run the cheapest first. Docs-only or comment-only diff: 
 - `verify-run` (the plugin's `/…:verify-run`): plans and runs the full set on the current diff, writes a summary file.
 - `verify-report`: shows the last summary.
 
+## Before you say done
+
+Call the `verify_status` tool (read-only): the last verify run's verdict and age, and the last recorded test run. No run, a run older than your last edit, or any verdict but pass means you have no evidence yet: run the checks first, or say plainly what was not verified.
+
+While a verify run is active, the trust guard asks the user before an edit adds a skip, only or xfail, drops assertions or weakens one in a test file. Don't work around the question: explain why the test change is right, or change the code instead.
+
 Shared rules, trust check and the test pyramid: `references/_core.md`. Evidence format: `references/_evidence.md`.

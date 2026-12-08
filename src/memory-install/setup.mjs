@@ -27,9 +27,19 @@ import { canonicalSha256, itemId, openLedger2ForWrite, readLedger2, removalDecis
 import { CODEX_MARKER_PATH, UNSAFE_ROOT, codexConfigFile, codexHandler, codexHooksFile, inlineHooks, markerFiltered, safeToml, tomlAppendGroup, tomlGroupBlock, tomlMarkerAdd, tomlMarkerRemove, tomlRemoveGroup } from "./setup-codex.mjs";
 import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
 import { uniqueFiles } from "../env/same-file.mjs";
+import { verifySetting } from "../verify/settings.mjs";
 
 /** The memory steps setup routes through the launcher (with the always-installed ones: the plugin's routes + tool.before). */
 export const MEMORY_STEPS = Object.freeze(["session-start", "user-prompt-extract", "query-retrieve"]);
+
+/** The steps setup installs: the memory steps, plus the opt-in verify recorder (verify.recorder=on). */
+export function setupSteps({ env = process.env } = {}) {
+  let on = false;
+  try {
+    on = verifySetting("recorder", { env }) === "on";
+  } catch {}
+  return on ? [...MEMORY_STEPS, "verify-recorder"] : [...MEMORY_STEPS];
+}
 export const MARKER_PATH = Object.freeze(["env", "AD_TOOL_SHELL"]);
 /** The hosts setup writes items for. */
 export const SETUP_HOSTS = Object.freeze(["claude-code", "codex"]);
@@ -50,9 +60,9 @@ export function launcherHandler(launcher, route, host = "claude-code", node = "n
 }
 
 /** The routes setup writes for Claude Code. */
-export function claudeRoutes({ plugin, noPlugin }) {
-  const all = routesFor(MEMORY_STEPS, "claude");
-  if (plugin) return all.filter((r) => r.event === "tool.before");
+export function claudeRoutes({ plugin, noPlugin, env = process.env }) {
+  const all = routesFor(setupSteps({ env }), "claude");
+  if (plugin) return all.filter((r) => r.event === "tool.before" || (r.event === "tool.after" && r.steps.includes("verify-recorder")));
   return noPlugin ? all : [];
 }
 
@@ -655,7 +665,7 @@ async function codexWork(ctx) {
   const { hostById } = await import("./hosts.mjs");
   if (!hostById("codex").detect(ctx).found) return null;
   const notes = [];
-  let routes = routesFor(MEMORY_STEPS, "codex");
+  let routes = routesFor(setupSteps(), "codex");
   // C-L3-CODEXWIN: on Windows each hook starts a shell (1–4 s); tool.before does nothing
   // before the first rule, so it arrives with that rule (L7 D13) and then stays.
   if ((ctx.platform ?? process.platform) === "win32") {

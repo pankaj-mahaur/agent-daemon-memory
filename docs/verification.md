@@ -47,7 +47,9 @@ Verification follows the session's work mode (`/agent-daemon-memory:mode`); ever
 | `nonstop` | the full plan without pausing; trust flags are recorded in the summary instead of asking | flags, and mutation in a 5-minute box |
 | any other mode | as `auto` | as `auto` |
 
-The engine reads the mode from the session (`--session`, `AD_SESSION_ID`, or the project's current session). `--mode <name>` only tightens: it is combined with the session's modes and the most restrictive wins, so `--mode nonstop` in a `read-only` session still runs nothing. An unknown mode name (`readonly`, `Read-Only`) is refused with exit 2 and the list of known modes. A session mode record that exists but can't be read fails safe: nothing runs, and the summary says so.
+The engine reads the mode from the session (`--session`, `AD_SESSION_ID`, or the project's current session). `--mode <name>` only tightens: it is combined with the session's modes and the most restrictive wins, so `--mode read-only` in an `auto` session runs nothing, and `--mode nonstop` in a `read-only` session still runs nothing. An unknown mode name (`readonly`, `Read-Only`) is refused with exit 2 and the list of known modes. A session mode record that exists but can't be read fails safe: nothing runs, and the summary says so.
+
+**Who can set `nonstop`.** Only you. `nonstop` comes from your session's mode (set with the mode command) or from `AD_VERIFY_MODE=nonstop` in the hook environment, and nowhere else. A `--mode nonstop` passed on the command line, which an agent can choose, is ignored: the summary notes that, and the run stays on the agent budget. A passed `--mode` can only tighten, never grant. The trust guard follows the same rule (see Trust guard), and `verify config guard=off` is refused unless you run it in your own terminal.
 
 No mode lets the agent deploy, shift traffic, or run load or chaos tests against production.
 
@@ -58,12 +60,52 @@ No mode lets the agent deploy, shift traffic, or run load or chaos tests against
 - Runs anything against production or reads production credentials. Deploy, release and post-release techniques are written as scripts or manifests and checked locally or as a dry run; a person applies them.
 - Stores raw test output. Summaries keep commands (with secrets removed), exit codes, counts and durations.
 
-## Opt-outs (planned)
+## Trust guard
+
+While a verify run is active for this session and folder (the run state, kept 2 hours),
+an edit to a test file is checked before it is applied: Write, Edit, MultiEdit and
+NotebookEdit from the plugin, the same tools plus patches (`*** Update/Add/Delete File:`)
+and shell writes (`sed -i`, redirects, a command that names a test file) from the entry
+setup installs. When the edit adds a skip, only or xfail, drops assertions whose checks
+are gone, or weakens an assertion, the user is asked, with a one-line reason. It never
+denies, and it asks at most once per file per session. When you set
+`AD_VERIFY_MODE=nonstop` in the hook's environment, and on hosts or permission modes that
+can't show a question, the flag is written into the run's summary instead, with a one-line
+notice. A run's own `--mode nonstop` never loosens the guard. A test file moved to a
+non-test path counts as deleted.
+
+The run belongs to the session that started it: the `verify-run` command passes the
+session id, and on hosts whose commands can't, setup's hook binds the session as the
+command starts.
+
+With no run active the guard does nothing: node starts, reads one small file, and exits.
+When both the plugin and setup's entry are installed, only setup's runs the guard. The
+plugin stands aside only for entries this package's setup wrote, never for another
+dispatcher's tool.before entry.
+
+## Status and the recorder
+
+- `verify_status` (MCP tool, read-only) and `verify status`: the last run's verdict, its
+  age and summary path, and the last recorded test run. The agent checks it before it
+  says a change is done.
+- Recorder (off by default): with `verify.recorder=on`, a test command the agent runs
+  (`npm test`, `pytest`, `go test`, `cargo test`, `mvn`/`gradle test`, `vitest`, `jest`)
+  is recorded as evidence: exit code and counts, the command with secrets removed, never
+  its output. A command chained after the runner (`|| true`, `; echo`, a pipe) isn't
+  recorded, and `verify_status` marks recorded runs as the agent's own, unverified. Its hook is installed by setup, so run setup again after turning it on.
+
+## Opt-outs and settings
 
 - `verify.guard=off`: no question when a test file is loosened or a skip is added.
-- `verify.doneWarning=off`: no warning when the agent says it is done without running a test.
+  Your decision: `verify config guard=off` in your own terminal (refused from the agent's
+  shell or without a terminal), or `AD_VERIFY_GUARD=off` in the hook's environment. While
+  it is off, a verify run shows one notice that test edits aren't checked.
+- `verify.recorder=on`: record test runs (above). `verify config recorder=on`, or
+  `AD_VERIFY_RECORDER=on`.
+- `verify.doneWarning=off` (planned): no warning when the agent says it is done without
+  running a test. Until then, the agent checks `verify_status` itself.
 
-Both will be settings and environment variables, documented here when they ship.
+Settings live in `~/.agent-daemon/verify/settings.json`; the environment wins.
 
 ## What ships when
 

@@ -29,6 +29,7 @@ import { spawnSync } from "node:child_process";
 import { HOOK_PATH } from "../src/hooks/routes.mjs";
 import { writeGuards } from "../src/hooks/guards.mjs";
 import { open } from "../src/memory/sqlite.mjs";
+import { setRunState } from "../src/verify/state.mjs";
 
 const OS = process.platform === "win32" ? "windows" : process.platform === "darwin" ? "macos" : "linux";
 const BUDGET_MS = {
@@ -78,7 +79,10 @@ function fixture() {
   // Rules the matcher has to read through: the call matches none (the common case).
   const rules = Array.from({ length: 20 }, (_, i) => ({ id: i + 1, kind: "command", decision: "ask", reason: `rule ${i}`, rule: { type: "command", program: `tool${i}`, subcommands: ["run"], flags: null } }));
   writeGuards({ projects: { p1: { roots: [project], rules } } }, { root });
-  const env = { ...process.env, HOME: home, USERPROFILE: home, AD_ROOT: root };
+  const env = { ...process.env, HOME: home, USERPROFILE: home, AD_ROOT: root, AD_VERIFY_RECORDER: "on" };
+  // Verify: a test file and an active run for session "g" (the guard row).
+  fs.writeFileSync(path.join(project, "a.test.js"), 'it("a", () => {\n  expect(1).toBe(1);\n});\n');
+  setRunState(project, "g", { budget: "agent", mode: "auto" }, { env });
   for (const k of ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "CLAUDE_PROJECT_DIR", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ATTENDED", "AD_WORKER", "AD_HOOK_HOST", "AD_MEMORY_DB"]) delete env[k];
   return { home, root, project, env };
 }
@@ -92,6 +96,13 @@ const payloads = (project) => [
   [" (correction)", "prompt.submit", { session_id: "s", cwd: project, hook_event_name: "UserPromptSubmit", prompt: "no, actually we use pnpm in this repo, never npm" }],
   [" (large paste)", "prompt.submit", { session_id: "s", cwd: project, hook_event_name: "UserPromptSubmit", prompt: PASTE }],
   ["", "session.start", { session_id: "s", cwd: project, hook_event_name: "SessionStart", source: "startup" }],
+  // Verify P7 (spikes P0e/P0f), all in the tool.before class: the plugin's PreToolUse
+  // no-match hot path (no run active: node only), the guard with a run active (a clean
+  // test edit: trust.mjs loads and checks), and the opt-in recorder (match and no match).
+  [" (plugin PreToolUse, no run)", "tool.before", { session_id: "s", cwd: project, hook_event_name: "PreToolUse", tool_name: "Write", tool_input: { file_path: path.join(project, "index.js"), content: "export {};\n" }, permission_mode: "default" }, ["--host", "claude-code", "--plugin"]],
+  [" (verify guard, run active)", "tool.before", { session_id: "g", cwd: project, hook_event_name: "PreToolUse", tool_name: "Edit", tool_input: { file_path: path.join(project, "a.test.js"), old_string: "toBe(1)", new_string: "toBe(1);\n  expect(2).toBe(2)" }, permission_mode: "default" }],
+  [" (recorder, no match)", "tool.after", { session_id: "s", cwd: project, hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command: "git status --short" }, tool_response: { stdout: "", exit_code: 0 } }, [], "tool.before"],
+  [" (recorder, test run)", "tool.after", { session_id: "s", cwd: project, hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command: "npm test" }, tool_response: { stdout: "# pass 3\n# fail 0\n# tests 3\n", exit_code: 0 } }, [], "tool.before"],
 ];
 
 /**
@@ -113,9 +124,9 @@ test("hook latency (Claude Code, exec form): p50 within the budget's ratio to no
     (await open({ dbPath: path.join(fx.root, "episodic.db"), noMigrate: false }))?.close();
     const floor = [process.execPath, ["-e", "0"], "", fx.env];
     const failed = [];
-    for (const [label, event, payload] of payloads(fx.project)) {
-      const m = measure([process.execPath, [HOOK_PATH, event], JSON.stringify(payload), fx.env], floor);
-      const res = check(event, m, m.floor, `claude${label}`);
+    for (const [label, event, payload, extra = [], budget = event] of payloads(fx.project)) {
+      const m = measure([process.execPath, [HOOK_PATH, event, ...extra], JSON.stringify(payload), fx.env], floor);
+      const res = check(budget, m, m.floor, `claude${label}`);
       t.diagnostic(res.line);
       if (!res.ok) failed.push(res.line);
     }
@@ -138,7 +149,7 @@ test("hook latency through the stable launcher (L3): the same budgets, the extra
     const launcher = path.join(fx.root, "memory", "launch", "run.mjs");
     const floor = [process.execPath, ["-e", "0"], "", fx.env];
     const failed = [];
-    for (const [label, event, payload] of payloads(fx.project)) {
+    for (const [label, event, payload] of payloads(fx.project).filter((p) => p.length === 3)) {
       const m = measure([process.execPath, [launcher, "hook", event, "--host", "claude-code"], JSON.stringify(payload), fx.env], floor);
       const res = check(event, m, m.floor, `launcher${label}`);
       t.diagnostic(res.line);
@@ -163,7 +174,7 @@ test("hook latency (Codex on Windows, through pwsh): p50 within the budget's rat
     const node = [process.execPath, ["-e", "0"], "", fx.env];
     const nodeFloor = measure(node, node).floor;
     const failed = [];
-    for (const [label, event, payload] of payloads(fx.project)) {
+    for (const [label, event, payload] of payloads(fx.project).filter((p) => p.length === 3)) {
       const hook = ["pwsh", ["-NoProfile", "-Command", `& ${q(process.execPath)} ${q(HOOK_PATH)} ${event} --host ad`], JSON.stringify({ ...payload, turn_id: "t" }), fx.env];
       const res = check(event, measure(hook, floor), nodeFloor, `codex${label}`);
       t.diagnostic(res.line);

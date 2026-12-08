@@ -53,7 +53,10 @@ test("modes matrix: read-only and plan-only run nothing, auto keeps the agent bu
   const dir = fixture("js-node-test");
   touch(dir, "src/math.mjs");
   for (const [mode, runs, budget] of [["read-only", false, "agent"], ["plan-only", false, "agent"], ["auto", true, "agent"], ["nonstop", true, "full"]]) {
-    const r = await run(["run", "--cwd", dir, "--mode", mode, "--json"], env);
+    // nonstop comes from the user (the hook env), never from the passed --mode.
+    const args = mode === "nonstop" ? [] : ["--mode", mode];
+    const menv = mode === "nonstop" ? { ...env, AD_VERIFY_MODE: "nonstop" } : env;
+    const r = await run(["run", "--cwd", dir, ...args, "--json"], menv);
     const j = JSON.parse(r.out);
     if (runs) {
       assert.equal(j.mode, mode === "auto" ? "auto" : mode);
@@ -63,7 +66,7 @@ test("modes matrix: read-only and plan-only run nothing, auto keeps the agent bu
       assert.equal(j.mode.runs, false, `${mode}: runs nothing`);
       assert.equal(j.results, undefined);
     }
-    const t = await run(["run", "--cwd", dir, "--mode", mode], env);
+    const t = await run(["run", "--cwd", dir, ...args], menv);
     assert.match(t.out, new RegExp(`Work mode: ${mode}`), `${mode}: the summary names the mode`);
     if (!runs) assert.match(t.out, /Ran nothing: work mode .* not a pass/);
   }
@@ -124,6 +127,15 @@ test("modes: --mode only tightens; read-only + --mode nonstop still runs nothing
   assert.equal(j.mode.runs, false, r.out);
   assert.equal(j.results, undefined);
   assert.equal(verifyMode({ cwd: dir, session: "ro", override: "nonstop", env }).label, "read-only");
+  // An agent-passed --mode nonstop never grants nonstop: auto stays on the agent budget.
+  const auto = verifyMode({ cwd: dir, session: "none-here", override: "nonstop", env });
+  assert.equal(auto.budget, null);
+  assert.ok(!auto.modes.includes("nonstop"));
+  assert.match(auto.note, /--mode nonstop ignored/);
+  const user = verifyMode({ cwd: dir, session: "none-here", override: "nonstop", env: { ...env, AD_VERIFY_MODE: "nonstop" } });
+  assert.equal(user.budget, "full", "the user's hook env grants nonstop");
+  const tight = verifyMode({ cwd: dir, session: "none-here", override: "read-only", env: { ...env, AD_VERIFY_MODE: "nonstop" } });
+  assert.equal(tight.runs, false, "--mode read-only still tightens the user's nonstop");
   assert.equal(verifyMode({ cwd: dir, override: "read-only", env }).runs, false, "an override can tighten auto");
 });
 

@@ -48,7 +48,11 @@ export function verifyProgram(host, { launcher } = {}) {
 }
 
 /** The full command line a verify command runs on a host. */
-export const verifyCommand = (host, command, opts) => `${verifyProgram(host, opts)} ${VERIFY_COMMANDS[command]}`;
+// The run carries the session, so the trust guard finds this session's run: Claude Code
+// fills ${CLAUDE_SESSION_ID} in a skill's text. Elsewhere (and when it stays empty) the
+// setup route's tool.before hook binds the session as the command starts (state.mjs).
+export const SESSION_ARG = ' --session "${CLAUDE_SESSION_ID}"';
+export const verifyCommand = (host, command, opts) => `${verifyProgram(host, opts)} ${VERIFY_COMMANDS[command]}${host === "claude-code" && command === "verify-run" ? SESSION_ARG : ""}`;
 
 // The receipt line the prompt hook shows (hooks/remember.mjs); the skill body names it.
 export const RECEIPT_WORDS = "Saved for review";

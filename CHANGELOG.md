@@ -10,6 +10,21 @@
   follows the work mode: `read-only` and `plan-only` run no repository scripts, `auto` keeps
   the 60-second budget, `nonstop` runs the full plan; the summary names the mode. A
   read-only `verifier` agent ships with the plugin for parallel analysis on Claude Code.
+- New (verification, part 7): the trust guard. While a verify run is active, an edit that
+  adds a skip, only or xfail to a test, drops its assertions or weakens one asks you first,
+  with a one-line reason; never a deny, once per file per session, recorded in the summary
+  instead (with a notice) when you set `AD_VERIFY_MODE=nonstop`; a run's own mode can't
+  loosen it. `verify-run` carries the session id, so the guard finds the run. The plugin gets a narrow PreToolUse entry for the edit tools; the
+  entry setup installs also covers patches and shell writes and now matches MultiEdit. With
+  no run active it is a no-op. Turning it off is your decision: `verify config guard=off`
+  in your own terminal (refused from the agent's shell) or `AD_VERIFY_GUARD=off`.
+- `verify run --mode` can only tighten the session's work mode and never grants `nonstop`: that comes
+  only from your session mode or `AD_VERIFY_MODE=nonstop` in the hook environment (a passed
+  `--mode nonstop` is ignored and the summary says so).
+- New: the `verify_status` MCP tool (read-only) and `verify status`: the last run's verdict
+  and the last recorded test run, for the agent to check before saying done.
+- New, off by default: the test-run recorder (`verify.recorder=on`, installed by setup)
+  records a test command's exit code and counts, never its output.
 - Verification pack, first part: the `verify-tests` skill tells the agent to prove a
   change before calling it done, and how: unit, functional, component, regression, smoke,
   coverage, mutation, property-based and fuzz, each with when to use it, a trust check
