@@ -137,7 +137,7 @@ test("doctor: missing binary, versioned node, foreign path", async () => {
   assert.equal(by["command.missing"].ok, false);
   assert.match(by["command.missing"].note, /ad not found: npm install -g agent-daemon/);
   assert.equal(by["command.versioned"].ok, false);
-  assert.match(by["command.versioned"].note, /npx -y agent-daemon-memory repair/);
+  assert.match(by["command.versioned"].note, /npx -y agent-daemon-memory@\d+\.\d+\.\d+\S* repair/);
   assert.equal(by["command.foreign"].ok, false);
   assert.match(by["command.foreign"].note, /C:\\Program Files/);
   const clean = await commandChecks({ entries: [entries[1]], platform: "linux", pathHas: () => true, isFile: () => true });

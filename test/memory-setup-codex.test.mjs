@@ -433,3 +433,30 @@ test("review: with a linked CODEX_HOME the trust key uses the real folder, as Co
   const rows = S.codexTrust(t.ctx);
   assert.ok(rows.every((r) => r.key.startsWith(`${fs.realpathSync.native(real)}${path.sep}hooks.json:`)), rows.map((r) => r.key).join("\n"));
 });
+
+test("Codex with ad's hooks: repair says repair (not install) and that the hooks capture once trusted", async () => {
+  const t = home({ config: USER_TOML });
+  const { codexHasAdHooks, hostById } = await import("../src/memory-install/hosts.mjs");
+  assert.equal(codexHasAdHooks(t.h, t.env), false);
+  assert.equal(await S.setup({ ctx: t.ctx, hosts: ["codex"] }), 0, t.text());
+  assert.equal(codexHasAdHooks(t.h, t.env), true);
+  assert.equal(hostById("codex").defaultCapture(t.ctx), "tools", "record tools stay on until /hooks trusts the hooks");
+  t.lines.length = 0;
+  await install({ ctx: t.ctx, verb: "repair", hosts: ["codex"], yes: true, noSetup: true });
+  assert.match(t.text(), / — repair\n/);
+  assert.doesNotMatch(t.text(), / — install|No ad hooks here|No memory hooks here/);
+  assert.match(t.text(), /hooks capture here once trusted in \/hooks/);
+});
+
+test("uninstall lists hooks/, recall/ and locks/ under Left on disk", async () => {
+  const t = home({ config: USER_TOML });
+  assert.equal(await S.setup({ ctx: t.ctx, hosts: ["codex"] }), 0, t.text());
+  for (const d of ["hooks", "recall", "locks"]) {
+    fs.mkdirSync(path.join(t.ctx.root, d), { recursive: true });
+    fs.writeFileSync(path.join(t.ctx.root, d, "x"), "1");
+  }
+  t.lines.length = 0;
+  assert.equal(await uninstall({ ctx: t.ctx }), 0, t.text());
+  const left = t.text().split("Left on disk:")[1] ?? "";
+  for (const d of ["hooks", "recall", "locks"]) assert.ok(left.includes(t.ctx.display(path.join(t.ctx.root, d))), `${d} listed:\n${t.text()}`);
+});

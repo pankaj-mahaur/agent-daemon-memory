@@ -15,7 +15,7 @@ import { jsonEntry } from "./edit-json.mjs";
 import { claudeGet } from "./claude-cli.mjs";
 import { currentDist, makeContext } from "./install.mjs";
 import { codexTrust } from "./setup.mjs";
-import { PRODUCT } from "../product.mjs";
+import { PRODUCT, command as pinned } from "../product.mjs";
 import { readiness, readinessRows, redactHome, renderReadiness } from "./readiness.mjs";
 
 // Stable codes for the L2 hook rows (hooks/hook-doctor.mjs hookRouteChecks).
@@ -129,9 +129,9 @@ export async function doctor(opts = {}) {
     const file = r?.file ?? r?.cmd;
     const engines = ctx.engines ?? ">=22.16";
     const v = file ? (opts.nodeVersionOf ?? nodeVersionOf)(file) : null;
-    if (!file) add("node.path", false, `${users.join(" and ")} start \`node\` from PATH, and this shell's PATH has none (Node ${engines} needed): ${fix}`);
-    else if (!meetsMin(v, engines)) add("node.path", false, `${users.join(" and ")} start \`node\` from PATH: ${ctx.display(file)} is ${v ?? "of unknown version"}, below ${engines}: ${fix}`);
-    else add("node.path", true, `${users.join(" and ")} start \`node\` from PATH: ${ctx.display(file)} (${v}); a host started from the desktop may see another PATH`);
+    if (!file) add("node.path", false, `${users.join(" and ")} ${users.length === 1 && !/hooks/.test(users[0]) ? "starts" : "start"} \`node\` from PATH, and this shell's PATH has none (Node ${engines} needed): ${fix}`);
+    else if (!meetsMin(v, engines)) add("node.path", false, `${users.join(" and ")} ${users.length === 1 && !/hooks/.test(users[0]) ? "starts" : "start"} \`node\` from PATH: ${ctx.display(file)} is ${v ?? "of unknown version"}, below ${engines}: ${fix}`);
+    else add("node.path", true, `${users.join(" and ")} ${users.length === 1 && !/hooks/.test(users[0]) ? "starts" : "start"} \`node\` from PATH: ${ctx.display(file)} (${v}); a host started from the desktop may see another PATH`);
     if (!checks.at(-1).ok) checks.at(-1).advice = true;
   }
   const drivers = await availableDrivers();
@@ -236,7 +236,7 @@ export async function doctor(opts = {}) {
   for (const c of await (await import("./doctor-commands.mjs")).commandChecks({ env: ctx.env, home: ctx.home, cwd: opts.cwd ?? process.cwd(), platform: ctx.platform ?? process.platform, suggestNode: () => ctx.node })) add(c.code, c.ok, redactHome(ctx, c.note));
   // The plugin and Codex's command skills (L3 P4): their own module.
   for (const c of await (await import("./doctor-product.mjs")).productChecks(ctx, opts)) add(c.code, c.ok, c.note, c.host);
-  const command = (v) => (ctx.version ? `npx -y ${PRODUCT.package}@${ctx.version} ${v}` : `npx -y ${PRODUCT.package} ${v}`);
+  const command = (v) => pinned(v, ctx.version || undefined);
   // The hook checks `ad doctor` runs too (L2): one builder, two callers (L8b).
   const cv = (await Promise.resolve((opts.claudeVersion ?? ctx.claudeVersion)?.()).catch(() => null)) ?? null;
   {
@@ -278,7 +278,7 @@ export async function doctor(opts = {}) {
   else {
     for (const c of checks) ctx.out(`${c.ok ? "✓" : c.advice ? "!" : "✗"} ${c.host ? `${hostById(c.host)?.name ?? c.host} ` : ""}${c.code}: ${c.note}`);
     for (const l of renderReadiness(ready)) ctx.out(l);
-    if (!Object.keys(ledger.hosts).length) ctx.out(`No hosts set up yet: run install (${HOSTS.map((h) => h.id).join(", ")}).`);
+    if (!Object.keys(ledger.hosts).length && !claudePluginEnabled(ctx.home, ctx.env)) ctx.out(`No hosts set up yet: run install (${HOSTS.map((h) => h.id).join(", ")}).`);
   }
   return checks.every((c) => c.ok || c.advice) ? 0 : 1;
 }

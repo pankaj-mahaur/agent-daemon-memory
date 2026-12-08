@@ -270,3 +270,15 @@ test("a deleted note: a typed capture or remember meets its tombstone; the recei
   const cli = await cap.captureCli(said, { handle: p.handle, cwd: p.dir, token: testReviewToken() });
   assert.equal(cli.status, "accepted", "the terminal's remember with the token saves it anyway");
 });
+
+test("a hook-captured correction is a correction event too: report's summary counts it", async () => {
+  const p = await project();
+  const r = await run(p, "no, we use pnpm here, not npm", typed("no, we use pnpm here, not npm"));
+  assert.equal(r.status, "pending");
+  const ev = p.handle.all("SELECT source, capture_ref FROM correction_events");
+  assert.deepEqual(ev, [{ source: "hooks", capture_ref: "s1" }]);
+  const { memoryReport } = await import("../src/memory/report.mjs");
+  const rep = memoryReport(p.handle, { keys: null });
+  assert.equal(rep.corrections.total, 1);
+  assert.equal(rep.corrections.hooks, 1);
+});

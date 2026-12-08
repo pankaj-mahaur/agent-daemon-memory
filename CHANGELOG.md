@@ -19,6 +19,19 @@ The first release from this repository (npm dist-tag `beta`: `npx agent-daemon-m
 The memory product moved here from Agent-Daemon; this repository is now its home,
 its Claude Code marketplace and its release pipeline.
 
+- Docs: every `npx agent-daemon-memory` command under `docs/` and README is
+  pinned to `@beta` until launch (a test keeps it so; docs/releasing.md says when to drop it).
+- Tool messages print the pinned command (`npx -y agent-daemon-memory@<version> …`):
+  doctor's `command.versioned` fix, `remember`'s "Accept it with", and every other fallback.
+- npm-only wording no longer points at `ad`: the record tools' replies, report's
+  review lines, the help header and install's capture note name the package's own
+  commands (ad's wording stays when ad runs it).
+- Report's "Corrections captured" counts the corrections the prompt hook captured.
+- Doctor counts the Claude Code plugin as set up (no "No hosts set up yet"), and
+  says "the Claude Code plugin starts `node`".
+- `repair` says "repair" in its header, and where its own hooks are set up it says they
+  capture once trusted in /hooks (it said "No ad hooks here").
+- Uninstall's "Left on disk" lists `hooks/`, `recall/` and `locks/`.
 - Release: `release-memory.yml` publishes only from `main` (dry runs from any
   branch) in two jobs: npm (OIDC only, skips a version already published) and
   release (GitHub release on the built commit, replaced on re-run; mirrors; the

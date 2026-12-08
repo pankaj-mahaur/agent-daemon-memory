@@ -5,7 +5,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { PRODUCT } from "../product.mjs";
+import { PRODUCT, command as pinned } from "../product.mjs";
 
 export const VIEW_FILE = "view.html";
 export const viewPath = (root) => path.join(root, VIEW_FILE);
@@ -30,7 +30,7 @@ export async function viewMain(argv, { cwd = process.cwd(), env = process.env, o
   }
   const { adRoot } = await import("../ad-root.mjs");
   const base = root ?? adRoot({ env });
-  const cmd = command ?? ((v) => `npx -y ${PRODUCT.package} ${v}`);
+  const cmd = command ?? ((v) => pinned(v));
   const { readOnlyStore } = await import("./recall-doctor.mjs");
   const { renderViewer } = await import("./viewer-html.mjs");
   const store = await readOnlyStore(path.join(base, "episodic.db"));

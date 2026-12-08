@@ -61,7 +61,7 @@ tokens the brief takes here and which learnings it holds.
 ## Turn it off
 
 ```bash
-npx -y agent-daemon-memory config recall off
+npx -y agent-daemon-memory@beta config recall off
 ```
 
 Recall is off in this project: agents get none of your learnings. Rules still ask or
