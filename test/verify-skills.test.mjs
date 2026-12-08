@@ -15,6 +15,7 @@ const MAX_REFERENCE_BYTES = 12 * 1024;
 const skills = fs.readdirSync(PACK).filter((d) => fs.existsSync(path.join(PACK, d, "SKILL.md")));
 
 function front(text) {
+  text = text.replace(/\r\n/g, "\n");
   const m = /^---\n([\s\S]*?)\n---\n/.exec(text);
   assert.ok(m, "frontmatter between --- lines");
   const out = {};
