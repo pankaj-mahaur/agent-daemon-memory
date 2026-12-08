@@ -79,7 +79,7 @@ is an object the review service issued in this process; any other value is refus
   machine-local tables, unshared notes and other projects' rows stay behind; global
   tables go only with `globalMemory` (default: when every project goes).
   `inspect(path)`: read-only `{ schemaVersion, current, newer, tables, problems }`.
-  `importStore({ src, token, dryRun, projects, isTTY })`: merges a copy into this store;
+  `importStore({ src, token, dryRun, projects })`: merges a copy into this store;
   needs a review token, refused in an agent's shell or without a terminal and for a copy
   from a newer schema; every note arrives pending (or quarantined) and re-screened, its
   hashes recomputed; `projects` maps a copy's project id (or slug) to `{ id, dir }`;

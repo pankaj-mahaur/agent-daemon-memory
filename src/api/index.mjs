@@ -279,8 +279,8 @@ export function createMemory(opts = {}) {
        * Merge a copy into this store (needs a review token; refused in an agent's shell or without a
        * terminal, and for a copy from a newer schema). dryRun: what would arrive, nothing written.
        */
-      async importStore({ src, token, dryRun = false, projects = {}, isTTY } = {}) {
-        guarded(isTTY);
+      async importStore({ src, token, dryRun = false, projects = {} } = {}) {
+        guarded();
         if (!isReviewToken(token)) throw Object.assign(new Error("importStore: this needs a review token (in your own terminal)"), { code: "REVIEW_REFUSED" });
         return run(async () => importStore(await h(), { src, dryRun, projects }));
       },

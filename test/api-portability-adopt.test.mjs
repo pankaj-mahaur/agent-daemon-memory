@@ -4,13 +4,14 @@
 // Claude Code, Codex (hooks.json and inline config.toml), CLAUDE_CONFIG_DIR, CODEX_HOME,
 // Windows .cmd shims and paths with spaces.
 
-import { test, after } from "node:test";
+import { test, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parse as parseToml } from "smol-toml";
 import { createMemory } from "../src/api/index.mjs";
+import { testSeams } from "../src/memory/gate-env.mjs";
 import { openDatabase } from "../src/memory/driver.mjs";
 
 const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad api v5 ")));
@@ -32,6 +33,10 @@ function memory(name, extraEnv = {}) {
   return { mem, root, home, project };
 }
 const terminal = { isTTY: () => true, ancestry: () => ({ verdict: "terminal" }) };
+// createMemory takes no stand-ins from callers: the tests set the internal seam (gate-env.mjs).
+const clearSeams = () => { for (const k of Object.keys(testSeams)) delete testSeams[k]; };
+beforeEach(() => { clearSeams(); Object.assign(testSeams, terminal); });
+afterEach(clearSeams);
 const sha = (f) => fs.readFileSync(f).toString("base64");
 
 /* ---------------- portability ---------------- */
@@ -58,21 +63,21 @@ test("export → import round trip on temp roots: scoped, pending, re-hashed, de
   assert.equal(seen.schemaVersion, seen.current);
 
   const b = memory("import-b");
-  const { token } = await b.mem.review.token(terminal);
+  const { token } = await b.mem.review.token();
   assert.ok(token);
   const before = (await b.mem.stats()).counts.learnings;
-  const dry = await b.mem.portability.importStore({ src: dest, token, dryRun: true, isTTY: () => true });
+  const dry = await b.mem.portability.importStore({ src: dest, token, dryRun: true });
   assert.equal(dry.dryRun, true);
   assert.equal(dry.inserted.learnings, 1);
   assert.equal((await b.mem.stats()).counts.learnings, before, "a dry run writes nothing");
 
-  const real = await b.mem.portability.importStore({ src: dest, token, isTTY: () => true, projects: { [pid ?? slug]: { id: pid, dir: b.project } } });
+  const real = await b.mem.portability.importStore({ src: dest, token, projects: { [pid ?? slug]: { id: pid, dir: b.project } } });
   assert.ok(real.importId);
   assert.equal(real.inserted.learnings, 1);
   const pending = await b.mem.review.pending({ cwd: b.project });
   assert.ok(pending.some((n) => n.text === "use pnpm, not npm, in this repo"), JSON.stringify(pending));
   assert.ok(!pending.some((n) => /another project/.test(n.text)));
-  const again = await b.mem.portability.importStore({ src: dest, token, isTTY: () => true, projects: { [pid ?? slug]: { id: pid, dir: b.project } } });
+  const again = await b.mem.portability.importStore({ src: dest, token, projects: { [pid ?? slug]: { id: pid, dir: b.project } } });
   assert.equal(again.inserted.learnings ?? 0, 0);
   assert.equal(again.deduped, 1, "the same note twice is one note");
 });
@@ -83,12 +88,14 @@ test("importStore is token-gated, refused in an agent shell, and refuses a newer
   const dest = path.join(a.home, "copy.db");
   await a.mem.portability.exportStore({ dest });
   const b = memory("gate-b");
-  await assert.rejects(b.mem.portability.importStore({ src: dest, token: null, isTTY: () => true }), (e) => e.code === "REVIEW_REFUSED");
-  await assert.rejects(b.mem.portability.importStore({ src: dest, token: {}, isTTY: () => true }), /review token/, "a look-alike token is no token");
-  await assert.rejects(b.mem.portability.importStore({ src: dest, token: null }), (e) => e.code === "REVIEW_REFUSED", "no terminal");
+  await assert.rejects(b.mem.portability.importStore({ src: dest, token: null }), (e) => e.code === "REVIEW_REFUSED");
+  await assert.rejects(b.mem.portability.importStore({ src: dest, token: {} }), /review token/, "a look-alike token is no token");
+  testSeams.isTTY = () => false;
+  await assert.rejects(b.mem.portability.importStore({ src: dest, token: null, isTTY: () => true }), (e) => e.code === "REVIEW_REFUSED", "no terminal; a caller's isTTY is ignored");
+  testSeams.isTTY = terminal.isTTY;
   const shell = memory("gate-shell", { AD_TOOL_SHELL: "1" });
-  const { token } = await b.mem.review.token(terminal);
-  await assert.rejects(shell.mem.portability.importStore({ src: dest, token, isTTY: () => true }), (e) => e.code === "REVIEW_REFUSED");
+  const { token } = await b.mem.review.token();
+  await assert.rejects(shell.mem.portability.importStore({ src: dest, token }), (e) => e.code === "REVIEW_REFUSED");
 
   const newer = path.join(a.home, "newer.db");
   fs.copyFileSync(dest, newer);
@@ -101,7 +108,7 @@ test("importStore is token-gated, refused in an agent shell, and refuses a newer
   assert.equal(seen.schemaVersion, 999);
   assert.match(seen.problems[0], /newer version/);
   assert.equal(sha(newer), before, "inspect writes nothing");
-  await assert.rejects(b.mem.portability.importStore({ src: newer, token, isTTY: () => true }), (e) => e.code === "IMPORT_NEWER_SCHEMA");
+  await assert.rejects(b.mem.portability.importStore({ src: newer, token }), (e) => e.code === "IMPORT_NEWER_SCHEMA");
 });
 
 /* ---------------- install.entries / adoptLegacy ---------------- */
