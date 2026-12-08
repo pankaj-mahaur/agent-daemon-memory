@@ -241,7 +241,11 @@ async function noteCorrection(opts, slug, l, proposedDir) {
     // A folder that shares its key with another (or is never a project) gets no metric.
     const keys = await hookProjectKeys(opts.cwd).catch(() => []);
     if (!keys.length) return;
-    const r = classifyCorrection(handle, { keys, text: l.text, captureRef: l.capture_ref || opts.sessionId || null, source: opts.sessionId ? "digest" : "hooks" });
+    const captureRef = l.capture_ref || opts.sessionId || null;
+    // The prompt hook already recorded this session's typed corrections: the digest's
+    // paraphrase of one would count it twice (report's summary vs its week rows).
+    if (opts.sessionId && captureRef && handle.get("SELECT 1 AS x FROM correction_events WHERE capture_ref = ? AND source = 'hooks' LIMIT 1", [captureRef])) return;
+    const r = classifyCorrection(handle, { keys, text: l.text, captureRef, source: opts.sessionId ? "digest" : "hooks" });
     if (r.reword) {
       const row = handle.get("SELECT text, evidence FROM learnings WHERE id = ?", [r.learningId]);
       await writeMemoryProposal({ kind: "memory-reword", learningId: r.learningId, text: row.text, evidence: `repeated twice after being shown; last time: ${l.text}`, origin: "ad (the same correction came back after the lesson was shown)", proposedDir });

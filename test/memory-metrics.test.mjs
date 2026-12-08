@@ -225,3 +225,65 @@ test("findRepeat honours the 10-minute rule when sessions can't be told apart", 
   assert.equal(findRepeat(handle, { keys: [p.key], text: "always pin node to 22 in ci", captureRef: null, now: NOW })?.row.id, id);
   void OLD;
 });
+
+// The prompt hook's corrections (capture-prompt.mjs) are correction events like the record tools'.
+const { capturePrompt } = await import("../src/memory/capture-prompt.mjs");
+const { promptSource } = await import("../src/hooks/prompt-source.mjs");
+const { memoryReport } = await import("../src/memory/report.mjs");
+const typedSrc = (prompt) => promptSource({ prompt }, { host: "claude", env: {}, scheduled: [] });
+const hookCapture = (p, prompt, sid) => capturePrompt(sid ? { prompt, session_id: sid } : { prompt }, { source: typedSrc(prompt), host: "claude", cwd: p.dir, handle });
+const rows = (key) => handle.all("SELECT source, capture_ref, match_kind FROM correction_events WHERE project_slug = ? ORDER BY id", [key]);
+
+test("hook capture: a new correction is one event in the note's transaction, and report's summary matches its week row", async () => {
+  const p = await project();
+  const r = await hookCapture(p, "no, we use pnpm here, not npm", "H1");
+  assert.equal(r.status, "pending");
+  assert.deepEqual(rows(p.key), [{ source: "hooks", capture_ref: "H1", match_kind: null }]);
+  const rep = memoryReport(handle, { keys: [p.key] });
+  assert.equal(rep.corrections.total, 1);
+  assert.equal(rep.corrections.hooks, 1);
+  assert.equal(rep.weekly.reduce((s, w) => s + w.captured, 0), rep.corrections.total, "summary == week rows");
+});
+
+test("hook capture: an exact repeat of an accepted lesson is counted (the sameNote branch)", async () => {
+  const p = await project();
+  const first = await hookCapture(p, "no, we use pnpm here, not npm", "H0");
+  acceptLearnings(handle, first.id);
+  handle.run("UPDATE learnings SET created_at = ? WHERE id = ?", ["2026-10-01 00:00:00", first.id]);
+  handle.run("DELETE FROM correction_events WHERE project_slug = ?", [p.key]);
+  const r = await hookCapture(p, "no, we use pnpm here, not npm", "H2");
+  assert.equal(r.status, "repeat");
+  assert.deepEqual(rows(p.key), [{ source: "hooks", capture_ref: "H2", match_kind: "exact" }]);
+});
+
+test("hook capture: shown twice and repeated in two sessions queues one memory-reword proposal", async () => {
+  const p = await project();
+  const id = await lesson(p, "no, run migrations with the db tool not by hand", { ref: "S0" });
+  const proposed = path.join(p.dir, ".agent-daemon", "proposed");
+  for (const ref of ["R1", "R2"]) {
+    recordInjections(handle, { captureRef: ref, projectKey: p.key, ids: [id], surface: "session-start" });
+    await hookCapture(p, "no, run migrations with the db tool not by hand", ref);
+  }
+  assert.equal(readdirSync(proposed).filter((f) => f.startsWith("memory-reword-")).length, 1);
+});
+
+test("hook capture without a session: the event's ref is never null; a re-capture doesn't count twice", async () => {
+  const p = await project();
+  const a = await hookCapture(p, "no, we use yarn here, not npm");
+  await hookCapture(p, "no, we use yarn here, not npm");
+  assert.equal(a.status, "pending", JSON.stringify(a));
+  const ev = rows(p.key);
+  assert.equal(ev.length, 1);
+  assert.match(ev[0].capture_ref, /^proc:prompt:/);
+});
+
+test("the digest doesn't count again a session the prompt hook already recorded", async () => {
+  const p = await project();
+  await hookCapture(p, "no, use the staging bucket for uploads", "D1");
+  const correction = { learning: { type: "correction", text: "Uploads should go to the staging bucket", evidence_quote: "x", evidence_speaker: "user", source_speaker: "user", confidence: 0.7, tags: [], capture_ref: "D1" }, targets: [] };
+  await applyLearnings({ classified: [correction], sessionId: "D1", sessionSummary: "t", cwd: p.dir });
+  assert.deepEqual(rows(p.key).map((e) => e.source), ["hooks"]);
+  // A session the hook didn't record still gets its digest event.
+  await applyLearnings({ classified: [{ ...correction, learning: { ...correction.learning, capture_ref: "D2" } }], sessionId: "D2", sessionSummary: "t", cwd: p.dir });
+  assert.deepEqual(rows(p.key).map((e) => e.source), ["hooks", "digest"]);
+});

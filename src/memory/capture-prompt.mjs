@@ -16,6 +16,7 @@ import { writeProvisional } from "./provisional-write.mjs";
 import { recordEvent, tombstoneHash } from "./l5-tables.mjs";
 import { normKey } from "./sqlite.mjs";
 import { ownWords } from "../mistakes/classify.mjs";
+import { classifyCorrection } from "./metrics.mjs";
 
 const ownWordsOf = (t) => ownWords(stripPasted(t));
 
@@ -201,11 +202,36 @@ export async function captureNote(o) {
   const nk = normKey(text);
   if (nk && discardedBefore(handle, nk, o.projectId)) return { status: "deleted-before", id: null, text, flags, phrases };
 
+  // A correction is a correction event too (report's summary, the repeat metric), as the
+  // record tools' are (capture.mjs): classified before any write, so a new note can't match
+  // itself and an exact repeat of an accepted lesson counts. Never a null ref: a session-less
+  // capture gets a process-style one (no injection claim), so a later drain can't count it again.
+  let cls = null;
+  const classify = () => {
+    if (o.kind !== "correction" || cls) return;
+    const keys = [o.projectSlug, ...(o.projectId ? [o.projectId] : [])].filter(Boolean);
+    const captureRef = row.captureRef ?? `proc:prompt:${nk ?? text}`.slice(0, 128);
+    cls = classifyCorrection(handle, { keys, text, captureRef, source: "hooks", host: o.host ?? null, now: (o.now ?? new Date()).getTime() });
+  };
+  const reword = async () => {
+    if (!cls?.reword) return;
+    try {
+      const old = handle.get("SELECT text FROM learnings WHERE id = ?", [cls.learningId]);
+      const { writeMemoryProposal } = await import("../digest/proposals.mjs");
+      const { ensureProjectDataDir } = await import("./project-dir.mjs");
+      await writeMemoryProposal({ kind: "memory-reword", learningId: cls.learningId, text: old.text, evidence: `repeated twice after being shown; last time: ${text}`, origin: "ad (the same correction came back after the lesson was shown)", proposedDir: path.join(ensureProjectDataDir(o.projectPath), "proposed") });
+    } catch {
+      // the metric never blocks capture
+    }
+  };
+
   const same = ep.sameNote(handle, o.projectSlug, text, nk ?? undefined, o.projectId ?? null);
   const hostDetail = o.host ? { host: String(o.host).slice(0, 20) } : null;
   const event = (kind, id, actor = source?.typed ? "user" : "system") => recordEvent(handle, { kind, learningId: id, projectId: o.projectId ?? null, actor, detail: kind === "captured" ? hostDetail : null, at: o.now });
 
   if (same) {
+    classify();
+    await reword();
     const cur = handle.get(`SELECT id, status, accepted_by, origin, superseded_by, observed_count, applied_to FROM learnings WHERE id = ?`, [same.id]);
     if (cur.accepted_by && ["active", "forget-requested"].includes(cur.status)) {
       event("repeated", cur.id);
@@ -252,6 +278,7 @@ export async function captureNote(o) {
 
   if (flags.length) {
     const qid = handle.transaction(() => {
+      classify();
       const id = ep.writeLearning(handle, { ...row, status: "quarantined", quarantineReason: `screen:${flags.join(",")}`, appliedTo: "quarantined" });
       if (id != null) event("captured", Number(id));
       return id == null ? null : Number(id);
@@ -259,7 +286,12 @@ export async function captureNote(o) {
     return { status: "quarantined", id: qid, text, flags, phrases };
   }
   const actor = source?.typed && source?.why !== "headless" ? "user" : "system";
-  const r = writeProvisional(handle, source, { row }, { now: o.now ?? new Date(), captureActor: actor, captureDetail: hostDetail });
+  // The event and the note in one transaction.
+  const r = handle.transaction(() => {
+    classify();
+    return writeProvisional(handle, source, { row }, { now: o.now ?? new Date(), captureActor: actor, captureDetail: hostDetail });
+  });
+  await reword();
   return { status: r.status === "provisional" ? "provisional" : "pending", id: r.id, text, flags, phrases };
 }
 
