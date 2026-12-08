@@ -15,11 +15,11 @@ Read the shared rules first: [../verify-tests/references/_core.md](../verify-tes
 
 ## Engine first
 
-If the repo has the verification engine (`verify.mjs` in the plugin or
-package), use it before doing anything by hand:
+If the verification engine is installed
+(`${CLAUDE_PLUGIN_ROOT}/server/verify.mjs` in the Claude Code plugin, `dist/bin/verify.mjs` in the installed npm package), use it before doing anything by hand:
 
-- `node <path>/verify.mjs plan` — shows which techniques the diff needs and why.
-- `node <path>/verify.mjs run` — runs them and writes one summary.
+- `node <engine>/verify.mjs plan` — shows which techniques the diff needs and why.
+- `node <engine>/verify.mjs run` — runs them and writes one summary.
 
 Use this skill's references to judge and explain the result, or to run a
 technique the engine skipped. If the engine is absent, follow the reference by

@@ -143,6 +143,20 @@ export function writeVerifyPackReferences(pluginDir, { src = VERIFY_PACK_SRC, sk
   return written;
 }
 
+/** Copy each allowlisted pack's entry SKILL.md into the plugin's skills/<skill>/SKILL.md (a pack without one is skipped). Returns the files written. */
+export function writeVerifyPackSkills(pluginDir, { src = VERIFY_PACK_SRC, skills = VERIFY_PACK_SKILLS } = {}) {
+  const written = [];
+  for (const skill of skills) {
+    const from = path.join(src, skill, "SKILL.md");
+    if (!fs.existsSync(from)) continue;
+    const dest = path.join(pluginDir, "skills", skill, "SKILL.md");
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(from, dest);
+    written.push(`skills/${skill}/SKILL.md`);
+  }
+  return written;
+}
+
 /** Copy the repo's agents/*.md into the plugin's agents/ (none: no folder). Returns the files written. */
 export function writeAgents(pluginDir, { src = AGENTS_SRC } = {}) {
   const written = [];
@@ -293,6 +307,7 @@ function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code",
   });
   writeCommon(plugin, version);
   writeCommandSkills(plugin, version);
+  writeVerifyPackSkills(plugin);
   writeVerifyPackReferences(plugin);
   writeAgents(plugin);
   fs.writeFileSync(path.join(plugin, "README.md"), pluginReadme(version, hookForm));

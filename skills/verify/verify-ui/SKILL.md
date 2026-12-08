@@ -10,11 +10,11 @@ Goal: evidence that a real user can see, reach and use the change. A UI is not d
 
 ## Engine first
 
-If the plugin ships `verify.mjs`, let it detect the repo and run the checks:
+If the verification engine is installed (`${CLAUDE_PLUGIN_ROOT}/server/verify.mjs` in the Claude Code plugin, `dist/bin/verify.mjs` in the installed npm package), let it detect the repo and run the checks:
 
 ```
-node <plugin-root>/verify.mjs --help   # probe the verbs first
-node <plugin-root>/verify.mjs run      # plan + run on the current diff
+node "${CLAUDE_PLUGIN_ROOT}/server/verify.mjs" --help   # probe the verbs first
+node "${CLAUDE_PLUGIN_ROOT}/server/verify.mjs" run      # plan + run on the current diff
 ```
 
 The engine runs repo scripts first and writes evidence under its own state folder. Read its summary; do not re-run the same commands by hand. No engine: follow the references below by hand.

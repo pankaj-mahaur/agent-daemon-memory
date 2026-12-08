@@ -80,6 +80,26 @@ test("build: the verify pack's references (allowlisted) and agents/*.md are copi
   assert.deepEqual(hosts.VERIFY_PACK_SKILLS, ["verify", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"]);
 });
 
+test("build: the real pack ships every entry skill and every reference file", () => {
+  const SRC = new URL("../skills/verify/", import.meta.url);
+  const plugin = tmpDir("ad-verify-pack-real-");
+  const skills = hosts.writeVerifyPackSkills(plugin);
+  const present = hosts.VERIFY_PACK_SKILLS.filter((s) => fs.existsSync(new URL(`${s}/SKILL.md`, SRC)));
+  for (const s of ["verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"]) assert.ok(present.includes(s), `${s} has an entry skill`);
+  assert.deepEqual(skills.sort(), present.map((s) => `skills/${s}/SKILL.md`).sort());
+  const refs = hosts.writeVerifyPackReferences(plugin);
+  const expected = hosts.VERIFY_PACK_SKILLS.flatMap((s) => {
+    try { return fs.readdirSync(new URL(`${s}/references/`, SRC)).filter((f) => /^[\w.-]+\.md$/.test(f)).map((f) => `skills/${s}/references/${f}`); } catch { return []; }
+  });
+  assert.ok(expected.length >= 50, `${expected.length} reference files`);
+  assert.deepEqual(refs.sort(), expected.sort());
+  // Shared-core links resolve inside the plugin tree too.
+  for (const r of [...skills, ...refs]) {
+    const text = fs.readFileSync(path.join(plugin, r), "utf8");
+    for (const m of text.matchAll(/\]\((\.\.\/[^)#]+\.md)\)/g)) assert.ok(fs.existsSync(path.resolve(path.dirname(path.join(plugin, r)), m[1])), `${r}: ${m[1]}`);
+  }
+});
+
 test("packed npm tarball: `agent-daemon-memory verify run` works from the installed dist", () => {
   const out = tmpDir("ad-verify-npm-");
   mem.build({ out });

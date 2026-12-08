@@ -49,11 +49,11 @@ Full rules with forbidden-command examples: [references/_safety.md](references/_
 
 ## Engine first
 
-If the repo has the verification engine (`verify.mjs` in the plugin or
-package), use it before doing anything by hand:
+If the verification engine is installed
+(`${CLAUDE_PLUGIN_ROOT}/server/verify.mjs` in the Claude Code plugin, `dist/bin/verify.mjs` in the installed npm package), use it before doing anything by hand:
 
-- `node <path>/verify.mjs plan` shows which techniques the diff needs and why.
-- `node <path>/verify.mjs run` runs the local, safe ones and writes one summary.
+- `node <engine>/verify.mjs plan` shows which techniques the diff needs and why.
+- `node <engine>/verify.mjs run` runs the local, safe ones and writes one summary.
 
 Shared rules on running checks and on evidence:
 [../verify-tests/references/_core.md](../verify-tests/references/_core.md) and

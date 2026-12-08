@@ -36,7 +36,7 @@ If any rule would be broken, stop and ask.
 ## Steps
 
 1. Read repo config first: existing security CI jobs, `.semgrep.yml`, `.gitleaks.toml`, `bandit` config in `pyproject.toml`, audit settings, SECURITY.md. Use what the repo already runs before adding anything.
-2. If the engine `verify.mjs` is present, plan and run through it (`node verify.mjs run ...`) so one permission covers the run and evidence is written the standard way. If it is absent, run the same commands by hand and keep evidence per [_evidence.md](../verify-tests/references/_evidence.md).
+2. If the verification engine is installed (`${CLAUDE_PLUGIN_ROOT}/server/verify.mjs` in the Claude Code plugin, `dist/bin/verify.mjs` in the installed npm package), plan and run through it (`node <engine>/verify.mjs run`) so one permission covers the run and evidence is written the standard way. If it is absent, run the same commands by hand and keep evidence per [_evidence.md](../verify-tests/references/_evidence.md).
 3. Pick techniques by the change:
 
 | Change | Reference |
