@@ -276,7 +276,7 @@ test("PreCompact leaves a snapshot and never blocks", async () => {
   const f = path.join(wrapupDir(P), "snapshots", `${sid}.json`);
   const snap = JSON.parse(fs.readFileSync(f, "utf8"));
   assert.equal(snap.session, sid);
-  assert.ok(snap.edits.some((e) => e.endsWith("src/parser.js")));
+  assert.ok(snap.edits.some((e) => e.replace(/\\/g, "/").endsWith("src/parser.js")));
 });
 
 test("the start line: N proposals ready, daily, then weekly after three reminders; none for zero", async () => {
