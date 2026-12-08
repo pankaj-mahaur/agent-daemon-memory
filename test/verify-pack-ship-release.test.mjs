@@ -60,3 +60,11 @@ for (const r of REFS) {
     }
   });
 }
+
+for (const r of REFS) {
+  test(`release-${r}: downloads need the user's OK`, () => {
+    const text = readFileSync(join(dir, `release-${r}.md`), "utf8");
+    assert.doesNotMatch(text, /temporary[^.\n]*is fine/i);
+    assert.match(text, /any download[^.]*needs the user's OK first/);
+  });
+}

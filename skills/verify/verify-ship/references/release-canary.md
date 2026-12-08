@@ -22,7 +22,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 6. Validate offline: schema check (kubeconform with the CRD schemas) or at least a YAML parse; run PromQL queries against a non-prod Prometheus only through the remote gate below.
 
 - Remote gate: validate client-side only by default. Anything that contacts a cluster, registry, monitoring backend (Prometheus, tracker API) or cloud API needs a named non-prod context and a per-run user OK. First run `kubectl config current-context` (or the tool's equivalent); if it looks like prod or is unknown, stop and ask.
-- If a tool named here is absent, report `not run: tool absent` and ask. Do not add a tool, dependency or config on your own.
+- If a tool named here is absent, report `not run: tool absent` and ask. Do not add a tool, dependency or config on your own. Use npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally; any download (first npx/uvx fetch, docker pull, a promtool or kubeconform binary) needs the user's OK first.
 
 ## Trust check
 
