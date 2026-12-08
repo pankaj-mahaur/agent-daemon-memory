@@ -61,7 +61,7 @@ cp price.bak price.mjs
 node --test unit.test.mjs     # expect: pass 4
 ```
 
-StrykerJS on the diff, when installed (config shape VERIFIED; not run here):
+StrykerJS on the diff, when installed (Stryker config VERIFIED; not run here):
 
 ```js
 // stryker.config.mjs

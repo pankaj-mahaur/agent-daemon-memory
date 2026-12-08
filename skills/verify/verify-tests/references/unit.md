@@ -20,7 +20,7 @@ One function, class or module, in isolation, in milliseconds. The base of the py
 2. Write one test per behaviour: the normal case, each boundary, each error path the diff touches.
 3. Run the narrowest command first, then the package's full unit suite.
 4. Tools per stack (use the repo's choice first):
-   - JS/TS: the `test` script; `node --test` (VERIFIED, built in), Vitest, Jest, Mocha (probe `--help` at runtime).
+   - JS/TS: the `test` script; `node --test` (built in; run here), Vitest, Jest, Mocha (probe `--help` at runtime).
    - Python: `pytest` or `python -m unittest` (unittest built in; pytest flags: probe `--help`).
    - Go: `go test ./pkg/...` (built in). Rust: `cargo test`. Java: `mvn test` / `gradle test`.
 

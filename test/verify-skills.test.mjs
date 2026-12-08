@@ -78,3 +78,47 @@ test("shared core and evidence format hold the parts every technique relies on",
   assert.match(ev, /skipped \(budget: 60 s/);
   assert.match(ev, /exit <code>/);
 });
+
+// The tools the research's verification round confirmed (verification/r2-tools.md).
+// A tool marked VERIFIED in a reference must be one of these; anything else says
+// "probe at runtime" or "built in".
+const R2_VERIFIED = ["Stryker", "mutmut", "cargo mutants", "cargo-mutants", "PIT", "pitest", "gremlins", "Jazzer", "Atheris", "ruff", "golangci-lint", "cargo-llvm-cov", "Schemathesis", "Playwright", "axe", "BackstopJS", "Lighthouse", "lhci", "ZAP", "pytm", "k6", "Locust", "conftest", "kubeconform", "hadolint", "toxiproxy", "promtool", "Argo Rollouts", "py-spy", "Kani"];
+
+test("every VERIFIED tool mark names a tool from the verified research set", () => {
+  for (const s of skills) {
+    const dir = path.join(PACK, s, "references");
+    for (const f of fs.readdirSync(dir)) {
+      const text = fs.readFileSync(path.join(dir, f), "utf8");
+      for (const m of text.matchAll(/VERIFIED/g)) {
+        const before = text.slice(0, m.index);
+        const clause = before.slice(Math.max(before.lastIndexOf("\n"), before.lastIndexOf(". "), before.lastIndexOf("; ")));
+        assert.ok(R2_VERIFIED.some((t) => clause.includes(t)), `${s}/${f}: VERIFIED mark without a verified tool: ${clause.trim()}`);
+      }
+    }
+  }
+});
+
+test("every link and reference path in the pack and its docs resolves", () => {
+  const files = [];
+  for (const s of skills) {
+    files.push(path.join(PACK, s, "SKILL.md"));
+    for (const f of fs.readdirSync(path.join(PACK, s, "references"))) files.push(path.join(PACK, s, "references", f));
+  }
+  const DOCS = path.join(PACK, "..", "..", "docs");
+  files.push(path.join(DOCS, "verification.md"), path.join(DOCS, "COVERAGE.md"));
+  for (const file of files) {
+    const text = fs.readFileSync(file, "utf8");
+    for (const m of text.matchAll(/\]\(([^)#]+\.md)(#[^)]*)?\)/g)) assert.ok(fs.existsSync(path.resolve(path.dirname(file), m[1])), `${file}: link ${m[1]}`);
+    // `other.md` inside a reference names a sibling reference; `references/x.md` in SKILL.md a file below it.
+    const refDir = path.dirname(file);
+    for (const m of text.matchAll(/`((?:references\/)?[\w-]+\.md)`/g)) {
+      if (file.startsWith(DOCS)) continue;
+      assert.ok(fs.existsSync(path.join(refDir, m[1])), `${file}: ${m[1]}`);
+    }
+  }
+  // COVERAGE.md: every row marked done points at a file that exists.
+  const cov = fs.readFileSync(path.join(DOCS, "COVERAGE.md"), "utf8");
+  const done = [...cov.matchAll(/^\|[^\n]*?(verify-[a-z]+) → `(references\/[\w-]+\.md)`[^\n]*P1 done/gm)];
+  assert.equal(done.length, 9);
+  for (const [, skill, ref] of done) assert.ok(fs.existsSync(path.join(PACK, skill, ref)), `${skill}/${ref}`);
+});

@@ -20,7 +20,7 @@ Does it start at all? Build, boot, hit a health check and one to three critical 
 3. Wait for a ready signal (a log line, a port), never a fixed sleep; time-box it (10–30 s).
 4. Hit the health route and one to three critical paths; assert on status and content.
 5. Stop the process in teardown.
-6. Tools: the repo's runner plus built-ins (`node:child_process` + `fetch`, VERIFIED); Python `subprocess` + `urllib`; Go `os/exec` + `net/http`. CLIs: run `--help` and one real command.
+6. Tools: the repo's runner plus built-ins (`node:child_process` + `fetch`, built in; run here); Python `subprocess` + `urllib`; Go `os/exec` + `net/http`. CLIs: run `--help` and one real command.
 
 ## Trust check
 

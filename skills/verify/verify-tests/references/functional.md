@@ -21,7 +21,7 @@ A whole path across units, from the entry point to the result: an HTTP route, a 
 3. Cover the happy path and each error path the diff touches; assert on status, body and side effects.
 4. Close servers and connections in teardown so the run ends.
 5. Tools per stack (repo's choice first):
-   - JS/TS: `node --test` with `fetch` (VERIFIED, built in); supertest, Fastify `inject` (probe at runtime).
+   - JS/TS: `node --test` with `fetch` (built in; run here); supertest, Fastify `inject` (probe at runtime).
    - Python: Flask/Django/FastAPI test clients (probe at runtime).
    - Go: `net/http/httptest` (built in). Java: Spring MockMvc (probe at runtime).
 
