@@ -88,3 +88,20 @@ export async function realToken() {
   const r = await svc.reviewToken({ env: {}, isTTY: () => true, ancestry: () => ({ verdict: "terminal", root: "windowsterminal" }) });
   return r.token;
 }
+
+/**
+ * Run a session through the real brief and submit steps: records a session with a transcript,
+ * builds its brief, submits the proposals → the stored records.
+ */
+export async function submitVia(world, proposals, { session = `sub-${Math.random().toString(36).slice(2, 8)}`, entries = null } = {}) {
+  const { updateSession } = await import("../src/wrapup/state.mjs");
+  const { briefTool, submitTool } = await import("../src/wrapup/tools.mjs");
+  const { listProposals } = await import("../src/wrapup/store.mjs");
+  const transcript = writeTranscript(world, `t-${session}`, entries ?? [user("rename parse to parseText in src/parser.js and update the docs"), assistant([toolUse("Edit", { file_path: path.join(world.project, "src/parser.js") }, "e1"), { type: "text", text: "Renamed." }]), user("bye")]);
+  updateSession(world.project, session, (s) => ({ ...s, cwd: world.project, transcript, typed: 3, corrections: 0, started: Date.now() - 60_000, status: "blocked" }));
+  const text = await briefTool({ cwd: world.project });
+  const id = /^brief_id: (\S+)/m.exec(text)?.[1];
+  const before = new Set(listProposals(world.project).map((p) => p.id));
+  const line = await submitTool({ cwd: world.project, args: { brief_id: id, proposals } });
+  return { line, records: listProposals(world.project).filter((p) => !before.has(p.id)) };
+}

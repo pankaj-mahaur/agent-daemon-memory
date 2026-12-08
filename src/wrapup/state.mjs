@@ -15,6 +15,10 @@ const sessionFile = (cwd, sid) => path.join(sub(cwd, "sessions"), `${sessionKey(
 const pendingFile = (cwd, sid) => path.join(sub(cwd, "pending"), `${sessionKey(sid)}.json`);
 const ledgerFile = (cwd) => path.join(sub(cwd, "ledger"), "passes.json");
 
+// Strictly increasing within this process, so two sessions touched in the same millisecond still order.
+let lastStamp = 0;
+const stamp = () => (lastStamp = Math.max(Date.now(), lastStamp + 1));
+
 export function readSession(cwd, sid) {
   if (!sid) return null;
   const s = readJson(sessionFile(cwd, sid));
@@ -27,7 +31,7 @@ export function updateSession(cwd, sid, fn) {
   const old = readSession(cwd, sid) ?? {};
   const next = fn({ ...old }) ?? old;
   next.session = String(sid);
-  next.updated = Date.now();
+  next.updated = stamp();
   writeJson(sessionFile(cwd, sid), next);
   return next;
 }

@@ -53,12 +53,10 @@ const readText = (f) => {
 
 /** Write inside an allowed root only: no `..`, no symlink out, the target not a link. */
 function writeInside(root, abs, text, { create = false } = {}) {
+  // Where the target really is (symlinks on the way resolved, a folder not made yet counted by its nearest real ancestor) must be inside the root's real place.
   const realRoot = realOrResolved(root);
   const target = path.resolve(abs);
-  if (!inside(path.resolve(root), target) && !inside(realRoot, realOrResolved(target))) throw new Refused("outside the allowed folder", "OUTSIDE");
-  let anc = path.dirname(target);
-  while (!fs.existsSync(anc) && anc !== path.dirname(anc)) anc = path.dirname(anc);
-  if (!(realOrResolved(anc) === realRoot || inside(realRoot, realOrResolved(anc)))) throw new Refused("a folder on the path leaves the allowed folder", "OUTSIDE");
+  if (!inside(realRoot, realOrResolved(target))) throw new Refused("outside the allowed folder", "OUTSIDE");
   let st = null;
   try {
     st = fs.lstatSync(target);
@@ -252,7 +250,7 @@ async function applyLearning({ cwd, p, now }, token) {
   if (!handle) return { ok: false, why: "the memory store can't be opened" };
   const root = path.resolve(cwd);
   const slug = ep.projectSlug(root);
-  const id = await ep.insertLearning({ sessionId: p.session ?? null, projectSlug: slug, projectPath: root, projectId: projectIdOf(root), category: p.type ?? "pattern", text: p.text, evidence: p.evidence?.[0] ?? null, confidence: p.confidence ?? 0.6, tags: ["wrapup"], origin: "agent", captureRef: `wrapup:${p.id}` });
+  const id = await ep.insertLearning({ sessionId: null, projectSlug: slug, projectPath: root, projectId: projectIdOf(root), category: p.type ?? "pattern", text: p.text, evidence: p.evidence?.[0] ?? null, confidence: p.confidence ?? 0.6, tags: ["wrapup"], origin: "agent", captureRef: `wrapup:${p.id}` });
   if (id == null) return { ok: true, text: "That note is already in your memory.", ops: [{ type: "none", display: "note (already known)" }] };
   rs.acceptLearning(handle, token, id, { appliedTo: "memory:project", now: new Date(now) });
   let memoryFile = null;

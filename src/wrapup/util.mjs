@@ -75,12 +75,23 @@ export function homeToTilde(text, home = os.homedir()) {
   return out;
 }
 
-/** The real path of an existing folder or file, or the resolved one when it doesn't exist yet. */
+/**
+ * The real path of a file or folder: the real path of its nearest existing ancestor plus what
+ * doesn't exist yet. Two paths compared through this agree on where they really are, symlinks
+ * and a temp folder's own aliases (macOS /var) included, even before either exists.
+ */
 export function realOrResolved(p) {
-  try {
-    return fs.realpathSync.native(p);
-  } catch {
-    return path.resolve(p);
+  let cur = path.resolve(p);
+  const rest = [];
+  for (;;) {
+    try {
+      return path.join(fs.realpathSync.native(cur), ...rest.reverse());
+    } catch {
+      const up = path.dirname(cur);
+      if (up === cur) return path.resolve(p);
+      rest.push(path.basename(cur));
+      cur = up;
+    }
   }
 }
 
