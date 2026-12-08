@@ -17,8 +17,9 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 3. Rate limits: set per-client or per-route limits with a clear response (429 plus `Retry-After`).
 4. Circuit breakers: set connection pool limits and outlier detection (for example consecutive 5xx, interval, ejection time, max ejection percent below 100).
 5. Retries: bounded count, only on idempotent calls, with a per-try timeout shorter than the overall timeout.
-6. Validate offline: schema check or `--dry-run=server` against a non-prod cluster with OK; else a YAML parse with a weight-sum check (partial).
+6. Validate offline: client-side schema check (kubeconform); `--dry-run=server` only through the remote gate below; else a YAML parse with a weight-sum check (partial).
 
+- Remote gate: validate client-side only by default. Anything that contacts a cluster, registry, monitoring backend (Prometheus, tracker API) or cloud API needs a named non-prod context and a per-run user OK. First run `kubectl config current-context` (or the tool's equivalent); if it looks like prod or is unknown, stop and ask.
 - If a tool named here is absent, report `not run: tool absent` and ask. Do not add a tool, dependency or config on your own.
 
 ## Trust check
@@ -27,7 +28,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 - Max ejection percent is below 100, so a bad breaker cannot drop all hosts.
 - Retries times per-try timeout fits inside the caller's timeout.
 - The rollback weight is written down and is one edit away.
-- Any loosened threshold, silenced alert or flipped default in the diff is listed in the report and needs user approval.
+- Any loosened or tuned threshold, deleted or silenced alert, or flipped flag default in the diff is listed in the report and needs user approval.
 
 ## Exit criteria
 

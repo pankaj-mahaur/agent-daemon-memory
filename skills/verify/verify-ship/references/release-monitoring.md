@@ -21,6 +21,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 6. Check syntax: `promtool check rules rules.yml`.
 7. Unit-test the logic: `promtool test rules tests.yml` with an input series that should fire and one that should not.
 
+- Remote gate: validate client-side only by default. Anything that contacts a cluster, registry, monitoring backend (Prometheus, tracker API) or cloud API needs a named non-prod context and a per-run user OK. First run `kubectl config current-context` (or the tool's equivalent); if it looks like prod or is unknown, stop and ask.
 - If a tool named here is absent, report `not run: tool absent` and ask. Do not add a tool, dependency or config on your own.
 
 ## Trust check
@@ -28,7 +29,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 - The test feeds a series that crosses the threshold and asserts the alert fires, and one that stays under and asserts nothing fires.
 - Each paging alert names a runbook that exists.
 - Thresholds come from an SLO or measured baseline, not a guess.
-- Any loosened threshold, silenced alert or flipped default in the diff is listed in the report and needs user approval.
+- Any loosened or tuned threshold, deleted or silenced alert, or flipped flag default in the diff is listed in the report and needs user approval.
 
 ## Exit criteria
 

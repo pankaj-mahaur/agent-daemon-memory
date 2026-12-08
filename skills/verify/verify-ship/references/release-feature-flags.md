@@ -19,6 +19,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 5. Test both branches: flag on and flag off, plus provider failure.
 6. Record owner, expiry date and a cleanup ticket for each flag.
 
+- Remote gate: validate client-side only by default. Anything that contacts a cluster, registry, monitoring backend (Prometheus, tracker API) or cloud API needs a named non-prod context and a per-run user OK. First run `kubectl config current-context` (or the tool's equivalent); if it looks like prod or is unknown, stop and ask.
 - If a tool named here is absent, report `not run: tool absent` and ask. Do not add a tool, dependency or config on your own.
 
 ## Trust check
@@ -26,7 +27,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 - A test forces the provider to throw and asserts the old path runs.
 - The off branch is the current behavior, unchanged.
 - No flag value is logged with user data next to it.
-- Any loosened threshold, silenced alert or flipped default in the diff is listed in the report and needs user approval.
+- Any loosened or tuned threshold, deleted or silenced alert, or flipped flag default in the diff is listed in the report and needs user approval.
 
 ## Exit criteria
 

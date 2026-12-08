@@ -43,3 +43,20 @@ for (const r of REFS) {
     }
   });
 }
+
+// Nothing remote by default: each reference carries the remote gate, and any
+// line naming a cluster-side command also names the gate or a human.
+for (const r of REFS) {
+  test(`release-${r}: remote gate and approval rules`, () => {
+    const text = readFileSync(join(dir, `release-${r}.md`), "utf8");
+    assert.match(text, /kubectl config current-context/);
+    assert.match(text, /per-run user OK/);
+    assert.match(text, /stop and ask/);
+    assert.match(text, /flipped flag default in the diff is listed in the report and needs user approval/);
+    for (const line of text.split("\n")) {
+      if (/--dry-run=server|kubectl (apply|argo rollouts promote)|helm (install|upgrade|rollback)|terraform (plan|apply)/.test(line)) {
+        assert.match(line, /remote gate|human|never/i, `ungated: ${line.trim()}`);
+      }
+    }
+  });
+}

@@ -17,9 +17,10 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 2. Keep `sendDefaultPii: false`.
 3. Add a `beforeSend` hook that scrubs secrets and PII: auth headers, cookies, request bodies, tokens, emails, IPs.
 4. Unit-test the scrub function with a fake event, without the SDK.
-5. In staging, send one test event and read it in the tracker: it shows environment and release, and nothing sensitive.
+5. Through the remote gate below, in a named staging project, send one test event and read it in the tracker: it shows environment and release, and nothing sensitive.
 6. Upload source maps or debug files for the release in CI, not from the agent.
 
+- Remote gate: validate client-side only by default. Anything that contacts a cluster, registry, monitoring backend (Prometheus, tracker API) or cloud API needs a named non-prod context and a per-run user OK. First run `kubectl config current-context` (or the tool's equivalent); if it looks like prod or is unknown, stop and ask.
 - If a tool named here is absent, report `not run: tool absent` and ask. Do not add a tool, dependency or config on your own.
 
 ## Trust check
@@ -27,7 +28,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 - The scrub test asserts each sensitive value is absent from the output, not just that a key was renamed.
 - The staging test event was read back, not only sent.
 - Sample rates are set on purpose, not left at defaults that drop or flood.
-- Any loosened threshold, silenced alert or flipped default in the diff is listed in the report and needs user approval.
+- Any loosened or tuned threshold, deleted or silenced alert, or flipped flag default in the diff is listed in the report and needs user approval.
 
 ## Exit criteria
 

@@ -18,9 +18,10 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 2. Argo Rollouts `AnalysisTemplate`: each metric sets `successCondition` (and `failureCondition` when needed), `interval`, `count` and `failureLimit`. Keep `failureLimit` low (0-1) for error-rate metrics.
 3. Add every NEW metric with `dryRun: true` first. It runs and records, but cannot fail the rollout. Promote it to a gating metric only after it has run clean on real canaries.
 4. Flagger `Canary`: set `analysis.interval`, `threshold` (failed checks before rollback), `maxWeight`, `stepWeight`; add `webhooks` for pre-rollout smoke tests and a `confirm-promotion` gate.
-5. Keep the final promotion manual: a human promotes (`kubectl argo rollouts promote`, or a Flagger confirm webhook). Abort must roll back automatically.
-6. Validate offline: schema check (kubeconform with the CRD schemas) or at least a YAML parse; run each PromQL query against staging data when you have it.
+5. Keep the final promotion manual: a human promotes (the human runs `kubectl argo rollouts promote`; the agent never does, or a Flagger confirm webhook). Abort must roll back automatically.
+6. Validate offline: schema check (kubeconform with the CRD schemas) or at least a YAML parse; run PromQL queries against a non-prod Prometheus only through the remote gate below.
 
+- Remote gate: validate client-side only by default. Anything that contacts a cluster, registry, monitoring backend (Prometheus, tracker API) or cloud API needs a named non-prod context and a per-run user OK. First run `kubectl config current-context` (or the tool's equivalent); if it looks like prod or is unknown, stop and ask.
 - If a tool named here is absent, report `not run: tool absent` and ask. Do not add a tool, dependency or config on your own.
 
 ## Trust check
@@ -29,7 +30,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 - New metrics are `dryRun: true`; the diff does not flip an existing gate to dry run to make a rollout pass.
 - Abort and rollback are automatic; full promotion is not.
 - Queries use no user ids, URLs or IPs as labels.
-- Any loosened threshold, silenced alert or flipped default in the diff is listed in the report and needs user approval.
+- Any loosened or tuned threshold, deleted or silenced alert, or flipped flag default in the diff is listed in the report and needs user approval.
 
 ## Exit criteria
 
