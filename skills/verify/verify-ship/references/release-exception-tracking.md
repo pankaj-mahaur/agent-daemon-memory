@@ -1,0 +1,94 @@
+# Release: exception tracking
+
+Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-tests/references/_core.md) · [_evidence.md](../../verify-tests/references/_evidence.md)
+
+## When
+
+- A service adds or changes error tracking (Sentry or a similar SDK).
+- A release needs errors tied to its version.
+
+## Skip when
+
+- The repo has no tracker and nobody asked for one.
+
+## Steps
+
+1. Init once, early, with `environment` and `release` set (release = the build's version or commit SHA). DSN comes from env, never from code.
+2. Keep `sendDefaultPii: false`.
+3. Add a `beforeSend` hook that scrubs secrets and PII: auth headers, cookies, request bodies, tokens, emails, IPs.
+4. Unit-test the scrub function with a fake event, without the SDK.
+5. In staging, send one test event and read it in the tracker: it shows environment and release, and nothing sensitive.
+6. Upload source maps or debug files for the release in CI, not from the agent.
+
+- If a tool named here is absent, report `not run: tool absent` and ask. Do not add a tool, dependency or config on your own.
+
+## Trust check
+
+- The scrub test asserts each sensitive value is absent from the output, not just that a key was renamed.
+- The staging test event was read back, not only sent.
+- Sample rates are set on purpose, not left at defaults that drop or flood.
+- Any loosened threshold, silenced alert or flipped default in the diff is listed in the report and needs user approval.
+
+## Exit criteria
+
+- Scrub tests pass; init sets environment and release with PII off; staging event checked clean.
+
+## Evidence to report
+
+- Test command and result line, init options (no DSN value), staging event check result or why it was not run.
+
+## Anti-patterns
+
+- `sendDefaultPii: true` to "get more context".
+- Logging the DSN or a whole event to the console.
+- Sending a test event to the production project.
+- A `beforeSend` that only covers top-level keys.
+
+## Scaffold
+
+Scrub function tested in plain node, no SDK.
+
+```js
+// scrub.mjs
+const SECRET_KEYS = /pass(word)?|secret|token|authorization|cookie|api[-_]?key|email|phone/i;
+const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
+function clean(v, depth = 0) {
+  if (depth > 8) return "[depth]";
+  if (typeof v === "string") return v.replace(EMAIL, "[email]");
+  if (Array.isArray(v)) return v.map((x) => clean(x, depth + 1));
+  if (v && typeof v === "object") {
+    const out = {};
+    for (const [k, x] of Object.entries(v)) out[k] = SECRET_KEYS.test(k) ? "[redacted]" : clean(x, depth + 1);
+    return out;
+  }
+  return v;
+}
+// Sentry.init({ dsn: process.env.SENTRY_DSN, environment, release, sendDefaultPii: false, beforeSend: scrubEvent })
+export function scrubEvent(event) {
+  const e = clean(event);
+  if (e.user) e.user = e.user.id ? { id: e.user.id } : undefined;
+  if (e.request) { delete e.request.cookies; delete e.request.data; }
+  return e;
+}
+```
+
+```js
+// scrub.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { scrubEvent } from "./scrub.mjs";
+test("scrubs secrets, PII and request bodies", () => {
+  const ev = { message: "login failed for a@b.co", user: { id: "u1", email: "a@b.co", ip_address: "10.0.0.1" },
+    request: { headers: { Authorization: "Bearer x", accept: "json" }, cookies: "s=1", data: { password: "p" } },
+    extra: { apiKey: "k", nested: [{ token: "t" }] } };
+  const out = JSON.stringify(scrubEvent(ev));
+  for (const bad of ["a@b.co", "Bearer x", "10.0.0.1", "s=1", '"p"', '"k"', '"t"']) assert.ok(!out.includes(bad), bad);
+  assert.ok(out.includes("json"));
+});
+```
+
+```sh
+node --test scrub.test.mjs
+```
+
+Result line: `ℹ pass 1` / `ℹ fail 0`. Staging test event: not run (no staging project in this context).
