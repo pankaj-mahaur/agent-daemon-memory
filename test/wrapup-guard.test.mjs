@@ -122,7 +122,7 @@ test("the unmutated tree: every probe scenario shows its guard holding", () => {
 });
 
 for (const c of CASES) {
-  test(`mutation: with ${c.guard} removed, the probe sees the bad outcome (so the guard test is real)`, () => {
+  test(`mutation: with ${c.guard} removed, the probe sees the bad outcome (so the guard test is real)`, { skip: c.scenario === "colon" && process.platform === "win32" && "a colon can't be made in a Windows file name" }, () => {
     const src = mutated(`mut-${c.scenario}`, c.file, c.from, c.to);
     assert.deepEqual(probe(src, c.scenario), c.bad);
   });
