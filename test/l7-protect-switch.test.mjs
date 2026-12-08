@@ -405,7 +405,8 @@ test("the verb: protect off is token-only for the agent (bare, wrapped, nested, 
   assert.doesNotMatch(sp(c, BASE_CALL(c, "ad protect off")).why, /protect|\bad\s+[a-z]/i);
 });
 
-test("the file: writing it directly (the shell, the file tools, a script, a move) is denied while self-protection is on", () => {
+// (POSIX spellings: the Windows spellings of ad's state are judged by the self-protect-state suites, and the switch file is one more file under memory/.)
+test("the file: writing it directly (the shell, the file tools, a script, a move) is denied while self-protection is on", { skip: process.platform === "win32" }, () => {
   const c = fresh();
   const f = path.join(c.root, "memory", "self-protect-off.json");
   const rec = '{"v":1,"off":true,"since":"2026-12-09T10:00:00.000Z","until":null}';
@@ -465,7 +466,7 @@ test("the file: a planted file can't be read as off when the agent could plant i
   }
 });
 
-test("the file is ad's own, guarded state: memory/self-protect-off.json under the root; a root that isn't home's .agent-daemon works the same", () => {
+test("the file is ad's own, guarded state: memory/self-protect-off.json under the root; a root that isn't home's .agent-daemon works the same", { skip: process.platform === "win32" }, () => {
   const c = fresh();
   assert.equal(SW.switchPath(c.root), path.join(c.root, "memory", "self-protect-off.json"));
   const custom = path.join(c.home, "elsewhere", "ad-state");
