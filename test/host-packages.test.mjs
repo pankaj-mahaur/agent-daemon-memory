@@ -115,7 +115,14 @@ test("Claude Code: the command skills (typed only), the memory skill (model-invo
     assert.ok(fs.readFileSync(f, "utf8").includes(`npx -y ${NAME}@${version} `), `${c}: commands pinned to this version`);
   }
   assert.doesNotMatch(front(path.join(CC_PLUGIN, "skills", NAME, "SKILL.md")), /disable-model-invocation/, "the memory skill stays model-invocable");
-  assert.deepEqual(fs.readdirSync(path.join(CC_PLUGIN, "skills")).sort(), [NAME, "forget", "recall", "remember", "report", "restore", "verify-report", "verify-run"].sort(), "forget and restore since L5; verify-run and verify-report with the verification pack");
+  // The verification pack's entry skills: model-invocable, named for their folder.
+  const PACK = ["verify-quality", "verify-security", "verify-ship", "verify-tests", "verify-ui"];
+  for (const p of PACK) {
+    const fm = front(path.join(CC_PLUGIN, "skills", p, "SKILL.md"));
+    assert.doesNotMatch(fm, /disable-model-invocation/, `${p}: the model picks it`);
+    assert.match(fm, new RegExp(`^name: ${p}$`, "m"));
+  }
+  assert.deepEqual(fs.readdirSync(path.join(CC_PLUGIN, "skills")).sort(), [NAME, "forget", "recall", "remember", "report", "restore", "verify-report", "verify-run", ...PACK].sort(), "forget and restore since L5; verify-run and verify-report and the pack entry skills with the verification pack");
   // The plugin directory refuses a plugin without a README (40+ words) and a licence; it warns without author and icon.
   const readme = fs.readFileSync(path.join(CC_PLUGIN, "README.md"), "utf8");
   assert.ok(readme.split(/\s+/).filter(Boolean).length >= 40);
