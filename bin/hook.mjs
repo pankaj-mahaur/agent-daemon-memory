@@ -110,6 +110,20 @@ async function toolBeforeMain() {
       // Self-protection first, loaded only when the text needs it (D12 fast path).
       selfProtect = tb.selfProtectTriggered(input) ? (await import("../src/hooks/self-protect.mjs")).selfProtect(input, { host }) : null;
       out = tb.toolBefore(input, { host, onWarning: (w) => (warning = w), onCheckFail: (w) => (checkFail = w), selfProtect });
+      // Work mode read-only (hooks/work-mode.mjs): an ask before a write, only when nothing
+      // else decided. It never relaxes a rule's or self-protection's decision.
+      if (!out) {
+        try {
+          const WM = await import("../src/hooks/work-mode.mjs");
+          const why = WM.readOnlyReason(input, tb.callText(input), { host });
+          if (why) {
+            const { toolDecision } = await import("../src/hooks/host-capabilities.mjs");
+            out = toolDecision("ask", { host, permissionMode: input?.permission_mode, reason: why, notice: null });
+          }
+        } catch (err) {
+          await log(`couldn't read the work mode: ${err?.message ?? err}`);
+        }
+      }
       // A `tmux new -s <name>` that runs without an ask: recorded before it runs, so keys sent
       // to that session later aren't asked about (D12b). Not recorded → they ask.
       if (!out && /\btmux\b/.test(tb.callText(input))) {
@@ -177,6 +191,22 @@ async function main() {
     case "prompt.submit": {
       const { promptSource } = await import("../src/hooks/prompt-source.mjs");
       const source = promptSource(input, { host });
+      // Work modes (hooks/work-mode.mjs): the entry that captures this prompt owns them (one
+      // context line, never two). A typed /mode is answered here; otherwise the user's own
+      // words may name a mode for this session.
+      let modeOut = null;
+      let modeCmd = false;
+      if (!(await pluginSkips("user-prompt-extract", host))) {
+        modeOut = await quietly(async () => {
+          const WM = await import("../src/hooks/work-mode.mjs");
+          const prompt = String(input?.prompt ?? "");
+          let bare = false;
+          if (host === "claude" && WM.modeCommand(prompt, host) === null && WM.looksBareMode(prompt)) bare = (await import("../src/hooks/remember.mjs")).bareRememberIsOurs({ cwd: projectDir(input, host) || undefined, name: "mode" });
+          modeCmd = WM.modeCommand(prompt, host, { bare }) !== null;
+          const { isGeneratedPrompt } = await import("../src/hooks/generated-prompts.mjs");
+          return WM.promptStep({ prompt, session: input?.session_id ?? null, host, typed: Boolean(source?.typed), generated: isGeneratedPrompt(prompt), bare, cwd: projectDir(input, host) });
+        });
+      }
       // A typed remember (L3, D21): saved once, pending, with a receipt. The plugin's
       // copy never passes it through; ad's own Claude Code entries leave it to the
       // plugin (the command is the plugin's); on Codex the entry that captures saves it.
@@ -226,7 +256,7 @@ async function main() {
         // L5: what the user's prompt teaches goes through the capture library (screen,
         // L4a's extractor, dedupe, the store or the journal); the older extractor keeps only
         // the previous assistant turn's notes (no double capture).
-        if (remember === null && !verbCmd && recallCmd === null && !receipt) {
+        if (remember === null && !verbCmd && recallCmd === null && !receipt && !modeCmd) {
           receipt = await quietly(async () => {
             const { capturePrompt, captureReceipt } = await import("../src/memory/capture-prompt.mjs");
             const r = await capturePrompt(input, { source, host, cwd: String(input?.cwd || projectDir(input, host) || process.cwd()) });
@@ -240,7 +270,7 @@ async function main() {
         }
         const { userPromptExtract } = await import("../src/hooks/user-prompt-extract.mjs");
         // A remember's words were saved above: the extractor doesn't see them (no double capture).
-        await userPromptExtract(remember !== null || verbCmd || recallCmd !== null ? { ...input, prompt: "" } : input, { source, print: false, userHandled: true });
+        await userPromptExtract(remember !== null || verbCmd || recallCmd !== null || modeCmd ? { ...input, prompt: "" } : input, { source, print: false, userHandled: true });
         // The agent's hides and forget requests, once, on the next typed Claude Code prompt.
         if (host === "claude" && source?.typed) {
           const notice = await quietly(async () => {
@@ -250,7 +280,9 @@ async function main() {
           if (notice) receipt = { systemMessage: receipt?.systemMessage ? `${receipt.systemMessage}\n${notice}` : notice, context: receipt?.context ?? null };
         }
       }
+      if (modeOut?.systemMessage) receipt = { systemMessage: receipt?.systemMessage ? `${receipt.systemMessage}\n${modeOut.systemMessage}` : modeOut.systemMessage, context: receipt?.context ?? null };
       const parts = receipt?.context ? [receipt.context] : [];
+      if (modeOut?.context) parts.push(modeOut.context);
       // Prompt-time recall (plan L6): only into a host that honours it, named by a positive
       // signal; a typed recall already answered.
       if (recallHost !== "unknown" && recallCmd === null && !(await pluginSkips("query-retrieve", host))) {

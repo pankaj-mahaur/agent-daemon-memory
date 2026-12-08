@@ -92,6 +92,46 @@ npx agent-daemon-memory@beta uninstall --purge-data   # also deletes the memory 
 `uninstall` removes exactly what `install` and `setup` added, keeps what you
 changed, and lists both.
 
+## Work modes
+
+A work mode says how the agent works on the current task. The default is `auto`: the agent
+picks the fitting way of working and keeps going between parts without waiting for you to
+say "continue".
+
+| Mode | The agent |
+|---|---|
+| `auto` | picks per task, keeps going between parts (default) |
+| `plan-only` | plans first; no product code until you approve the plan |
+| `read-only` | reads and reports; no file edits, no git writes |
+| `guided` | gives one step at a time for you to run, waits for your output |
+| `part-by-part` | one part at a time (build, test, review), reports N of M, moves on by itself |
+| `step-through` | one part at a time, waits for your "next" after each |
+| `nonstop` | keeps going to the end, takes its own pick on matters of taste and notes it |
+| `loop` | repeats the work under a stated stop condition and budget |
+| `parallel` | after the plan, splits independent parts across subagents and checks each |
+| `commit-each` | notes that you asked for a commit at each milestone in this task; never pushes |
+| `ship` | notes that you asked to push (deploy only if you said deploy or live) in this task |
+
+- **Choose one:** `/agent-daemon-memory:mode <name>` (or `/mode <name>` when nothing else
+  owns that name) in Claude Code, `$agent-daemon-memory-mode <name>` in Codex, or the
+  `memory_mode` tool. Several at once: `/agent-daemon-memory:mode part-by-part commit-each`.
+  No name shows the current mode; `off` goes back to `auto`.
+- **Or just say it:** the prompt hook notices phrases in your own typed words ("plan first",
+  "just check", "abhi bas check karo", "one by one", "go on", "use sub agents", "ok commit
+  and next") and sets the mode for this session. Generated and injected prompts never set
+  one. A mode you chose wins over one it noticed. The agent says in one line when the mode
+  changes.
+- **Combining:** `read-only` can't combine with a mode that writes (read-only is kept);
+  `guided` and `read-only` override `nonstop`.
+- **Per session:** a mode lasts for the session (a small file under `~/.agent-daemon/state/`);
+  a new session starts at `auto`.
+- **Only `read-only` is enforced:** while it is on, the check before tool calls (`setup`'s
+  `tool.before`) asks before a file write or edit and before a git write. The other modes
+  are guidance in the agent's context.
+- **No mode grants anything.** No mode is permission to commit, push, deploy, delete or
+  spend: `commit-each` and `ship` only record that you said so in this task, the agent still
+  names each such action, and every rule and self-protection check still applies.
+
 ## Privacy
 
 - Everything is in local SQLite under `~/.agent-daemon/`. The memory server makes

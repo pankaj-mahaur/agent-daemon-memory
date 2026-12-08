@@ -6,6 +6,16 @@ The first release from this repository (npm dist-tag `beta`: `npx agent-daemon-m
 The memory product moved here from Agent-Daemon; this repository is now its home,
 its Claude Code marketplace and its release pipeline.
 
+- New: work modes. `auto` (default: the agent picks the way of working and keeps going
+  between parts), `plan-only`, `read-only`, `guided`, `part-by-part`, `step-through`,
+  `nonstop`, `loop`, `parallel`, `commit-each`, `ship`. Choose one with
+  `/agent-daemon-memory:mode`, the `$agent-daemon-memory-mode` skill or the new `memory_mode`
+  tool, or say it ("plan first", "just check", "one by one", "go on"): the prompt hook notices
+  it in your own typed words, records it for the session and names it in two short context
+  lines. A chosen mode wins over a noticed one; a new session starts at `auto`. Only
+  `read-only` is enforced: the check before tool calls asks before file and git writes. No
+  mode grants permission to commit, push, deploy, delete or spend.
+
 - Fix: `setup` after an install made without a terminal now also switches Claude Code's
   memory server from the record tools to hooks capture (with a backup, as
   `install --capture hooks` does), so `doctor` no longer reports `capture.double`.

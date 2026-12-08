@@ -14,7 +14,7 @@
 
 import { PRODUCT, pinnedCommand } from "../product.mjs";
 
-export const COMMANDS = Object.freeze(["remember", "recall", "report", "forget", "restore"]);
+export const COMMANDS = Object.freeze(["remember", "recall", "report", "forget", "restore", "mode"]);
 export const COMMAND_HOSTS = Object.freeze(["claude-code", "codex"]);
 
 /** Codex's folder (and skill) name for a command: <package>-<command>. */
@@ -44,9 +44,10 @@ const DESCRIPTIONS = {
   report: (host) => `Shows whether ${PRODUCT.displayName} is working in this project: what it captured, what waits for review, what it recalled. Use when the user types ${invocation(host, "report")}.`,
   forget: (host) => `Removes a learning ${PRODUCT.displayName} saved in this project (restore within 7 days). Use when the user types ${invocation(host, "forget")} <number or last>.`,
   restore: (host) => `Brings back a learning removed from ${PRODUCT.displayName} in the last 7 days. Use when the user types ${invocation(host, "restore")} <number>.`,
+  mode: (host) => `Shows or sets the work mode for this session (auto, plan-only, read-only, guided, part-by-part, step-through, nonstop, loop, parallel, commit-each, ship). Use when the user types ${invocation(host, "mode")} [name|off].`,
 };
 
-const HINTS = { remember: "<what to remember>", recall: "[topic]", report: "", forget: "<#number or last>", restore: "<#number>" };
+const HINTS = { remember: "<what to remember>", recall: "[topic]", report: "", forget: "<#number or last>", restore: "<#number>", mode: "[name|off]" };
 
 function body(host, command, { launcher, cmd }) {
   const typed = invocation(host, command);
@@ -105,6 +106,20 @@ function body(host, command, { launcher, cmd }) {
       "",
       "- Don't call a memory tool and don't diagnose it: the hook did the work, and only the user decides about a learning they saved.",
       `- If there is no such line, the hook isn't running here: tell the user nothing changed, and that \`${doctor}\` in their own terminal shows why.`,
+      "",
+    ].join("\n");
+  }
+  if (command === "mode") {
+    return [
+      `# ${PRODUCT.displayName}: mode`,
+      "",
+      `The user typed ${typed}, maybe followed by one or more mode names, or \`off\`.`,
+      "",
+      `${PRODUCT.displayName}'s prompt hook already set or read the mode and shows the user a line "${PRODUCT.displayName}: work mode …". This turn's context names the mode and its rules.`,
+      "",
+      "- Say in one line which mode you are working in now and what it means, then carry on with anything else the user asked.",
+      "- A mode never grants permission to commit, push, deploy, delete or spend: name each such action, as always.",
+      "- If there is no such line, the hook isn't running here: call the memory_mode tool (get, or set with the same words) instead, and suggest `" + doctor + "` in the user's own terminal.",
       "",
     ].join("\n");
   }
