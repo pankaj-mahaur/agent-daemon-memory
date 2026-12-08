@@ -1,0 +1,59 @@
+# Penetration (dynamic scan, local only)
+
+Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.md](../../verify-tests/references/_evidence.md)
+
+**Local or staging targets you own, only, and only after the user says yes to the exact URL in this session. Never a third-party host, never production.**
+
+## When
+
+- A web service or API changed and can be started locally.
+- Headers, cookies, CORS, redirects or error pages changed.
+- Before shipping a new public endpoint.
+
+## Skip when
+
+- No runnable HTTP service in the repo.
+- The user has not approved the target. Ask; do not guess a URL.
+- The only reachable target is production or someone else's host.
+
+## Steps
+
+1. Repo config first: existing ZAP rules file, nuclei templates, a `docker compose` file or start script for the app.
+2. Start the app locally (or use the user-approved staging URL). Confirm it answers on `localhost` or the approved host.
+3. Ask the user: "Scan <URL> with a passive baseline scan?" Proceed only on yes.
+4. ZAP baseline (verified): `docker run --rm -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t <url>`; `-c <rules file>` to set rule levels from the repo. It is passive: spider plus passive rules, no attacks. On Linux use `--network host` to reach a local port.
+5. nuclei (flags not verified; probe `nuclei --help`): local target only, repo-chosen templates only, no intrusive tags without a second explicit OK.
+6. Triage: real (fix + security-regression test), false positive (rule file entry with reason), or user-accepted.
+7. Stop the scan container and the app when done.
+
+## Trust check
+
+- The scan reports URLs found on the target; zero URLs means it never reached the app.
+- The target in the command matches the approved one exactly.
+
+## Exit criteria
+
+- No FAIL-level alert open without a user decision.
+- Each real alert has a fix and a test, or an accepted-risk note.
+
+## Evidence
+
+Target (local host and port only), tool and image tag, exit code, counts of PASS / WARN / FAIL, alert rule ids. Never cookies, tokens or response bodies.
+
+## Anti-patterns
+
+- Scanning production, a client's site or any host you do not own.
+- Running active or intrusive scans without a separate explicit OK.
+- Lowering rules to IGNORE to make the run pass.
+- Saving full HTML reports that contain session cookies into the repo.
+
+## Scaffold
+
+Ran against a throwaway Node server on `127.0.0.1:18089` in a temp dir (our own process, stopped after):
+
+```sh
+docker run --rm --network host -t ghcr.io/zaproxy/zaproxy:stable \
+  zap-baseline.py -t http://127.0.0.1:18089
+```
+
+Result: `FAIL-NEW: 0  WARN-NEW: 7  PASS: 61`, exit 2 (warnings present). Warnings included missing CSP header [10038] and absent anti-CSRF tokens [10202]. nuclei: not run, tool absent.
