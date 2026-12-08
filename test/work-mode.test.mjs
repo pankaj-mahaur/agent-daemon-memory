@@ -179,5 +179,10 @@ test("spawned MCP server: memory_mode is listed, and get/set reach the session t
   assert.match(by[3].result.content[0].text, /work mode plan-only/);
   assert.match(by[4].result.content[0].text, /work mode plan-only/);
   assert.deepEqual(WM.readMode("mcp-1", { root: path.join(home, ".agent-daemon") }).modes, ["plan-only"]);
-  fs.rmSync(home, { recursive: true, force: true });
+  // Windows: the exited server's store file can stay locked for a moment.
+  try {
+    fs.rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  } catch {
+    // a temp folder left behind
+  }
 });
