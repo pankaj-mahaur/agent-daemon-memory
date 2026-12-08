@@ -20,7 +20,9 @@ Deep imports (`agent-daemon-memory/src/...`, `.../dist/...`) are blocked by the
 `~/.agent-daemon`), `home`, `env`, `protect`, `excludeRoots`, `allowProjectInstall`.
 Returns:
 
-- `store`: `open()`, `close()`, `schemaVersion()`
+- `store`: `open()`, `close()`, `schemaVersion()`, and `store.sessions`:
+  `upsert(row)`, `digestInfo(id)` (`{ status, digestedAt }` or null), `isDigested(id)`,
+  `latestDigestedAt({ cwd })`, `settledStatuses` (the digest statuses that count as done)
 - `record({ text, cwd, category, evidence, origin, provenance, sessionId })` (provenance defaults to `agent`; `user-*` is refused): saves a
   pending note; the new id, or null when it was already there
 - `recall({ cwd, global, includePending })`: `{ rows, pending }`
@@ -28,7 +30,19 @@ Returns:
 - `review`: `pending({ cwd })`, `token(opts)`, `accept(token, id)`, `reject(token, id)`,
   `guard(opts)`. Accept, reject and pause need a token, which is issued only in the
   user's own terminal.
-- `projects`: `keysOf(cwd)`, `idOf(cwd)`
+- `projects`: `keysOf(cwd)`, `idOf(cwd)`, `slugOf(cwd)`, `dataDir(cwd)` (where the
+  project's capture files go, not created), `ensureIgnore(dir)` (writes `<dir>/.gitignore`
+  when missing), `markOwnFolder(cwd)`, `ownFolderIsUsers(cwd)`
+- `skills`: `recordExecution(row)`, `sample({ skillName, total })`,
+  `needingEvolution({ minFailures, dayWindow })`
+- `routeAdvice`: `record(event)`, `correlate({ sessionId, skillName, windowMinutes })`
+  (`"followed"`, `"diverged"` or null), `stats({ days })`
+- `stats({ cwd })`: store-wide counts; with `cwd`, `project` holds what that project's
+  reader sees
+- `learnings`: `search(query, { cwd, scope, limit, includePending })`,
+  `recent({ cwd, limit, category })`
+- `user`: `representation({ cwd, format, compact })`: the user's profile from notes in
+  use (null when empty); `format: "markdown"` renders it as text ("" when empty)
 - `ingest`: `apply(opts)`, `sanitize(text)`, `isGeneratedPrompt(prompt)`
 - `install`: `launcherPath()`, `hookCommand(event, { host })`, `guardStatus()`
 - `doctor(opts)`
@@ -59,7 +73,10 @@ Returns:
 
 ### What changed from v1
 
-- v2 adds `dispatchHook` and `HOOK_PATH` to `agent-daemon-memory/hooks`. Nothing was
+- v2 adds `dispatchHook` and `HOOK_PATH` to `agent-daemon-memory/hooks`, and to
+  `createMemory()`: `store.sessions`, `skills`, `routeAdvice`, `stats`, `learnings`,
+  `user` and the new `projects` verbs. Each memory reads and writes its own store,
+  never a process-wide one. Nothing was
   removed or renamed: `runHook` and every v1 export work as before.
 - Host settings: a dispatcher entry that carries `--ad-only` is ad's own; this package's
   setup and repair never remove, rewrite or take it over.

@@ -5,10 +5,16 @@
 import path from "node:path";
 import { createContext, withContext } from "../env/context.mjs";
 import { open as openStore, schemaState, SCHEMA_VERSION } from "../memory/sqlite.mjs";
-import { projectSlug, writeLearning } from "../memory/episodic.mjs";
+import {
+  projectSlug, writeLearning, withDb, upsertSession, sessionDigestInfo, isSessionDigested, latestDigestedAt,
+  SETTLED_DIGEST_STATUSES, recordSkillExecution, sampleSkillExecutions, findSkillsNeedingEvolution,
+  recordRouteAdvice, correlateRouteInvocation, routeAdviceStats, stats as storeStats, projectStats,
+  searchLearnings, listRecentLearnings, buildUserRepresentation, representationToMarkdown,
+} from "../memory/episodic.mjs";
+import { projectDataDir, ensureIgnoreFile } from "../memory/project-dir.mjs";
 import { recallRows, pendingRows } from "../memory/recall.mjs";
 import { hookProjectKeys } from "../memory/scope.mjs";
-import { projectIdOf } from "../memory/projects.mjs";
+import { projectIdOf, markOwnFolder, ownFolderIsUsers } from "../memory/projects.mjs";
 import { listRules, pauseRules } from "../memory/rules-service.mjs";
 import { afterReview } from "../memory/rules-finish.mjs";
 import { loadGuards } from "../hooks/guards.mjs";
@@ -56,10 +62,32 @@ export function createMemory(opts = {}) {
     if (!x) throw new Error("memory store unavailable (no SQLite driver)");
     return x;
   };
+  // An episodic-module call against this memory's own store (not the process singleton).
+  const onStore = async (fn) => {
+    const x = await h();
+    return run(() => withDb(x, fn));
+  };
   const projects = {
     keysOf: (cwd) => run(() => hookProjectKeys(path.resolve(cwd), { env: ctxEnv })),
     idOf: (cwd) => run(() => projectIdOf(path.resolve(cwd), { env: ctxEnv })),
+    slugOf: (cwd) => projectSlug(path.resolve(cwd)),
+    /** Where the project's capture files go (not created). */
+    dataDir: (cwd) => run(() => projectDataDir(path.resolve(cwd), { env: ctxEnv })),
+    /** Writes <dir>/.gitignore when missing; true when written. */
+    ensureIgnore: (dir) => ensureIgnoreFile(path.resolve(dir)),
+    markOwnFolder: (cwd) => run(() => markOwnFolder(path.resolve(cwd), { env: ctxEnv })),
+    ownFolderIsUsers: (cwd) => run(() => ownFolderIsUsers(path.resolve(cwd), { env: ctxEnv })),
   };
+  const sessions = Object.freeze({
+    upsert: (row) => onStore(() => upsertSession(row)),
+    digestInfo: (id) => onStore(() => sessionDigestInfo(id)),
+    isDigested: (id) => onStore(() => isSessionDigested(id)),
+    latestDigestedAt: ({ cwd = process.cwd() } = {}) => onStore(() => latestDigestedAt(projectSlug(path.resolve(cwd)))),
+    settledStatuses: Object.freeze([...SETTLED_DIGEST_STATUSES]),
+  });
+  store.sessions = sessions;
+  // cwd → the project's keys, as the episodic readers take them.
+  const withKeys = async ({ cwd, ...o } = {}) => (cwd ? { ...o, projectKeys: await projects.keysOf(cwd) } : o);
 
   return Object.freeze({
     apiVersion: API_VERSION,
@@ -96,6 +124,34 @@ export function createMemory(opts = {}) {
       guard: (o = {}) => reviewGuard({ env: ctxEnv, ...o }),
     }),
     projects: Object.freeze(projects),
+    skills: Object.freeze({
+      recordExecution: (row) => onStore(() => recordSkillExecution(row)),
+      sample: ({ skillName, total = 20 } = {}) => onStore(() => sampleSkillExecutions({ skillName, total })),
+      needingEvolution: (o = {}) => onStore(() => findSkillsNeedingEvolution(o)),
+    }),
+    routeAdvice: Object.freeze({
+      record: (event) => onStore(() => recordRouteAdvice(event)),
+      correlate: (o) => onStore(() => correlateRouteInvocation(o)),
+      stats: (o = {}) => onStore(() => routeAdviceStats(o)),
+    }),
+    /** Store-wide counts; with cwd, also what that project's reader sees. */
+    async stats({ cwd = null } = {}) {
+      const projectKeys = cwd ? await projects.keysOf(cwd) : null;
+      return onStore(async () => ({ ...(await storeStats()), project: projectKeys ? await projectStats({ projectKeys }) : null }));
+    },
+    learnings: Object.freeze({
+      search: async (q, o = {}) => { const opts = await withKeys(o); return onStore(() => searchLearnings(String(q ?? ""), opts)); },
+      recent: async (o = {}) => { const opts = await withKeys(o); return onStore(() => listRecentLearnings(opts)); },
+    }),
+    user: Object.freeze({
+      /** The user's profile; format "markdown" renders it as text. */
+      async representation({ format = "json", compact = false, ...o } = {}) {
+        const opts = await withKeys(o);
+        const profile = await onStore(() => buildUserRepresentation(opts));
+        if (format !== "markdown") return profile;
+        return profile ? representationToMarkdown(profile, { compact, neutralize: neutralizeText }) : "";
+      },
+    }),
     ingest: Object.freeze({
       apply: (o) => run(() => applyLearnings(o)),
       sanitize: (text) => neutralizeText(String(text ?? "")),

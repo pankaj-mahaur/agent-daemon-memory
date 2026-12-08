@@ -5,6 +5,10 @@
 - API v2: `agent-daemon-memory/hooks` exports `dispatchHook(event, input, opts)`, the
   hook dispatcher run in process (same output as the child process, never exits), and
   `HOOK_PATH`. `runHook` stays. `bin/hook.mjs` is now a thin wrapper around it.
+- API v2: `createMemory()` adds `store.sessions` (upsert, digest info, settled
+  statuses), `skills`, `routeAdvice`, `stats`, `learnings.search`/`recent`,
+  `user.representation` and `projects.slugOf`/`dataDir`/`ensureIgnore`/`markOwnFolder`/
+  `ownFolderIsUsers`. Each memory uses its own store and root, not the process default.
 - A dispatcher entry with `--ad-only` is ad's own: setup and repair never remove,
   rewrite or take it over.
 

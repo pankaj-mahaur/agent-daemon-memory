@@ -26,7 +26,8 @@ const shape = (o, p = "") =>
     typeof v === "function" ? [[p + k, v.length]] : v && typeof v === "object" && !Array.isArray(v) && k !== "context" ? shape(v, p + k + ".") : [[p + k, typeof v]]
   );
 
-// API_VERSION 2 (v2: ./hooks adds dispatchHook and HOOK_PATH). A change here is a change to the public contract: bump API_VERSION with it.
+// API_VERSION 2 (v2: ./hooks adds dispatchHook and HOOK_PATH; createMemory adds sessions, skills,
+// routeAdvice, stats, learnings, user and more projects verbs). A change here is a change to the public contract: bump API_VERSION with it.
 const SNAPSHOT = {
   version: 2,
   index: { API_VERSION: "number", createMemory: 0 },
@@ -36,10 +37,16 @@ const SNAPSHOT = {
   memory: {
     apiVersion: "number", context: "object",
     "store.open": 0, "store.close": 0, "store.schemaVersion": 0,
+    "store.sessions.upsert": 1, "store.sessions.digestInfo": 1, "store.sessions.isDigested": 1,
+    "store.sessions.latestDigestedAt": 0, "store.sessions.settledStatuses": "object",
+    "skills.recordExecution": 1, "skills.sample": 0, "skills.needingEvolution": 0,
+    "routeAdvice.record": 1, "routeAdvice.correlate": 1, "routeAdvice.stats": 0,
+    stats: 0, "learnings.search": 1, "learnings.recent": 0, "user.representation": 0,
     record: 0, recall: 0,
     "rules.list": 0, "rules.snapshot": 0, "rules.pause": 1, "rules.finish": 1,
     "review.pending": 0, "review.token": 0, "review.accept": 2, "review.reject": 2, "review.guard": 0,
-    "projects.keysOf": 1, "projects.idOf": 1,
+    "projects.keysOf": 1, "projects.idOf": 1, "projects.slugOf": 1, "projects.dataDir": 1,
+    "projects.ensureIgnore": 1, "projects.markOwnFolder": 1, "projects.ownFolderIsUsers": 1,
     "ingest.apply": 1, "ingest.sanitize": 1, "ingest.isGeneratedPrompt": 1,
     "install.launcherPath": 0, "install.hookCommand": 1, "install.guardStatus": 0,
     doctor: 0,
@@ -86,6 +93,10 @@ out.recall = await mem.recall({ cwd: project, includePending: true });
 out.keys = await mem.projects.keysOf(project);
 out.sanitized = mem.ingest.sanitize("plain text");
 out.launcher = mem.install.launcherPath();
+await mem.store.sessions.upsert({ id: "c1", projectPath: project, startedAt: new Date().toISOString(), digestStatus: "digested" });
+out.digested = await mem.store.sessions.isDigested("c1");
+out.slug = mem.projects.slugOf(project);
+out.stats = await mem.stats({ cwd: project });
 mem.store.close();
 const env = { ...process.env, AD_ROOT: root, HOME: home, USERPROFILE: home };
 out.hook = await runHook("tool.after", { tool_name: "Read", cwd: project, session_id: "s1" }, { env, root, home });
@@ -153,6 +164,11 @@ test("a consumer installs the packed package and uses only its exports", { timeo
   assert.ok(out.keys.length > 0);
   assert.equal(out.sanitized, "plain text");
   assert.equal(out.launcher, path.join(root, "memory", "launch", "run.mjs"));
+  assert.equal(out.digested, true);
+  assert.equal(typeof out.slug, "string");
+  assert.equal(out.stats.driver, true);
+  assert.equal(out.stats.counts.sessions, 1);
+  assert.ok(out.stats.project);
   assert.equal(out.hook.code, 0);
   assert.deepEqual(out.hook.output, {});
   assert.deepEqual(out.dispatch, { code: 0, output: {}, text: "{}" }, "dispatchHook answers in process, as the child does");

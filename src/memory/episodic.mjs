@@ -10,6 +10,7 @@
 // All writes use prepared statements + transactions for safety.
 
 import path from "node:path";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { open, learningContentHash, normKey, scopedContentHash } from "./sqlite.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
 import { idOfKeys, isProjectId, projectClause, projectIdOf, slugOfKeys } from "./projects.mjs";
@@ -37,6 +38,8 @@ let _dbPromise = null;
  * @returns {Promise<import("./sqlite.mjs").Db | null>}
  */
 export async function db() {
+  const scoped = scopedDb.getStore();
+  if (scoped) return scoped;
   if (_db) return _db;
   if (!_dbPromise) {
     _dbPromise = open()
@@ -44,6 +47,15 @@ export async function db() {
       .catch(err => { _dbPromise = null; throw err; });
   }
   return _dbPromise;
+}
+
+// A handle bound for one call (the public API's createMemory): its functions read and
+// write that memory's store, not the process-wide singleton.
+const scopedDb = new AsyncLocalStorage();
+
+/** Run fn with db() returning handle (an open store) instead of the singleton. */
+export function withDb(handle, fn) {
+  return scopedDb.run(handle, fn);
 }
 
 /** Close the singleton (for tests). */
