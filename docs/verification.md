@@ -88,6 +88,38 @@ dispatcher's tool.before entry.
 - `verify_status` (MCP tool, read-only) and `verify status`: the last run's verdict, its
   age and summary path, and the last recorded test run. The agent checks it before it
   says a change is done.
+
+## Verify from an agent or a flows run (the MCP tools)
+
+The engine is also callable as three memory-server tools, so an agent (a flows run, a
+workflow subagent) needs no plugin path, shell or session flag. The shell command stays
+for you (`/agent-daemon-memory:verify-run`).
+
+| Tool | What it does |
+|---|---|
+| `verify_run({cwd?, budget?, session?})` | runs the checks, time-boxed to the agent budget (60 s; `agent` is the only budget); returns the verdict, the counts and the summary |
+| `verify_trust({cwd?, base?, mutate?})` | the trust gate on the diff against `base` (a ref or sha, default `HEAD`, resolved to a commit; a bad ref is an error). Mutation only when `mutate` is true, with a tool the repo already has: nothing is downloaded |
+| `verify_status({cwd?, session?})` | the last verdict for that folder; without `cwd`, also the newest run in a linked worktree of the project |
+
+- **`cwd`** must be the server's project folder (the default) or a linked git worktree of
+  the same repository: `git rev-parse --git-common-dir` is the same folder, the folder is
+  the top of a work tree, and `git worktree list` names it. Anything else is refused
+  before the engine reads or runs a thing: another repository, a symlink into one, a
+  subfolder, a path that wanders out with `..`, a folder that only copies a worktree's
+  `.git` pointer. A git error refuses too.
+- **Work modes apply.** `read-only` and `plan-only` run nothing: `verify_run` shows the
+  plan and says it ran nothing, and `verify_trust` skips mutation (the flags are still
+  read). The tool can only tighten: it combines the server's own session (the host's
+  `CLAUDE_CODE_SESSION_ID` or `AD_SESSION_ID`), the session the prompt hook last saw in
+  the project and the `session` you pass, and the most restrictive wins. A `nonstop` you
+  set does not widen a tool call: it runs the agent budget.
+- **Session.** `session`, else `AD_SESSION_ID`, else `CLAUDE_CODE_SESSION_ID` (the CLI
+  reads it too when `--session` is empty), else the hook's binding, else `cli`.
+- **Worktrees.** A run in a linked worktree has its own folder under `verify/` and records
+  `worktreeOf` (the repository's main work tree) in `last-run.json` and the run state, so
+  the project-level status lists it as `Latest run in worktree <path>: ...` without
+  scanning folders. A run that did not record `worktreeOf` is not listed.
+- Results are scrubbed of secret-shaped text. One run per folder at a time.
 - Recorder (off by default): with `verify.recorder=on`, a test command the agent runs
   (`npm test`, `pytest`, `go test`, `cargo test`, `mvn`/`gradle test`, `vitest`, `jest`)
   is recorded as evidence: exit code and counts, the command with secrets removed, never
@@ -168,7 +200,12 @@ Changed files are passed as `./path` and deleted files are skipped.
   doesn't support yet (Ruby, Go, Rust, Java, PHP, C# and others): the summary says
   `No applicable technique for <reason>; ran nothing.`
 - A planned test step that could not run (runner or dependencies not installed, budget
-  used up), or ran without counts the engine can read: `Incomplete … This is not a pass.`
+  used up): `Incomplete … This is not a pass.`
+- Tests that ran and exited 0 but printed no counts the engine can read (a plain
+  `node test.js`): `Ran, exit 0, counts unknown. … This is not a pass.` The verdict is
+  `counts-unknown`, not `incomplete` and never `pass`; `verify_status` shows it as
+  `RAN, EXIT 0, COUNTS UNKNOWN`. Counts are read from node:test (and its TAP summary),
+  plain TAP, jest, vitest, mocha, pytest, unittest, `cargo test`, `go test -v` and `bun test`.
 - No tests in the project: `No tests found — never a pass`, and the next step offers to
   add a first test (new test dependencies need your OK).
 

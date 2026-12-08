@@ -9,13 +9,18 @@ const secs = (ms) => `${(ms / 1000).toFixed(1)} s`;
 const counts = (c) => (c ? `${c.passed} passed, ${c.failed} failed, ${c.skipped} skipped` : null);
 const countsOf = (r) => counts(r.counts) ?? (r.id === "unit-tests" && r.status === "pass" ? "tests ran, counts unknown" : null);
 
-/** The run's verdict: "fail" | "pass" | "incomplete" | "nothing" | "no-tests". */
+/**
+ * The run's verdict: "fail" | "pass" | "incomplete" | "counts-unknown" | "nothing" | "no-tests".
+ * counts-unknown: the tests ran and exited 0 but the runner printed no counts the engine can
+ * read (a plain `node test.js`). It is reported as what it is, and is never a pass.
+ */
 export function verdict(plan, results = []) {
   if (plan.nothing) return "nothing";
   if (results.some((r) => r.status === "fail" || r.status === "timeout" || r.status === "error")) return "fail";
   // A planned test step that didn't run, or ran without readable counts, is never a pass.
   const tests = results.filter((r) => r.id === "unit-tests");
-  if (tests.some((r) => r.status === "skip" || (r.status === "pass" && !r.counts))) return "incomplete";
+  if (tests.some((r) => r.status === "skip")) return "incomplete";
+  if (tests.some((r) => r.status === "pass" && !r.counts)) return "counts-unknown";
   const testsPassed = results.some((r) => r.id === "unit-tests" && r.status === "pass");
   if (!testsPassed && plan.noTests?.length) return "no-tests";
   if (!results.some((r) => r.status === "pass")) return "nothing";
@@ -39,7 +44,7 @@ export function renderSummary({ plan, results = [], detection, tools, file, at =
   if (plan.nothing) {
     L.push(`**No applicable technique for ${plan.nothing}; ran nothing.** This is not a pass.`);
   } else {
-    const head = { pass: "All selected checks passed.", fail: "**Some checks failed.**", "no-tests": "**No tests found — never a pass.**", incomplete: "**Incomplete: a planned test step did not run or its counts are unknown.** This is not a pass.", nothing: "**Nothing was verified.** This is not a pass." }[v];
+    const head = { pass: "All selected checks passed.", fail: "**Some checks failed.**", "no-tests": "**No tests found — never a pass.**", incomplete: "**Incomplete: a planned test step did not run.** This is not a pass.", "counts-unknown": "**Ran, exit 0, counts unknown.** The tests ran and exited 0, but the runner printed no counts the engine can read, so the run is not confirmed. This is not a pass.", nothing: "**Nothing was verified.** This is not a pass." }[v];
     L.push(head);
     L.push("");
     if (ran) {
@@ -69,6 +74,7 @@ export function renderSummary({ plan, results = [], detection, tools, file, at =
   L.push("## Next step");
   if (plan.nothing) L.push("- Nothing to run for this change. If it does touch behaviour, add or run a test by hand.");
   else if (v === "incomplete") L.push("- Make the skipped test step runnable (install the project's dependencies or the runner), then run verify again.");
+  else if (v === "counts-unknown") L.push("- Use a runner that prints counts (node --test, vitest, jest, pytest, TAP), or read the test output yourself and say that you did.");
   else if (v === "fail") L.push("- Fix the failing checks above, then run verify again.");
   else if (v === "no-tests") L.push(`- No tests found in ${plan.noTests.join(", ")}: offer to add a first test (new test dependencies need the user's OK).`);
   else if (plan.skipped.some((s) => s.budget)) L.push("- Run verify-run for the full plan.");

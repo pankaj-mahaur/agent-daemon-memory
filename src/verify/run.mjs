@@ -85,7 +85,7 @@ export function probeTools(tools = ["node", "npm", "python"], opts = {}) {
 
 const num = (s) => (s == null ? 0 : Number(s));
 
-/** Pass/fail/skip counts from a test runner's output (node:test, jest, vitest, pytest, unittest). */
+/** Pass/fail/skip counts from a test runner's output (node:test, jest, vitest, mocha, pytest, unittest, plain TAP, cargo test, go test -v, bun test). */
 export function parseCounts(raw, runner = null) {
   const text = String(raw ?? "").replace(ANSI, "");
   const tryers = {
@@ -139,8 +139,44 @@ export function parseCounts(raw, runner = null) {
       const sk = num(text.match(/skipped=(\d+)/)?.[1]) + num(text.match(/expected failures=(\d+)/)?.[1]);
       return { passed: total - f - sk, failed: f, skipped: sk, total };
     },
+    // Plain TAP (tape, tap, node:test's tap reporter without a summary): the top-level
+    // "ok" / "not ok" lines, "# SKIP" and "# TODO" directives. Nested (indented) subtests are not counted.
+    tap: () => {
+      const lines = text.split(/\r?\n/).filter((l) => /^(?:not )?ok \d+\b/.test(l));
+      if (!lines.length) return null;
+      let passed = 0, failed = 0, skipped = 0;
+      for (const l of lines) {
+        if (/#\s*(skip|todo)\b/i.test(l)) skipped++;
+        else if (l.startsWith("not ok")) failed++;
+        else passed++;
+      }
+      return { passed, failed, skipped, total: passed + failed + skipped };
+    },
+    // cargo test: one "test result:" line per test binary and doc-test run; they add up.
+    cargo: () => {
+      const rows = [...text.matchAll(/^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;/gm)];
+      if (!rows.length) return null;
+      const sum = (i) => rows.reduce((n, m) => n + Number(m[i]), 0);
+      return { passed: sum(1), failed: sum(2), skipped: sum(3), total: sum(1) + sum(2) + sum(3) };
+    },
+    // go test -v: the top-level "--- PASS/FAIL/SKIP: Name" lines (subtests are indented).
+    go: () => {
+      const rows = [...text.matchAll(/^--- (PASS|FAIL|SKIP): /gm)];
+      if (!rows.length) return null;
+      const n = (k) => rows.filter((m) => m[1] === k).length;
+      return { passed: n("PASS"), failed: n("FAIL"), skipped: n("SKIP"), total: rows.length };
+    },
+    // bun test: " 3 pass", " 1 fail", " 2 skip" lines and "Ran N tests across".
+    bun: () => {
+      if (!/^Ran \d+ tests? across\b/m.test(text)) return null;
+      const n = (k) => num(text.match(new RegExp(`^\\s*(\\d+) ${k}\\s*$`, "m"))?.[1]);
+      const passed = n("pass"), failed = n("fail"), skipped = n("skip") + n("todo");
+      return { passed, failed, skipped, total: passed + failed + skipped };
+    },
   };
-  const order = runner && tryers[runner] ? [runner, ...Object.keys(tryers).filter((k) => k !== runner)] : Object.keys(tryers);
+  // The anchored formats first; pytest's and unittest's looser lines (and plain TAP) last.
+  const all = ["node:test", "jest", "vitest", "mocha", "cargo", "go", "bun", "pytest", "unittest", "tap"];
+  const order = runner && tryers[runner] ? [runner, ...all.filter((k) => k !== runner)] : all;
   for (const k of order) {
     const r = tryers[k]();
     if (r) return { ...r, runner: k };

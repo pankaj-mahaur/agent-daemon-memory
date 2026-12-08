@@ -27,6 +27,7 @@ import { MODE_NAMES, combine, currentSession, modeRecordState, readMode, label a
 import { redactSecrets } from "../security/secret-patterns.mjs";
 import { setVerifySetting, verifySetting } from "./settings.mjs";
 import { lastRunPath, verifyStatus } from "./status.mjs";
+import { worktreeOf } from "./worktree.mjs";
 
 export const VERIFY_USAGE = `verify run|plan|report|trust|status [--budget agent|full] [--cwd <dir>] [--json] [--session <id>] [--mode <name>] [--base <ref>] [--no-mutate]
        verify config [guard=on|off] [recorder=on|off]
@@ -38,6 +39,9 @@ export const VERIFY_USAGE = `verify run|plan|report|trust|status [--budget agent
   config  the trust guard (on by default) and the test-run recorder (off by default)
   --mode  only tightens the session's work mode (the most restrictive wins); it never grants nonstop`;
 
+// An empty or unfilled session id (a host that left ${CLAUDE_SESSION_ID} as it is) is no session.
+const given = (v) => (typeof v === "string" && v.trim() && !v.includes("${") ? v.trim() : null);
+
 /**
  * The session's work mode and what it means for verification (plan D13).
  * `override` (--mode) only tightens: it is combined with the session's modes and the most
@@ -47,7 +51,7 @@ export const VERIFY_USAGE = `verify run|plan|report|trust|status [--budget agent
  * user, as the session's mode or AD_VERIFY_MODE=nonstop in the hook env.
  * @returns {{ modes: string[], label: string, runs: boolean, budget: string|null, note: string }}
  */
-export function verifyMode({ cwd, session, override, env = process.env } = {}) {
+export function verifyMode({ cwd, session, override, env = process.env, also = [] } = {}) {
   const named = override ? String(override).split(/[+,]/).map((m) => m.trim()).filter(Boolean) : [];
   const unknown = named.filter((m) => !MODE_NAMES.includes(m));
   if (unknown.length) throw new Error(`unknown work mode ${unknown.map((m) => JSON.stringify(m)).join(", ")} (known: ${MODE_NAMES.join(", ")})`);
@@ -56,9 +60,13 @@ export function verifyMode({ cwd, session, override, env = process.env } = {}) {
   const ignoredNonstop = named.length !== asked.length;
   const userNonstop = String(env.AD_VERIFY_MODE ?? "").toLowerCase() === "nonstop" ? ["nonstop"] : [];
   const root = adRoot({ env });
-  const s = session ?? env.AD_SESSION_ID ?? currentSession(cwd, { root });
-  const state = s ? modeRecordState(s, { root }) : "missing";
-  const sessionModes = state === "ok" ? readMode(s, { root }).modes : [];
+  const s = given(session) ?? given(env.AD_SESSION_ID) ?? given(env.CLAUDE_CODE_SESSION_ID) ?? currentSession(cwd, { root });
+  // `also`: more sessions whose modes count too (the model-callable tools pass every session they can
+  // name, so choosing another session id never loosens the mode). Modes only combine: the most restrictive wins.
+  const all = [...new Set([s, ...also.map(given)].filter(Boolean))];
+  const states = all.map((x) => modeRecordState(x, { root }));
+  const state = states.includes("corrupt") ? "corrupt" : states.includes("ok") ? "ok" : "missing";
+  const sessionModes = all.flatMap((x, i) => (states[i] === "ok" ? readMode(x, { root }).modes : []));
   const { modes } = combine([...sessionModes, ...userNonstop, ...asked]);
   const label = modeLabel(modes);
   const ignoredNote = ignoredNonstop && !modes.includes("nonstop") ? "--mode nonstop ignored: only the user sets nonstop" : "";
@@ -157,32 +165,44 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
     else out(renderSummary({ plan, detection, ran: false, mode }) + (o.cmd === "run" ? `\nRan nothing: work mode ${mode.label} (${mode.note}). This is not a pass.` : ""));
     return 0;
   }
-  // An empty --session (a host that left ${CLAUDE_SESSION_ID} unfilled) falls back to the hook's binding.
-  const given = (v) => (typeof v === "string" && v.trim() && !v.includes("${") ? v.trim() : null);
-  // Taken before the run (the binding lasts 2 min), and always: a leftover never reaches a later run.
-  const bound = takeBoundSession(o.cwd, { env });
-  const session = given(o.session) ?? given(env.AD_SESSION_ID) ?? bound ?? "cli";
-  const tools = probeTools(["node", ...(detection.stacks.some((s) => s.kind === "js") ? ["npm"] : []), ...(detection.stacks.some((s) => s.kind === "python") ? ["python"] : [])], { env });
-  const results = plan.nothing ? [] : await runPlan(plan, { env, onProgress: (m) => (o.json ? null : err(m)) });
-  const at = Date.now();
-  const file = summaryPath(o.cwd, { env });
-  const text = renderSummary({ plan, results, detection, tools, file, at, mode });
-  writeSummary(o.cwd, text, { env });
-  const sessionSummary = writePrivate(sessionSummaryPath(o.cwd, session, { env }), text);
-  writeEvidence(o.cwd, results, { env, now: at, budget: o.budget, sessionId: session });
-  const v = verdict(plan, results);
-  const ranMode = mode.modes.length ? mode.modes.join("+") : "auto";
-  setRunState(o.cwd, session, { budget: o.budget, mode: ranMode, verdict: v, summary: file, sessionSummary }, { env, now: at });
-  writePrivate(lastRunPath(o.cwd, { env }), JSON.stringify({ at, budget: o.budget, mode: ranMode, verdict: v, summary: file }) + "\n");
+  const ran = await runChecks({ cwd: o.cwd, budget: o.budget, session: o.session, detection, plan, mode, env, onProgress: (m) => (o.json ? null : err(m)) });
+  const { verdict: v, file, results, text } = ran;
   if (o.json) out(JSON.stringify({ verdict: v, mode: mode.label, file, plan: planJson(plan), results: results.map((r) => ({ id: r.id, stack: r.stack, status: r.status, reason: r.reason, exitCode: r.exitCode, durationMs: r.durationMs, counts: r.counts })) }, null, 2));
   else out(text);
   return v === "fail" ? 1 : 0;
 }
 
+/**
+ * Run a plan's checks and write what the engine keeps: the summary (project and session copy),
+ * the evidence, the session's run state and last-run.json, both with `worktreeOf`. The mode gate
+ * is the caller's: this runs. The session is --session, AD_SESSION_ID, CLAUDE_CODE_SESSION_ID,
+ * the hook's binding, then "cli".
+ * @returns {Promise<{ verdict: string, text: string, file: string, session: string, results: any[], at: number }>}
+ */
+export async function runChecks({ cwd, budget, session = null, detection, plan, mode, env = process.env, onProgress = () => {} }) {
+  // Taken before the run (the binding lasts 2 min), and always: a leftover never reaches a later run.
+  const bound = takeBoundSession(cwd, { env });
+  const sid = given(session) ?? given(env.AD_SESSION_ID) ?? given(env.CLAUDE_CODE_SESSION_ID) ?? bound ?? "cli";
+  const tools = probeTools(["node", ...(detection.stacks.some((s) => s.kind === "js") ? ["npm"] : []), ...(detection.stacks.some((s) => s.kind === "python") ? ["python"] : [])], { env });
+  const results = plan.nothing ? [] : await runPlan(plan, { env, onProgress });
+  const at = Date.now();
+  const file = summaryPath(cwd, { env });
+  const text = renderSummary({ plan, results, detection, tools, file, at, mode });
+  writeSummary(cwd, text, { env });
+  const sessionSummary = writePrivate(sessionSummaryPath(cwd, sid, { env }), text);
+  writeEvidence(cwd, results, { env, now: at, budget, sessionId: sid });
+  const v = verdict(plan, results);
+  const ranMode = mode.modes.length ? mode.modes.join("+") : "auto";
+  const wt = worktreeOf(cwd, env);
+  setRunState(cwd, sid, { budget, mode: ranMode, verdict: v, summary: file, sessionSummary, worktreeOf: wt }, { env, now: at });
+  writePrivate(lastRunPath(cwd, { env }), JSON.stringify({ at, budget, mode: ranMode, verdict: v, summary: file, worktreeOf: wt }) + "\n");
+  return { verdict: v, text, file, session: sid, results, at };
+}
+
 const flagLine = (f) => `- ${f.file}: ${f.kind ?? f.id ?? f.code ?? "flag"}${f.detail ? ` — ${f.detail}` : ""}`;
 
 /** verify trust: tamper flags on the diff's tests, then mutation on changed lines (time-boxed, no downloads). */
-async function trustMain(o, mode, { out, err = () => {}, env }) {
+export async function trustMain(o, mode, { out, err = () => {}, env }) {
   let base;
   try {
     base = resolveCommit(o.cwd, o.base, env);
