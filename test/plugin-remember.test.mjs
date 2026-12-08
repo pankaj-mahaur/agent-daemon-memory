@@ -249,7 +249,7 @@ test("the racing order: a remember journaled before the store existed and the sa
   assert.equal((await rows(w)).filter((r) => r.text === said).length, 1, "the drained journal copy dedupes against the store's note");
 });
 
-test("launcher hook: an older `ad hook` entry install judged dead runs on the hook's PATH → the launcher's copy passes through (one capture)", () => {
+test("launcher hook: an older `ad hook` entry install judged dead runs on the hook's PATH → the launcher's copy passes through (one capture)", async () => {
   const launcherHook = (w, extraEnv) => spawnSync(process.execPath, [path.join(RUNTIME, "bin", "hook.mjs"), "prompt.submit", "--host", "claude", "--memory-only"], { env: { ...w.env, ...extraEnv }, cwd: w.repo, input: JSON.stringify({ session_id: "s1", cwd: w.repo, prompt: "Actually we use pnpm for installs, not npm." }), encoding: "utf8" });
   const pathKey = (w) => Object.keys(w.env).find((k) => k.toUpperCase() === "PATH") ?? "PATH";
   const settings = JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "ad hook user-prompt-extract" }] }] } });
@@ -263,4 +263,6 @@ test("launcher hook: an older `ad hook` entry install judged dead runs on the ho
   fs.writeFileSync(path.join(b.h, ".claude", "settings.json"), settings);
   assert.equal(launcherHook(b, { [pathKey(b)]: path.join(b.h, "no-bin") }).status, 0);
   assert.equal(journal(b).length, 1, "the launcher's copy captures");
+  // Its detached store creation ends before the temp folder goes.
+  await storeReady(b);
 });
