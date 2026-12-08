@@ -136,6 +136,32 @@ the next session starts knowing it.
 
 Settings live in `~/.agent-daemon/verify/settings.json`; the environment wins.
 
+`doctor` shows both settings as they are now (below); nothing new can be switched from the agent's shell.
+
+## Install, doctor and uninstall
+
+**Where the pack goes.**
+
+- The plugin route carries the six pack skills (`verify`, `verify-tests`, `verify-quality`, `verify-security`, `verify-ui`, `verify-ship`, each with its `references/`), the `verifier` agent, the engine (`server/verify.mjs`) and the guard's hook entry. A plugin update brings the new pack; nothing else is written.
+- The setup route (the command host without a plugin skills folder) copies the same six skills into that host's own skills folder, beside the typed commands. Each folder gets a marker file with its name, version and a sha256 of its files. The model may pick these six on its own; the typed commands stay explicit-only. The engine on this route is the installed launcher's `verify` verb, and the copied skills name it.
+- **Upgrade** (run setup again): a folder that is ours and unchanged is replaced whole; a folder you edited, or one of the same name that isn't ours, is kept and named in setup's output.
+- **Uninstall** removes only folders that still carry our marker and match their recorded sha256, directly inside the skills folder, and the guard and recorder hook entries setup wrote. A folder you edited, a folder without our marker and anything else in the skills folder stays.
+
+**What `uninstall` does with the verify state.** The summaries, evidence and settings under `~/.agent-daemon/verify` are your data: plain `uninstall` leaves them and lists them under "Left on disk". `uninstall --purge-data` deletes them, after the same typed confirmation as your memory notes, and nothing else beside them.
+
+**`doctor` rows** (each ends with what to do about it; none reads the project you are working in):
+
+| Row | Checks |
+|---|---|
+| `verify.engine` | the plugin's `server/verify.mjs`; the launcher's newest copy has the engine |
+| `verify.skills` | the six pack skills (and the agent) per host, how many are current, changed by you, not ours, or from an older version |
+| `verify.guard` | the plugin's guard entry, and the entry setup installed, in the host's config |
+| `verify.settings` | guard and recorder as set by `verify config` or the environment (a guard you turned off shows as advice) |
+| `verify.recorder` | with the recorder on, its hook entry is installed |
+| `verify.state` | what `~/.agent-daemon/verify` holds, and a note when it is unusually large |
+
+**Updates and old state.** Every JSON file the engine keeps (run state, last run, evidence, guard record, session bind) carries a `format` number. A file from another plugin version, a newer format, or one that is damaged is ignored, never read as a result and never a crash; a file from before the field existed still reads.
+
 ## What ships when
 
 - **Now (P1):** the `verify-tests` skill with nine techniques (unit, functional, component, regression, smoke, coverage, mutation, property-based, fuzz), the `verify-run` and `verify-report` commands on both command hosts, and the discovery line.

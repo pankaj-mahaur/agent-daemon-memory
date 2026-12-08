@@ -21,7 +21,7 @@ import path from "node:path";
 import { findSecrets, redactSecrets } from "../security/secret-patterns.mjs";
 import { CAUSES, isCause } from "./causes.mjs";
 import { evidenceDir } from "./evidence.mjs";
-import { verifyDir, writePrivate } from "./state.mjs";
+import { STATE_FORMAT, readableState, verifyDir, writePrivate } from "./state.mjs";
 
 export const LESSON_MIN_RUNS = 2;
 export const MAX_OFFERS_PER_RUN = 3;
@@ -45,7 +45,8 @@ export function readRuns(cwd, opts = {}) {
   const runs = [];
   for (const n of names) {
     try {
-      const e = JSON.parse(fs.readFileSync(path.join(dir, n), "utf8"));
+      // a file of a newer format is not read
+      const e = readableState(JSON.parse(fs.readFileSync(path.join(dir, n), "utf8")));
       if (e && e.budget !== "recorder" && typeof e.at === "number" && Array.isArray(e.results)) runs.push({ at: e.at, results: e.results });
     } catch {
       // an unreadable file is not evidence
@@ -94,7 +95,7 @@ function scrubbed(...parts) {
 const ledgerPath = (cwd, opts) => path.join(verifyDir(cwd, opts), "lessons-offered.json");
 function readLedger(cwd, opts) {
   try {
-    const v = JSON.parse(fs.readFileSync(ledgerPath(cwd, opts), "utf8"));
+    const v = readableState(JSON.parse(fs.readFileSync(ledgerPath(cwd, opts), "utf8")));
     return v && typeof v.offered === "object" && v.offered ? v : { offered: {} };
   } catch {
     return { offered: {} };
@@ -150,7 +151,7 @@ export async function offerLessons({ cwd, env = process.env, now = Date.now(), c
   }
   if (out.offered.length || out.known) {
     try {
-      writePrivate(ledgerPath(cwd, { env }), JSON.stringify(ledger) + "\n");
+      writePrivate(ledgerPath(cwd, { env }), JSON.stringify({ ...ledger, format: STATE_FORMAT }) + "\n");
     } catch {
       // the ledger only spares the user a repeat
     }

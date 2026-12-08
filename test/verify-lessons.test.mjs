@@ -218,6 +218,15 @@ test("evidence: a secret in a reason or in a command (also split over two argume
   assert.equal(evidenceRecord({ id: "lint", status: "fail", cause: "network" }).cause, "network");
 });
 
+test("evidence from a newer format is not read as a run", () => {
+  const dir = project();
+  const evd = evidenceDir(dir, { env });
+  fs.mkdirSync(evd, { recursive: true });
+  fs.writeFileSync(path.join(evd, "a.json"), JSON.stringify({ format: 99, at: Date.now(), budget: "agent", results: [asEvidence(fail("service-down"))] }));
+  fs.writeFileSync(path.join(evd, "b.json"), JSON.stringify({ format: 1, at: Date.now(), budget: "agent", results: [asEvidence(fail("service-down"))] }));
+  assert.equal(readRuns(dir, { env }).length, 1);
+});
+
 // ---------------------------------------------------------------- end to end, with planted secrets (plan D10)
 
 test("end to end: two failing runs through the command line offer a lesson; planted secrets are stored nowhere", async () => {

@@ -18,7 +18,7 @@ import { selectTechniques, BUDGETS } from "./select.mjs";
 import { runPlan, probeTools } from "./run.mjs";
 import { renderSummary, verdict } from "./summary.mjs";
 import fs from "node:fs";
-import { takeBoundSession, getRunState, readSummary, sessionSummaryPath, setRunState, summaryPath, writeSummary, writePrivate } from "./state.mjs";
+import { STATE_FORMAT, takeBoundSession, getRunState, readSummary, sessionSummaryPath, setRunState, summaryPath, writeSummary, writePrivate } from "./state.mjs";
 import { writeEvidence } from "./evidence.mjs";
 import { offerLessons } from "./lessons.mjs";
 import { trustReport, resolveCommit } from "./trust.mjs";
@@ -182,7 +182,7 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
   }
   const ranMode = mode.modes.length ? mode.modes.join("+") : "auto";
   setRunState(o.cwd, session, { budget: o.budget, mode: ranMode, verdict: v, summary: file, sessionSummary }, { env, now: at });
-  writePrivate(lastRunPath(o.cwd, { env }), JSON.stringify({ at, budget: o.budget, mode: ranMode, verdict: v, summary: file }) + "\n");
+  writePrivate(lastRunPath(o.cwd, { env }), JSON.stringify({ format: STATE_FORMAT, at, budget: o.budget, mode: ranMode, verdict: v, summary: file }) + "\n");
   if (o.json) out(JSON.stringify({ verdict: v, mode: mode.label, file, lessonsOffered: lessons.offered.length, plan: planJson(plan), results: results.map((r) => ({ id: r.id, stack: r.stack, status: r.status, reason: r.reason, setup: r.setup, cause: r.cause, exitCode: r.exitCode, durationMs: r.durationMs, counts: r.counts })) }, null, 2));
   else out(lessons.offered.length ? `${text}\n${lessons.offered.length} lesson${lessons.offered.length === 1 ? "" : "s"} from repeated failures waiting for your review (nothing is saved until you accept it).\n` : text);
   return v === "fail" ? 1 : 0;

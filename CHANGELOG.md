@@ -22,6 +22,7 @@
   scrubbed and holds no output or path; it is saved pending and only active after you accept
   it in your own terminal, never accepted by verify (a row that comes back active, provisional
   or accepted is removed again). A secret-looking folder name is redacted in the evidence.
+- Verification, install polish: setup copies the six pack skills (each with its references) into the host's own skills folder on the route that has no plugin skills folder, the model-invocable entry skills beside the typed commands, with a marker and a sha256 per folder. Setting up again replaces only our unchanged folders and names a folder you edited, or one that isn't ours, as kept; uninstall removes only folders that still carry our marker. The skills name the launcher's `verify` verb as the engine. `doctor` gets verify rows (engine, pack skills per host with count and version, guard entry, settings, recorder entry, state size), each with a fix hint. `uninstall` lists the verify state as data left on disk; `uninstall --purge-data` deletes it after the typed confirmation. State files carry a format number and a file of another format is ignored, never a crash (a plugin update can leave one). See [docs/verification.md](docs/verification.md).
 - Verification router: the `verify` skill plans first (`verify.mjs plan`), routes each of
   the 41 techniques to its pack skill and reference, and holds the honesty rules (fresh
   evidence, no faked pass, your OK for shared environments and downloads). New commands

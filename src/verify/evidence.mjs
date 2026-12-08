@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { redactSecrets } from "../security/secret-patterns.mjs";
-import { verifyDir, writePrivate } from "./state.mjs";
+import { STATE_FORMAT, verifyDir, writePrivate } from "./state.mjs";
 import { isCause } from "./causes.mjs";
 
 export const EVIDENCE_DAYS = 14;
@@ -47,7 +47,7 @@ export function evidenceDir(cwd, opts) {
 export function writeEvidence(cwd, results, { now = Date.now(), budget, sessionId, ...opts } = {}) {
   const dir = evidenceDir(cwd, opts);
   const file = path.join(dir, `${new Date(now).toISOString().replace(/[:.]/g, "-")}-${process.pid}-${crypto.randomBytes(3).toString("hex")}.json`);
-  writePrivate(file, JSON.stringify({ at: now, budget, session: sessionId ? String(sessionId).slice(0, 80) : undefined, results: results.map(evidenceRecord) }, null, 2) + "\n");
+  writePrivate(file, JSON.stringify({ format: STATE_FORMAT, at: now, budget, session: sessionId ? String(sessionId).slice(0, 80) : undefined, results: results.map(evidenceRecord) }, null, 2) + "\n");
   pruneEvidence(dir, { now });
   return file;
 }

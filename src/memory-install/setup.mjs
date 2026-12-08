@@ -40,6 +40,8 @@ export function setupSteps({ env = process.env } = {}) {
   } catch {}
   return on ? [...MEMORY_STEPS, "verify-recorder"] : [...MEMORY_STEPS];
 }
+/** The environment verify's settings are read from: the install's own env, with the root this install uses (whatever AD_ROOT says), as doctor reads them. */
+const settingsEnv = (ctx) => ({ ...(ctx.env ?? process.env), AD_ROOT: ctx.root });
 export const MARKER_PATH = Object.freeze(["env", "AD_TOOL_SHELL"]);
 /** The hosts setup writes items for. */
 export const SETUP_HOSTS = Object.freeze(["claude-code", "codex"]);
@@ -529,7 +531,7 @@ export async function setupWork(ctx, hostId, { noPlugin = false } = {}) {
   // With ad init's hooks capturing, every route is offered and skipped step by step
   // (ad's own entries run them); the marker is still setup's to write.
   const adHooks = !plugin && !noPlugin && adCapturesHere(claudeSettingsFile(ctx), ctx.env);
-  let routes = claudeRoutes({ plugin, noPlugin: noPlugin || adHooks });
+  let routes = claudeRoutes({ plugin, noPlugin: noPlugin || adHooks, env: settingsEnv(ctx) });
   if (!plugin && !noPlugin && !adHooks) return { routes: [], marker: false, notes: pluginLines(ctx.command), none: true };
   const notes = [];
   const v = routes.length ? await ctx.claudeVersion() : null;
@@ -665,7 +667,7 @@ async function codexWork(ctx) {
   const { hostById } = await import("./hosts.mjs");
   if (!hostById("codex").detect(ctx).found) return null;
   const notes = [];
-  let routes = routesFor(setupSteps(), "codex");
+  let routes = routesFor(setupSteps({ env: settingsEnv(ctx) }), "codex");
   // C-L3-CODEXWIN: on Windows each hook starts a shell (1–4 s); tool.before does nothing
   // before the first rule, so it arrives with that rule (L7 D13) and then stays.
   if ((ctx.platform ?? process.platform) === "win32") {
