@@ -48,7 +48,11 @@ Command, exit code, counts, the behaviour you removed and the red result, any sn
 
 ## Scaffold
 
-A framework-free component (no new dependency). Ran with `node --test` (Node 26) in a temp folder: 2 passed. Making `click` ignore the max made the second test fail. With React and Testing Library the shape is the same: render, `getByRole("button", { name: "Add item" })`, `fireEvent.click`, assert on `getByRole("status")`.
+A framework-free component (no new dependency). With React and Testing Library the shape is the same: render, `getByRole("button", { name: "Add item" })`, `fireEvent.click`, assert on `getByRole("status")`.
+
+**Ran:** `node --test component.test.mjs` (Node 26, temp folder)
+**Result:** 2 passed, 0 failed
+**Trust check:** made `click` ignore the max: 1 failed
 
 ```js
 import { test } from "node:test";

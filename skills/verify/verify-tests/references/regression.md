@@ -44,7 +44,9 @@ Both commands and exit codes: red (with the failing assertion's message) and gre
 
 ## Scaffold
 
-Ran with `node --test` (Node 26) in a temp folder: against an unfixed copy (no rounding) 1 failed (`0.30000000000000004 !== 0.3`); against `price.mjs` from `unit.md` 1 passed.
+**Ran:** `node --test regression.test.mjs` (Node 26, temp folder)
+**Result:** 1 passed against `price.mjs` from `unit.md`
+**Trust check:** against an unfixed copy (no rounding): 1 failed (`0.30000000000000004 !== 0.3`)
 
 ```js
 import { test } from "node:test";
