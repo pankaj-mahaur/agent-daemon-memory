@@ -256,7 +256,7 @@ test("hooks.closeHooks: the store an in-process dispatchHook opened is closed, i
     const fs = await import("node:fs");
     // The store's own files (a detached job the hook started may still write elsewhere in root).
     const dbFile = ${JSON.stringify(path.join(root, "episodic.db"))};
-    for (const f of [dbFile, dbFile + "-wal", dbFile + "-shm"]) fs.rmSync(f, { force: true });
+    for (const f of [dbFile, dbFile + "-wal", dbFile + "-shm"]) fs.rmSync(f, { force: true, maxRetries: 20, retryDelay: 100 }); // Windows lets a just-closed file go a moment later
     console.log(JSON.stringify({ closed, gone: !fs.existsSync(dbFile) }));`;
   const env = { ...process.env, HOME: home, USERPROFILE: home, AD_ROOT: root };
   for (const k of ["AD_MEMORY_DB", "AD_TOOL_SHELL", "CLAUDE_PROJECT_DIR", "CLAUDE_CONFIG_DIR", "AD_HOOK_NO_MIGRATE"]) delete env[k];
