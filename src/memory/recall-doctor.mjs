@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { PRODUCT } from "../product.mjs";
+import { PRODUCT, command as pinned } from "../product.mjs";
 import { claudeConfigDir } from "../env/host-dirs.mjs";
 
 const fmt = (n) => n.toLocaleString("en-US");
@@ -40,7 +40,7 @@ export async function readOnlyStore(dbPath) {
  *   keys: the folder's project keys (the caller resolves them as the hooks do)
  * @returns {Promise<{code: string, ok: boolean, info?: boolean, note: string, host?: string}[]>}
  */
-export async function recallChecks({ cwd, home = os.homedir(), env = process.env, platform = process.platform, dbPath, keys = [], command = (v) => `npx -y ${PRODUCT.package} ${v}` }) {
+export async function recallChecks({ cwd, home = os.homedir(), env = process.env, platform = process.platform, dbPath, keys = [], command = (v) => pinned(v) }) {
   const rows = [];
   const add = (code, note, extra = {}) => rows.push({ code, ok: true, info: true, note, ...extra });
   const { estimateTokens } = await import("./recall-render.mjs");

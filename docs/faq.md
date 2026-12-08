@@ -19,7 +19,7 @@ measures. No results are published yet.
 The memory server sends nothing. The notes are in one SQLite file under
 `~/.agent-daemon`, and the server talks only to the agent that started it. The notes it shows that
 agent go wherever the agent sends its context (its model provider), like the
-rest of the session. The memory package's one network step is `npx agent-daemon-memory install`
+rest of the session. The memory package's one network step is `npx agent-daemon-memory@beta install`
 downloading the package from npm. (In full ad, the session digest's LLM
 fallback sends transcript excerpts to a model, only if you turn it on.)
 
@@ -45,8 +45,8 @@ Use the installer, or open a project folder.
 ## How do I remove it?
 
 ```sh
-npx agent-daemon-memory uninstall                # the entries it added; your edits stay
-npx agent-daemon-memory uninstall --purge-data   # also the notes
+npx agent-daemon-memory@beta uninstall                # the entries it added; your edits stay
+npx agent-daemon-memory@beta uninstall --purge-data   # also the notes
 ```
 
 `--purge-data` asks you to type `delete my memory` to confirm. It keeps the notes while ad

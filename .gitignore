@@ -2,3 +2,4 @@ node_modules/
 package/dist/
 package/LICENSE
 *.tgz
+tmp.*/

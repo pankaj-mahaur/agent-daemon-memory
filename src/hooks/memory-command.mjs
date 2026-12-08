@@ -6,14 +6,14 @@
 // Also: the agent's hides and forget requests the user hasn't been told about.
 
 import path from "node:path";
-import { PRODUCT, pinnedCommand } from "../product.mjs";
+import { PRODUCT, command as pinned } from "../product.mjs";
 
 const forms = (host) =>
   host === "codex"
     ? { forget: `$${PRODUCT.package}-forget`, restore: `$${PRODUCT.package}-restore` }
     : { forget: `/${PRODUCT.plugin}:forget`, restore: `/${PRODUCT.plugin}:restore` };
 
-const cliForm = (verb, version) => (version ? pinnedCommand(verb, version) : `npx -y ${PRODUCT.package} ${verb}`);
+const cliForm = (verb, version) => pinned(verb, version);
 
 /**
  * Run one typed forget or restore. → { status, receipt: { systemMessage, context } } or null

@@ -9,6 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { ownVersion } from "../src/memory/own-version.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { build } = await import("../scripts/build-memory-package.mjs");
@@ -158,7 +159,7 @@ test("the default context is the standalone product; appId 'ad' only when inject
   const home = tmp("a3-ctx-home-");
   const env = { HOME: home, USERPROFILE: home, AD_ROOT: path.join(home, ".agent-daemon") };
   assert.match(inst.makeContext({ env, home }).command("setup"), /^npx -y agent-daemon-memory@\S+ setup$/);
-  assert.equal(inst.verbBase(inst.makeContext({ env, home })), "npx -y agent-daemon-memory");
+  assert.equal(inst.verbBase(inst.makeContext({ env, home })), `npx -y agent-daemon-memory@${ownVersion()}`);
 
   const adTree = path.join(home, "ad-runtime");
   const ad = C.createContext({ appId: "ad", env, home, root: path.join(home, "ad-root"), protect: { paths: [adTree], words: { cliFiles: ["cli-full.mjs"] } }, excludeRoots: [adTree] });
@@ -177,4 +178,19 @@ test("the default context is the standalone product; appId 'ad' only when inject
   assert.equal(C.getContext().appId, "standalone", "withContext restores the default");
   const TB = await import("../src/hooks/tool-before.mjs");
   assert.equal(TB.selfProtectTriggered({ tool_input: { command: "node lib/cli-full.mjs" } }), false);
+});
+
+test("npm-only wording names the pinned package command; ad's wording only for appId ad", async () => {
+  const { TEXTS } = await import("../src/memory/capture.mjs");
+  const { renderReport } = await import("../src/memory/report.mjs");
+  const pinnedReview = `npx -y agent-daemon-memory@${ownVersion()} review`;
+  const rep = { days: 30, corrections: { total: 0, hooks: 0, tools: 0 }, repeats: { total: 0, rate: 0, shownFirst: 0, notShown: 0, unknown: 0 }, shown: { sessions: 0 }, feedback: { useful: 0, stale: 0, wrong: 0, precision: null }, waiting: 2, removedByPrompt: 1 };
+  assert.ok(TEXTS.saved("x").includes(`(${pinnedReview})`));
+  assert.ok(TEXTS.savedGlobal.includes(pinnedReview) && TEXTS.rateLimited.includes(pinnedReview));
+  assert.match(renderReport(rep), new RegExp(`Waiting for review +2 +\\(${pinnedReview.replace(/[.@]/g, "\\$&")}\\)`));
+  assert.doesNotMatch(renderReport(rep), /ad review/);
+  await C.withContext(C.createContext({ appId: "ad" }), async () => {
+    assert.match(TEXTS.saved("x"), /\(ad review\)/);
+    assert.match(renderReport(rep), /\(ad review\)/);
+  });
 });

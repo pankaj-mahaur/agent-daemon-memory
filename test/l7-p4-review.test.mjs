@@ -359,3 +359,13 @@ test("consolidate --apply-stale leaves rule-bearing learnings in place", async (
   assert.equal(h.get("SELECT status FROM learnings WHERE id = ?", [a]).status, "active");
   assert.equal(h.get("SELECT status FROM learnings WHERE id = ?", [b]).status, "archived");
 });
+
+test("preview: the worker is spawned for real, reads the history and answers", async () => {
+  const { home, proj } = await fixtureHistory(`worker-${++n}`);
+  const read = preview.startPreviewRead({ cwd: proj, env: { HOME: home, USERPROFILE: home }, home });
+  const r = await preview.previewWithin(read, Date.now() + 30_000);
+  read.stop();
+  assert.ok(r, "the worker answered");
+  const { previewCounts } = await import("../src/memory/rule-proposals.mjs");
+  assert.equal(previewCounts(proposalFor("use pnpm, not npm").pattern, r.calls, { rootOf: () => r.root }).count, 3);
+});
