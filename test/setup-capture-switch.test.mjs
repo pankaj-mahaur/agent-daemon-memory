@@ -21,7 +21,7 @@ after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
-test("install (no terminal) then setup --no-plugin: the entry moves to hooks capture; doctor has no capture.double", async () => {
+function fakeHome() {
   const h = fs.mkdtempSync(path.join(os.tmpdir(), "ad-capswitch-home-"));
   made.push(h);
   fs.mkdirSync(path.join(h, ".claude"), { recursive: true });
@@ -42,12 +42,36 @@ test("install (no terminal) then setup --no-plugin: the entry moves to hooks cap
     rulesExist: () => false,
     lockWaitMs: 50,
   });
-  const text = () => lines.join("\n");
+  return { h, env, ctx, lines, text: () => lines.join("\n"), setTTY: (v) => (tty = v) };
+}
+
+test("a switch that doesn't take (claude mcp get fails) says so, exits 2, and a later setup retries it", async () => {
+  const { env, ctx, lines, text, setTTY } = fakeHome();
+  assert.equal(await install({ ctx, hosts: ["claude-code"], noPlugin: true, yes: true }), 2, text());
+  assert.equal(readLedger(env.AD_ROOT).hosts["claude-code"].capture, "tools");
+  // claude mcp get fails: install refuses and changes nothing.
+  env.FAKE_CLAUDE_GET_FAIL = "1";
+  setTTY(true);
+  lines.length = 0;
+  assert.equal(await setup({ ctx, hosts: ["claude-code"], noPlugin: true }), 2, text());
+  assert.equal(readLedger(env.AD_ROOT).hosts["claude-code"].capture, "tools");
+  assert.doesNotMatch(text(), /record tools are off/);
+  assert.match(text(), /record tools still capture beside the hooks: run .*install --host claude-code --no-plugin --capture hooks/);
+
+  // claude works again; setup again (its hooks are already there) retries the switch.
+  delete env.FAKE_CLAUDE_GET_FAIL;
+  lines.length = 0;
+  assert.equal(await setup({ ctx, hosts: ["claude-code"], noPlugin: true }), 0, text());
+  assert.equal(readLedger(env.AD_ROOT).hosts["claude-code"].capture, "hooks", text());
+});
+
+test("install (no terminal) then setup --no-plugin: the entry moves to hooks capture; doctor has no capture.double", async () => {
+  const { env, ctx, lines, text, setTTY } = fakeHome();
   assert.equal(await install({ ctx, hosts: ["claude-code"], noPlugin: true, yes: true }), 2, text());
   assert.match(text(), /Finish in a terminal/);
   assert.equal(readLedger(env.AD_ROOT).hosts["claude-code"].capture, "tools");
 
-  tty = true;
+  setTTY(true);
   lines.length = 0;
   assert.equal(await setup({ ctx, hosts: ["claude-code"], noPlugin: true }), 0, text());
   assert.equal(readLedger(env.AD_ROOT).hosts["claude-code"].capture, "hooks", text());
