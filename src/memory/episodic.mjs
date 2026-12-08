@@ -31,6 +31,7 @@ let _dbPromise = null;
  * boolean-gate implementation returned null to the second caller while the
  * first open() was still awaiting — surfacing as spurious "(no learning)"
  * misses under concurrent load. A resolved null (driver missing) is cached so
+ * (except in no-migrate mode, see below)
  * we don't re-attempt every call; a rejected open() resets so a later call can
  * retry.
  *
@@ -40,7 +41,13 @@ export async function db() {
   if (_db) return _db;
   if (!_dbPromise) {
     _dbPromise = open()
-      .then(handle => { _db = handle; return handle; })
+      .then(handle => {
+        _db = handle;
+        // A null from a no-migrate open (a hook: store missing or not this version) is not
+        // cached: a long-running host must reach the store once it appears.
+        if (!handle && process.env.AD_HOOK_NO_MIGRATE === "1") _dbPromise = null;
+        return handle;
+      })
       .catch(err => { _dbPromise = null; throw err; });
   }
   return _dbPromise;
