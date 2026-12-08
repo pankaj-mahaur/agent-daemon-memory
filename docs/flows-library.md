@@ -37,7 +37,14 @@ None of the newly adopted items is model-invocable. None adds a top-level typed 
 | `server-change` | already built | pack | `flow-security` |
 | `ui-build`, `figma-page` | already built | pack | `flow-frontend` |
 | `ship` | already built as `ship-it` (the host has `/ship`) | pack | `flow-release` |
-| six personal presets | never | none | tied to one person's own accounts, voice, clients or project registry; not generic, not named here |
+| personal preset 1 | never | none | applies in one person's own voice to that person's own accounts |
+| personal preset 2 | never | none | a message written under one person's name, in that person's voice |
+| personal preset 3 | never | none | a content pipeline for one person's own channel |
+| personal preset 4 | never | none | a loop for one person's own clients |
+| personal preset 5 | never | none | a feedback loop for one person's own clients |
+| personal preset 6 | never | none | registers projects in one person's own assistant |
+
+Totals: 25 presets, of which 6 are shipped as new, 13 were already built, and 6 are never (personal).
 
 ### Workflows (18 in the source set)
 
@@ -60,6 +67,8 @@ None of the newly adopted items is model-invocable. None adds a top-level typed 
 | `capture` | never: memory's own capture and review is the product (`remember`, `review`, `mistakes`) | none | memory |
 | one personal logging workflow | never | none | writes into one person's own logging system |
 
+Totals: 18 workflows, of which 4 are shipped as new, 12 were already built or covered, and 2 are never (one personal, and `capture`, which memory's own capture replaces).
+
 ### Skills (21 in the source set)
 
 | Source skill | Result | Class | Where |
@@ -76,7 +85,10 @@ None of the newly adopted items is model-invocable. None adds a top-level typed 
 | `session-docs-sync` | already built | pack | `flow-release` |
 | `preview-share` | already built | pack | `flow-frontend` |
 | `guided-walkthrough` | covered by the `guided` work mode | none | no skill needed |
-| two personal skills | never | none | one person's resolver and dictation habits |
+| personal skill 1 | never | none | a resolver for one person's own assistant registry |
+| personal skill 2 | never | none | one person's own dictation habits |
+
+Totals: 21 skills, of which 7 are shipped as new, 11 were already built, 1 is covered by a work mode, and 2 are never (personal).
 
 Pack skills already built keep the item kind `skill`, which lists them while their pack plugin is installed. The budget pass (M4) decides whether to type them.
 

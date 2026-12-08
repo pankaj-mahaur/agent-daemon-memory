@@ -21,7 +21,7 @@ Nothing is committed or pushed until you say so.
 | 3 | Lessons | A correction you made, a gotcha, a procedure done twice. Propose each one for review; save nothing yourself | Proposals listed; kept only on your ok |
 | 4 | Final look | If code changed and no review ran, a review of the diff: report only what you observed | A verdict |
 | 5 | Commit | Stage files by name and commit **on your cue**. Say what is in the commit | The tree state is stated |
-| 6 | Recap | At most five bullets: what changed, what is verified, what is left. On request: one timesheet line, or a plain message for someone senior | Handed over |
+| 6 | Recap | At most five bullets: what changed, what is verified, what is left. On request: one time-tracking line, or a plain message for someone senior | Handed over |
 | 7 | Handoff | If work continues: the goal, what is done, decisions and why, the exact next step, what is blocked | Tomorrow can start from the files alone |
 
 To publish, print the line for you to run. Never run it:

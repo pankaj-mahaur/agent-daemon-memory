@@ -14,7 +14,7 @@ It writes the text and stops. Sending is your action.
 
 - You ask what to say or send to someone.
 - You paste your own draft and ask to fix it up.
-- You want a status update, a question for a lead, or a one-paragraph summary for a timesheet.
+- You want a status update, a question for a lead, or a one-paragraph summary for a time-tracking note.
 
 ## Steps
 

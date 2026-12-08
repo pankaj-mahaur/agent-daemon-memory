@@ -203,6 +203,45 @@ test("the docs table names every shipped item with its class", () => {
   assert.match(doc, /AD_PRIVATE_DENYLIST/);
 });
 
+test("the docs tables cover every library item once: 25 presets, 18 workflows, 21 skills, each with a result and a class", () => {
+  const doc = fs.readFileSync(path.join(ROOT, "docs", "flows-library.md"), "utf8");
+  const section = (title) => {
+    const m = new RegExp(`^### ${title}[^\\n]*\\n([\\s\\S]*?)(?=^#{2,3} )`, "m").exec(doc);
+    assert.ok(m, `section ${title}`);
+    return m[1].split("\n").filter((l) => /^\|/.test(l) && !/^\|[-| ]+\|$/.test(l)).slice(1);
+  };
+  const CLASSES = ["model-invocable", "typed", "pack", "reference", "none"];
+  for (const [title, count] of [["Presets", 25], ["Workflows", 18], ["Skills", 21]]) {
+    const rows = section(title);
+    let items = 0;
+    for (const row of rows) {
+      const cells = row.split("|").slice(1, -1).map((c) => c.trim());
+      assert.equal(cells.length, 4, `four columns: ${row}`);
+      assert.ok(CLASSES.includes(cells[2]), `${title}: class of "${cells[0]}" is ${cells[2]}`);
+      assert.match(cells[1], /^(shipped|already built|covered|never)/, `${title}: result of "${cells[0]}"`);
+      if (cells[1].startsWith("never")) assert.equal(cells[2], "none", "a never item has no class");
+      if (/^shipped/.test(cells[1])) assert.ok(["pack", "typed"].includes(cells[2]), "a shipped new item is typed or a pack item");
+      items += cells[0].startsWith("`") ? cells[0].split(",").length : 1;
+    }
+    assert.equal(items, count, `${title} table covers ${count} source items`);
+  }
+});
+
+// The names the flows port already holds (core presets, blocks and the existing packs' items). The new
+// packs must not take any of them; the pack checker repeats this against the real tree once the port is in.
+const PORTED_NAMES = [
+  "build", "iterate", "critique", "parallel", "fix", "project",
+  "next", "prove", "plan", "retro", "apply", "undo", "evolve",
+  "audit-sweep", "refactor", "tidy", "final-review", "git-accident-recovery", "git-etiquette", "safe-scripted-edits",
+  "windows-safe-commands", "worktree-lifecycle", "server-change", "security-advisory-triage", "server-ops-safety",
+  "web-app-security-patterns", "ui-build", "figma-page", "preview-share", "ship-it", "docs-update", "session-docs-sync",
+];
+test("names: none of the new items takes a name the flows port already holds", () => {
+  const ids = Object.values(LOADED).flatMap((p) => p.items.map((it) => it.id));
+  assert.deepEqual(ids.filter((id) => PORTED_NAMES.includes(id)), []);
+  assert.ok(ids.length > 0);
+});
+
 test("when the flows port is present: the mirror renderer and the port's own pack checks agree", async (t) => {
   const mod = path.join(ROOT, "src", "flows", "packs.mjs");
   if (!fs.existsSync(mod)) return t.skip("src/flows/packs.mjs is not in this tree yet (lands with the port)");
