@@ -62,9 +62,13 @@ Tools:
 
 ## Scaffold
 
+**Ran:** `docker run --rm -v "$PWD:/p" -w /p openpolicyagent/conftest:v0.56.0 test mirror.yaml` (plus SHADOW=1 node --test shadow.test.mjs; conftest 0.56.0, image pulled with the user's OK; Node 26.13.1; temp folder)
+**Result:** conftest exit 0 (5 tests, 5 passed); shadow test pass 1, exit 0
+**Trust check:** each of 5 bad fixtures → conftest exit 1 on its own rule; SHADOW unset → test exit 1 (real mailer called)
+
 An Istio mirror at 5% for staging, a Rego policy with one bad fixture per
 rule, and a test that shadow mode makes zero real side-effect calls. conftest
-ran through a temporary `docker run`; nothing was applied.
+ran through `docker run` (image pulled with the user's OK); nothing was applied.
 
 ```yaml
 # mirror.yaml

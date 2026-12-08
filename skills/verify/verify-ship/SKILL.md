@@ -40,8 +40,10 @@ Full rules with forbidden-command examples: [references/_safety.md](references/_
   only when the user asked for that technique. Otherwise list the suggested
   scaffold in the summary.
 - **No new tools on your own.** If a tool is absent, report
-  `not run: tool absent` and ask. A temporary `npx` or `docker run` that
-  writes no repo files is fine. Never add a dependency or config file unasked.
+  `not run: tool absent` and ask. `npx`, `uvx` or `docker run` only for a
+  tool already pinned in the repo's lockfile or config, or an image already
+  present locally. Any download (a first `npx`/`uvx` fetch, a `docker pull`)
+  needs the user's OK first. Never add a dependency or config file unasked.
 - **No silent loosening.** Any new suppression, policy exception or looser
   threshold goes in the report and needs the user's approval.
 

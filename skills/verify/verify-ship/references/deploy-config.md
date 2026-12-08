@@ -20,8 +20,9 @@ Tools:
 ## Skip when
 
 - The diff does not touch deploy config.
-- The tool is absent: report `not run: tool absent` and ask. A temporary
-  `docker run` of the tool is fine; adding it to the repo is not.
+- The tool is absent: report `not run: tool absent` and ask. A `docker run`
+  of the tool needs the image present locally or the user's OK to pull it;
+  adding it to the repo needs the user to ask.
 
 ## Steps
 
@@ -65,8 +66,12 @@ Tools:
 
 ## Scaffold
 
+**Ran:** `docker run --rm -v "$PWD:/p" -w /p openpolicyagent/conftest:v0.56.0 test good.yaml digest.yaml --policy policy` (conftest 0.56.0, kubeconform 0.6.7, hadolint 2.12.0, images pulled with the user's OK, temp folder)
+**Result:** conftest exit 0 (8 tests, 8 passed); kubeconform exit 0 (1 valid); hadolint exit 0
+**Trust check:** bad.yaml + untagged.yaml → conftest exit 1 with 4 failures, one per rule
+
 A Rego policy for Deployments, run on a good and a bad manifest with
-temporary `docker run` images in a temp dir.
+`docker run` images in a temp dir (images pulled with the user's OK).
 
 ```rego
 # policy/deployment.rego
@@ -107,7 +112,7 @@ deny contains msg if {
 `runAsNonRoot: true`; `digest.yaml` pins by `@sha256:`; `bad.yaml` drops all
 three; `untagged.yaml` uses `registry.example.com/api` with no tag.
 
-Ran (8 Dec 2026, temp dir, temporary `docker run` images):
+Ran (8 Dec 2026, temp dir, `docker run` images pulled with the user's OK):
 
 ```
 conftest test good.yaml digest.yaml --policy policy  (conftest:v0.56.0)   -> exit 0 (8 tests, 8 passed)
