@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Verification router: the `verify` skill plans first (`verify.mjs plan`), routes each of
+  the 41 techniques to its pack skill and reference, and holds the honesty rules (fresh
+  evidence, no faked pass, your OK for shared environments and downloads). New commands
+  `verify-plan` (the plan, runs nothing) and `verify-trust` (tamper flags and mutation on
+  changed lines, time-boxed, no downloads), and the engine's `trust` verb. Verification
+  follows the work mode: `read-only` and `plan-only` run no repository scripts, `auto` keeps
+  the 60-second budget, `nonstop` runs the full plan; the summary names the mode. A
+  read-only `verifier` agent ships with the plugin for parallel analysis on Claude Code.
 - Verification pack, first part: the `verify-tests` skill tells the agent to prove a
   change before calling it done, and how: unit, functional, component, regression, smoke,
   coverage, mutation, property-based and fuzz, each with when to use it, a trust check
@@ -46,6 +54,16 @@ its Claude Code marketplace and its release pipeline.
   path built at run time (`export PATH=~/.local/bin:$PATH`, `declare -x`, `typeset`,
   `readonly`, `local`): setting a variable writes no file. Redirects on such a line, startup
   variables and the agent-shell marker are still checked.
+- New: work modes. `auto` (default: the agent picks the way of working and keeps going
+  between parts), `plan-only`, `read-only`, `guided`, `part-by-part`, `step-through`,
+  `nonstop`, `loop`, `parallel`, `commit-each`, `ship`. Choose one with
+  `/agent-daemon-memory:mode`, the `$agent-daemon-memory-mode` skill or the new `memory_mode`
+  tool, or say it ("plan first", "just check", "one by one", "go on"): the prompt hook notices
+  it in your own typed words, records it for the session and names it in two short context
+  lines. A chosen mode wins over a noticed one; a new session starts at `auto`. Only
+  `read-only` is enforced: the check before tool calls asks before file and git writes. No
+  mode grants permission to commit, push, deploy, delete or spend.
+
 - Fix: `setup` after an install made without a terminal now also switches Claude Code's
   memory server from the record tools to hooks capture (with a backup, as
   `install --capture hooks` does), so `doctor` no longer reports `capture.double`.

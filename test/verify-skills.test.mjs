@@ -68,6 +68,7 @@ test("every entry skill: named for its folder, model-invocable, triggers first, 
 
 test("every technique reference: the eight sections in order, a scaffold that says what was run, within size", () => {
   for (const s of skills) {
+    if (s === "verify") continue; // the router holds no technique of its own
     const dir = path.join(PACK, s, "references");
     // One source: verify-tests holds the shared core and evidence format; other packs link to them.
     const core = s === "verify-tests" ? "_core.md" : "../../verify-tests/references/_core.md";
@@ -107,6 +108,7 @@ const R2_VERIFIED = ["Stryker", "mutmut", "cargo mutants", "cargo-mutants", "PIT
 
 test("every VERIFIED tool mark names a tool from the verified research set", () => {
   for (const s of skills) {
+    if (s === "verify") continue; // the router holds no technique of its own
     const dir = path.join(PACK, s, "references");
     for (const f of fs.readdirSync(dir)) {
       const text = read(path.join(dir, f));
@@ -123,7 +125,7 @@ test("every link and reference path in the pack and its docs resolves", () => {
   const files = [];
   for (const s of skills) {
     files.push(path.join(PACK, s, "SKILL.md"));
-    for (const f of fs.readdirSync(path.join(PACK, s, "references"))) files.push(path.join(PACK, s, "references", f));
+    if (fs.existsSync(path.join(PACK, s, "references"))) for (const f of fs.readdirSync(path.join(PACK, s, "references"))) files.push(path.join(PACK, s, "references", f));
   }
   const DOCS = path.join(PACK, "..", "..", "docs");
   files.push(path.join(DOCS, "verification.md"), path.join(DOCS, "COVERAGE.md"));
@@ -167,6 +169,7 @@ const R2_UNVERIFIED = ["fast-check", "Hypothesis", "proptest", "jqwik", "rapid",
 
 test("every unverified tool sits next to a probe-at-runtime mark", () => {
   for (const s of skills) {
+    if (s === "verify") continue; // the router holds no technique of its own
     const dir = path.join(PACK, s, "references");
     for (const f of fs.readdirSync(dir)) {
       for (const line of read(path.join(dir, f)).split("\n")) {
@@ -189,6 +192,7 @@ test("one download rule across every pack: pinned tools or local images only, do
   assert.match(core, /only for tools already pinned in the repo's lockfile or config, or images already present locally/);
   assert.match(core, /Any download [^.]*needs the user's OK/);
   for (const s of skills) {
+    if (s === "verify") continue; // the router holds no technique of its own
     const dir = path.join(PACK, s, "references");
     const files = [path.join(PACK, s, "SKILL.md"), ...(fs.existsSync(dir) ? fs.readdirSync(dir).map((f) => path.join(dir, f)) : [])];
     for (const f of files) {
@@ -197,4 +201,26 @@ test("one download rule across every pack: pinned tools or local images only, do
       assert.doesNotMatch(text, /`(npx|uvx|docker)[^`]*`[^.;]*\bis fine\b/i, `${f}: a run allowed without the user's OK`);
     }
   }
+});
+
+test("the router (P6): front-loaded triggers, the plan step, every technique of COVERAGE.md linked, the honesty rules, modes", () => {
+  const text = read(path.join(PACK, "verify", "SKILL.md"));
+  const { meta, body } = front(text);
+  assert.ok(meta.description.length + meta.when_to_use.length <= 1536);
+  for (const t of ["before saying done", "after changing code", "which checks to run", "verify this change"]) assert.ok(meta.description.includes(t), `trigger: ${t}`);
+  assert.match(body, /verify\.mjs" plan/);
+  const coverage = read(path.join(PACK, "..", "..", "docs", "COVERAGE.md"));
+  const refs = [...coverage.matchAll(/\(\.\.\/skills\/verify\/(verify-[a-z]+\/references\/[\w-]+\.md)\)/g)].map((m) => m[1]);
+  assert.ok(refs.length >= 41);
+  for (const r of refs) {
+    assert.ok(body.includes(`(../${r})`), `router links ${r}`);
+    assert.ok(fs.existsSync(path.join(PACK, r)), `${r} exists`);
+  }
+  const rows = body.split("\n").filter((l) => /^\| \d+ \|/.test(l));
+  assert.equal(rows.length, 41, "one row per technique");
+  for (const rule of [/fresh evidence/, /Never fake a pass/, /OK for each run/, /Downloads[^\n]*OK/]) assert.match(body, rule);
+  for (const m of ["read-only", "plan-only", "auto", "nonstop"]) assert.ok(body.includes(`\`${m}\``), `mode ${m}`);
+  assert.match(body, /`verifier` agent/);
+  assert.match(body, /verify-plan/);
+  assert.match(body, /verify-trust/);
 });

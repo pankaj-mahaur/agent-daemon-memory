@@ -14,10 +14,10 @@
 
 import { PRODUCT, pinnedCommand } from "../product.mjs";
 
-export const COMMANDS = Object.freeze(["remember", "recall", "report", "forget", "restore", "verify-run", "verify-report"]);
+export const COMMANDS = Object.freeze(["remember", "recall", "report", "forget", "restore", "mode", "verify-run", "verify-report", "verify-plan", "verify-trust"]);
 // The verification commands (verification plan D3): typed names distinct from the
 // model-invocable verify-* entry skills. Each runs the verify engine once.
-export const VERIFY_COMMANDS = Object.freeze({ "verify-run": "run --budget full", "verify-report": "report" });
+export const VERIFY_COMMANDS = Object.freeze({ "verify-run": "run --budget full", "verify-report": "report", "verify-plan": "plan", "verify-trust": "trust" });
 export const COMMAND_HOSTS = Object.freeze(["claude-code", "codex"]);
 
 /** Codex's folder (and skill) name for a command: <package>-<command>. */
@@ -61,9 +61,12 @@ const DESCRIPTIONS = {
   restore: (host) => `Brings back a learning removed from ${PRODUCT.displayName} in the last 7 days. Use when the user types ${invocation(host, "restore")} <number>.`,
   "verify-run": (host) => `Checks the current diff: picks the test techniques that fit the change, runs them with the repo's own runner, and writes a summary with evidence. Use when the user types ${invocation(host, "verify-run")}.`,
   "verify-report": (host) => `Shows the summary of the last verification run in this project. Use when the user types ${invocation(host, "verify-report")}.`,
+  "verify-plan": (host) => `Shows which test techniques fit the current diff and why, without running anything. Use when the user types ${invocation(host, "verify-plan")}.`,
+  "verify-trust": (host) => `Checks whether the current diff's tests can be trusted: flags weakened, skipped or deleted tests and mutation-tests changed lines where a tool is installed. Use when the user types ${invocation(host, "verify-trust")}.`,
+  mode: (host) => `Shows or sets the work mode for this session (auto, plan-only, read-only, guided, part-by-part, step-through, nonstop, loop, parallel, commit-each, ship). Use when the user types ${invocation(host, "mode")} [name|off].`,
 };
 
-const HINTS = { remember: "<what to remember>", recall: "[topic]", report: "", forget: "<#number or last>", restore: "<#number>", "verify-run": "", "verify-report": "" };
+const HINTS = { remember: "<what to remember>", recall: "[topic]", report: "", forget: "<#number or last>", restore: "<#number>", mode: "[name|off]", "verify-run": "", "verify-report": "", "verify-plan": "", "verify-trust": "" };
 
 function body(host, command, { launcher, cmd }) {
   const typed = invocation(host, command);
@@ -157,6 +160,40 @@ function body(host, command, { launcher, cmd }) {
       `- If there is no summary yet, say so and suggest ${invocation(host, "verify-run")}.`,
       "- If it fails because the engine is missing (module not found for verify.mjs, or an unknown `verify` command), tell the user: \"The verification engine is not installed yet: update the package.\" Don't try to run checks another way.",
       `- If it fails for another reason, show the error and suggest \`${doctor}\` in the user's own terminal.`,
+      "",
+    ].join("\n");
+  }
+  if (command === "verify-plan" || command === "verify-trust") {
+    const what = command === "verify-plan"
+      ? "It runs nothing: it prints which techniques fit the diff, which are skipped and why, and the work mode."
+      : "It checks the diff's tests only (time-boxed, no downloads): tamper flags (weakened, skipped or deleted tests) and mutation results on changed lines where a mutation tool is already installed.";
+    return [
+      `# ${PRODUCT.displayName}: ${command}`,
+      "",
+      `The user typed ${typed}. Run this command once from the project folder and show its output to the user as it is:`,
+      "",
+      "```",
+      verifyCommand(host, command, { launcher }),
+      "```",
+      "",
+      `- ${what}`,
+      "- Never call a check passed that the output doesn't show as passed.",
+      "- If it fails because the engine is missing (module not found for verify.mjs, or an unknown `verify` command), tell the user: \"The verification engine is not installed yet: update the package.\" Don't try to run checks another way.",
+      `- If it fails for another reason, show the error and suggest \`${doctor}\` in the user's own terminal.`,
+      "",
+    ].join("\n");
+  }
+  if (command === "mode") {
+    return [
+      `# ${PRODUCT.displayName}: mode`,
+      "",
+      `The user typed ${typed}, maybe followed by one or more mode names, or \`off\`.`,
+      "",
+      `${PRODUCT.displayName}'s prompt hook already set or read the mode and shows the user a line "${PRODUCT.displayName}: work mode …". This turn's context names the mode and its rules.`,
+      "",
+      "- Say in one line which mode you are working in now and what it means, then carry on with anything else the user asked.",
+      "- A mode never grants permission to commit, push, deploy, delete or spend: name each such action, as always.",
+      "- If there is no such line, the hook isn't running here: call the memory_mode tool (get, or set with the same words) instead, and suggest `" + doctor + "` in the user's own terminal.",
       "",
     ].join("\n");
   }

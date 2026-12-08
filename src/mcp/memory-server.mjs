@@ -143,6 +143,8 @@ setTimeout(() => runMemoryMaintenance({ budgetMs: 1000 }).catch(() => {}), 2000)
 
 let SERVICE = null;
 async function callTool(name, args) {
+  // The work mode lives in ad's state folder, not the store: no scope needed.
+  if (name === "memory_mode") return (await import("../hooks/work-mode.mjs")).modeTool(args ?? {}, { cwd: process.env.CLAUDE_PROJECT_DIR || process.cwd() });
   const s = await memoryScope();
   // Record tools: memory/capture.mjs decides (an unbound server records nothing).
   if (RECORDERS[name]) return (await captureExplicit({ kind: RECORDERS[name], fields: args, scope: s, host: HOST, mode: CAPTURE })).message;
