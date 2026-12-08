@@ -680,8 +680,10 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
   if (RUNNERS.has(prog)) {
     const code = inlineCode(prog, argv) ?? (f.heredocs?.length ? f.heredocs.join("\n") : null);
     if (code !== null) {
-      // A path a script only reads (json.load(open(p)), a literal require) is not a write.
-      if (!/^(?:node|nodejs|bun|deno|python[23]?)$/.test(prog) || codeCanWrite(code)) for (const word of pathsInCode(code)) write(word);
+      // A path every mention of which is the argument of a known read-only call is not a write.
+      const scripted = /^(?:node|nodejs|bun|deno|python[23]?)$/.test(prog);
+      for (const word of pathsInCode(code)) if (!scripted || !onlyRead(code, word)) write(word);
+      if (scripted) worst(codeIntoFolder(code, s, cwd, cwdKnown));
       worst(splitPathRule(code));
       worst(deleteInCode(code, s, cwd, cwdKnown));
     }
@@ -712,13 +714,51 @@ function splitPathRule(code) {
   return null;
 }
 
-/**
- * Can this Python or JavaScript write, delete or run anything? Read-only code (open(p),
- * json.load, a literal require, console.log) can't; any write call, a mode argument to open, a
- * process, dynamic code or a name built at run time counts as able to.
- */
-const CODE_WRITES = /\bopen\s*\([^()]*(?:\([^()]*\)[^()]*)*,(?!\s*["'][rbt]{1,2}["']\s*\))|write|unlink|remove|renam|replace|rmtree|rmdir|rmSync|\brm\b|mkdir|makedirs|copy|cp\w*\s*\(|move|symlink|link|chmod|chown|utime|truncate|append|touch|dump|save|connect|execute|subprocess|system|exec|spawn|fork|popen|eval|compile|Function|import\s*\(|import\s+\*|__import__|importlib|__builtins__|builtins|getattr|setattr|globals|vars\s*\(|shutil|ctypes|cffi|fs\.|fs\/|\bfs\b|promises|createWriteStream|Sync|Deno|Bun\.|process|globalThis|Reflect|Proxy|require\s*\(\s*(?!["'][^"'+]*["']\s*\))|["'`]\s*\+|\+\s*["'`]|\.join\s*\(|chr\s*\(|fromCharCode|decode|atob|Buffer|base64|codecs|\\x|\\u|\\[0-7]|%[0-9a-f]{2}|os\.|sys\.|pathlib|Path\s*\(/i;
-const codeCanWrite = (code) => CODE_WRITES.test(String(code));
+// An allowlist of read-only calls: the text right before a path literal's opening quote, and
+// what must follow its closing quote. Anything else keeps the write verdict.
+const READ_CALLS = [
+  // Python: open(p) or open(p, 'r'|'rb'|'rt') or mode= read-only; Path(p).read_text/read_bytes; os.path checks; os.stat.
+  [/(?<![\w.])open\s*\(\s*$/, /^\s*(?:,\s*(?:mode\s*=\s*)?["'](?:r|rb|rt)["']\s*)?\)/],
+  [/(?<![\w.])(?:pathlib\.)?Path\s*\(\s*$/, /^\s*\)\s*\.(?:read_text|read_bytes)\s*\(/],
+  [/(?<![\w.])os\.(?:path\.(?:exists|isfile|isdir|getsize)|stat)\s*\(\s*$/, /^\s*\)/],
+  // Node: fs.readFileSync(p[, 'utf8']), fs.existsSync(p), fs.statSync(p); require(p) of a .json file.
+  [/(?:(?<![\w.])fs|require\s*\(\s*["'](?:node:)?fs["']\s*\))\.(?:readFileSync|existsSync|statSync)\s*\(\s*$/, /^\s*(?:,\s*["']utf-?8["']\s*)?\)/],
+  [/(?<![\w.])require\s*\(\s*$/, /^\s*\)/, /\.json$/i],
+];
+// A rebinding of a read-only name (open = …, def open, import … as fs, from x import open, a patched prototype): no allowlist.
+const REBINDS = /(?<![\w.])(?:open|Path|os|fs|require|readFileSync|existsSync|statSync|read_text|read_bytes|exists|isfile|isdir|getsize|stat|json|load)\s*(?:=(?!=)|:=)|\bdef\s+(?:open|Path)\b|\bas\s+(?:open|Path|os|fs|json)\b|\bimport\s+[^\n;]*\b(?:open|Path)\b(?<!pathlib\s+import\s+Path)|setattr|__builtins__|builtins|defineProperty|prototype|__proto__|globalThis|Module\._/;
+
+/** Is every mention of `word` in the code the argument of a read-only call? */
+function onlyRead(code, word) {
+  const c = String(code);
+  // The one form of fs binding the allowlist accepts.
+  if (REBINDS.test(c.replace(/\b(?:const|let|var)\s+fs\s*=\s*require\s*\(\s*["'](?:node:)?fs["']\s*\)/g, " ").replace(/\bfrom\s+pathlib\s+import\s+Path\b/g, " "))) return false;
+  let all = 0;
+  for (let i = c.indexOf(word); i >= 0; i = c.indexOf(word, i + 1)) all++;
+  let read = 0;
+  for (const q of ["'", '"']) {
+    const lit = q + word + q;
+    for (let i = c.indexOf(lit); i >= 0; i = c.indexOf(lit, i + 1)) {
+      const before = c.slice(Math.max(0, i - 200), i);
+      const after = c.slice(i + lit.length, i + lit.length + 200);
+      if (READ_CALLS.some(([b, a, name]) => b.test(before) && a.test(after) && (!name || name.test(word)))) read++;
+    }
+  }
+  return all > 0 && read === all;
+}
+
+// Calls that write into, or run from, the folder a path names (an archive extracted, a venv, a temp file, a worker).
+const INTO_FOLDER = /extractall|\.extract\s*\(|unpack_archive|venv\.create|EnvBuilder|TemporaryFile|TemporaryDirectory|mkstemp|mkdtemp|copytree|\bWorker\b|fork\s*\(/;
+/** Code that puts files in, or runs a file from, a folder holding ad's state. */
+function codeIntoFolder(code, s, cwd, cwdKnown) {
+  const c = String(code);
+  if (!INTO_FOLDER.test(c)) return null;
+  for (const word of pathsInCode(c)) {
+    const w = pathOf(word, s, cwd, cwdKnown);
+    if (w?.path && word !== "/" && (holdsProtected(w.path, s) || stateRule(w.path, s) || s.roots.some((r) => below(w.path, r, s)))) return DENY("code writing into a folder that holds ad's state");
+  }
+  return null;
+}
 
 /** Is a shell delete or move run from code: a string (or list item) that starts with one, or one after ; & | ( in a string? */
 const SHELL_DELETE_IN_STRING = /(?:["'`]|\.(?:shell|system)\s|\bqx\s*\S|\bsystem\s+)(?:[^"'`\n]*?(?:[;&|(]|\$\())?\s*(?:sudo\s+|command\s+|exec\s+)?(?:rm|rmdir|mv|del|rd|erase|remove-item|ri|move-item|mi)(?:\.exe)?(?=["'`\s;&|)])/i;
