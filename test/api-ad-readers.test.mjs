@@ -255,9 +255,9 @@ test("hooks.closeHooks: the store an in-process dispatchHook opened is closed, i
     await closeHooks(); // twice is fine
     const fs = await import("node:fs");
     // The store's own files (a detached job the hook started may still write elsewhere in root).
-    const db = ${JSON.stringify(path.join(root, "episodic.db"))};
-    for (const f of [db, db + "-wal", db + "-shm"]) fs.rmSync(f, { force: true });
-    console.log(JSON.stringify({ closed, gone: !fs.existsSync(db) }));`;
+    const dbFile = ${JSON.stringify(path.join(root, "episodic.db"))};
+    for (const f of [dbFile, dbFile + "-wal", dbFile + "-shm"]) fs.rmSync(f, { force: true });
+    console.log(JSON.stringify({ closed, gone: !fs.existsSync(dbFile) }));`;
   const env = { ...process.env, HOME: home, USERPROFILE: home, AD_ROOT: root };
   for (const k of ["AD_MEMORY_DB", "AD_TOOL_SHELL", "CLAUDE_PROJECT_DIR", "CLAUDE_CONFIG_DIR", "AD_HOOK_NO_MIGRATE"]) delete env[k];
   const r = spawnSync(process.execPath, ["--input-type=module", "-e", script], { env, encoding: "utf8", cwd: project });
