@@ -14,7 +14,10 @@
 
 import { PRODUCT, pinnedCommand } from "../product.mjs";
 
-export const COMMANDS = Object.freeze(["remember", "recall", "report", "forget", "restore"]);
+export const COMMANDS = Object.freeze(["remember", "recall", "report", "forget", "restore", "verify-run", "verify-report"]);
+// The verification commands (verification plan D3): typed names distinct from the
+// model-invocable verify-* entry skills. Each runs the verify engine once.
+export const VERIFY_COMMANDS = Object.freeze({ "verify-run": "run --budget full", "verify-report": "report" });
 export const COMMAND_HOSTS = Object.freeze(["claude-code", "codex"]);
 
 /** Codex's folder (and skill) name for a command: <package>-<command>. */
@@ -35,6 +38,18 @@ export function reportCommand(host, { launcher } = {}) {
   return `node "\${CLAUDE_PLUGIN_ROOT}/server/report.mjs"`;
 }
 
+/** The verify engine's program on a host, without its arguments: the plugin's own copy, or the launcher's `verify` verb. */
+export function verifyProgram(host, { launcher } = {}) {
+  if (host === "codex") {
+    if (!launcher) throw new Error("a launcher-run verify skill needs the launcher's path");
+    return `node "${String(launcher).replace(/\\/g, "/")}" verify`;
+  }
+  return `node "\${CLAUDE_PLUGIN_ROOT}/server/verify.mjs"`;
+}
+
+/** The full command line a verify command runs on a host. */
+export const verifyCommand = (host, command, opts) => `${verifyProgram(host, opts)} ${VERIFY_COMMANDS[command]}`;
+
 // The receipt line the prompt hook shows (hooks/remember.mjs); the skill body names it.
 export const RECEIPT_WORDS = "Saved for review";
 
@@ -44,9 +59,11 @@ const DESCRIPTIONS = {
   report: (host) => `Shows whether ${PRODUCT.displayName} is working in this project: what it captured, what waits for review, what it recalled. Use when the user types ${invocation(host, "report")}.`,
   forget: (host) => `Removes a learning ${PRODUCT.displayName} saved in this project (restore within 7 days). Use when the user types ${invocation(host, "forget")} <number or last>.`,
   restore: (host) => `Brings back a learning removed from ${PRODUCT.displayName} in the last 7 days. Use when the user types ${invocation(host, "restore")} <number>.`,
+  "verify-run": (host) => `Checks the current diff: picks the test techniques that fit the change, runs them with the repo's own runner, and writes a summary with evidence. Use when the user types ${invocation(host, "verify-run")}.`,
+  "verify-report": (host) => `Shows the summary of the last verification run in this project. Use when the user types ${invocation(host, "verify-report")}.`,
 };
 
-const HINTS = { remember: "<what to remember>", recall: "[topic]", report: "", forget: "<#number or last>", restore: "<#number>" };
+const HINTS = { remember: "<what to remember>", recall: "[topic]", report: "", forget: "<#number or last>", restore: "<#number>", "verify-run": "", "verify-report": "" };
 
 function body(host, command, { launcher, cmd }) {
   const typed = invocation(host, command);
@@ -108,6 +125,41 @@ function body(host, command, { launcher, cmd }) {
       "",
     ].join("\n");
   }
+  if (command === "verify-run") {
+    return [
+      `# ${PRODUCT.displayName}: verify-run`,
+      "",
+      `The user typed ${typed}. Run this command once from the project folder (one call: the engine runs every check inside it, time-boxed, about 5 minutes at most):`,
+      "",
+      "```",
+      verifyCommand(host, command, { launcher }),
+      "```",
+      "",
+      "- Show the summary it prints as it is: techniques run and skipped (with why), pass and fail counts, trust flags, the next step, and the summary file's path.",
+      "- Never call a check passed that the summary doesn't show as passed. \"No applicable technique\" or \"no tests\" is not a pass: say so.",
+      "- When a check failed, offer to fix the code, not the test. Don't loosen, skip or delete a test to make it pass.",
+      "- If it fails because the engine is missing (module not found for verify.mjs, or an unknown `verify` command), tell the user: \"The verification engine is not installed yet: update the package.\" Don't try to run checks another way.",
+      `- If it fails for another reason, show the error and suggest \`${doctor}\` in the user's own terminal.`,
+      "",
+    ].join("\n");
+  }
+  if (command === "verify-report") {
+    return [
+      `# ${PRODUCT.displayName}: verify-report`,
+      "",
+      `The user typed ${typed}. Run this command once from the project folder and show its output to the user as it is:`,
+      "",
+      "```",
+      verifyCommand(host, command, { launcher }),
+      "```",
+      "",
+      "- It reads the last summary file only: it runs no checks.",
+      `- If there is no summary yet, say so and suggest ${invocation(host, "verify-run")}.`,
+      "- If it fails because the engine is missing (module not found for verify.mjs, or an unknown `verify` command), tell the user: \"The verification engine is not installed yet: update the package.\" Don't try to run checks another way.",
+      `- If it fails for another reason, show the error and suggest \`${doctor}\` in the user's own terminal.`,
+      "",
+    ].join("\n");
+  }
   throw new Error(`unknown command: ${command}`);
 }
 
@@ -117,7 +169,7 @@ const yaml = (v) => JSON.stringify(v);
 /**
  * The files of one command skill on a host → [{ path (relative to the skill folder), text }].
  * @param {"claude-code"|"codex"} host
- * @param {"remember"|"recall"|"report"} command
+ * @param {string} command one of COMMANDS
  * @param {{version: string, launcher?: string, command?: (verb: string) => string}} opts
  *   launcher: Codex's report runs it. command: how setup prints a verb (default: pinned
  *   npx; a clone's setup prints `ad memory <verb>`).
@@ -132,6 +184,7 @@ export function renderCommandSkill(host, command, { version, launcher, command: 
   front.push("disable-model-invocation: true");
   if (host === "claude-code" && command === "recall") front.push(`allowed-tools: ${searchToolNames().join(", ")}`);
   if (host === "claude-code" && command === "report") front.push(`allowed-tools: Bash(${reportCommand(host)}:*)`);
+  if (host === "claude-code" && command in VERIFY_COMMANDS) front.push(`allowed-tools: Bash(${verifyProgram(host)}:*)`);
   front.push("---", "");
   const files = [{ path: "SKILL.md", text: front.join("\n") + body(host, command, { launcher, cmd: cmd ?? ((verb) => pinnedCommand(verb, version)) }) }];
   // Codex: typed only ($name), never picked by the model on its own.

@@ -30,6 +30,8 @@ import { copyIntact, expectedTree, manifestSha, sameTree, treeHashes, writeManif
 import { SETUP_HOSTS, claudeSettingsFile, launcherReferences, parseSettings, removeSettingsItems, removeTomlItems, setup, pendingWhat, setupPending, setupWork, withLedgerLock } from "./setup.mjs";
 import { codexConfigFile, codexHooksFile, safeToml } from "./setup-codex.mjs";
 import { ourHandlers } from "../hooks/routes.mjs";
+import { COMMAND_HOSTS, invocation } from "./command-skills.mjs";
+import { engineShipped } from "../memory/verify-discovery.mjs";
 import { createRequire } from "node:module";
 import { jsonEntry, planJsonAdd, planJsonRemove } from "./edit-json.mjs";
 import { isDeepStrictEqual } from "node:util";
@@ -663,6 +665,9 @@ async function installMcp(ctx, opts) {
     }
   }
   for (const name of restart) out(`Restart ${name} to load it.`);
+  // Verification discovery (verification plan D15): one line, for the hosts that have the command.
+  const tip = verifyInstallLine(plans, { engine: ctx.verifyEngine ?? engineShipped() });
+  if (tip) out(tip);
   // Installed again: a host uninstall turned off captures again (Decision 5).
   if (fs.existsSync(distsFile(ctx.root))) {
     for (const p of plans.filter((x) => ["add", "update", "same", "plugin", "plugin-route"].includes(x.action))) {
@@ -1050,4 +1055,17 @@ export function status(opts = {}) {
     ctx.out(`  ${(hostById(id)?.name ?? id).padEnd(12)} ${r.driver === "cli" ? "claude mcp (user scope)" : ctx.display(r.file)}  capture ${r.capture}, ${r.version}, by ${r.installedBy}`);
   }
   return 0;
+}
+
+/** Install's discovery line for the verify-run command, in each host's typed form. */
+export function verifyLine(hostIds) {
+  const typed = [...new Set(hostIds)].map((id) => `\`${invocation(id, "verify-run")}\``);
+  return `Tip: in a project, ${typed.join(" or ")} checks your diff (picks the right tests, runs them, reports evidence).`;
+}
+
+/** The discovery line install prints, or null: only for hosts that have the command, set up now, and only when the engine ships. */
+export function verifyInstallLine(plans, { engine }) {
+  if (!engine) return null;
+  const ids = plans.filter((p) => COMMAND_HOSTS.includes(p.host?.id) && !["manual", "refuse"].includes(p.action)).map((p) => p.host.id);
+  return ids.length ? verifyLine(ids) : null;
 }

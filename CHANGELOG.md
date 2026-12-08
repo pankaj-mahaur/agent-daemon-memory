@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Verification pack, first part: the `verify-tests` skill tells the agent to prove a
+  change before calling it done, and how: unit, functional, component, regression, smoke,
+  coverage, mutation, property-based and fuzz, each with when to use it, a trust check
+  (red before the fix, a hand mutation it catches) and the evidence to report. Every
+  technique's example was run before it shipped.
+- New commands `verify-run` (check the current diff, write a summary) and `verify-report`
+  (show the last summary), on both command hosts. Install and, once per project, the
+  session start name the command in one line.
+- Docs: [verification](docs/verification.md) and [coverage](docs/COVERAGE.md), every
+  technique of the testing chart with its stage, file, who runs it and status.
+
 ## 3.3.0 (beta)
 
 The first release from this repository (npm dist-tag `beta`: `npx agent-daemon-memory@beta`).
