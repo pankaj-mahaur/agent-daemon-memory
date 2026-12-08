@@ -28,13 +28,24 @@ const KEPT = new Set([...EXPORTED, "schema_version"]);
 const NEVER_TRAVEL = { user_facts: new Set(["projects", "project_ids", "promoted_at"]) };
 const EXPORT_ONLY = { user_facts: new Set(["export_project"]) };
 
+// What a copy may hold before inspect refuses it (the import reads it whole, before it takes
+// the store's write lock). Exported for tests.
+export const IMPORT_LIMITS = { bytes: 256 * 1024 * 1024, rows: 200_000, text: 64 * 1024 };
+// Columns whose length is capped: every note-like text a row carries.
+const CAPPED = ["text", "evidence", "tags", "title", "description", "diff", "body", "resolution_note"];
+// Notes that never travel: unshared (provisional, hidden), held for a secret or an injection
+// (quarantined), turned down (rejected), or that the user asked to forget.
+const NOT_TRAVELLING = "'provisional', 'hidden', 'quarantined', 'rejected', 'forget-requested'";
+
 const fail = (code, message) => Object.assign(new Error(message), { code });
 const cols = (db, t) => db.prepare(`PRAGMA table_info("${t}")`).all().map((c) => c.name);
 const hasTable = (db, t) => Boolean(db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = ?").get(t));
 const versionOf = (db) => {
   try {
     const v = db.prepare("SELECT MAX(version) AS v FROM schema_version").get()?.v;
-    return v == null ? null : Number(v);
+    if (v == null) return null;
+    const n = typeof v === "number" || typeof v === "bigint" ? Number(v) : /^\d+$/.test(String(v).trim()) ? Number(v) : NaN;
+    return Number.isSafeInteger(n) ? n : NaN;
   } catch {
     return null;
   }
@@ -70,14 +81,15 @@ async function columnsOfThisVersion() {
   return out;
 }
 
-// Provisional and hidden notes never leave this machine, nor the rows that point at them.
+// Notes that never travel (NOT_TRAVELLING) never leave this machine, nor the rows that point at them.
 function dropUnshared(db) {
+  if (hasTable(db, "user_facts") && cols(db, "user_facts").includes("status")) db.exec(`DELETE FROM user_facts WHERE status IN (${NOT_TRAVELLING})`);
   if (!hasTable(db, "learnings")) return;
-  const gone = "SELECT id FROM learnings WHERE status IN ('provisional', 'hidden')";
+  const gone = `SELECT id FROM learnings WHERE status IN (${NOT_TRAVELLING})`;
   for (const [t, col] of [["feedback", "learning_id"], ["injections", "learning_id"], ["correction_events", "learning_id"], ["correction_events", "matched_learning_id"]]) {
     if (hasTable(db, t) && cols(db, t).includes(col)) db.exec(`DELETE FROM "${t}" WHERE "${col}" IN (${gone})`);
   }
-  db.exec("DELETE FROM learnings WHERE status IN ('provisional', 'hidden')");
+  db.exec(`DELETE FROM learnings WHERE status IN (${NOT_TRAVELLING})`);
   for (const col of ["supersedes", "superseded_by"]) {
     if (cols(db, "learnings").includes(col)) db.exec(`UPDATE learnings SET "${col}" = NULL WHERE "${col}" IS NOT NULL AND "${col}" NOT IN (SELECT id FROM learnings)`);
   }
@@ -193,11 +205,16 @@ export async function exportStore(dbPath, { dest, projectIds = null, slugs = [],
 export async function inspect(file) {
   file = path.resolve(String(file ?? ""));
   if (!fs.existsSync(file)) throw fail("INSPECT_NO_FILE", `inspect: ${file} doesn't exist`);
+  const size = fs.statSync(file).size;
+  if (size > IMPORT_LIMITS.bytes) {
+    return { file, schemaVersion: null, current: SCHEMA_VERSION, newer: false, tables: {}, problems: [`it is larger than an import takes (${size} bytes; at most ${IMPORT_LIMITS.bytes})`] };
+  }
   const db = await openReadOnly(file);
   try {
     const schemaVersion = versionOf(db);
     const newer = schemaVersion != null && schemaVersion > SCHEMA_VERSION;
     const problems = [];
+    if (schemaVersion == null || Number.isNaN(schemaVersion)) problems.push("it has no readable schema version");
     if (newer) problems.push(`it is from a newer version of the store (schema ${schemaVersion}; this one reads ${SCHEMA_VERSION})`);
     const objects = db.prepare("SELECT type, name, sql FROM sqlite_schema").all();
     for (const o of objects) {
@@ -207,6 +224,15 @@ export async function inspect(file) {
       else if (!KEPT.has(o.name)) problems.push(`it has a table an export doesn't carry ('${o.name}')`);
     }
     const tables = counts(db);
+    for (const [t, n] of Object.entries(tables)) if (n > IMPORT_LIMITS.rows) problems.push(`'${t}' holds more rows than an import takes (${n}; at most ${IMPORT_LIMITS.rows})`);
+    if (!problems.length) {
+      for (const t of Object.keys(tables)) {
+        for (const c of cols(db, t).filter((x) => CAPPED.includes(x))) {
+          const n = db.prepare(`SELECT MAX(LENGTH("${c}")) AS n FROM "${t}"`).get()?.n ?? 0;
+          if (n > IMPORT_LIMITS.text) problems.push(`'${t}.${c}' holds a text longer than an import takes (${n}; at most ${IMPORT_LIMITS.text})`);
+        }
+      }
+    }
     if (!newer && !problems.length) {
       const ours = await columnsOfThisVersion();
       for (const t of Object.keys(tables)) {
@@ -260,30 +286,53 @@ export async function importStore(handle, { src, dryRun = false, projects = {} }
   };
   const pick = (row, table, skip) => Object.fromEntries(Object.entries(row).filter(([k]) => tc(table).has(k) && !skip.includes(k)));
   const ids = { learnings: new Map(), sessions: new Set() };
+  // The copy is read whole before the store's write lock is taken (inspect capped its size).
+  const rows = {};
+  try {
+    for (const t of ["sessions", "learnings", "user_facts", "proposals", "skill_variants", "feedback", "correction_events", "injections"]) {
+      if (!srcHas(t)) continue;
+      const list = cols(from, t).map((c) => `"${c.replace(/"/g, '""')}"`).join(", ");
+      rows[t] = from.prepare(`SELECT ${list} FROM "${t}"${t === "learnings" ? " ORDER BY id" : ""}`).all();
+    }
+  } finally {
+    from.close();
+  }
+  const tagsOf = (v) => {
+    try {
+      const a = JSON.parse(v ?? "[]");
+      return Array.isArray(a) ? a.map(String) : [];
+    } catch {
+      return [];
+    }
+  };
   db.exec("BEGIN IMMEDIATE");
   try {
-    if (srcHas("sessions")) {
-      for (const r of from.prepare("SELECT * FROM sessions").all()) {
+    if (rows.sessions) {
+      for (const r of rows.sessions) {
         ids.sessions.add(r.id);
         if (db.prepare("SELECT 1 FROM sessions WHERE id = ?").get(r.id)) continue;
         const p = projectOf(r.project_id, r.project_slug);
         insert("sessions", { ...pick(r, "sessions", ["project_id", "project_slug", "project_path", "transcript_path"]), project_id: p.id, project_slug: p.slug, project_path: p.path ?? p.slug ?? "", transcript_path: null });
       }
     }
-    if (srcHas("learnings")) {
+    if (rows.learnings) {
       const lc = tc("learnings");
       const later = [];
-      for (const r of from.prepare("SELECT * FROM learnings ORDER BY id").all()) {
+      for (const r of rows.learnings) {
         const p = projectOf(r.project_id, r.project_slug);
         const text = String(r.text ?? "");
         const nk = normKey(text);
-        const dup = lc.has("norm_key") ? db.prepare("SELECT id FROM learnings WHERE norm_key = ? AND (project_id IS ? OR (project_id IS NULL AND project_slug IS ?))").get(nk, p.id, p.slug) : null;
+        const hash = scopedContentHash(p.slug, text);
+        // The same note here: by its normalised text in the project, or by the content hash it
+        // would be stored under (the unique key), so a re-import never collides with it.
+        const dup = (lc.has("norm_key") ? db.prepare("SELECT id FROM learnings WHERE norm_key = ? AND (project_id IS ? OR (project_id IS NULL AND project_slug IS ?))").get(nk, p.id, p.slug) : null)
+          ?? db.prepare("SELECT id FROM learnings WHERE content_hash = ?").get(hash);
         if (dup) {
           ids.learnings.set(r.id, dup.id);
           deduped++;
           continue;
         }
-        const screen = screenLearning({ text, evidence: r.evidence ?? "" });
+        const screen = screenLearning({ text, evidence_quote: String(r.evidence ?? ""), tags: tagsOf(r.tags) });
         const secret = findSecrets(`${text}\n${r.evidence ?? ""}`).length > 0;
         const kept = r.status === "quarantined" || r.status === "rejected" ? r.status : screen.verdict !== "clean" || secret ? "quarantined" : "pending";
         if (kept === "quarantined") quarantined++;
@@ -291,7 +340,7 @@ export async function importStore(handle, { src, dryRun = false, projects = {} }
           ...pick(r, "learnings", ["id", "project_id", "project_slug", "project_path", "content_hash", "norm_key", "status", "origin", "applied_to", "quarantine_reason", "supersedes", "superseded_by", "session_id", "promote_request", "global_accepted_at", "retrieval_count", "accepted_by", "accepted_at", "provenance", "status_at"]),
           project_id: p.id,
           project_slug: p.slug,
-          content_hash: scopedContentHash(p.slug, text),
+          content_hash: hash,
           status: kept,
           session_id: r.session_id && ids.sessions.has(r.session_id) ? r.session_id : null,
           norm_key: nk,
@@ -308,9 +357,9 @@ export async function importStore(handle, { src, dryRun = false, projects = {} }
       }
       for (const [nid, old] of later) if (ids.learnings.has(old)) db.prepare("UPDATE learnings SET supersedes = ? WHERE id = ?").run(ids.learnings.get(old), nid);
     }
-    if (srcHas("user_facts")) {
+    if (rows.user_facts) {
       const fc = tc("user_facts");
-      for (const r of from.prepare("SELECT * FROM user_facts").all()) {
+      for (const r of rows.user_facts) {
         const p = r.export_project ? projectOf(r.export_project, null) : null;
         const text = String(r.text ?? "");
         const hash = learningContentHash(`${p?.id ?? ""}\u{0}${text}`);
@@ -320,7 +369,7 @@ export async function importStore(handle, { src, dryRun = false, projects = {} }
           deduped++;
           continue;
         }
-        const flagged = screenLearning({ text, evidence: r.evidence ?? "" }).verdict !== "clean" || findSecrets(text).length > 0;
+        const flagged = screenLearning({ text, evidence_quote: String(r.evidence ?? ""), tags: [] }).verdict !== "clean" || findSecrets(`${text}\n${r.evidence ?? ""}`).length > 0;
         if (flagged) quarantined++;
         insert("user_facts", {
           ...pick(r, "user_facts", ["id", "projects", "project_ids", "promoted_at", "export_project", "content_hash", "status", "origin", "source_session", "supersedes", "global_accepted_at", "accepted_by", "accepted_at", "provenance", "status_at"]),
@@ -334,15 +383,25 @@ export async function importStore(handle, { src, dryRun = false, projects = {} }
       }
     }
     // Global tables arrive only when the copy holds rows of them (an export with global memory).
+    // A row already here (the same skill variant, or the same proposal) isn't added again.
     for (const t of ["proposals", "skill_variants"]) {
-      if (!srcHas(t) || !hasTable(db, t)) continue;
-      for (const r of from.prepare(`SELECT * FROM "${t}"`).all()) insert(t, pick(r, t, ["id"]));
+      if (!rows[t] || !hasTable(db, t)) continue;
+      for (const r of rows[t]) {
+        const row = pick(r, t, ["id"]);
+        const keys = t === "skill_variants" ? ["skill_name", "body_hash"] : ["kind", "title", "diff", "created_at"];
+        const usable = keys.filter((k) => tc(t).has(k));
+        if (usable.length && db.prepare(`SELECT 1 FROM "${t}" WHERE ${usable.map((k) => `"${k}" IS ?`).join(" AND ")}`).get(...usable.map((k) => row[k] ?? null))) {
+          deduped++;
+          continue;
+        }
+        insert(t, row);
+      }
     }
     // Rows about notes: their note remapped (deduped → the one here; a note that didn't come → dropped).
     for (const t of ["feedback", "correction_events", "injections"]) {
-      if (!srcHas(t) || !hasTable(db, t)) continue;
-      const s = new Set(cols(from, t));
-      for (const r of from.prepare(`SELECT * FROM "${t}"`).all()) {
+      if (!rows[t] || !hasTable(db, t)) continue;
+      const s = new Set(rows[t].length ? Object.keys(rows[t][0]) : []);
+      for (const r of rows[t]) {
         const lid = r.learning_id != null ? ids.learnings.get(r.learning_id) : null;
         if (s.has("learning_id") && r.learning_id != null && !lid) continue;
         const p = projectOf(r.project_id, r.project_slug);
@@ -365,8 +424,6 @@ export async function importStore(handle, { src, dryRun = false, projects = {} }
       // no transaction left
     }
     throw e;
-  } finally {
-    from.close();
   }
   return { importId: dryRun ? null : importId, dryRun: Boolean(dryRun), inserted, deduped, quarantined };
 }

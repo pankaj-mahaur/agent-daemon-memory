@@ -31,6 +31,38 @@ import { tomlString } from "./edit-toml.mjs";
 export const ADOPT_HOSTS = Object.freeze(["claude-code", "codex"]);
 const AD_DISPATCHER_RE = /(?:^|[\\/])runtime[\\/]bin[\\/]hook\.mjs$/i;
 const LAUNCHER_RE = /(?:^|[\\/])memory[\\/]launch[\\/]run\.mjs$/i;
+const HOOK_TAIL_RE = /(?:^|[\\/])bin[\\/]hook\.mjs$/i;
+const normMatcher = (m) => (m && m !== "*" ? m : null);
+
+/**
+ * A caller's adHook: an absolute path to an existing file ending in bin/hook.mjs, else an error.
+ * (It is written into a command line the host runs; nothing else is taken.)
+ */
+export function checkAdHook(adHook) {
+  if (adHook == null) return null;
+  const p = String(adHook);
+  if (typeof adHook !== "string" || !path.isAbsolute(p) || !HOOK_TAIL_RE.test(p) || /[\0\r\n]/.test(p)) throw new Error("install.adoptLegacy: adHook must be the absolute path of ad's bin/hook.mjs");
+  let st;
+  try {
+    st = fs.statSync(p);
+  } catch {
+    st = null;
+  }
+  if (!st?.isFile()) throw new Error(`install.adoptLegacy: adHook ${p} isn't a file`);
+  return p;
+}
+
+// ad's dispatcher path as one word of the command line Codex hands to its shell: single-quoted
+// on POSIX (sh reads nothing inside), double-quoted on Windows only when it holds no character
+// PowerShell or cmd would read there; null when it can't be written safely.
+const WIN_QUOTABLE = /^[A-Za-z0-9_.:\/\\ ()-]+$/;
+export function shellWord(p, platform = process.platform) {
+  const s = String(p);
+  if (/[\0\r\n]/.test(s)) return null;
+  if (platform === "win32") return WIN_QUOTABLE.test(s) ? `"${s.replace(/\\/g, "/")}"` : null;
+  return `'${s.replace(/'/g, `'\\''`)}'`;
+}
+
 const routeHost = (host) => (host === "codex" ? "codex" : "claude");
 const normHost = (host) => (host === "claude" ? "claude-code" : host);
 
@@ -169,7 +201,11 @@ export function planAdopt(hooks, { host = "claude-code", launcher, adHook = null
   const kept = [];
   const added = [];
   // ad's dispatcher: given, else the one ad's own entries in this file run.
-  const adScript = adHook ?? Object.entries(current).flatMap(([hostEvent, gs]) => (Array.isArray(gs) ? gs : []).flatMap((g) => (Array.isArray(g?.hooks) ? g.hooks : []).map((h) => classifyHandler(h, { hostEvent, matcher: g.matcher })))).find((i) => i?.kind === "dispatcher" && AD_DISPATCHER_RE.test(String(i.script ?? "")))?.script ?? null;
+  if (adHook != null && (typeof adHook !== "string" || !path.isAbsolute(adHook) || !HOOK_TAIL_RE.test(adHook))) throw new Error("install.adoptLegacy: adHook must be the absolute path of ad's bin/hook.mjs");
+  const found = adHook ?? Object.entries(current).flatMap(([hostEvent, gs]) => (Array.isArray(gs) ? gs : []).flatMap((g) => (Array.isArray(g?.hooks) ? g.hooks : []).map((h) => classifyHandler(h, { hostEvent, matcher: g.matcher })))).find((i) => i?.kind === "dispatcher" && AD_DISPATCHER_RE.test(String(i.script ?? "")))?.script ?? null;
+  // On Codex the path goes into a shell command line: written only when it can be quoted safely.
+  const adWord = found == null ? null : host === "codex" ? shellWord(found, platform) : found;
+  const adScript = adWord == null ? null : found;
   // What is already there (an entry is added once, however many older ones it replaces).
   const keyOf = (hostEvent, matcher, info) => `${hostEvent}\u{0}${matcher ?? ""}\u{0}${info.event}\u{0}${info.launcher ? "launcher" : info.adOnly ? "ad" : "other"}`;
   const have = new Set();
@@ -188,10 +224,11 @@ export function planAdopt(hooks, { host = "claude-code", launcher, adHook = null
     return h;
   };
   const adHandlerFor = (event, timeout) => {
-    if (host === "codex") return { type: "command", command: `node "${platform === "win32" ? String(adScript).replace(/\\/g, "/") : adScript}" ${event} --host codex --ad-only`, timeout };
+    if (host === "codex") return { type: "command", command: `node ${adWord} ${event} --host codex --ad-only`, timeout };
     return { type: "command", command: node || "node", args: [adScript, event, "--ad-only"], timeout };
   };
   const next = {};
+  const sources = new Map();
   for (const [hostEvent, gs] of Object.entries(current)) {
     if (!Array.isArray(gs)) {
       next[hostEvent] = gs;
@@ -239,13 +276,30 @@ export function planAdopt(hooks, { host = "claude-code", launcher, adHook = null
           }
         }
         changes.push({ hostEvent, matcher: g.matcher ?? null, from: h, to });
+        // The first replacement that belongs in this group takes the older entry's place, so
+        // the handlers after it (the user's, ad's guard) keep their positions — Codex trusts a
+        // hook by its position.
+        const here = to.find((t) => t.hostEvent === hostEvent && normMatcher(t.matcher) === normMatcher(g.matcher) && !have.has(keyOf(t.hostEvent, t.matcher, { event: t.event, launcher: t.kind === "launcher", adOnly: t.kind === "ad-only" })));
+        if (here) {
+          const k = keyOf(here.hostEvent, here.matcher, { event: here.event, launcher: here.kind === "launcher", adOnly: here.kind === "ad-only" });
+          have.add(k);
+          here.placed = true;
+          hs.push(here.handler);
+          const { placed: _p, ...entry } = here;
+          added.push({ ...entry, key: k, adopted: [h] });
+        }
       }
-      if (hs.length) out.push(hs.length === g.hooks.length ? g : { ...g, hooks: hs });
+      if (!hs.length) continue;
+      const same = hs.length === g.hooks.length && hs.every((x, i) => x === g.hooks[i]);
+      const ng = same ? g : { ...g, hooks: hs };
+      if (!same) sources.set(ng, g);
+      out.push(ng);
     }
     next[hostEvent] = out;
   }
   for (const c of changes) {
     for (const t of c.to) {
+      if (t.placed) continue;
       const k = keyOf(t.hostEvent, t.matcher, { event: t.event, launcher: t.kind === "launcher", adOnly: t.kind === "ad-only" });
       if (have.has(k)) {
         // Already there (or added for an earlier entry): the older one goes, nothing is added twice.
@@ -260,7 +314,22 @@ export function planAdopt(hooks, { host = "claude-code", launcher, adHook = null
     }
   }
   for (const [hostEvent, gs] of Object.entries(next)) if (Array.isArray(gs) && !gs.length && current[hostEvent]?.length) delete next[hostEvent];
-  return { hooks: changes.length ? next : current, changes, kept, added: added.map(({ key, ...a }) => a) };
+  // Every handler that stays but at another position (Codex asks to trust it again).
+  const moved = [];
+  if (changes.length) {
+    const at = (doc) => {
+      const m = new Map();
+      for (const [ev, gs] of Object.entries(doc)) (Array.isArray(gs) ? gs : []).forEach((g, gi) => (Array.isArray(g?.hooks) ? g.hooks : []).forEach((h, hi) => m.set(h, { hostEvent: ev, group: gi, index: hi })));
+      return m;
+    };
+    const was = at(current);
+    const now = at(next);
+    for (const [h, a] of was) {
+      const b = now.get(h);
+      if (b && (b.hostEvent !== a.hostEvent || b.group !== a.group || b.index !== a.index)) moved.push({ handler: h, from: a, to: b });
+    }
+  }
+  return { hooks: changes.length ? next : current, changes, kept, added: added.map(({ key, placed, ...a }) => a), moved, sources };
 }
 
 /* ---------- writing ---------- */
@@ -319,9 +388,10 @@ function tomlWithHooks(text, before, hooks) {
     const sub = new RegExp(`^\\s*\\[\\[\\s*hooks\\.${ev}\\.hooks\\s*\\]\\]`);
     let j = i + 1;
     while (j < lines.length && !(/^\s*\[/.test(lines[j]) && !sub.test(lines[j]))) j++;
-    // Trailing blank lines stay outside the block.
+    // Trailing blank and comment lines stay outside the block (a comment above the next
+    // table belongs to it).
     let end = j;
-    while (end > i + 1 && !lines[end - 1].trim()) end--;
+    while (end > i + 1 && (!lines[end - 1].trim() || /^\s*#/.test(lines[end - 1]))) end--;
     blocks.push({ ev, start: i, end });
   }
   // Each event's groups, in order, as the old document has them.
@@ -373,7 +443,7 @@ const normToml = (doc) => {
 };
 
 // The planned groups tagged with where they came from (TOML is rewritten block by block).
-function tagGroups(before, plan) {
+function tagGroups(before, plan, sources = null) {
   const tagged = {};
   const origin = new Map();
   for (const [ev, gs] of Object.entries(before ?? {})) for (const g of Array.isArray(gs) ? gs : []) origin.set(g, true);
@@ -384,6 +454,7 @@ function tagGroups(before, plan) {
     }
     tagged[ev] = gs.map((g) => {
       if (origin.has(g)) return { ...g, __src: g, __same: true };
+      if (sources?.has(g)) return { ...g, __src: sources.get(g) };
       const src = (before?.[ev] ?? []).find((o) => Array.isArray(o?.hooks) && Array.isArray(g.hooks) && g.hooks.length && g.hooks.every((h) => o.hooks.includes(h)) && o.matcher === g.matcher);
       return src ? { ...g, __src: src } : { ...g, __new: true };
     });
@@ -396,6 +467,7 @@ function tagGroups(before, plan) {
  * backup, written, refused}] }. A second run changes nothing.
  */
 export async function adoptLegacy(ctx, { hosts = ADOPT_HOSTS, dryRun = false, adHook = null, node = "node", platform = process.platform, now = new Date() } = {}) {
+  adHook = checkAdHook(adHook);
   const launcher = launcherFile(ctx.root);
   const files = [];
   for (const host of hosts.map(normHost)) {
@@ -410,10 +482,10 @@ export async function adoptLegacy(ctx, { hosts = ADOPT_HOSTS, dryRun = false, ad
       }
       const before = parsed.doc?.hooks;
       const plan = planAdopt(before, { host, launcher, adHook, node, platform });
-      const row = { host, file: f.file, changes: plan.changes, added: plan.added, kept: plan.kept, backup: null, written: false, refused: null };
+      const row = { host, file: f.file, changes: plan.changes, added: plan.added, kept: plan.kept, retrust: host === "codex" ? plan.moved : [], backup: null, written: false, refused: null };
       files.push(row);
       if (!plan.changes.length || dryRun) continue;
-      const edited = f.format === "toml" ? tomlWithHooks(t.text, parsed.doc, tagGroups(before, plan.hooks)) : jsonWithHooks(t.text, plan.hooks);
+      const edited = f.format === "toml" ? tomlWithHooks(t.text, parsed.doc, tagGroups(before, plan.hooks, plan.sources)) : jsonWithHooks(t.text, plan.hooks);
       if (edited.refuse) {
         row.refused = edited.refuse;
         continue;
@@ -424,12 +496,25 @@ export async function adoptLegacy(ctx, { hosts = ADOPT_HOSTS, dryRun = false, ad
         continue;
       }
       row.backup = backup(ctx.root, host, f.file, t.bytes, now);
-      await writeChecked(f.file, edited.text, t.bytes);
-      row.written = true;
+      // The ledger first: a launcher entry in the config always has its ledger item (what
+      // uninstall removes). A config write that fails puts the ledger back as it was.
+      const prior = structuredClone(opened.ledger);
       for (const a of plan.added.filter((x) => x.kind === "launcher")) {
         upsertItem(opened.ledger, { host, kind: "hook", file: f.file, locator: { hostEvent: a.hostEvent, event: a.event, script: launcher }, value: a.handler, preExisted: false, adopted: a.adopted, now });
       }
-      await writeLedger2(ctx.root, opened.ledger);
+      try {
+        await writeLedger2(ctx.root, opened.ledger);
+      } catch (e) {
+        row.refused = `the ledger couldn't be written (${e?.message ?? e}); the file was left as it was`;
+        continue;
+      }
+      try {
+        await writeChecked(f.file, edited.text, t.bytes);
+      } catch (e) {
+        await writeLedger2(ctx.root, prior).catch(() => {});
+        throw e;
+      }
+      row.written = true;
     }
   }
   return { dryRun: Boolean(dryRun), files };

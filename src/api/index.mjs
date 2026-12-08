@@ -311,8 +311,12 @@ export function createMemory(opts = {}) {
       /** The classified hook and MCP entries of this package and of ad on host ("claude-code" | "codex"). */
       entries: ({ host = "claude-code" } = {}) => installEntries({ root: ctx.root, env: ctxEnv, home: home ?? ctxEnv.HOME ?? ctxEnv.USERPROFILE ?? os.homedir() }, { host }),
       /** ad's older hook entries rewritten to launcher and --ad-only entries (backup first, ledger items, idempotent). */
-      adoptLegacy: ({ hosts, dryRun = false, adHook = null, node } = {}) =>
-        adoptLegacy({ root: ctx.root, env: ctxEnv, home: home ?? ctxEnv.HOME ?? ctxEnv.USERPROFILE ?? os.homedir() }, { ...(hosts ? { hosts } : {}), dryRun, adHook, ...(node ? { node } : {}) }),
+      // Rewriting the host's hook config is setup's kind of change: the user's own terminal only
+      // (a dry run reads). adHook must be the absolute path of ad's existing bin/hook.mjs.
+      adoptLegacy: async ({ hosts, dryRun = false, adHook = null, node } = {}) => {
+        if (!dryRun) guarded();
+        return adoptLegacy({ root: ctx.root, env: ctxEnv, home: home ?? ctxEnv.HOME ?? ctxEnv.USERPROFILE ?? os.homedir() }, { ...(hosts ? { hosts } : {}), dryRun, adHook, ...(node ? { node } : {}) });
+      },
       launcherPath: () => launcherFile(ctx.root),
       /** argv for one hook event, exec form (no shell). */
       hookCommand: (event, { host = null } = {}) => [process.execPath, HOOK_PATH, String(event), ...(host ? ["--host", host] : [])],
