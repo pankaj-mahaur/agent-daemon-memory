@@ -140,6 +140,13 @@ changed, and lists both.
 | `mistakes [--save]` | the corrections you keep typing (read-only, offline); `--save` puts them up for review |
 
 
+## Verification
+
+The agent proves its changes with tests that can fail, and reports the evidence
+(command, exit code, counts). Type `/agent-daemon-memory:verify-run` in Claude Code
+to check the current diff, `/agent-daemon-memory:verify-report` to see the last
+summary. Details: [verification](docs/verification.md) · [coverage](docs/COVERAGE.md).
+
 ## Docs
 
 [Start here](docs/README.md) · [install](docs/install.md) · [hosts](docs/hosts.md) ·
