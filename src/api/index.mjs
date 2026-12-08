@@ -54,20 +54,32 @@ export function createMemory(opts = {}) {
   const dbPath = () => path.join(ctx.root, "episodic.db");
   const run = (fn) => withContext(ctx, fn);
   let opening = null; // the open's promise: concurrent callers share one handle
+  let handle = null;
 
   const store = {
     /** Open (or create) this context's store; the same handle until close(). Null without a SQLite driver. */
     open() {
-      opening ??= run(() => openStore({ dbPath: dbPath(), noMigrate: false })).catch((err) => {
-        opening = null;
-        throw err;
-      });
+      if (!opening) {
+        const p = run(() => openStore({ dbPath: dbPath(), noMigrate: false })).then(
+          (x) => {
+            if (opening === p) handle = x;
+            else x?.close(); // closed while opening
+            return x;
+          },
+          (err) => {
+            if (opening === p) opening = null;
+            throw err;
+          },
+        );
+        opening = p;
+      }
       return opening;
     },
     close() {
-      const p = opening;
+      // Synchronous once open (the file is released before close() returns).
+      handle?.close();
+      handle = null;
       opening = null;
-      p?.then((x) => x?.close(), () => {});
     },
     /** { state, version } of the store file, without opening it for writing. */
     schemaVersion() {
