@@ -187,7 +187,7 @@ export function createMemory(opts = {}) {
         if (status) (where.push("digest_status = ?"), params.push(String(status)));
         return x.all(
           `SELECT id, project_path AS projectPath, project_slug AS projectSlug, agent_type AS agentType, started_at AS startedAt,
-                  ended_at AS endedAt, user_turns AS userTurns, assistant_turns AS assistantTurns, tool_calls AS toolCalls,
+                  ended_at AS endedAt, user_turns AS userTurns, assistant_turns AS assistantTurns, tool_calls AS toolCalls, edits,
                   digest_status AS digestStatus, digest_reason AS digestReason, digested_at AS digestedAt
              FROM sessions ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY started_at DESC, id LIMIT ?`,
           [...params, listLimit(limit, 20)],
@@ -378,6 +378,23 @@ export function createMemory(opts = {}) {
           ),
         ),
       /**
+       * Record the user's decision on one queued proposal (ad's own review, appId "ad" only):
+       * status "accepted" or "rejected", resolvedAt now. Needs a review token; refused in an
+       * agent's shell and without a terminal. True when a queued row changed.
+       */
+      async resolve(token, id, { status, note = null } = {}) {
+        adOnly("proposals.resolve");
+        guarded();
+        if (!isReviewToken(token)) throw Object.assign(new Error("proposals.resolve: this needs a review token (in your own terminal)"), { code: "REVIEW_REFUSED" });
+        if (!["accepted", "rejected"].includes(status)) throw new Error('proposals.resolve: status must be "accepted" or "rejected"');
+        return readStore(false, (x) =>
+          x.run(
+            "UPDATE proposals SET status = ?, resolved_at = CURRENT_TIMESTAMP, resolution_note = ? WHERE id = ? AND status = 'queued'",
+            [status, note == null ? null : String(note).slice(0, 2000), Math.trunc(Number(id))],
+          ).changes > 0,
+        );
+      },
+      /**
        * Record one of ad's proposals (appId "ad" only). A resolved status gets resolvedAt (default now).
        * The new id, or null without a SQLite driver.
        */
@@ -401,6 +418,21 @@ export function createMemory(opts = {}) {
       record: (event) => onStore(() => recordRouteAdvice(event)),
       correlate: (o) => onStore(() => correlateRouteInvocation(o)),
       stats: (o = {}) => onStore(() => routeAdviceStats(o)),
+      /**
+       * Sessions whose advice was followed (the invoked skill was the recommended one) in the last
+       * `days`, newest first: [{ sessionId, skill, at }]. [] without a SQLite driver.
+       */
+      followedSessions: ({ days = 30, limit = 200 } = {}) =>
+        readStore([], (x) =>
+          x.all(
+            `SELECT session_id AS sessionId, recommended_capability AS skill, MAX(created_at) AS at
+               FROM skill_route_events
+              WHERE recommended_capability IS NOT NULL AND invoked_skill = recommended_capability
+                AND created_at >= datetime('now', ?)
+              GROUP BY session_id, recommended_capability ORDER BY at DESC LIMIT ?`,
+            [`-${Math.max(1, Math.trunc(Number(days)) || 30)} days`, listLimit(limit, 200)],
+          ),
+        ),
     }),
     /** Store-wide counts; with cwd, also what that project's reader sees. */
     async stats({ cwd = null } = {}) {
@@ -412,28 +444,40 @@ export function createMemory(opts = {}) {
        * Notes of one project (cwd: its slug and id; slug: that slug only) or global ones (global: true),
        * newest first. Quarantined notes only when status names them. [] without a SQLite driver.
        */
-      async list({ cwd = null, slug = null, global = false, all = false, status = null, category = null, origin = null, limit = 50, offset = 0 } = {}) {
-        if ([cwd, slug, global === true || null, all === true || null].filter(Boolean).length !== 1) throw new Error("learnings.list: exactly one of cwd, slug, global: true or all: true");
+      async list({ cwd = null, slug = null, global = false, all = false, status = null, category = null, origin = null, excludeQuarantinedPending = false, since = null, limit = 50, offset = 0 } = {}) {
+        const some = (v) => (Array.isArray(v) ? v.length > 0 : Boolean(v));
+        if ([some(cwd), some(slug), global === true, all === true].filter(Boolean).length !== 1) throw new Error("learnings.list: exactly one of cwd, slug, global: true or all: true");
         // Every project's notes: ad's viewer only, the text rendered as an agent would see it.
         if (all === true) adOnly("learnings.list (all: true)");
         const raw = ctx.appId === "ad" && all !== true;
         if (status != null && !raw && [].concat(status).some((x) => !OPEN_STATUSES.includes(String(x)))) adOnly("learnings.list (that status)");
-        const keys = cwd ? await projects.keysOf(cwd) : null;
+        // cwd and slug may name several projects (a list): their rows together.
+        const keys = some(cwd) ? [...new Set((await Promise.all([].concat(cwd).map((d) => projects.keysOf(d)))).flat())] : null;
+        const sinceRef = since && typeof since === "object" ? (since.sessionId != null ? ["session_id", String(since.sessionId)] : since.captureRef != null ? ["capture_ref", String(since.captureRef)] : null) : null;
+        if (since != null && !sinceRef) throw new Error("learnings.list: since needs { sessionId } or { captureRef }");
         return readStore([], (x) => {
           const where = [];
           const params = [];
-          if (cwd) {
+          if (keys) {
             const c = projectClause("", keys);
             where.push(c.sql), params.push(...c.params);
-          } else if (slug) (where.push("project_slug = ?"), params.push(String(slug)));
+          } else if (some(slug)) {
+            const sl = [].concat(slug).map(String);
+            where.push(`project_slug IN (${sl.map(() => "?").join(",")})`), params.push(...sl);
+          }
           else if (all !== true) where.push("project_slug IS NULL");
           const st = status == null ? ["active", "pending"] : [].concat(status).map(String);
           where.push(`${statusSql()} IN (${st.map(() => "?").join(",")})`), params.push(...st);
           if (category) (where.push("category = ?"), params.push(String(category)));
           if (origin) (where.push("origin = ?"), params.push(String(origin)));
+          // ad's review list: a pending note the injection screen parked (applied_to quarantined…) left out.
+          if (excludeQuarantinedPending === true) where.push(`NOT (${statusSql()} = 'pending' AND COALESCE(applied_to, '') LIKE 'quarantined%')`);
+          // The notes one session (or one capture) learned.
+          if (sinceRef) (where.push(`${sinceRef[0]} = ?`), params.push(sinceRef[1]));
           const rows = x.all(
             `SELECT id, project_slug AS projectSlug, project_id AS projectId, category, text, evidence, confidence, ${statusSql()} AS status,
-                    origin, provenance, tags, created_at AS createdAt
+                    origin, provenance, tags, created_at AS createdAt, derivation, observed_count AS observedCount,
+                    retrieval_count AS retrievalCount, session_id AS sessionId, capture_ref AS captureRef
                FROM learnings WHERE ${where.join(" AND ")} ORDER BY id DESC LIMIT ? OFFSET ?`,
             [...params, listLimit(limit, 50), Math.max(0, Math.trunc(Number(offset)) || 0)],
           );

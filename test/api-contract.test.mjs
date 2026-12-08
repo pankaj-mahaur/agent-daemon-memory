@@ -49,7 +49,7 @@ const SNAPSHOT = {
     "routeAdvice.record": 1, "routeAdvice.correlate": 1, "routeAdvice.stats": 0,
     stats: 0, "learnings.search": 1, "learnings.recent": 0, "user.representation": 0,
     record: 0, recall: 0, "recall.brief": 0,
-    "review.held": 0, "review.heldCount": 0, "projects.migrateReport": 0, "projects.migrate": 1, "install.ledger": 0,
+    "review.held": 0, "review.heldCount": 0, "projects.migrateReport": 0, "projects.migrate": 1, "install.ledger": 0, "routeAdvice.followedSessions": 0, "proposals.resolve": 2,
     "rules.list": 0, "rules.snapshot": 0, "rules.pause": 1, "rules.finish": 1, "rules.remove": 2,
     "review.pending": 0, "review.token": 0, "review.accept": 2, "review.reject": 2, "review.guard": 0,
     "review.archive": 2, "review.promote": 0, "review.counts": 0, "review.interactive": 0,

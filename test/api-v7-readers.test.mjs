@@ -132,3 +132,41 @@ test("learnings.list({ all: true }): every project's notes, appId \"ad\" only, t
   const std = setup("all-std");
   await assert.rejects(std.mem.learnings.list({ all: true }), (e) => e.code === "AD_ONLY");
 });
+
+test("V7 add-ons: sessions.list edits; learnings.list fields, several slugs, since, excludeQuarantinedPending", async () => {
+  const s = setup("addons", "ad");
+  await s.mem.store.sessions.upsert({ id: "sess-1", projectPath: s.project, startedAt: new Date().toISOString() });
+  const [sess] = await s.mem.store.sessions.list({ cwd: s.project });
+  assert.equal(sess.edits, 0);
+  const a = await s.mem.record({ text: "app note from sess-1", cwd: s.project, sessionId: "sess-1" });
+  const b = await s.mem.record({ text: "other project note", cwd: s.other });
+  const rows = await s.mem.learnings.list({ slug: [s.mem.projects.slugOf(s.project), s.mem.projects.slugOf(s.other)] });
+  assert.deepEqual(rows.map((r) => r.id).sort(), [a, b].sort());
+  for (const k of ["derivation", "observedCount", "retrievalCount", "sessionId", "captureRef"]) assert.ok(k in rows[0], k);
+  const both = await s.mem.learnings.list({ cwd: [s.project, s.other] });
+  assert.equal(both.length, 2);
+  const since = await s.mem.learnings.list({ all: true, since: { sessionId: "sess-1" } });
+  assert.deepEqual(since.map((r) => r.id), [a]);
+  await assert.rejects(s.mem.learnings.list({ all: true, since: {} }), /since needs/);
+  const withHeld = await s.mem.learnings.list({ cwd: s.project, excludeQuarantinedPending: true });
+  assert.deepEqual(withHeld.map((r) => r.id), [a], "an ordinary pending note stays");
+});
+
+test("routeAdvice.followedSessions: sessions where the advised skill ran", async () => {
+  const s = setup("route", "ad");
+  await s.mem.routeAdvice.record({ sessionId: "s-follow", cwd: s.project, recommendedCapability: "review-slice" });
+  await s.mem.routeAdvice.record({ sessionId: "s-diverge", cwd: s.project, recommendedCapability: "review-slice" });
+  await s.mem.routeAdvice.correlate({ sessionId: "s-follow", skillName: "review-slice" });
+  await s.mem.routeAdvice.correlate({ sessionId: "s-diverge", skillName: "other-skill" });
+  const r = await s.mem.routeAdvice.followedSessions({ days: 7 });
+  assert.deepEqual(r.map((x) => [x.sessionId, x.skill]), [["s-follow", "review-slice"]]);
+});
+
+test("proposals.resolve: ad only, and gated (refused without the user's terminal and token)", async () => {
+  const std = setup("resolve-std");
+  await assert.rejects(std.mem.proposals.resolve({}, 1, { status: "accepted" }), (e) => e.code === "AD_ONLY");
+  const ad = setup("resolve-ad", "ad");
+  const id = await ad.mem.proposals.record({ kind: "skill-update", title: "demo" });
+  await assert.rejects(ad.mem.proposals.resolve({ fake: true }, id, { status: "accepted" }), (e) => e.code === "REVIEW_REFUSED");
+  assert.equal((await ad.mem.proposals.list({}))[0].status, "queued");
+});

@@ -27,7 +27,7 @@ Returns:
 - `store`: `open()`, `close()`, `schemaVersion()`, and `store.sessions`:
   `upsert(row)`, `digestInfo(id)` (`{ status, digestedAt }` or null), `isDigested(id)`,
   `latestDigestedAt({ cwd })`, `settledStatuses` (the digest statuses that count as done),
-  `list({ cwd, slug, status, limit })` (recent sessions, newest first, with `digestStatus`,
+  `list({ cwd, slug, status, limit })` (recent sessions, newest first, with `edits`, `digestStatus`,
   `digestReason`, `digestedAt`; every project unless `cwd` or `slug` names one).
   `open()` resolves `true` (or `false` without a SQLite driver); it never hands out the
   database handle, so no caller can run SQL around the review gate.
@@ -90,9 +90,13 @@ is an object the review service issued in this process; any other value is refus
 - `proposals`: `list({ status, kind, limit })` (newest first), `record({ kind, title,
   description, diff, sourceSession, sourceRunId })` (appId `"ad"` only, else an error
   with `code: "AD_ONLY"`; the row is always `queued`: any other `status` is refused, a
-  proposal is resolved only by its review; the new id)
+  proposal is resolved only by its review; the new id), `resolve(token, id, { status, note })`
+  (appId `"ad"` only: the user's decision from ad's own review, `"accepted"` or
+  `"rejected"`, with `resolvedAt` and the note; needs a review token, refused in an agent's
+  shell and without a terminal; true when a queued row changed, a decided row stays)
 - `routeAdvice`: `record(event)`, `correlate({ sessionId, skillName, windowMinutes })`
-  (`"followed"`, `"diverged"` or null), `stats({ days })`
+  (`"followed"`, `"diverged"` or null), `stats({ days })`, `followedSessions({ days, limit })`
+  (read-only: `[{ sessionId, skill, at }]`, the sessions where the advised skill ran)
 - `stats({ cwd })`: store-wide counts; with `cwd`, `project` holds what that project's
   reader sees
 - `learnings`: `search(query, { cwd, scope, limit, includePending })`,
@@ -100,7 +104,12 @@ is an object the review service issued in this process; any other value is refus
   `global: true` for global notes only; other options are ignored and limits are capped
   at 100. `list({ cwd | slug | global | all, status, category, origin, limit, offset })`: the
   notes of exactly one scope (`all: true`, appId `"ad"` only: every project's rows, for ad's
-  viewer, their text and evidence always rendered with `safeNoteText`, raw for no one) (`cwd`: the project's slug and id; `slug`: rows of that slug;
+  viewer, their text and evidence always rendered with `safeNoteText`, raw for no one;
+  `cwd` and `slug` may also be lists, their projects' rows together). Rows carry
+  `derivation`, `observedCount`, `retrievalCount`, `sessionId` and `captureRef`.
+  `excludeQuarantinedPending: true` leaves out pending rows the screen parked (`applied_to`
+  starting `quarantined`); `since: { sessionId }` or `since: { captureRef }` keeps the notes
+  that session or capture recorded (`cwd`: the project's slug and id; `slug`: rows of that slug;
   `global: true`: rows with no project), newest first, `active` and `pending` unless
   `status` (a status or a list) names others; reported status as review reports it (an
   unaccepted `active` row reads `pending`); limit capped at 500. With appId `"ad"` the
@@ -237,7 +246,9 @@ instead of failing; the newer version adds them.
 - Still v2 (additive): the list readers, `proposals`, `review.remember`, the
   representation options, `launcherServes` and `closeHooks`.
 - Still v2 (additive): `recall.brief`, `review.held`/`heldCount`, `projects.migrateReport`/
-  `migrate`, `install.ledger`, `learnings.list({ all })`, the decision `onSkillProposal` may
+  `migrate`, `install.ledger`, `learnings.list({ all })` and its list scopes, row fields,
+  `since` and `excludeQuarantinedPending`, `store.sessions.list`'s `edits`,
+  `routeAdvice.followedSessions`, the gated `proposals.resolve`, the decision `onSkillProposal` may
   return, `adoptLegacy`'s session-start split, launcher check and dry-run `hooks`, and
   `runCli`'s `appId`, `memory` and `cwd`.
 - Host settings: a dispatcher entry that carries `--ad-only` is ad's own; this package's

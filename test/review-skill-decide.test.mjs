@@ -119,3 +119,26 @@ test("projects.migrate: refused without a terminal and without a token; with one
     mem.store.close();
   }
 });
+
+test("proposals.resolve records the user's decision with a review token; only a queued row changes", async () => {
+  const root = path.join(HOME, "resolve", ".agent-daemon");
+  const mem = createMemory({ appId: "ad", root, home: path.join(HOME, "resolve"), env: { ...process.env, AD_ROOT: root } });
+  try {
+    for (const k of Object.keys(testSeams)) delete testSeams[k];
+    Object.assign(testSeams, { isTTY: () => false });
+    const id = await mem.proposals.record({ kind: "skill-update", title: "demo" });
+    await assert.rejects(mem.proposals.resolve({}, id, { status: "accepted" }), (e) => e.code === "REVIEW_REFUSED");
+    Object.assign(testSeams, { isTTY: () => true, ancestry: TERMINAL });
+    const { token } = await mem.review.token();
+    await assert.rejects(mem.proposals.resolve(token, id, { status: "queued" }), /accepted" or "rejected/);
+    assert.equal(await mem.proposals.resolve(token, id, { status: "rejected", note: "not now" }), true);
+    const [row] = await mem.proposals.list({});
+    assert.equal(row.status, "rejected");
+    assert.equal(row.resolutionNote, "not now");
+    assert.ok(row.resolvedAt);
+    assert.equal(await mem.proposals.resolve(token, id, { status: "accepted" }), false, "a resolved row stays as decided");
+  } finally {
+    for (const k of Object.keys(testSeams)) delete testSeams[k];
+    mem.store.close();
+  }
+});
