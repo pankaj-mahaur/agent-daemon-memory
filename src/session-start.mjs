@@ -110,6 +110,16 @@ export async function runSessionStart(opts) {
       // SQLite optional — silent skip
     }
   }
+  // Verification discovery (verification plan D15): one line, once per project, then
+  // silent. The flag file it checks is one small read; the first time, one write.
+  if (memKeys.length && opts.recall !== false) {
+    try {
+      const { isProjectId } = await import("./memory/projects.mjs");
+      const { verifyDiscovery } = await import("./memory/verify-discovery.mjs");
+      const line = await verifyDiscovery({ key: memKeys.find(isProjectId) ?? memKeys[0], host: opts.host ?? null, now: opts.now ?? Date.now() });
+      if (line) sections.push(line);
+    } catch { /* fail-safe: no line */ }
+  }
   // Claimed just before printing (plan L6, decision 8): another entry of this same start
   // already sent the learnings → none here.
   if ((brief || profileText) && !(await import("./memory/recall-deliver.mjs")).claimDelivery({ session: opts.sessionId ?? null, event: "session.start", what: opts.source ?? "" })) {
