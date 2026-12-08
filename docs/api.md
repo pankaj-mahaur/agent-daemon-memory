@@ -26,10 +26,19 @@ Returns:
 - `record({ text, cwd, category, evidence, origin, provenance, sessionId })` (provenance defaults to `agent`; `user-*` is refused): saves a
   pending note; the new id, or null when it was already there
 - `recall({ cwd, global, includePending })`: `{ rows, pending }`
-- `rules`: `list({ projectId })`, `snapshot()`, `pause(token, opts)`, `finish(token, opts)`
+- `rules`: `list({ projectId })`, `snapshot()`, `pause(token, opts)`, `finish(token, opts)`,
+  `remove(token, id)` (true when the rule was there)
 - `review`: `pending({ cwd })`, `token(opts)`, `accept(token, id)`, `reject(token, id)`,
-  `guard(opts)`. Accept, reject and pause need a token, which is issued only in the
-  user's own terminal.
+  `guard(opts)`, `archive(token, id, { cwd, memoryFile })` (an active note of the project,
+  or a global one, stops being served; its memory-file line goes; rows changed),
+  `promote({ ref, io, out })` (`fact:<id>` applies in every project once the user types
+  `accept`; the exit code), `counts({ cwd })` (what waits for review there),
+  `interactive({ cwd, onSkillProposal, ...opts })` (the review the CLI runs; the exit code).
+  Accept, reject, pause, archive and remove need a token, which is issued only in the
+  user's own terminal; archive and remove, like the CLI, also refuse in an agent's shell
+  and without a terminal (an error with `code: "REVIEW_REFUSED"`). Skill proposals are
+  the host's: `interactive` passes each one to `onSkillProposal({ name, file, content })`
+  and leaves it queued, never accepting or deleting it.
 - `projects`: `keysOf(cwd)`, `idOf(cwd)`, `slugOf(cwd)`, `dataDir(cwd)` (where the
   project's capture files go, not created), `ensureIgnore(dir)` (writes `<dir>/.gitignore`
   when missing), `markOwnFolder(cwd)`, `ownFolderIsUsers(cwd)`
@@ -43,7 +52,16 @@ Returns:
   `recent({ cwd, limit, category })`
 - `user`: `representation({ cwd, format, compact })`: the user's profile from notes in
   use (null when empty); `format: "markdown"` renders it as text ("" when empty)
-- `ingest`: `apply(opts)`, `sanitize(text)`, `isGeneratedPrompt(prompt)`
+- `ingest`: `run({ learnings, sessionId, cwd, source, sessionSummary, sessionFiles,
+  availableSkills, summary, dryRun })` (strips `<private>` parts, classifies, applies to
+  this store and writes the session-log line; `{ classified, applied, sessionLog }`),
+  `screen(text)` (`{ verdict: "clean"|"suspicious", reasons }`), `apply(opts)`,
+  `sanitize(text)`, `isGeneratedPrompt(prompt)`, `isInjectedContext(text)` (context a
+  host injected, such as AGENTS.md, not the user's words)
+- `maintenance`: `run({ budgetMs, compact })`: the one-time upkeep after an upgrade;
+  what ran, or null without a store
+- `safety`: `scan({ once })`: the check of older notes for secrets and instructions;
+  with `once` (the default) null when it already ran
 - `install`: `launcherPath()`, `hookCommand(event, { host })`, `guardStatus()`
 - `doctor(opts)`
 
@@ -75,7 +93,9 @@ Returns:
 
 - v2 adds `dispatchHook` and `HOOK_PATH` to `agent-daemon-memory/hooks`, and to
   `createMemory()`: `store.sessions`, `skills`, `routeAdvice`, `stats`, `learnings`,
-  `user` and the new `projects` verbs. Each memory reads and writes its own store,
+  `user` and the new `projects` verbs, `ingest.run`/`screen`/`isInjectedContext`,
+  `review.archive`/`promote`/`counts`/`interactive`, `rules.remove`, `maintenance` and
+  `safety`. Each memory reads and writes its own store,
   never a process-wide one. Nothing was
   removed or renamed: `runHook` and every v1 export work as before.
 - Host settings: a dispatcher entry that carries `--ad-only` is ad's own; this package's

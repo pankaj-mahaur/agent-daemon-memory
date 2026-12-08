@@ -15,14 +15,20 @@ import { projectDataDir, ensureIgnoreFile } from "../memory/project-dir.mjs";
 import { recallRows, pendingRows } from "../memory/recall.mjs";
 import { hookProjectKeys } from "../memory/scope.mjs";
 import { projectIdOf, markOwnFolder, ownFolderIsUsers } from "../memory/projects.mjs";
-import { listRules, pauseRules } from "../memory/rules-service.mjs";
+import { listRules, pauseRules, removeRule } from "../memory/rules-service.mjs";
 import { afterReview } from "../memory/rules-finish.mjs";
 import { loadGuards } from "../hooks/guards.mjs";
-import { acceptLearning, discardReviewed, reviewToken } from "../memory/review-service.mjs";
-import { reviewGuard } from "../review.mjs";
-import { applyLearnings } from "../digest/apply.mjs";
-import { neutralizeText } from "../digest/sanitize.mjs";
+import { acceptLearning, discardReviewed, reviewToken, archiveLearning } from "../memory/review-service.mjs";
+import { reviewGuard, runInteractiveReview, promoteFact } from "../review.mjs";
+import { applyLearnings, resolveProjectMemoryPath } from "../digest/apply.mjs";
+import { classify } from "../digest/classify.mjs";
+import { appendSessionLog, buildEntry as buildSessionLogEntry } from "../digest/session-log.mjs";
+import { neutralizeText, screenLearning, stripPrivate } from "../digest/sanitize.mjs";
 import { isGeneratedPrompt } from "../hooks/generated-prompts.mjs";
+import { isInjectedContext } from "../hooks/typed-text.mjs";
+import { reviewCounts } from "../memory/reminder.mjs";
+import { slugCollides, readsAsInstruction, runSafetyScan, safetyScanDone } from "../memory/safety.mjs";
+import { runMemoryMaintenance } from "../memory/maintenance.mjs";
 import { launcherFile, readGuard, guardIntact } from "../memory/launch/dists.mjs";
 import { HOOK_PATH } from "../hooks/routes.mjs";
 import { doctor as runDoctor } from "../memory-install/doctor.mjs";
@@ -86,6 +92,13 @@ export function createMemory(opts = {}) {
     settledStatuses: Object.freeze([...SETTLED_DIGEST_STATUSES]),
   });
   store.sessions = sessions;
+  // Token-gated verbs refuse where the CLI refuses (an agent's shell, no terminal), before the token.
+  const guarded = (isTTY) => {
+    const refused = reviewGuard({ env: ctxEnv, ...(isTTY ? { isTTY } : {}) });
+    if (refused) throw Object.assign(new Error(refused), { code: "REVIEW_REFUSED" });
+  };
+  // A learning's text without its <private> parts (what every ingestion entry point does).
+  const unprivate = (l) => ({ ...l, text: stripPrivate(String(l?.text ?? "")), ...(typeof l?.evidence === "string" ? { evidence: stripPrivate(l.evidence) } : {}) });
   // cwd → the project's keys, as the episodic readers take them.
   const withKeys = async ({ cwd, ...o } = {}) => (cwd ? { ...o, projectKeys: await projects.keysOf(cwd) } : o);
 
@@ -113,6 +126,11 @@ export function createMemory(opts = {}) {
       snapshot: () => run(() => loadGuards({ root: ctx.root })),
       pause: async (token, o = {}) => pauseRules(await h(), token, o),
       finish: async (token, o = {}) => run(async () => afterReview(await h(), token, { root: ctx.root, ...o })),
+      /** Remove one rule (needs a token; refused in an agent's shell or without a terminal). True when it was there. */
+      async remove(token, id, { isTTY, ...o } = {}) {
+        guarded(isTTY);
+        return removeRule(await h(), token, id, o);
+      },
     }),
     review: Object.freeze({
       pending: async ({ cwd = process.cwd(), limit } = {}) => pendingRows(await h(), await projects.keysOf(cwd), { limit }),
@@ -122,6 +140,36 @@ export function createMemory(opts = {}) {
       reject: async (token, id, o = {}) => discardReviewed(await h(), token, id, o),
       /** The refusal text when accepting can't happen here (agent shell, no terminal), else null. */
       guard: (o = {}) => reviewGuard({ env: ctxEnv, ...o }),
+      /** Archive one active note of the project at cwd (or a global one) and drop its memory-file line. Rows changed. */
+      async archive(token, id, { cwd = process.cwd(), memoryFile, isTTY } = {}) {
+        guarded(isTTY);
+        const dir = path.resolve(cwd);
+        const files = memoryFile ?? [await run(() => resolveProjectMemoryPath(dir)).catch(() => null), path.join(ctx.root, "user.md")];
+        return archiveLearning(await h(), token, Number(id), projectSlug(dir), { memoryFile: files });
+      },
+      /** Make a user fact (ref "fact:<id>") apply in every project; asks the user to type "accept". The exit code. */
+      promote: async ({ ref, io, out, isTTY, ancestry, dialog } = {}) =>
+        run(async () => promoteFact({ ref, handle: await h(), env: ctxEnv, io, out, ancestry, dialog, ...(isTTY ? { isTTY } : {}) })),
+      /** What waits for review in the project at cwd: { waiting, ownNew, ... }. */
+      async counts({ cwd = process.cwd() } = {}) {
+        const dir = path.resolve(cwd);
+        const handle = await h();
+        const slug = projectSlug(dir);
+        const projectId = await projects.idOf(dir);
+        // A slug another folder shares counts that folder's notes too: then the project id alone.
+        const keys = slugCollides(handle, slug, dir) ? [projectId].filter(Boolean) : [slug, projectId].filter(Boolean);
+        return reviewCounts(handle, { keys, projectId });
+      },
+      /**
+       * The interactive review (ad review's body); the exit code. Skill proposals go to
+       * onSkillProposal({ name, file, content }) and stay queued: this package never accepts or deletes them.
+       */
+      async interactive({ cwd = process.cwd(), onSkillProposal, ...o } = {}) {
+        const dir = path.resolve(cwd);
+        const handle = await h();
+        const keys = await projects.keysOf(dir);
+        return run(() => runInteractiveReview({ env: ctxEnv, ...o, cwd: dir, handle, keys, onSkillProposal }));
+      },
     }),
     projects: Object.freeze(projects),
     skills: Object.freeze({
@@ -154,8 +202,47 @@ export function createMemory(opts = {}) {
     }),
     ingest: Object.freeze({
       apply: (o) => run(() => applyLearnings(o)),
+      /**
+       * One call for a session's learnings: <private> parts stripped, classified, applied to this
+       * memory's store, and the session-log line written. → { classified, applied, sessionLog }.
+       */
+      async run({ learnings = [], sessionId = null, cwd = process.cwd(), source = "digest", sessionSummary = "", sessionFiles = [], availableSkills = [], summary = null, dryRun = false } = {}) {
+        if (!Array.isArray(learnings)) throw new Error("ingest.run: learnings must be an array");
+        const dir = path.resolve(cwd);
+        const clean = learnings.map(unprivate).filter((l) => l.text.trim());
+        const classified = classify(clean, { availableSkills });
+        // The learnings rows name their session: a session this store hasn't seen gets its row first.
+        if (sessionId && !dryRun && !(await sessions.digestInfo(sessionId))) await sessions.upsert({ id: String(sessionId), projectPath: dir, startedAt: new Date().toISOString() });
+        const applied = await onStore(() => applyLearnings({ classified, sessionId, sessionSummary, cwd: dir, sessionFiles, dryRun, ...(source === "buffered" ? { provenance: "buffered" } : {}) }));
+        let sessionLog = null;
+        if (!dryRun) {
+          const entry = buildSessionLogEntry({ summary, adapter: source, sessionId, triage: { shouldDigest: true, reason: source }, extractResult: { learnings: clean, source }, applyResult: applied });
+          sessionLog = await run(() => appendSessionLog({ cwd: dir, entry }));
+        }
+        return { classified, applied, sessionLog };
+      },
+      /** The injection screen: { verdict: "clean"|"suspicious", reasons }. */
+      screen(text) {
+        const r = screenLearning({ text: String(text ?? "") });
+        if (r.verdict === "clean" && readsAsInstruction(String(text ?? ""))) return { verdict: "suspicious", reasons: ["instruction-like"] };
+        return r;
+      },
       sanitize: (text) => neutralizeText(String(text ?? "")),
       isGeneratedPrompt: (prompt) => isGeneratedPrompt(prompt),
+      /** Is this text context a host injected (AGENTS.md, environment), not the user's words? */
+      isInjectedContext: (text) => isInjectedContext(text),
+    }),
+    maintenance: Object.freeze({
+      /** The one-time upkeep after an upgrade (note keys, journal scrub, project ids); what ran, or null without a store. */
+      run: async ({ budgetMs, compact } = {}) => { const handle = await h(); return run(() => withDb(handle, () => runMemoryMaintenance({ handle, budgetMs, compact }))); },
+    }),
+    safety: Object.freeze({
+      /** The secret/instruction check of older notes. once (default): null when it already ran. */
+      async scan({ once = true } = {}) {
+        const handle = await h();
+        if (once && safetyScanDone(handle)) return null;
+        return runSafetyScan(handle);
+      },
     }),
     install: Object.freeze({
       launcherPath: () => launcherFile(ctx.root),

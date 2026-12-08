@@ -9,6 +9,12 @@
   statuses), `skills`, `routeAdvice`, `stats`, `learnings.search`/`recent`,
   `user.representation` and `projects.slugOf`/`dataDir`/`ensureIgnore`/`markOwnFolder`/
   `ownFolderIsUsers`. Each memory uses its own store and root, not the process default.
+- API v2: `createMemory()` adds `ingest.run` (strip private parts, classify, apply and
+  write the session log in one call), `ingest.screen`, `ingest.isInjectedContext`,
+  `review.archive`/`promote`/`counts`/`interactive`, `rules.remove`, `maintenance.run`
+  and `safety.scan`. Archive and remove need a review token and refuse in an agent's
+  shell or without a terminal, as the CLI does. `interactive` hands skill proposals to
+  the host's `onSkillProposal` callback and leaves them queued.
 - A dispatcher entry with `--ad-only` is ad's own: setup and repair never remove,
   rewrite or take it over.
 

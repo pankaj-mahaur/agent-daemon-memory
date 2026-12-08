@@ -362,6 +362,7 @@ export async function runInteractiveReview(opts) {
       const skillEntry = await skillProposalNamed(entries, opts.accept);
       if (skillEntry) {
         out(SKILL_NOTE);
+        await handOver(opts, skillEntry);
         return 1;
       }
     }
@@ -505,6 +506,7 @@ async function reviewLoop({ entries, opts, store, question, out, env, isTTY }) {
     out(DIVIDER);
     if (skill) {
       out(`  ${SKILL_NOTE}`);
+      await handOver(opts, entries[i], content);
       out("· skipped");
       stats.skipped++;
       out("");
@@ -604,6 +606,17 @@ const isSkillProposalText = (text) => {
 
 /** What review says about a skill proposal: ad's, left queued. */
 export const SKILL_NOTE = "This is a skill proposal: agent-daemon reviews those (ad review). Left queued.";
+
+// The host's own review of a skill proposal (createMemory().review.interactive's onSkillProposal):
+// it gets the file to decide on; this package never accepts or deletes it, so it stays queued here.
+async function handOver(opts, entry, content = null) {
+  if (typeof opts.onSkillProposal !== "function") return;
+  try {
+    await opts.onSkillProposal({ name: entry.name, file: entry.file, content: content ?? (await fs.readFile(entry.file, "utf8")) });
+  } catch {
+    // the host's callback failed: the proposal stays queued either way
+  }
+}
 
 async function skillProposalNamed(entries, name) {
   const e = entries.find((x) => x.name === path.basename(String(name)));
