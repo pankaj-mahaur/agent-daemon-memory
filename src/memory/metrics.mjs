@@ -71,11 +71,10 @@ export function sameCorrection(a, b, { matchedA = null, matchedB = null } = {}) 
   return j >= SAME_JACCARD || (j >= SAME_WITH_LESSON && matchedA != null && matchedA === matchedB);
 }
 
-const PROMPT_PROVENANCE = "('prompt', 'user-prompt', 'headless')";
-
 /**
  * What one capture path recorded as corrections: in one session (captureRef) or in this
- * project since `since`. → [{text, matched}] (the lesson a repeat matched, the note a new one made).
+ * project since `since`. → [{text, matched}] (the lesson a repeat matched, the note a new one made: the prompt hook's
+ * notes carry the evidence "from your prompt", capture-prompt.mjs).
  * correction_events keeps only a hash of the words, so the text comes from learnings.
  */
 export function recordedCorrections(handle, { keys, source, captureRef = null, since = null }) {
@@ -90,7 +89,7 @@ export function recordedCorrections(handle, { keys, source, captureRef = null, s
       const t = e.m ? handle.get("SELECT text FROM learnings WHERE id = ?", [e.m])?.text : null;
       if (t) out.push({ text: t, matched: e.m });
     }
-    const made = source === "tools" ? "origin = 'agent' AND provenance = 'agent'" : `provenance IN ${PROMPT_PROVENANCE}`;
+    const made = source === "tools" ? "origin = 'agent' AND provenance = 'agent'" : "evidence = 'from your prompt'";
     const lw = captureRef ? "capture_ref = ?" : `julianday(created_at) >= julianday(?) AND ${c.sql}`;
     for (const r of handle.all(`SELECT text FROM learnings WHERE category = 'correction' AND ${made} AND ${lw}`, captureRef ? [captureRef] : [since, ...c.params])) out.push({ text: r.text, matched: null });
     return out;
