@@ -3,6 +3,7 @@
 // deleted. Only the CLIs load it (memory-install/cli.mjs, cli.mjs), so the plugin's report
 // never loads the history import.
 
+import { workDir } from "../env/workdir.mjs";
 /**
  * `report --purge` (L4b handover, design decision 13): this project's history rows and the
  * history notes still waiting for review, hard deleted. Your own terminal and a typed y.
@@ -39,7 +40,7 @@ export async function purgeCommand(handle, { keys, out, token, ask, now }) {
 }
 
 /** `report --purge` from a CLI: this folder's project. → exit code */
-export async function reportPurgeMain(argv, { cwd = process.cwd(), out = (l) => console.log(l), handle: given, keys: givenKeys, token, ask, now = Date.now() } = {}) {
+export async function reportPurgeMain(argv, { cwd = workDir(), out = (l) => console.log(l), handle: given, keys: givenKeys, token, ask, now = Date.now() } = {}) {
   argv = argv.flatMap((a) => (/^--[\w-]+=/.test(a) ? [a.slice(0, a.indexOf("=")), a.slice(a.indexOf("=") + 1)] : [a]));
   const at = argv.indexOf("--cwd"); // ad's global flag
   if (at >= 0) cwd = argv[at + 1] ?? cwd;

@@ -16,6 +16,7 @@ import { writeProvisional } from "./provisional-write.mjs";
 import { recordEvent, tombstoneHash } from "./l5-tables.mjs";
 import { normKey } from "./sqlite.mjs";
 import { ownWords } from "../mistakes/classify.mjs";
+import { workDir } from "../env/workdir.mjs";
 import { alreadyRecorded, attachEventNote, classifyCorrection } from "./metrics.mjs";
 
 // The record tools' window, as capture.mjs's for the hook (30 minutes).
@@ -350,7 +351,7 @@ export async function capturePrompt(input, { source, host = "claude", cwd, remem
     text = c.sentence;
     adopted = c.why === "adopted";
   }
-  const dir = path.resolve(String(cwd || input?.cwd || process.cwd()));
+  const dir = path.resolve(String(cwd || input?.cwd || workDir()));
   const ep = await import("./episodic.mjs");
   const projectSlug = ep.projectSlug(dir);
   const store = handle === undefined ? await ep.db().catch(() => null) : handle;
@@ -399,7 +400,7 @@ export async function capturePrompt(input, { source, host = "claude", cwd, remem
  * shell, any non-TTY run) it is a pending note of the agent's.
  * → { status, id, flags, phrases }
  */
-export async function captureCli(text, { handle, cwd, token = null, now = new Date() } = {}) {
+export async function captureCli(text, { handle, cwd, token = null, now = new Date(), projectId: knownId = null } = {}) {
   // Trust comes only from a token the review service issued (any other value is none).
   const { isReviewToken } = await import("./review-service.mjs");
   if (!isReviewToken(token)) token = null;
@@ -414,11 +415,12 @@ export async function captureCli(text, { handle, cwd, token = null, now = new Da
     // the prompt screen above is the main check
   }
   if (r.flags.includes("secret")) return { status: "refused-secret", id: null, flags: r.flags, phrases: r.phrases, secretKind: r.phrases.secret };
-  const dir = path.resolve(String(cwd || process.cwd()));
+  const dir = path.resolve(String(cwd || workDir()));
   const ep = await import("./episodic.mjs");
   const { projectIdOf } = await import("./projects.mjs");
   const projectSlug = ep.projectSlug(dir);
-  const projectId = projectIdOf(dir);
+  // knownId: the caller resolved the project against its own root (the API memory).
+  const projectId = knownId ?? projectIdOf(dir);
   const row = { projectSlug, projectId, projectPath: dir, category: "pattern", text: note, evidence: "you ran remember in a terminal", confidence: 0.9 };
   if (r.flags.length) {
     const id = handle.transaction(() => {

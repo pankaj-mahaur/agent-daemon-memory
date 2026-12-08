@@ -48,6 +48,7 @@ import { hostId } from "../memory/host-ids.mjs";
 import { runMemoryMaintenance } from "../memory/maintenance.mjs";
 import { renderDetailed, renderFacts, renderLearnings, renderProfile, renderTimeline } from "./render.mjs";
 import { PRODUCT } from "../product.mjs";
+import { createContext, getContext, setDefaultContext } from "../env/context.mjs";
 
 export const UNBOUND_TEXT = "This memory server isn't bound to a project (the host didn't say which folder is open), so it shows nothing. Open a project folder, or pass --project.";
 export const COLLISION_TEXT = "This folder shares its memory key with another folder, so ad keeps its notes out until each project gets its own ID. See ad doctor.";
@@ -61,6 +62,12 @@ const argValue = (name) => {
   const joined = process.argv.find((a) => a.startsWith(`${name}=`));
   return joined === undefined ? undefined : joined.slice(name.length + 1);
 };
+// --app ad: ad's own server (replies name ad's commands, ad's paths are protected). A label
+// for names and paths only; no gate reads it. A context a host set already (runServer) stays.
+{
+  const app = argValue("--app");
+  if (app !== undefined && getContext().appId !== app) setDefaultContext(createContext({ appId: app }));
+}
 // A host that didn't expand a variable in its config (Cursor leaves ${PLUGIN_ROOT}
 // as it is, P5.4): stop with a clear line instead of reading a wrong path. The
 // --project value is the exception: a window with no folder open can leave

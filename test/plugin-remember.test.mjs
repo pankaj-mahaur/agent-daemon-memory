@@ -228,6 +228,10 @@ test("nothing saved: a note over the limit, or a folder sharing its memory key w
   const b = path.join(w.h, "work", "c", "a-b");
   for (const d of [a, b]) fs.mkdirSync(path.join(d, ".git"), { recursive: true });
   assert.equal(projectSlug(a), projectSlug(b));
+  // The first hook may have started the detached store creation: let it finish first, or it
+  // can put its new store in place after the sessions below were written (a CI race).
+  const dbFile = path.join(w.h, ".agent-daemon", "episodic.db");
+  for (const end = Date.now() + 5000; Date.now() < end && (await schemaState(dbFile)).state !== "current"; ) await new Promise((r) => setTimeout(r, 50));
   const store = await openStore({ dbPath: path.join(w.h, ".agent-daemon", "episodic.db") });
   for (const [id, p] of [["sA", a], ["sB", b]]) store.run("INSERT INTO sessions (id, project_path, project_slug, agent_type, started_at) VALUES (?, ?, ?, 'claude-code', '2026-11-01T00:00:00.000Z')", [id, p, projectSlug(p)]);
   store.close();

@@ -36,6 +36,7 @@ import { isDeepStrictEqual } from "node:util";
 import { planTomlAdd, planTomlRemove, tomlBlock } from "./edit-toml.mjs";
 import { claudeAdd, claudeGet, claudeRemove, claudeSnippet } from "./claude-cli.mjs";
 import { isVersionedNodePath, meetsMin, resolveNodeCommand } from "../install/node-path.mjs";
+import { workDir } from "../env/workdir.mjs";
 
 /** The folder holding this code's package.json: the npm package's root, or the clone's runtime/. */
 export { PACKAGE_ROOT };
@@ -252,7 +253,7 @@ function refuseProjectInstall(ctx) {
   if (nm <= 0) return;
   // A trailing separator keeps a drive root a root ("C:" alone is that drive's current folder).
   const project = path.resolve(parts.slice(0, nm).join(path.sep) + path.sep);
-  const cwd = ctx.cwd ?? process.cwd();
+  const cwd = ctx.cwd ?? workDir();
   if (realish(cwd) === realish(project) || inside(cwd, project)) throw new Error(`${ctx.packageRoot} is the install of the project in ${project}, which that project can change; run ${ctx.command("install")} from a folder outside it`);
 }
 const guardInUse = (root) => sentinelExists(root) || fs.existsSync(launcherFile(root)) || !readGuard(root).missing;
@@ -498,7 +499,7 @@ export async function consentedImport(ctx, opts = {}) {
   // --yes answers install's own questions, never this one: a scripted install in a
   // terminal mustn't stop on it, so it only says how to do it later.
   if (opts.yes) {
-    const cwd = opts.cwd ?? process.cwd();
+    const cwd = opts.cwd ?? workDir();
     const { findProject } = await import("../mistakes/history.mjs");
     const { neverValid } = await import("../memory/scope.mjs");
     const o = { env: ctx.env, home: ctx.home };
@@ -507,7 +508,7 @@ export async function consentedImport(ctx, opts = {}) {
   }
   ctx.out("");
   return runImport({
-    cwd: opts.cwd ?? process.cwd(),
+    cwd: opts.cwd ?? workDir(),
     env: ctx.env,
     home: ctx.home,
     out: ctx.out,
