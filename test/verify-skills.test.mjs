@@ -137,11 +137,16 @@ test("every link and reference path in the pack and its docs resolves", () => {
       assert.ok(fs.existsSync(path.join(refDir, m[1])), `${file}: ${m[1]}`);
     }
   }
-  // COVERAGE.md: every row marked done points at a file that exists.
+  // COVERAGE.md: every row 1..41 links the real pack file and is marked done.
   const cov = read(path.join(DOCS, "COVERAGE.md"));
-  const done = [...cov.matchAll(/^\|[^\n]*?(verify-[a-z]+) → `(references\/[\w-]+\.md)`[^\n]*P1 done/gm)];
-  assert.equal(done.length, 9);
-  for (const [, skill, ref] of done) assert.ok(fs.existsSync(path.join(PACK, skill, ref)), `${skill}/${ref}`);
+  const rows = [...cov.matchAll(/^\| (\d+) \|([^\n]*)$/gm)];
+  assert.deepEqual(rows.map((r) => Number(r[1])), Array.from({ length: 41 }, (_, i) => i + 1));
+  for (const [, n, rest] of rows) {
+    const links = [...rest.matchAll(/\]\((\.\.\/skills\/verify\/(verify-[a-z]+)\/references\/[\w-]+\.md)\)/g)];
+    assert.ok(links.length >= 1, `row ${n}: links its reference file`);
+    for (const [, link] of links) assert.ok(fs.existsSync(path.resolve(DOCS, link)), `row ${n}: ${link} resolves`);
+    assert.match(rest, /\| done \(P[1245]\) \|\s*$/, `row ${n}: status`);
+  }
 });
 
 test("CRLF files parse the same, and the scaffold format check catches what it should", () => {
