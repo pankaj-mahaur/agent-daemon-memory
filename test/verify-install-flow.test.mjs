@@ -61,7 +61,7 @@ test("setup installs the commands, the six pack skills and the guard entry; doct
   }
   assert.ok(fs.existsSync(path.join(t.dir("verify-tests"), "references", "unit.md")), "references come along");
   const skill = fs.readFileSync(path.join(t.dir("verify"), "SKILL.md"), "utf8");
-  assert.ok(skill.includes(`node "${path.join(t.adRoot, "memory", "launch", "run.mjs")}" verify plan`), "the engine is the launcher's verify verb");
+  assert.ok(skill.includes(`node "${path.join(t.adRoot, "memory", "launch", "run.mjs").replace(/\\/g, "/")}" verify plan`), "the engine is the launcher's verify verb");
   assert.doesNotMatch(skill, /CLAUDE_PLUGIN_ROOT/);
   seedState(t);
   const rows = D.verifyChecks(t.ctx);

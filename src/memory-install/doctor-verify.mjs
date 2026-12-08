@@ -135,9 +135,10 @@ export function verifyChecks(ctx) {
     if (count("foreign")) parts.push(`${state.filter((s) => s.st === "foreign").map((s) => s.name).join(", ")} not ad's (kept as it is)`);
     const missing = state.filter((s) => s.st === "missing").map((s) => s.name);
     if (missing.length) parts.push(`missing: ${missing.join(", ")}`);
+    // Folders from an older version only (the package updated, setup not run again): advice. A missing one is a failure.
     const ok = current + count("edited") + count("foreign") === VERIFY_PACK_SKILLS.length;
     const fix = ok ? "" : `: run ${cmd("setup --host codex")}`;
-    add("verify.skills", ok, `${current}/${VERIFY_PACK_SKILLS.length} pack skills current in ${ctx.display(root)} (${ctx.version})${parts.length ? `; ${parts.join("; ")}` : ""}${fix}`, "codex");
+    add("verify.skills", ok, `${current}/${VERIFY_PACK_SKILLS.length} pack skills current in ${ctx.display(root)} (${ctx.version})${parts.length ? `; ${parts.join("; ")}` : ""}${fix}`, "codex", !missing.length);
   }
 
   // The guard's hook entry.

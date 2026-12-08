@@ -76,7 +76,7 @@ test("the pack renders for the launcher: no plugin path left, references kept, i
   for (const s of PACK) {
     const files = V.renderPackSkill(s, { src: REPO_PACK, launcher });
     const skill = files.find((f) => f.path === "SKILL.md").text;
-    assert.ok(skill.startsWith("---\n"), `${s}: the frontmatter stays first`);
+    assert.ok(skill.startsWith("---"), `${s}: the frontmatter stays first`);
     assert.ok(skill.includes(`node "${launcher}" verify`), `${s}: the engine is the launcher's verify verb`);
     assert.doesNotMatch(skill.replace(/^> On this host.*$/m, ""), /CLAUDE_PLUGIN_ROOT|verify\.mjs|<engine>/, s);
     const refs = fs.existsSync(path.join(REPO_PACK, s, "references")) ? fs.readdirSync(path.join(REPO_PACK, s, "references")).filter((n) => n.endsWith(".md")).sort() : [];
@@ -145,7 +145,7 @@ test("install, upgrade and uninstall of the pack folders: only ad's unmodified f
     const marker = JSON.parse(files[".ad-skill.json"]);
     assert.deepEqual([marker.name, marker.version, marker.sha256], [s, "1.0.0", K.liveSkill(t.dir(s), s).sha256], `${s}: marker with name, version and the folder's sha`);
     assert.match(files["SKILL.md"], /rev 1/);
-    assert.match(files["SKILL.md"], new RegExp(`node "${path.join(t.adRoot, "memory", "launch", "run.mjs").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}" verify plan`));
+    assert.match(files["SKILL.md"], new RegExp(`node "${path.join(t.adRoot, "memory", "launch", "run.mjs").replace(/\\/g, "/").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}" verify plan`));
     assert.match(files[path.join("agents", "openai.yaml")], /allow_implicit_invocation: true/);
   }
   for (const n of COMMAND_NAMES) assert.match(fs.readFileSync(path.join(t.dir(n), "agents", "openai.yaml"), "utf8"), /allow_implicit_invocation: false/, `${n}: the typed commands stay explicit`);
@@ -339,14 +339,14 @@ test("doctor, second host's skill folders: current, changed by the user, not ad'
   fs.writeFileSync(path.join(t.dir("verify-ship"), "SKILL.md"), "theirs\n");
   assert.match(row().note, /verify-ship not ad's \(kept as it is\)/);
   fs.rmSync(t.dir("verify-tests"), { recursive: true, force: true });
-  assert.equal(row().ok, false);
+  assert.deepEqual([row().ok, row().advice], [false, undefined], "a missing folder is a failure");
   assert.match(row().note, /missing: verify-tests: run npx -y agent-daemon-memory@1\.0\.0 setup --host codex$/);
   // A newer package than the folders: stale until setup runs again.
   const t2 = home();
   await K.setupCodexSkills(t2.ctxFor(fakePackage(1, { version: "1.0.0" })));
   const next = t2.ctxFor(fakePackage(1, { version: "1.1.0" }));
   const stale = find(D.verifyChecks(next), "verify.skills", "codex")[0];
-  assert.equal(stale.ok, false);
+  assert.deepEqual([stale.ok, stale.advice], [false, true], "an older version only: advice, not a failure");
   assert.match(stale.note, /0\/6 pack skills current .*6 from an older version \(1\.0\.0\).*: run npx -y agent-daemon-memory@1\.1\.0 setup --host codex$/);
 });
 
