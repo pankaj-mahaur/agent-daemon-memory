@@ -24,8 +24,8 @@ const ev = ["rename parse to parseText in src/parser.js and update the docs"];
 const readme = (over = {}) => ({ kind: "doc-update", title: "readme mentions the rename", evidence: ev, target: "README.md", edits: [{ old: "The parser lives in src/parser.js.", new: "The parser lives in src/parser.js (parseText)." }], ...over });
 const skillDraft = (name, body = "Steps: one, two.") => ({ kind: "skill-new", title: `new skill ${name}`, evidence: ev, target: name, body: `---\nname: ${name}\ndescription: Use when pinning the zebra crossing timetable for the lighthouse\n---\n${body}\n` });
 
-beforeEach(() => {
-  fs.rmSync(world.root, { recursive: true, force: true });
+beforeEach(async () => {
+  await world.reset();
   fs.rmSync(path.join(P, ".claude"), { recursive: true, force: true });
   fs.rmSync(world.claudeDir, { recursive: true, force: true });
   fs.writeFileSync(README, BASE);

@@ -24,10 +24,10 @@ after(() => world.cleanup());
 const P = world.project;
 let n = 0;
 let sid;
-beforeEach(() => {
+beforeEach(async () => {
   sid = `sess-${++n}`;
   for (const k of SCRUB_ENV) delete process.env[k];
-  fs.rmSync(path.join(world.root), { recursive: true, force: true });
+  await world.reset();
 });
 
 const run = async (event, extra) => (await dispatchHook(event, { session_id: sid, cwd: P, ...extra }, { host: "claude-code" })).output;
@@ -133,7 +133,7 @@ test("modes: off writes nothing at all; offer only says so; AD_WRAPUP=off; read-
   assert.deepEqual(await run("session.mark", { hook_event_name: "SessionEnd" }), {});
   assert.equal(fs.existsSync(wrapupDir(P)), false);
 
-  fs.rmSync(world.root, { recursive: true, force: true });
+  await world.reset();
   process.env.AD_WRAPUP = "off";
   await prompt("fix it", { transcript_path });
   assert.equal(readSession(P, sid), null);

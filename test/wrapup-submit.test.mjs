@@ -32,9 +32,9 @@ const skill = (scope, name, description, body = "Steps go here.") => {
   return path.join(dir, "SKILL.md");
 };
 
-beforeEach(() => {
+beforeEach(async () => {
   sid = `s-${++n}`;
-  fs.rmSync(path.join(world.root), { recursive: true, force: true });
+  await world.reset();
   fs.rmSync(path.join(P, ".claude"), { recursive: true, force: true });
   fs.rmSync(world.claudeDir, { recursive: true, force: true });
   fs.writeFileSync(path.join(P, "README.md"), "# App\n\nRun `app serve` to start. The parser lives in src/parser.js.\n");
@@ -95,7 +95,7 @@ test("the brief: once per session, none when off or skipped, none past the queue
   assert.match(await briefTool({ cwd: P }), /already ran for this session/);
   updateSession(P, sid, (s) => ({ ...s, status: "skipped" }));
   assert.match(await briefTool({ cwd: P }), /was skipped/);
-  fs.rmSync(world.root, { recursive: true, force: true });
+  await world.reset();
   assert.match(await briefTool({ cwd: P }), /no session has been recorded/);
 });
 
@@ -307,7 +307,7 @@ test("submit through the module directly: an answer in prose and a fence is foun
   const { id } = await briefFor(feature());
   const r = await submit({ cwd: P, answer: `Sure!\n\`\`\`json\n${JSON.stringify({ brief_id: id, proposals: [{ kind: "handoff", title: "h", body: "state" }] })}\n\`\`\``, briefId: id });
   assert.equal(r.saved.length, 1);
-  fs.rmSync(path.join(P, "..", "..", ".agent-daemon", "projects"), { recursive: true, force: true });
+  await world.reset();
   const none = await submit({ cwd: P, answer: { proposals: [] } });
   assert.equal(none.ok, false);
   assert.match(none.line, /call wrapup_brief first/);

@@ -35,7 +35,24 @@ export function makeWorld({ prefix = "ad-wrapup-" } = {}) {
     root,
     project,
     claudeDir: path.join(home, ".claude"),
-    cleanup: () => fs.rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }),
+    // Back to a clean slate without touching the ad root as a whole (a detached job or an open store may hold files in it):
+    // this project's wrap-up data, the settings and the work-mode records.
+    reset: async () => {
+      const ep = await import("../src/memory/episodic.mjs");
+      ep.closeDb?.();
+      const { wrapupDir } = await import("../src/wrapup/util.mjs");
+      const rm = (p) => fs.rmSync(p, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      rm(wrapupDir(project));
+      rm(path.join(root, "memory", "wrapup.json"));
+      rm(path.join(root, "state"));
+    },
+    cleanup: () => {
+      try {
+        fs.rmSync(base, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
+      } catch {
+        // a store another process still holds (Windows): the temp folder is cleaned by the OS
+      }
+    },
   };
 }
 

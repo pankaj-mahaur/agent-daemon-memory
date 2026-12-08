@@ -68,7 +68,7 @@ test("config wrapup: narrowing needs nothing; turning it up needs the user's own
 });
 
 test("review --wrapup --list prints the queue and changes nothing; the plain list names it too; undo and restore parse", async () => {
-  fs.rmSync(path.join(world.root, "projects"), { recursive: true, force: true });
+  await world.reset();
   await submitVia(world, [{ kind: "handoff", title: "State", body: "next: the parser" }]);
   const l = await run(["review", "--wrapup", "--list"]);
   assert.match(l.text, /Wrap-up proposals \(1 waiting\)/);
@@ -89,7 +89,7 @@ test("review --wrapup --list prints the queue and changes nothing; the plain lis
 });
 
 test("wrapupMain: brief for a project with no session says so; --last with nothing waiting says so", async () => {
-  fs.rmSync(path.join(world.root, "projects"), { recursive: true, force: true });
+  await world.reset();
   const out = [];
   assert.equal(await wrapupMain(["brief"], { out: (l) => out.push(l), cwd: P }), 0);
   assert.match(out.join("\n"), /no session has been recorded/);
