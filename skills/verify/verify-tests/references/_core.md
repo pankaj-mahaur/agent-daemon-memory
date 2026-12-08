@@ -13,7 +13,11 @@ Every technique file follows these six steps. Technique files only add what diff
 
 ## 2. Setup gate
 
-A new dependency, config file, fixture service (Docker, database) or CI job needs the user's OK before you add it. Prefer what is already installed and built-ins (`node:test`, `unittest`, `go test`, `cargo test`). Writing a new test file in the repo's existing style needs no OK.
+- Never add a tool, dependency, config file, fixture service (Docker, database) or CI job without the user's OK.
+- If the technique's tool is absent, report `not run: tool absent (<tool>)` and ask whether to add it. Don't install it to get a result.
+- A temporary run that writes no repo files (`npx <tool>`, `uvx <tool>`, a tool already on PATH) is OK without asking.
+- Prefer built-ins (`node:test`, `unittest`, `go test`, `cargo test`). A new test file in the repo's existing style needs no OK.
+- Any new suppression, ignore comment, skip marker, baseline file or snapshot update in the diff is listed in the report and needs the user's approval before you call the work done.
 
 ## 3. Trust check (a test is only evidence if it can fail)
 
@@ -39,3 +43,15 @@ Exact command, exit code, pass/fail/skip counts, duration, seeds, tool version w
 ## 6. The pyramid
 
 Many fast low-level tests, fewer functional ones, very few end-to-end. When a high-level test catches a bug, add a low-level test that pins it too. Run the cheapest level first; stop and report at the first real failure.
+
+## 7. Scaffold format (every technique file)
+
+The `## Scaffold` section of a technique file holds one concrete minimal example that was actually run, and says so in exactly these lines before the code block:
+
+```
+**Ran:** `<exact command>` (<runtime and version>, <where: temp folder, fixture>)
+**Result:** <counts or output that proves it ran>
+**Trust check:** <what was broken or planted> → <the red result>
+```
+
+When the example could not be run, the first line is instead `**Not run:** tool absent (<tool>)` (or `needs a human or infra (<why>)`), followed by `**Validated:** <what was checked instead, such as a dry run or a config check>`. The scaffold must not contain anything the file's anti-patterns ban.
