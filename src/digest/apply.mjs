@@ -232,6 +232,7 @@ export async function applyLearnings(opts) {
 
 // A correction in the user's words: record its event; a lesson shown twice and
 // still repeated gets a memory-reword proposal. Telemetry: never fails the apply.
+const HOOK_SAME = 0.6;
 async function noteCorrection(opts, slug, l, proposedDir) {
   try {
     const { db } = await import("../memory/episodic.mjs");
@@ -244,7 +245,15 @@ async function noteCorrection(opts, slug, l, proposedDir) {
     const captureRef = l.capture_ref || opts.sessionId || null;
     // The prompt hook already recorded this session's typed corrections: the digest's
     // paraphrase of one would count it twice (report's summary vs its week rows).
-    if (opts.sessionId && captureRef && handle.get("SELECT 1 AS x FROM correction_events WHERE capture_ref = ? AND source = 'hooks' LIMIT 1", [captureRef])) return;
+    // Per correction, never the whole session: skipped only when a hook event of this session
+    // has the same words or close ones.
+    if (opts.sessionId && captureRef) {
+      const { jaccard } = await import("../memory/metrics.mjs");
+      const { normKey } = await import("../memory/sqlite.mjs");
+      const nk = normKey(l.text);
+      const hookKeys = handle.all("SELECT norm_key FROM correction_events WHERE capture_ref = ? AND source = 'hooks'", [captureRef]).map((e) => e.norm_key);
+      if (hookKeys.some((k) => k && (k === nk || jaccard(k, l.text) >= HOOK_SAME))) return;
+    }
     const r = classifyCorrection(handle, { keys, text: l.text, captureRef, source: opts.sessionId ? "digest" : "hooks" });
     if (r.reword) {
       const row = handle.get("SELECT text, evidence FROM learnings WHERE id = ?", [r.learningId]);

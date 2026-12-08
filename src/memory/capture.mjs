@@ -28,7 +28,7 @@ import { screenLearning, stripPrivate, neutralizeText } from "../digest/sanitize
 import { writeMemoryProposal } from "../digest/proposals.mjs";
 import { ensureProjectDataDir } from "./project-dir.mjs";
 import { classifyCorrection, mcpCaptureRef } from "./metrics.mjs";
-import { idOfKeys, isProjectId, slugOfKeys } from "./projects.mjs";
+import { idOfKeys, isProjectId, projectClause, slugOfKeys } from "./projects.mjs";
 import { PRODUCT, command as pinned } from "../product.mjs";
 import { getContext } from "../env/context.mjs";
 
@@ -40,6 +40,19 @@ const WINDOW_MS = 10 * 60 * 1000;
 const PER_WINDOW = 20;
 const PER_PROCESS = 100;
 const HOOKS_FRESH_MS = 30 * 60 * 1000;
+const HOOK_EVENT_WINDOW_MS = 30 * 60 * 1000;
+
+/** A prompt-hook correction event with these words in this project within 30 minutes. */
+function hookEventNear(handle, keys, text, now) {
+  try {
+    const nk = normKey(text);
+    if (!nk) return false;
+    const c = projectClause("", keys);
+    return Boolean(handle.get(`SELECT 1 AS x FROM correction_events WHERE source = 'hooks' AND norm_key = ? AND ts >= ? AND ${c.sql} LIMIT 1`, [nk, new Date(now - HOOK_EVENT_WINDOW_MS).toISOString(), ...c.params]));
+  } catch {
+    return false;
+  }
+}
 
 export const TEXTS = Object.freeze({
   saved: (t) => `Saved for review: "${t}". It shows in this project's searches as unreviewed; it reaches your sessions after you accept it (${reviewCmd()}).`,
@@ -166,7 +179,9 @@ export async function captureExplicit({ kind, fields, scope, host = null, mode =
   // The process ref ties them to what this server showed (it never learns the host session).
   // An agent can't inflate the report: one event per text per process (metrics.mjs),
   // a reword needs two different sessions, and events are capped like saves.
-  if (note.category === "correction" && eventLimiter.take(now)) {
+  // The prompt hook may have recorded these words already (explicit mode, or hooks not
+  // seen as active): one correction, one event.
+  if (note.category === "correction" && !hookEventNear(handle, scope.keys, text, now) && eventLimiter.take(now)) {
     const r = classifyCorrection(handle, { keys: scope.keys, text, captureRef: mcpCaptureRef(), source: "tools", host, now });
     if (r.reword) {
       const old = handle.get("SELECT text FROM learnings WHERE id = ?", [r.learningId]);

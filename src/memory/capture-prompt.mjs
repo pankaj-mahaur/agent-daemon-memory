@@ -210,7 +210,10 @@ export async function captureNote(o) {
   const classify = () => {
     if (o.kind !== "correction" || cls) return;
     const keys = [o.projectSlug, ...(o.projectId ? [o.projectId] : [])].filter(Boolean);
-    const captureRef = row.captureRef ?? `proc:prompt:${nk ?? text}`.slice(0, 128);
+    // One capture occasion (this process, this hour): a later repeat days on is a new event.
+    const at = o.now ?? new Date();
+    const hour = at.toISOString().slice(0, 13).replace(/\D/g, "");
+    const captureRef = row.captureRef ?? `proc:prompt:${process.pid}:${hour}:${nk ?? ""}`.slice(0, 128);
     cls = classifyCorrection(handle, { keys, text, captureRef, source: "hooks", host: o.host ?? null, now: (o.now ?? new Date()).getTime() });
   };
   const reword = async () => {
@@ -283,6 +286,7 @@ export async function captureNote(o) {
       if (id != null) event("captured", Number(id));
       return id == null ? null : Number(id);
     });
+    await reword();
     return { status: "quarantined", id: qid, text, flags, phrases };
   }
   const actor = source?.typed && source?.why !== "headless" ? "user" : "system";
