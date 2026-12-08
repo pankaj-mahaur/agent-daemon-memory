@@ -13,7 +13,11 @@ Every technique file follows these six steps. Technique files only add what diff
 
 ## 2. Setup gate
 
-A new dependency, config file, fixture service (Docker, database) or CI job needs the user's OK before you add it. Prefer what is already installed and built-ins (`node:test`, `unittest`, `go test`, `cargo test`). Writing a new test file in the repo's existing style needs no OK.
+- Never add a tool, dependency, config file, fixture service (Docker, database) or CI job without the user's OK.
+- If the technique's tool is absent, report `not run: tool absent (<tool>)` and ask whether to add it. Don't install it to get a result.
+- A temporary run that writes no repo files (`npx <tool>`, `uvx <tool>`, a tool already on PATH) is OK without asking.
+- Prefer built-ins (`node:test`, `unittest`, `go test`, `cargo test`). A new test file in the repo's existing style needs no OK.
+- Any new suppression, ignore comment, skip marker, baseline file or snapshot update in the diff is listed in the report and needs the user's approval before you call the work done.
 
 ## 3. Trust check (a test is only evidence if it can fail)
 

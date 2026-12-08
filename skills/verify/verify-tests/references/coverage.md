@@ -18,7 +18,7 @@ Which changed lines did no test execute? A gap finder, never a quality gate on i
 
 1. Use the repo's coverage command if it has one (a `coverage` script, CI config).
 2. Otherwise a built-in or already-installed tool:
-   - JS/TS: `node --test --experimental-test-coverage` (VERIFIED on Node 22+, built in); c8 or the runner's `--coverage` (probe at runtime).
+   - JS/TS: `node --test --experimental-test-coverage` (built in, Node 22+; run here); c8 or the runner's `--coverage` (probe at runtime).
    - Python: coverage.py `coverage run -m pytest` then `coverage report` (probe at runtime).
    - Go: `go test -cover ./...` / `-coverprofile` (built in). Rust: cargo-llvm-cov (VERIFIED). Java: JaCoCo (probe at runtime).
 3. Read coverage for the changed files and lines only (diff coverage), not the project total.
