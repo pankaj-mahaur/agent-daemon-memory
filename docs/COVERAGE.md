@@ -8,7 +8,7 @@ Who runs it:
 - **agent-scaffold**: the agent writes the script, config or manifest and validates it locally or as a dry run; running it for real needs a human or shared infrastructure.
 - **human-infra**: a person or a shared environment does it; the agent hands over a checklist and never claims a pass.
 
-Status: every row has its reference file. **done (P1)**: verify-tests; **done (P4)**: the quality, UI and security packs; **done (P5)**: verify-ship (deploy, release, post-release). Production-side techniques never deploy, shift traffic, or run load or chaos against production; the agent writes and dry-runs, a human applies.
+Status: every row has its reference file. **done (P1)**: verify-tests; **done (P2)**: the engine's trust checks (regression red to green, tamper detection) and mutation on changed lines; **done (P4)**: the quality, UI and security packs; **done (P5)**: verify-ship (deploy, release, post-release). Production-side techniques never deploy, shift traffic, or run load or chaos against production; the agent writes and dry-runs, a human applies.
 
 ## Pre-production (19)
 
@@ -17,10 +17,10 @@ Status: every row has its reference file. **done (P1)**: verify-tests; **done (P
 | 1 | Unit | verify-tests → [`references/unit.md`](../skills/verify/verify-tests/references/unit.md) | agent | done (P1) |
 | 2 | Functional | verify-tests → [`references/functional.md`](../skills/verify/verify-tests/references/functional.md) | agent | done (P1) |
 | 3 | Component | verify-tests → [`references/component.md`](../skills/verify/verify-tests/references/component.md) | agent | done (P1) |
-| 4 | Regression | verify-tests → [`references/regression.md`](../skills/verify/verify-tests/references/regression.md) | agent | done (P1) |
+| 4 | Regression | verify-tests → [`references/regression.md`](../skills/verify/verify-tests/references/regression.md) | agent | done (P2) |
 | 5 | Smoke | verify-tests → [`references/smoke.md`](../skills/verify/verify-tests/references/smoke.md) | agent | done (P1) |
 | 6 | Coverage | verify-tests → [`references/coverage.md`](../skills/verify/verify-tests/references/coverage.md) | agent | done (P1) |
-| 7 | Mutation | verify-tests → [`references/mutation.md`](../skills/verify/verify-tests/references/mutation.md) | agent | done (P1) |
+| 7 | Mutation | verify-tests → [`references/mutation.md`](../skills/verify/verify-tests/references/mutation.md) | agent | done (P2) |
 | 8 | Property-based | verify-tests → [`references/property-based.md`](../skills/verify/verify-tests/references/property-based.md) | agent | done (P1) |
 | 9 | Fuzz | verify-tests → [`references/fuzz.md`](../skills/verify/verify-tests/references/fuzz.md) | agent (time-boxed) | done (P1) |
 | 10 | Static analysis (incl. lint) | verify-quality → [`references/static-analysis.md`](../skills/verify/verify-quality/references/static-analysis.md) and [`references/lint.md`](../skills/verify/verify-quality/references/lint.md) | agent | done (P4) |
