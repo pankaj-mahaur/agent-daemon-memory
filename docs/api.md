@@ -16,6 +16,10 @@ Deep imports (`agent-daemon-memory/src/...`, `.../dist/...`) are blocked by the
 
 ## createMemory(opts)
 
+`appId` is a label that picks the host's behaviour (ad's raw readers and writes), not a
+trust boundary: any code in the process can pass `"ad"`. The trust boundary is the review
+gate (the user's own terminal and a review token), which no option bypasses.
+
 `opts`: `appId` (`"standalone"` or `"ad"`), `root` (state folder, default `AD_ROOT` or
 `~/.agent-daemon`), `home`, `env`, `protect`, `excludeRoots`, `allowProjectInstall`.
 Returns:
@@ -24,7 +28,9 @@ Returns:
   `upsert(row)`, `digestInfo(id)` (`{ status, digestedAt }` or null), `isDigested(id)`,
   `latestDigestedAt({ cwd })`, `settledStatuses` (the digest statuses that count as done),
   `list({ cwd, slug, status, limit })` (recent sessions, newest first, with `digestStatus`,
-  `digestReason`, `digestedAt`; every project unless `cwd` or `slug` names one)
+  `digestReason`, `digestedAt`; every project unless `cwd` or `slug` names one).
+  `open()` resolves `true` (or `false` without a SQLite driver); it never hands out the
+  database handle, so no caller can run SQL around the review gate.
 - `record({ text, cwd, category, evidence, origin, provenance, sessionId })` (provenance defaults to `agent`; `user-*` is refused): saves a
   pending note; the new id, or null when it was already there
 - `recall({ cwd, global, includePending })`: `{ rows, pending }`
@@ -40,7 +46,8 @@ Returns:
   ad's `/remember`, stored and accepted at once in the project, provenance `user-cli`, as
   the CLI `remember` does in the user's terminal; a secret is refused, an instruction-like
   note is quarantined; `{ status, id }`, status `accepted`, `accepted-before`,
-  `quarantined`, `refused-secret`, `empty` or `too-long`).
+  `quarantined`, `refused-secret`, `empty` or `too-long`). A token issued more than 10
+  minutes before is refused: ask the user for a new one.
   Accept, reject, pause, archive, remove and remember need a token, which is issued only in the
   user's own terminal; archive, remove and remember, like the CLI, also refuse in an agent's shell
   and without a terminal (an error with `code: "REVIEW_REFUSED"`). Skill proposals are
@@ -63,10 +70,9 @@ is an object the review service issued in this process; any other value is refus
   `needingEvolution({ minFailures, dayWindow })`, `failures({ skillName, days, limit })`
   (runs with `succeeded = 0` in the last `days`, default 30, newest first)
 - `proposals`: `list({ status, kind, limit })` (newest first), `record({ kind, title,
-  description, diff, sourceSession, sourceRunId, status, resolvedAt, resolutionNote })`
-  (appId `"ad"` only, else an error with `code: "AD_ONLY"`; `status` is `queued`,
-  `accepted`, `rejected` or `expired`, a resolved one gets `resolvedAt`, default now; the
-  new id)
+  description, diff, sourceSession, sourceRunId })` (appId `"ad"` only, else an error
+  with `code: "AD_ONLY"`; the row is always `queued`: any other `status` is refused, a
+  proposal is resolved only by its review; the new id)
 - `routeAdvice`: `record(event)`, `correlate({ sessionId, skillName, windowMinutes })`
   (`"followed"`, `"diverged"` or null), `stats({ days })`
 - `stats({ cwd })`: store-wide counts; with `cwd`, `project` holds what that project's
@@ -76,9 +82,13 @@ is an object the review service issued in this process; any other value is refus
   `global: true` for global notes only; other options are ignored and limits are capped
   at 100. `list({ cwd | slug | global, status, category, origin, limit, offset })`: the
   notes of exactly one scope (`cwd`: the project's slug and id; `slug`: rows of that slug;
-  `global: true`: rows with no project), newest first, any status but `quarantined`
-  unless `status` (a status or a list) names it; reported status as review reports it
-  (an unaccepted `active` row reads `pending`); limit capped at 500
+  `global: true`: rows with no project), newest first, `active` and `pending` unless
+  `status` (a status or a list) names others; reported status as review reports it (an
+  unaccepted `active` row reads `pending`); limit capped at 500. With appId `"ad"` the
+  text is raw and any status may be asked for; any other appId may ask only for `active`,
+  `pending`, `provisional` and `forget-requested` (others: `code: "AD_ONLY"`) and gets
+  text and evidence as an agent is shown them (`safeNoteText`: an instruction-like note is
+  withheld)
 - `user`: `representation({ cwd, global, scope, format, compact, safeText, factLimit, learningLimit })`: the user's profile from notes in
   use (null when empty); `format: "markdown"` renders it as text ("" when empty).
   `scope: "global"` with `cwd` gives the global notes as that project sees them (what
@@ -141,14 +151,19 @@ instead of failing; the newer version adds them.
 - `HOOK_PATH`: the absolute path of this package's `bin/hook.mjs`.
 - `closeHooks()` closes the store handle that in-process `dispatchHook` calls share, so
   the store's files can be deleted (Windows keeps an open file busy); the next call opens
-  it again. Call it after the last `dispatchHook`, not between calls (reopening costs time).
+  it again. It waits for every `dispatchHook` call made before it and for an open in
+  progress. Call it after your last `dispatchHook`, never from inside a hook, and not
+  between calls (reopening costs time). A detached job a hook started runs in its own
+  process and may still write in the root.
 - `launcherServes({ host, event, toolName, step, home, env, cwd })`: true when a live
   launcher entry in Claude Code's settings (the user's `settings.json` under
   `CLAUDE_CONFIG_DIR` or `~/.claude`, and the project's `.claude/settings.json` and
   `settings.local.json` under `cwd`) serves `event` (a dispatcher event such as
   `tool.before`, or a host event such as `PreToolUse`) for `toolName`. The entry's matcher
   must take the tool (empty or `*`: every tool; `A|B`: those names; else a regular
-  expression); an entry with an `if` condition, a launcher whose file is gone or that has
+  expression, taken as no match when it is longer than 200 characters or has a quantified
+  group or a backreference; a tool name over 200 characters matches nothing); an entry
+  with an `if` condition, a launcher whose file is gone or that has
   turned the host off, does not count; `step` also requires that the entry runs that
   step. Only `host: "claude-code"` is read (any other host: false). It reads files only,
   never throws, and loads nothing beyond `./hooks` itself (about 10-25 ms to import).

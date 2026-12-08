@@ -3,6 +3,7 @@
 // on Windows (its tool.before arrives with the first rule and stays). Temp homes only; no
 // real terminal is opened (the tty seam), no real host runs.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

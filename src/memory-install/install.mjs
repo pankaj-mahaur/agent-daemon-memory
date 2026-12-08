@@ -21,7 +21,7 @@ import { adRoot } from "../ad-root.mjs";
 import { getContext, PACKAGE_ROOT } from "../env/context.mjs";
 import { PRODUCT, pinnedCommand, command as pinned } from "../product.mjs";
 import { findOnPath, resolveCommand } from "../safe-spawn.mjs";
-import { HOSTS, SERVER_NAME, claudePluginEnabled, codexHasAdHooks, hostById } from "./hosts.mjs";
+import { HOSTS, SERVER_NAME, claudePluginEnabled, codexHasAdHooks, deadLegacyHooks, hostById } from "./hosts.mjs";
 import { backup, inspect, sha256, writeChecked } from "./fsx.mjs";
 import { readLedger, writeLedger } from "./ledger.mjs";
 import { dropItem, mergeV1, openLedger2ForWrite, readLedger2, uninstallReport, writeLedger2 } from "./ledger2.mjs";
@@ -433,7 +433,7 @@ function planLine(ctx, p) {
     case "plugin-route":
       return `  ${name} adds nothing: the plugin (the /plugin lines below) brings the memory server and the hooks. One route per host; for the server and hooks without the plugin: ${ctx.command("install --host claude-code --no-plugin")}.`;
     case "plugin":
-      return `  ${name} leaves it: ad's memory is already enabled here as a plugin (${p.reason}). One route per host.`;
+      return `  ${name} leaves it: ${PRODUCT.displayName} is already enabled here as a plugin (${p.reason}). One route per host.`;
     default:
       return `  ${name} won't change it: ${p.reason}.`;
   }
@@ -563,6 +563,10 @@ async function installMcp(ctx, opts) {
   const plans = [];
   for (const h of found) plans.push(await planHost(ctx, h, { capture: autoCap && h.id === "claude-code" && hooksComing(h.id) ? "hooks" : opts.capture, adopt: opts.adopt, ledger, pluginRoute }));
   for (const p of plans) out(planLine(ctx, p));
+  // Older `ad hook …` entries whose `ad` doesn't resolve never run: capture above doesn't count on them.
+  for (const d of deadLegacyHooks(ctx.home, ctx.env).filter((x) => found.some((h) => h.id === x.host))) {
+    out(`  ${hostById(d.host).name.padEnd(12)} Found older \`ad hook …\` entries in ${d.files.map((f) => ctx.display(f)).join(", ")}: ${d.programs.map((x) => `\`${x}\``).join(", ")} not found on this shell's PATH, so they don't run. Remove them (doctor shows which) or install agent-daemon.`);
+  }
   for (const s of setupPlans) {
     for (const r of s.writes) out(`  ${hostById(s.id).name.padEnd(12)} setup: ${r.error ? `won't change ${ctx.display(r.file ?? "its config")}: ${r.error}` : `${r.action} ${pendingWhat(r)} in ${ctx.display(r.file)}`}`);
   }
@@ -577,7 +581,12 @@ async function installMcp(ctx, opts) {
   if (todo.length || setupAsks) {
     const symlinked = todo.some((p) => p.target?.symlink);
     if (!opts.yes || symlinked) {
-      const answer = String(await ctx.ask(symlinked && opts.yes ? "A config is a link (shown above). Write through it? [y/N] " : "Continue? [Y/n] ")).trim().toLowerCase();
+      const raw = await ctx.ask(symlinked && opts.yes ? "A config is a link (shown above). Write through it? [y/N] " : "Continue? [Y/n] ");
+      if (raw == null) {
+        out(`\nNo answer (the input ended): nothing changed. Run it in a terminal, or add --yes.`);
+        return { stop: true, code: 1 };
+      }
+      const answer = String(raw).trim().toLowerCase();
       const ok = symlinked ? answer === "y" || answer === "yes" : answer === "" || answer === "y" || answer === "yes";
       if (!ok) {
         out("Nothing changed.");

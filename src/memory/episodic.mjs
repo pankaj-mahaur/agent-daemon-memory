@@ -65,6 +65,12 @@ export function withDb(handle, fn) {
   return scopedDb.run(handle, fn);
 }
 
+/** Close the singleton once an open in progress has finished (the in-process hooks' closeHooks). */
+export async function closeDbSettled() {
+  if (_dbPromise) await _dbPromise.catch(() => null);
+  closeDb();
+}
+
 /** Close the singleton (for tests). */
 export function closeDb() {
   if (_db) { _db.close(); }

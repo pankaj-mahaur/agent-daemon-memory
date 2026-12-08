@@ -11,6 +11,8 @@ import os from "node:os";
 import path from "node:path";
 import { parse as parseToml } from "smol-toml";
 import { createMemory } from "../src/api/index.mjs";
+import "./arm-seams.mjs";
+import { rawStore } from "./raw-store.mjs";
 import { testSeams } from "../src/memory/gate-env.mjs";
 import { openDatabase } from "../src/memory/driver.mjs";
 
@@ -114,7 +116,7 @@ test("importStore is token-gated, refused in an agent shell, and refuses a newer
 test("export leaves out quarantined, rejected and forget-requested notes", async () => {
   const a = memory("export-held");
   for (const t of ["note kept for export", "note held for a secret", "note the user turned down", "note the user asked to forget"]) await a.mem.record({ text: t, cwd: a.project });
-  const h = await a.mem.store.open();
+  const h = await rawStore(a.mem);
   for (const [text, status] of [["note held for a secret", "quarantined"], ["note the user turned down", "rejected"], ["note the user asked to forget", "forget-requested"]]) h.raw.prepare("UPDATE learnings SET status = ? WHERE text = ?").run(status, text);
   const dest = path.join(a.home, "held-copy.db");
   await a.mem.portability.exportStore({ dest });
@@ -127,7 +129,7 @@ test("export leaves out quarantined, rejected and forget-requested notes", async
 test("import: proposals and skill variants already here aren't added twice; a note under the same content hash is deduped", async () => {
   const a = memory("dedupe-a");
   await a.mem.record({ text: "prefer small pull requests", cwd: a.project });
-  const ha = await a.mem.store.open();
+  const ha = await rawStore(a.mem);
   ha.raw.prepare("INSERT INTO proposals (kind, title, diff, created_at) VALUES ('skill-edit', 't', 'd', '2026-01-01')").run();
   ha.raw.prepare("INSERT INTO skill_variants (evolution_run_id, skill_name, body_hash, body) VALUES ('r1', 's', 'h1', 'b')").run();
   const dest = path.join(a.home, "dedupe-copy.db");
@@ -140,7 +142,7 @@ test("import: proposals and skill variants already here aren't added twice; a no
   assert.equal(again.inserted.skill_variants ?? 0, 0);
   assert.equal(again.inserted.proposals ?? 0, 0);
   // The same slug's note, under another project id: deduped by its content hash, not a UNIQUE failure.
-  const hb = await b.mem.store.open();
+  const hb = await rawStore(b.mem);
   const pid = hb.raw.prepare("SELECT project_id, project_slug FROM learnings WHERE text = 'prefer small pull requests'").get();
   const third = await b.mem.portability.importStore({ src: dest, token, projects: { [pid.project_id ?? pid.project_slug]: { id: "another-id" } } });
   assert.equal(third.inserted.learnings ?? 0, 0, JSON.stringify(third));

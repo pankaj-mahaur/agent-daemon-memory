@@ -42,7 +42,10 @@ import { entries as installEntries, adoptLegacy } from "../memory-install/adopt.
 
 export const API_VERSION = 2;
 
-const PROPOSAL_STATUSES = Object.freeze(["queued", "accepted", "rejected", "expired"]);
+// learnings.list statuses any host may ask for; quarantined, hidden and the rest are ad's only.
+const OPEN_STATUSES = Object.freeze(["active", "pending", "provisional", "forget-requested"]);
+// review.remember: a token older than this is refused (the user is asked again).
+const REMEMBER_TOKEN_TTL_MS = 10 * 60 * 1000;
 
 /**
  * One memory, bound to one context (who runs it and where its state lives).
@@ -60,24 +63,29 @@ export function createMemory(opts = {}) {
   let opening = null; // the open's promise: concurrent callers share one handle
   let handle = null;
 
+  // The raw handle never leaves this module: SQL on it would skip the review gate.
+  // Concurrent callers share one open (its promise); a close() while opening drops that handle.
+  const openHandle = () => {
+    if (!opening) {
+      const p = run(() => openStore({ dbPath: dbPath(), noMigrate: false })).then(
+        (x) => {
+          if (opening === p) handle = x;
+          else x?.close(); // closed while opening
+          return x;
+        },
+        (err) => {
+          if (opening === p) opening = null;
+          throw err;
+        },
+      );
+      opening = p;
+    }
+    return opening;
+  };
   const store = {
-    /** Open (or create) this context's store; the same handle until close(). Null without a SQLite driver. */
-    open() {
-      if (!opening) {
-        const p = run(() => openStore({ dbPath: dbPath(), noMigrate: false })).then(
-          (x) => {
-            if (opening === p) handle = x;
-            else x?.close(); // closed while opening
-            return x;
-          },
-          (err) => {
-            if (opening === p) opening = null;
-            throw err;
-          },
-        );
-        opening = p;
-      }
-      return opening;
+    /** Open (or create) this context's store. True when open, false without a SQLite driver; never a handle. */
+    async open() {
+      return Boolean(await openHandle());
     },
     close() {
       // Synchronous once open (the file is released before close() returns).
@@ -91,7 +99,7 @@ export function createMemory(opts = {}) {
     },
   };
   const h = async () => {
-    const x = await store.open();
+    const x = await openHandle();
     if (!x) throw new Error("memory store unavailable (no SQLite driver)");
     return x;
   };
@@ -102,7 +110,7 @@ export function createMemory(opts = {}) {
   };
   // A list reader: `empty` without a SQLite driver (what ad's own readers returned), never a throw.
   const readStore = async (empty, fn) => {
-    const x = await store.open();
+    const x = await openHandle();
     return x ? run(() => fn(x)) : empty;
   };
   const adOnly = (verb) => {
@@ -222,6 +230,7 @@ export function createMemory(opts = {}) {
         adOnly("review.remember");
         guarded();
         if (!isReviewToken(token)) throw Object.assign(new Error("review.remember: this needs a review token (in your own terminal)"), { code: "REVIEW_REFUSED" });
+        if (!(Date.now() - Number(token.issuedAt) <= REMEMBER_TOKEN_TTL_MS)) throw Object.assign(new Error("review.remember: the review token is too old; ask for a new one"), { code: "REVIEW_REFUSED" });
         const dir = path.resolve(cwd);
         const handle = await h();
         const projectId = await projects.idOf(dir);
@@ -295,17 +304,17 @@ export function createMemory(opts = {}) {
        * Record one of ad's proposals (appId "ad" only). A resolved status gets resolvedAt (default now).
        * The new id, or null without a SQLite driver.
        */
-      async record({ kind, title, description = null, diff = null, sourceSession = null, sourceRunId = null, status = "queued", resolvedAt = null, resolutionNote = null } = {}) {
+      async record({ kind, title, description = null, diff = null, sourceSession = null, sourceRunId = null, status = "queued" } = {}) {
         adOnly("proposals.record");
         if (typeof kind !== "string" || !kind.trim() || kind.length > 64) throw new Error("proposals.record: kind is required");
         if (typeof title !== "string" || !title.trim()) throw new Error("proposals.record: title is required");
-        if (!PROPOSAL_STATUSES.includes(status)) throw new Error(`proposals.record: status is one of ${PROPOSAL_STATUSES.join(", ")}`);
-        const at = status === "queued" ? null : resolvedAt instanceof Date ? resolvedAt.toISOString() : (resolvedAt ?? new Date().toISOString());
+        // A proposal is resolved only by its review, never through this API.
+        if (status !== "queued") throw new Error("proposals.record: only status \"queued\" can be recorded here");
         return readStore(null, (x) =>
           Number(
             x.run(
-              "INSERT INTO proposals (kind, title, description, diff, source_session, source_run_id, status, resolved_at, resolution_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-              [kind, title, description, diff, sourceSession, sourceRunId, status, at, resolutionNote],
+              "INSERT INTO proposals (kind, title, description, diff, source_session, source_run_id, status) VALUES (?, ?, ?, ?, ?, ?, 'queued')",
+              [kind, title, description, diff, sourceSession, sourceRunId],
             ).lastInsertRowid,
           ),
         );
@@ -328,6 +337,8 @@ export function createMemory(opts = {}) {
        */
       async list({ cwd = null, slug = null, global = false, status = null, category = null, origin = null, limit = 50, offset = 0 } = {}) {
         if ([cwd, slug, global === true || null].filter(Boolean).length !== 1) throw new Error("learnings.list: exactly one of cwd, slug or global: true");
+        const raw = ctx.appId === "ad";
+        if (status != null && !raw && [].concat(status).some((x) => !OPEN_STATUSES.includes(String(x)))) adOnly("learnings.list (that status)");
         const keys = cwd ? await projects.keysOf(cwd) : null;
         return readStore([], (x) => {
           const where = [];
@@ -337,9 +348,8 @@ export function createMemory(opts = {}) {
             where.push(c.sql), params.push(...c.params);
           } else if (slug) (where.push("project_slug = ?"), params.push(String(slug)));
           else where.push("project_slug IS NULL");
-          const st = status == null ? null : [].concat(status).map(String);
-          if (st) (where.push(`${statusSql()} IN (${st.map(() => "?").join(",")})`), params.push(...st));
-          else where.push("status <> 'quarantined'");
+          const st = status == null ? ["active", "pending"] : [].concat(status).map(String);
+          where.push(`${statusSql()} IN (${st.map(() => "?").join(",")})`), params.push(...st);
           if (category) (where.push("category = ?"), params.push(String(category)));
           if (origin) (where.push("origin = ?"), params.push(String(origin)));
           const rows = x.all(
@@ -355,7 +365,10 @@ export function createMemory(opts = {}) {
             } catch {
               tags = [];
             }
-            return { ...r, tags: Array.isArray(tags) ? tags : [] };
+            tags = Array.isArray(tags) ? tags : [];
+            // Raw text only for ad; any other host gets what an agent would be shown.
+            if (raw) return { ...r, tags };
+            return { ...r, text: safeNoteText(String(r.text ?? "")), evidence: r.evidence == null ? null : safeNoteText(String(r.evidence)), tags };
           });
         });
       },

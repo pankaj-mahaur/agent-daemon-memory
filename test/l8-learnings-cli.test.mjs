@@ -5,6 +5,7 @@
 //   - from the agent's shell every note's text is neutral and no lowering command is printed (L7 S4);
 //   - forget is L5's forget (typed number for an accepted note); a rule stays and says so.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";

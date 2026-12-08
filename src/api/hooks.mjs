@@ -6,16 +6,19 @@ import { HOOK_PATH, launcherServes } from "../hooks/routes.mjs";
 import { childEnv } from "./env.mjs";
 
 export { HOOK_PATH, launcherServes };
+import { dispatchesSettled } from "../hooks/dispatch.mjs";
 export { dispatchHook } from "../hooks/dispatch.mjs";
 
 /**
- * Close the store an in-process dispatchHook opened (the process-wide handle hooks share),
- * so its file can be deleted (Windows keeps an open file busy). The next dispatchHook opens
- * it again. Cheap: the store module is normally loaded already by the hook that opened it.
+ * Close the store in-process dispatchHook calls opened (the process-wide handle hooks share),
+ * so its file can be deleted (Windows keeps an open file busy). It waits for every call made
+ * before it and for an open in progress, then closes; the next dispatchHook opens it again.
+ * Call it after your last dispatchHook, not from inside a hook. Loads only the store module.
  */
 export async function closeHooks() {
-  const { closeDb } = await import("../memory/episodic.mjs");
-  closeDb();
+  await dispatchesSettled();
+  const { closeDbSettled } = await import("../memory/episodic.mjs");
+  await closeDbSettled();
 }
 
 /**

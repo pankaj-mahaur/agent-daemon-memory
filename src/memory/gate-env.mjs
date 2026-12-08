@@ -1,9 +1,8 @@
 // What the review gates read: the REAL process, never a caller's arguments. A gate refuses
 // when either the env it was handed or this process's own env carries the agent-shell
 // marker, and it reads the real terminal, the real ancestry probe and the real dialog.
-// The only stand-ins are for this package's own tests: honoured only under node's test
-// runner (NODE_TEST_CONTEXT, which node --test sets for each test file) and never when this
-// process carries the agent-shell marker. No public API option turns them on.
+// The only stand-ins are for this repo's own tests (see the markers below); the published
+// package is built without them. No public API option turns them on.
 
 const realEnv = () => process.env;
 
@@ -13,8 +12,22 @@ export const agentShell = (env) => realEnv().AD_TOOL_SHELL === "1" || env?.AD_TO
 /** The env a gate reads: the caller's (paths may differ), with the real agent-shell marker ORed in. */
 export const gateEnv = (env) => (realEnv().AD_TOOL_SHELL === "1" ? { ...(env ?? {}), AD_TOOL_SHELL: "1" } : env ?? realEnv());
 
+// The package build (scripts/build-memory-package.mjs) replaces everything between the two
+// markers with `export const seamsOn = () => false;`: the published package has no stand-ins.
+// @test-seams-begin
+// In this repo they need node's test runner AND a test file that armed them in-process
+// (test/arm-seams.mjs): the environment alone never turns them on.
+let armed = false;
+
+/** Test-only: allow stand-ins in this process. Refused outside node's test runner. */
+export const armTestSeams = () => {
+  if (!realEnv().NODE_TEST_CONTEXT || realEnv().AD_TOOL_SHELL === "1") throw new Error("test seams need node --test");
+  armed = true;
+};
+
 /** Are test stand-ins allowed in this process? */
-export const seamsOn = () => Boolean(realEnv().NODE_TEST_CONTEXT) && realEnv().AD_TOOL_SHELL !== "1";
+export const seamsOn = () => armed && Boolean(realEnv().NODE_TEST_CONTEXT) && realEnv().AD_TOOL_SHELL !== "1";
+// @test-seams-end
 
 /** The injected stand-in when tests may use one, else the real thing. */
 export const seam = (injected, real) => (typeof injected === "function" && seamsOn() ? injected : real);

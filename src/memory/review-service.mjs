@@ -17,7 +17,7 @@ import { purgeLearnings } from "./purge.mjs";
 import { isProjectId, projectClause } from "./projects.mjs";
 import { dropFromFile } from "./metrics.mjs";
 import { probeAncestry } from "./ancestry.mjs";
-import { confirmByDialog } from "./dialog-code.mjs";
+import { confirmByDialog, dialogCommand, trustedDisplayEnv } from "./dialog-code.mjs";
 import { agentShell, seam, realTTY } from "./gate-env.mjs";
 import { reviewableSql, openSql, acceptedSql } from "./trust.mjs";
 import { putSetting, recordEvent, tombstoneHash } from "./l5-tables.mjs";
@@ -64,6 +64,22 @@ export function inOwnTerminal({ env = process.env, isTTY, ancestry } = {}) {
   ancestry = seam(ancestry, probeAncestry);
   if (agentShell(env) || !isTTY()) return false;
   return (ancestry() ?? { verdict: "unknown" }).verdict === "terminal";
+}
+
+/**
+ * Could reviewToken() issue a token here (its checks, plus whether a dialog for the code
+ * can be shown at all)? Mints nothing and shows nothing: for not asking a question whose
+ * yes couldn't take.
+ */
+export function canAcceptHere({ env = process.env, isTTY, ancestry, dialogCommandFor } = {}) {
+  isTTY = seam(isTTY, realTTY);
+  ancestry = seam(ancestry, probeAncestry);
+  if (agentShell(env) || !isTTY()) return false;
+  const found = ancestry() ?? { verdict: "unknown" };
+  if (found.verdict === "agent") return false;
+  if (found.verdict === "terminal") return true;
+  const how = seam(dialogCommandFor, (f) => dialogCommand(process.platform, process.platform === "linux" ? { displayEnv: trustedDisplayEnv(f) } : {}));
+  return how(found) !== null;
 }
 
 /**

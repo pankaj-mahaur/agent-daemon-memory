@@ -12,6 +12,7 @@ import { EXEC_FORM_MIN_VERSION, OLD_PLUGIN_TAGS, classifyHandler, isOwnDispatche
 import { cmpVersion } from "./host-capabilities.mjs";
 import { PRODUCT } from "../product.mjs";
 import { claudeConfigDir } from "../env/host-dirs.mjs";
+import { uniqueFiles } from "../env/same-file.mjs";
 
 const PLUGIN_NAME = PRODUCT.plugin;
 const claudeDir = (env, home) => claudeConfigDir({ env, home });
@@ -33,7 +34,7 @@ const readJson = (file) => {
 export function memoryPluginState({ env = process.env, home = os.homedir(), cwd = env.CLAUDE_PROJECT_DIR || process.cwd() } = {}) {
   const dir = claudeDir(env, home);
   // On in the user's settings or a project's (shared or local).
-  const files = [path.join(dir, "settings.json"), ...(cwd ? [path.join(cwd, ".claude", "settings.json"), path.join(cwd, ".claude", "settings.local.json")] : [])];
+  const files = uniqueFiles([path.join(dir, "settings.json"), ...(cwd ? [path.join(cwd, ".claude", "settings.json"), path.join(cwd, ".claude", "settings.local.json")] : [])]);
   const key = files.map((f) => Object.entries(readJson(f)?.enabledPlugins ?? {}).find(([k, v]) => v === true && k.startsWith(`${PLUGIN_NAME}@`))?.[0]).find(Boolean);
   if (!key) return null;
   const entry = readJson(path.join(dir, "plugins", "installed_plugins.json"))?.plugins?.[key];

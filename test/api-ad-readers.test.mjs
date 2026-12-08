@@ -10,7 +10,10 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createMemory } from "../src/api/index.mjs";
 import { launcherServes } from "../src/api/hooks.mjs";
+import "./arm-seams.mjs";
 import { testSeams } from "../src/memory/gate-env.mjs";
+import { rawStore } from "./raw-store.mjs";
+import { dispatchHook, closeHooks } from "../src/api/hooks.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad-api-v6-")));
@@ -63,7 +66,7 @@ test("learnings.list: scoped to one project (cwd or slug) or global; status, cat
   const a = await mem.record({ text: "use pnpm in this repo", cwd: project, category: "preference" });
   const b = await mem.record({ text: "run the linter before commits", cwd: project });
   await mem.record({ text: "the other project's note", cwd: other });
-  const handle = await mem.store.open();
+  const handle = await rawStore(mem);
   handle.run("UPDATE learnings SET status = 'quarantined' WHERE id = ?", [b]);
   handle.run("INSERT INTO learnings (project_slug, category, text, status, accepted_by, global_accepted_at) VALUES (NULL, 'preference', 'a global note', 'active', 'review', ?)", [new Date().toISOString()]);
 
@@ -76,6 +79,19 @@ test("learnings.list: scoped to one project (cwd or slug) or global; status, cat
   assert.deepEqual((await mem.learnings.list({ global: true })).map((r) => r.text), ["a global note"]);
   await assert.rejects(mem.learnings.list({}), /exactly one/);
   await assert.rejects(mem.learnings.list({ cwd: project, global: true }), /exactly one/);
+  handle.run("UPDATE learnings SET status = 'hidden' WHERE id = ?", [a]);
+  assert.deepEqual((await mem.learnings.list({ cwd: project })).map((r) => r.id), [], "only active and pending by default");
+});
+
+test("learnings.list outside ad: no quarantined or hidden rows, text as an agent would see it", async () => {
+  const { mem, project } = memory("learnings-standalone", { appId: "standalone" });
+  const id = await mem.record({ text: "keep the changelog short", cwd: project });
+  const rows = await mem.learnings.list({ cwd: project });
+  assert.deepEqual(rows.map((r) => r.id), [id]);
+  assert.equal(typeof rows[0].text, "string");
+  await assert.rejects(mem.learnings.list({ cwd: project, status: "quarantined" }), (e) => e.code === "AD_ONLY");
+  await assert.rejects(mem.learnings.list({ cwd: project, status: ["pending", "hidden"] }), (e) => e.code === "AD_ONLY");
+  assert.equal((await mem.learnings.list({ cwd: project, status: "pending" })).length, 1);
 });
 
 test("skills.failures: failed runs only, newest first, by skill", async () => {
@@ -94,16 +110,17 @@ test("skills.failures: failed runs only, newest first, by skill", async () => {
 
 test("proposals: record (appId ad only) and list", async () => {
   const { mem } = memory("proposals");
-  const id = await mem.proposals.record({ kind: "skill-update", title: "tdd.md", diff: "+x", sourceRunId: "run1", status: "accepted" });
+  const id = await mem.proposals.record({ kind: "skill-update", title: "tdd.md", diff: "+x", sourceRunId: "run1" });
   assert.ok(id > 0);
   await mem.proposals.record({ kind: "skill-update", title: "debug.md" });
   const rows = await mem.proposals.list();
   assert.deepEqual(rows.map((r) => r.title), ["debug.md", "tdd.md"]);
-  assert.equal(rows[1].status, "accepted");
-  assert.ok(rows[1].resolvedAt, "a resolved proposal gets resolvedAt");
-  assert.equal(rows[0].resolvedAt, null);
-  assert.deepEqual((await mem.proposals.list({ status: "queued" })).map((r) => r.title), ["debug.md"]);
-  await assert.rejects(mem.proposals.record({ kind: "x", title: "t", status: "done" }), /status is one of/);
+  assert.deepEqual(rows.map((r) => [r.status, r.resolvedAt]), [["queued", null], ["queued", null]]);
+  assert.equal(rows[1].diff, "+x");
+  assert.deepEqual((await mem.proposals.list({ status: "accepted" })).map((r) => r.title), []);
+  for (const status of ["accepted", "rejected", "expired", "done"]) {
+    await assert.rejects(mem.proposals.record({ kind: "x", title: "t", status }), /only status "queued"/, status);
+  }
   await assert.rejects(mem.proposals.record({ title: "t" }), /kind is required/);
   const alone = memory("proposals-standalone", { appId: "standalone" });
   await assert.rejects(alone.mem.proposals.record({ kind: "skill-update", title: "t" }), (e) => e.code === "AD_ONLY");
@@ -128,6 +145,15 @@ test("review.remember: the user's note is active at once; refused for agents, wi
   assert.deepEqual(rows.map((x) => [x.id, x.origin, x.provenance]), [[r.id, "user", "user-cli"]]);
   assert.ok((await mem.recall({ cwd: project })).rows.some((x) => x.id === r.id), "served at once");
 
+  const realNow = Date.now;
+  try {
+    Date.now = () => realNow() + 11 * 60 * 1000;
+    tty(true);
+    await assert.rejects(mem.review.remember(token, "another note", { cwd: project }), /too old/, "a token older than 10 minutes");
+  } finally {
+    Date.now = realNow;
+  }
+
   const shell = memory("remember-shell", { extraEnv: { AD_TOOL_SHELL: "1" } });
   tty(true);
   await assert.rejects(shell.mem.review.remember(token, "prefer tabs", { cwd: shell.project }), (e) => e.code === "REVIEW_REFUSED", "an agent's shell is refused even with a token");
@@ -139,7 +165,7 @@ test("review.remember: the user's note is active at once; refused for agents, wi
 
 test("user.representation: scope global and safeText", async () => {
   const { mem, project } = memory("profile");
-  const handle = await mem.store.open();
+  const handle = await rawStore(mem);
   const now = new Date().toISOString();
   handle.run("INSERT INTO learnings (project_slug, category, text, confidence, status, accepted_by, global_accepted_at) VALUES (NULL, 'pattern', 'prefers short replies', 0.9, 'active', 'review', ?)", [now]);
   const md = await mem.user.representation({ cwd: project, scope: "global", format: "markdown", compact: true, safeText: true });
@@ -204,7 +230,8 @@ test("hooks.launcherServes: a live launcher entry, matcher-aware, never a dead o
   assert.equal(ask({ event: "tool.after", toolName: "Bash" }), false);
   assert.equal(ask({ event: "session.start" }), false, "an entry with an if condition doesn't count");
   assert.equal(ask({ event: "prompt.submit" }), false, "a dead launcher doesn't count");
-  assert.equal(ask({ host: "codex", event: "tool.before", toolName: "Bash" }), false);
+  assert.equal(ask({ host: "another-host", event: "tool.before", toolName: "Bash" }), false);
+  assert.equal(ask({ event: "tool.after", toolName: "mcp__" + "x".repeat(300) }), false, "an over-long tool name");
   fs.writeFileSync(path.join(path.dirname(launcher), "dists.json"), JSON.stringify({ disabledHosts: ["claude-code"] }));
   assert.equal(ask({ event: "tool.before", toolName: "Bash" }), false, "a host the launcher turned off");
   assert.equal(launcherServes({ home: path.join(base, "none"), env: { HOME: path.join(base, "none") }, cwd: project, event: "tool.before", toolName: "Bash" }), false);
@@ -227,13 +254,53 @@ test("hooks.closeHooks: the store an in-process dispatchHook opened is closed, i
     try { h.get("SELECT 1 AS x"); } catch { closed = true; }
     await closeHooks(); // twice is fine
     const fs = await import("node:fs");
-    fs.rmSync(${JSON.stringify(root)}, { recursive: true, force: true });
-    console.log(JSON.stringify({ closed, gone: !fs.existsSync(${JSON.stringify(root)}) }));`;
+    // The store's own files (a detached job the hook started may still write elsewhere in root).
+    const db = ${JSON.stringify(path.join(root, "episodic.db"))};
+    for (const f of [db, db + "-wal", db + "-shm"]) fs.rmSync(f, { force: true });
+    console.log(JSON.stringify({ closed, gone: !fs.existsSync(db) }));`;
   const env = { ...process.env, HOME: home, USERPROFILE: home, AD_ROOT: root };
   for (const k of ["AD_MEMORY_DB", "AD_TOOL_SHELL", "CLAUDE_PROJECT_DIR", "CLAUDE_CONFIG_DIR", "AD_HOOK_NO_MIGRATE"]) delete env[k];
   const r = spawnSync(process.execPath, ["--input-type=module", "-e", script], { env, encoding: "utf8", cwd: project });
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(JSON.parse(r.stdout.trim().split("\n").pop()), { closed: true, gone: true });
+});
+
+test("hooks.launcherServes: over-long or backtracking matchers never match", () => {
+  const home = path.join(base, "launcher-redos");
+  const launcher = path.join(home, ".agent-daemon", "memory", "launch", "run.mjs");
+  fs.mkdirSync(path.dirname(launcher), { recursive: true });
+  fs.writeFileSync(launcher, "");
+  const entry = (matcher) => ({ matcher, hooks: [{ type: "command", command: `node "${launcher}" hook tool.before --host claude-code` }] });
+  fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
+  const write = (matcher) => fs.writeFileSync(path.join(home, ".claude", "settings.json"), JSON.stringify({ hooks: { PreToolUse: [entry(matcher)] } }));
+  const ask = (toolName) => launcherServes({ home, env: { HOME: home }, cwd: path.join(home, "none"), event: "tool.before", toolName });
+  write("(a+)+$");
+  const t = Date.now();
+  assert.equal(ask("a".repeat(40) + "!"), false);
+  assert.ok(Date.now() - t < 1000, "no catastrophic backtracking");
+  write("(x|y)*z");
+  assert.equal(ask("xz"), false, "a quantified group is not run");
+  write("B" + "a".repeat(300));
+  assert.equal(ask("B" + "a".repeat(300)), false, "an over-long pattern");
+  write("mcp__(x|y)__.*");
+  assert.equal(ask("mcp__x__tool"), true, "a plain group without a quantifier still runs");
+});
+
+test("hooks.closeHooks waits for a dispatch in flight before closing", async () => {
+  const home = path.join(base, "close-inflight");
+  const project = path.join(home, "work", "app");
+  fs.mkdirSync(path.join(project, ".git"), { recursive: true });
+  const saved = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, AD_ROOT: process.env.AD_ROOT };
+  Object.assign(process.env, { HOME: home, USERPROFILE: home, AD_ROOT: path.join(home, ".agent-daemon") });
+  try {
+    let done = false;
+    const p = dispatchHook("session.start", { session_id: "s1", cwd: project, hook_event_name: "SessionStart", source: "startup" }).then((r) => ((done = true), r));
+    await closeHooks();
+    assert.equal(done, true, "the dispatch started before closeHooks finished first");
+    assert.equal((await p).code, 0);
+  } finally {
+    for (const [k, v] of Object.entries(saved)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  }
 });
 
 test("./hooks loads light: launcherServes without the API or the store", () => {

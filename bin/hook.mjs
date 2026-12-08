@@ -6,8 +6,8 @@
 // The body is src/hooks/dispatch.mjs (dispatchHook, also exported in process from ./hooks):
 // this wrapper reads stdin once, hands it over, writes the answer and exits 0 once stdout
 // has drained. Never another code — a decision travels as JSON, and Codex reads exit 2 as a
-// block while both hosts report other codes as a failed hook. --memory-only is accepted for
-// older launchers and ignored.
+// block while both hosts report other codes as a failed hook. --memory-only (the launcher's)
+// lets a step pass through when an older `ad …` entry runs it (src/hooks/dispatch.mjs).
 
 const args = process.argv.slice(2);
 const event = args[0] ?? "";

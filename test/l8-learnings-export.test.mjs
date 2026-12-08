@@ -7,6 +7,7 @@
 //     holds back what a screen flags and every rule;
 //   - a round trip keeps each note's words and category.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
