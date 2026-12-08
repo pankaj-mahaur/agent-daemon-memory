@@ -21,7 +21,8 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 6. Check syntax: `promtool check rules rules.yml`.
 7. Unit-test the logic: `promtool test rules tests.yml` with an input series that should fire and one that should not.
 
-- Remote gate: validate client-side only by default. Anything that contacts a cluster, registry, monitoring backend (Prometheus, tracker API) or cloud API needs a named non-prod context and a per-run user OK. First run `kubectl config current-context` (or the tool's equivalent); if it looks like prod or is unknown, stop and ask.
+- Remote gate: validate client-side only by default. Anything that contacts a cluster, registry, monitoring backend, error tracker, flag service or cloud API needs a named non-prod target and a per-run user OK. Check the target first: `kubectl config current-context` for clusters, the Prometheus URL, the tracker org/project, the flag service environment key. If it looks like prod or is unknown, stop and ask.
+- Never read or use prod credentials or secrets; DSNs, tokens and keys stay in env and out of logs and reports.
 - If a tool named here is absent, report `not run: tool absent` and ask. Do not add a tool, dependency or config on your own. Use npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally; any download (first npx/uvx fetch, docker pull, a promtool or kubeconform binary) needs the user's OK first.
 
 ## Trust check
@@ -49,7 +50,11 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Scaffold
 
-promtool not installed, so the rule file was parsed and checked for runbook links (partial). With promtool, add the test file below and run both commands.
+Golden-signal error alert with severity and runbook, and a promtool test with a firing and a quiet case.
+
+**Ran:** `python3 -I -c '<check below>' rules.yml` (temp folder; promtool not run: tool absent, so YAML parse plus runbook and severity check, partial; with promtool run `promtool check rules rules.yml && promtool test rules tests.yml`)
+**Result:** `ok: rules=1 all have runbook_url and severity`
+**Trust check:** planted bug (runbook_url line removed): the check failed with AssertionError.
 
 ```yaml
 # rules.yml
@@ -59,7 +64,8 @@ groups:
       - alert: HighErrorRate
         expr: sum(rate(http_requests_total{code=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) > 0.05
         for: 5m
-        labels: {severity: page}
+        labels:
+          severity: page
         annotations:
           summary: "More than 5% of requests fail"
           runbook_url: "https://runbooks.example.internal/api/high-error-rate"
@@ -92,10 +98,6 @@ tests:
         exp_alerts: []
 ```
 
-```sh
-promtool check rules rules.yml && promtool test rules tests.yml
+```python
+import yaml,sys; r=[x for g in yaml.safe_load(open(sys.argv[1]))["groups"] for x in g["rules"]]; assert all(x["annotations"].get("runbook_url") and x["labels"].get("severity") for x in r); print("ok: rules=%d all have runbook_url and severity" % len(r))
 ```
-
-**Ran:** not run: tool absent (promtool). Fallback: `python3 -I -c "import yaml ..." rules.yml` (YAML parse, runbook check; partial)
-**Result:** `parsed ok: rules=1 all have runbook_url`
-**Trust check:** planted bug (runbook_url line removed): the check failed with AssertionError.

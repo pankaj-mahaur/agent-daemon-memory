@@ -21,7 +21,8 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 5. Keep the final promotion manual: a human promotes (the human runs `kubectl argo rollouts promote`; the agent never does, or a Flagger confirm webhook). Abort must roll back automatically.
 6. Validate offline: schema check (kubeconform with the CRD schemas) or at least a YAML parse; run PromQL queries against a non-prod Prometheus only through the remote gate below.
 
-- Remote gate: validate client-side only by default. Anything that contacts a cluster, registry, monitoring backend (Prometheus, tracker API) or cloud API needs a named non-prod context and a per-run user OK. First run `kubectl config current-context` (or the tool's equivalent); if it looks like prod or is unknown, stop and ask.
+- Remote gate: validate client-side only by default. Anything that contacts a cluster, registry, monitoring backend, error tracker, flag service or cloud API needs a named non-prod target and a per-run user OK. Check the target first: `kubectl config current-context` for clusters, the Prometheus URL, the tracker org/project, the flag service environment key. If it looks like prod or is unknown, stop and ask.
+- Never read or use prod credentials or secrets; DSNs, tokens and keys stay in env and out of logs and reports.
 - If a tool named here is absent, report `not run: tool absent` and ask. Do not add a tool, dependency or config on your own. Use npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally; any download (first npx/uvx fetch, docker pull, a promtool or kubeconform binary) needs the user's OK first.
 
 ## Trust check
@@ -51,25 +52,20 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Scaffold
 
-AnalysisTemplate with one gating metric and one new metric in dry run. The Rollout that uses it pauses for a human before full weight; a failed analysis aborts and returns traffic to stable on its own:
+AnalysisTemplate with one gating metric and one new metric in dry run, plus the Rollout steps (a human promotes, abort rolls back) and a Flagger alternative with a human-controlled confirm-promotion webhook. Checked offline only.
 
-```yaml
-strategy:
-  canary:
-    steps:
-      - setWeight: 10
-      - analysis: {templates: [{templateName: success-rate}], args: [{name: service, value: api}]}
-      - pause: {}   # human runs: kubectl argo rollouts promote api
-```
-
-The template: kubeconform not installed, so a YAML parse plus field check ran instead (partial).
+**Ran:** `python3 -I -c '<check below>' analysis.yaml rollout-flagger.yaml` (temp folder; kubeconform not run: tool absent, so YAML parse plus field check, partial)
+**Result:** `ok: metrics=2 dryRun-new=True pause=yes flagger-confirm=yes`
+**Trust check:** planted bug (`pause: {}` replaced by `setWeight: 100`): the check failed with AssertionError.
 
 ```yaml
 apiVersion: argoproj.io/v1alpha1
 kind: AnalysisTemplate
-metadata: {name: success-rate}
+metadata:
+  name: success-rate
 spec:
-  args: [{name: service}]
+  args:
+    - name: service
   metrics:
     - name: success-rate
       interval: 1m
@@ -84,19 +80,46 @@ spec:
             / sum(rate(http_requests_total{service="{{args.service}}"}[2m]))
     - name: p95-latency-new
       dryRun: true
+      failureLimit: 1
       interval: 1m
       count: 5
       successCondition: result[0] < 0.5
       provider:
         prometheus:
           address: http://prometheus.monitoring:9090
-          query: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service="{{args.service}}"}[2m])))
+          query: |
+            histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service="{{args.service}}"}[2m])))
 ```
 
-```sh
-python3 -I -c "import yaml,sys; d=yaml.safe_load(open(sys.argv[1])); ..." analysis.yaml
+```yaml
+# Argo Rollouts strategy: analysis gates, a human promotes, abort rolls back.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata: {name: api}
+spec:
+  strategy:
+    canary:
+      steps:
+        - setWeight: 10
+        - analysis: {templates: [{templateName: success-rate}], args: [{name: service, value: api}]}
+        - pause: {}   # human runs the promote; the agent never does
+---
+# Flagger alternative: same gate, a confirm-promotion webhook a human controls.
+apiVersion: flagger.app/v1beta1
+kind: Canary
+metadata: {name: api}
+spec:
+  analysis:
+    interval: 1m
+    threshold: 2
+    maxWeight: 50
+    stepWeight: 10
+    webhooks:
+      - name: human-approval
+        type: confirm-promotion
+        url: http://approval-gate.internal/api/approve
 ```
 
-**Ran:** not run: tool absent (kubeconform). Fallback: `python3 -I -c "import yaml ..." analysis.yaml` (YAML parse, field check; partial)
-**Result:** `parsed ok: kind=AnalysisTemplate metrics=2 dryRun=True`
-**Trust check:** planted bug (new metric set to `dryRun: false`): the check failed with AssertionError.
+```python
+import yaml,sys; m=yaml.safe_load(open(sys.argv[1]))["spec"]["metrics"]; r,f=list(yaml.safe_load_all(open(sys.argv[2]))); s=r["spec"]["strategy"]["canary"]["steps"]; a=f["spec"]["analysis"]; assert all("successCondition" in x and "interval" in x and "failureLimit" in x for x in m); assert m[-1]["dryRun"] is True; assert {"pause": {}} in s and all(x.get("setWeight", 0) < 100 for x in s); assert a["maxWeight"] < 100 and any(w["type"] == "confirm-promotion" for w in a["webhooks"]); print("ok: metrics=%d dryRun-new=%s pause=yes flagger-confirm=yes" % (len(m), m[-1]["dryRun"]))
+```

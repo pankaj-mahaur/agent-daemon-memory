@@ -19,7 +19,8 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 5. Retries: bounded count, only on idempotent calls, with a per-try timeout shorter than the overall timeout.
 6. Validate offline: client-side schema check (kubeconform); `--dry-run=server` only through the remote gate below; else a YAML parse with a weight-sum check (partial).
 
-- Remote gate: validate client-side only by default. Anything that contacts a cluster, registry, monitoring backend (Prometheus, tracker API) or cloud API needs a named non-prod context and a per-run user OK. First run `kubectl config current-context` (or the tool's equivalent); if it looks like prod or is unknown, stop and ask.
+- Remote gate: validate client-side only by default. Anything that contacts a cluster, registry, monitoring backend, error tracker, flag service or cloud API needs a named non-prod target and a per-run user OK. Check the target first: `kubectl config current-context` for clusters, the Prometheus URL, the tracker org/project, the flag service environment key. If it looks like prod or is unknown, stop and ask.
+- Never read or use prod credentials or secrets; DSNs, tokens and keys stay in env and out of logs and reports.
 - If a tool named here is absent, report `not run: tool absent` and ask. Do not add a tool, dependency or config on your own. Use npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally; any download (first npx/uvx fetch, docker pull, a promtool or kubeconform binary) needs the user's OK first.
 
 ## Trust check
@@ -47,36 +48,45 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Scaffold
 
-Mesh route at 90/10 with a circuit breaker. No schema tool present; YAML parse plus weight check ran (partial).
+Mesh route at 90/10 (rollback: 100/0) with a circuit breaker. Checked offline only.
+
+**Ran:** `python3 -I -c '<check below>' vs.yaml` (temp folder; kubeconform not run: tool absent, so YAML parse plus weight and ejection check, partial)
+**Result:** `ok: weights=[100] maxEjectionPercent=50`
+**Trust check:** planted bugs: canary weight 15 failed with `AssertionError: [105]`; `maxEjectionPercent: 100` failed with AssertionError.
 
 ```yaml
 apiVersion: networking.istio.io/v1
 kind: VirtualService
-metadata: {name: api}
+metadata:
+  name: api
 spec:
   hosts: [api]
   http:
     - route:
-        - {destination: {host: api, subset: stable}, weight: 90}
-        - {destination: {host: api, subset: canary}, weight: 10}   # rollback: 100 / 0
+        - destination: {host: api, subset: stable}
+          weight: 90
+        - destination: {host: api, subset: canary}
+          weight: 10
 ---
 apiVersion: networking.istio.io/v1
 kind: DestinationRule
-metadata: {name: api}
+metadata:
+  name: api
 spec:
   host: api
   trafficPolicy:
-    connectionPool: {http: {http1MaxPendingRequests: 100, maxRequestsPerConnection: 10}}
-    outlierDetection: {consecutive5xxErrors: 5, interval: 30s, baseEjectionTime: 60s, maxEjectionPercent: 50}
+    connectionPool:
+      http: {http1MaxPendingRequests: 100, maxRequestsPerConnection: 10}
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 30s
+      baseEjectionTime: 60s
+      maxEjectionPercent: 50
   subsets:
     - {name: stable, labels: {version: stable}}
     - {name: canary, labels: {version: canary}}
 ```
 
-```sh
-python3 -I -c "import yaml,sys; docs=list(yaml.safe_load_all(open(sys.argv[1]))); ..." vs.yaml
+```python
+import yaml,sys; v,d=list(yaml.safe_load_all(open(sys.argv[1]))); w=[sum(x["weight"] for x in h["route"]) for h in v["spec"]["http"]]; o=d["spec"]["trafficPolicy"]["outlierDetection"]; assert all(x == 100 for x in w), w; assert o["maxEjectionPercent"] < 100; print("ok: weights=%s maxEjectionPercent=%d" % (w, o["maxEjectionPercent"]))
 ```
-
-**Ran:** not run: tool absent (kubeconform). Fallback: `python3 -I -c "import yaml ..." vs.yaml` (YAML parse, weight sum; partial)
-**Result:** `parsed ok: docs=2 weights sum=100`
-**Trust check:** planted bug (canary weight 15): the check failed with `AssertionError: 105`.
