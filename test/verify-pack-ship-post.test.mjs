@@ -50,7 +50,7 @@ for (const f of NAMES) {
   test(`${f}: scaffold has code, a run command and a result line`, () => {
     const sc = read(f).split("## Scaffold")[1];
     assert.match(sc, /```js\n/);
-    assert.match(sc, /\*\*Ran:\*\* (`[^`]+` \(|not run: tool absent \()/);
+    assert.match(sc, /^\*\*Ran:\*\* `[^`]+` \(.+\)$/m);
     assert.match(sc, /\*\*Result:\*\* \S/);
     assert.match(sc, /\*\*Trust check:\*\* \S/);
   });

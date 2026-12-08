@@ -48,6 +48,10 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 A saved-query file and a node check that every query is read-only and time-bounded. Save as `queries.test.mjs`:
 
+**Ran:** `node --test queries.test.mjs` (temp dir, Node 26, 8 Dec 2026)
+**Result:** exit 0, pass 2 fail 0
+**Trust check:** hand mutation: remove the write-keyword check → 1 failed
+
 ```js
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -78,9 +82,3 @@ test("the check catches a write and a missing time bound", () => {
   assert.ok(checkQuery("SELECT * FROM events -- ts > now()").includes("no time bound"));
 });
 ```
-
-**Ran:** `node --test queries.test.mjs` (temp dir, Node 26, 8 Dec 2026)
-
-**Result:** exit 0, pass 2 fail 0
-
-**Trust check:** hand mutation: remove the write-keyword check → 1 failed

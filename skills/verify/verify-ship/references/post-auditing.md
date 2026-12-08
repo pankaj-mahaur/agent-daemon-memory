@@ -48,6 +48,11 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 A hash-chained, append-only audit log with tests for who/what/when and tamper detection. Save as `audit.test.mjs`:
 
+**Ran:** `node --test audit.test.mjs` (temp dir, Node 26, 8 Dec 2026)
+**Result:** exit 0, pass 2 fail 0
+**Trust check:** hand mutation: skip the hash check in `verify` → 1 failed
+**Not run:** tool absent (terraform plan)
+
 ```js
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -85,11 +90,3 @@ test("an edited old entry is detected", () => {
   assert.equal(log.verify(), false);
 });
 ```
-
-**Ran:** `node --test audit.test.mjs` (temp dir, Node 26, 8 Dec 2026)
-
-**Result:** exit 0, pass 2 fail 0
-
-**Trust check:** hand mutation: skip the hash check in `verify` → 1 failed
-
-**Ran:** not run: tool absent (terraform plan)

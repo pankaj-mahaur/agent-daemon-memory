@@ -47,6 +47,10 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 A tee with an allowlist, off by default, and a sink that cannot hurt the live path. Save as `tee.test.mjs`:
 
+**Ran:** `node --test tee.test.mjs` (temp dir, Node 26, 8 Dec 2026)
+**Result:** exit 0, pass 4 fail 0
+**Trust check:** hand mutations: drop the `enabled` check → 1 failed; copy the whole request instead of the allowlist → 1 failed
+
 ```js
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -96,9 +100,3 @@ test("a slow or blocking sink does not delay the caller", () => {
   assert.ok(performance.now() - t0 < 50, "tee blocked the caller");
 });
 ```
-
-**Ran:** `node --test tee.test.mjs` (temp dir, Node 26, 8 Dec 2026)
-
-**Result:** exit 0, pass 4 fail 0
-
-**Trust check:** hand mutations: drop the `enabled` check → 1 failed; copy the whole request instead of the allowlist → 1 failed

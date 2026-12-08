@@ -49,6 +49,10 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 Stable hash assignment plus a sample-size function, tested. Save as `ab.test.mjs`:
 
+**Ran:** `node --test ab.test.mjs` (temp dir, Node 26, 8 Dec 2026)
+**Result:** exit 0, pass 3 fail 0
+**Trust check:** hand mutation: hash → `Math.random()` → 1 failed
+
 ```js
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -80,9 +84,3 @@ test("sample size for 10% -> 12% is about 3.8k per arm", () => {
   assert.ok(n > 3700 && n < 4000, String(n));
 });
 ```
-
-**Ran:** `node --test ab.test.mjs` (temp dir, Node 26, 8 Dec 2026)
-
-**Result:** exit 0, pass 3 fail 0
-
-**Trust check:** hand mutation: hash → `Math.random()` → 1 failed

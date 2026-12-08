@@ -48,6 +48,11 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 An in-process fault wrapper (no proxy needed) and a test that proves the fallback works. Save as `chaos.test.mjs`:
 
+**Ran:** `node --test chaos.test.mjs` (temp dir, Node 26, 8 Dec 2026)
+**Result:** exit 0, pass 2 fail 0
+**Trust check:** hand mutation: remove the fallback `catch` → 2 failed
+**Not run:** tool absent (toxiproxy, Chaos Mesh, Litmus)
+
 ```js
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -82,11 +87,3 @@ test("hypothesis: a slow dependency hits the timeout", async () => {
   assert.ok(Date.now() - t0 < 150);
 });
 ```
-
-**Ran:** `node --test chaos.test.mjs` (temp dir, Node 26, 8 Dec 2026)
-
-**Result:** exit 0, pass 2 fail 0
-
-**Trust check:** hand mutation: remove the fallback `catch` → 2 failed
-
-**Ran:** not run: tool absent (toxiproxy, Chaos Mesh, Litmus)

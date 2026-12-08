@@ -50,6 +50,11 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 A tiny CPU-bound script profiled with the built-in Node profiler, plus a check that the hot function shows up. Save as `hot.mjs` and `top.mjs`:
 
+**Ran:** `node --cpu-prof --cpu-prof-dir=prof hot.mjs && node top.mjs` (temp dir, Node 26, 8 Dec 2026)
+**Result:** exit 0, printed `slowFib 50%, (idle) 14%, compileForInternalLoader 14%`
+**Trust check:** `top.mjs` exits 1 unless the known hot function is the top self-time frame.
+**Not run:** tool absent (py-spy)
+
 ```js
 // hot.mjs
 function slowFib(n) { return n < 2 ? n : slowFib(n - 1) + slowFib(n - 2); }
@@ -68,11 +73,3 @@ const top = [...self].sort((a, b) => b[1] - a[1]).slice(0, 3);
 console.log(top.map(([n, c]) => `${n} ${((100 * c) / p.samples.length).toFixed(0)}%`).join(", "));
 if (top[0][0] !== "slowFib") process.exit(1);
 ```
-
-**Ran:** `node --cpu-prof --cpu-prof-dir=prof hot.mjs && node top.mjs` (temp dir, Node 26, 8 Dec 2026)
-
-**Result:** exit 0, printed `slowFib 50%, (idle) 14%, compileForInternalLoader 14%`
-
-**Trust check:** `top.mjs` exits 1 unless the known hot function is the top self-time frame.
-
-**Ran:** not run: tool absent (py-spy)

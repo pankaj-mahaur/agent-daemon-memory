@@ -49,6 +49,11 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 The multi-window burn-rate check as a pure function, with a test. Save as `burn.test.mjs`:
 
+**Ran:** `node --test burn.test.mjs` (temp dir, Node 26, 8 Dec 2026)
+**Result:** exit 0, pass 3 fail 0
+**Trust check:** hand mutation: `&&` → `||` between the windows → 1 failed
+**Not run:** tool absent (promtool)
+
 ```js
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -70,11 +75,3 @@ test("quiet at normal error levels", () => {
   assert.equal(shouldPage({ long: { bad: 4, total: 1000 }, short: { bad: 0, total: 100 } }), false);
 });
 ```
-
-**Ran:** `node --test burn.test.mjs` (temp dir, Node 26, 8 Dec 2026)
-
-**Result:** exit 0, pass 3 fail 0
-
-**Trust check:** hand mutation: `&&` → `||` between the windows → 1 failed
-
-**Ran:** not run: tool absent (promtool)

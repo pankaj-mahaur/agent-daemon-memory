@@ -49,6 +49,10 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 A beacon scrubber run before any event leaves the browser, tested in node. Save as `rum.test.mjs`:
 
+**Ran:** `node --test rum.test.mjs` (temp dir, Node 26, 8 Dec 2026)
+**Result:** exit 0, pass 3 fail 0
+**Trust check:** hand mutation: drop the id-segment pattern → 2 failed
+
 ```js
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -81,9 +85,3 @@ test("sampling drops most events", () => {
   assert.ok(kept > 800 && kept < 1200, String(kept));
 });
 ```
-
-**Ran:** `node --test rum.test.mjs` (temp dir, Node 26, 8 Dec 2026)
-
-**Result:** exit 0, pass 3 fail 0
-
-**Trust check:** hand mutation: drop the id-segment pattern → 2 failed

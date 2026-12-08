@@ -48,6 +48,11 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 A runbook filled for a sample alert, and a lint for it. Save as `runbook.test.mjs`:
 
+**Ran:** `node --test runbook.test.mjs` (temp dir, Node 26, 8 Dec 2026)
+**Result:** exit 0, pass 2 fail 0
+**Trust check:** hand mutation: the "investigate" pattern never matches → 1 failed
+**Not run:** tool absent (helm; and no non-production context or OK)
+
 ```js
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -79,11 +84,3 @@ test("the lint catches a vague or incomplete runbook", () => {
   assert.equal(r.vague.length, 1);
 });
 ```
-
-**Ran:** `node --test runbook.test.mjs` (temp dir, Node 26, 8 Dec 2026)
-
-**Result:** exit 0, pass 2 fail 0
-
-**Trust check:** hand mutation: the "investigate" pattern never matches → 1 failed
-
-**Ran:** not run: tool absent (helm; and no non-production context or OK)

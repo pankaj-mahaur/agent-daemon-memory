@@ -48,6 +48,10 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 A JSON logger with an allowlist and a test that proves redaction. Save as `log.test.mjs`:
 
+**Ran:** `node --test log.test.mjs` (temp dir, Node 26, 8 Dec 2026)
+**Result:** exit 0, pass 3 fail 0
+**Trust check:** hand mutation: log every value instead of the allowlist → 1 failed
+
 ```js
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -85,9 +89,3 @@ test("a given trace id is kept", () => {
   assert.equal(JSON.parse(line).trace_id, "abc");
 });
 ```
-
-**Ran:** `node --test log.test.mjs` (temp dir, Node 26, 8 Dec 2026)
-
-**Result:** exit 0, pass 3 fail 0
-
-**Trust check:** hand mutation: log every value instead of the allowlist → 1 failed

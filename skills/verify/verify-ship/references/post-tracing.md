@@ -49,6 +49,10 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 A tiny span helper with an attribute allowlist and an in-memory exporter (no library needed), tested. Save as `span.test.mjs`:
 
+**Ran:** `node --test span.test.mjs` (temp dir, Node 26, 8 Dec 2026)
+**Result:** exit 0, pass 2 fail 0
+**Trust check:** hand mutation: keep every attribute (drop the allowlist) → 1 failed
+
 ```js
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -82,9 +86,3 @@ test("errors mark the span", async () => {
   assert.equal(out[0].error, "TypeError");
 });
 ```
-
-**Ran:** `node --test span.test.mjs` (temp dir, Node 26, 8 Dec 2026)
-
-**Result:** exit 0, pass 2 fail 0
-
-**Trust check:** hand mutation: keep every attribute (drop the allowlist) → 1 failed
