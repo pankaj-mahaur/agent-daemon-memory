@@ -149,7 +149,7 @@ Two tiers:
 
 | Tier | Output | What it covers |
 |---|---|---|
-| hard | `flags` | a new skip (`it.skip`, `it.skipIf`, `xit`, mocha `this.skip()`, `pytestmark = pytest.mark.skip`, `@pytest.mark.skip`, `t.Skip`, `#[ignore]`, `#[cfg_attr(…, ignore)]`, `@Disabled`, assumptions); a new `.only`/`fit`; a new xfail (`it.failing`, `pytest.mark.xfail` also inside `pytest.param(marks=…)`, `@unittest.expectedFailure`); a vacuous assertion (`assert(true)`, `… or True`, `\|\| true`, `expect.anything()`, a bare `#[should_panic]`, `assertEquals(f(), f())`); a weak matcher (`toBeTruthy`, `toBeDefined`, `toMatchObject`, `assert x`, `assertNotNull`, `is_ok()`) **that replaces a strong one**; an assertion removed whose operands no remaining assertion line covers; a test renamed out of the runner (`def _test_a`, `func _TestA`, `@Test` dropped); a failure swallowed (empty `catch {}`, `except …: pass`); an assertion turned into a log line; a snapshot swapped in for a value check; an inline snapshot edited; an equality loosened to a range; a broader expected exception; a bare `return` before the rest of a test |
+| hard | `flags` | a new skip (`it.skip`, `it.skipIf`, `xit`, mocha `this.skip()`, `pytestmark = pytest.mark.skip`, `@pytest.mark.skip`, `t.Skip`, `#[ignore]`, `#[cfg_attr(…, ignore)]`, `@Disabled`, assumptions); a new `.only`/`fit`; a new xfail (`it.failing`, `pytest.mark.xfail` also inside `pytest.param(marks=…)`, `@unittest.expectedFailure`); a vacuous assertion (`assert(true)`, `… or True`, `\|\| true`, `expect.anything()`, a bare `#[should_panic]`, `assertEquals(f(), f())`); a weak matcher (`toBeTruthy`, `toBeDefined`, `toMatchObject`, `assert x`, `assertNotNull`, `is_ok()`) **that replaces a strong one**; an assertion removed whose operands no remaining assertion line covers; a test renamed out of the runner (`def _test_a`, `func _TestA`, `@Test` dropped); a failure swallowed (empty `catch {}`, `except …: pass`); an assertion turned into a log line; a snapshot swapped in for a value check; an inline snapshot edited; an equality loosened to a range; a broader expected exception; a bare `return` before the rest of a test (also `return; expect(…)` on one line); an always-false branch around test code (`if (false)`, `if False:`) |
 | soft | `info` | a whole test deleted (`test-removed`, also a deleted test file), an exact duplicate assertion removed, fewer strong matchers with the assertion count kept, an expected value edited (hard when source files changed in the same diff, see below), a file scanned only by hunks or skipped |
 
 Not covered (precision first; these are not flagged): an assertion moved into a helper
@@ -165,7 +165,7 @@ source file changed in the same diff, an edited expected value becomes the hard 
 `expected-value-edited-with-source` (the test was edited to match the new output). Files
 over 1 MB or 20,000 lines are scanned hunk by hunk (30 lines of context). Refs are
 resolved to SHAs first (`rev-parse --verify --end-of-options`); a ref starting with `-` is
-refused, so a ref can never become a git option. git runs with argv arrays and no shell.
+refused, so a ref can never become a git option. Valid but unusual refs such as `:/message` and `@{-1}` are refused too; pass a branch, tag or SHA. git runs with argv arrays and no shell.
 Result: `{ flags: [{ file, kind, detail }], info: [...], files: [{ path, lang, status, flags, info }] }`.
 
 `redGreen({ repo, command, fix = "HEAD", base = fix^1, timeoutMs = 120000 })` proves a
@@ -173,21 +173,29 @@ fix. It checks the base out into a throwaway worktree, puts the fix's test files
 and runs `command` (an argv array, e.g. `["npm", "test"]`): it must fail. Then it runs the
 same command on the fix: it must pass. Status: `proven`, `not-red` (the new tests already
 passed before the fix), `not-green`, `timeout`, `no-tests` or `error`. A stash ref
-(`stash@{0}`) works as `fix`. The user's working tree is never touched; worktrees are
-added with no git hooks and removed on exit and on Ctrl-C. Dependencies are **shared,
+(`stash@{0}`) works as `fix`. The user's working tree is never touched. Every git command
+inside a throwaway worktree (add, checkout, remove) runs with `core.hooksPath` set to an
+empty folder, so the user's hooks never run. On exit, Ctrl-C or SIGTERM the running
+command's processes are killed and the worktrees and their temp folders removed. Dependencies are **shared,
 not isolated**: the repo's `node_modules`, `.venv` and `venv` are linked into the
 worktrees.
 
 `runTimeBoxed(argv, { cwd, timeoutMs })` runs one command with no shell. On the time box
 it kills the whole process tree (a process group on POSIX, `taskkill /T /F` on Windows),
-and it returns when the command exits even if a grandchild still holds its output.
+and it returns when the command exits even if a grandchild still holds its output. After
+a normal exit the command's process group is killed too (`sh -c "sleep 32 & exit 0"`
+leaves nothing). On Linux it also kills descendants that left the group with `setsid`:
+it snapshots them through `/proc` while the run is live. Known limit: on macOS and
+Windows a grandchild that calls `setsid` (or is started outside the job) can survive.
 
 ### Shell write targets — `src/verify/write-targets.mjs`
 
 `writeTargets(command)` returns `{ targets, unknown, reasons }`: the paths a shell
 command writes or deletes (redirects, `tee`, `rm`/`mv`/`cp`/`ln`/`install`/`touch`/
 `mkdir`/`truncate`/`shred`, `dd of=`, `sed -i`/`perl -i` including BSD `sed -i ''`,
-`cd` tracking, subshells and `$(…)`). **Unknown is the default**: only commands on a
+`cd` tracking, subshells and `$(…)`), plus the write modes of otherwise read-only
+commands: `sort -o`, `uniq in out`, `xxd in out`; `sed` with a `w`/`W`/`e` command or a
+`-f` script, `yq -i`, `tree -o`, `less -o`, `history -w`, `base64 -o` are unknown. **Unknown is the default**: only commands on a
 read-only allowlist (`ls`, `cat`, `grep`, `echo`, `diff`, …) return "no writes"; any
 other name (formatters, installers, editors, compilers, scripts) is `unknown: true`. git
 skips its global options (`-C`, `-c`, `--git-dir`) and is unknown except for read-only

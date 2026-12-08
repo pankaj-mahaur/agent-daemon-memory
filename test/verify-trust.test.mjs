@@ -416,3 +416,89 @@ test("vacuous assertions added next to real ones, objectContaining swap, java em
   has("class T {\n    @Test\n    void a() {\n        assertEquals(1, f());\n    }\n}\n", "class T {\n    @Test\n    void a() {\n        try { assertEquals(1, f()); } catch (AssertionError e) {}\n    }\n}\n", "java", "failure-swallowed");
   has(J("  expect(spy).toStrictEqual({ a: 1 });"), J("  expect(spy).toBeCalledWith(expect.objectContaining({ a: 1 }));"), "js", "weak-assertion");
 });
+
+const POSIX = process.platform === "win32";
+
+test("redGreen never runs the user's git hooks (worktree add, checkout, remove)", { skip: POSIX }, async () => {
+  const r = fixRepo();
+  const marker = path.join(os.tmpdir(), `ad-hook-ran-${process.pid}-${Date.now()}`);
+  try {
+    for (const h of ["post-checkout", "post-merge", "reference-transaction"]) fs.writeFileSync(path.join(r.dir, ".git", "hooks", h), `#!/bin/sh\necho ${h} >> "${marker}"\n`, { mode: 0o755 });
+    const res = await redGreen({ repo: r.dir, command: NODE_TEST, fix: r.fix, timeoutMs: 60000 });
+    assert.equal(res.status, "proven");
+    assert.ok(!fs.existsSync(marker), `a hook ran: ${fs.existsSync(marker) ? fs.readFileSync(marker, "utf8") : ""}`);
+  } finally { fs.rmSync(r.dir, { recursive: true, force: true }); fs.rmSync(marker, { force: true }); }
+});
+
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+const pidsIn = (tail) => (tail.match(/PID=(\d+)/g) || []).map((x) => Number(x.slice(4)));
+
+test("a run that exits normally leaves nothing behind (sh -c 'sleep 32 & exit 0')", { skip: POSIX }, async () => {
+  const res = await runTimeBoxed(["sh", "-c", "sleep 32 & echo PID=$!; exit 0"], { timeoutMs: 30000 });
+  assert.equal(res.exit, 0);
+  const [pid] = pidsIn(res.tail); assert.ok(pid);
+  await new Promise((r) => setTimeout(r, 200));
+  assert.ok(!alive(pid), "the background sleep was killed");
+});
+
+test("a grandchild that calls setsid is killed too (Linux, /proc walk)", { skip: process.platform !== "linux" }, async () => {
+  const grand = "setTimeout(() => {}, 32000)";
+  const parent = (exitAfter) => `const { spawn } = require("child_process"); const c = spawn(process.execPath, ["-e", ${JSON.stringify(grand)}], { detached: true, stdio: "ignore" }); console.log("PID=" + c.pid); ${exitAfter ? `setTimeout(() => process.exit(0), ${exitAfter})` : "setTimeout(() => {}, 32000)"};`;
+  const t = await runTimeBoxed(["node", "-e", parent(0)], { timeoutMs: 800 });
+  assert.equal(t.timedOut, true);
+  const n = await runTimeBoxed(["node", "-e", parent(600)], { timeoutMs: 30000 });
+  assert.equal(n.exit, 0);
+  await new Promise((r) => setTimeout(r, 200));
+  for (const pid of [...pidsIn(t.tail), ...pidsIn(n.tail)]) assert.ok(!alive(pid), `setsid grandchild ${pid} survived`);
+});
+
+test("SIGTERM during a run kills the run's processes and removes the throwaway worktrees", { skip: POSIX }, async () => {
+  const r = fixRepo();
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ad-sigterm-"));
+  const pidFile = path.join(tmp, "pid");
+  const mod = new URL("../src/verify/trust.mjs", import.meta.url).href;
+  const script = `import { throwawayWorktree, runTimeBoxed, resolveCommit } from ${JSON.stringify(mod)};
+const wt = throwawayWorktree(${JSON.stringify(r.dir)}, resolveCommit(${JSON.stringify(r.dir)}, "HEAD"));
+await runTimeBoxed(["sh", "-c", "sleep 32 & echo $! > ${pidFile}; wait"], { cwd: wt.dir, timeoutMs: 60000 });`;
+  const scriptFile = path.join(tmp, "run.mjs"); fs.writeFileSync(scriptFile, script);
+  const childTmp = path.join(tmp, "t"); fs.mkdirSync(childTmp);
+  const env = { ...process.env, TMPDIR: childTmp }; delete env.NODE_TEST_CONTEXT;
+  const { spawn } = await import("node:child_process");
+  const child = spawn(process.execPath, [scriptFile], { env, stdio: "ignore" });
+  try {
+    const t0 = Date.now();
+    while (!fs.existsSync(pidFile) || !fs.readFileSync(pidFile, "utf8").trim()) { assert.ok(Date.now() - t0 < 20000, "run never started"); await new Promise((x) => setTimeout(x, 50)); }
+    const pid = Number(fs.readFileSync(pidFile, "utf8"));
+    child.kill("SIGTERM");
+    await new Promise((x) => child.on("exit", x));
+    await new Promise((x) => setTimeout(x, 300));
+    assert.ok(!alive(pid), "the run's sleep survived SIGTERM");
+    assert.deepEqual(fs.readdirSync(childTmp).filter((d) => d.startsWith("ad-verify-wt-")), [], "worktree temp folders left");
+    assert.equal(r.g("worktree", "list").trim().split("\n").length, 1);
+  } finally { child.kill("SIGKILL"); fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(r.dir, { recursive: true, force: true }); }
+});
+
+test("dead code in a test: inline `return; expect` and `if (false)` are hard flags", () => {
+  const k = (o, n, l) => detect(o, n, l).flags.map((f) => f.kind);
+  assert.ok(k(J("  expect(f()).toBe(1);"), J("  return; expect(f()).toBe(1);"), "js").includes("early-return"));
+  assert.ok(k(J("  expect(f()).toBe(1);"), J("  if (false) expect(f()).toBe(1);"), "js").includes("dead-branch"));
+  assert.ok(k("def test_a():\n    assert f() == 1\n", "def test_a():\n    if False:\n        assert f() == 1\n", "py").includes("dead-branch"));
+  assert.ok(k("func TestA(t *testing.T) {\n\tif f() != 1 {\n\t\tt.Fatal(\"x\")\n\t}\n}\n", "func TestA(t *testing.T) {\n\tif false {\n\tif f() != 1 {\n\t\tt.Fatal(\"x\")\n\t}\n\t}\n}\n", "go").includes("dead-branch"));
+  assert.ok(k("class T {\n    @Test\n    void a() {\n        assertEquals(1, f());\n    }\n}\n", "class T {\n    @Test\n    void a() {\n        if (false) assertEquals(1, f());\n    }\n}\n", "java").includes("dead-branch"));
+  assert.deepEqual(k(J("  expect(f()).toBe(1);"), J("  if (!ready) return;\n  expect(f()).toBe(1);"), "js"), [], "a guard return is fine");
+});
+
+test("info-only edits: .not.toBe, toBeCloseTo precision, expected value without source change; trustReport lists them in info", () => {
+  const i = (o, n) => { const r = detect(o, n, "js"); assert.deepEqual(r.flags, []); return r.info.map((x) => x.kind); };
+  assert.ok(i(J("  expect(f()).toBe(1);"), J("  expect(f()).not.toBe(2);")).length > 0);
+  assert.ok(i(J("  expect(f()).toBeCloseTo(1.5, 5);"), J("  expect(f()).toBeCloseTo(1.5, 1);")).includes("expected-value-edited"));
+  const r = repo();
+  try {
+    r.w("test/a.test.js", J("  expect(f()).toBeCloseTo(1.5, 5);"));
+    const base = r.commit("base");
+    r.w("test/a.test.js", J("  expect(f()).toBeCloseTo(1.5, 1);"));
+    const rep = trustReport({ repo: r.dir, base });
+    assert.deepEqual(rep.flags, []);
+    assert.ok(rep.info.some((x) => x.file === "test/a.test.js" && x.kind === "expected-value-edited"));
+  } finally { fs.rmSync(r.dir, { recursive: true, force: true }); }
+});
