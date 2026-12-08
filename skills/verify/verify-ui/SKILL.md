@@ -32,7 +32,7 @@ The engine runs repo scripts first and writes evidence under its own state folde
 
 Most UI diffs need acceptance + accessibility + e2e-smoke. Add ui-ux when pixels move. Add usability when a person must learn something new.
 
-Shared rules (trust checks, exit codes, evidence format): [../verify-tests/references/_core.md](../verify-tests/references/_core.md) and [../verify-tests/references/_evidence.md](../verify-tests/references/_evidence.md).
+Shared rules (trust checks, exit codes, evidence format), single source in verify-tests: [../verify-tests/references/_core.md](../verify-tests/references/_core.md) and [../verify-tests/references/_evidence.md](../verify-tests/references/_evidence.md).
 
 ## Order
 
@@ -50,7 +50,7 @@ Shared rules (trust checks, exit codes, evidence format): [../verify-tests/refer
 - No `sleep`/fixed waits. Wait for a role, text or network state.
 - Select by role, label or test id, never by CSS class.
 - Test at least one failure path (bad input, empty state, error from the server).
-- Never add a tool, dependency or config on your own. If a tool is absent, report "not run: tool absent" and ask. A temporary `npx` run that writes no repo files is fine.
+- Never add a tool, dependency or config on your own. If a tool is absent, report "not run: tool absent" and ask. A temporary `npx` run of a tool already in the lockfile, writing no repo files, is fine; any download (first `npx` fetch, `npx playwright install`, browsers) needs the user's OK.
 - Any new suppression, ignore rule, disabled axe rule or baseline update in the diff is listed in the report and needs the user's approval.
 - A tool you cannot run is reported as "not run: <reason>", never as a pass.
 

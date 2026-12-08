@@ -17,7 +17,7 @@ Shared rules: [_core](../../verify-tests/references/_core.md) (trust checks, exi
 4. Run only the new or touched specs first, then the repo's full e2e script.
 5. Fill the result column from the real run, not from reading the code.
 
-- Tool absent from the repo: report "not run: tool absent" and ask before adding it; never add a dependency or config on your own. Any new suppression, ignore or baseline update goes in the report for the user's approval.
+- Tool absent from the repo: report "not run: tool absent" and ask before adding it; never add a dependency or config on your own. Use `npx` only for tools already in the lockfile; any download (a first-time `npx` fetch, `npx playwright install`, browsers) needs the user's OK. Any new suppression, ignore or baseline update goes in the report for the user's approval.
 
 ## Trust check
 - For each row, remove or break the behaviour (comment out the handler, drop the attribute), run the check, see it go red, restore. A row that stays green is not checking anything.
@@ -41,11 +41,11 @@ Shared rules: [_core](../../verify-tests/references/_core.md) (trust checks, exi
 
 ## Scaffold
 
-Run 8 Dec 2026 in a temp dir with Node 26, no packages: a static page plus a node script that turns the table into checks.
+Run 8 Dec 2026 in a temp dir with Node 26, no packages: a static page (`novalidate`, so its own submit handler shows the alert) plus a node script that turns the table into checks; AC3 runs the page's handler against a tiny stand-in DOM.
 
 **Ran:** `node acceptance-check.mjs page.html` (Node 26, temp folder, `page.html` below)
-**Result:** three rows `pass`, exit 0
-**Trust check:** removed `required` from the email input → AC2 `FAIL`, exit 1
+**Result:** four rows `pass`, exit 0
+**Trust check:** removed the handler line `document.getElementById("error").hidden = false;` → AC3 `FAIL`, exit 1; removing `required` turns AC2 red the same way
 
 ```html
 <!doctype html>
@@ -55,28 +55,51 @@ Run 8 Dec 2026 in a temp dir with Node 26, no packages: a static page plus a nod
   <main>
     <h1>Sign up</h1>
     <img src="logo.png" alt="Shop logo">
-    <form id="signup">
+    <form id="signup" novalidate>
       <label for="email">Email</label>
       <input id="email" name="email" type="email" required>
       <button type="submit" data-testid="submit">Create account</button>
     </form>
-    <p role="alert" data-testid="error" hidden>Enter a valid email</p>
+    <p role="alert" id="error" data-testid="error" hidden>Enter a valid email</p>
   </main>
+  <script>
+    document.getElementById("signup").addEventListener("submit", (event) => {
+      const email = document.getElementById("email").value;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+        event.preventDefault();
+        document.getElementById("error").hidden = false;
+      }
+    });
+  </script>
 </body>
 </html>
 ```
 
 ```js
-// Criteria table -> checks. Each row: given/when/then + a check on the page.
+// Criteria table -> checks. Markup rows read the page; AC3 runs the page's own
+// submit handler against a tiny stand-in DOM, so removing the handler turns it red.
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 const html = readFileSync(process.argv[2], "utf8");
+
+function submitWith(value) {
+  const els = { email: { value }, error: { hidden: true }, signup: { listeners: {} } };
+  els.signup.addEventListener = (type, fn) => (els.signup.listeners[type] = fn);
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? "";
+  vm.runInNewContext(script, { document: { getElementById: (id) => els[id] } });
+  els.signup.listeners.submit?.({ preventDefault() {} });
+  return els.error.hidden === false;
+}
+
 const rows = [
   { id: "AC1", given: "a visitor on /signup", when: "the page loads", then: "a heading 'Sign up' shows",
     ok: />\s*Sign up\s*<\/h1>/.test(html) },
   { id: "AC2", given: "the form", when: "the user looks for the email field", then: "it is labelled 'Email' and required",
     ok: /<label for="email">Email<\/label>/.test(html) && /id="email"[^>]*required/.test(html) },
-  { id: "AC3", given: "a bad email", when: "the user submits", then: "an alert 'Enter a valid email' exists",
-    ok: /role="alert"[^>]*>Enter a valid email</.test(html) },
+  { id: "AC3", given: "a bad email", when: "the user submits", then: "the alert 'Enter a valid email' shows",
+    ok: submitWith("not-an-email") && /role="alert"[^>]*>Enter a valid email</.test(html) },
+  { id: "AC4", given: "a good email", when: "the user submits", then: "no alert shows",
+    ok: !submitWith("a@b.co") },
 ];
 for (const r of rows) console.log(`| ${r.id} | ${r.given} | ${r.when} | ${r.then} | ${r.ok ? "pass" : "FAIL"} |`);
 process.exit(rows.every((r) => r.ok) ? 0 : 1);

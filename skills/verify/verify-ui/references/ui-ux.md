@@ -13,11 +13,11 @@ Shared rules: [_core](../../verify-tests/references/_core.md) (trust checks, exi
 ## Steps
 1. Repo config first: `playwright.config.*` with `toHaveScreenshot`, `backstop.json`, or a `test:visual` script. Use the one that exists.
 2. Playwright (VERIFIED): `await expect(page).toHaveScreenshot("name.png", { maxDiffPixelRatio: 0.001 })`, run `npx playwright test`. Baselines live next to the spec in `*-snapshots/`.
-3. BackstopJS (VERIFIED): config in `backstop.json`; `npx backstopjs reference` makes baselines, `npx backstopjs test` compares, `npx backstopjs approve` accepts. Other flags: probe `--help`.
+3. BackstopJS (VERIFIED): config in `backstop.json`; `npx backstopjs reference` makes baselines and overwrites any that exist, so run it only for the first setup and with the user's OK; `npx backstopjs test` compares, `npx backstopjs approve` accepts. Other flags: probe `--help`.
 4. Fix fonts, viewport, timezone and animations (`animations: "disabled"`), and mask dynamic parts (dates, avatars) so diffs are real.
 5. On a diff, open the diff image and decide: intended or a bug.
 
-- Tool absent from the repo: report "not run: tool absent" and ask before adding it; never add a dependency or config on your own. Any new suppression, ignore or baseline update goes in the report for the user's approval.
+- Tool absent from the repo: report "not run: tool absent" and ask before adding it; never add a dependency or config on your own. Use `npx` only for tools already in the lockfile; any download (a first-time `npx` fetch, `npx playwright install`, browsers) needs the user's OK. Any new suppression, ignore or baseline update goes in the report for the user's approval.
 
 ## Trust check
 - Move one element a few pixels or change one colour, run, see the diff exceed the threshold, restore.
@@ -32,6 +32,7 @@ Shared rules: [_core](../../verify-tests/references/_core.md) (trust checks, exi
 
 ## Anti-patterns
 - Blind baseline updates (`--update-snapshots`, `backstop approve`) to make red go green. Never accept new baselines without a human looking.
+- Running `backstopjs reference` on an existing set: it overwrites every baseline. Only for the first setup, with a human's OK.
 - Loose thresholds that pass anything.
 - Screenshots taken before fonts or data load; sleep-based waits instead of waiting for a stable element.
 - Only one viewport when the change is responsive.

@@ -14,18 +14,18 @@ Shared rules: [_core](../../verify-tests/references/_core.md) (trust checks, exi
 2. axe in Playwright with `@axe-core/playwright` (VERIFIED): `new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()`; assert `violations` is empty. Scan each changed page and each opened state (modal open, error shown).
 3. Keyboard: Tab through the changed area. Every control is reachable, focus is visible, order follows the screen, Escape closes overlays, nothing traps focus. Script it with `page.keyboard.press("Tab")` and assert `toBeFocused()`.
 4. Lighthouse CI (VERIFIED): config `lighthouserc.js`, run `npx lhci autorun` against a local build. Use its accessibility score as a second signal, not the only one.
-5. Report what automation cannot see (reading order sense, alt text quality, screen reader wording) as items for a human.
+5. axe checks only the WCAG rules a machine can test; a clean scan is not conformance. Report what automation cannot see (reading order sense, alt text quality, screen reader wording) as manual items marked NOT RUN for a human.
 
-- Tool absent from the repo: report "not run: tool absent" and ask before adding it; never add a dependency or config on your own. Any new suppression, ignore or baseline update goes in the report for the user's approval.
+- Tool absent from the repo: report "not run: tool absent" and ask before adding it; never add a dependency or config on your own. Use `npx` only for tools already in the lockfile; any download (a first-time `npx` fetch, `npx playwright install`, browsers) needs the user's OK. Any new suppression, ignore or baseline update goes in the report for the user's approval.
 
 ## Trust check
 - Remove an `alt`, a `<label>` or a button name, run the scan, see the violation count go up by one, restore.
 - Record the count by impact (critical, serious, moderate, minor) before and after the change; it must not grow.
 
 ## Exit criteria
-- Zero critical and serious axe violations on changed pages and states.
+- Exit rule (one rule for every run): zero axe violations of any impact on changed pages and states, or each remaining one listed in the report with the user's approval. The scaffold below uses the same rule: any violation → exit 1.
 - Keyboard path works for every changed control.
-- Manual items listed for a human.
+- Manual items listed for a human as NOT RUN; never report "accessible" or "WCAG conformant".
 
 ## Evidence to report
 - Violation counts by impact and rule ids, pages and states scanned, the keyboard path tested, Lighthouse score if run.

@@ -61,14 +61,15 @@ test("every entry skill: named for its folder, model-invocable, triggers first, 
     const listed = meta.description.length + (meta.when_to_use ?? "").length;
     assert.ok(listed <= 1536, `${s}: description + when_to_use is ${listed} chars`);
     assert.ok(body.split("\n").length < 500, `${s}: body under 500 lines`);
-    for (const ref of body.match(/references\/[\w.-]+\.md/g) ?? []) assert.ok(fs.existsSync(path.join(PACK, s, ref)), `${s}: ${ref} exists`);
+    for (const ref of body.match(/(?<!\/)references\/[\w.-]+\.md/g) ?? []) assert.ok(fs.existsSync(path.join(PACK, s, ref)), `${s}: ${ref} exists`);
   }
 });
 
 test("every technique reference: the eight sections in order, a scaffold that says what was run, within size", () => {
   for (const s of skills) {
     const dir = path.join(PACK, s, "references");
-    assert.ok(fs.existsSync(path.join(dir, "_core.md")) && fs.existsSync(path.join(dir, "_evidence.md")), `${s}: shared core and evidence format`);
+    // One source: verify-tests holds _core.md and _evidence.md; other skills link to them.
+    assert.ok(fs.existsSync(path.join(PACK, "verify-tests", "references", "_core.md")) && fs.existsSync(path.join(PACK, "verify-tests", "references", "_evidence.md")), `${s}: shared core and evidence format`);
     const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md") && !f.startsWith("_"));
     if (TECHNIQUES[s]) assert.deepEqual(files.map((f) => f.slice(0, -3)).sort(), [...TECHNIQUES[s]].sort(), `${s}: one file per technique`);
     for (const f of files) {

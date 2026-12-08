@@ -17,7 +17,7 @@ Shared rules: [_core](../../verify-tests/references/_core.md) (trust checks, exi
 4. Hand the checklist to a human with how to open the build. Ask them to think aloud and note time and help needed.
 5. Turn their findings into bugs or acceptance rows ([acceptance](acceptance.md)).
 
-- Tool absent from the repo: report "not run: tool absent" and ask before adding it; never add a dependency or config on your own. Any new suppression, ignore or baseline update goes in the report for the user's approval.
+- Tool absent from the repo: report "not run: tool absent" and ask before adding it; never add a dependency or config on your own. Use `npx` only for tools already in the lockfile; any download (a first-time `npx` fetch, `npx playwright install`, browsers) needs the user's OK. Any new suppression, ignore or baseline update goes in the report for the user's approval.
 
 ## Trust check
 - The checklist names concrete tasks and success signals; a checklist that says "is it easy?" checks nothing.
