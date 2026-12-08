@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { PRODUCT, command as pinned } from "../product.mjs";
+import { workDir } from "../env/workdir.mjs";
 
 export const VIEW_FILE = "view.html";
 export const viewPath = (root) => path.join(root, VIEW_FILE);
@@ -15,7 +16,7 @@ export const viewPath = (root) => path.join(root, VIEW_FILE);
  * @param {{cwd?: string, env?: object, out?: (l: string) => void, root?: string, command?: (verb: string) => string, now?: number}} [o]
  * @returns {Promise<number>}
  */
-export async function viewMain(argv, { cwd = process.cwd(), env = process.env, out = (l) => console.log(l), root, command, now = Date.now() } = {}) {
+export async function viewMain(argv, { cwd = workDir(), env = process.env, out = (l) => console.log(l), root, command, now = Date.now() } = {}) {
   let all = false;
   for (const a of argv) {
     if (a === "-h" || a === "--help") {

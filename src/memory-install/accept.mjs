@@ -19,6 +19,7 @@ import { readLedger } from "./ledger.mjs";
 import { installedPlugin } from "./doctor-product.mjs";
 import { codexVersionOf, doctor, smoke } from "./doctor.mjs";
 import { makeContext } from "./install.mjs";
+import { workDir } from "../env/workdir.mjs";
 
 export const ACCEPT_SCHEMA = `${PRODUCT.package}/acceptance@1`;
 export const ACCEPT_HOSTS = Object.freeze(["claude-code", "codex", "cursor", "vscode", "gemini"]);
@@ -249,7 +250,7 @@ export async function accept(argv, opts = {}) {
     return 2;
   }
   const { record, failed, ctx } = await buildRecord({ ...opts, ...f, out });
-  const file = path.resolve(opts.cwd ?? process.cwd(), f.out ?? path.join(ctx.root, "acceptance", `${f.host}-${record.date}.json`));
+  const file = path.resolve(opts.cwd ?? workDir(), f.out ?? path.join(ctx.root, "acceptance", `${f.host}-${record.date}.json`));
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(record, null, 2) + "\n");
   out(`${record.result === "pass" ? "✓" : "✗"} ${record.host.name} acceptance: ${record.result}${failed.length ? ` (${failed.join(", ")})` : ""}`);

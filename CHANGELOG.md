@@ -21,6 +21,77 @@
   own `del`, a `~`, or the word `rm` in their text; the delete must be a command in a string
   the code runs (`subprocess.run(['rm', ...])`, `os.system('rm ...')`, `.shell rm`).
   Writes to ad's state, host settings, PATH shims and real deletes are judged as before.
+- API v2 (additive, V8), so ad carries no memory code of its own: a light
+  `agent-daemon-memory/text` entry (token estimate, brief budget, untrusted line, the
+  neutralizers, `safeNoteText`, managed-block read/replace, memory-file listing, host ids;
+  no store imports, ~20 ms); `install.adoptLauncher(handlers, { file })` and
+  `install.restoreFailOpen()` (user's own terminal); `rules.switch(token)` (lowering needs
+  the token); `review.interactive({ offerSafety, afterRules })` (a raw `afterRuleStep`, which
+  received the token, is no longer passed through); `review.terminalProof()` (read-only);
+  `learnings.forget(token, id, { removeRule })`; `ingest.run({ logReason })`;
+  `portability.exportStore({ to })` refuses a newer store, `importStore(token, { from })`.
+- API v2 (additive, API_VERSION stays 2), ad's last gaps: `runCli` takes `appId` (or an ad
+  `memory`) so notices name ad's commands (`ad rules …`, `ad safety …`), and `cwd` (no
+  `process.chdir`); `review.interactive`'s `onSkillProposal` may decide a skill proposal
+  inline (accept and reject still need the review token); read-only `review.held` /
+  `heldCount`, `projects.migrateReport`, `recall.brief` and `install.ledger`; the gated
+  `projects.migrate(token)`; `learnings.list({ all: true })` for ad's viewer (text always
+  rendered safely). `install.adoptLegacy` keeps ad's half of session start (a launcher
+  entry plus ad's `--ad-only` entry), writes nothing while the launcher isn't installed,
+  and a dry run returns the resulting hooks map.
+  Also: `store.sessions.list` rows carry `edits`; `learnings.list` rows carry `derivation`,
+  `observedCount`, `retrievalCount`, `sessionId`, `captureRef`, and it takes lists for
+  `cwd`/`slug`, `since: { sessionId | captureRef }` and `excludeQuarantinedPending`;
+  `routeAdvice.followedSessions({ days })`; `proposals.resolve(token, id, { status, note })`
+  (ad only, review token) records the user's decision.
+  `agent-daemon-memory/mcp` adds `runServer({ appId, root, home, env, project, host })`
+  (in-process stdio), and `SERVER_PATH` takes `--app ad`: replies name ad's commands.
+- API v2 (additive, API_VERSION stays 2): read-only list readers for hosts instead of raw
+  SQL: `store.sessions.list({ cwd, slug, status, limit })`, `learnings.list({ cwd | slug |
+  global, status, category, origin, limit, offset })`, `skills.failures({ skillName, days,
+  limit })` and `proposals.list({ status, kind, limit })`; each returns `[]` without a
+  SQLite driver; `learnings.list` gives `active` and `pending` notes by default, and only
+  ad gets raw text or other statuses. `proposals.record(row)` (appId `"ad"` only, always
+  `queued`). `review.remember(token, text, { cwd })` (appId `"ad"` only): the user's note,
+  active at once through the CLI remember path; needs a review token under 10 minutes old
+  and refuses in an agent's shell or without a terminal.
+  `user.representation` takes `scope: "global"` and `safeText` (render as session-start
+  does). `agent-daemon-memory/hooks` adds `launcherServes({ host, event, toolName, step,
+  home, env, cwd })` (does a live launcher entry in Claude Code's settings serve this event
+  for this tool) and `closeHooks()` (waits for in-process `dispatchHook` calls, then closes the store
+  they opened). Its matcher check refuses over-long and backtracking patterns.
+- API v2: `agent-daemon-memory/hooks` exports `dispatchHook(event, input, opts)`, the
+  hook dispatcher run in process (same output as the child process, never exits), and
+  `HOOK_PATH`. `runHook` stays. `bin/hook.mjs` is now a thin wrapper around it.
+- API v2: `createMemory()` adds `store.sessions` (upsert, digest info, settled
+  statuses), `skills`, `routeAdvice`, `stats`, `learnings.search`/`recent`,
+  `user.representation` and `projects.slugOf`/`dataDir`/`ensureIgnore`/`markOwnFolder`/
+  `ownFolderIsUsers`. Each memory uses its own store and root, not the process default.
+- API v2: `createMemory()` adds `ingest.run` (strip private parts, classify, apply and
+  write the session log in one call), `ingest.screen`, `ingest.isInjectedContext`,
+  `review.archive`/`promote`/`counts`/`interactive`, `rules.remove`, `maintenance.run`
+  and `safety.scan`. Archive and remove need a review token and refuse in an agent's
+  shell or without a terminal, as the CLI does. `interactive` hands skill proposals to
+  the host's `onSkillProposal` callback and leaves them queued.
+- A dispatcher entry with `--ad-only` is ad's own: setup and repair never remove,
+  rewrite or take it over.
+- New CLI verbs `held [accept|release|drop <id>]`, `assign <table>:<id> --project
+  <folder>` / `assign --list` and `consolidate [--dry-run] [--apply-merges]
+  [--apply-stale]`, the same as `ad memory held|assign|consolidate`. The code moved here
+  from agent-daemon (`runtime/src/memory/assign.mjs`, `consolidate.mjs`, `held.mjs`,
+  `runtime/src/security/agent-shell.mjs` and their tests, at agent-daemon 37be1db, with
+  their history). Their notices name the pinned npx command, or the caller's.
+- `runCli(argv, ctx)` takes `ctx.commandName` (how help and notices name the commands,
+  e.g. `"ad memory"`; default the pinned npx command) and `ctx.out` (a function or a
+  writable that gets each line; default `process.stdout`, `null` for none). Help names it
+  in a `Usage:` line. API_VERSION stays 2.
+- API v2: `createMemory()` adds `portability.exportStore`/`importStore`/`inspect` (the
+  store copy, scoping, content hashes and merge that ad's `runtime/src/portability`
+  did with the package's tables directly; import is token-gated, refuses an agent's
+  shell and a newer schema, and dry runs write nothing) and `install.entries`/
+  `adoptLegacy` (ad's older hook entries on Claude Code and Codex rewritten to launcher
+  and `--ad-only` entries, with a backup and ledger items, idempotent). API_VERSION
+  stays 2.
 
 ## 3.3.0 (beta)
 

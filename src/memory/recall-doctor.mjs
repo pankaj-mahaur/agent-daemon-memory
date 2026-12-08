@@ -8,6 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { PRODUCT, command as pinned } from "../product.mjs";
 import { claudeConfigDir } from "../env/host-dirs.mjs";
+import { workDir } from "../env/workdir.mjs";
 
 const fmt = (n) => n.toLocaleString("en-US");
 
@@ -126,7 +127,7 @@ export async function recallChecks({ cwd, home = os.homedir(), env = process.env
  * The rows for a folder, its project keys looked up read-only (no project id created,
  * no store opened read-write): the doctors' entry point.
  */
-export async function recallDoctorRows({ cwd = process.cwd(), home = os.homedir(), env = process.env, command } = {}) {
+export async function recallDoctorRows({ cwd = workDir(), home = os.homedir(), env = process.env, command } = {}) {
   const { neverValid } = await import("./scope.mjs");
   const { projectIdOf } = await import("./projects.mjs");
   const { projectSlug } = await import("./episodic.mjs");
