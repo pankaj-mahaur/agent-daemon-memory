@@ -15,7 +15,8 @@
 // migrates the store; jobs that need it run detached.
 //
 // In process it sets AD_HOOK_HOST, AD_HOOK_NO_MIGRATE and AD_HOOK_EVENT for the call (the
-// modules it loads read them) and puts the caller's values back after: one call at a time.
+// modules it loads read them) and puts the caller's values back after. Calls are serialized
+// on a module promise chain, so overlapping callers never see each other's values.
 
 // Loaded when needed (no static import): a module that fails to load reaches tool.before's
 // last resort, which decides while rules are active (L7 D10), instead of failing the start.
@@ -27,6 +28,7 @@ const io = () => import("./io.mjs");
 const CHECK_SLOW_MS = 4500;
 
 const ENV_KEYS = ["AD_HOOK_HOST", "AD_HOOK_NO_MIGRATE", "AD_HOOK_EVENT"];
+let queue = Promise.resolve();
 
 /**
  * Run one hook event in process.
@@ -36,7 +38,13 @@ const ENV_KEYS = ["AD_HOOK_HOST", "AD_HOOK_NO_MIGRATE", "AD_HOOK_EVENT"];
  *   stdout: also write the text there. over: the raw payload was cut at the read cap (bin/hook.mjs).
  * @returns {Promise<{code: 0, output: object, text: string}>}
  */
-export async function dispatchHook(event, input = {}, { host: hostFlag = null, plugin = false, stdout = null, over = false } = {}) {
+export function dispatchHook(event, input = {}, opts = {}) {
+  const run = queue.then(() => dispatchOne(event, input, opts));
+  queue = run.catch(() => {});
+  return run;
+}
+
+async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = false, stdout = null, over = false } = {}) {
   event = String(event ?? "");
   const text = typeof input === "string" ? input : Buffer.isBuffer(input) ? input.toString("utf8") : JSON.stringify(input ?? {});
   const saved = ENV_KEYS.map((k) => [k, process.env[k]]);

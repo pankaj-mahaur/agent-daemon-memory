@@ -32,6 +32,7 @@ let _dbPromise = null;
  * boolean-gate implementation returned null to the second caller while the
  * first open() was still awaiting — surfacing as spurious "(no learning)"
  * misses under concurrent load. A resolved null (driver missing) is cached so
+ * (except in no-migrate mode, see below)
  * we don't re-attempt every call; a rejected open() resets so a later call can
  * retry.
  *
@@ -43,7 +44,13 @@ export async function db() {
   if (_db) return _db;
   if (!_dbPromise) {
     _dbPromise = open()
-      .then(handle => { _db = handle; return handle; })
+      .then(handle => {
+        _db = handle;
+        // A null from a no-migrate open (a hook: store missing or not this version) is not
+        // cached: a long-running host must reach the store once it appears.
+        if (!handle && process.env.AD_HOOK_NO_MIGRATE === "1") _dbPromise = null;
+        return handle;
+      })
       .catch(err => { _dbPromise = null; throw err; });
   }
   return _dbPromise;
@@ -92,7 +99,8 @@ export async function upsertSession(row) {
   if (!handle) return;
   const slug = projectSlug(row.projectPath);
   // The folder's project id when the registry knows it (P7.1a); the backfill fills the rest.
-  const projectId = row.projectPath ? projectIdOf(row.projectPath) : null;
+  // A caller with its own state root (api createMemory) resolves it and passes projectId.
+  const projectId = row.projectId !== undefined ? row.projectId : row.projectPath ? projectIdOf(row.projectPath) : null;
   const durationMs = (row.startedAt && row.endedAt)
     ? Math.max(0, new Date(row.endedAt) - new Date(row.startedAt))
     : null;
