@@ -16,6 +16,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, stop and ask. Live-cluster or state commands need a named non-production context and the user's OK for that run.
 0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and ask.
+0. npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally. Any download (first-time npx or uvx fetch, docker pull, a profiler install) needs the user's OK first.
 1. Start local: inject the fault in-process (wrapper) or with toxiproxy between the app and its dependency on your machine.
 2. For a cluster, write the manifest only (Chaos Mesh or Litmus). Each one states: hypothesis, steady-state metric, abort condition, a narrow selector (one namespace, one label, a small percent), and a duration.
 3. Validate the manifest offline: `kubectl apply --dry-run=client -f` or `kubeconform`. A server dry-run only against a named staging context with the user's OK. Never a real apply without an OK (R2).

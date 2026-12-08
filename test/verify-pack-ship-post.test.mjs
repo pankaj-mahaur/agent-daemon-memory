@@ -60,6 +60,8 @@ for (const f of NAMES) {
     assert.ok(s.includes('report "not run: tool absent" and ask'));
     assert.ok(s.includes("needs user approval"));
     assert.ok(s.includes("kubectl config current-context"));
+    assert.ok(s.includes("Any download (first-time npx or uvx fetch, docker pull, a profiler install) needs the user's OK first"));
+    assert.ok(!/temporar\w*[^\n]*is fine/i.test(s), "no 'temporary ... is fine' wording");
   });
 
   test(`${f}: every relative link resolves`, () => {
