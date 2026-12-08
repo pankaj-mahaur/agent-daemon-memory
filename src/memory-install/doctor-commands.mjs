@@ -11,6 +11,7 @@ import path from "node:path";
 import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
 import { isVersionedNodePath } from "../install/node-path.mjs";
 import { PRODUCT, command as pinned } from "../product.mjs";
+import { uniqueFiles } from "../env/same-file.mjs";
 
 const readText = (f) => { try { return fs.readFileSync(f, "utf8"); } catch { return null; } };
 const readJson = (f) => { const t = readText(f); if (t == null) return null; try { return JSON.parse(t); } catch { return null; } };
@@ -22,7 +23,7 @@ export async function collectEntries({ env = process.env, home, cwd = process.cw
   const hookFiles = [path.join(claudeDir, "settings.json"), path.join(claudeDir, "settings.local.json"), path.join(cwd, ".claude", "settings.json"), path.join(cwd, ".claude", "settings.local.json")];
   const codexDir = codexHomeDir({ env, home });
   hookFiles.push(path.join(codexDir, "hooks.json"));
-  for (const file of [...new Set(hookFiles)]) {
+  for (const file of uniqueFiles(hookFiles)) {
     const j = readJson(file);
     for (const [event, groups] of Object.entries(j?.hooks ?? {})) {
       for (const g of Array.isArray(groups) ? groups : []) {
@@ -73,16 +74,9 @@ export function isForeignPath(p, platform = process.platform) {
   return platform === "win32" ? POSIX_HOME.test(p) : WIN_ABS.test(p) || /^\\\\/.test(p);
 }
 
-/** Look a bare command name up on PATH (PATHEXT on Windows). */
-export function onPath(name, { env = process.env, platform = process.platform, isFile = (f) => { try { return fs.statSync(f).isFile(); } catch { return false; } } } = {}) {
-  const win = platform === "win32";
-  const pm = win ? path.win32 : path.posix;
-  const exts = win ? ["", ...String(env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";")] : [""];
-  for (const dir of String(env.PATH ?? env.Path ?? "").split(win ? ";" : ":").filter(Boolean)) {
-    for (const x of exts) if (isFile(pm.join(dir, name + x))) return true;
-  }
-  return false;
-}
+import { onPath } from "../env/on-path.mjs";
+
+export { onPath };
 
 /** The checks; `entries` injectable for fixture tests. */
 export async function commandChecks({ env = process.env, home, cwd, platform = process.platform, entries, isFile, pathHas, suggestNode } = {}) {

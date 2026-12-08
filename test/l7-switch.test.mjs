@@ -4,6 +4,7 @@
 // none Read comes out again (absence included) — and only with the review token (S1).
 // Temp homes and roots only.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

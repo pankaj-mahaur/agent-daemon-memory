@@ -55,13 +55,19 @@ test("projects and sessions use the memory's root, not the env's AD_ROOT", async
   assert.ok(!fs.existsSync(path.join(home, "elsewhere", "projects.json")));
   assert.ok(!fs.existsSync(path.join(home, ".agent-daemon", "projects.json")));
   await mem.store.sessions.upsert({ id: "s1", projectPath: project, startedAt: new Date().toISOString() });
-  const h = await mem.store.open();
-  assert.equal(h.get("SELECT project_id FROM sessions WHERE id = ?", ["s1"]).project_id, id);
+  // store.open() hands out no handle: the test reads the file over its own connection.
+  const { open } = await import("../src/memory/sqlite.mjs");
+  const h = await open({ dbPath: path.join(root, "episodic.db") });
+  try {
+    assert.equal(h.get("SELECT project_id FROM sessions WHERE id = ?", ["s1"]).project_id, id);
+  } finally {
+    h.close();
+  }
 });
 
 test("concurrent store.open() calls share one handle", async () => {
   const { mem } = memory("open");
   const [a, b] = await Promise.all([mem.store.open(), mem.store.open()]);
-  assert.ok(a);
-  assert.equal(a, b);
+  assert.equal(a, true);
+  assert.equal(b, true);
 });

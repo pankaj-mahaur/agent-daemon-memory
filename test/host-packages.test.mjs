@@ -13,6 +13,7 @@ import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { validate } from "../testkit/json-schema-lite.mjs";
+import { fakeAdEnv } from "../testkit/fake-ad.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCHEMAS = path.join(RUNTIME, "test", "fixtures", "schemas", "agent-plugins-1.0.0");
@@ -331,7 +332,9 @@ test("the plugin's hooks: capture into ad's folder (never the repo), then drain;
 });
 
 test("duplicate guard: with ad init's hooks in Claude Code's settings, the plugin's hook for that step does nothing", async () => {
-  const { h, env } = tempHome();
+  const { h, env: env0 } = tempHome();
+  // ad's older entries run through PATH: a stand-in `ad` makes them live.
+  const env = fakeAdEnv(h, env0);
   const repo = path.join(h, "work", "shop-app");
   fs.mkdirSync(path.join(repo, ".git"), { recursive: true });
   fs.mkdirSync(path.join(h, ".claude"), { recursive: true });
@@ -369,7 +372,7 @@ test("duplicate guard: only ad's own commands count; a conditional hook or anoth
   // cmd: a command string, or an exec-form {command, args}.
   const handler = (cmd) => (typeof cmd === "string" ? { type: "command", command: cmd } : { type: "command", ...cmd });
   const put = (file, cmd, extra = {}) => fs.writeFileSync(file, JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ ...handler(cmd), ...extra }] }], UserPromptSubmit: [{ hooks: [{ ...handler(cmd), ...extra }] }] } }));
-  const on = (name) => adStepInClaudeSettings(name, { env: {}, home: h, cwd: repo });
+  const on = (name) => adStepInClaudeSettings(name, { env: fakeAdEnv(h), home: h, cwd: repo });
   const user = path.join(h, ".claude", "settings.json");
   const live = path.join(h, "ad", "runtime", "bin", "hook.mjs");
   fs.mkdirSync(path.dirname(live), { recursive: true });
@@ -378,7 +381,8 @@ test("duplicate guard: only ad's own commands count; a conditional hook or anoth
     ["ad hook user-prompt-extract", [1, 0, 0]],
     ["agent-daemon session-start --output-json", [0, 0, 1]],
     ["ad query-retrieve --output-json", [0, 1, 0]],
-    ['"C:/n/node.exe" "D:/x/runtime/src/cli.mjs" session-start', [0, 0, 1]],
+    // A checkout's cli.mjs that isn't there (another machine's path): it can't run.
+    ['"C:/n/node.exe" "D:/x/runtime/src/cli.mjs" session-start', [0, 0, 0]],
     [{ command: "node", args: [live, "prompt.submit"] }, [1, 1, 0]],
     [{ command: "node", args: [live, "session.start"] }, [0, 0, 1]],
     [`node '${live}' session.start`, [0, 0, 1]],

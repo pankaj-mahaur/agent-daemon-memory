@@ -8,6 +8,7 @@
 //   - the Windows editor path (a .cmd editor through cmd.exe, CRLF and a BOM read back) by
 //     injected platform values.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

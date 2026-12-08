@@ -7,7 +7,8 @@
 //
 // plugin: run as the agent-daemon-memory plugin's hook: a step passes through when ad's
 // own entry in Claude Code's settings runs it, so nothing is captured or injected twice.
-// memoryOnly is accepted for older launchers and ignored.
+// memoryOnly (the launcher's --memory-only): a step passes through when an older `ad …`
+// entry runs it and `ad` resolves on this hook's PATH.
 //
 // Never throws, never exits, never reads stdin: the payload comes in, the exact bytes a
 // host would read on stdout come back (`text`), with `output` their JSON. tool.before
@@ -44,7 +45,8 @@ export function dispatchHook(event, input = {}, opts = {}) {
   return run;
 }
 
-async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = false, stdout = null, over = false } = {}) {
+async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = false, memoryOnly = false, stdout = null, over = false } = {}) {
+  const launched = Boolean(memoryOnly);
   event = String(event ?? "");
   const text = typeof input === "string" ? input : Buffer.isBuffer(input) ? input.toString("utf8") : JSON.stringify(input ?? {});
   const saved = ENV_KEYS.map((k) => [k, process.env[k]]);
@@ -75,11 +77,20 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
   };
 
   // The plugin's copy of a step passes through when ad's own entry runs it (ad init).
-  // The plugin's copy of a step passes through when ad's own entry runs it (ad init).
+  // The plugin's copy of a step passes through when ad's own entry runs it (ad init). The
+  // launcher's (memoryOnly) passes through when an older `ad …` entry runs it and `ad`
+  // resolves on this hook's PATH: install judged it dead from its own shell's PATH, which can
+  // differ from the host's (ad under another Node), and that must never capture twice.
   async function pluginSkips(step, host) {
-    if (!plugin || host !== "claude") return false;
-    const { adStepInClaudeSettings } = await import("./routes.mjs");
-    return adStepInClaudeSettings(step);
+    if (plugin && host === "claude") {
+      const { adStepInClaudeSettings } = await import("./routes.mjs");
+      return adStepInClaudeSettings(step);
+    }
+    if (!plugin && launched && (host === "claude" || host === "codex")) {
+      const { legacyRunsStep } = await import("./routes.mjs");
+      return legacyRunsStep(step, { host });
+    }
+    return false;
   }
 
   /** The project folder: Claude Code's CLAUDE_PROJECT_DIR (only there: elsewhere it is an outer session's), else the payload's cwd. */
@@ -271,12 +282,17 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
             return pluginSessionStart({ input, home: os.homedir(), root: adRoot(), version: ownVersion() });
           });
         }
-        if (await pluginSkips("session-start", host)) {
+        if (plugin && (await pluginSkips("session-start", host))) {
           print(pluginNote ? { systemMessage: pluginNote } : {});
           return 0;
         }
         // L7 (D3): the rules snapshot's refresh, detached through the launcher, while rules may exist.
         await quietly(async () => (await import("./guards-refresh-start.mjs")).startGuardsRefresh());
+        // The launcher's: an older `ad session-start` that runs here injects the context (after the refresh).
+        if (!plugin && (await pluginSkips("session-start", host))) {
+          print({});
+          return 0;
+        }
         const path = await import("node:path");
         const { runSessionStart } = await import("../session-start.mjs");
         const cwd = String(input?.cwd || projectDir(input, host) || process.cwd());

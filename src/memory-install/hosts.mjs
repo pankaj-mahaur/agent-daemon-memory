@@ -19,7 +19,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parse as parseJsonc } from "jsonc-parser";
 import { parse as parseToml } from "smol-toml";
-import { installedSteps, ourHandlers } from "../hooks/routes.mjs";
+import { entryAlive, installedSteps, ourHandlers } from "../hooks/routes.mjs";
 import { PRODUCT } from "../product.mjs";
 import { claudeConfigDir, codexHomeDir, geminiDir } from "../env/host-dirs.mjs";
 
@@ -47,7 +47,8 @@ export function claudeHasAdHooks(home, env = {}) {
   try {
     // CLAUDE_CONFIG_DIR (an Omarchy agent account) moves the settings file.
     const j = settingsJson(path.join(claudeConfigDir({ env, home }), "settings.json"));
-    return installedSteps(j?.hooks, { live: true }).has("user-prompt-extract");
+    // live: an older `ad hook …` entry counts only when `ad` resolves (synced settings, no ad: it never runs).
+    return installedSteps(j?.hooks, { live: true, env: { ...process.env, ...env } }).has("user-prompt-extract");
   } catch {
     return false;
   }
@@ -57,7 +58,8 @@ export function claudeHasAdHooks(home, env = {}) {
 export function codexHasAdHooks(home, env = {}) {
   try {
     const dir = codexHomeDir({ env, home });
-    const ours = (hooks) => ourHandlers(hooks).some((o) => o.info.event === "prompt.submit");
+    const live = { env: { ...process.env, ...env } };
+    const ours = (hooks) => ourHandlers(hooks).some((o) => o.info.event === "prompt.submit" && entryAlive(o.info, live));
     let j = null;
     try {
       j = settingsJson(path.join(dir, "hooks.json"));
@@ -70,6 +72,36 @@ export function codexHasAdHooks(home, env = {}) {
   } catch {
     return false;
   }
+}
+
+/**
+ * Older `ad …` hook entries that can't run (the program, `ad` say, doesn't resolve:
+ * settings synced from a machine with agent-daemon). Per host: {host, files, programs}. Never
+ * removed here: install names them, doctor's command.missing lists each one.
+ */
+export function deadLegacyHooks(home, env = {}) {
+  const live = { env: { ...process.env, ...env } };
+  const programs = new Set();
+  const dead = (hooks) => {
+    const d = ourHandlers(hooks).filter((o) => o.info.kind === "legacy" && !entryAlive(o.info, live));
+    for (const o of d) programs.add(o.info.program ?? "ad");
+    return d.length > 0;
+  };
+  const read = (file, toml = false) => {
+    try {
+      return toml ? parseToml(fs.readFileSync(file, "utf8"))?.hooks : settingsJson(file)?.hooks;
+    } catch {
+      return null;
+    }
+  };
+  const out = [];
+  const claude = path.join(claudeConfigDir({ env, home }), "settings.json");
+  if (dead(read(claude))) out.push({ host: "claude-code", files: [claude], programs: [...programs] });
+  programs.clear();
+  const cdir = codexHomeDir({ env, home });
+  const codex = [path.join(cdir, "hooks.json"), path.join(cdir, "config.toml")].filter((f) => dead(read(f, f.endsWith(".toml"))));
+  if (codex.length) out.push({ host: "codex", files: codex, programs: [...programs] });
+  return out;
 }
 
 /** Every host's own config folder, env overrides included (L8: `learnings export` never writes into one). */

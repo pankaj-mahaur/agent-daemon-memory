@@ -2,6 +2,7 @@
 // accepted, and only in the user's own terminal. Every other writer stores 'pending'.
 // No environment variable stands in for a check.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";

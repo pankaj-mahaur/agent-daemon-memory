@@ -3,6 +3,7 @@
 // Every writer stores a new note as pending (MCP launch plan D3), so a seed is
 // unaccepted until a test accepts it here.
 
+import "../test/arm-seams.mjs";
 import { acceptFact, acceptLearning, checkReviewToken } from "../src/memory/review-service.mjs";
 import { pendingSql } from "../src/memory/trust.mjs";
 
