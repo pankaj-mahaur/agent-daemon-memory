@@ -20,7 +20,7 @@ const routes = await import("../src/hooks/routes.mjs");
 const projects = await import("../src/memory/projects.mjs");
 
 test("overlapping dispatchHook calls leave the caller's env as it was", async () => {
-  const a = dispatchHook("session.start", { cwd: home, session_id: "a" }, { host: "codex" });
+  const a = dispatchHook("session.start", { cwd: home, session_id: "a" }, { host: "cursor" });
   const b = dispatchHook("prompt.submit", { cwd: home, prompt: "hello there", session_id: "b" }, {});
   await Promise.all([a, b]);
   for (const k of ["AD_HOOK_HOST", "AD_HOOK_NO_MIGRATE", "AD_HOOK_EVENT"]) assert.equal(process.env[k], undefined, k);

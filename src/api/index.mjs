@@ -20,6 +20,7 @@ import { afterReview } from "../memory/rules-finish.mjs";
 import { loadGuards } from "../hooks/guards.mjs";
 import { acceptLearning, discardReviewed, reviewToken } from "../memory/review-service.mjs";
 import { reviewGuard } from "../review.mjs";
+import { gateEnv } from "../memory/gate-env.mjs";
 import { applyLearnings } from "../digest/apply.mjs";
 import { neutralizeText } from "../digest/sanitize.mjs";
 import { isGeneratedPrompt } from "../hooks/generated-prompts.mjs";
@@ -136,11 +137,12 @@ export function createMemory(opts = {}) {
     review: Object.freeze({
       pending: async ({ cwd = process.cwd(), limit } = {}) => pendingRows(await h(), await projects.keysOf(cwd), { limit }),
       /** The proof accept/reject/pause need: issued only in the user's own terminal. */
-      token: (o = {}) => reviewToken({ env: ctxEnv, ...o }),
+      // Gates read the real terminal and process.env (gate-env.mjs); only ask/out pass through.
+      token: ({ ask, out } = {}) => reviewToken({ env: gateEnv(ctxEnv), ask, out }),
       accept: async (token, id, o = {}) => acceptLearning(await h(), token, id, o),
       reject: async (token, id, o = {}) => discardReviewed(await h(), token, id, o),
       /** The refusal text when accepting can't happen here (agent shell, no terminal), else null. */
-      guard: (o = {}) => reviewGuard({ env: ctxEnv, ...o }),
+      guard: () => reviewGuard({ env: gateEnv(ctxEnv) }),
     }),
     projects: Object.freeze(projects),
     skills: Object.freeze({

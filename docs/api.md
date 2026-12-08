@@ -27,9 +27,18 @@ Returns:
   pending note; the new id, or null when it was already there
 - `recall({ cwd, global, includePending })`: `{ rows, pending }`
 - `rules`: `list({ projectId })`, `snapshot()`, `pause(token, opts)`, `finish(token, opts)`
-- `review`: `pending({ cwd })`, `token(opts)`, `accept(token, id)`, `reject(token, id)`,
-  `guard(opts)`. Accept, reject and pause need a token, which is issued only in the
+- `review`: `pending({ cwd })`, `token({ ask, out })`, `accept(token, id)`, `reject(token, id)`,
+  `guard()`. Accept, reject and pause need a token, which is issued only in the
   user's own terminal.
+
+The review gates (`review.token`, `review.guard`, and every token- or terminal-gated
+command `runCli` runs) read the real process: the real stdin/stdout TTY, the real
+process-ancestry probe and dialog, and the agent-shell marker (`AD_TOOL_SHELL`) of the
+real `process.env`. No option overrides them: `token` takes only `ask` and `out`,
+`guard` takes nothing, `runCli` has no `isTTY`, and the `env` passed to `createMemory`,
+`runCli`, `runHook` or `startServer` steers paths only. A gate refuses when either that
+`env` or `process.env` carries the marker, and a child entry always inherits it. A token
+is an object the review service issued in this process; any other value is refused.
 - `projects`: `keysOf(cwd)`, `idOf(cwd)`, `slugOf(cwd)`, `dataDir(cwd)` (where the
   project's capture files go; the folder isn't created, but outside a hook the call may
   register the project and adopt or move its older capture folder to the id-named one), `ensureIgnore(dir)` (writes `<dir>/.gitignore`
@@ -72,7 +81,7 @@ instead of failing; the newer version adds them.
 - `runHook(event, input, { root, home, env, host, plugin })` runs the hook dispatcher
   in a child process the way a host does and resolves `{ code, output, raw }`.
 - `runCli(argv, { root, home, env })` runs a CLI command in this process and resolves
-  `{ code, lines }`.
+  `{ code, lines }`. Its gates read the real terminal and `process.env` (above).
 - `startServer({ root, home, env, cwd, project, host })` starts the MCP server over
   stdio and returns `{ pid, request(method, params), notify(method, params), stop() }`.
 
