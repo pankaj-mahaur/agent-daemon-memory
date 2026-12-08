@@ -40,7 +40,8 @@ Returns:
   the host's: `interactive` passes each one to `onSkillProposal({ name, file, content })`
   and leaves it queued, never accepting or deleting it.
 - `projects`: `keysOf(cwd)`, `idOf(cwd)`, `slugOf(cwd)`, `dataDir(cwd)` (where the
-  project's capture files go, not created), `ensureIgnore(dir)` (writes `<dir>/.gitignore`
+  project's capture files go; the folder isn't created, but outside a hook the call may
+  register the project and adopt or move its older capture folder to the id-named one), `ensureIgnore(dir)` (writes `<dir>/.gitignore`
   when missing), `markOwnFolder(cwd)`, `ownFolderIsUsers(cwd)`
 - `skills`: `recordExecution(row)`, `sample({ skillName, total })`,
   `needingEvolution({ minFailures, dayWindow })`
@@ -49,8 +50,10 @@ Returns:
 - `stats({ cwd })`: store-wide counts; with `cwd`, `project` holds what that project's
   reader sees
 - `learnings`: `search(query, { cwd, scope, limit, includePending })`,
-  `recent({ cwd, limit, category })`
-- `user`: `representation({ cwd, format, compact })`: the user's profile from notes in
+  `recent({ cwd, limit, category })`. These and `representation` need `cwd`, or
+  `global: true` for global notes only; other options are ignored and limits are capped
+  at 100
+- `user`: `representation({ cwd, global, format, compact, factLimit, learningLimit })`: the user's profile from notes in
   use (null when empty); `format: "markdown"` renders it as text ("" when empty)
 - `ingest`: `run({ learnings, sessionId, cwd, source, sessionSummary, sessionFiles,
   availableSkills, summary, dryRun })` (strips `<private>` parts, classifies, applies to
