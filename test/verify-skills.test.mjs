@@ -38,7 +38,8 @@ const skills = fs.readdirSync(PACK).filter((d) => fs.existsSync(path.join(PACK, 
 // written on sibling branches. Links to them are skipped only while NONE exist;
 // as soon as one sibling file lands, every link must resolve (the skip expires).
 const SHIP_REFS = path.join(PACK, "verify-ship", "references");
-const shipSiblingsAbsent = () => !fs.existsSync(SHIP_REFS) || !fs.readdirSync(SHIP_REFS).some((f) => /^(release|post)-[\w-]+\.md$/.test(f));
+// Per prefix: release-* landing does not expire the skip for post-*.
+const shipSiblingsAbsent = (prefix) => !fs.existsSync(SHIP_REFS) || !fs.readdirSync(SHIP_REFS).some((f) => f.startsWith(`${prefix}-`) && f.endsWith(".md"));
 
 function front(text) {
   text = text.replace(/\r\n/g, "\n");
@@ -127,7 +128,7 @@ test("every VERIFIED tool mark names a tool from the verified research set", () 
 
 // TODO(verify P5 integration): verify-ship's release-* and post-* references land on
 // sibling branches; links to them are skipped while missing, until all three merge.
-const pendingShip = (file, link) => file.includes(`${path.sep}verify-ship${path.sep}`) && /(^|\/)(release|post)-[\w-]+\.md$/.test(link) && shipSiblingsAbsent();
+const pendingShip = (file, link) => file.includes(`${path.sep}verify-ship${path.sep}`) && /(^|\/)(release|post)-[\w-]+\.md$/.test(link) && shipSiblingsAbsent(path.basename(link).split("-")[0]);
 
 test("every link and reference path in the pack and its docs resolves", () => {
   const files = [];
