@@ -225,6 +225,12 @@ instead of failing; the newer version adds them.
   user's own terminal).
 - `startServer({ root, home, env, cwd, project, host })` starts the MCP server over
   stdio and returns `{ pid, request(method, params), notify(method, params), stop() }`.
+- `runServer({ appId, root, home, env, project, host, args })` serves MCP over this
+  process's own stdin/stdout (a host's server entry, such as ad's shim); once per process.
+  `root` and `home` set `AD_ROOT`, `HOME` and `USERPROFILE` of `process.env`. `SERVER_PATH`
+  run as a script takes `--app ad` for the same. With appId `"ad"` the record tools' replies
+  name `ad review` and ad's paths are protected; like everywhere, appId is a label for names
+  and paths, never a pass through a gate.
 
 ## Versioning
 
@@ -250,6 +256,6 @@ instead of failing; the newer version adds them.
   `since` and `excludeQuarantinedPending`, `store.sessions.list`'s `edits`,
   `routeAdvice.followedSessions`, the gated `proposals.resolve`, the decision `onSkillProposal` may
   return, `adoptLegacy`'s session-start split, launcher check and dry-run `hooks`, and
-  `runCli`'s `appId`, `memory` and `cwd`.
+  `runCli`'s `appId`, `memory` and `cwd`, `./mcp`'s `runServer` and `SERVER_PATH`'s `--app`.
 - Host settings: a dispatcher entry that carries `--ad-only` is ad's own; this package's
   setup and repair never remove, rewrite or take it over.

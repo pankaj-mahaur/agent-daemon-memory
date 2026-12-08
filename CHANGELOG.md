@@ -16,6 +16,8 @@
   `cwd`/`slug`, `since: { sessionId | captureRef }` and `excludeQuarantinedPending`;
   `routeAdvice.followedSessions({ days })`; `proposals.resolve(token, id, { status, note })`
   (ad only, review token) records the user's decision.
+  `agent-daemon-memory/mcp` adds `runServer({ appId, root, home, env, project, host })`
+  (in-process stdio), and `SERVER_PATH` takes `--app ad`: replies name ad's commands.
 - API v2 (additive, API_VERSION stays 2): read-only list readers for hosts instead of raw
   SQL: `store.sessions.list({ cwd, slug, status, limit })`, `learnings.list({ cwd | slug |
   global, status, category, origin, limit, offset })`, `skills.failures({ skillName, days,

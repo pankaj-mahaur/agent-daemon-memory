@@ -38,7 +38,7 @@ const SNAPSHOT = {
   index: { API_VERSION: "number", createMemory: 0 },
   hooks: { HOOK_PATH: "string", dispatchHook: 1, runHook: 1, launcherServes: 0, closeHooks: 0 },
   cli: { runCli: 1 },
-  mcp: { SERVER_PATH: "string", startServer: 0 },
+  mcp: { SERVER_PATH: "string", startServer: 0, runServer: 0 },
   memory: {
     apiVersion: "number", context: "object",
     "store.open": 0, "store.close": 0, "store.schemaVersion": 0,

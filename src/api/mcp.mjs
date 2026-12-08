@@ -3,6 +3,7 @@
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { childEnv } from "./env.mjs";
+import { createContext, setDefaultContext } from "../env/context.mjs";
 
 export const SERVER_PATH = fileURLToPath(new URL("../mcp/memory-server.mjs", import.meta.url));
 
@@ -61,4 +62,28 @@ export function startServer(opts = {}) {
       return exited.finally(() => clearTimeout(t));
     },
   };
+}
+
+let served = false;
+
+/**
+ * Serve MCP over this process's stdin/stdout (a host's own server entry, such as ad's shim),
+ * as SERVER_PATH does when run as a script. appId "ad" makes replies name ad's commands and
+ * protects ad's paths: a label, never a pass through a gate. root and home set AD_ROOT, HOME
+ * and USERPROFILE of process.env (the server owns the process); project, host and args are
+ * the server's flags. Once per process.
+ * @param {{appId?: "standalone"|"ad", root?: string, home?: string, env?: Record<string,string|undefined>,
+ *   project?: string, host?: string, args?: string[]}} [opts]
+ * @returns {Promise<void>} resolves once the server is listening
+ */
+export async function runServer(opts = {}) {
+  if (served) throw new Error("runServer: the server already runs in this process");
+  const { appId = "standalone", root, home, env, project, host, args = [] } = opts;
+  const ctx = createContext({ appId, root, home, env });
+  served = true;
+  if (root) process.env.AD_ROOT = root;
+  if (home) (process.env.HOME = home), (process.env.USERPROFILE = home);
+  process.argv.push(...(project ? ["--project", project] : []), ...(host ? ["--host", host] : []), "--app", appId, ...args);
+  setDefaultContext(ctx);
+  await import(new URL("../mcp/memory-server.mjs", import.meta.url).href);
 }
