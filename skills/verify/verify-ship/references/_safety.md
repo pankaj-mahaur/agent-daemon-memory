@@ -14,30 +14,44 @@ action, and the OK does not carry over to the next action.
 
 Forbidden without that OK (examples):
 
-- `kubectl apply -f deploy.yaml` or `kubectl rollout restart` on a shared context
-- `helm upgrade --install api ./chart` against a shared cluster
-- `terraform apply`, `terraform destroy`, `pulumi up`
-- `k6 run -e BASE_URL=https://api.example.com load.js` (a real host)
-- `kubectl argo rollouts promote api` or editing traffic weights live
-- `kubectl apply -f chaos.yaml` on any shared cluster
-- `cat ~/.aws/credentials`, `kubectl get secret -o yaml`, reading `.env.production`
-- `docker push` to a shared registry tag that something deploys from
+- `kubectl apply -f deploy.yaml` or `kubectl rollout restart` on a shared context (forbidden without OK)
+- `helm upgrade --install api ./chart` against a shared cluster (forbidden without OK)
+- `terraform apply`, `terraform destroy`, `pulumi up` (forbidden without OK)
+- `k6 run -e BASE_URL=https://api.example.com load.js` (a real host) (forbidden without OK)
+- `kubectl argo rollouts promote api` or editing traffic weights live (forbidden without OK)
+- `kubectl apply -f chaos.yaml` on any shared cluster (forbidden without OK)
+- `cat ~/.aws/credentials`, `kubectl get secret -o yaml`, reading `.env.production` (forbidden without OK)
+- `docker push` to a shared registry tag that something deploys from (forbidden without OK)
 
 Always check the current context before any cluster command:
 `kubectl config current-context`. If it is not a local cluster (kind,
 minikube, k3d, docker-desktop), stop.
 
-## R2 Dry-run first
+## R2 Client-side checks first
 
-Allowed and expected:
+Allowed without asking (they contact nothing):
 
-- `kubectl apply --dry-run=server -f deploy.yaml` (only on a local cluster) or
-  `--dry-run=client` with no cluster
+- `kubectl apply --dry-run=client -f deploy.yaml`
+- `kubeconform -strict -summary deploy.yaml`
 - `helm lint ./chart`, `helm template ./chart | kubeconform -strict -summary`
-- `terraform init -backend=false && terraform validate`; `terraform plan`
-  only with the user's OK when it needs real credentials
+- `terraform fmt -check`, `terraform init -backend=false && terraform validate`
 - analysis metrics added in dry-run mode before they can fail a rollout
 - `k6 run` against a local stub at 1 VU
+
+## R2b Anything that contacts a cluster, registry, state backend or cloud API
+
+These read live state with whatever credentials are current, which may be
+production. Each needs a named non-prod context and a per-run OK from the user:
+
+- `kubectl apply --dry-run=server`, `kubectl diff` (needs per-run OK)
+- `helm diff upgrade`, `helm rollback --dry-run`, `helm upgrade --dry-run` (needs per-run OK)
+- `terraform plan`, `terraform init` with a backend (needs per-run OK)
+- `docker pull` from a private registry with stored credentials (needs per-run OK)
+
+Before asking, check where it would go: `kubectl config current-context`,
+`terraform workspace show`, the backend block, `aws sts get-caller-identity`
+only if the user agrees. If the name looks like prod (`prod`, `production`,
+`live`, `prd`) or you cannot tell, stop and ask. Do not run it.
 
 ## R3 Safe defaults
 

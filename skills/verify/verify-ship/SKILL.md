@@ -19,9 +19,13 @@ Full rules with forbidden-command examples: [references/_safety.md](references/_
   production, or read or use production credentials. Writing manifests and
   scripts is fine. Applying or running anything against a shared environment
   (staging included) needs an explicit OK from the user for that one action.
-- **R2 Dry-run first.** `kubectl apply --dry-run=server`, `helm template` /
-  `helm lint`, `terraform plan` (never `apply`), analysis metrics in dry-run
-  mode, k6 against a local stub.
+- **R2 Client-side checks first.** `kubectl apply --dry-run=client`,
+  kubeconform, `helm template` / `helm lint`, `terraform validate`, analysis
+  metrics in dry-run mode, k6 against a local stub. Anything that contacts a
+  cluster, registry, state backend or cloud API (server dry-run, `terraform
+  plan`, `helm diff`) needs a named non-prod context and a per-run OK from the
+  user; check `kubectl config current-context` / `terraform workspace show`
+  first and stop and ask if it looks like prod or is unknown.
 - **R3 Safe defaults.** Flags default off, chaos scoped to one namespace with
   a duration, load scripts default to a `localhost` base URL and low VUs.
 - **R4 No secrets or PII** in logs, metrics, traces or reports. No user ids,

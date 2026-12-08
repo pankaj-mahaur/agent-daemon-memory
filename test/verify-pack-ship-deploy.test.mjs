@@ -57,7 +57,9 @@ test("verify-ship SKILL.md: hard safety block comes first and covers R1-R5", () 
   const block = text.slice(text.indexOf("## HARD SAFETY"), text.indexOf("\n## ", text.indexOf("## HARD SAFETY") + 3));
   for (const r of ["R1", "R2", "R3", "R4", "R5"]) assert.ok(block.includes(`**${r}`), `safety block has ${r}`);
   assert.match(block, /production credentials/);
-  assert.match(block, /terraform plan/);
+  assert.match(block, /terraform validate/);
+  assert.match(block, /per-run OK/);
+  assert.match(block, /current-context/);
   assert.match(block, /not run: tool absent/);
   assert.match(block, /only when the user asked/);
   assert.ok(block.includes("references/_safety.md"));
@@ -122,4 +124,28 @@ test("k6 scaffolds: every check has a threshold, base URL from env", () => {
     assert.match(s, /checks: \["rate>0\.99"\]/);
     assert.match(s, /http_req_failed/);
   }
+});
+
+test("server-side commands appear only with the per-run OK wording (or as forbidden / anti-patterns)", () => {
+  const SERVER = /dry-run=server|terraform (plan|apply)|helm (upgrade|rollback|diff|install)|kubectl (diff|rollout|delete|apply(?![^`\n]*dry-run=client))/;
+  const GUARD = /per-run OK|forbidden|[Nn]ever|needs OK/;
+  const files = [join(dir, "SKILL.md"), join(refs, "_safety.md"), ...DEPLOY.map((t) => join(refs, `${t}.md`))];
+  for (const f of files) {
+    const text = read(f);
+    for (const section of text.split(/^(?=## )/m)) {
+      if (section.startsWith("## Anti-patterns")) continue;
+      for (const para of section.split(/\n\s*\n/)) {
+        for (const line of para.split("\n")) {
+          if (!SERVER.test(line)) continue;
+          const listItem = line.startsWith("- ");
+          assert.ok(GUARD.test(listItem ? line : para) || (listItem && GUARD.test(section.split("\n").find((l) => /:$/.test(l)) ?? "")) || GUARD.test(line),
+            `${f}: server-side command without OK wording: ${line.trim()}`);
+        }
+      }
+    }
+  }
+  const safety = read(join(refs, "_safety.md"));
+  assert.match(safety, /kubectl config current-context/);
+  assert.match(safety, /terraform workspace show/);
+  assert.match(safety, /stop and ask/);
 });

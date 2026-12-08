@@ -30,8 +30,8 @@ Tools:
 2. Schema: `kubeconform -strict -summary` on manifests; for helm,
    `helm lint ./chart` then `helm template ./chart | kubeconform -strict -summary`.
 3. Terraform: `terraform fmt -check`, `terraform init -backend=false`,
-   `terraform validate`. `terraform plan` needs real credentials: ask first.
-   Never `apply`.
+   `terraform validate`. `terraform plan` contacts the state backend: it needs
+   a named non-prod workspace and a per-run OK from the user. Never `apply`.
 4. Dockerfile: `hadolint --failure-threshold warning Dockerfile`.
 5. Policy: `conftest test <files> --policy policy`. Rules use `deny`, so a
    broken rule fails the run. `warn` is for advice only.
@@ -53,7 +53,7 @@ Tools:
 
 - Each command, exit code and summary line (resources valid, tests passed).
 - Policies added or changed; any ignores (approval needed).
-- Not run: `terraform plan` / server dry-run if no local target or no OK.
+- Not run: `terraform plan` / server dry-run without a non-prod target and a per-run OK.
 
 ## Anti-patterns
 
