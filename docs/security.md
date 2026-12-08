@@ -57,6 +57,23 @@ A terminal that your desktop session started less than two minutes before `ad re
 (a new window from the compositor, `setsid` or `open -a`) needs the one-time dialog code,
 since an agent can open such a window itself.
 
+## Turning self-protection off
+
+Self-protection (the check that stops an agent from running ad's review-only
+commands or writing ad's own files) has a switch of its own, which only you can
+use. `protect off [--for 30m|1h|1d | --until-resume]` runs in your own terminal
+with the proof `rules pause` takes: the review checks and a 4-letter code read
+back from the console. It is refused from the agent's shell, from a script with
+no terminal and from piped input; `protect on` and `protect status` always work.
+
+The state is one file in ad's guarded `memory/` folder, so while self-protection is
+on, an agent can't write it with a command or a file tool, and can't run `protect
+off` however it wraps it. A missing, malformed, linked or expired file means on.
+While it is off, the hook log says `self-protect: off`, `doctor` shows a row and
+each session start says so. Rules and the starter safety policy are separate
+switches (see "Pause and resume" in [rules.md](rules.md#pause-and-resume)). Like the
+rest of this gate, it doesn't stop code that already runs as you and edits that file.
+
 ## Starter safety policy (off by default)
 
 `npx agent-daemon-memory@beta safety on` (or `ad safety on`), in your own terminal,

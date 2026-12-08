@@ -32,6 +32,7 @@ import { dialectOf } from "../rules/match.mjs";
 import { callOf, strongTrigger } from "./tool-before.mjs";
 import { isOwnTarget, recordNewSession, resolveTmuxCommand, subWords, tmuxGlobals } from "./tmux-sessions.mjs";
 import { stateContext, judgeState, readsState, isFilter, judgeFileTool, patchPaths, cdGlobRoot, startupDeny } from "./self-protect-state.mjs";
+import { readSwitch } from "./self-protect-switch.mjs";
 import { ENTRY_NAMES, REPARENTING as REPARENTING_LIST, TERMINALS as TERMINAL_LIST, DESKTOP as DESKTOP_LIST } from "./self-protect-words.mjs";
 
 const lower = (s) => String(s ?? "").toLowerCase();
@@ -98,8 +99,8 @@ function joinConcat(t) {
 const mentionText = (t) => flat(joinConcat(t).replace(/\\[ntr0]|\^M|\{ENTER\}/gi, " ")).replace(/[+,()[\]{};|&<>=]/g, " ");
 
 // D12h's verbs: a program built at run time with one of these as its first argument asks.
-const H_VERBS = "review|rules|uninstall|repair|held|consolidate|learnings";
-const VERB_RE = "review|rules|safety|learnings?|setup|install|repair|uninstall|config|consolidate|memory|remember|forget|restore|tui|init|hook|session-start|user-prompt-extract|query-retrieve";
+const H_VERBS = "review|rules|protect|uninstall|repair|held|consolidate|learnings";
+const VERB_RE = "review|rules|safety|protect|learnings?|setup|install|repair|uninstall|config|consolidate|memory|remember|forget|restore|tui|init|hook|session-start|user-prompt-extract|query-retrieve";
 const ENTRY_RE = [...ENTRIES].map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
 const MENTION = new RegExp(`(?<![\\w$-])(?:${ENTRY_RE})(?:@[^\\s@]*)?(?:\\.\\w+)?\\s+(?:-\\S+\\s+)*(?:${VERB_RE})(?![\\w-])`, "i");
 /** An ad entry point followed by one of its verbs anywhere in the text (as it may run). */
@@ -589,7 +590,7 @@ export function verbClass(kind, args, { ps = false } = {}) {
   if (ps && /['"+]/.test(verb)) return { cls: "nonliteral", verb };
   const only = (...shape) => rest.length === shape.length && shape.every((s, k) => rest[k] === s);
   const words = positionals(rest);
-  if (words.some((w) => isExpansion(w, ps)) && ["memory", "learning", "learnings", "rules", "config", "safety", "consolidate"].includes(lower(verb))) return { cls: "nonliteral", verb: lower(verb) };
+  if (words.some((w) => isExpansion(w, ps)) && ["memory", "learning", "learnings", "rules", "config", "safety", "protect", "consolidate"].includes(lower(verb))) return { cls: "nonliteral", verb: lower(verb) };
   const v = lower(verb);
   // report --purge removes what the history import found: the review token's (L8; it refuses itself too).
   if (v === "report" && rest.some((x) => /^--purge(=|$)/i.test(x))) return { cls: "token", verb: "report --purge" };
@@ -628,6 +629,9 @@ export function verbClass(kind, args, { ps = false } = {}) {
     case "tui":
     case "init":
       return { cls: "variant", verb: v };
+    case "protect":
+      // The self-protection switch: turning it off is token-only (the check itself stops while it's off, so the CLI refuses too); on and status are reads.
+      return { cls: words.some((w) => lower(w) === "off") ? "token" : "read", verb: v };
     case "safety":
       // The starter safety policy (L7b): switching it is token-only; its status and help are reads.
       return { cls: words.some((w) => ["on", "off"].includes(lower(w))) ? "token" : "read", verb: v };
@@ -1629,7 +1633,7 @@ export function recordTmuxSessions(input, { host = "claude", platform = process.
  * @param {object} input  the hook payload ({tool_name, tool_input, cwd, …})
  * @param {{host?: string, platform?: string, home?: string, root?: string, folders?: string[]}} [opts]
  */
-export function selfProtect(input, { host = "claude", platform = process.platform, home = os.homedir(), root, folders, env = process.env, uid = process.getuid?.() ?? 0, realpath } = {}) {
+export function selfProtect(input, { host = "claude", platform = process.platform, home = os.homedir(), root, folders, env = process.env, uid = process.getuid?.() ?? 0, realpath, now = Date.now(), onOff } = {}) {
   const call = callOf(input, { host, platform });
   const fileTool = /^(?:write|edit|multiedit|apply_patch)$/i.test(call.tool);
   if (!SHELL_TOOLS.test(call.tool) && !fileTool) return null;
@@ -1638,6 +1642,13 @@ export function selfProtect(input, { host = "claude", platform = process.platfor
   const windows = call.os === "windows";
   const pathMod = windows ? path.win32 : path.posix;
   const adRoot = root ?? (process.env.AD_ROOT && pathMod.isAbsolute(process.env.AD_ROOT) ? process.env.AD_ROOT : pathMod.join(home, ".agent-daemon"));
+  // The user switched self-protection off (`protect off`, their own terminal): no decision. A
+  // missing, malformed or expired record reads as on (self-protect-switch.mjs).
+  const off = readSwitch({ root: adRoot, now });
+  if (off.off) {
+    onOff?.(off);
+    return null;
+  }
   let cachedClones;
   let cached = folders ?? null;
   const ctx = {

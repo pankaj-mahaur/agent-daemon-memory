@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- New: `protect off|on|status`, a switch you can use to turn self-protection off and on
+  (`rules pause` never touched it). `protect off [--for 30m|1h|1d | --until-resume]` runs only
+  in your own terminal with the proof `rules pause` takes (the review checks and a typed
+  code); it is refused from the agent's shell, from a script with no terminal and from piped
+  input. `protect on` and `protect status` always run. While it is off the check makes no
+  decision, the hook log says `self-protect: off`, `doctor` shows "self-protection off since …
+  (until …)" and the session start says so. The state is one file in ad's guarded
+  `memory/` folder; a missing, malformed, linked or expired file means on. Rules and the starter
+  safety policy are not affected (docs/rules.md says how to pause all three). An agent can't
+  turn it off: not with the verb (bare, wrapped, nested), not by writing the file.
+
 - Fix: self-protection no longer stops Python or JavaScript that only reads a path
   (`json.load(open('.claude/settings.json'))` from a heredoc). A path in such code counts as
   a read only when every mention of it is the argument of a known read-only call (`open(p)`
