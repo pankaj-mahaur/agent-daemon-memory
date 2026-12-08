@@ -499,7 +499,8 @@ test("Windows Maven: mvn.cmd is started as java on Maven's classworlds jar, neve
 
 // Which toolchains this machine has, by the engine's own probe. The test output names them.
 const probed = new Map();
-const haveOne = (t) => (probed.has(t) ? probed.get(t) : (probed.set(t, Boolean(resolveTool(t))), probed.get(t)));
+// (Windows: Maven's mvn.cmd counts: the engine starts it as java on its classworlds jar.)
+const haveOne = (t) => (probed.has(t) ? probed.get(t) : (probed.set(t, Boolean(resolveTool(t) || (t === "mvn" && mavenViaJava(process.cwd(), [])))), probed.get(t)));
 const have = (...tools) => tools.every(haveOne);
 const TOOLCHAINS = [
   { lang: "Go", fixture: "go-module", tools: ["go"], expect: { passed: 2, failed: 0, skipped: 1, total: 3 }, runner: "go", break: ["calc.go", "return a + b", "return a - b"] },
