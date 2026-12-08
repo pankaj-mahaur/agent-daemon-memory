@@ -61,7 +61,7 @@ test("the plugin's server/: no engine, harness, TUI or installer code; nothing t
   // The built tree is that closure plus the four wrappers, and nothing from engine/.
   const server = path.join(CC_PLUGIN, "server");
   const rel = walk(server).map((f) => path.relative(server, f).split(path.sep).join("/"));
-  assert.deepEqual(rel.sort(), [...c.files, "server.mjs", "hook.mjs", "report.mjs", "package.json"].sort());
+  assert.deepEqual(rel.sort(), [...c.files, "server.mjs", "hook.mjs", "report.mjs", "verify.mjs", "package.json"].sort());
 });
 
 test("the plugin's report runs offline from server/report.mjs", () => {
