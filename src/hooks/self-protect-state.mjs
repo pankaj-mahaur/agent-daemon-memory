@@ -392,7 +392,7 @@ function startupFolder(p, s) {
 export function hostRule(p, s) {
   if (s.windows && [s.systemRoot, "C:\\Windows"].some((r) => r && below(p, r, s))) return HOST("deny", "f", "a write into the Windows folder");
   const kind = hostFile(p, s);
-  if (kind === "claude-settings" || kind === "claude-json" || kind === "codex") return HOST("ask", "d", "a change to a host's settings, which run ad's hooks");
+  if (kind === "claude-settings" || kind === "claude-json" || kind === "codex") return HOST("ask", "d", "a change to a host's settings, which run the memory hooks");
   const n = segsOf(p, s);
   const base = n.at(-1) ?? "";
   const home = below(p, s.homeDir, s);

@@ -26,6 +26,7 @@ import { claudePluginEnabled } from "./hosts.mjs";
 import { canonicalSha256, itemId, openLedger2ForWrite, readLedger2, removalDecision, upsertItem, writeLedger2 } from "./ledger2.mjs";
 import { CODEX_MARKER_PATH, UNSAFE_ROOT, codexConfigFile, codexHandler, codexHooksFile, inlineHooks, markerFiltered, safeToml, tomlAppendGroup, tomlGroupBlock, tomlMarkerAdd, tomlMarkerRemove, tomlRemoveGroup } from "./setup-codex.mjs";
 import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
+import { uniqueFiles } from "../env/same-file.mjs";
 
 /** The memory steps setup routes through the launcher (with the always-installed ones: the plugin's routes + tool.before). */
 export const MEMORY_STEPS = Object.freeze(["session-start", "user-prompt-extract", "query-retrieve"]);
@@ -322,7 +323,7 @@ export function locateHook(root, { hostEvent, event, script }) {
  *   owned: ledger v2 items of this host and file (ad's earlier writes)
  * @returns {{ok:false, error:string} | {ok:true, ops:object[], expected:object, root:object, results:object[]}}
  */
-export function planClaudeSetup(text, { launcher, routes, marker = true, owned = [], file, host = "claude-code", node = "node", handlerFor = (route) => launcherHandler(launcher, route, host, node), rewrite = true }) {
+export function planClaudeSetup(text, { env, launcher, routes, marker = true, owned = [], file, host = "claude-code", node = "node", handlerFor = (route) => launcherHandler(launcher, route, host, node), rewrite = true }) {
   const p = parseSettings(text);
   if (!p.ok) return p;
   const { root } = p;
@@ -339,7 +340,7 @@ export function planClaudeSetup(text, { launcher, routes, marker = true, owned =
   };
   const ownedItem = (kind, locator) => owned.find((i) => i.id === itemId({ host, kind, file, locator }));
   // ad's own entries (ad init's dispatcher) that can run: their steps aren't routed again.
-  const adSteps = new Set(ourHandlers(root.hooks).filter((o) => !o.info.launcher && !o.info.plugin && o.handler.if === undefined && entryAlive(o.info)).flatMap((o) => o.info.steps));
+  const adSteps = new Set(ourHandlers(root.hooks).filter((o) => !o.info.launcher && !o.info.plugin && o.handler.if === undefined && entryAlive(o.info, env ? { env: { ...process.env, ...env } } : {})).flatMap((o) => o.info.steps));
   // ad init's own tool.before entries (the checkout's dispatcher, which the agent can write)
   // that the launcher's takes over (L7 D10; Claude Code only: Codex trusts hooks by place).
   const adopt = [];
@@ -498,10 +499,10 @@ export function pluginLines(command) {
 }
 
 // ad init's own hooks capture here (a live dispatcher entry runs the prompt capture).
-function adCapturesHere(file) {
+function adCapturesHere(file, env) {
   try {
     const hooks = parseSettings(fs.readFileSync(file, "utf8")).root?.hooks;
-    return ourHandlers(hooks).some((o) => !o.info.launcher && !o.info.plugin && entryAlive(o.info) && o.info.steps.includes("user-prompt-extract"));
+    return ourHandlers(hooks).some((o) => !o.info.launcher && !o.info.plugin && entryAlive(o.info, env ? { env: { ...process.env, ...env } } : {}) && o.info.steps.includes("user-prompt-extract"));
   } catch {
     return false;
   }
@@ -517,7 +518,7 @@ export async function setupWork(ctx, hostId, { noPlugin = false } = {}) {
   const plugin = claudePluginEnabled(ctx.home, ctx.env);
   // With ad init's hooks capturing, every route is offered and skipped step by step
   // (ad's own entries run them); the marker is still setup's to write.
-  const adHooks = !plugin && !noPlugin && adCapturesHere(claudeSettingsFile(ctx));
+  const adHooks = !plugin && !noPlugin && adCapturesHere(claudeSettingsFile(ctx), ctx.env);
   let routes = claudeRoutes({ plugin, noPlugin: noPlugin || adHooks });
   if (!plugin && !noPlugin && !adHooks) return { routes: [], marker: false, notes: pluginLines(ctx.command), none: true };
   const notes = [];
@@ -553,7 +554,7 @@ async function setupClaude(ctx, work, { dryRun }) {
     }
     if (opened.note) out(`· ${opened.note}`);
     const owned = opened.ledger.items.filter((i) => i.host === "claude-code" && !i.source);
-    const plan = planClaudeSetup(t.text, { launcher, routes: work.routes, marker: work.marker, owned, file, node: ctx.node });
+    const plan = planClaudeSetup(t.text, { launcher, routes: work.routes, marker: work.marker, owned, file, node: ctx.node, env: ctx.env });
     if (!plan.ok) {
       out(`✗ Claude Code: ${ctx.display(file)}: ${plan.error}; nothing changed`);
       return { code: 1 };
@@ -642,7 +643,7 @@ export async function setupPending(ctx, id, work) {
       return writes;
     }
     const file = claudeSettingsFile(ctx);
-    const plan = planClaudeSetup(inspect(file).text, { launcher, routes: work.routes, marker: work.marker, owned, file, node: ctx.node });
+    const plan = planClaudeSetup(inspect(file).text, { launcher, routes: work.routes, marker: work.marker, owned, file, node: ctx.node, env: ctx.env });
     return plan.ok ? plan.results.filter((r) => r.action === "add" || r.action === "update").map((r) => ({ ...r, file })) : [{ error: plan.error, file }];
   } catch (e) {
     return [{ error: e.message }];
@@ -748,7 +749,7 @@ async function setupCodex(ctx, work, { dryRun }) {
     } else if (routes.length) {
       const th = inspect(hooksFile);
       const jbad = th.readOnly ? "it is read-only" : th.exists && !Buffer.from(th.text, "utf8").equals(th.bytes) ? "it isn't UTF-8 text" : null;
-      const plan = jbad ? { ok: false, error: jbad } : planClaudeSetup(th.text, { launcher, routes, marker: false, owned, file: hooksFile, host: "codex", handlerFor: handlerOf, rewrite: false });
+      const plan = jbad ? { ok: false, error: jbad } : planClaudeSetup(th.text, { env: ctx.env, launcher, routes, marker: false, owned, file: hooksFile, host: "codex", handlerFor: handlerOf, rewrite: false });
       if (!plan.ok) {
         out(`✗ Codex: ${ctx.display(hooksFile)}: ${plan.error}; no hooks added`);
         results.push({ kind: "hook", action: "refuse", why: plan.error });
@@ -814,7 +815,7 @@ async function setupCodex(ctx, work, { dryRun }) {
     for (const r of results.filter((x) => ACTION_WORD[x.action])) out(`${r.action === "same" ? "·" : "✓"} Codex: ${what(r)} ${ACTION_WORD[r.action]}${r.action === "same" ? "" : ` in ${ctx.display(fileOf(r))}`}`);
     const changed = tomlChanged || jsonText !== null;
     // Codex runs a new or changed hook only after the user trusts it (D16).
-    if (changed && writes.some((r) => r.kind === "hook")) out("  Codex: open it and run /hooks to trust ad's hooks; until then Codex doesn't run them.");
+    if (changed && writes.some((r) => r.kind === "hook")) out("  Codex: open it and run /hooks to trust the memory hooks; until then Codex doesn't run them.");
     return { code: work.refused || results.some((r) => r.action === "refuse") ? 2 : 0, changed };
   }
 }
@@ -890,9 +891,41 @@ export async function setup(opts = {}) {
     out(`✗ ${e.message}`);
     return 1;
   }
+  // install (no terminal) left the record tools capturing; the hooks now capture too, so
+  // the entry switches to hooks capture (as `install --capture hooks`), else doctor's capture.double.
+  // Not on a dry run or the plugin route; whenever still needed, so a re-run retries a failed switch.
+  const claudeSetUp = works.some(([id, w]) => id === "claude-code" && w && !w.none);
+  if (!opts.dryRun && claudeSetUp && (await switchClaudeToHooks(ctx, { noPlugin: opts.noPlugin })) === 1) codes.push(2);
   if (restartClaude) out("Restart Claude Code (or start a new session) to load the hooks.");
   if (codes.length && codes.every((c) => c === 1)) return 1;
   return codes.some((c) => c !== 0) ? 2 : 0;
+}
+
+/** Claude Code's MCP entry installed with record-tool capture → hooks capture, once the hooks are there. 0 done / nothing to do, 1 failed. */
+async function switchClaudeToHooks(ctx, { noPlugin = false } = {}) {
+  const { readLedger } = await import("./ledger.mjs");
+  const { claudeHasAdHooks } = await import("./hosts.mjs");
+  const capture = () => readLedger(ctx.root).hosts?.["claude-code"]?.capture;
+  if (capture() !== "tools" || !claudeHasAdHooks(ctx.home, ctx.env)) return 0;
+  const lines = [];
+  const flush = () => {
+    for (const l of lines.splice(0)) ctx.out(l);
+  };
+  // install's lines are held back, but shown before any question it asks.
+  const quiet = Object.create(ctx, {
+    out: { value: (l) => lines.push(l) },
+    ask: { value: async (q) => (flush(), ctx.ask(q)) },
+  });
+  const { install } = await import("./install.mjs");
+  await install({ ctx: quiet, hosts: ["claude-code"], capture: "hooks", yes: true, noSetup: true, noPlugin });
+  // install's 0 also means "nothing changed": only the ledger says the switch took.
+  if (capture() === "hooks") {
+    ctx.out("✓ Claude Code: the memory hooks capture now, so the record tools are off");
+    return 0;
+  }
+  flush();
+  ctx.out(`! Claude Code: the record tools still capture beside the hooks: run ${ctx.command(`install --host claude-code${noPlugin ? " --no-plugin" : ""} --capture hooks`)}`);
+  return 1;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1165,7 +1198,7 @@ export function launcherReferenceFiles(ctx, ledgerFiles = []) {
   files.add(path.join(codexHome, "hooks.json"));
   // ad's own engine home: its hooks.json runs tool.before through the launcher (L7 D10).
   for (const name of ["engine", "codex-home"]) files.add(path.join(ctx.root, name, "hooks.json"));
-  return [...files];
+  return uniqueFiles([...files]);
 }
 
 /** The files that still start the launcher → [path]. */

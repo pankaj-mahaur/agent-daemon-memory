@@ -35,7 +35,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { closure, HOOK_ENTRIES } from "./build-memory-package.mjs";
+import { closure, copyRuntimeFile, HOOK_ENTRIES } from "./build-memory-package.mjs";
 import { PRODUCT, pinnedCommand } from "../src/product.mjs";
 import { renderAll } from "./render-copy.mjs";
 import { renderSkill } from "../src/hosts/skill-formats.mjs";
@@ -88,7 +88,7 @@ export function writeServer(dir, version) {
   for (const rel of c.files) {
     const dest = path.join(dir, rel);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.copyFileSync(path.join(RUNTIME, rel), dest);
+    copyRuntimeFile(rel, dest);
   }
   fs.writeFileSync(path.join(dir, "server.mjs"), SERVER_MAIN);
   fs.writeFileSync(path.join(dir, "hook.mjs"), HOOK_MAIN);

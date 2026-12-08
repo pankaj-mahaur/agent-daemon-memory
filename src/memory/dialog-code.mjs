@@ -25,7 +25,13 @@ export const DIALOG_TEXTS = Object.freeze({
   wrongCode: "the code didn't match: nothing was accepted.",
 });
 
-const PROMPT = "Type this code in the terminal where ad asks for it:";
+/** "this needs your own terminal: <why>." — the why (often a sentence with its own parentheses) after a colon, never nested in parentheses. */
+export function ownTerminalWhy(refused) {
+  const why = String(refused ?? "not your own terminal").trim().replace(/\.+$/, "");
+  return `this needs your own terminal: ${why}.`;
+}
+
+const PROMPT ="Type this code in the terminal where ad asks for it:";
 // Windows: the script is on the command line (encoded), the code arrives on stdin. No
 // cmdlet (Add-Type would autoload a module, which a caller's PSModulePath could replace).
 const WIN_SCRIPT = `$c = [Console]::In.ReadLine(); [void][Reflection.Assembly]::LoadWithPartialName('System.Windows.Forms'); [void][System.Windows.Forms.MessageBox]::Show("${PROMPT}" + [Environment]::NewLine + [Environment]::NewLine + $c, 'ad review')`;

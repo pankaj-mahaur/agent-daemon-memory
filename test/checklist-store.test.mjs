@@ -1,6 +1,7 @@
 // L5 P4 (design decision 11) over a real store: the rows, apply through the review
 // service only, and openChecklist driven through a fake TTY.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";

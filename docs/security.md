@@ -44,6 +44,19 @@ steering it, and where the limits are. The threat model behind it is in
 - **Feedback.** It changes how notes rank in the project that gave it, never in
   another.
 
+### Threat model
+
+The review gate stops an agent from accepting notes, or pausing rules, through this
+package's CLI, API or MCP server: none of them accepts without your typed confirmation in
+a real terminal, and the API hands out no database handle. It is not a boundary against
+code that runs as you and edits `~/.agent-daemon/episodic.db` (or the rules file)
+directly: anything with your file permissions can do that, as it can edit your shell
+profile. Keep agents in a sandbox when that matters.
+
+A terminal that your desktop session started less than two minutes before `ad review`
+(a new window from the compositor, `setsid` or `open -a`) needs the one-time dialog code,
+since an agent can open such a window itself.
+
 ## Starter safety policy (off by default)
 
 `npx agent-daemon-memory@beta safety on` (or `ad safety on`), in your own terminal,

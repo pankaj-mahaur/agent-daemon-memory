@@ -3,6 +3,7 @@
 // every gap ending with its fix, redacted) and the closure guard that keeps runtime-only
 // modules out of the package doctor. Fake homes and temp roots only.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

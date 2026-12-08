@@ -11,6 +11,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
+import { uniqueFiles } from "../env/same-file.mjs";
 
 const readJson = (file) => {
   try {
@@ -39,7 +40,7 @@ export function claudeSettings({ env = process.env, home = os.homedir(), cwd = p
     ["local", path.join(cwd, ".claude", "settings.local.json")],
     ["managed", managedSettingsFile(platform)],
   ];
-  return files.map(([scope, file]) => ({ scope, file, json: readJson(file) })).filter((s) => s.json && typeof s.json === "object");
+  return uniqueFiles(files, { platform, keyOf: ([, file]) => file }).map(([scope, file]) => ({ scope, file, json: readJson(file) })).filter((s) => s.json && typeof s.json === "object");
 }
 
 /** Claude Code's folder name for a project path: every character but a letter or digit becomes "-". */

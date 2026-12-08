@@ -1,6 +1,7 @@
 // The new-user walkthrough's fixes: one Claude Code route, repair of ad's own entry
 // whose Node path moved, and the package doctor's own hook-script advice. Fake homes only.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
