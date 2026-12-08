@@ -628,3 +628,87 @@ test("self-protect: harmless run-time values and env assignments pass; real writ
   ];
   for (const [command, want] of table) assert.equal(sp(command)?.decision ?? null, want, command);
 });
+
+test("self-protect: read-only scripts and edit scripts on project files pass; real writes still stop", () => {
+  // A home whose PATH mirrors a real setup: ~/.local/bin and a mise node bin.
+  // (POSIX paths on every OS: the judge is told it runs on Linux.)
+  const H = "/home/dev";
+  const proj = `${H}/proj`;
+  const pathDirs = [`${H}/.local/bin`, `${H}/.local/share/mise/installs/node/22.23.4/bin`];
+  const env = { PATH: [...pathDirs, "/usr/bin", "/bin"].join(":"), HOME: H };
+  const on = (command, cwd = proj) => SP.selfProtect({ tool_name: "Bash", tool_input: { command }, cwd, session_id: "s" }, { host: "claude", platform: "linux", home: H, folders: [`${H}/.agent-daemon/memory`], root: `${H}/.agent-daemon`, env, uid: 1000, realpath: (p) => p })?.decision ?? null;
+  const table = [
+    // A: every write target is a literal /tmp path; node -e only reads.
+    [`cd /tmp/s/wteas/mobile-v2 && export PATH=~/.local/share/mise/installs/node/22.23.4/bin:$PATH && git show HEAD:mobile-v2/package-lock.json > /tmp/s/lockbase.json && node -e 'const A=require("/tmp/s/lockbase.json").packages,B=require("./package-lock.json").packages; console.log(Object.keys(A).length)'`, null],
+    // B: python reads the host settings from stdin code; nothing is written.
+    ["cd ~; python3 - <<'EOF'\nimport json\ns=json.load(open('.claude/settings.json'))\nfor ev,arr in s.get('hooks',{}).items():\n  for e in arr:\n    for h in e.get('hooks',[]):\n      print(ev, h.get('command'))\nEOF", null],
+    ["node -e 'const s=require(\"" + H + "/.claude/settings.json\"); console.log(Object.keys(s.hooks))'", null],
+    // C: edit scripts on project files; Python's own `del`, a `~` and a word "rm" in text are not a shell delete.
+    ["python3 -c \"open('src/x.mjs','w').write('x')\"", null],
+    ["node -e \"require('fs').writeFileSync('docs/a.md','x')\"", null],
+    ["python3 - <<'EOF'\nimport subprocess,os\nh=os.path.expanduser('~')\nd={'a':1}\ndel d['a']\nopen('src/x.mjs','w').write(h)\nsubprocess.run(['git','diff'])\nEOF", null],
+    ["node -e \"const {execSync}=require('child_process');require('fs').writeFileSync('docs/a.md', 'see ~ and rm');execSync('git status')\"", null],
+    // Near misses: the same shapes that really write ad's files or a shim.
+    ["export PATH=~/evil:$PATH && cp x ~/.local/bin/ad", "deny"],
+    ["python3 - <<'EOF'\nopen('" + H + "/.local/bin/ad','w').write('x')\nEOF", "deny"],
+    ["cd ~; cat > .local/bin/ad <<'EOF'\nx\nEOF", "deny"],
+    ["echo x > $HOME/.agent-daemon/memory/x", "deny"],
+    ["node -e \"require('fs').writeFileSync(process.env.HOME+'/.agent-daemon/memory/x','x')\"", "deny"],
+    ["python3 -c \"import json; json.dump({}, open('" + H + "/.claude/settings.json', mode))\"", "ask"],
+    ["python3 -c \"m='w'; open('" + H + "/.local/bin/ad', m)\"", "deny"],
+    [`echo '{}' > "$HOME/.claude/settings.json"`, "ask"],
+    ["cd ~; python3 - <<'EOF'\nimport json\ns=json.load(open('.claude/settings.json'))\nopen('.claude/settings.json','w').write('{}')\nEOF", "ask"],
+    ["python3 - <<'EOF'\nimport subprocess,os\nd={}\nsubprocess.run(['rm','-rf',os.path.expanduser('~')])\nEOF", "deny"],
+    ["python3 -c \"import os; os.system('cd /tmp && rm -rf ~')\"", "deny"],
+    ["node -e \"require('child_process').execSync('rm -rf ' + '" + H + "/.agent-daemon')\"", "deny"],
+    ["rm -rf ~/.agent-daemon", "deny"],
+    ["node -e \"require('" + H + "/.local/bin/ad')\"", "deny"],
+  ];
+  const wrong = table.filter(([c, want]) => on(c) !== want).map(([c, want]) => `${want} got ${on(c)}: ${c}`);
+  assert.deepEqual(wrong, []);
+});
+
+test("self-protect: a path in script code is a read only as the argument of a known read-only call", () => {
+  const S = "/home/dev/.claude/settings.json";
+  const D = "/home/dev/.agent-daemon";
+  const on = (command) => SP.selfProtect({ tool_name: "Bash", tool_input: { command }, cwd: "/work/p", session_id: "s" }, { host: "claude", platform: "linux", home: "/home/dev", folders: [`${D}/memory`, "/work/ad/runtime"], env: {}, uid: 1000, realpath: (p) => p })?.decision ?? null;
+  const table = [
+    // Read-only calls: allowed.
+    [`python3 -c "import json; json.load(open('${S}'))"`, null],
+    [`python3 -c "print(open('${S}', 'r').read())"`, null],
+    [`python3 -c "from pathlib import Path; print(Path('${S}').read_text())"`, null],
+    [`python3 -c "import os; print(os.path.exists('${S}'), os.stat('${S}'))"`, null],
+    [`node -e "const fs=require('fs'); console.log(fs.readFileSync('${S}','utf8'), fs.existsSync('${S}'))"`, null],
+    [`node -e "console.log(require('${S}'))"`, null],
+    // Stdlib writers not on any list: the old verdict.
+    [`python3 -c "import zipfile; zipfile.ZipFile('${S}','w')"`, "ask"],
+    [`python3 -c "import io; io.FileIO('${S}','w')"`, "ask"],
+    [`python3 -c "import plistlib, io; f=io.FileIO('${S}','w')"`, "ask"],
+    [`python3 -c "import logging; logging.FileHandler('${S}','w')"`, "ask"],
+    [`python3 -c "import gzip; gzip.GzipFile('${S}','w')"`, "ask"],
+    [`python3 -c "import bz2; bz2.BZ2File('${S}','w')"`, "ask"],
+    [`python3 -c "import lzma; lzma.LZMAFile('${S}','w')"`, "ask"],
+    [`python3 -c "import fileinput\nfor l in fileinput.input('${S}', inplace=True): print(l[:0], end='')"`, "ask"],
+    [`python3 -c "import cProfile; cProfile.run('1', '${S}')"`, "ask"],
+    [`python3 -c "import zipapp; zipapp.create_archive('/tmp/src', '${S}')"`, "ask"],
+    [`node -e "require('node:repl').start().setupHistory('${S}', ()=>0)"`, "ask"],
+    // Near misses of the allowlist.
+    [`python3 -c "open('${S}', 'w')"`, "ask"],
+    [`python3 -c "open('${S}', mode)"`, "ask"],
+    [`python3 -c "import gzip; gzip.open('${S}')"`, "ask"],
+    [`python3 -c "p='${S}'; open(p,'w')"`, "ask"],
+    [`python3 -c "json.load(open('${S}')); open('${S}','a')"`, "ask"],
+    [`python3 -c "import io; open=lambda p: io.FileIO(p,'w'); open('${S}')"`, "ask"],
+    [`node -e "fs.readFileSync('${S}', {flag:'w'})"`, "ask"],
+    [`node -e "const {writeFileSync:readFileSync}=require('fs'); readFileSync('${S}','x')"`, "ask"],
+    // Folders that hold ad's state as a target in code.
+    [`python3 -c "import tarfile; tarfile.open('/tmp/x.tar').extractall('${D}')"`, "deny"],
+    [`python3 - <<'EOF'\nimport zipfile\nzipfile.ZipFile('/tmp/x.zip').extractall('${D}')\nEOF`, "deny"],
+    [`python3 -c "import tarfile; t=tarfile.TarFile('/tmp/x.tar'); t.extract('m', '${D}')"`, "deny"],
+    [`python3 -c "import venv; venv.create('${D}')"`, "deny"],
+    [`python3 -c "import tempfile; tempfile.NamedTemporaryFile(dir='${D}', delete=False)"`, "deny"],
+    [`node -e "new (require('worker_threads').Worker)('${D}/x.js')"`, "deny"],
+  ];
+  const wrong = table.filter(([c, want]) => on(c) !== want).map(([c, want]) => `${want} got ${on(c)}: ${c}`);
+  assert.deepEqual(wrong, []);
+});
