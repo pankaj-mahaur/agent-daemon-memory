@@ -10,6 +10,7 @@
     "./hooks": "./src/api/hooks.mjs",
     "./mcp": "./src/api/mcp.mjs",
     "./cli": "./src/api/cli.mjs",
+    "./text": "./src/api/text.mjs",
     "./package.json": "./package.json"
   },
   "scripts": {

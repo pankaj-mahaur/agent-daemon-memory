@@ -9,6 +9,7 @@
 import path from "node:path";
 import fsSync from "node:fs";
 import { PRODUCT, command as pinned } from "../product.mjs";
+import { workDir } from "../env/workdir.mjs";
 
 export const LEARNINGS_VERBS = Object.freeze(["list", "show", "edit", "forget", "export", "import"]);
 
@@ -86,7 +87,7 @@ function parseArgs(argv, spec) {
 export async function learningsMain(verb, argv = [], o = {}) {
   const out = o.out ?? ((l) => console.log(l));
   const command = o.command ?? ((v) => pinned(v));
-  const cwd = path.resolve(o.cwd ?? process.cwd());
+  const cwd = path.resolve(o.cwd ?? workDir());
   const env = o.env ?? process.env;
   const reads = `usage: ${command("learnings")} list [--status <label>|all] [--all-projects] [--json] [--limit N] · show <number>`;
   if (!LEARNINGS_VERBS.includes(verb)) {

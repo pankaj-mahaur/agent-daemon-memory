@@ -17,7 +17,7 @@ const readText = (f) => { try { return fs.readFileSync(f, "utf8"); } catch { ret
 const readJson = (f) => { const t = readText(f); if (t == null) return null; try { return JSON.parse(t); } catch { return null; } };
 
 /** Every hook/MCP command in the host configs → [{ file, kind, name, command, args }]. */
-export async function collectEntries({ env = process.env, home, cwd = process.cwd() } = {}) {
+export async function collectEntries({ env = process.env, home, cwd = workDir() } = {}) {
   const out = [];
   const claudeDir = claudeConfigDir({ env, home });
   const hookFiles = [path.join(claudeDir, "settings.json"), path.join(claudeDir, "settings.local.json"), path.join(cwd, ".claude", "settings.json"), path.join(cwd, ".claude", "settings.local.json")];
@@ -75,6 +75,7 @@ export function isForeignPath(p, platform = process.platform) {
 }
 
 import { onPath } from "../env/on-path.mjs";
+import { workDir } from "../env/workdir.mjs";
 
 export { onPath };
 

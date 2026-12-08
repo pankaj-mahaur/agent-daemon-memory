@@ -81,12 +81,19 @@ export async function readStdinWhole({ max = 64 * 1024 * 1024, stream = process.
     stream.on("end", () => resolve({ text: Buffer.concat(chunks).toString("utf8"), over }));
     stream.on("error", () => resolve({ text: Buffer.concat(chunks).toString("utf8"), over: true }));
   });
-  const head = got.text.slice(0, 64 * 1024);
-  if (got.over) return { input: null, raw: head, why: "the call was too large to check" };
-  if (!got.text.trim()) return { input: null, raw: "", why: "the call was empty" };
+  return parseWhole(got.text, { over: got.over });
+}
+
+/** readStdinWhole's parse of text already read (the in-process dispatcher, hooks/dispatch.mjs). */
+export function parseWhole(text, { over = false, max = 64 * 1024 * 1024 } = {}) {
+  text = String(text ?? "");
+  if (Buffer.byteLength(text, "utf8") > max) over = true;
+  const head = text.slice(0, 64 * 1024);
+  if (over) return { input: null, raw: head, why: "the call was too large to check" };
+  if (!text.trim()) return { input: null, raw: "", why: "the call was empty" };
   let input;
   try {
-    input = JSON.parse(got.text);
+    input = JSON.parse(text);
   } catch {
     return { input: null, raw: head, why: "the call couldn't be read" };
   }
@@ -96,21 +103,29 @@ export async function readStdinWhole({ max = 64 * 1024 * 1024, stream = process.
 }
 
 export async function readStdinJson() {
-  const input = await new Promise((resolve) => {
+  const raw = await new Promise((resolve) => {
     let raw = "";
     process.stdin.setEncoding("utf8");
     process.stdin.on("data", (chunk) => {
       if (raw.length < MAX_STDIN) raw += chunk.slice(0, MAX_STDIN - raw.length);
     });
-    process.stdin.on("end", () => {
-      try {
-        resolve(JSON.parse(raw || "{}"));
-      } catch {
-        resolve({});
-      }
-    });
-    process.stdin.on("error", () => resolve({}));
+    process.stdin.on("end", () => resolve(raw));
+    process.stdin.on("error", () => resolve(null));
   });
+  return parseJson(raw);
+}
+
+/** readStdinJson's parse of text already read: capped, `{}` when it isn't JSON. */
+export function parseJson(raw) {
+  let input;
+  if (raw === null) input = {};
+  else {
+    try {
+      input = JSON.parse(String(raw).slice(0, MAX_STDIN) || "{}");
+    } catch {
+      input = {};
+    }
+  }
   lastEvent = input?.hook_event_name ?? null;
   return hookHost() === "ad" ? normalizeEngineInput(input) : input;
 }

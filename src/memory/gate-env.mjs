@@ -33,3 +33,10 @@ export const seamsOn = () => armed && Boolean(realEnv().NODE_TEST_CONTEXT) && re
 export const seam = (injected, real) => (typeof injected === "function" && seamsOn() ? injected : real);
 
 export const realTTY = () => Boolean(process.stdin.isTTY && process.stdout.isTTY);
+
+/**
+ * Stand-ins this package's own tests set for the API's gated verbs (createMemory takes none
+ * from its callers). Read only through seam(), so they count only under node's test runner.
+ * @type {{isTTY?: () => boolean, ancestry?: Function, dialog?: Function}}
+ */
+export const testSeams = {};

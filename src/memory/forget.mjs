@@ -30,6 +30,7 @@ import { HIDDEN_DAYS } from "./purge.mjs";
 import { realpathSync } from "node:fs";
 import path from "node:path";
 import { projectSlug } from "./episodic.mjs";
+import { workDir } from "../env/workdir.mjs";
 
 export const ASKERS = Object.freeze(["first-party", "cli-token", "typed", "agent"]);
 
@@ -318,7 +319,7 @@ export function agentActionsLine(actions, { product, review }) {
 }
 
 /**
- * Every path that names this folder: as given, its real path (Node's process.cwd() is
+ * Every path that names this folder: as given, its real path (Node's workDir() is
  * always the physical path), and $PWD when it is the same folder (what a shell sets for a
  * linked folder). Captures key a note by the host's cwd, which may be either, so a verb
  * run in a linked folder must look under both. → unique absolute paths
