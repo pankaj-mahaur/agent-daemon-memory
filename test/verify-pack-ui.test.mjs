@@ -8,7 +8,8 @@ import path from "node:path";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "skills", "verify", "verify-ui");
 const REFS = ["acceptance", "ui-ux", "accessibility", "usability", "e2e-smoke"];
 const SECTIONS = ["When", "Skip when", "Steps", "Trust check", "Exit criteria", "Evidence", "Anti-patterns", "Scaffold"];
-const skill = readFileSync(path.join(ROOT, "SKILL.md"), "utf8");
+const read = (p) => readFileSync(p, "utf8").replace(/\r\n/g, "\n"); // Windows checkouts may use CRLF
+const skill = read(path.join(ROOT, "SKILL.md"));
 
 function field(name) {
   const m = skill.match(new RegExp(`^${name}: "((?:[^"\\\\]|\\\\.)*)"$`, "m"));
@@ -39,7 +40,7 @@ test("references: exactly the expected files", () => {
 
 for (const r of REFS) {
   test(`reference ${r}: 8 sections in order, links core, sized`, () => {
-    const text = readFileSync(path.join(ROOT, "references", `${r}.md`), "utf8");
+    const text = read(path.join(ROOT, "references", `${r}.md`));
     const heads = [...text.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
     assert.deepEqual(heads, SECTIONS);
     assert.ok(text.includes("../../verify-tests/references/_core.md"));
@@ -50,6 +51,6 @@ for (const r of REFS) {
 }
 
 test("hard rules stay: no blind baselines, no usability pass claim", () => {
-  assert.match(readFileSync(path.join(ROOT, "references", "ui-ux.md"), "utf8"), /Never accept new baselines without a human/);
-  assert.match(readFileSync(path.join(ROOT, "references", "usability.md"), "utf8"), /NOT RUN/);
+  assert.match(read(path.join(ROOT, "references", "ui-ux.md")), /Never accept new baselines without a human/);
+  assert.match(read(path.join(ROOT, "references", "usability.md")), /NOT RUN/);
 });
