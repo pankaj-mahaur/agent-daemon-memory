@@ -79,3 +79,13 @@ test("unknown is the default: only read-only commands return no writes", () => {
 test("git: global options are skipped; every subcommand but a read-only list is unknown", () => {
   for (const c of ["git -C sub checkout -- f", "git commit -am x", "git -c core.x=1 reset --hard", "git --git-dir=.git stash", "git add .", "git branch new", "git diff --output=x.patch", "git $SUB"]) assert.equal(writeTargets(c).unknown, true, c);
 });
+
+test("read-only names with a write mode: sort -o, uniq out, sed w/e, xxd out, yq -i, tree -o, less -o, history -w, base64 -o", () => {
+  const T = (c, want) => assert.deepEqual(writeTargets(c).targets, want, c);
+  T("sort -o f g", ["f"]); T("sort --output=f g", ["f"]); T("sort -of g", ["f"]);
+  T("uniq a b", ["b"]); T("uniq -f 1 a b", ["b"]); T("xxd -r a b", ["b"]); T("xxd a b", ["b"]);
+  for (const c of ["sed -n 'w out' f", "sed 's/a/b/w out' f", "sed -f s.sed f", "sed '1e date' f", "yq -i '.a=1' f.yml", "tree -o t.txt", "less -o log f", "history -w h", "base64 -o out in",
+    "awk '{print > \"x\"}' f", "tar -xf a.tgz", "unzip a.zip", "patch -p1", "split a", "csplit a 1", "gzip a", "gunzip a.gz", "openssl enc -out x", "git diff --output=x"]) assert.equal(writeTargets(c).unknown, true, c);
+  for (const c of ["sort a", "uniq a", "sed -n '1,5p' a", "sed s/a/b/ f", "xxd a", "less f", "tree", "base64 a"]) assert.deepEqual(writeTargets(c), { targets: [], unknown: false, reasons: [] }, c);
+  T("base64 -d a > b", ["b"]); assert.equal(writeTargets("curl -o x u").unknown, true); assert.equal(writeTargets("wget -O x u").unknown, true);
+});
