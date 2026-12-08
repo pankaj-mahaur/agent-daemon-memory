@@ -177,6 +177,7 @@ function assertLiterals(raw, scrubbed, L) {
 function earlyReturns(scrubbed, lang) {
   const lines = scrubbed.split("\n"); let n = 0;
   for (let i = 0; i < lines.length; i++) {
+    if (lang !== "py" && /^[ \t]*return\s*;\s*[^\s}/]/.test(lines[i])) { n++; continue; } // `return; expect(...)`
     const m = /^([ \t]*)return\s*;?\s*$/.exec(lines[i]); if (!m) continue;
     let j = i + 1; while (j < lines.length && !lines[j].trim()) j++;
     if (j >= lines.length) continue;
@@ -187,6 +188,14 @@ function earlyReturns(scrubbed, lang) {
   return n;
 }
 
+// A condition that is always false guards code that never runs (`if (false) expect(...)`).
+const DEAD = {
+  js: [/\bif\s*\(\s*(?:false|0|null|undefined)\s*\)/g],
+  py: [/^[ \t]*if\s+(?:False|0|None)\s*:/gm],
+  go: [/\bif\s+false\s*\{/g],
+  rs: [/\bif\s+false\s*\{/g],
+  java: [/\bif\s*\(\s*false\s*\)/g],
+};
 const flag = (kind, detail) => ({ kind, detail });
 
 /**
@@ -237,6 +246,8 @@ export function detect(oldText, newText, lang) {
   if (ineq.length && strongDrop) flags.push(flag("equality-loosened", `${ineq[0]} replaced an equality check`));
   const broad = addedHits(o, nw, L.broad);
   if (broad.length && count(nw, L.narrow) < count(o, L.narrow)) flags.push(flag("broad-exception", broad[0]));
+  const dead = addedHits(o, nw, DEAD[key] ?? []);
+  if (dead.length) flags.push(flag("dead-branch", `${dead[0].replace(/\s+/g, " ")} never runs what it guards`));
   const er = earlyReturns(nw, key) - earlyReturns(o, key);
   if (er > 0) flags.push(flag("early-return", `${er} bare return(s) before test code`));
   if (!flags.length) {
@@ -294,6 +305,7 @@ function gitRunner(repo, env) {
 /**
  * A ref the caller gave (base, head, fix) as a commit SHA. A ref that starts with "-" is
  * refused, and rev-parse gets --end-of-options, so a ref can never become a git option.
+ * Valid refs such as `:/message` and `@{-1}` are refused too (documented limit).
  */
 export function resolveCommit(repo, ref, env = process.env) {
   if (typeof ref !== "string" || !ref || ref.startsWith("-") || /[\0\n]/.test(ref)) throw new Error(`not a commit: ${JSON.stringify(ref)}`);
@@ -400,6 +412,31 @@ export function trustReport({ repo, base = "HEAD", head, env = process.env } = {
 
 // ---------------------------------------------------------------- red -> green proof
 
+// Linux: every live descendant of pid (ppid walk over /proc), with its start time so a
+// reused pid is never killed. A grandchild that calls setsid leaves the process group but
+// keeps its parent link while the parent lives, so snapshots taken during the run see it.
+// Other systems: no /proc; a setsid grandchild there is a known limit (docs/verification.md).
+function descendants(pid) {
+  if (process.platform !== "linux") return [];
+  let ents; try { ents = fs.readdirSync("/proc"); } catch { return []; }
+  const kids = new Map();
+  for (const e of ents) {
+    if (!/^\d+$/.test(e)) continue;
+    let st; try { st = fs.readFileSync(`/proc/${e}/stat`, "utf8"); } catch { continue; }
+    const f = st.slice(st.lastIndexOf(")") + 2).split(" ");
+    const ppid = Number(f[1]), start = f[19];
+    if (!kids.has(ppid)) kids.set(ppid, []);
+    kids.get(ppid).push({ pid: Number(e), start });
+  }
+  const out = [], todo = [pid];
+  while (todo.length) for (const k of kids.get(todo.pop()) ?? []) { out.push(k); todo.push(k.pid); }
+  return out;
+}
+function startTime(pid) { try { const st = fs.readFileSync(`/proc/${pid}/stat`, "utf8"); return st.slice(st.lastIndexOf(")") + 2).split(" ")[19]; } catch { return null; } }
+function killSeen(seen) {
+  for (const [pid, start] of seen) if (startTime(pid) === start) { try { process.kill(pid, "SIGKILL"); } catch { /* gone */ } }
+}
+
 function killTree(child, env) {
   if (process.platform === "win32") {
     const tk = systemTool("taskkill", { env });
@@ -426,14 +463,21 @@ export function runTimeBoxed(argv, { cwd, timeoutMs = 120000, env = process.env 
     try { child = spawnResolved(typeof argv[0] === "string" ? resolveCommand(argv[0], { env }) : argv[0], argv.slice(1), { cwd, env, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" }); }
     catch (e) { resolve({ exit: null, timedOut: false, ms: 0, error: e.message }); return; }
     let tail = "", done = false, timedOut = false;
+    const seen = new Map();
+    const snap = () => { for (const d of descendants(child.pid)) seen.set(d.pid, d.start); };
+    const poll = process.platform === "linux" ? setInterval(snap, 100) : null;
+    poll?.unref?.();
+    activeChildren.add(child); hookExit();
     const keep = (d) => { tail = (tail + d).slice(-262144); };
     child.stdout.on("data", keep); child.stderr.on("data", keep);
-    const finish = (r) => { if (done) return; done = true; clearTimeout(timer); resolve({ ...r, timedOut, ms: Date.now() - t0, tail }); };
-    const timer = setTimeout(() => { timedOut = true; killTree(child, env); }, timeoutMs);
+    const finish = (r) => { if (done) return; done = true; clearTimeout(timer); if (poll) clearInterval(poll); activeChildren.delete(child); killSeen(seen); resolve({ ...r, timedOut, ms: Date.now() - t0, tail }); };
+    const timer = setTimeout(() => { timedOut = true; snap(); killTree(child, env); killSeen(seen); }, timeoutMs);
     child.on("error", (e) => finish({ exit: null, error: e.message }));
     // 'exit', not 'close': a grandchild holding the pipes open must not hold the result.
     child.on("exit", (code) => {
-      if (!timedOut && process.platform !== "win32") { try { process.kill(-child.pid, "SIGKILL"); } catch { /* group already gone */ } }
+      // Whatever the run left behind (`sh -c "sleep 32 & exit 0"`) goes with it.
+      if (process.platform !== "win32") { try { process.kill(-child.pid, "SIGKILL"); } catch { /* group already gone */ } }
+      killSeen(seen);
       const drain = setTimeout(() => { child.stdout.destroy(); child.stderr.destroy(); finish({ exit: code }); }, 200);
       child.on("close", () => { clearTimeout(drain); finish({ exit: code }); });
     });
@@ -454,12 +498,15 @@ export function linkDeps(repo, wt) {
 }
 
 // Throwaway worktrees still on disk; removed on exit and on Ctrl-C too.
-const live = new Map(); // dir -> repo
+const live = new Map(); // worktree dir -> { repo, root }
+const activeChildren = new Set();
 let hooked = false;
 function cleanupAll() {
-  for (const [wt, repo] of live) {
+  for (const child of activeChildren) killTree(child, process.env);
+  activeChildren.clear();
+  for (const [wt, { repo, root }] of live) {
     gitRunner(repo, process.env)(["worktree", "remove", "--force", wt], { allowFail: true });
-    try { fs.rmSync(wt, { recursive: true, force: true }); } catch { /* best effort */ }
+    try { fs.rmSync(root, { recursive: true, force: true }); } catch { /* best effort */ }
   }
   live.clear();
 }
@@ -479,12 +526,15 @@ export function throwawayWorktree(repo, sha, env = process.env) {
   const hooks = path.join(root, "no-hooks"); fs.mkdirSync(hooks);
   const dir = path.join(root, "wt");
   hookExit();
-  live.set(dir, repo);
+  live.set(dir, { repo, root });
   gitRunner(repo, env)(["-c", `core.hooksPath=${hooks}`, "worktree", "add", "--detach", "--end-of-options", dir, sha]);
+  const inWt = gitRunner(dir, env);
   return {
     dir,
+    /** git inside the worktree; the user's hooks never run (hooksPath = an empty folder). */
+    git: (args, opts) => inWt(["-c", `core.hooksPath=${hooks}`, ...args], opts),
     remove() {
-      gitRunner(repo, env)(["worktree", "remove", "--force", dir], { allowFail: true });
+      gitRunner(repo, env)(["-c", `core.hooksPath=${hooks}`, "worktree", "remove", "--force", dir], { allowFail: true });
       live.delete(dir);
       fs.rmSync(root, { recursive: true, force: true });
       gitRunner(repo, env)(["worktree", "prune"], { allowFail: true });
@@ -521,7 +571,7 @@ export async function redGreen({ repo, command, fix = "HEAD", base, timeoutMs = 
   try {
     const wb = throwawayWorktree(repo, baseSha, env); wts.push(wb);
     const wh = throwawayWorktree(repo, fixSha, env); wts.push(wh);
-    gitRunner(wb.dir, env)(["checkout", fixSha, "--", ...carry]);
+    wb.git(["checkout", fixSha, "--", ...carry]);
     linkDeps(repo, wb.dir); linkDeps(repo, wh.dir);
     const b = await runTimeBoxed(command, { cwd: wb.dir, timeoutMs, env });
     if (b.timedOut) return { status: "timeout", base: strip(b), tests: carry };

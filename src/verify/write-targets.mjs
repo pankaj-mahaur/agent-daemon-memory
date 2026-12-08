@@ -107,6 +107,32 @@ export function writeTargets(command, depth = 0) {
       case 'cd': case 'pushd': { const a = nonopt()[0]; if (!a || a.v == null || a.v === '-' ) { cwd = null; return; } if (cwd != null) cwd = a.v.startsWith('/') ? P.normalize(a.v) : P.normalize(P.join(cwd, a.v)); return; }
       case 'popd': cwd = null; return;
       case 'tee': nonopt().forEach((a) => add(a, 'tee')); return;
+      // Read-only names with a write mode.
+      case 'sort': {
+        for (let j = 0; j < args.length; j++) {
+          const v = args[j].v;
+          if (v == null) { if (/^(?:-o|--output)/.test(args[j].raw)) unk('sort output dynamic'); continue; }
+          if (v === '-o' || v === '--output') add(args[++j], 'sort -o');
+          else if (v.startsWith('--output=')) add({ ...args[j], v: v.slice(9) }, 'sort -o');
+          else if (/^-[a-zA-Z]*o./.test(v) && !v.startsWith('--')) add({ ...args[j], v: v.slice(v.indexOf('o') + 1) }, 'sort -o');
+        }
+        return;
+      }
+      case 'uniq': {
+        const pos = []; for (let j = 0; j < args.length; j++) { const v = args[j].v; if (['-f', '-s', '-w', '--skip-fields', '--skip-chars', '--check-chars'].includes(v)) { j++; continue; } if (v != null && v.startsWith('-') && v !== '-') continue; pos.push(args[j]); }
+        if (pos.length >= 2) add(pos[1], 'uniq output');
+        return;
+      }
+      case 'xxd': {
+        const pos = []; for (let j = 0; j < args.length; j++) { const v = args[j].v; if (['-c', '-g', '-l', '-s', '-o', '-n', '-cols', '-len', '-seek', '-name'].includes(v)) { j++; continue; } if (v != null && v.startsWith('-') && v !== '-') continue; pos.push(args[j]); }
+        if (pos.length >= 2) add(pos[1], 'xxd output');
+        return;
+      }
+      case 'yq': if (args.some((a) => a.v == null || /^-[a-zA-Z]*i$|^--inplace/.test(a.v))) unk('yq -i edits in place'); return;
+      case 'tree': if (args.some((a) => a.v == null || a.v === '-o' || a.v.startsWith('-o'))) unk('tree -o writes a file'); return;
+      case 'less': case 'more': if (args.some((a) => a.v == null || /^-[a-zA-Z]*[oO]|^--log-file|^--LOG-FILE/.test(a.v))) unk(name + ' log file'); return;
+      case 'history': if (args.some((a) => a.v == null || /^-[a-zA-Z]*[aw]/.test(a.v))) unk('history writes a file'); return;
+      case 'base64': if (args.some((a) => a.v == null || /^(?:-o|--output)/.test(a.v))) unk('base64 -o writes a file'); return;
       case 'rm': case 'unlink': case 'rmdir': case 'shred': case 'touch': case 'mkdir': nonopt().forEach((a) => add(a, name)); return;
       case 'truncate': { const r = []; for (let j = 0; j < args.length; j++) { const a = args[j]; if (a.v === '-s' || a.v === '-r' || a.v === '--size' || a.v === '--reference') { j++; continue; } if (a.v?.startsWith('-')) continue; r.push(a); } r.forEach((a) => add(a, 'truncate')); return; }
       case 'cp': case 'mv': case 'install': case 'ln': {
@@ -121,7 +147,12 @@ export function writeTargets(command, depth = 0) {
       case 'dd': args.forEach((a) => { if (a.v == null) return a.raw.startsWith('of=') && unk('dd of dynamic'); if (a.v.startsWith('of=')) add({ ...a, v: a.v.slice(3) }, 'dd'); }); return;
       case 'sed': case 'perl': {
         const inplace = args.some((a) => a.v != null && (/^-[a-zA-Z]*i/.test(a.v) || a.v.startsWith('--in-place')));
-        if (!inplace) { if (name === 'perl') unk('perl script'); return; }
+        if (!inplace) {
+          if (name === 'perl') unk('perl script');
+          // sed's own write and execute commands: `w file`, `s/a/b/w file`, `W`, `e`, a -f script.
+          else if (args.some((a) => a.v == null || a.v === '-f' || a.v.startsWith('--file') || /(?:^|[;{}\n\d$]|\/[gpIiMm0-9]*)\s*[wWe](?:\s|$)/.test(a.v))) unk('sed script may write or run a command');
+          return;
+        }
         const files = []; let script = false;
         for (let j = 0; j < args.length; j++) { const a = args[j]; if (a.v === '' && /^-[a-zA-Z]*i$/.test(args[j - 1]?.v ?? '')) continue; /* BSD sed -i '' */ if (a.v === '-e' || a.v === '-f' || a.v === '--expression') { script = true; j++; continue; } if (a.v != null && /^-[a-zA-Z]*e$/.test(a.v)) { script = true; j++; continue; } if (a.v != null && a.v.startsWith('-')) continue; files.push(a); }
         if (!script) files.shift(); // first positional is the script
