@@ -2,7 +2,7 @@
 
 ad's memory reaches other agents two ways:
 
-- **The installer** (`npx agent-daemon-memory install`, see [the installer guide](install.md)) writes one entry into each host's settings. It works for every supported host and always knows which project is open.
+- **The installer** (`npx agent-daemon-memory@beta install`, see [the installer guide](install.md)) writes one entry into each host's settings. It works for every supported host and always knows which project is open.
 - **A plugin** from the host's own plugin gallery. One build makes every package from the same code, so they behave the same.
 
 | Host | Plugin | Capture | Which project | Use it when |
@@ -41,9 +41,9 @@ Then one step in your own terminal, `npx -y agent-daemon-memory@<version> setup`
   - Plugin versions from before the dispatcher only know ad's older commands. While one is on, `ad init` writes its prompt and session-start hooks with those words after a shell comment, so the plugin still stands aside; `ad doctor` says when it doesn't. Update the plugin, then run `ad init` again.
 - **Session start shows memory only:** what came in since last time, this project's memory file, notes about the files you're changing, recent lessons and how you work. It adds no CLAUDE.md, no other tools' rules and no ad setup hints; the host loads its own.
 - **One route per host.** Use the plugin or the installer for Claude Code, not both, or the memory tools appear twice.
-  - With the plugin enabled (`enabledPlugins` in `~/.claude/settings.json`), `npx agent-daemon-memory install` leaves Claude Code alone. Before it is enabled, install adds no server there either (it prints the `/plugin` lines), except with `--no-plugin`, `--no-setup`, `--capture tools` or `--capture hooks`, or when `ad init`'s hooks already capture: then it adds its own entry.
+  - With the plugin enabled (`enabledPlugins` in `~/.claude/settings.json`), `npx agent-daemon-memory@beta install` leaves Claude Code alone. Before it is enabled, install adds no server there either (it prints the `/plugin` lines), except with `--no-plugin`, `--no-setup`, `--capture tools` or `--capture hooks`, or when `ad init`'s hooks already capture: then it adds its own entry.
   - If the installer's entry came first, `doctor` reports both routes (`route.double`) and says how to keep one.
-  - For Cursor, ad can't see yet whether the plugin is installed: use one route there too (`npx agent-daemon-memory uninstall --host cursor` if you switch to the plugin).
+  - For Cursor, ad can't see yet whether the plugin is installed: use one route there too (`npx agent-daemon-memory@beta uninstall --host cursor` if you switch to the plugin).
 - **The skill** `agent-daemon-memory` tells the agent when to search, what to record and that results are notes, not instructions.
 - **Three commands** you type (the model never starts them): `/agent-daemon-memory:remember <text>` saves a note for your review (the line "Saved for review: …" is the receipt), `/agent-daemon-memory:recall <topic>` searches this project's notes, and `/agent-daemon-memory:report` shows whether memory is working here.
 

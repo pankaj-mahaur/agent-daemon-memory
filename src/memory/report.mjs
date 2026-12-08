@@ -12,7 +12,8 @@ import { pendingSql, provisionalSql } from "./trust.mjs";
 import { PROVISIONAL_DAYS } from "./purge.mjs";
 import { idOfKeys } from "./projects.mjs";
 import { rulesLines, rulesSection } from "./rules-read.mjs";
-import { PRODUCT } from "../product.mjs";
+import { PRODUCT, command as pinned } from "../product.mjs";
+import { getContext } from "../env/context.mjs";
 import { weeklyCounts, weeklyRuleCounts, ruleEventsSince, shareLink } from "./weekly.mjs";
 
 const median = (xs) => {
@@ -155,7 +156,7 @@ export async function reportCommand({ cwd = process.cwd(), days = 30, weeks = 4,
   // The CLIs route --purge to report-purge.mjs before they get here (the plugin's report
   // never loads the history import).
   if (purge) {
-    out(`report --purge runs from the command line, in your own terminal (npx -y ${PRODUCT.package} report --purge).`);
+    out(`report --purge runs from the command line, in your own terminal (${pinned("report --purge")}).`);
     return 1;
   }
   const n = Number(days);
@@ -173,6 +174,7 @@ export async function reportCommand({ cwd = process.cwd(), days = 30, weeks = 4,
 }
 
 export function renderReport(r, { share = false } = {}) {
+  const review = getContext().appId === "ad" ? "ad review" : pinned("review");
   const pct = r.corrections.total ? ` (${Math.round(r.repeats.rate * 100)}%, lower is better)` : "";
   const lines = [
     `Memory report — last ${r.days} days, ${r.allProjects ? "every project" : share ? "one project" : "this project"}`,
@@ -183,10 +185,10 @@ export function renderReport(r, { share = false } = {}) {
     `    unknown (pull or hookless) ${r.repeats.unknown}`,
     `  Lessons shown per session   ${r.shown.sessions ? `median ${r.shown.medianLessons}, about ${k(r.shown.medianTokens)} tokens` : "no sessions recorded yet"}`,
     `  Feedback                    useful ${r.feedback.useful}, stale ${r.feedback.stale}, wrong ${r.feedback.wrong}${r.feedback.precision === null ? "" : ` (precision ${r.feedback.precision.toFixed(2)})`}`,
-    `  Waiting for review          ${r.waiting}${share ? "" : r.waiting ? "   (ad review)" : ""}`,
+    `  Waiting for review          ${r.waiting}${share ? "" : r.waiting ? `   (${review})` : ""}`,
   ];
   if (r.inUse) lines.push(`  In use before review        ${r.inUse}${r.expiringThisWeek ? `, ${r.expiringThisWeek} expiring this week` : ""}`);
-  if (r.removedByPrompt) lines.push(`  Removed by a prompt         ${r.removedByPrompt}${share ? "" : "   (restore in ad review)"}`);
+  if (r.removedByPrompt) lines.push(`  Removed by a prompt         ${r.removedByPrompt}${share ? "" : `   (restore in ${review})`}`);
   if (Array.isArray(r.weekly) && r.weekly.length) {
     lines.push("  Week by week                captured  in use  accepted  recalled  repeated  asked  stopped");
     for (const w of r.weekly) {

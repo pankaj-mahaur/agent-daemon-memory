@@ -7,7 +7,7 @@
 //   memory_settings.safety_offered = {"at": ISO, "answer": "yes"|"no"|"on-already"}
 
 import { getSetting, putSetting } from "./l5-tables.mjs";
-import { PRODUCT } from "../product.mjs";
+import { PRODUCT, command as pinned } from "../product.mjs";
 
 export const OFFER_KEY = "safety_offered";
 
@@ -36,7 +36,7 @@ export async function offerPolicyOnce(o) {
   const { handle, out } = o;
   const env = o.env ?? process.env;
   const isTTY = o.isTTY ?? (() => Boolean(process.stdin.isTTY && process.stdout.isTTY));
-  const command = o.command ?? ((v) => `npx -y ${PRODUCT.package} ${v}`);
+  const command = o.command ?? ((v) => pinned(v));
   const now = o.now ?? new Date();
   if (offerRecord(handle)) return { asked: false, why: "offered before" };
   // S4: the agent's shell is never asked (and nothing is recorded: the user still is).
