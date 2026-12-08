@@ -13,6 +13,7 @@
     "./hooks": "./dist/src/api/hooks.mjs",
     "./mcp": "./dist/src/api/mcp.mjs",
     "./cli": "./dist/src/api/cli.mjs",
+    "./text": "./dist/src/api/text.mjs",
     "./package.json": "./package.json"
   },
   "files": [

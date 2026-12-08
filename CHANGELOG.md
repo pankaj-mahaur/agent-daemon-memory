@@ -2,6 +2,15 @@
 
 ## Unreleased (after 3.3.0)
 
+- API v2 (additive, V8), so ad carries no memory code of its own: a light
+  `agent-daemon-memory/text` entry (token estimate, brief budget, untrusted line, the
+  neutralizers, `safeNoteText`, managed-block read/replace, memory-file listing, host ids;
+  no store imports, ~20 ms); `install.adoptLauncher(handlers, { file })` and
+  `install.restoreFailOpen()` (user's own terminal); `rules.switch(token)` (lowering needs
+  the token); `review.interactive({ offerSafety, afterRules })` (a raw `afterRuleStep`, which
+  received the token, is no longer passed through); `review.terminalProof()` (read-only);
+  `learnings.forget(token, id, { removeRule })`; `ingest.run({ logReason })`;
+  `portability.exportStore({ to })` refuses a newer store, `importStore(token, { from })`.
 - API v2 (additive, API_VERSION stays 2), ad's last gaps: `runCli` takes `appId` (or an ad
   `memory`) so notices name ad's commands (`ad rules …`, `ad safety …`), and `cwd` (no
   `process.chdir`); `review.interactive`'s `onSkillProposal` may decide a skill proposal

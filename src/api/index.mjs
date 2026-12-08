@@ -23,7 +23,9 @@ import { afterReview } from "../memory/rules-finish.mjs";
 import { loadGuards } from "../hooks/guards.mjs";
 import { acceptLearning, discardReviewed, reviewToken, archiveLearning } from "../memory/review-service.mjs";
 import { reviewGuard, runInteractiveReview, promoteFact } from "../review.mjs";
-import { gateEnv, testSeams } from "../memory/gate-env.mjs";
+import { gateEnv, testSeams, seam, realTTY, agentShell } from "../memory/gate-env.mjs";
+import { probeAncestry } from "../memory/ancestry.mjs";
+import { StoreNewerError } from "../memory/sqlite.mjs";
 import { applyLearnings, resolveProjectMemoryPath } from "../digest/apply.mjs";
 import { classify } from "../digest/classify.mjs";
 import { appendSessionLog, buildEntry as buildSessionLogEntry } from "../digest/session-log.mjs";
@@ -200,6 +202,13 @@ export function createMemory(opts = {}) {
     const refused = reviewGuard({ env: gateEnv(ctxEnv), isTTY: testSeams.isTTY });
     if (refused) throw Object.assign(new Error(refused), { code: "REVIEW_REFUSED" });
   };
+  // A verb that needs a review token: the terminal gate first, then the token itself.
+  const tokened = (verb, token) => {
+    guarded();
+    if (!isReviewToken(token)) throw Object.assign(new Error(`${verb}: this needs a review token (in your own terminal)`), { code: "REVIEW_REFUSED" });
+  };
+  // The user's Claude Code settings file (CLAUDE_CONFIG_DIR honoured).
+  const claudeSettings = async () => (await import("../memory-install/setup.mjs")).claudeSettingsFile({ env: ctxEnv, home: home ?? ctxEnv.HOME ?? ctxEnv.USERPROFILE ?? os.homedir() });
   // A learning's text without its <private> parts (what every ingestion entry point does).
   // Every text field a learning carries to the store: text, the quote (evidence_quote, or evidence on
   // older shapes) and tags.
@@ -270,6 +279,19 @@ export function createMemory(opts = {}) {
       async remove(token, id, { isTTY: _t, ...o } = {}) {
         guarded();
         return removeRule(await h(), token, id, o);
+      },
+      /**
+       * The rule switch (what a tokened rule write runs after it): ad's Claude Code rules check
+       * covers Read while an .env rule is in force and goes back to its resting values when none
+       * is. Raising and the fail-open restore need no token; lowering (taking Read out) happens
+       * only with a review token. Refused in an agent's shell or without a terminal.
+       * → { changed, active, readMatcher, pendingLower, restored, why? } (plus the second host's setup lines on Windows)
+       */
+      async switch(token = null, { now } = {}) {
+        if (token != null) tokened("rules.switch", token);
+        else guarded();
+        const { switchAfterRules } = await import("../memory-install/rule-switch.mjs");
+        return run(() => switchAfterRules({ root: ctx.root, token, ...(now != null ? { now: Number(now) } : {}) }));
       },
     }),
     review: Object.freeze({
@@ -346,11 +368,36 @@ export function createMemory(opts = {}) {
        * leaves the queue first, then apply runs (a failing apply puts it back). Anything else, a
        * throw, an answer not typed or a refused token leaves it queued.
        */
-      async interactive({ cwd = process.cwd(), onSkillProposal, isTTY: _t, ancestry: _a, dialog: _d, probe: _p, ...o } = {}) {
+      // offerSafety: after the rule step, the starter safety policy is offered once (the package's
+      // own offer, with this run's token). afterRules({ out, ask }): the host's own step after it;
+      // it gets no token and no store handle. A raw afterRuleStep is never passed through.
+      async interactive({ cwd = process.cwd(), onSkillProposal, offerSafety = false, afterRules = null, isTTY: _t, ancestry: _a, dialog: _d, probe: _p, afterRuleStep: _r, ...o } = {}) {
         const dir = path.resolve(cwd);
         const handle = await h();
         const keys = await projects.keysOf(dir);
-        return run(() => runInteractiveReview({ ...o, ...testSeams, env: gateEnv(ctxEnv), cwd: dir, handle, keys, onSkillProposal }));
+        const env = gateEnv(ctxEnv);
+        let afterRuleStep;
+        if (offerSafety === true || typeof afterRules === "function") {
+          const offer = offerSafety === true
+            ? (await import("../memory/safety-offer.mjs")).reviewOffer({ env, isTTY: seam(testSeams.isTTY, realTTY), root: ctx.root, ...(ctx.appId === "ad" ? { cmdName: "ad", command: (v) => `ad ${v}` } : {}) })
+            : null;
+          afterRuleStep = async (step) => {
+            if (offer) await offer(step);
+            if (typeof afterRules === "function") await afterRules({ out: step.out, ask: (q) => step.input.line(q) });
+          };
+        }
+        return run(() => runInteractiveReview({ ...o, ...testSeams, env, cwd: dir, handle, keys, onSkillProposal, ...(afterRuleStep ? { afterRuleStep } : {}) }));
+      },
+      /**
+       * Is this the user's own terminal (the check ad init makes before it writes hook entries)?
+       * Read-only, mints nothing. → { ok: true, verdict } or { ok: false, why } (why: "AD_TOOL_SHELL",
+       * "no terminal" or "<agent> runs it").
+       */
+      terminalProof() {
+        if (agentShell(ctxEnv)) return { ok: false, why: "AD_TOOL_SHELL" };
+        if (!seam(testSeams.isTTY, realTTY)()) return { ok: false, why: "no terminal" };
+        const v = seam(testSeams.ancestry, probeAncestry)() ?? { verdict: "unknown" };
+        return v.verdict === "agent" ? { ok: false, why: `${v.agent ?? "an agent"} runs it` } : { ok: true, verdict: v.verdict };
       },
     }),
     projects: Object.freeze(projects),
@@ -500,6 +547,33 @@ export function createMemory(opts = {}) {
           });
         });
       },
+      /**
+       * Forget one note (ad's /memory forget): archived, not deleted, and its memory-file lines go
+       * (as review.archive). A rule the note owned stays unless removeRule is true; then the user
+       * confirms its removal with the typed code (asked in this terminal), as the CLI does. Needs a
+       * review token; refused in an agent's shell or without a terminal.
+       * → { archived, rulesRemoved, rulesKept, notes }
+       */
+      async forget(token, id, { cwd = process.cwd(), removeRule = false, memoryFile } = {}) {
+        tokened("learnings.forget", token);
+        const dir = path.resolve(cwd);
+        const handle = await h();
+        const files = memoryFile ?? [await run(() => resolveProjectMemoryPath(dir)).catch(() => null), path.join(ctx.root, "user.md")];
+        const R = await import("../memory/rule-removal.mjs");
+        return run(async () => {
+          const before = R.ruleOwners(handle);
+          const archived = archiveLearning(handle, token, Number(id), projectSlug(dir), { memoryFile: files }) > 0;
+          const owned = archived ? R.rulesLeftBy(handle, before, [Number(id)]).map((r) => r.id) : [];
+          const notes = [];
+          const no = async () => ({ ok: false, text: "not asked" });
+          const removed = await R.settleRun({
+            handle, token, before, changed: archived ? [Number(id)] : [], out: (l) => notes.push(String(l)), root: ctx.root,
+            cmdName: ctx.appId === "ad" ? "ad" : null, ...(ctx.appId === "ad" ? { command: (v) => `ad ${v}` } : {}),
+            ...(removeRule === true ? (typeof testSeams.confirm === "function" ? { confirm: seam(testSeams.confirm, undefined) } : {}) : { confirm: no }),
+          });
+          return { archived, rulesRemoved: removed, rulesKept: owned.filter((r) => !removed.includes(r)), notes: removeRule === true ? notes : notes.filter((l) => !/stays? \(not asked\)/.test(l)) };
+        });
+      },
       search: async (q, o = {}) => { const opts = await withKeys(o, ["includePending"]); return onStore(() => searchLearnings(String(q ?? ""), opts)); },
       recent: async (o = {}) => { const opts = await withKeys(o, ["category"]); return onStore(() => listRecentLearnings(opts)); },
     }),
@@ -521,7 +595,7 @@ export function createMemory(opts = {}) {
        * One call for a session's learnings: <private> parts stripped, classified, applied to this
        * memory's store, and the session-log line written. → { classified, applied, sessionLog }.
        */
-      async run({ learnings = [], sessionId = null, cwd = process.cwd(), source = "digest", sessionSummary = "", sessionFiles = [], availableSkills = [], summary = null, dryRun = false } = {}) {
+      async run({ learnings = [], sessionId = null, cwd = process.cwd(), source = "digest", sessionSummary = "", sessionFiles = [], availableSkills = [], summary = null, dryRun = false, logReason = null } = {}) {
         if (!Array.isArray(learnings)) throw new Error("ingest.run: learnings must be an array");
         const dir = path.resolve(cwd);
         const clean = learnings.map(unprivate).filter((l) => l.text.trim());
@@ -531,7 +605,7 @@ export function createMemory(opts = {}) {
         const applied = await onStore(() => applyLearnings({ classified, sessionId, sessionSummary, cwd: dir, sessionFiles, dryRun, ...(source === "buffered" ? { provenance: "buffered" } : {}) }));
         let sessionLog = null;
         if (!dryRun) {
-          const entry = buildSessionLogEntry({ summary, adapter: source, sessionId, triage: { shouldDigest: true, reason: source }, extractResult: { learnings: clean, source }, applyResult: applied });
+          const entry = buildSessionLogEntry({ summary, adapter: source, sessionId, triage: { shouldDigest: true, reason: logReason != null && String(logReason).trim() ? String(logReason).slice(0, 200) : source }, extractResult: { learnings: clean, source }, applyResult: applied });
           sessionLog = await run(() => appendSessionLog({ cwd: dir, entry }));
         }
         return { classified, applied, sessionLog };
@@ -561,18 +635,22 @@ export function createMemory(opts = {}) {
     }),
     portability: Object.freeze({
       /** A copy of this store for projectIds (null: every project), written to dest (must not exist). */
-      async exportStore({ dest, projectIds = null, slugs = [], globalMemory } = {}) {
+      // `to` is another name for dest. A store from a newer version is never read (AD_STORE_NEWER).
+      async exportStore({ dest, to, projectIds = null, slugs = [], globalMemory } = {}) {
+        const s = await store.schemaVersion();
+        if (s.state === "newer") throw new StoreNewerError(dbPath(), s.version);
         store.close();
-        return run(() => exportStore(dbPath(), { dest, projectIds, slugs, ...(globalMemory !== undefined ? { globalMemory } : {}) }));
+        return run(() => exportStore(dbPath(), { dest: dest ?? to, projectIds, slugs, ...(globalMemory !== undefined ? { globalMemory } : {}) }));
       },
       /**
        * Merge a copy into this store (needs a review token; refused in an agent's shell or without a
        * terminal, and for a copy from a newer schema). dryRun: what would arrive, nothing written.
+       * Also importStore(token, { from | src, dryRun, projects }).
        */
-      async importStore({ src, token, dryRun = false, projects = {} } = {}) {
-        guarded();
-        if (!isReviewToken(token)) throw Object.assign(new Error("importStore: this needs a review token (in your own terminal)"), { code: "REVIEW_REFUSED" });
-        return run(async () => importStore(await h(), { src, dryRun, projects }));
+      async importStore(a = {}, b = {}) {
+        const { src, from, token, dryRun = false, projects = {} } = isReviewToken(a) ? { ...b, token: a } : a ?? {};
+        tokened("importStore", token);
+        return run(async () => importStore(await h(), { src: src ?? from, dryRun, projects }));
       },
       /** What a copy holds, read-only: { schemaVersion, current, newer, tables, problems }. */
       inspect: (file) => run(() => inspectStore(file)),
@@ -586,6 +664,34 @@ export function createMemory(opts = {}) {
       adoptLegacy: async ({ hosts, dryRun = false, adHook = null, node } = {}) => {
         if (!dryRun) guarded();
         return adoptLegacy({ root: ctx.root, env: ctxEnv, home: home ?? ctxEnv.HOME ?? ctxEnv.USERPROFILE ?? os.homedir() }, { ...(hosts ? { hosts } : {}), dryRun, adHook, ...(node ? { node } : {}) });
+      },
+      /**
+       * ad init replaced the launcher's Claude Code entries in `file` (default: the user's
+       * settings.json, CLAUDE_CONFIG_DIR honoured) with its own dispatcher routes: their ledger items
+       * are dropped, so memory uninstall leaves those entries to ad. handlers: [{ hostEvent, event,
+       * script }]. Under the ledger lock; the user's own terminal only. → items dropped
+       */
+      async adoptLauncher(handlers, { file } = {}) {
+        guarded();
+        if (!Array.isArray(handlers) || handlers.some((x) => !x || typeof x.hostEvent !== "string" || typeof x.event !== "string" || typeof x.script !== "string" || !path.isAbsolute(x.script)))
+          throw new Error("install.adoptLauncher: handlers must be [{ hostEvent, event, script }] with an absolute script");
+        const target = file ?? (await claudeSettings());
+        if (typeof target !== "string" || !path.isAbsolute(target)) throw new Error("install.adoptLauncher: file must be an absolute path");
+        const [{ withLedgerLock }, { adoptLauncherHooks }] = await Promise.all([import("../memory-install/setup.mjs"), import("../memory-install/ledger2.mjs")]);
+        const list = handlers.map(({ hostEvent, event, script }) => ({ hostEvent, event, script }));
+        return withLedgerLock({ root: ctx.root }, () => adoptLauncherHooks(ctx.root, { file: target, handlers: list }));
+      },
+      /**
+       * Put a 3.2.0-raised rules check back to fail-open (the onFailure and timeout before the raise,
+       * from the ledger); never raises, needs no token. The user's own terminal only. Nothing to do
+       * (no such ledger item): { restored: false, changed: false }. → the switch's result
+       */
+      async restoreFailOpen() {
+        guarded();
+        const raised = readLedger2(ctx.root).items.some((i) => i.host === "claude-code" && i.locator?.event === "tool.before" && i.orig?.had && ("onFailure" in i.orig.had || "timeout" in i.orig.had));
+        if (!raised) return { restored: false, changed: false };
+        const { applyRuleSwitch } = await import("../memory-install/rule-switch.mjs");
+        return run(() => applyRuleSwitch({ ctx: { root: ctx.root, lockWaitMs: 2000 } }));
       },
       launcherPath: () => launcherFile(ctx.root),
       /** What setup installed, read-only: { v1, items } from the ledger files under root. */

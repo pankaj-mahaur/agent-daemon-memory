@@ -50,7 +50,7 @@ const SNAPSHOT = {
     stats: 0, "learnings.search": 1, "learnings.recent": 0, "user.representation": 0,
     record: 0, recall: 0, "recall.brief": 0,
     "review.held": 0, "review.heldCount": 0, "projects.migrateReport": 0, "projects.migrate": 1, "install.ledger": 0, "routeAdvice.followedSessions": 0, "proposals.resolve": 2,
-    "rules.list": 0, "rules.snapshot": 0, "rules.pause": 1, "rules.finish": 1, "rules.remove": 2,
+    "rules.list": 0, "rules.snapshot": 0, "rules.pause": 1, "rules.finish": 1, "rules.remove": 2, "rules.switch": 0, "learnings.forget": 2, "review.terminalProof": 0, "install.adoptLauncher": 1, "install.restoreFailOpen": 0,
     "review.pending": 0, "review.token": 0, "review.accept": 2, "review.reject": 2, "review.guard": 0,
     "review.archive": 2, "review.promote": 0, "review.counts": 0, "review.interactive": 0,
     "projects.keysOf": 1, "projects.idOf": 1, "projects.slugOf": 1, "projects.dataDir": 1,
@@ -74,7 +74,7 @@ test("the exported names and arities match the API_VERSION snapshot", async () =
 });
 
 test("both package.json files export only the API entries", () => {
-  const keys = ["." , "./api", "./hooks", "./mcp", "./cli", "./package.json"];
+  const keys = ["." , "./api", "./hooks", "./mcp", "./cli", "./text", "./package.json"];
   const root = JSON.parse(fs.readFileSync(path.join(RUNTIME, "package.json"), "utf8"));
   const pub = JSON.parse(fs.readFileSync(path.join(RUNTIME, "package", "package.json"), "utf8"));
   assert.deepEqual(Object.keys(root.exports), keys);

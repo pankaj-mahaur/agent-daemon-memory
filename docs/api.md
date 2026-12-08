@@ -9,6 +9,7 @@ entry points; everything else in the package is private and may change in any re
 | `agent-daemon-memory/hooks` | `dispatchHook(event, input, opts)`, `runHook(event, input, ctx)`, `HOOK_PATH`, `launcherServes(opts)`, `closeHooks()` |
 | `agent-daemon-memory/cli` | `runCli(argv, ctx)` |
 | `agent-daemon-memory/mcp` | `startServer(opts)`, `SERVER_PATH` |
+| `agent-daemon-memory/text` | pure text helpers, no store (below) |
 | `agent-daemon-memory/package.json` | the package's own metadata |
 
 Deep imports (`agent-daemon-memory/src/...`, `.../dist/...`) are blocked by the
@@ -39,13 +40,23 @@ Returns:
   recall is off there; the text is built anyway). Nothing is claimed or recorded and no
   context job starts; null without a SQLite driver
 - `rules`: `list({ projectId })`, `snapshot()`, `pause(token, opts)`, `finish(token, opts)`,
-  `remove(token, id)` (true when the rule was there)
+  `remove(token, id)` (true when the rule was there), `switch(token, { now })` (the rule
+  switch a tokened rule write runs after it: ad's Claude Code rules check covers Read while an
+  .env rule is in force and goes back to its resting values when none is; with `token` null
+  it only raises and restores fail-open, lowering needs a review token; refused in an agent's
+  shell and without a terminal; `{ changed, active, readMatcher, pendingLower, restored, why }`;
+  on Windows the first rule also sets up the other host's check. Removing a rule itself still takes the typed code, as before)
 - `review`: `pending({ cwd })`, `token({ ask, out })`, `accept(token, id)`, `reject(token, id)`,
-  `guard()`, `archive(token, id, { cwd, memoryFile })` (an active note of the project,
+  `guard()`, `terminalProof()` (read-only, mints nothing: `{ ok: true, verdict }` or
+  `{ ok: false, why }` with why `"AD_TOOL_SHELL"`, `"no terminal"` or `"<agent> runs it"`,
+  the check ad init makes before it writes hook entries), `archive(token, id, { cwd, memoryFile })` (an active note of the project,
   or a global one, stops being served; its memory-file line goes; rows changed),
   `promote({ ref, io, out })` (`fact:<id>` applies in every project once the user types
   `accept`; the exit code), `counts({ cwd })` (what waits for review there),
-  `interactive({ cwd, onSkillProposal, ...opts })` (the review the CLI runs; the exit code),
+  `interactive({ cwd, onSkillProposal, offerSafety, afterRules, ...opts })` (the review the
+  CLI runs; the exit code; `offerSafety: true` offers the starter safety policy once after the
+  rule step, the package's own offer with the run's token; `afterRules({ out, ask })` is the
+  host's own step after it, with no token and no store handle; a raw `afterRuleStep` is dropped),
   `held({ cwd | slug, limit })` and `heldCount({ cwd | slug })` (read-only: the notes held
   back from that one project's sessions, pending or quarantined, as `held` lists them:
   `{ ref, kind, id, project, status, why, at, preview }`, previews neutralized and secrets
@@ -105,7 +116,11 @@ is an object the review service issued in this process; any other value is refus
   (read-only: `[{ sessionId, skill, at }]`, the sessions where the advised skill ran)
 - `stats({ cwd })`: store-wide counts; with `cwd`, `project` holds what that project's
   reader sees
-- `learnings`: `search(query, { cwd, scope, limit, includePending })`,
+- `learnings`: `forget(token, id, { cwd, removeRule, memoryFile })` (ad's `/memory forget`:
+  archived as `review.archive` does, its memory-file lines gone; a rule the note owned stays
+  unless `removeRule: true`, then the user confirms its removal with the typed code in this
+  terminal; review token, refused in an agent's shell and without a terminal; `{ archived,
+  rulesRemoved, rulesKept, notes }`), `search(query, { cwd, scope, limit, includePending })`,
   `recent({ cwd, limit, category })`. These and `representation` need `cwd`, or
   `global: true` for global notes only; other options are ignored and limits are capped
   at 100. `list({ cwd | slug | global | all, status, category, origin, limit, offset })`: the
@@ -130,7 +145,8 @@ is an object the review service issued in this process; any other value is refus
   renders each line as session-start does (an instruction-like note is withheld)
   instead of the default neutralizing
 - `ingest`: `run({ learnings, sessionId, cwd, source, sessionSummary, sessionFiles,
-  availableSkills, summary, dryRun })` (strips `<private>` parts, classifies, applies to
+  availableSkills, summary, dryRun, logReason })` (`logReason`: the host's triage reason for
+  the session-log line, default `source`; strips `<private>` parts, classifies, applies to
   this store and writes the session-log line; `{ classified, applied, sessionLog }`),
   `screen(text)` (`{ verdict: "clean"|"suspicious", reasons }`), `apply(opts)`,
   `sanitize(text)`, `isGeneratedPrompt(prompt)`, `isInjectedContext(text)` (context a
@@ -148,7 +164,9 @@ is an object the review service issued in this process; any other value is refus
   needs a review token, refused in an agent's shell or without a terminal and for a copy
   from a newer schema; every note arrives pending (or quarantined) and re-screened, its
   hashes recomputed; `projects` maps a copy's project id (or slug) to `{ id, dir }`;
-  `dryRun` writes nothing
+  `dryRun` writes nothing. Also `exportStore({ to })` (`to` = `dest`; a store from a newer
+  version is refused with `AD_STORE_NEWER`) and `importStore(token, { from | src, dryRun,
+  projects })`. The copy is `VACUUM INTO`, so the WAL's content is in it.
 - `install`: `entries({ host })`: the hook and MCP entries of this package and of ad
   on `"claude-code"` (settings.json, the memory plugin's hooks, `.claude.json`) or
   `"codex"` (hooks.json, config.toml with inline `[hooks]`), honouring
@@ -164,6 +182,14 @@ is an object the review service issued in this process; any other value is refus
   file isn't installed (each changed file's `refused` says so: run setup first). A dry run
   writes nothing and each file's row carries `hooks`, the hooks map the file would hold.
   `ledger()`: read-only, what setup recorded (`{ v1, items }`).
+  `adoptLauncher(handlers, { file })`: `ad init` replaced the launcher's Claude Code
+  entries in `file` (default the user's `settings.json`, `CLAUDE_CONFIG_DIR` honoured) with
+  its own dispatcher routes; their ledger items are dropped so memory uninstall leaves them
+  (`handlers`: `[{ hostEvent, event, script }]`, script absolute; under the ledger lock;
+  the user's own terminal only; the number dropped). `restoreFailOpen()`: a rules check a
+  3.2.0 install raised to `onFailure: "block"` gets its earlier values back from the ledger
+  (no token, never raises; the user's own terminal only; `{ restored: false, changed: false
+  }` when nothing was raised, else the switch's result).
   `launcherPath()`, `hookCommand(event, { host })`, `guardStatus()`
 - `doctor(opts)`
 
@@ -177,6 +203,19 @@ opened, migrated or written: `store.open()`, `record()` and `recall()` reject wi
 this version's). Update the package to use the store. Hooks still exit 0 and keep
 captures in the project's journal, and the MCP record tools save to that journal
 instead of failing; the newer version adds them.
+
+## agent-daemon-memory/text
+
+Pure helpers for a host's own half of session start and its hook dispatcher. It imports no
+store, driver or hook code (about 17-20 ms to import in a fresh process, Linux):
+`estimateTokens(text)`, `BRIEF_BUDGET`, `UNTRUSTED_LINE`, `neutralizeText(text, { maxChars
+})`, `neutralizeMemoryFile(text)`, `stripPrivate(text)`, `safeNoteText(text, { maxChars })`,
+`stripManaged(text)`, `hasManaged(text)`, `readManagedBlock(text, { start, end })`,
+`replaceManagedBlock(existing, block, { start, end })` (markers default to
+`MANAGED_START` / `MANAGED_END`, ad init's), `withoutLessons(text)`, `listMemoryFiles(dir)`
+(activeContext.md, MEMORY.md, then the other .md files sorted), `memoryFolder(cwd)` (async,
+no side effects), `HOST_IDS`, `hostId(name)`. ad's prompt-submit capture
+(`user-prompt-extract`) is a step of the `prompt.submit` route, so `dispatchHook` runs it.
 
 ## dispatchHook, runHook, runCli, startServer
 
@@ -259,6 +298,9 @@ instead of failing; the newer version adds them.
   unless `out` says otherwise.
 - Still v2 (additive): the list readers, `proposals`, `review.remember`, the
   representation options, `launcherServes` and `closeHooks`.
+- Still v2 (additive, V8): `./text`, `rules.switch`, `review.terminalProof`,
+  `review.interactive`'s `offerSafety`/`afterRules`, `learnings.forget`, `ingest.run`'s
+  `logReason`, `install.adoptLauncher`/`restoreFailOpen`, portability's `to`/`from` forms.
 - Still v2 (additive): `recall.brief`, `review.held`/`heldCount`, `projects.migrateReport`/
   `migrate`, `install.ledger`, `learnings.list({ all })` and its list scopes, row fields,
   `since` and `excludeQuarantinedPending`, `store.sessions.list`'s `edits`,
