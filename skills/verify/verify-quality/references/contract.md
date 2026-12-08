@@ -13,7 +13,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 
 ## Steps
 
-1. Find the repo's contract setup first: Pact files, an OpenAPI spec, `schemathesis.toml`, `buf.yaml`, a CI contract job.
+1. Find the repo's contract setup first: Pact files (paths probed at runtime), an OpenAPI spec, `schemathesis.toml`, `buf.yaml`, a CI contract job.
 2. Diff the schema on base vs head. Classify each change: additive (new optional field) or breaking (removed or renamed field, new required input, narrowed type, changed status code).
 3. Run provider verification against the running provider:
    - OpenAPI: Schemathesis (VERIFIED: `schemathesis.toml`, `st run`) against a local server.

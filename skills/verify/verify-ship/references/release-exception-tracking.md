@@ -4,7 +4,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## When
 
-- A service adds or changes error tracking (Sentry or a similar SDK).
+- A service adds or changes error tracking (Sentry or a similar SDK). Unverified tool names: probe at runtime.
 - A release needs errors tied to its version.
 
 ## Skip when
@@ -70,7 +70,7 @@ function clean(v, depth = 0) {
   }
   return v;
 }
-// Sentry.init({ dsn: process.env.SENTRY_DSN, environment, release, sendDefaultPii: false, beforeSend: scrubEvent })
+// Sentry.init({ dsn: process.env.SENTRY_DSN, environment, release, sendDefaultPii: false, beforeSend: scrubEvent }) (probe at runtime)
 export function scrubEvent(event) {
   const e = clean(event);
   if (e.user) e.user = e.user.id ? { id: e.user.id } : undefined;

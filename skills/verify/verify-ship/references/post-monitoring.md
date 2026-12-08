@@ -35,7 +35,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 - SLO doc, alert rules with tests, and a dashboard exist; each alert has a runbook link.
 
-## Evidence
+## Evidence to report
 
 - Rule test command and result; SLO and window; label list.
 

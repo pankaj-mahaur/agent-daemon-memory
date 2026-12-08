@@ -35,7 +35,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 - Auto layer on, boundary spans tested, sampling configured, attribute allowlist enforced.
 
-## Evidence
+## Evidence to report
 
 - Test command and result; the sampler setting; a sample span (names and attribute keys only).
 

@@ -35,7 +35,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 - Config committed with masking on and sampling set; scrub test green; sign-off recorded or marked pending.
 
-## Evidence
+## Evidence to report
 
 - Test result, config lines for masking and sampling, the sign-off link or "pending".
 

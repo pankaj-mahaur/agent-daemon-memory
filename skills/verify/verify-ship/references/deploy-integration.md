@@ -25,7 +25,7 @@ Tools:
 ## Steps
 
 1. Look for the repo's own setup first: `docker-compose.test.yml`,
-   `compose.*.yml`, Testcontainers in test helpers, a `test:integration` script.
+   `compose.*.yml`, Testcontainers in test helpers, a `test:integration` script. Unverified tool names: probe at runtime.
 2. Pin every image by version. In CI, pin by digest (`image@sha256:...`) so the
    tag cannot move. Never `:latest`.
 3. Bind ports to `127.0.0.1` with a random host port; keep data in tmpfs.

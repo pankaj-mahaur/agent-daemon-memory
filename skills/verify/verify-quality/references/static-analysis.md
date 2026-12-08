@@ -5,7 +5,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 ## When
 
 - Every diff in a typed language or a repo with a type checker (tsc, mypy, pyright, `go vet`).
-- The repo runs a static analyzer in CI (Semgrep, SpotBugs, staticcheck).
+- The repo runs a static analyzer in CI (Semgrep, SpotBugs, staticcheck; probe the exact command at runtime).
 - Changed files handle input, auth, files or SQL and an analyzer is configured.
 
 ## Skip when

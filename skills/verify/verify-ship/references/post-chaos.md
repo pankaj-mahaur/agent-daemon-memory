@@ -18,7 +18,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and ask.
 0. npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally. Any download (first-time npx or uvx fetch, docker pull, a profiler install) needs the user's OK first.
 1. Start local: inject the fault in-process (wrapper) or with toxiproxy between the app and its dependency on your machine.
-2. For a cluster, write the manifest only (Chaos Mesh or Litmus). Each one states: hypothesis, steady-state metric, abort condition, a narrow selector (one namespace, one label, a small percent), and a duration.
+2. For a cluster, write the manifest only (Chaos Mesh or Litmus). Each one states: hypothesis, steady-state metric, abort condition, a narrow selector (one namespace, one label, a small percent), and a duration. Unverified tool names: probe at runtime.
 3. Validate the manifest offline: `kubectl apply --dry-run=client -f` or `kubeconform`. A server dry-run only against a named staging context with the user's OK. Never a real apply without an OK (R2).
 4. Running it in staging needs an explicit OK for that run (R1, R3). Production: never.
 5. Compare the steady-state metric before, during and after; report whether the hypothesis held.
@@ -34,7 +34,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 - Local fault test green, manifest written and dry-run clean, staging run done with OK or marked "not run: needs OK".
 
-## Evidence
+## Evidence to report
 
 - Command and result of the local test; the dry-run output; the hypothesis and whether it held.
 
@@ -52,7 +52,7 @@ An in-process fault wrapper (no proxy needed) and a test that proves the fallbac
 **Ran:** `node --test chaos.test.mjs` (temp dir, Node 26, 8 Dec 2026)
 **Result:** exit 0, pass 2 fail 0
 **Trust check:** hand mutation: remove the fallback `catch` → 2 failed
-**Not run:** tool absent (toxiproxy, Chaos Mesh, Litmus)
+**Not run:** tool absent (toxiproxy, Chaos Mesh, Litmus) Unverified tool names: probe at runtime.
 
 ```js
 import { test } from "node:test";

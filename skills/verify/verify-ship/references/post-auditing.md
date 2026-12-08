@@ -35,7 +35,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 - Audit events and tests merged; drift report attached or "not run: no state access".
 
-## Evidence
+## Evidence to report
 
 - Test command and result; the list of audited actions; the plan exit code.
 
