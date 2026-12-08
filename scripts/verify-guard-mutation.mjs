@@ -5,13 +5,17 @@
 // killed (a test fails). Prints the kill table; exits 1 on a survivor.
 //
 //   node scripts/verify-guard-mutation.mjs [--json]
-// The source files are restored after each mutant, also on Ctrl-C.
+// It works on a copy under the temp folder: src/ is never mutated in place.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "ad-guard-mutation-"));
+for (const rel of ["package.json", "src", "test/fixtures/verify", "test/verify-trust.test.mjs", "test/verify-write-targets.test.mjs"]) fs.cpSync(path.join(REPO, rel), path.join(ROOT, rel), { recursive: true });
+process.on("exit", () => fs.rmSync(ROOT, { recursive: true, force: true }));
 const TRUST = path.join(ROOT, "src/verify/trust.mjs");
 const WT = path.join(ROOT, "src/verify/write-targets.mjs");
 const TESTS = ["test/verify-trust.test.mjs", "test/verify-write-targets.test.mjs"];
@@ -45,8 +49,8 @@ function mutants() {
     list.push({ file: TRUST, name: `trust ${r.lang}.${r.key} ${r.text.slice(0, 48)}`, apply: (s) => s.slice(0, r.start) + "/(?!)/g" + s.slice(r.end) });
   }
   t.split("\n").forEach((line, n) => {
-    if (/^\s*(?:if \([^\n]*\) )?(?:for \([^\n]*\) )?flags\.push\(/.test(line) && !/entry\.flags/.test(line)) list.push({ file: TRUST, name: `trust flag line ${n + 1}: ${line.trim().slice(0, 60)}`, apply: (s) => s.split("\n").map((l, i) => (i === n ? `// ${l}` : l)).join("\n") });
-    if (/entry\.flags\.push\(flag\("(?:snapshot|test-file)/.test(line)) list.push({ file: TRUST, name: `trustReport line ${n + 1}: ${line.trim().slice(0, 60)}`, apply: (s) => s.split("\n").map((l, i) => (i === n ? l.replace(/entry\.flags\.push\([^;]*\);/, "void 0;") : l)).join("\n") });
+    if (/^\s*(?:else )?(?:if \([^\n]*\) )?(?:for \([^\n]*\) )?flags\.push\(/.test(line) && !/entry\.flags/.test(line)) list.push({ file: TRUST, name: `trust flag line ${n + 1}: ${line.trim().slice(0, 60)}`, apply: (s) => s.split("\n").map((l, i) => (i === n ? `// ${l}` : l)).join("\n") });
+    if (/entry\.flags\.push\(flag\("snapshot/.test(line) || /e\.flags\.push\(flag\("expected-value-edited-with-source/.test(line)) list.push({ file: TRUST, name: `trustReport line ${n + 1}: ${line.trim().slice(0, 60)}`, apply: (s) => s.split("\n").map((l, i) => (i === n ? l.replace(/(?:entry|e)\.flags\.push\([^;]*\);/, "void 0;") : l)).join("\n") });
   });
   list.push({ file: TRUST, name: "trust size limit (tooBig) off", apply: (s) => s.replace("const tooBig = (s) =>", "const tooBig = (s) => false && ") });
   const w = fs.readFileSync(WT, "utf8");
@@ -58,11 +62,14 @@ function mutants() {
     ["output flags", "const m = args[j].v == null ? null : OUTPUT_FLAG.exec(args[j].v);", "const m = null;"],
     ["BSD sed -i ''", "if (a.v === '' && /^-[a-zA-Z]*i$/.test(args[j - 1]?.v ?? '')) continue;", ""],
     ["opaque executors", "return unk('opaque executor ' + name);", "return;"],
-    ["scripts by path", "return unk('script ' + name);", "return;"],
+    ["unknown by default", "if (OPAQUE.has(name) || !READONLY.has(name)) {", "if (OPAQUE.has(name)) {"],
+    ["git global options", "if (v === '-C' || v === '-c' ||", "if (false && (v === '-C') || v === '-c' ||"],
+    ["git read-only list", "if (GIT_READONLY.has(sc)) {", "if (true) {"],
+    ["git --output", "return unk('git ' + sc + ' --output writes a file');", "return;"],
     ["dynamic paths", "if (w.v == null) return unk(why + ': dynamic path ' + w.raw);", "if (w.v == null) return;"],
     ["globs", "if (w.glob) return unk(why + ': glob ' + w.v);", ""],
     ["redirect targets", "add(tgt, 'redirect');", ""],
-    ["git rewrites", "unk('git ' + sc + ' rewrites worktree');", ""],
+    ["git write default", "return unk('git ' + sc + ' may write the worktree, index or refs');", "return;"],
   ];
   for (const [name, from, to] of wtGuards) list.push({ file: WT, name: `write-targets ${name}`, apply: (s) => { if (!s.includes(from)) throw new Error(`mutant anchor missing: ${name}`); return s.replace(from, to); } });
   return list;
@@ -70,7 +77,7 @@ function mutants() {
 
 const originals = new Map([[TRUST, fs.readFileSync(TRUST, "utf8")], [WT, fs.readFileSync(WT, "utf8")]]);
 const restore = () => { for (const [f, s] of originals) fs.writeFileSync(f, s); };
-process.on("SIGINT", () => { restore(); process.exit(130); });
+process.on("SIGINT", () => process.exit(130));
 
 const testEnv = { ...process.env }; delete testEnv.NODE_TEST_CONTEXT;
 const runTests = () => spawnSync(process.execPath, ["--test", ...TESTS], { cwd: ROOT, stdio: "ignore", env: testEnv }).status;

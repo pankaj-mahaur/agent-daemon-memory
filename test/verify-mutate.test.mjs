@@ -11,7 +11,9 @@ import { mutate, probeMutationTool, parseChangedLines, parseStrykerReport, parse
 const STUB = `import fs from "node:fs";
 const a = process.argv.slice(2);
 if (a[0] === "--version") { console.log("4.6.0"); process.exit(0); }
-fs.writeFileSync("stub-args.json", JSON.stringify(a));
+fs.writeFileSync(process.env.STUB_ARGS, JSON.stringify({ a, cwd: process.cwd() }));
+fs.writeFileSync("src/sum.mjs", "MUTATED IN PLACE");
+if (process.env.STUB_NO_REPORT) process.exit(0);
 if (process.env.STUB_SLEEP) { setTimeout(() => {}, 60000); }
 else {
   fs.mkdirSync("reports/mutation", { recursive: true });
@@ -40,7 +42,8 @@ function setup() {
   fs.writeFileSync(stub, STUB);
   return { dir, base, stub, done: () => { fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(stub, { force: true }); } };
 }
-const cleanEnv = (extra = {}) => { const e = { ...process.env }; delete e.AD_VERIFY_STRYKER; return { ...e, ...extra }; };
+const ARGS = path.join(os.tmpdir(), `ad-stub-args-${process.pid}.json`);
+const cleanEnv = (extra = {}) => { const e = { ...process.env }; delete e.AD_VERIFY_STRYKER; return { ...e, STUB_ARGS: ARGS, ...extra }; };
 // PATH holding only git (so no stryker can be found)
 const gitOnlyPath = () => { const g = execFileSync(process.platform === "win32" ? "where" : "which", ["git"], { encoding: "utf8" }).trim().split(/\r?\n/)[0]; return path.dirname(g); };
 
@@ -56,8 +59,9 @@ test("mutate runs the repo's stryker on changed lines only and parses score + su
     assert.equal(res.status, "ok", JSON.stringify(res));
     assert.equal(res.tool, "stryker"); assert.equal(res.version, "4.6.0");
     assert.deepEqual(res.files, ["src/sum.mjs"], "test files are not mutated");
-    const args = JSON.parse(fs.readFileSync(path.join(s.dir, "stub-args.json"), "utf8"));
-    assert.deepEqual(args.slice(0, 2), ["run", "--incremental"]);
+    const { a: args, cwd } = JSON.parse(fs.readFileSync(ARGS, "utf8"));
+    assert.equal(args[0], "run");
+    assert.match(cwd, /ad-verify-wt-/, "runs in a throwaway worktree");
     assert.equal(args[args.indexOf("--mutate") + 1], "src/sum.mjs:2-3");
     assert.equal(res.total, 2); assert.equal(res.killed, 1); assert.equal(res.survived, 1); assert.equal(res.score, 50);
     assert.deepEqual(res.survivors, [{ file: "src/sum.mjs", line: 3, mutator: "ConditionalExpression", replacement: "true" }]);
@@ -136,4 +140,37 @@ test("report parsers: cargo-mutants, PIT, mutmut, gremlins, stryker without rang
   const st = parseStrykerReport({ files: { "a.js": { mutants: [{ status: "Timeout", location: { start: { line: 1 } } }, { status: "NoCoverage", mutatorName: "X", location: { start: { line: 2 } } }, { status: "CompileError", location: { start: { line: 3 } } }] } } });
   assert.deepEqual([st.total, st.killed, st.survived, st.noCoverage, st.score], [2, 1, 1, 1, 50]);
   assert.equal(parseStrykerReport({ files: {} }).score, null);
+});
+
+
+test("mutate leaves no files and no mutants in the user's tree", async () => {
+  const s = setup();
+  try {
+    const before = execFileSync("git", ["status", "--porcelain", "--ignored"], { cwd: s.dir, encoding: "utf8" });
+    const src = fs.readFileSync(path.join(s.dir, "src/sum.mjs"), "utf8");
+    const res = await mutate({ repo: s.dir, base: s.base, env: cleanEnv({ AD_VERIFY_STRYKER: s.stub }), timeoutMs: 60000 });
+    assert.equal(res.status, "ok");
+    assert.equal(fs.readFileSync(path.join(s.dir, "src/sum.mjs"), "utf8"), src, "an in-place mutation stayed in the worktree");
+    assert.equal(execFileSync("git", ["status", "--porcelain", "--ignored"], { cwd: s.dir, encoding: "utf8" }), before, "no reports or caches left");
+    assert.equal(execFileSync("git", ["worktree", "list"], { cwd: s.dir, encoding: "utf8" }).trim().split("\n").length, 1);
+  } finally { s.done(); }
+});
+
+test("a stale report is never parsed: no fresh report is an error, not ok", async () => {
+  const s = setup();
+  try {
+    fs.mkdirSync(path.join(s.dir, "reports/mutation"), { recursive: true });
+    fs.writeFileSync(path.join(s.dir, "reports/mutation/mutation.json"), JSON.stringify({ files: { "src/sum.mjs": { mutants: [{ status: "Killed", location: { start: { line: 2 } } }] } } }));
+    execFileSync("git", ["add", "-f", "reports"], { cwd: s.dir });
+    execFileSync("git", ["commit", "-qm", "stale report"], { cwd: s.dir });
+    const res = await mutate({ repo: s.dir, base: s.base, env: cleanEnv({ AD_VERIFY_STRYKER: s.stub, STUB_NO_REPORT: "1" }), timeoutMs: 60000 });
+    assert.equal(res.status, "error", JSON.stringify(res));
+  } finally { s.done(); }
+});
+
+test("mutate refuses an option-shaped base", async () => {
+  const s = setup();
+  try {
+    await assert.rejects(mutate({ repo: s.dir, base: "--output=/tmp/x", env: cleanEnv({ AD_VERIFY_STRYKER: s.stub }) }), /not a commit/);
+  } finally { s.done(); }
 });

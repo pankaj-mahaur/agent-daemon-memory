@@ -10,7 +10,11 @@ import path from 'node:path';
 const P = path.posix;
 const OPAQUE = new Set(['python','python3','node','ruby','perl','bash','sh','zsh','eval','source','.','xargs','make','npm','npx','pnpm','yarn','bun','deno','go','cargo','php','env','exec','awk','gawk','patch','tar','unzip','rsync','find']);
 const KEYWORDS = new Set(['do','then','else','elif','if','while','until','!','{','}','done','fi','esac']);
-const READONLY = new Set(['ls','cat','grep','rg','echo','printf','head','tail','wc','git','pwd','true','false','test','[','diff','sort','uniq','jq','which','stat','file','node --version']);
+// Commands known to write nothing beyond their redirects. Any other command name is
+// unknown (it may write: formatters, installers, editors, compilers).
+const READONLY = new Set(['ls','cat','grep','egrep','fgrep','rg','ag','echo','printf','head','tail','wc','pwd','true','false',':','test','[','[[','diff','cmp','sort','uniq','jq','yq','which','type','whereis','stat','file','du','df','date','whoami','id','uname','hostname','basename','dirname','realpath','readlink','tr','cut','column','nl','rev','seq','sleep','wait','tree','less','more','printenv','ps','pgrep','uptime','free','md5sum','sha1sum','sha256sum','shasum','cksum','base64','xxd','od','hexdump','strings','exit','return','export','unset','set','shift','local','declare','typeset','readonly','read','alias','unalias','hash','history','jobs','umask','cd','pushd','popd','tee','sed','perl']);
+// git subcommands that leave the worktree, index and refs alone.
+const GIT_READONLY = new Set(['status','diff','log','show','blame','annotate','rev-parse','rev-list','ls-files','ls-tree','ls-remote','cat-file','grep','describe','shortlog','reflog','name-rev','merge-base','for-each-ref','show-ref','count-objects','whatchanged','version','help','var','check-ignore','check-attr','diff-tree','diff-files','diff-index','cherry','range-diff']);
 
 // Lexer: words carry {v: literal or null if dynamic, glob}. Ops: ; && || | & ( ) \n, redirects.
 function lex(src) {
@@ -123,7 +127,22 @@ export function writeTargets(command, depth = 0) {
         if (!script) files.shift(); // first positional is the script
         files.forEach((a) => add(a, name + ' -i')); return;
       }
-      case 'git': { const sc = args.find((a) => !a.v?.startsWith('-'))?.v; if (['checkout','restore','reset','clean','stash','apply','merge','rebase','pull','switch','am','cherry-pick','revert','mv','rm'].includes(sc)) unk('git ' + sc + ' rewrites worktree'); return; }
+      case 'git': {
+        let j = 0;
+        for (; j < args.length; j++) {
+          const v = args[j].v;
+          if (v == null) return unk('git: dynamic argument');
+          if (v === '-C' || v === '-c' || v === '--git-dir' || v === '--work-tree' || v === '--namespace' || v === '--exec-path' || v === '--config-env') { j++; continue; }
+          if (v.startsWith('-')) continue;
+          break;
+        }
+        const sc = args[j]?.v;
+        if (!sc) return;
+        if (GIT_READONLY.has(sc)) { if (sc === 'diff' || sc === 'log' || sc === 'show') { for (const a of args.slice(j + 1)) if (a.v != null && /^--output(?:=|$)/.test(a.v)) return unk('git ' + sc + ' --output writes a file'); } return; }
+        if (sc === 'config' && args.slice(j + 1).some((a) => /^(?:--get|--get-all|--get-regexp|--list|-l)$/.test(a.v ?? '')) && !args.slice(j + 1).some((a) => /^--(?:unset|add|replace|rename|remove|edit)/.test(a.v ?? ''))) return;
+        if (sc === 'branch' || sc === 'tag' || sc === 'remote' || sc === 'stash' || sc === 'config' || sc === 'worktree') { const rest = args.slice(j + 1).map((a) => a.v); if (rest.every((v) => v != null && /^(?:-a|-r|-v|-vv|--list|-l|--all|--show-current|--get|--get-all|--get-regexp|list|show)$/.test(v)) && (rest.length || sc !== 'stash')) return; }
+        return unk('git ' + sc + ' may write the worktree, index or refs');
+      }
       case 'sudo': case 'doas': { unk(name + ' runs as another user'); let j = 1; while (j < words.length && words[j].v?.startsWith('-')) j += ['-u','-g','-C','-D','-h','-p','-U','-r','-t'].includes(words[j].v) ? 2 : 1; return simple(words.slice(j)); }
       case 'time': case 'nice': case 'timeout': case 'command': case 'nohup': return simple(words.slice(name === 'timeout' ? 2 : 1));
     }
@@ -136,7 +155,6 @@ export function writeTargets(command, depth = 0) {
         if (t && t.v != null && !t.v.startsWith('-')) add(t, name + ' output');
       }
     }
-    if (OPAQUE.has(name)) { const a1 = args[0]?.v; if (args.length === 1 && /^--?(version|help|V)$/.test(a1 ?? '')) return; if (name === 'find' && !args.some((a) => /^-(delete|exec|execdir|ok|fprint)/.test(a.v ?? ''))) return; return unk('opaque executor ' + name); }
-    if (name.startsWith('./') || words[0].v.includes('/')) return unk('script ' + name);
+    if (OPAQUE.has(name) || !READONLY.has(name)) { const a1 = args[0]?.v; if (args.length === 1 && /^--?(version|help|V)$/.test(a1 ?? '')) return; if (name === 'find' && !args.some((a) => /^-(delete|exec|execdir|ok|fprint)/.test(a.v ?? ''))) return; return unk('opaque executor ' + name); }
   }
 }

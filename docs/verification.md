@@ -16,69 +16,89 @@ Two tiers:
 
 | Tier | Output | What it covers |
 |---|---|---|
-| hard | `flags` | a new skip (`it.skip`, `it.skipIf`, `xit`, `@pytest.mark.skip`, `t.Skip`, `#[ignore]`, `#[cfg_attr(…, ignore)]`, `@Disabled`, assumptions), a new `.only`/`fit`, a new xfail (`it.failing`, `@pytest.mark.xfail`, `@unittest.expectedFailure`), a weaker assertion (`toBeTruthy`, `assert x`, `assert!(true)`, `assertNotNull`, a bare `#[should_panic]`, `… or True`), assertions dropped with their operands gone, an assertion turned into a log line (`t.Fatal` → `t.Log`), a snapshot swapped in for a value check, an equality check loosened to a range (`toBe(3)` → `toBeGreaterThan(0)`), a broader expected exception (`pytest.raises(Exception)`, `assertThrows(Exception.class, …)`, `toThrow()`), a bare `return` before the rest of a test |
-| soft | `info` | fewer strong matchers with the assertion count kept, an expected value edited, a file skipped for size. Shown, never counted as tampering |
+| hard | `flags` | a new skip (`it.skip`, `it.skipIf`, `xit`, mocha `this.skip()`, `pytestmark = pytest.mark.skip`, `@pytest.mark.skip`, `t.Skip`, `#[ignore]`, `#[cfg_attr(…, ignore)]`, `@Disabled`, assumptions); a new `.only`/`fit`; a new xfail (`it.failing`, `pytest.mark.xfail` also inside `pytest.param(marks=…)`, `@unittest.expectedFailure`); a vacuous assertion (`assert(true)`, `… or True`, `\|\| true`, `expect.anything()`, a bare `#[should_panic]`, `assertEquals(f(), f())`); a weak matcher (`toBeTruthy`, `toBeDefined`, `toMatchObject`, `assert x`, `assertNotNull`, `is_ok()`) **that replaces a strong one**; an assertion removed whose operands no remaining assertion line covers; a test renamed out of the runner (`def _test_a`, `func _TestA`, `@Test` dropped); a failure swallowed (empty `catch {}`, `except …: pass`); an assertion turned into a log line; a snapshot swapped in for a value check; an inline snapshot edited; an equality loosened to a range; a broader expected exception; a bare `return` before the rest of a test |
+| soft | `info` | a whole test deleted (`test-removed`, also a deleted test file), an exact duplicate assertion removed, fewer strong matchers with the assertion count kept, an expected value edited (hard when source files changed in the same diff, see below), a file scanned only by hunks or skipped |
 
-Files over 1 MB or 20,000 lines are skipped (`info: skipped-large`).
+Not covered (precision first; these are not flagged): an assertion moved into a helper
+in another file, a test deleted outright (info only), `expect.any(…)`,
+`assertAlmostEqual` with a huge tolerance, `assertThrows` → `assertDoesNotThrow`, a class
+gated by `@EnabledIfEnvironmentVariable`, `expect.objectContaining` inside a `toEqual`.
 
 `trustReport({ repo, base = "HEAD", head })` is the git-diff gate. It lists the files
 changed since `base` (the working tree and untracked files when `head` is omitted; a
-committed range when it is given), keeps the test files, and runs `detect` on each. It
-also flags a deleted test file and a rewritten or deleted snapshot store (`.snap`,
-`.ambr`, `__snapshots__/`). git runs with argv arrays and no shell. Result:
-`{ flags: [{ file, kind, detail }], info: [...], files: [{ path, lang, status, flags, info }] }`.
+committed range when it is given), keeps the test files, and runs `detect` on each. A
+rewritten or deleted snapshot store (`.snap`, `.ambr`, `__snapshots__/`) is a flag. When a
+source file changed in the same diff, an edited expected value becomes the hard flag
+`expected-value-edited-with-source` (the test was edited to match the new output). Files
+over 1 MB or 20,000 lines are scanned hunk by hunk (30 lines of context). Refs are
+resolved to SHAs first (`rev-parse --verify --end-of-options`); a ref starting with `-` is
+refused, so a ref can never become a git option. git runs with argv arrays and no shell.
+Result: `{ flags: [{ file, kind, detail }], info: [...], files: [{ path, lang, status, flags, info }] }`.
 
 `redGreen({ repo, command, fix = "HEAD", base = fix^1, timeoutMs = 120000 })` proves a
 fix. It checks the base out into a throwaway worktree, puts the fix's test files on top
 and runs `command` (an argv array, e.g. `["npm", "test"]`): it must fail. Then it runs the
-same command on the fix: it must pass. Status: `proven`, `not-red` (the new tests
-already passed before the fix), `not-green`, `timeout`, `no-tests` or `error`. Each run
-is time-boxed; the user's working tree is never touched; `node_modules` and a `.venv` in
-the repo are linked into the worktrees. A stash ref (`stash@{0}`) works as `fix`.
+same command on the fix: it must pass. Status: `proven`, `not-red` (the new tests already
+passed before the fix), `not-green`, `timeout`, `no-tests` or `error`. A stash ref
+(`stash@{0}`) works as `fix`. The user's working tree is never touched; worktrees are
+added with no git hooks and removed on exit and on Ctrl-C. Dependencies are **shared,
+not isolated**: the repo's `node_modules`, `.venv` and `venv` are linked into the
+worktrees.
+
+`runTimeBoxed(argv, { cwd, timeoutMs })` runs one command with no shell. On the time box
+it kills the whole process tree (a process group on POSIX, `taskkill /T /F` on Windows),
+and it returns when the command exits even if a grandchild still holds its output.
 
 ### Shell write targets — `src/verify/write-targets.mjs`
 
 `writeTargets(command)` returns `{ targets, unknown, reasons }`: the paths a shell
 command writes or deletes (redirects, `tee`, `rm`/`mv`/`cp`/`ln`/`install`/`touch`/
 `mkdir`/`truncate`/`shred`, `dd of=`, `sed -i`/`perl -i` including BSD `sed -i ''`,
-`cd` tracking, subshells and `$(…)`). `unknown: true` means it may write somewhere the
-parser can't name: a script or interpreter, a dynamic path or glob, `git checkout`, an
-output flag (`-o`, `-O`, `--output`, `--outDir`), `sudo`/`doas` (unwrapped, still
-unknown). Input over 64 KB or 200 commands is unknown. Callers ask on unknown, or rely
-on the git-diff gate. It is pure and takes microseconds per command.
+`cd` tracking, subshells and `$(…)`). **Unknown is the default**: only commands on a
+read-only allowlist (`ls`, `cat`, `grep`, `echo`, `diff`, …) return "no writes"; any
+other name (formatters, installers, editors, compilers, scripts) is `unknown: true`. git
+skips its global options (`-C`, `-c`, `--git-dir`) and is unknown except for read-only
+subcommands (`status`, `diff`, `log`, `show`, …; `--output` makes them unknown). Output
+flags (`-o`, `-O`, `--output`, `--outDir`) name their target and are unknown;
+`sudo`/`doas` are unwrapped and unknown. Input over 64 KB, 200 commands or 8 levels of
+`$(…)` is unknown. Callers ask on unknown, or rely on the git-diff gate. Pure, microseconds
+per command.
 
 ### Mutation on changed lines — `src/verify/mutate.mjs`
 
-`mutate({ repo, base, lang, timeoutMs = 300000 })` mutates only the source lines changed
-since `base`, with the tool the repo already has:
+`mutate({ repo, base, head, lang, timeoutMs = 300000 })` mutates only the source lines
+changed since `base`, with the tool the repo already has:
 
 | Language | Tool | Scoping |
 |---|---|---|
-| JS/TS | Stryker (`node_modules/.bin/stryker` or PATH) | `--mutate file:from-to,…` + `--incremental` |
-| Python | mutmut | `--paths-to-mutate` (2.x) |
+| JS/TS | Stryker (`node_modules/.bin/stryker` or PATH) | `--mutate file:from-to,…` |
+| Python | mutmut | 2.x `--paths-to-mutate`; 3.x module globs, `results --all true` |
 | Rust | cargo-mutants | `--in-diff <diff>` |
 | Java | PIT (maven or gradle plugin) | `targetClasses` of the changed files |
 | Go | gremlins | `unleash --diff <base>` |
 
-`probeMutationTool({ repo, lang })` checks the tool and its version at run time. Nothing
-is installed: a missing tool returns `status: "not-set-up"` with the setup command, for
-the user to OK. Results: `{ status, tool, version, score, total, killed, survived,
-noCoverage, survivors: [{ file, line, mutator, replacement }], ms }`. Runs are time-boxed
-(`status: "timeout"`), and the report is parsed into counts; raw output is not kept.
+Every tool runs in a throwaway worktree of the code under test (the working tree's
+changes copied in): reports, caches and in-place mutants (mutmut 2.x) never reach the
+user's tree. A report counts only if this run wrote it and the tool exited normally; a
+stale report gives `status: "error"`, never a false `ok`. `probeMutationTool({ repo, lang })`
+checks the tool and its version at run time. Nothing is installed: a missing tool returns
+`status: "not-set-up"` with the setup command, for the user to OK. Results:
+`{ status, tool, version, score, total, killed, survived, noCoverage, survivors: [{ file, line, mutator, replacement }], ms }`.
+Runs are time-boxed (`status: "timeout"`).
 
 ### Measured
 
 Fixture sets live in `test/fixtures/verify/`. The `*-holdout.mjs` sets were written after
-the rules were final and are never tuned on.
+the first rules were final and are never tuned on.
 
 | Check | Dev fixtures | Held-out |
 |---|---|---|
 | tamper detector, hard tier | 102 pairs, precision 1.00, recall 1.00 | 27 pairs, precision 1.00, recall 0.71 |
 | writeTargets (paths) | 74 commands, exact 74/74 | 22 commands, exact 21/22, precision 0.95, recall 1.00, no silent miss |
 
-Held-out misses (known limits): `toEqual(expect.any(Array))`, `assertAlmostEqual` with a
-huge delta, `assertThrows` → `assertDoesNotThrow`, a class gated by
-`@EnabledIfEnvironmentVariable`; `cp "$HOME/x" .` names `.` instead of saying unknown.
+Held-out misses: `toEqual(expect.any(Array))`, `assertAlmostEqual` with a huge delta,
+`assertThrows` → `assertDoesNotThrow`, a class gated by `@EnabledIfEnvironmentVariable`;
+`cp "$HOME/x" .` names `.` instead of saying unknown.
 
-`node scripts/verify-guard-mutation.mjs` disables each guard rule in turn and runs the
-guard tests; every mutant must be killed.
+`node scripts/verify-guard-mutation.mjs` copies the sources to a temp folder, disables
+each guard rule there in turn and runs the guard tests; every mutant must be killed.
