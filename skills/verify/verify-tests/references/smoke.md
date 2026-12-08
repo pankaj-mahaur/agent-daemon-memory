@@ -43,7 +43,9 @@ Build command and exit code, start command, time to ready, each route checked an
 
 ## Scaffold
 
-Ran with `node --test` (Node 26) in a temp folder: 1 passed (boot, `/health` 200 `{ ok: true }`). With a throw added at the top of `server.mjs` the test failed with "exited early with 1".
+**Ran:** `node --test smoke.test.mjs` (Node 26, temp folder)
+**Result:** 1 passed (boot, `/health` 200 `{ ok: true }`)
+**Trust check:** a throw added at the top of `server.mjs`: 1 failed with "exited early with 1"
 
 ```js
 // server.mjs

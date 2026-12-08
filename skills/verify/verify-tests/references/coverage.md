@@ -46,7 +46,9 @@ Command, exit code, coverage of the changed files (lines/branches) before and af
 
 ## Scaffold
 
-Ran `node --test --experimental-test-coverage unit.test.mjs` (Node 26) against `price.mjs` and `unit.test.mjs` from `unit.md`: `price.mjs | 100.00 | 100.00 | 100.00` (line, branch, function %). The hand mutations in `unit.md` still decide whether those tests check anything.
+**Ran:** `node --test --experimental-test-coverage unit.test.mjs` (Node 26, `price.mjs` and `unit.test.mjs` from `unit.md`)
+**Result:** `price.mjs | 100.00 | 100.00 | 100.00` (line, branch, function %)
+**Trust check:** coverage is not a trust check; the hand mutations in `unit.md` (both killed) decide whether those tests check anything
 
 ```sh
 node --test --experimental-test-coverage unit.test.mjs

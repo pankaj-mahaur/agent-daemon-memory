@@ -48,7 +48,9 @@ Tool and command (or "hand mutation"), mutants killed/survived/timed out on chan
 
 ## Scaffold
 
-Hand mutation, no tool. Ran with `node --test` (Node 26) on `price.mjs` and `unit.test.mjs` from `unit.md`: baseline 4 passed; mutant A `(100 - discountPct)` → `(100 + discountPct)`: 1 failed (killed); mutant B `discountPct > 100` → `discountPct > 101`: 1 failed (killed); restored: 4 passed.
+**Ran:** `node --test unit.test.mjs` (Node 26, after each hand mutation, `price.mjs` and `unit.test.mjs` from `unit.md`; no tool)
+**Result:** baseline 4 passed; mutant A `(100 - discountPct)` → `(100 + discountPct)`: 1 failed (killed); mutant B `discountPct > 100` → `discountPct > 101`: 1 failed (killed); restored: 4 passed
+**Trust check:** the mutation run is the trust check; restored code green afterwards
 
 ```sh
 cp price.mjs price.bak
