@@ -107,3 +107,18 @@ test("--purge-data removes the verify state only after the typed confirmation, a
   assert.match(yes.text(), /Memory data and verification state deleted\./);
   assert.doesNotMatch(yes.text(), /Left on disk:[\s\S]*verification summaries/);
 });
+
+test("with the recorder on at setup, uninstall removes its tool.after entry too, and a plain uninstall keeps the settings", async () => {
+  const t = home();
+  fs.mkdirSync(path.join(t.adRoot, "verify"), { recursive: true });
+  fs.writeFileSync(path.join(t.adRoot, "verify", "settings.json"), JSON.stringify({ guard: "on", recorder: "on" }));
+  assert.equal(await S.setup({ ctx: t.ctx, hosts: ["codex"] }), 0, t.text());
+  assert.match(hookText(t), /tool\.after/, "the recorder's entry is installed");
+  assert.match(hookText(t), /tool\.before/, "and the guard's");
+  const rows = D.verifyChecks(t.ctx);
+  assert.equal(rows.find((r) => r.code === "verify.recorder" && r.host === "codex")?.ok, true, JSON.stringify(rows.map((r) => [r.code, r.ok, r.note])));
+  t.lines.length = 0;
+  assert.equal(await uninstall({ ctx: t.ctx, hosts: ["codex"] }), 0, t.text());
+  assert.doesNotMatch(hookText(t), /tool\.before|tool\.after/, "both entries are gone");
+  assert.ok(fs.existsSync(path.join(t.adRoot, "verify", "settings.json")), "the settings are data: kept without --purge-data");
+});
