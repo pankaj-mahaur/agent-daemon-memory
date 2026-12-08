@@ -18,7 +18,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PRODUCT, pinnedCommand } from "../product.mjs";
+import { PRODUCT, command as pinned } from "../product.mjs";
 import { distsFile, launcherFile, readDists, registerDist } from "../memory/launch/dists.mjs";
 import { adStepInClaudeSettings } from "./routes.mjs";
 import { claudeConfigDir } from "../env/host-dirs.mjs";
@@ -117,7 +117,7 @@ export function setupNudge({ root, env = process.env, home, cwd, version, now = 
   const tmp = `${noticesFile(root)}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify({ ...notices, setupNudgeAt: now.toISOString() }, null, 2) + "\n");
   fs.renameSync(tmp, noticesFile(root));
-  const cmd = version ? pinnedCommand("setup", version) : `npx -y ${PRODUCT.package} setup`;
+  const cmd = pinned("setup", version);
   return `One terminal step finishes setup: run \`${cmd}\` in your own terminal (it marks the agent's shell, so ${PRODUCT.displayName}'s review can tell you from the agent).`;
 }
 

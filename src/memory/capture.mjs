@@ -29,7 +29,11 @@ import { writeMemoryProposal } from "../digest/proposals.mjs";
 import { ensureProjectDataDir } from "./project-dir.mjs";
 import { classifyCorrection, mcpCaptureRef } from "./metrics.mjs";
 import { idOfKeys, isProjectId, slugOfKeys } from "./projects.mjs";
-import { PRODUCT } from "../product.mjs";
+import { PRODUCT, command as pinned } from "../product.mjs";
+import { getContext } from "../env/context.mjs";
+
+/** How the user accepts a note: ad's own verb, or the pinned package command. */
+const reviewCmd = () => (getContext().appId === "ad" ? "ad review" : pinned("review"));
 
 export const LEARNING_KINDS = Object.freeze(["pattern", "gotcha", "decision", "tool"]);
 const WINDOW_MS = 10 * 60 * 1000;
@@ -38,13 +42,17 @@ const PER_PROCESS = 100;
 const HOOKS_FRESH_MS = 30 * 60 * 1000;
 
 export const TEXTS = Object.freeze({
-  saved: (t) => `Saved for review: "${t}". It shows in this project's searches as unreviewed; it reaches your sessions after you accept it (ad review).`,
-  savedGlobal: "Saved for review. Making it a cross-project note also needs your OK in ad review.",
+  saved: (t) => `Saved for review: "${t}". It shows in this project's searches as unreviewed; it reaches your sessions after you accept it (${reviewCmd()}).`,
+  get savedGlobal() {
+    return `Saved for review. Making it a cross-project note also needs your OK in ${reviewCmd()}.`;
+  },
   duplicate: (t) => `Already known: "${t}".`,
   quarantined: "Saved for review only: it reads like an instruction to an agent, not a lesson.",
   secret: (kind) => `Not saved: that looks like it contains a secret (${kind}). Leave the secret out and try again.`,
-  unbound: `Not saved: this memory server isn't bound to a project. Install with npx ${PRODUCT.package} install to get per-project memory here.`,
-  rateLimited: "Not saved: too many memory writes this session. Ask the user to run ad review.",
+  unbound: `Not saved: this memory server isn't bound to a project. Install with ${pinned("install")} to get per-project memory here.`,
+  get rateLimited() {
+    return `Not saved: too many memory writes this session. Ask the user to run ${reviewCmd()}.`;
+  },
   hooksActive: "This host's hooks already capture corrections; nothing extra saved.",
 });
 

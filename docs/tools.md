@@ -112,7 +112,7 @@ Annotations: writes, not idempotent, local only.
 
 ## Recording tools
 
-Listed when capture is `tools` or `auto` (the default). With `auto`, a call saves nothing while this host's hooks already capture in this project. Notes an agent records wait for your review (`ad review`, or `npx agent-daemon-memory review`) before any session is shown them as accepted.
+Listed when capture is `tools` or `auto` (the default). With `auto`, a call saves nothing while this host's hooks already capture in this project. Notes an agent records wait for your review (`ad review`, or `npx agent-daemon-memory@beta review`) before any session is shown them as accepted.
 
 ### `memory_record_correction` — Record a correction
 

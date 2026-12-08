@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { PRODUCT, pinnedCommand } from "../product.mjs";
+import { PRODUCT, command as pinned } from "../product.mjs";
 import { claudeConfigDir } from "../env/host-dirs.mjs";
 
 export const MAX_REMEMBER = 2000;
@@ -106,7 +106,7 @@ const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 /** What the user sees (systemMessage) and the line the skill's model reads (context). */
 export function rememberReceipt({ text, saved, why, version, host = "claude" }) {
-  const review = version ? pinnedCommand("review", version) : `npx -y ${PRODUCT.package} review`;
+  const review = pinned("review", version);
   if (saved) {
     const shown = clip(text.replace(/\s+/g, " "), 120);
     return {
@@ -147,7 +147,7 @@ export const OLDER_AD = "ad's own hooks here are from an older ad, which would c
  * @param {{text: string, input: object, source: object, host: string, cwd: string, version?: string|null, handle?: object|null}} o
  */
 export async function captureRemember({ text, input, source, host, cwd, version, handle }) {
-  const review = version ? pinnedCommand("review", version) : `npx -y ${PRODUCT.package} review`;
+  const review = pinned("review", version);
   if (!text) return { saved: false, status: "empty", id: null, receipt: rememberReceipt({ text: "", saved: false, why: "empty", version, host }) };
   if (text.length > MAX_REMEMBER) return { saved: false, status: "too-long", id: null, receipt: rememberReceipt({ text, saved: false, why: "too long", version, host }) };
   try {
@@ -156,7 +156,7 @@ export async function captureRemember({ text, input, source, host, cwd, version,
     if (r.status === "collides") return { saved: false, status: r.status, id: null, receipt: rememberReceipt({ text, saved: false, why: "this folder shares its memory with another folder, so nothing is saved here", version, host }) };
     const saved = ["pending", "provisional", "journal", "quarantined", "said-again"].includes(r.status);
     const forget = host === "codex" ? `$${PRODUCT.package}-forget` : `/${PRODUCT.plugin}:forget`;
-    const line = captureReceipt({ ...r, text: r.text ?? text, review, product: PRODUCT.displayName, remember: TYPED_FORM[host] ?? TYPED_FORM.claude, terminalRemember: version ? pinnedCommand("remember", version) : `npx -y ${PRODUCT.package} remember`, forget });
+    const line = captureReceipt({ ...r, text: r.text ?? text, review, product: PRODUCT.displayName, remember: TYPED_FORM[host] ?? TYPED_FORM.claude, terminalRemember: pinned("remember", version), forget });
     const shown = clip(String(r.text ?? text).replace(/\s+/g, " "), 120);
     const context = saved
       ? `${PRODUCT.displayName} saved the note "${shown}"${r.id ? ` as #${r.id}` : ""} ${r.status === "provisional" ? "and it is in use now" : "for review"} (once: don't record it again). The user accepts it with \`${review}\` in their own terminal.`
