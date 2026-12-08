@@ -93,9 +93,10 @@ test("Claude Code: marketplace and plugin manifests, ./ paths, the hooks wrapper
     assert.match(h.args[1], /^(prompt\.submit|session\.start|tool\.after|subagent\.stop|tool\.before)$/);
     assert.deepEqual(h.args.slice(2), ["--host", "claude-code", "--plugin"]);
   }
-  // No tool.before in the plugin: setup writes it (a plugin can't require a Claude Code version).
-  assert.equal(hooks.hooks.PreToolUse, undefined);
-  assert.ok(!handlers.some((h) => h.args.includes("tool.before")));
+  // The plugin's only tool.before is the verify guard's narrow entry (edit tools); the rules
+  // check stays setup's (a plugin can't require a Claude Code version).
+  assert.equal(hooks.hooks.PreToolUse.length, 1);
+  assert.equal(handlers.filter((h) => h.args.includes("tool.before")).length, 1);
   // The prompts the model scheduled and the subagents' reports are recorded, so they aren't captured as typed.
   assert.equal(hooks.hooks.PostToolUse[0].matcher, "CronCreate|ScheduleWakeup");
   assert.equal(hooks.hooks.PreToolUse[0].matcher, "^(Write|Edit|MultiEdit|NotebookEdit)$");
