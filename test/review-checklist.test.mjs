@@ -1,6 +1,7 @@
 // L5 P4 (design decision 11): `ad review` with the checklist — the list, the line mode,
 // --accept-all, the project picker, the token first — and a run on a real terminal (pty).
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, existsSync } from "node:fs";

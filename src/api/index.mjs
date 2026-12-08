@@ -46,24 +46,29 @@ export function createMemory(opts = {}) {
   let opening = null; // the open's promise: concurrent callers share one handle
   let handle = null;
 
+  // The raw handle never leaves this module: SQL on it would skip the review gate.
+  // Concurrent callers share one open (its promise); a close() while opening drops that handle.
+  const openHandle = () => {
+    if (!opening) {
+      const p = run(() => openStore({ dbPath: dbPath(), noMigrate: false })).then(
+        (x) => {
+          if (opening === p) handle = x;
+          else x?.close(); // closed while opening
+          return x;
+        },
+        (err) => {
+          if (opening === p) opening = null;
+          throw err;
+        },
+      );
+      opening = p;
+    }
+    return opening;
+  };
   const store = {
-    /** Open (or create) this context's store; the same handle until close(). Null without a SQLite driver. */
-    open() {
-      if (!opening) {
-        const p = run(() => openStore({ dbPath: dbPath(), noMigrate: false })).then(
-          (x) => {
-            if (opening === p) handle = x;
-            else x?.close(); // closed while opening
-            return x;
-          },
-          (err) => {
-            if (opening === p) opening = null;
-            throw err;
-          },
-        );
-        opening = p;
-      }
-      return opening;
+    /** Open (or create) this context's store. True when open, false without a SQLite driver; never a handle. */
+    async open() {
+      return Boolean(await openHandle());
     },
     close() {
       // Synchronous once open (the file is released before close() returns).
@@ -77,7 +82,7 @@ export function createMemory(opts = {}) {
     },
   };
   const h = async () => {
-    const x = await store.open();
+    const x = await openHandle();
     if (!x) throw new Error("memory store unavailable (no SQLite driver)");
     return x;
   };

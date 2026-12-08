@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { recordScheduled } from "../src/hooks/prompt-source.mjs";
 import { MAX_REMEMBER } from "../src/hooks/remember.mjs";
 import { projectSlug } from "../src/memory/episodic.mjs";
+import { fakeAdEnv } from "../testkit/fake-ad.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { build, NAME } = await import("../scripts/build-host-packages.mjs");
@@ -182,7 +183,9 @@ test("ad init's entry from an older ad (no remember in it): the plugin defers, s
   assert.equal(journal(w).length, 0, "the older ad's entry captures it, not the plugin");
   // ad's pre-dispatcher command entries are older still.
   fs.writeFileSync(path.join(w.h, ".claude", "settings.json"), JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "ad hook user-prompt-extract" }] }] } }));
-  assert.match(out(pluginHook("prompt.submit", w, { session_id: "s1", cwd: w.repo, prompt: `${CC} x y z` })).systemMessage ?? "", /older ad/);
+  // They run through PATH: with `ad` there the plugin defers; without it they never run, so the plugin captures.
+  assert.match(out(pluginHook("prompt.submit", w, { session_id: "s1", cwd: w.repo, prompt: `${CC} x y z` }, fakeAdEnv(w.h))).systemMessage ?? "", /older ad/);
+  assert.doesNotMatch(out(pluginHook("prompt.submit", w, { session_id: "s1", cwd: w.repo, prompt: `${CC} x y z` }, { [Object.keys(w.env).find((k) => k.toUpperCase() === "PATH") ?? "PATH"]: path.join(w.h, "no-bin") })).systemMessage ?? "", /older ad/);
 });
 
 test("one capture with ad init's own route there too: the plugin saves it, ad's entry leaves it alone", async () => {
@@ -244,4 +247,22 @@ test("the racing order: a remember journaled before the store existed and the sa
   assert.match(ask("s2").systemMessage ?? "", /Saved your correction #\d+ "we deploy/, "the new store's first capture");
   out(pluginHook("session.start", w, { session_id: "s3", cwd: w.repo, source: "startup" }));
   assert.equal((await rows(w)).filter((r) => r.text === said).length, 1, "the drained journal copy dedupes against the store's note");
+});
+
+test("launcher hook: an older `ad hook` entry install judged dead runs on the hook's PATH → the launcher's copy passes through (one capture)", async () => {
+  const launcherHook = (w, extraEnv) => spawnSync(process.execPath, [path.join(RUNTIME, "bin", "hook.mjs"), "prompt.submit", "--host", "claude", "--memory-only"], { env: { ...w.env, ...extraEnv }, cwd: w.repo, input: JSON.stringify({ session_id: "s1", cwd: w.repo, prompt: "Actually we use pnpm for installs, not npm." }), encoding: "utf8" });
+  const pathKey = (w) => Object.keys(w.env).find((k) => k.toUpperCase() === "PATH") ?? "PATH";
+  const settings = JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "ad hook user-prompt-extract" }] }] } });
+  // ad on the host's PATH (not install's): the older entry captures, the launcher's doesn't.
+  const a = world();
+  fs.writeFileSync(path.join(a.h, ".claude", "settings.json"), settings);
+  assert.equal(launcherHook(a, fakeAdEnv(a.h)).status, 0);
+  assert.equal(journal(a).length, 0, "ad's older entry captures this prompt");
+  // No ad anywhere: the launcher's copy captures.
+  const b = world();
+  fs.writeFileSync(path.join(b.h, ".claude", "settings.json"), settings);
+  assert.equal(launcherHook(b, { [pathKey(b)]: path.join(b.h, "no-bin") }).status, 0);
+  assert.equal(journal(b).length, 1, "the launcher's copy captures");
+  // Its detached store creation ends before the temp folder goes.
+  await storeReady(b);
 });
