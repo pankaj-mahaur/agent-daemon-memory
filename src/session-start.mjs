@@ -20,7 +20,8 @@ const PRODUCT_BUDGET = BRIEF_BUDGET;
 /**
  * @param {{ cwd: string, outputJson?: boolean, verbose?: boolean, sessionId?: string, source?: string|null,
  *           systemMessage?: string, host?: string|null, recall?: boolean, review?: string|null,
- *           now?: number, spawnContextJob?: Function }} opts
+ *           now?: number, spawnContextJob?: Function, verifyEngine?: boolean }} opts
+ *   verifyEngine: whether the verify engine ships (default: detected; tests set it)
  */
 export async function runSessionStart(opts) {
   const sections = [];
@@ -110,6 +111,18 @@ export async function runSessionStart(opts) {
       // SQLite optional — silent skip
     }
   }
+  // Verification discovery (verification plan D15): one line, once per project and
+  // host, only where the brief is delivered, the host has the command and the engine
+  // ships. Marked shown only once the delivered output holds it (below).
+  let discovery = null;
+  if (deliver) {
+    try {
+      const { isProjectId } = await import("./memory/projects.mjs");
+      const { pendingDiscovery } = await import("./memory/verify-discovery.mjs");
+      discovery = pendingDiscovery({ key: memKeys.find(isProjectId) ?? memKeys[0], host: opts.host ?? null, now: opts.now ?? Date.now(), ...(opts.verifyEngine !== undefined ? { engine: opts.verifyEngine } : {}) });
+      if (discovery) sections.push(discovery.line);
+    } catch { /* fail-safe: no line */ }
+  }
   // Claimed just before printing (plan L6, decision 8): another entry of this same start
   // already sent the learnings → none here.
   if ((brief || profileText) && !(await import("./memory/recall-deliver.mjs")).claimDelivery({ session: opts.sessionId ?? null, event: "session.start", what: opts.source ?? "" })) {
@@ -127,6 +140,8 @@ export async function runSessionStart(opts) {
     { label: "warnings", sections },
     { label: "recent-learnings", sections: profileSections },
   ], PRODUCT_BUDGET);
+
+  if (discovery && combined.includes(discovery.line)) await discovery.commit().catch(() => false);
 
   // Local counters: only the learnings the output really holds (a cut can drop some;
   // the profile shows 3 per bucket). Prompt recall's dedupe and /recall read these.

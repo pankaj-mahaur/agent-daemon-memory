@@ -141,7 +141,7 @@ backtick, `%` or `"` gets no Codex hooks (Codex's shell would read them); set
 note for your review, `$agent-daemon-memory-recall <topic>` searches this
 project's notes, `$agent-daemon-memory-report` shows whether memory is
 working, `$agent-daemon-memory-forget <#number or last>` removes a saved
-learning and `$agent-daemon-memory-restore <#number>` brings it back within 7 days (skills in `$CODEX_HOME/skills/`). If `include_only` in your `shell_environment_policy`
+learning and `$agent-daemon-memory-restore <#number>` brings it back within 7 days (skills in `$CODEX_HOME/skills/`). Setup also copies the verification pack's six skills (`verify`, `verify-tests`, `verify-quality`, `verify-security`, `verify-ui`, `verify-ship`, with their references) into the same folder, with the same marker and sha256 per folder: a later setup replaces only the folders that are ad's and unchanged, uninstall removes only those, and a folder you edited or one of the same name that isn't ad's is kept and named. See [verification](verification.md#install-doctor-and-uninstall). If `include_only` in your `shell_environment_policy`
 would drop `AD_TOOL_SHELL`, setup says so. When the marker later disappears from
 `config.toml`, the next Codex session says how to put it back. Uninstall removes
 Codex's entries only as setup wrote them and never edits one you changed (Codex
@@ -240,9 +240,11 @@ host's settings; the older `install-ledger.json` stays as it is, for earlier
 versions of the package.
 
 An `npx agent-daemon-memory@beta install` of a newer version updates the copy the
-launcher starts, even when every host is already set up. `--purge-data` also deletes the memory database after you
+launcher starts, even when every host is already set up. `--purge-data` also deletes the memory database and the verification state
+(`~/.agent-daemon/verify`: summaries, evidence, settings) after you
 type `delete my memory`; it refuses while ad itself uses the same memory,
-unless you add `--force`.
+unless you add `--force`. Without it the verification state stays and uninstall lists it
+under "Left on disk".
 
 ## Acceptance record (beta testers)
 

@@ -12,6 +12,63 @@
 - Change: `prove` is a typed alias with no setting, the `debug` slot is `diagnose`, and the six `*-run`
   workflows say they are started by their preset. A part step on a preset without a part cap no longer
   stops (and brakes) the run.
+- Verification, install polish: setup copies the six pack skills (each with its references) into the host's own skills folder on the route that has no plugin skills folder, the model-invocable entry skills beside the typed commands, with a marker and a sha256 per folder. Setting up again replaces only our unchanged folders and names a folder you edited, or one that isn't ours, as kept; uninstall removes only folders that still carry our marker. The skills name the launcher's `verify` verb as the engine. `doctor` gets verify rows (engine, pack skills per host with count and version, guard entry, settings, recorder entry, state size), each with a fix hint. `uninstall` lists the verify state as data left on disk; `uninstall --purge-data` deletes it after the typed confirmation. State files carry a format number and a file of another format is ignored, never a crash (a plugin update can leave one). See [docs/verification.md](docs/verification.md).
+- Verification router: the `verify` skill plans first (`verify.mjs plan`), routes each of
+  the 41 techniques to its pack skill and reference, and holds the honesty rules (fresh
+  evidence, no faked pass, your OK for shared environments and downloads). New commands
+  `verify-plan` (the plan, runs nothing) and `verify-trust` (tamper flags and mutation on
+  changed lines, time-boxed, no downloads), and the engine's `trust` verb. Verification
+  follows the work mode: `read-only` and `plan-only` run no repository scripts, `auto` keeps
+  the 60-second budget, `nonstop` runs the full plan; the summary names the mode. A
+  read-only `verifier` agent ships with the plugin for parallel analysis on Claude Code.
+- New (verification, part 7): the trust guard. While a verify run is active, an edit that
+  adds a skip, only or xfail to a test, drops its assertions or weakens one asks you first,
+  with a one-line reason; never a deny, once per file per session, recorded in the summary
+  instead (with a notice) when you set `AD_VERIFY_MODE=nonstop`; a run's own mode can't
+  loosen it. `verify-run` carries the session id, so the guard finds the run. The plugin gets a narrow PreToolUse entry for the edit tools; the
+  entry setup installs also covers patches and shell writes and now matches MultiEdit. With
+  no run active it is a no-op. Turning it off is your decision: `verify config guard=off`
+  in your own terminal (refused from the agent's shell) or `AD_VERIFY_GUARD=off`.
+- `verify run --mode` can only tighten the session's work mode and never grants `nonstop`: that comes
+  only from your session mode or `AD_VERIFY_MODE=nonstop` in the hook environment (a passed
+  `--mode nonstop` is ignored and the summary says so).
+- New: the `verify_status` MCP tool (read-only) and `verify status`: the last run's verdict
+  and the last recorded test run, for the agent to check before saying done.
+- New, off by default: the test-run recorder (`verify.recorder=on`, installed by setup)
+  records a test command's exit code and counts, never its output.
+- Verification pack, first part: the `verify-tests` skill tells the agent to prove a
+  change before calling it done, and how: unit, functional, component, regression, smoke,
+  coverage, mutation, property-based and fuzz, each with when to use it, a trust check
+  (red before the fix, a hand mutation it catches) and the evidence to report. Every
+  technique's example was run before it shipped.
+- New commands `verify-run` (check the current diff, write a summary) and `verify-report`
+  (show the last summary), on both command hosts. Install and, once per project, the
+  session start name the command in one line.
+- Docs: [verification](docs/verification.md) and [coverage](docs/COVERAGE.md), every
+  technique of the testing chart with its stage, file, who runs it and status.
+- New: the verify engine (`src/verify/`), the first half of the verification pack. It
+  reads the project (JavaScript/TypeScript and Python, workspace monorepos scoped to the
+  packages the diff touches), picks checks for the diff with a reason and a cost, runs
+  them as parallel child processes without a shell (60 s for the agent, 5 min for the
+  full run, a time box per check), and writes one readable summary to
+  `~/.agent-daemon/verify/<project>/last-summary.md`. A docs-only change, an unsupported
+  stack or a project without tests is reported as such, never as a pass. Evidence keeps
+  counts, exit codes and scrubbed commands only, for 14 days. Runs as
+  `node bin/verify.mjs`, the plugin's `server/verify.mjs` and
+  `npx agent-daemon-memory@beta verify`. See [docs/verification.md](docs/verification.md).
+- Build: the Claude Code plugin can now carry the verify pack's reference files and an
+  `agents/` folder.
+- New (verification, part 2): trust checks as pure modules under `src/verify/`, for the
+  verify engine to call. `trust.mjs` flags tests weakened by a diff (new skip/only/xfail,
+  weaker or dropped assertions, broader expected exceptions, snapshot swaps and rewrites,
+  early returns, assertions turned into log lines) across JS/TS, Python, Go, Rust and
+  Java, reads the git diff (`trustReport`), and proves a fix red to green in throwaway
+  worktrees (`redGreen`). `write-targets.mjs` names the paths a shell command writes.
+  `mutate.mjs` runs Stryker, mutmut, cargo-mutants, PIT or gremlins on the changed lines
+  only, in a throwaway worktree, never installs a tool, and is time-boxed (the whole
+  process tree is killed). Shell commands not on a read-only list count as unknown
+  writes; refs are resolved to commits so they can't become git options. See
+  docs/verification.md, "Trust checks".
 - Fix: self-protection no longer stops Python or JavaScript that only reads a path
   (`json.load(open('.claude/settings.json'))` from a heredoc). A path in such code counts as
   a read only when every mention of it is the argument of a known read-only call (`open(p)`
@@ -105,6 +162,16 @@ its Claude Code marketplace and its release pipeline.
   path built at run time (`export PATH=~/.local/bin:$PATH`, `declare -x`, `typeset`,
   `readonly`, `local`): setting a variable writes no file. Redirects on such a line, startup
   variables and the agent-shell marker are still checked.
+- New: work modes. `auto` (default: the agent picks the way of working and keeps going
+  between parts), `plan-only`, `read-only`, `guided`, `part-by-part`, `step-through`,
+  `nonstop`, `loop`, `parallel`, `commit-each`, `ship`. Choose one with
+  `/agent-daemon-memory:mode`, the `$agent-daemon-memory-mode` skill or the new `memory_mode`
+  tool, or say it ("plan first", "just check", "one by one", "go on"): the prompt hook notices
+  it in your own typed words, records it for the session and names it in two short context
+  lines. A chosen mode wins over a noticed one; a new session starts at `auto`. Only
+  `read-only` is enforced: the check before tool calls asks before file and git writes. No
+  mode grants permission to commit, push, deploy, delete or spend.
+
 - Fix: `setup` after an install made without a terminal now also switches Claude Code's
   memory server from the record tools to hooks capture (with a backup, as
   `install --capture hooks` does), so `doctor` no longer reports `capture.double`.

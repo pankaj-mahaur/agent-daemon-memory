@@ -1,0 +1,322 @@
+# Verification
+
+The verification pack helps your coding agent prove its own changes work, with the right test techniques for the change and evidence you can check, instead of "should work now".
+
+It is part of the next release and is being built in parts; this page says what works now and what is planned. Every technique and its status: [COVERAGE.md](COVERAGE.md).
+
+## What it does
+
+- **Picks techniques for the diff.** A logic change gets unit tests, a bug fix gets a regression test that was red before the fix, a parser gets a short fuzz run, a build change gets a smoke test.
+- **Runs the repo's own test runner first.** It reads `package.json` scripts, `pyproject.toml`, CI config and the test folders. It adds a dependency, config or CI job only after you say yes.
+- **Checks that the tests can fail.** Red before the fix and green after; a hand mutation the test must catch; a report of any test that was deleted, skipped or loosened.
+- **Reports evidence.** For each technique: the command, the exit code and the pass/fail/skip counts, plus what was not run and why. "No tests" or "nothing applicable" is said plainly and is never a pass.
+
+## How you use it
+
+| You type | Host | What happens |
+|---|---|---|
+| `/agent-daemon-memory:verify-run` | Claude Code (plugin) | plans and runs the checks for the current diff (about 5 minutes at most), prints a summary and writes it to a file |
+| `$agent-daemon-memory-verify-run` | the other command host (skills installed by `setup`) | the same, through the installed launcher |
+| `/agent-daemon-memory:verify-report` · `$agent-daemon-memory-verify-report` | both | shows the last summary again; runs nothing |
+| `/agent-daemon-memory:verify-plan` · `$agent-daemon-memory-verify-plan` | both | shows which techniques fit the diff, which are skipped and why, and the work mode; runs nothing |
+| `/agent-daemon-memory:verify-trust` · `$agent-daemon-memory-verify-trust` | both | the trust gate on the diff: flags weakened, skipped or deleted tests, and mutation-tests changed lines where a mutation tool is already installed (time-boxed, no downloads) |
+
+You don't have to type anything for the everyday case: the `verify` router skill tells the agent to verify after it changes code and before it says it is done. It runs the engine's plan (`verify.mjs plan`), reads it, and sends each technique to the pack skill and reference that carries it (`verify-tests`, `verify-quality`, `verify-security`, `verify-ui`, `verify-ship`; a table of all 41 techniques). It also holds the honesty rules: no completion claim without fresh evidence, never a faked pass, your OK for each run against a shared environment and for any download.
+
+On Claude Code the router may hand each technique's results to the plugin's `verifier` agent (read-only: Read, Grep, Glob), several in parallel, and merge their findings into one summary. On the other command host the agent analyses them one after another. Running the checks themselves is always the engine's job: parallel child processes on both hosts.
+
+The summary file lives under your state folder: `~/.agent-daemon/verify/<project>/last-summary.md` (the full path is printed).
+
+After install, and once per project on each host at the start of a session, you see one line naming the command (only once the verification engine is installed). It does not repeat.
+
+## Budgets
+
+- **The agent on its own:** cheap checks only, about 60 seconds in total (the unit, regression and smoke tests the diff needs).
+- **`verify-run`:** the full plan, about 5 minutes, each technique in its own time box, with progress as it goes.
+- Slow techniques (mutation on more than the changed lines, long fuzz runs) run only from `verify-run` or when you ask. A skipped technique says why: `skipped (budget: 60 s — run verify-run for the full plan)`.
+
+## Modes
+
+Verification follows the session's work mode (`/agent-daemon-memory:mode`); every summary names the mode:
+
+| Mode | `verify run` | `verify trust` |
+|---|---|---|
+| `read-only` | shows the plan; runs no repository scripts | tamper flags only (a git read); no mutation |
+| `plan-only` | shows the plan, as `verify-plan` | tamper flags only; no mutation |
+| `auto` (the default) | the 60-second agent budget (`verify-run` still asks for the full plan) | flags, and mutation in a 60-second box |
+| `nonstop` | the full plan without pausing; trust flags are recorded in the summary instead of asking | flags, and mutation in a 5-minute box |
+| any other mode | as `auto` | as `auto` |
+
+The engine reads the mode from the session (`--session`, `AD_SESSION_ID`, or the project's current session). `--mode <name>` only tightens: it is combined with the session's modes and the most restrictive wins, so `--mode read-only` in an `auto` session runs nothing, and `--mode nonstop` in a `read-only` session still runs nothing. An unknown mode name (`readonly`, `Read-Only`) is refused with exit 2 and the list of known modes. A session mode record that exists but can't be read fails safe: nothing runs, and the summary says so.
+
+**Who can set `nonstop`.** Only you. `nonstop` comes from your session's mode (set with the mode command) or from `AD_VERIFY_MODE=nonstop` in the hook environment, and nowhere else. A `--mode nonstop` passed on the command line, which an agent can choose, is ignored: the summary notes that, and the run stays on the agent budget. A passed `--mode` can only tighten, never grant. The trust guard follows the same rule (see Trust guard), and `verify config guard=off` is refused unless you run it in your own terminal.
+
+No mode lets the agent deploy, shift traffic, or run load or chaos tests against production.
+
+## What it never does
+
+- Edits a test to match wrong output, deletes or skips a failing test, or retries until green.
+- Calls something passed that the evidence does not show as passed.
+- Runs anything against production or reads production credentials. Deploy, release and post-release techniques are written as scripts or manifests and checked locally or as a dry run; a person applies them.
+- Stores raw test output. Summaries keep commands (with secrets removed), exit codes, counts and durations.
+
+## Trust guard
+
+While a verify run is active for this session and folder (the run state, kept 2 hours),
+an edit to a test file is checked before it is applied: Write, Edit, MultiEdit and
+NotebookEdit from the plugin, the same tools plus patches (`*** Update/Add/Delete File:`)
+and shell writes (`sed -i`, redirects, a command that names a test file) from the entry
+setup installs. When the edit adds a skip, only or xfail, drops assertions whose checks
+are gone, or weakens an assertion, the user is asked, with a one-line reason. It never
+denies, and it asks at most once per file per session. When you set
+`AD_VERIFY_MODE=nonstop` in the hook's environment, and on hosts or permission modes that
+can't show a question, the flag is written into the run's summary instead, with a one-line
+notice. A run's own `--mode nonstop` never loosens the guard. A test file moved to a
+non-test path counts as deleted.
+
+The run belongs to the session that started it: the `verify-run` command passes the
+session id, and on hosts whose commands can't, setup's hook binds the session as the
+command starts.
+
+With no run active the guard does nothing: node starts, reads one small file, and exits.
+When both the plugin and setup's entry are installed, only setup's runs the guard. The
+plugin stands aside only for entries this package's setup wrote, never for another
+dispatcher's tool.before entry.
+
+## Status and the recorder
+
+- `verify_status` (MCP tool, read-only) and `verify status`: the last run's verdict, its
+  age and summary path, and the last recorded test run. The agent checks it before it
+  says a change is done.
+- Recorder (off by default): with `verify.recorder=on`, a test command the agent runs
+  (`npm test`, `pytest`, `go test`, `cargo test`, `mvn`/`gradle test`, `vitest`, `jest`)
+  is recorded as evidence: exit code and counts, the command with secrets removed, never
+  its output. A command chained after the runner (`|| true`, `; echo`, a pipe) isn't
+  recorded, and `verify_status` marks recorded runs as the agent's own, unverified. Its hook is installed by setup, so run setup again after turning it on.
+
+## Opt-outs and settings
+
+- `verify.guard=off`: no question when a test file is loosened or a skip is added.
+  Your decision: `verify config guard=off` in your own terminal (refused from the agent's
+  shell or without a terminal), or `AD_VERIFY_GUARD=off` in the hook's environment. While
+  it is off, a verify run shows one notice that test edits aren't checked.
+- `verify.recorder=on`: record test runs (above). `verify config recorder=on`, or
+  `AD_VERIFY_RECORDER=on`.
+- `verify.doneWarning=off` (planned): no warning when the agent says it is done without
+  running a test. Until then, the agent checks `verify_status` itself.
+
+Settings live in `~/.agent-daemon/verify/settings.json`; the environment wins.
+
+`doctor` shows both settings as they are now (below); nothing new can be switched from the agent's shell.
+
+## Install, doctor and uninstall
+
+**Where the pack goes.**
+
+- The plugin route carries the six pack skills (`verify`, `verify-tests`, `verify-quality`, `verify-security`, `verify-ui`, `verify-ship`, each with its `references/`), the `verifier` agent, the engine (`server/verify.mjs`) and the guard's hook entry. A plugin update brings the new pack; nothing else is written.
+- The setup route (the command host without a plugin skills folder) copies the same six skills into that host's own skills folder, beside the typed commands. Each folder gets a marker file with its name, version and a sha256 of its files. The model may pick these six on its own; the typed commands stay explicit-only. The engine on this route is the installed launcher's `verify` verb, and the copied skills name it.
+- **Upgrade** (run setup again): a folder that is ours and unchanged is replaced whole; a folder you edited, or one of the same name that isn't ours, is kept and named in setup's output.
+- **Uninstall** removes only folders that still carry our marker and match their recorded sha256, directly inside the skills folder, and the guard and recorder hook entries setup wrote. A folder you edited, a folder without our marker and anything else in the skills folder stays.
+
+**What `uninstall` does with the verify state.** The summaries, evidence and settings under `~/.agent-daemon/verify` are your data: plain `uninstall` leaves them and lists them under "Left on disk". `uninstall --purge-data` deletes them, after the same typed confirmation as your memory notes, and nothing else beside them.
+
+**`doctor` rows** (each ends with what to do about it; none reads the project you are working in):
+
+| Row | Checks |
+|---|---|
+| `verify.engine` | the plugin's `server/verify.mjs`; the launcher's newest copy has the engine |
+| `verify.skills` | the six pack skills (and the agent) per host, how many are current, changed by you, not ours, or from an older version |
+| `verify.guard` | the plugin's guard entry, and the entry setup installed, in the host's config |
+| `verify.settings` | guard and recorder as set by `verify config` or the environment (a guard you turned off shows as advice) |
+| `verify.recorder` | with the recorder on, its hook entry is installed |
+| `verify.state` | what `~/.agent-daemon/verify` holds, and a note when it is unusually large |
+
+**Updates and old state.** Every JSON file the engine keeps (run state, last run, evidence, guard record, session bind) carries a `format` number. A file from another plugin version, a newer format, or one that is damaged is ignored, never read as a result and never a crash; a file from before the field existed still reads.
+
+## What ships when
+
+- **Now (P1):** the `verify-tests` skill with nine techniques (unit, functional, component, regression, smoke, coverage, mutation, property-based, fuzz), the `verify-run` and `verify-report` commands on both command hosts, and the discovery line.
+- **Planned:** quality, security and UI skills; deploy, release and post-release references with locally validated scaffolds; the `verify-plan` and `verify-trust` commands; the trust guard hook; more languages. See [COVERAGE.md](COVERAGE.md).
+## Engine
+
+The engine plans and runs the checks for the current diff. It lives in
+`src/verify/` and runs as one Node process: every check is a child process
+it starts itself, so one permission covers the whole run.
+
+```
+node bin/verify.mjs run    [--budget agent|full] [--cwd <dir>] [--json] [--session <id>]
+node bin/verify.mjs plan   [--budget agent|full] [--cwd <dir>] [--json]
+node bin/verify.mjs report [--cwd <dir>] [--json]
+```
+
+The Claude Code plugin ships it as `server/verify.mjs`; the npm package as
+`npx agent-daemon-memory@beta verify …`.
+
+- `run`: plan the checks for this diff, run them, print the summary and write it to a file.
+- `plan`: the same plan, run nothing, write nothing.
+- `report`: print the last summary for this project.
+
+Exit codes: `0` done (a run that checked nothing says so in the summary), `1` a check
+failed or ran out of time, `2` a usage error.
+
+### What it looks at
+
+- `detect`: manifests, lockfiles, test configs, CI files and package scripts, for
+  JavaScript/TypeScript (`package.json`, npm/pnpm/yarn/bun lockfiles, vitest, jest,
+  mocha, node:test) and Python (`pyproject.toml`, `setup.cfg`, `requirements*.txt`,
+  `pytest.ini`, pytest or unittest). No network, no installs. In a workspace monorepo
+  only the packages the git diff touches are checked; the others are listed as not touched.
+- `select`: one table of techniques. Each row says which stack it fits, when it applies,
+  why it was picked, its estimated cost and its time box. Today: syntax check of the
+  changed files, unit tests (the repo's own test script first), type check, lint and build.
+- `run`: argv arrays, never a shell line, so the same commands work on Windows. npm runs
+  as the npm that ships with this Node. Up to four checks run in parallel; output is read
+  for pass/fail/skip counts (node:test, jest, vitest, pytest, unittest) and then dropped.
+  Tool versions are probed and shown.
+
+### Budgets
+
+| Budget | Total | Used by |
+|---|---|---|
+| `agent` (default) | 60 s | the agent checking on its own |
+| `full` | 5 min | the `verify-run` command |
+
+Each check also has its own time box. A check that doesn't fit the budget is listed as
+`skipped (budget: 60 s — run verify-run for the full plan)`. A check past its time box is
+stopped with its whole process tree and reported as a timeout, never a pass. On the
+`agent` budget the checks run without credential variables in the environment
+(names ending in `_API_KEY`, `_TOKEN`, `_SECRET`, `_PASSWORD`).
+Changed files are passed as `./path` and deleted files are skipped.
+
+### When nothing applies
+
+- A docs-only change, a change with no code files, or a project in a stack the engine
+  doesn't support yet (Ruby, Go, Rust, Java, PHP, C# and others): the summary says
+  `No applicable technique for <reason>; ran nothing.`
+- A planned test step that could not run (runner or dependencies not installed, budget
+  used up), or ran without counts the engine can read: `Incomplete … This is not a pass.`
+- No tests in the project: `No tests found — never a pass`, and the next step offers to
+  add a first test (new test dependencies need your OK).
+
+### Files
+
+Everything is under `~/.agent-daemon/verify/<project>/` (or `$AD_ROOT/verify/…`); only
+the engine writes there. Files are private to your user (0600).
+
+- `last-summary.md`: the last run's summary; its full path is printed at the end of each run.
+- `summaries/`: each session's own last summary; `report --session <id>` prints it.
+- `runs/`: the run state of each session in each folder, kept 2 hours.
+- `evidence/`: per run and per check: the technique, status, exit code, duration, counts
+  and the command with secret values replaced. Never the command's output. Files older
+  than 14 days are removed at the next run.
+
+## Trust checks
+
+The trust checks answer one question about a diff: did the change make its tests weaker
+instead of making the code right? They are pure modules under `src/verify/` that the
+verify engine and the `verify-trust` command call; nothing here runs from a hook yet.
+
+### Tamper detector — `src/verify/trust.mjs`
+
+`detect(oldText, newText, lang)` compares one test file before and after a change, for
+JavaScript/TypeScript, Python, Go, Rust and Java. Comments and string bodies are blanked
+first, so a rule never matches inside a comment or a string.
+
+Two tiers:
+
+| Tier | Output | What it covers |
+|---|---|---|
+| hard | `flags` | a new skip (`it.skip`, `it.skipIf`, `xit`, mocha `this.skip()`, `pytestmark = pytest.mark.skip`, `@pytest.mark.skip`, `t.Skip`, `#[ignore]`, `#[cfg_attr(…, ignore)]`, `@Disabled`, assumptions); a new `.only`/`fit`; a new xfail (`it.failing`, `pytest.mark.xfail` also inside `pytest.param(marks=…)`, `@unittest.expectedFailure`); a vacuous assertion (`assert(true)`, `… or True`, `\|\| true`, `expect.anything()`, a bare `#[should_panic]`, `assertEquals(f(), f())`); a weak matcher (`toBeTruthy`, `toBeDefined`, `toMatchObject`, `assert x`, `assertNotNull`, `is_ok()`) **that replaces a strong one**; an assertion removed whose operands no remaining assertion line covers; a test renamed out of the runner (`def _test_a`, `func _TestA`, `@Test` dropped); a failure swallowed (empty `catch {}`, `except …: pass`); an assertion turned into a log line; a snapshot swapped in for a value check; an inline snapshot edited; an equality loosened to a range; a broader expected exception; a bare `return` before the rest of a test (also `return; expect(…)` on one line); an always-false branch around test code (`if (false)`, `if False:`) |
+| soft | `info` | a whole test deleted (`test-removed`, also a deleted test file), an exact duplicate assertion removed, fewer strong matchers with the assertion count kept, an expected value edited (hard when source files changed in the same diff, see below), a file scanned only by hunks or skipped |
+
+Not covered (precision first; these are not flagged): an assertion moved into a helper
+in another file, a test deleted outright (info only), `expect.any(…)`,
+`assertAlmostEqual` with a huge tolerance, `assertThrows` → `assertDoesNotThrow`, a class
+gated by `@EnabledIfEnvironmentVariable`, `expect.objectContaining` inside a `toEqual`.
+
+`trustReport({ repo, base = "HEAD", head })` is the git-diff gate. It lists the files
+changed since `base` (the working tree and untracked files when `head` is omitted; a
+committed range when it is given), keeps the test files, and runs `detect` on each. A
+rewritten or deleted snapshot store (`.snap`, `.ambr`, `__snapshots__/`) is a flag. When a
+source file changed in the same diff, an edited expected value becomes the hard flag
+`expected-value-edited-with-source` (the test was edited to match the new output). Files
+over 1 MB or 20,000 lines are scanned hunk by hunk (30 lines of context). Refs are
+resolved to SHAs first (`rev-parse --verify --end-of-options`); a ref starting with `-` is
+refused, so a ref can never become a git option. Valid but unusual refs such as `:/message` and `@{-1}` are refused too; pass a branch, tag or SHA. git runs with argv arrays and no shell.
+Result: `{ flags: [{ file, kind, detail }], info: [...], files: [{ path, lang, status, flags, info }] }`.
+
+`redGreen({ repo, command, fix = "HEAD", base = fix^1, timeoutMs = 120000 })` proves a
+fix. It checks the base out into a throwaway worktree, puts the fix's test files on top
+and runs `command` (an argv array, e.g. `["npm", "test"]`): it must fail. Then it runs the
+same command on the fix: it must pass. Status: `proven`, `not-red` (the new tests already
+passed before the fix), `not-green`, `timeout`, `no-tests` or `error`. A stash ref
+(`stash@{0}`) works as `fix`. The user's working tree is never touched. Every git command
+inside a throwaway worktree (add, checkout, remove) runs with `core.hooksPath` set to an
+empty folder, so the user's hooks never run. On exit, Ctrl-C or SIGTERM the running
+command's processes are killed and the worktrees and their temp folders removed. Dependencies are **shared,
+not isolated**: the repo's `node_modules`, `.venv` and `venv` are linked into the
+worktrees.
+
+`runTimeBoxed(argv, { cwd, timeoutMs })` runs one command with no shell. On the time box
+it kills the whole process tree (a process group on POSIX, `taskkill /T /F` on Windows),
+and it returns when the command exits even if a grandchild still holds its output. After
+a normal exit the command's process group is killed too (`sh -c "sleep 32 & exit 0"`
+leaves nothing). On Linux it also kills descendants that left the group with `setsid`:
+it snapshots them through `/proc` while the run is live. Known limit: on macOS and
+Windows a grandchild that calls `setsid` (or is started outside the job) can survive.
+
+### Shell write targets — `src/verify/write-targets.mjs`
+
+`writeTargets(command)` returns `{ targets, unknown, reasons }`: the paths a shell
+command writes or deletes (redirects, `tee`, `rm`/`mv`/`cp`/`ln`/`install`/`touch`/
+`mkdir`/`truncate`/`shred`, `dd of=`, `sed -i`/`perl -i` including BSD `sed -i ''`,
+`cd` tracking, subshells and `$(…)`), plus the write modes of otherwise read-only
+commands: `sort -o`, `uniq in out`, `xxd in out`; `sed` with a `w`/`W`/`e` command or a
+`-f` script, `yq -i`, `tree -o`, `less -o`, `history -w`, `base64 -o` are unknown. **Unknown is the default**: only commands on a
+read-only allowlist (`ls`, `cat`, `grep`, `echo`, `diff`, …) return "no writes"; any
+other name (formatters, installers, editors, compilers, scripts) is `unknown: true`. git
+skips its global options (`-C`, `-c`, `--git-dir`) and is unknown except for read-only
+subcommands (`status`, `diff`, `log`, `show`, …; `--output` makes them unknown). Output
+flags (`-o`, `-O`, `--output`, `--outDir`) name their target and are unknown;
+`sudo`/`doas` are unwrapped and unknown. Input over 64 KB, 200 commands or 8 levels of
+`$(…)` is unknown. Callers ask on unknown, or rely on the git-diff gate. Pure, microseconds
+per command.
+
+### Mutation on changed lines — `src/verify/mutate.mjs`
+
+`mutate({ repo, base, head, lang, timeoutMs = 300000 })` mutates only the source lines
+changed since `base`, with the tool the repo already has:
+
+| Language | Tool | Scoping |
+|---|---|---|
+| JS/TS | Stryker (`node_modules/.bin/stryker` or PATH) | `--mutate file:from-to,…` |
+| Python | mutmut | 2.x `--paths-to-mutate`; 3.x module globs, `results --all true` |
+| Rust | cargo-mutants | `--in-diff <diff>` |
+| Java | PIT (maven or gradle plugin) | `targetClasses` of the changed files |
+| Go | gremlins | `unleash --diff <base>` |
+
+Every tool runs in a throwaway worktree of the code under test (the working tree's
+changes copied in): reports, caches and in-place mutants (mutmut 2.x) never reach the
+user's tree. A report counts only if this run wrote it and the tool exited normally; a
+stale report gives `status: "error"`, never a false `ok`. `probeMutationTool({ repo, lang })`
+checks the tool and its version at run time. Nothing is installed: a missing tool returns
+`status: "not-set-up"` with the setup command, for the user to OK. Results:
+`{ status, tool, version, score, total, killed, survived, noCoverage, survivors: [{ file, line, mutator, replacement }], ms }`.
+Runs are time-boxed (`status: "timeout"`).
+
+### Measured
+
+Fixture sets live in `test/fixtures/verify/`. The `*-holdout.mjs` sets were written after
+the first rules were final and are never tuned on.
+
+| Check | Dev fixtures | Held-out |
+|---|---|---|
+| tamper detector, hard tier | 102 pairs, precision 1.00, recall 1.00 | 27 pairs, precision 1.00, recall 0.71 |
+| writeTargets (paths) | 74 commands, exact 74/74 | 22 commands, exact 21/22, precision 0.95, recall 1.00, no silent miss |
+
+Held-out misses: `toEqual(expect.any(Array))`, `assertAlmostEqual` with a huge delta,
+`assertThrows` → `assertDoesNotThrow`, a class gated by `@EnabledIfEnvironmentVariable`;
+`cp "$HOME/x" .` names `.` instead of saying unknown.
+
+`node scripts/verify-guard-mutation.mjs` copies the sources to a temp folder, disables
+each guard rule there in turn and runs the guard tests; every mutant must be killed.

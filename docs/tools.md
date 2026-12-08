@@ -110,6 +110,25 @@ Annotations: writes, not idempotent, local only.
 | `id` | integer 1– | yes | learning id (shown as [id N] in index results) |
 | `verdict` | `useful` / `stale` / `wrong` | yes |  |
 
+### `memory_mode` — Work mode
+
+Get or set the work mode for the current session in this project (auto, plan-only, read-only, guided, part-by-part, step-through, nonstop, loop, parallel, commit-each, ship; off returns to auto). Set only when the user asks for a mode. No mode grants permission to commit, push, deploy, delete or spend.
+
+Annotations: writes, not idempotent, local only.
+
+| Argument | Type | Required | Meaning |
+|---|---|---|---|
+| `action` | `get` / `set` | no | default get |
+| `mode` | string (≤ 120 chars) | no | for set: one or more mode names separated by spaces, or off |
+
+### `verify_status` — Verify status
+
+This project's last verify run: verdict, age and summary path, plus the last recorded test run. Read-only. Check it before saying a change is done.
+
+Annotations: read-only, idempotent, local only.
+
+No arguments.
+
 ## Recording tools
 
 Listed when capture is `tools` or `auto` (the default). With `auto`, a call saves nothing while this host's hooks already capture in this project. Notes an agent records wait for your review (`ad review`, or `npx agent-daemon-memory@beta review`) before any session is shown them as accepted.
