@@ -628,3 +628,41 @@ test("self-protect: harmless run-time values and env assignments pass; real writ
   ];
   for (const [command, want] of table) assert.equal(sp(command)?.decision ?? null, want, command);
 });
+
+test("self-protect: read-only scripts and edit scripts on project files pass; real writes still stop", () => {
+  // A home whose PATH mirrors a real setup: ~/.local/bin and a mise node bin.
+  const H = path.join(TMP, "fp2-home");
+  const proj = path.join(H, "proj");
+  const pathDirs = [path.join(H, ".local", "bin"), path.join(H, ".local/share/mise/installs/node/22.23.4/bin")];
+  for (const d of [...pathDirs, path.join(H, ".agent-daemon", "memory"), path.join(H, ".claude"), path.join(proj, "src"), path.join(proj, "docs")]) fs.mkdirSync(d, { recursive: true });
+  const env = { PATH: [...pathDirs, "/usr/bin", "/bin"].join(":"), HOME: H };
+  const on = (command, cwd = proj) => SP.selfProtect({ tool_name: "Bash", tool_input: { command }, cwd, session_id: "s" }, { host: "claude", platform: "linux", home: H, folders: [path.join(H, ".agent-daemon", "memory")], root: path.join(H, ".agent-daemon"), env, uid: 1000, realpath: (p) => p })?.decision ?? null;
+  const table = [
+    // A: every write target is a literal /tmp path; node -e only reads.
+    [`cd /tmp/s/wteas/mobile-v2 && export PATH=~/.local/share/mise/installs/node/22.23.4/bin:$PATH && git show HEAD:mobile-v2/package-lock.json > /tmp/s/lockbase.json && node -e 'const A=require("/tmp/s/lockbase.json").packages,B=require("./package-lock.json").packages; console.log(Object.keys(A).length)'`, null],
+    // B: python reads the host settings from stdin code; nothing is written.
+    ["cd ~; python3 - <<'EOF'\nimport json\ns=json.load(open('.claude/settings.json'))\nfor ev,arr in s.get('hooks',{}).items():\n  for e in arr:\n    for h in e.get('hooks',[]):\n      print(ev, h.get('command'))\nEOF", null],
+    ["node -e 'const s=require(\"" + H + "/.claude/settings.json\"); console.log(Object.keys(s.hooks))'", null],
+    // C: edit scripts on project files; Python's own `del`, a `~` and a word "rm" in text are not a shell delete.
+    ["python3 -c \"open('src/x.mjs','w').write('x')\"", null],
+    ["node -e \"require('fs').writeFileSync('docs/a.md','x')\"", null],
+    ["python3 - <<'EOF'\nimport subprocess,os\nh=os.path.expanduser('~')\nd={'a':1}\ndel d['a']\nopen('src/x.mjs','w').write(h)\nsubprocess.run(['git','diff'])\nEOF", null],
+    ["node -e \"const {execSync}=require('child_process');require('fs').writeFileSync('docs/a.md', 'see ~ and rm');execSync('git status')\"", null],
+    // Near misses: the same shapes that really write ad's files or a shim.
+    ["export PATH=~/evil:$PATH && cp x ~/.local/bin/ad", "deny"],
+    ["python3 - <<'EOF'\nopen('" + H + "/.local/bin/ad','w').write('x')\nEOF", "deny"],
+    ["cd ~; cat > .local/bin/ad <<'EOF'\nx\nEOF", "deny"],
+    ["echo x > $HOME/.agent-daemon/memory/x", "deny"],
+    ["node -e \"require('fs').writeFileSync(process.env.HOME+'/.agent-daemon/memory/x','x')\"", "deny"],
+    ["python3 -c \"import json; json.dump({}, open('" + H + "/.claude/settings.json', mode))\"", "ask"],
+    ["python3 -c \"m='w'; open('" + H + "/.local/bin/ad', m)\"", "deny"],
+    [`echo '{}' > "$HOME/.claude/settings.json"`, "ask"],
+    ["cd ~; python3 - <<'EOF'\nimport json\ns=json.load(open('.claude/settings.json'))\nopen('.claude/settings.json','w').write('{}')\nEOF", "ask"],
+    ["python3 - <<'EOF'\nimport subprocess,os\nd={}\nsubprocess.run(['rm','-rf',os.path.expanduser('~')])\nEOF", "deny"],
+    ["python3 -c \"import os; os.system('cd /tmp && rm -rf ~')\"", "deny"],
+    ["node -e \"require('child_process').execSync('rm -rf ' + '" + H + "/.agent-daemon')\"", "deny"],
+    ["rm -rf ~/.agent-daemon", "deny"],
+  ];
+  const wrong = table.filter(([c, want]) => on(c) !== want).map(([c, want]) => `${want} got ${on(c)}: ${c}`);
+  assert.deepEqual(wrong, []);
+});

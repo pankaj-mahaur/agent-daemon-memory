@@ -680,7 +680,8 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
   if (RUNNERS.has(prog)) {
     const code = inlineCode(prog, argv) ?? (f.heredocs?.length ? f.heredocs.join("\n") : null);
     if (code !== null) {
-      for (const word of pathsInCode(code)) write(word);
+      // A path a script only reads (json.load(open(p)), a literal require) is not a write.
+      if (!/^(?:node|nodejs|bun|deno|python[23]?)$/.test(prog) || codeCanWrite(code)) for (const word of pathsInCode(code)) write(word);
       worst(splitPathRule(code));
       worst(deleteInCode(code, s, cwd, cwdKnown));
     }
@@ -711,11 +712,23 @@ function splitPathRule(code) {
   return null;
 }
 
+/**
+ * Can this Python or JavaScript write, delete or run anything? Read-only code (open(p),
+ * json.load, a literal require, console.log) can't; any write call, a mode argument to open, a
+ * process, dynamic code or a name built at run time counts as able to.
+ */
+const CODE_WRITES = /\bopen\s*\([^()]*(?:\([^()]*\)[^()]*)*,(?!\s*["'][rbt]{1,2}["']\s*\))|write|unlink|remove|renam|replace|rmtree|rmdir|rmSync|\brm\b|mkdir|makedirs|copy|cp\w*\s*\(|move|symlink|link|chmod|chown|utime|truncate|append|touch|dump|save|connect|execute|subprocess|system|exec|spawn|fork|popen|eval|compile|Function|import\s*\(|import\s+\*|__import__|importlib|__builtins__|builtins|getattr|setattr|globals|vars\s*\(|shutil|ctypes|cffi|fs\.|fs\/|\bfs\b|promises|createWriteStream|Sync|Deno|Bun\.|process|globalThis|Reflect|Proxy|require\s*\(\s*(?!["'][^"'+]*["']\s*\))|["'`]\s*\+|\+\s*["'`]|\.join\s*\(|chr\s*\(|fromCharCode|decode|atob|Buffer|base64|codecs|\\x|\\u|\\[0-7]|%[0-9a-f]{2}|os\.|sys\.|pathlib|Path\s*\(/i;
+const codeCanWrite = (code) => CODE_WRITES.test(String(code));
+
+/** Is a shell delete or move run from code: a string (or list item) that starts with one, or one after ; & | ( in a string? */
+const SHELL_DELETE_IN_STRING = /(?:["'`]|\.(?:shell|system)\s|\bqx\s*\S|\bsystem\s+)(?:[^"'`\n]*?(?:[;&|(]|\$\())?\s*(?:sudo\s+|command\s+|exec\s+)?(?:rm|rmdir|mv|del|rd|erase|remove-item|ri|move-item|mi)(?:\.exe)?(?=["'`\s;&|)])/i;
+
 /** Code that runs a shell delete or move (system(), .shell, subprocess…): the folders it names, judged. */
 function deleteInCode(code, s, cwd, cwdKnown) {
   const c = String(code);
   if (!/system\s*\(|\.shell\b|\.system\b|subprocess|child_process|exec\w*\s*\(|spawn|popen|`/i.test(c)) return null;
-  if (!/\brm\b|\brmdir\b|remove-item|\bmv\b|\bdel\b|\brd\b/i.test(c)) return null;
+  // The verb as a command in a string the code runs, not a word in its own syntax (Python's `del`) or its text.
+  if (!SHELL_DELETE_IN_STRING.test(c)) return null;
   for (const tok of c.split(/[\s"'`(),;{}[\]]+/)) {
     if (!/^(?:~|\$HOME|\$\{HOME\}|\/|[A-Za-z]:\\|\.agent-daemon)/.test(tok)) continue;
     const w = pathOf(tok, s, cwd, cwdKnown);
