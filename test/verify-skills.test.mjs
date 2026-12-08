@@ -61,14 +61,21 @@ test("every entry skill: named for its folder, model-invocable, triggers first, 
     const listed = meta.description.length + (meta.when_to_use ?? "").length;
     assert.ok(listed <= 1536, `${s}: description + when_to_use is ${listed} chars`);
     assert.ok(body.split("\n").length < 500, `${s}: body under 500 lines`);
-    for (const ref of body.match(/references\/[\w.-]+\.md/g) ?? []) assert.ok(fs.existsSync(path.join(PACK, s, ref)), `${s}: ${ref} exists`);
+    for (const ref of body.match(/(?<![\w/.])references\/[\w.-]+\.md/g) ?? []) assert.ok(fs.existsSync(path.join(PACK, s, ref)), `${s}: ${ref} exists`);
   }
 });
 
 test("every technique reference: the eight sections in order, a scaffold that says what was run, within size", () => {
   for (const s of skills) {
     const dir = path.join(PACK, s, "references");
-    assert.ok(fs.existsSync(path.join(dir, "_core.md")) && fs.existsSync(path.join(dir, "_evidence.md")), `${s}: shared core and evidence format`);
+    // One source: verify-tests holds the shared core and evidence format; other packs link to them.
+    const core = s === "verify-tests" ? "_core.md" : "../../verify-tests/references/_core.md";
+    if (s === "verify-tests") assert.ok(fs.existsSync(path.join(dir, "_core.md")) && fs.existsSync(path.join(dir, "_evidence.md")), `${s}: shared core and evidence format`);
+    else {
+      assert.ok(!fs.existsSync(path.join(dir, "_core.md")) && !fs.existsSync(path.join(dir, "_evidence.md")), `${s}: no copies of the shared core; link verify-tests' files`);
+      const sk = read(path.join(PACK, s, "SKILL.md")) + fs.readdirSync(dir).map((f) => read(path.join(dir, f))).join("\n");
+      for (const f of ["_core.md", "_evidence.md"]) assert.ok(sk.includes(`../../verify-tests/references/${f}`) || sk.includes(`../verify-tests/references/${f}`), `${s}: links verify-tests/references/${f}`);
+    }
     const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md") && !f.startsWith("_"));
     if (TECHNIQUES[s]) assert.deepEqual(files.map((f) => f.slice(0, -3)).sort(), [...TECHNIQUES[s]].sort(), `${s}: one file per technique`);
     for (const f of files) {
@@ -78,7 +85,7 @@ test("every technique reference: the eight sections in order, a scaffold that sa
       assert.deepEqual(heads, SECTIONS, `${s}/${f}: sections`);
       const scaffold = text.slice(text.indexOf("## Scaffold"));
       assert.deepEqual(scaffoldErrors(scaffold), [], `${s}/${f}: scaffold format (_core.md section 7)`);
-      assert.match(text, /_core\.md/, `${s}/${f}: points at the shared core`);
+      assert.ok(text.includes(core), `${s}/${f}: points at the shared core (${core})`);
     }
   }
 });
@@ -124,7 +131,7 @@ test("every link and reference path in the pack and its docs resolves", () => {
     for (const m of text.matchAll(/\]\(([^)#]+\.md)(#[^)]*)?\)/g)) assert.ok(fs.existsSync(path.resolve(path.dirname(file), m[1])), `${file}: link ${m[1]}`);
     // `other.md` inside a reference names a sibling reference; `references/x.md` in SKILL.md a file below it.
     const refDir = path.dirname(file);
-    for (const m of text.matchAll(/`((?:references\/)?[\w-]+\.md)`/g)) {
+    for (const m of text.matchAll(/`((?:\.\.\/|[\w-]+\/)*[\w-]+\.md)`/g)) {
       if (file.startsWith(DOCS)) continue;
       assert.ok(fs.existsSync(path.join(refDir, m[1])), `${file}: ${m[1]}`);
     }
@@ -146,4 +153,27 @@ test("CRLF files parse the same, and the scaffold format check catches what it s
   assert.deepEqual(scaffoldErrors("## Scaffold\n\nRan it.\n\n```js\n```"), ["no **Ran:** or **Not run:** line before the code block"]);
   assert.deepEqual(scaffoldErrors("## Scaffold\n\n**Ran:** `x` (node)\n**Result:** ok\n\n```js\n```"), ["no **Trust check:** line"]);
   assert.deepEqual(scaffoldErrors("## Scaffold\n\n**Not run:** tool absent (k6)\n**Validated:** `k6 inspect` parsed it\n\n```js\n```"), []);
+});
+
+// Tools the research could not verify (verification/r2-tools.md): named only next to
+// "probe" or "at runtime", never with hard-coded flags taken on trust.
+const R2_UNVERIFIED = ["fast-check", "Hypothesis", "proptest", "jqwik", "rapid", "Semgrep", "c8", "coverage.py", "JaCoCo", "Pact", "nuclei", "checkov", "Threat Dragon", "Testcontainers", "Flagger", "flagd", "Sentry", "OTel", "Chaos Mesh", "Litmus", "TLC", "Apalache", "Alloy", "Dafny", "cargo-fuzz", "-fuzztime"];
+
+test("every unverified tool sits next to a probe-at-runtime mark", () => {
+  for (const s of skills) {
+    const dir = path.join(PACK, s, "references");
+    for (const f of fs.readdirSync(dir)) {
+      for (const line of read(path.join(dir, f)).split("\n")) {
+        if (line.startsWith("    ") || line.startsWith("```")) continue;
+        for (const t of R2_UNVERIFIED) if (new RegExp(`(^|[^\\w-])${t.replace(/[.-]/g, "\\$&")}([^\\w-]|$)`).test(line)) assert.match(line, /probe|at runtime/, `${s}/${f}: ${t} without a probe mark: ${line}`);
+      }
+    }
+  }
+});
+
+test("COVERAGE.md numbers the chart's 41 techniques 1..41, stage counts 19 + 6 + 5 + 11", () => {
+  const cov = read(path.join(PACK, "..", "..", "docs", "COVERAGE.md"));
+  const nums = [...cov.matchAll(/^\| (\d+) \|/gm)].map((m) => Number(m[1]));
+  assert.deepEqual(nums, Array.from({ length: 41 }, (_, i) => i + 1));
+  for (const h of ["Pre-production (19)", "Deploy (6)", "Release (5)", "Post-release (11)"]) assert.ok(cov.includes(`## ${h}`), h);
 });

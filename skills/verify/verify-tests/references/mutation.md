@@ -18,7 +18,7 @@ Change the code on purpose (a mutant) and check a test fails. A surviving mutant
 
 1. Scope to the diff. Never mutate the whole project on your own.
 2. Tool per stack, only if installed or the user OKs it:
-   - JS/TS: StrykerJS `npx stryker run` with `stryker.config.mjs`, `--incremental` (VERIFIED).
+   - JS/TS: StrykerJS `npx stryker run` with `stryker.config.mjs` (VERIFIED); incremental mode: probe `--help` at runtime.
    - Python: mutmut `mutmut run`, config in `[tool.mutmut]` or `setup.cfg` (VERIFIED).
    - Rust: `cargo mutants --in-diff <diff file>` (VERIFIED). Java: PIT `pitest-maven` `mutationCoverage` (VERIFIED). Go: gremlins `gremlins unleash` (VERIFIED).
    - Flags beyond these: probe `--help` at runtime.
@@ -67,5 +67,5 @@ StrykerJS on the diff, when installed (Stryker config VERIFIED; not run here):
 
 ```js
 // stryker.config.mjs
-export default { testRunner: "command", commandRunner: { command: "node --test" }, mutate: ["price.mjs"], incremental: true };
+export default { testRunner: "command", commandRunner: { command: "node --test" }, mutate: ["price.mjs"] };
 ```
