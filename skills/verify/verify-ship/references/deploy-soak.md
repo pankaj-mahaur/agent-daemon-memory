@@ -60,12 +60,12 @@ Tools:
 
 ## Scaffold
 
-**Ran:** `docker run --rm --network host -e BASE_URL=http://127.0.0.1:39017 -e SOAK_DURATION=10s -v "$PWD:/s:ro" grafana/k6:0.54.0 run --quiet /s/soak.js` (k6 0.54.0, image pulled with the user's OK, temp folder with a local node stub)
+**Ran:** `docker run --rm --network host -e BASE_URL=http://127.0.0.1:39017 -e SOAK_DURATION=10s -v "$PWD:/s:ro" grafana/k6:0.54.0 run --quiet /s/soak.js` (k6 0.54.0, image already present locally (pulled during authoring, before the downloads rule), temp folder with a local node stub)
 **Result:** exit 0; `checks 100.00% 20 out of 20`, `iterations 20`
 **Trust check:** stopped the stub, SOAK_DURATION=5s → exit 99 (thresholds failed)
 
 A soak script, run for 10 seconds against a local node stub in a temp dir
-with `docker run` of the k6 image (image pulled with the user's OK).
+with `docker run` of the k6 image (image already present locally (pulled during authoring, before the downloads rule)).
 
 ```js
 // soak.js
