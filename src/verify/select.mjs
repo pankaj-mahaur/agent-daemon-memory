@@ -1,0 +1,176 @@
+// Diff + detected stacks -> the techniques to run, each with a reason and an
+// estimated cost. Table-driven: one row per technique says which stack it fits,
+// when it applies, what it costs and how it is started (argv, never a shell line).
+//
+//   selectTechniques(detection, { budget })  ->  { techniques, skipped, nothing, notes, budget }
+
+import path from "node:path";
+import { isCodePath, isJsTestFile, isPyTestFile } from "./detect.mjs";
+
+export const BUDGETS = Object.freeze({
+  agent: { seconds: 60, label: "60 s" },
+  full: { seconds: 300, label: "5 min" },
+});
+export const BUDGET_SKIP = (b) => `skipped (budget: ${BUDGETS[b].label} — run verify-run for the full plan)`;
+
+const DOC_RE = /\.(md|mdx|markdown|rst|txt|adoc)$|(^|\/)(docs?|documentation)\/|(^|\/)(LICENSE|NOTICE|AUTHORS|CHANGELOG|CODEOWNERS)(\.[a-z]+)?$|\.(png|jpe?g|gif|svg|webp|ico)$/i;
+
+/** docs, code, test or other, for one changed path. */
+export function classifyPath(f) {
+  if (isJsTestFile(f) || isPyTestFile(f)) return "test";
+  if (isCodePath(f)) return "code";
+  if (DOC_RE.test(f)) return "docs";
+  return "other";
+}
+
+const runScript = (stack, name) => ({ tool: stack.manager === "npm" ? "npm" : stack.manager, args: ["run", name, ...(stack.manager === "npm" ? ["--silent"] : [])] });
+const inStack = (stack, changed, pred) => (changed ?? []).filter((f) => (stack.dir === "." || f.startsWith(`${stack.dir}/`)) && pred(f)).map((f) => (stack.dir === "." ? f : f.slice(stack.dir.length + 1)));
+
+// priority: lower runs first and wins the budget. estimate/timeBox in seconds.
+export const TECHNIQUES = [
+  {
+    id: "syntax",
+    title: "Syntax check of changed files",
+    stack: "js",
+    priority: 0,
+    estimate: 2,
+    timeBox: { agent: 15, full: 30 },
+    applies: (s, changed) => inStack(s, changed, (f) => /\.(c|m)?js$/.test(f)).length > 0,
+    reason: () => "changed JavaScript files parse",
+    commands: (s, changed) => inStack(s, changed, (f) => /\.(c|m)?js$/.test(f)).slice(0, 20).map((f) => ({ tool: "node", args: ["--check", f] })),
+  },
+  {
+    id: "syntax",
+    title: "Syntax check of changed files",
+    stack: "python",
+    priority: 0,
+    estimate: 3,
+    timeBox: { agent: 15, full: 30 },
+    applies: (s, changed) => inStack(s, changed, (f) => f.endsWith(".py")).length > 0,
+    reason: () => "changed Python files compile",
+    commands: (s, changed) => [{ tool: "python", args: ["-m", "py_compile", ...inStack(s, changed, (f) => f.endsWith(".py")).slice(0, 50)] }],
+  },
+  {
+    id: "unit-tests",
+    title: "Unit tests",
+    stack: "js",
+    priority: 1,
+    estimate: 30,
+    timeBox: { agent: 45, full: 240 },
+    applies: (s) => s.hasTests,
+    reason: (s) => (s.scripts.test ? `the repo's own test script (${s.runner ?? "runner unknown"})` : `${s.runner ?? "test"} files found`),
+    commands: (s) => {
+      if (s.scripts.test) return [{ tool: s.manager === "npm" ? "npm" : s.manager, args: ["test"], runner: s.runner }];
+      if (s.runner === "node:test") return [{ tool: "node", args: ["--test"], runner: s.runner }];
+      if (s.runner === "vitest") return [{ tool: "node", args: ["node_modules/vitest/vitest.mjs", "run"], requires: "node_modules/vitest/vitest.mjs", runner: s.runner }];
+      if (s.runner === "jest") return [{ tool: "node", args: ["node_modules/jest/bin/jest.js"], requires: "node_modules/jest/bin/jest.js", runner: s.runner }];
+      return [{ tool: "node", args: ["--test"], runner: "node:test" }];
+    },
+  },
+  {
+    id: "unit-tests",
+    title: "Unit tests",
+    stack: "python",
+    priority: 1,
+    estimate: 30,
+    timeBox: { agent: 45, full: 240 },
+    applies: (s) => s.hasTests,
+    reason: (s) => `${s.runner} test files found`,
+    commands: (s) => (s.runner === "pytest" ? [{ tool: "python", args: ["-m", "pytest", "-q"], probe: ["-m", "pytest", "--version"], runner: "pytest" }] : [{ tool: "python", args: ["-m", "unittest", "discover"], runner: "unittest" }]),
+  },
+  {
+    id: "typecheck",
+    title: "Type check",
+    stack: "js",
+    priority: 2,
+    estimate: 20,
+    timeBox: { agent: 40, full: 120 },
+    applies: (s) => !!s.scripts.typecheck || s.typescript,
+    reason: (s) => (s.scripts.typecheck ? `the repo's "${s.scripts.typecheck}" script` : "tsconfig.json present"),
+    commands: (s) => (s.scripts.typecheck ? [runScript(s, s.scripts.typecheck)] : [{ tool: "node", args: ["node_modules/typescript/bin/tsc", "--noEmit"], requires: "node_modules/typescript/bin/tsc" }]),
+  },
+  {
+    id: "lint",
+    title: "Lint",
+    stack: "js",
+    priority: 3,
+    estimate: 15,
+    timeBox: { agent: 30, full: 120 },
+    applies: (s) => !!s.scripts.lint,
+    reason: () => `the repo's "lint" script`,
+    commands: (s) => [runScript(s, "lint")],
+  },
+  {
+    id: "build",
+    title: "Build",
+    stack: "js",
+    priority: 4,
+    estimate: 60,
+    timeBox: { agent: 60, full: 180 },
+    applies: (s) => !!s.scripts.build,
+    reason: () => `the repo's "build" script`,
+    commands: (s) => [runScript(s, "build")],
+  },
+];
+
+/**
+ * @param {ReturnType<import("./detect.mjs").detectProject>} detection
+ * @param {{budget?: "agent"|"full"}} [opts]
+ */
+export function selectTechniques(detection, { budget = "agent" } = {}) {
+  if (!BUDGETS[budget]) throw new Error(`unknown budget "${budget}" (agent, full)`);
+  const changed = detection.changed;
+  const kinds = changed ? changed.map(classifyPath) : null;
+  const out = { budget, techniques: [], skipped: [], nothing: null, notes: [], noTests: [] };
+  for (const s of detection.untouched ?? []) out.skipped.push({ id: "*", stack: s.dir, reason: "package not touched by the diff" });
+
+  if (changed && changed.length === 0) out.notes.push("no diff against HEAD: verifying the whole project");
+  if (changed && changed.length && kinds.every((k) => k === "docs")) {
+    out.nothing = "a docs-only change";
+    return out;
+  }
+  if (!detection.stacks.length) {
+    out.nothing = detection.unsupported.length ? `an unsupported stack (${detection.unsupported.join(", ")})` : "no JavaScript/TypeScript or Python project found";
+    return out;
+  }
+  if (changed && changed.length && kinds.every((k) => k === "docs" || k === "other") && !changed.some((f) => /(^|\/)(package\.json|pyproject\.toml|setup\.(py|cfg)|requirements[^/]*\.txt|tsconfig[^/]*\.json)$/.test(f))) {
+    out.nothing = "a tiny change with no code files";
+    return out;
+  }
+  if (detection.unsupported.length) out.notes.push(`not verified here: ${detection.unsupported.join(", ")} (unsupported stack)`);
+
+  const all = [];
+  for (const s of detection.stacks) {
+    if (!s.hasTests) out.noTests.push(s.dir);
+    for (const t of TECHNIQUES) {
+      if (t.stack !== s.kind) continue;
+      if (!t.applies(s, changed)) {
+        if (t.id === "unit-tests") out.skipped.push({ id: t.id, stack: s.dir, reason: "no tests found" });
+        continue;
+      }
+      all.push({
+        id: t.id,
+        title: t.title,
+        stack: s.dir,
+        kind: s.kind,
+        cwd: s.dir === "." ? detection.root : path.join(detection.root, s.dir),
+        priority: t.priority,
+        reason: (detection.monorepo && s.dir !== "." ? `${s.name}: touched by the diff; ` : "") + t.reason(s),
+        estimate: t.estimate,
+        timeBox: Math.min(t.timeBox[budget], BUDGETS[budget].seconds),
+        commands: t.commands(s, changed),
+      });
+    }
+  }
+  all.sort((a, b) => a.priority - b.priority);
+  let spent = 0;
+  for (const t of all) {
+    if (spent + t.estimate > BUDGETS[budget].seconds) out.skipped.push({ id: t.id, stack: t.stack, reason: BUDGET_SKIP(budget), budget: true });
+    else {
+      spent += t.estimate;
+      out.techniques.push(t);
+    }
+  }
+  out.estimate = spent;
+  return out;
+}

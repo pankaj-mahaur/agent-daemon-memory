@@ -1,0 +1,258 @@
+// Run a plan's techniques as parallel child processes: argv arrays, no shell (the
+// same on Windows, where npm/pnpm resolve to their .cmd shims' real scripts), one
+// time box per technique and an overall budget. Output is read for counts only
+// and never kept.
+//
+//   runPlan(plan, { env, onProgress })  ->  results[]
+//   parseCounts(text, runner)           ->  { passed, failed, skipped, total, runner } | null
+//   probeTools(tools)                   ->  { node: "v22…", npm: "10…", python: "3.12…" | null }
+
+import fs from "node:fs";
+import path from "node:path";
+import { spawn, spawnSync } from "node:child_process";
+import { resolveCommand } from "../safe-spawn.mjs";
+import { BUDGETS } from "./select.mjs";
+
+const MAX_OUTPUT = 2 * 1024 * 1024;
+const ANSI = /\u001b\[[0-9;?]*[A-Za-z]/g;
+
+/** Candidate program names for a tool, in order. */
+export function toolCandidates(tool, platform = process.platform) {
+  if (tool === "python") return platform === "win32" ? ["python", "py", "python3"] : ["python3", "python"];
+  return [tool];
+}
+
+/**
+ * How to start a tool without a shell: { cmd, prefix } or null when it isn't installed.
+ * node is always this Node. Windows names resolve to absolute paths (npm.cmd -> node + npm-cli.js).
+ */
+export function resolveTool(tool, { env = process.env, platform = process.platform, execPath = process.execPath, probe = defaultProbe } = {}) {
+  if (tool === "node") return { cmd: execPath, prefix: [] };
+  if (tool === "npm") {
+    // The npm that ships with this Node, run by this Node: no shim to parse on Windows.
+    const dir = path.dirname(execPath);
+    for (const f of [path.join(dir, "node_modules", "npm", "bin", "npm-cli.js"), path.join(dir, "..", "lib", "node_modules", "npm", "bin", "npm-cli.js")]) {
+      if (fs.existsSync(f)) return { cmd: execPath, prefix: [f] };
+    }
+  }
+  for (const name of toolCandidates(tool, platform)) {
+    const r = resolveCommand(name, { env, platform });
+    if (!r.cmd) continue;
+    if (tool !== "npm" && !probe(r)) continue;
+    return { cmd: r.cmd, prefix: r.prefix ?? [] };
+  }
+  return null;
+}
+
+function defaultProbe(r) {
+  try {
+    const p = spawnSync(r.cmd, [...(r.prefix ?? []), "--version"], { encoding: "utf8", timeout: 10_000, windowsHide: true, shell: false });
+    return p.status === 0;
+  } catch {
+    return false;
+  }
+}
+
+/** The argv a command runs as: [file, args]. Throws for a shell-only form. */
+export function buildArgv(resolved, args) {
+  if (!resolved?.cmd) throw new Error("tool not resolved");
+  for (const a of args) if (typeof a !== "string") throw new Error("argv entries are strings");
+  return [resolved.cmd, [...resolved.prefix, ...args]];
+}
+
+/** Version strings of the tools, or null when missing. */
+export function probeTools(tools = ["node", "npm", "python"], opts = {}) {
+  const out = {};
+  for (const t of tools) {
+    if (t === "node") {
+      out.node = process.version;
+      continue;
+    }
+    const r = resolveTool(t, opts);
+    if (!r) {
+      out[t] = null;
+      continue;
+    }
+    try {
+      const p = spawnSync(r.cmd, [...r.prefix, "--version"], { encoding: "utf8", timeout: 10_000, windowsHide: true, shell: false });
+      out[t] = p.status === 0 ? String(p.stdout || p.stderr).trim().split(/\r?\n/)[0].replace(/^Python\s+/i, "") : null;
+    } catch {
+      out[t] = null;
+    }
+  }
+  return out;
+}
+
+const num = (s) => (s == null ? 0 : Number(s));
+
+/** Pass/fail/skip counts from a test runner's output (node:test, jest, vitest, pytest, unittest). */
+export function parseCounts(raw, runner = null) {
+  const text = String(raw ?? "").replace(ANSI, "");
+  const tryers = {
+    "node:test": () => {
+      const get = (k) => {
+        const m = [...text.matchAll(new RegExp(`^\\s*(?:#|ℹ)\\s*${k}\\s+(\\d+)\\s*$`, "gm"))];
+        return m.length ? Number(m[m.length - 1][1]) : null;
+      };
+      const pass = get("pass");
+      const fail = get("fail");
+      if (pass == null && fail == null) return null;
+      const skipped = num(get("skipped")) + num(get("todo"));
+      const total = get("tests") ?? num(pass) + num(fail) + skipped;
+      return { passed: num(pass), failed: num(fail), skipped, total };
+    },
+    jest: () => {
+      const m = text.match(/^Tests:\s+(.+?)\s*$/m);
+      if (!m) return null;
+      const part = (k) => num(m[1].match(new RegExp(`(\\d+) ${k}`))?.[1]);
+      return { passed: part("passed"), failed: part("failed"), skipped: part("skipped") + part("todo"), total: part("total") };
+    },
+    vitest: () => {
+      const m = text.match(/^\s*Tests\s+(.+?)\((\d+)\)\s*$/m);
+      if (!m) return null;
+      const part = (k) => num(m[1].match(new RegExp(`(\\d+) ${k}`))?.[1]);
+      return { passed: part("passed"), failed: part("failed"), skipped: part("skipped") + part("todo"), total: Number(m[2]) };
+    },
+    pytest: () => {
+      const lines = text.split(/\r?\n/).filter((l) => /\d+ (passed|failed|error|errors|skipped)\b/.test(l) && /\bin [\d.]+s\b/.test(l));
+      const l = lines[lines.length - 1];
+      if (!l) return /\bno tests ran\b/.test(text) ? { passed: 0, failed: 0, skipped: 0, total: 0 } : null;
+      const part = (re) => num(l.match(re)?.[1]);
+      const passed = part(/(\d+) passed/);
+      const failed = part(/(\d+) failed/) + part(/(\d+) errors?\b/);
+      const skipped = part(/(\d+) skipped/) + part(/(\d+) xfailed/) + part(/(\d+) deselected/);
+      return { passed, failed, skipped, total: passed + failed + skipped + part(/(\d+) xpassed/) };
+    },
+    unittest: () => {
+      const ran = text.match(/^Ran (\d+) tests? in/m);
+      if (!ran) return null;
+      const total = Number(ran[1]);
+      const fail = text.match(/^FAILED \(([^)]*)\)/m);
+      const f = fail ? num(fail[1].match(/failures=(\d+)/)?.[1]) + num(fail[1].match(/errors=(\d+)/)?.[1]) : 0;
+      const sk = num(text.match(/skipped=(\d+)/)?.[1]) + num(text.match(/expected failures=(\d+)/)?.[1]);
+      return { passed: total - f - sk, failed: f, skipped: sk, total };
+    },
+  };
+  const order = runner && tryers[runner] ? [runner, ...Object.keys(tryers).filter((k) => k !== runner)] : Object.keys(tryers);
+  for (const k of order) {
+    const r = tryers[k]();
+    if (r) return { ...r, runner: k };
+  }
+  return null;
+}
+
+function runOne(cmd, args, { cwd, env, timeoutMs, signal }) {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    let out = "";
+    let done = false;
+    let timedOut = false;
+    let child;
+    try {
+      const childEnv = { ...env, CI: env.CI ?? "1", FORCE_COLOR: "0", NO_COLOR: "1" };
+      // A parent node:test run sets this; a child test runner would then report to it, not print counts.
+      delete childEnv.NODE_TEST_CONTEXT;
+      child = spawn(cmd, args, { cwd, env: childEnv, shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    } catch (e) {
+      resolve({ exitCode: null, error: e.code ?? e.message, durationMs: 0, output: "" });
+      return;
+    }
+    const take = (b) => {
+      if (out.length < MAX_OUTPUT) out += b.toString("utf8");
+    };
+    child.stdout.on("data", take);
+    child.stderr.on("data", take);
+    const kill = () => {
+      timedOut = true;
+      killTree(child);
+    };
+    const timer = setTimeout(kill, timeoutMs);
+    const onAbort = () => kill();
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const finish = (r) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+      resolve({ ...r, timedOut, durationMs: Date.now() - started, output: out });
+    };
+    child.on("error", (e) => finish({ exitCode: null, error: e.code ?? e.message }));
+    child.on("close", (code, sig) => finish({ exitCode: code, signal: sig }));
+  });
+}
+
+function killTree(child) {
+  if (process.platform === "win32" && child.pid) {
+    try {
+      const sys = process.env.SystemRoot ? path.join(process.env.SystemRoot, "System32", "taskkill.exe") : null;
+      if (sys && fs.existsSync(sys)) {
+        spawnSync(sys, ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true, shell: false, timeout: 5000 });
+        return;
+      }
+    } catch {}
+  }
+  try {
+    child.kill("SIGKILL");
+  } catch {}
+}
+
+/**
+ * Run one technique: its commands in order (stop at the first failure).
+ * @returns {Promise<{id, stack, status:"pass"|"fail"|"skip"|"timeout"|"error", reason?, exitCode, durationMs, counts, commands: string[][]}>}
+ */
+export async function runTechnique(t, { env = process.env, resolve = resolveTool, signal } = {}) {
+  const base = { id: t.id, title: t.title, stack: t.stack, kind: t.kind, timeBox: t.timeBox, commands: [], exitCode: null, durationMs: 0, counts: null };
+  const deadline = Date.now() + t.timeBox * 1000;
+  for (const c of t.commands) {
+    const resolved = resolve(c.tool, { env });
+    if (!resolved) return { ...base, status: "skip", reason: `${c.tool} not found on PATH` };
+    if (c.requires && !fs.existsSync(path.join(t.cwd, c.requires))) return { ...base, status: "skip", reason: `${c.requires.split("/")[1]} not installed (install the project's dependencies first)` };
+    if (c.probe) {
+      const p = spawnSync(resolved.cmd, [...resolved.prefix, ...c.probe], { cwd: t.cwd, encoding: "utf8", timeout: 15_000, windowsHide: true, shell: false });
+      if (p.status !== 0) return { ...base, status: "skip", reason: `${c.probe.filter((a) => !a.startsWith("-"))[0] ?? c.tool} not installed` };
+    }
+    const [cmd, args] = buildArgv(resolved, c.args);
+    base.commands.push([c.tool, ...c.args]);
+    const left = deadline - Date.now();
+    if (left <= 0) return { ...base, status: "timeout", reason: `time box ${t.timeBox} s used up` };
+    const r = await runOne(cmd, args, { cwd: t.cwd, env, timeoutMs: left, signal });
+    base.durationMs += r.durationMs;
+    base.exitCode = r.exitCode;
+    const counts = c.runner || t.id === "unit-tests" ? parseCounts(r.output, c.runner) : null;
+    if (counts) base.counts = counts;
+    if (r.error) return { ...base, status: "error", reason: `could not start ${c.tool} (${r.error})` };
+    if (r.timedOut) return { ...base, status: "timeout", reason: signal?.aborted ? "stopped at the run's budget" : `time box ${t.timeBox} s` };
+    if (r.exitCode !== 0) return { ...base, status: "fail", reason: `exit code ${r.exitCode}` };
+  }
+  if (t.id === "unit-tests" && base.counts && base.counts.total === 0) return { ...base, status: "fail", reason: "the runner found no tests — never a pass" };
+  return { ...base, status: "pass" };
+}
+
+/**
+ * Run the plan's techniques in parallel (at most `concurrency` at once) inside the budget.
+ * @param {{techniques: any[], budget: "agent"|"full"}} plan
+ */
+export async function runPlan(plan, { env = process.env, concurrency = 4, onProgress = () => {}, resolve } = {}) {
+  const ac = new AbortController();
+  const overall = setTimeout(() => ac.abort(), BUDGETS[plan.budget].seconds * 1000);
+  const list = plan.techniques;
+  const results = new Array(list.length);
+  let next = 0;
+  let started = 0;
+  const worker = async () => {
+    while (next < list.length) {
+      const i = next++;
+      started++;
+      onProgress(`running ${list[i].id}${list[i].stack !== "." ? ` (${list[i].stack})` : ""} (${started}/${list.length})`);
+      results[i] = ac.signal.aborted
+        ? { id: list[i].id, title: list[i].title, stack: list[i].stack, status: "skip", reason: "skipped (budget used up)", commands: [], exitCode: null, durationMs: 0, counts: null }
+        : await runTechnique(list[i], { env, signal: ac.signal, ...(resolve ? { resolve } : {}) });
+    }
+  };
+  try {
+    await Promise.all(Array.from({ length: Math.min(concurrency, list.length) }, worker));
+  } finally {
+    clearTimeout(overall);
+  }
+  return results;
+}

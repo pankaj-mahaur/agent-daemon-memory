@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- New: the verify engine (`src/verify/`), the first half of the verification pack. It
+  reads the project (JavaScript/TypeScript and Python, workspace monorepos scoped to the
+  packages the diff touches), picks checks for the diff with a reason and a cost, runs
+  them as parallel child processes without a shell (60 s for the agent, 5 min for the
+  full run, a time box per check), and writes one readable summary to
+  `~/.agent-daemon/verify/<project>/last-summary.md`. A docs-only change, an unsupported
+  stack or a project without tests is reported as such, never as a pass. Evidence keeps
+  counts, exit codes and scrubbed commands only, for 14 days. Runs as
+  `node bin/verify.mjs`, the plugin's `server/verify.mjs` and
+  `npx agent-daemon-memory@beta verify`. See [docs/verification.md](docs/verification.md).
+- Build: the Claude Code plugin can now carry the verify pack's reference files and an
+  `agents/` folder.
+
 ## 3.3.0 (beta)
 
 The first release from this repository (npm dist-tag `beta`: `npx agent-daemon-memory@beta`).
