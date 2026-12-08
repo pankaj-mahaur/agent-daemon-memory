@@ -49,7 +49,9 @@ Command, exit code, pass/fail/skip counts, the mutation you tried and its result
 
 ## Scaffold
 
-Ran with `node --test` (Node 26) in a temp folder: 4 passed. Hand mutation `100 - discountPct` → `100 + discountPct` gave 1 failed; `> 100` → `> 101` gave 1 failed.
+**Ran:** `node --test unit.test.mjs` (Node 26, temp folder)
+**Result:** 4 passed, 0 failed
+**Trust check:** hand mutation `100 - discountPct` → `100 + discountPct`: 1 failed; `> 100` → `> 101`: 1 failed
 
 ```js
 // price.mjs

@@ -49,7 +49,9 @@ Command, exit code, counts, which endpoints or commands were covered, which link
 
 ## Scaffold
 
-Ran with `node --test` (Node 26) in a temp folder: 1 passed. Loosening the range check in `price.mjs` (`> 100` → `> 1000`) made it fail (status 200, expected 400).
+**Ran:** `node --test functional.test.mjs` (Node 26, temp folder, `price.mjs` from `unit.md`)
+**Result:** 1 passed, 0 failed
+**Trust check:** loosened the range check in `price.mjs` (`> 100` → `> 1000`): 1 failed (status 200, expected 400)
 
 ```js
 import { test } from "node:test";
