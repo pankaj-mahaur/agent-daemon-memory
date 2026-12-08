@@ -115,7 +115,7 @@ const noticeLine = (cwd, sid, version) => {
   if (!ps.length) return null;
   const by = {};
   for (const p of ps) by[KINDS[p.kind]?.label ?? p.kind] = (by[KINDS[p.kind]?.label ?? p.kind] ?? 0) + 1;
-  const parts = Object.entries(by).map(([k, n]) => `${n} ${k}`).join(", ");
+  const parts = Object.entries(by).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, n]) => `${n} ${k}`).join(", ");
   return `wrap-up: ${ps.length} proposal${ps.length === 1 ? "" : "s"} saved (${parts}). Nothing is applied until you review it in your own terminal: ${reviewCmd(version)}`;
 };
 
@@ -246,7 +246,7 @@ export function startLines({ input, cwd, env = process.env, version = null, now 
       if (now - (r.last ?? 0) >= gap) {
         const by = {};
         for (const p of listProposals(cwd, { status: "pending" })) by[KINDS[p.kind]?.label ?? p.kind] = (by[KINDS[p.kind]?.label ?? p.kind] ?? 0) + 1;
-        lines.push(`wrap-up: ${n} proposal${n === 1 ? "" : "s"} ready (${Object.entries(by).map(([k, c]) => `${c} ${k}`).join(", ")}). Review in your own terminal: ${reviewCmd(version)}`);
+        lines.push(`wrap-up: ${n} proposal${n === 1 ? "" : "s"} ready (${Object.entries(by).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, c]) => `${c} ${k}`).join(", ")}). Review in your own terminal: ${reviewCmd(version)}`);
         writeJson(remindFile(cwd), { last: now, n: (r.n ?? 0) + 1 });
       }
     }

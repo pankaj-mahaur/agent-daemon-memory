@@ -66,7 +66,7 @@ test("after the pass, the user gets one notice with the saved count (and none wh
   addProposal(P, { kind: "handoff", title: "handoff", body: "state", session: sid, flagged: false, flags: [] });
   addProposal(P, { kind: "doc-update", title: "readme", target: "README.md", edits: [], append: "x", session: sid, flagged: false, flags: [], base_sha256: "x" });
   const second = await stop({ transcript_path, stop_hook_active: true });
-  assert.match(second.systemMessage, /^wrap-up: 2 proposals saved \(1 handoff, 1 doc edit\)\. Nothing is applied until you review it in your own terminal: npx -y agent-daemon-memory/);
+  assert.match(second.systemMessage, /^wrap-up: 2 proposals saved \(1 doc edit, 1 handoff\)\. Nothing is applied until you review it in your own terminal: npx -y agent-daemon-memory/);
   assert.deepEqual(await stop({ transcript_path, stop_hook_active: true }), {}, "once");
   // nothing saved → nothing shown
   sid = "sess-empty";
@@ -285,7 +285,7 @@ test("the start line: N proposals ready, daily, then weekly after three reminder
   addProposal(P, { kind: "handoff", title: "h", body: "b", session: "old", flagged: false, flags: [] });
   addProposal(P, { kind: "doc-update", title: "d", target: "README.md", edits: [], append: "x", session: "old", flagged: false, flags: [], base_sha256: sha256(fs.readFileSync(path.join(P, "README.md"), "utf8")) });
   const one = await start();
-  assert.match(one, /wrap-up: 2 proposals ready \(1 handoff, 1 doc edit\)\. Review in your own terminal: npx -y agent-daemon-memory/);
+  assert.match(one, /wrap-up: 2 proposals ready \(1 doc edit, 1 handoff\)\. Review in your own terminal: npx -y agent-daemon-memory/);
   assert.ok(!/wrap-up/.test(await start()), "once a day");
   const { readJson, sub, writeJson } = await import("../src/wrapup/util.mjs");
   const f = path.join(sub(P, "ledger"), "reminder.json");
