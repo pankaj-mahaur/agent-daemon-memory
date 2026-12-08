@@ -47,7 +47,7 @@ If any rule would be broken, stop and ask.
 | Running web service, user OK given | [penetration](references/penetration.md) |
 | A vulnerability was fixed | [security-regression](references/security-regression.md) |
 
-4. Probe each tool before use (`<tool> --version`, `--help`). Missing tool: say "not run: tool absent", never fake a result.
+4. Probe each tool before use (`<tool> --version`, `--help`). Missing tool: report "not run: tool absent" and ask; never fake a result, and never add a tool, dependency or config on your own (a temporary npx, uvx or docker run that writes no repo files is fine).
 5. Triage every finding: real, false positive (with reason), or accepted risk (user decides).
 6. Fixed findings get a failing-first test (security-regression).
 

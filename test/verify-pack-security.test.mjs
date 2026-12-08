@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -65,5 +65,31 @@ test("no reference stores a real-looking secret", () => {
     const text = read(p);
     assert.doesNotMatch(text, /\bAKIA[0-9A-Z]{16}\b/);
     assert.doesNotMatch(text, /\bgh[pousr]_[A-Za-z0-9]{36,}\b/);
+  }
+});
+
+test("every relative markdown link resolves", () => {
+  for (const [label, p] of files) {
+    for (const m of read(p).matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)) {
+      const target = m[1];
+      if (/^[a-z]+:/i.test(target)) continue;
+      assert.ok(existsSync(path.resolve(path.dirname(p), target)), `${label}: broken link ${target}`);
+    }
+  }
+});
+
+// Tools confirmed against their docs in the plan's tool research (r2-tools.md).
+const VERIFIED_TOOLS = new Set(["stryker", "mutmut", "cargo-mutants", "pit", "gremlins", "jazzer.js", "atheris", "ruff",
+  "golangci-lint", "cargo-llvm-cov", "schemathesis", "playwright", "backstopjs", "lighthouse ci", "zap baseline", "pytm",
+  "k6", "locust", "conftest", "kubeconform", "hadolint", "toxiproxy", "promtool", "argo rollouts", "py-spy", "kani"]);
+
+test("every tool marked verified is in the verified set", () => {
+  for (const [label, p] of files) {
+    let n = 0;
+    for (const m of read(p).matchAll(/([A-Za-z][\w.\-]*(?: [A-Za-z][\w.\-]*)?)\s*\(verified[):]/g)) {
+      assert.ok(VERIFIED_TOOLS.has(m[1].trim().toLowerCase()), `${label}: "${m[1]}" marked verified but not in r2 set`);
+      n++;
+    }
+    if (label === "penetration" || label === "threat-modeling") assert.ok(n > 0, `${label}: expected a verified tool`);
   }
 });

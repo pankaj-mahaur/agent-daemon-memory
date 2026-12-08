@@ -49,7 +49,7 @@ Model file path, counts of threats by STRIDE letter, count mitigated, count with
 
 ## Scaffold
 
-Filled for a tiny sample app (upload service: browser, API, disk store). Written and checked by hand in a temp dir; no tool needed.
+Filled for a tiny sample app (upload service: browser, API, disk store) in a temp dir; no tool needed. Trust check applied: each of the 6 boundary flows has a row, and every test path exists in that sample (in a real repo, a missing test path is a gap).
 
 ```markdown
 ## DFD summary

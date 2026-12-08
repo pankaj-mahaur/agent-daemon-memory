@@ -15,7 +15,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 ## Steps
 
 1. Repo config first: `.semgrep.yml` or `.semgrep/`, `.gitleaks.toml`, `[tool.bandit]` in `pyproject.toml` or `.bandit`, gosec flags in CI, existing ignore files. Use the repo's rules and ignores as they are.
-2. Probe availability: `<tool> --version`. Missing: "not run: tool absent". Do not install globally without the user's OK.
+2. Probe availability: `<tool> --version`. Missing: report "not run: tool absent" and ask. Never add a tool, dependency or config to the repo on your own; a temporary npx, uvx or docker run that writes no repo files is fine.
 3. Pick by language (flags not verified here; probe `--help` first):
    - Any language: Semgrep OSS rules. The CLI is LGPL; Pro rules are closed, so do not assume them.
    - Python: Bandit.
@@ -50,7 +50,7 @@ Tool, version, command, exit code, files scanned, counts by severity and rule id
 
 ## Scaffold
 
-Ran in a temp git repo with two planted fake keys and one clean file. Result: `app.js:1 generic-assignment`, `config.js:1 aws-access-key-id`, `files=3 hits=2`, exit 1. Values are never printed.
+Ran in a temp git repo with two planted fake keys and one clean file (the planted samples are the trust check: a clean run only counts once these are caught). Result: `app.js:1 generic-assignment`, `config.js:1 aws-access-key-id`, `files=3 hits=2`, exit 1. Values are never printed.
 
 ```js
 // scan-secrets.mjs: prints file:line and rule name only, never the value.

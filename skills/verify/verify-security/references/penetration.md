@@ -56,4 +56,4 @@ docker run --rm --network host -t ghcr.io/zaproxy/zaproxy:stable \
   zap-baseline.py -t http://127.0.0.1:18089
 ```
 
-Result: `FAIL-NEW: 0  WARN-NEW: 7  PASS: 61`, exit 2 (warnings present). Warnings included missing CSP header [10038] and absent anti-CSRF tokens [10202]. nuclei: not run, tool absent.
+Trust check: the scan listed URLs from the target (alerts x 5 to x 15 instances), so it reached the app. Result: `FAIL-NEW: 0  WARN-NEW: 7  PASS: 61`, exit 2 (warnings present). Warnings included missing CSP header [10038] and absent anti-CSRF tokens [10202]. nuclei: not run, tool absent.
