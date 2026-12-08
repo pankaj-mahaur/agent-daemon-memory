@@ -44,7 +44,9 @@ Target, contract, command, duration, executions, corpus path, crashes found (sav
 
 ## Scaffold
 
-No tool. Ran with `node --test` (Node 26): about 25,000 executions in 2 s, no crash, 1 passed. With a planted `TypeError` on inputs containing `é=`, a 3 s run failed and saved the input to `fuzz-crashes/`.
+**Ran:** `node --test fuzz.test.mjs` (Node 26; no tool)
+**Result:** about 25,000 executions in 2 s, no crash, 1 passed
+**Trust check:** planted `TypeError` on inputs containing `é=`: a 3 s run failed and saved the input to `fuzz-crashes/`
 
 ```js
 import { test } from "node:test";

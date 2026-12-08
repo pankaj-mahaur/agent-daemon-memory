@@ -12,6 +12,26 @@ const SECTIONS = ["When", "Skip when", "Steps", "Trust check", "Exit criteria", 
 const TECHNIQUES = { "verify-tests": ["unit", "functional", "component", "regression", "smoke", "coverage", "mutation", "property-based", "fuzz"] };
 const MAX_REFERENCE_BYTES = 12 * 1024;
 
+// A Windows checkout may turn LF into CRLF: every parser here reads LF.
+export const normalize = (text) => text.replace(/\r\n?/g, "\n");
+const read = (file) => normalize(fs.readFileSync(file, "utf8"));
+
+// The scaffold format of _core.md section 7, checked line by line.
+const RAN = /^\*\*Ran:\*\* `[^`]+` \(.+\)$/m;
+const NOT_RUN = /^\*\*Not run:\*\* (tool absent|needs a human or infra) \(.+\)$/m;
+export function scaffoldErrors(section) {
+  const errors = [];
+  const head = section.slice(0, section.indexOf("```") < 0 ? undefined : section.indexOf("```"));
+  if (RAN.test(head)) {
+    if (!/^\*\*Result:\*\* \S/m.test(head)) errors.push("no **Result:** line");
+    if (!/^\*\*Trust check:\*\* \S/m.test(head)) errors.push("no **Trust check:** line");
+  } else if (NOT_RUN.test(head)) {
+    if (!/^\*\*Validated:\*\* \S/m.test(head)) errors.push("no **Validated:** line");
+  } else errors.push("no **Ran:** or **Not run:** line before the code block");
+  if (!section.includes("```")) errors.push("no code block");
+  return errors;
+}
+
 const skills = fs.readdirSync(PACK).filter((d) => fs.existsSync(path.join(PACK, d, "SKILL.md")));
 
 // TODO(verify P5 integration): verify-ship's release-* and post-* references are
@@ -39,7 +59,7 @@ test("the pack has its P1 entry skill", () => {
 
 test("every entry skill: named for its folder, model-invocable, triggers first, within the listing and body budgets", () => {
   for (const s of skills) {
-    const { meta, body } = front(fs.readFileSync(path.join(PACK, s, "SKILL.md"), "utf8"));
+    const { meta, body } = front(read(path.join(PACK, s, "SKILL.md")));
     assert.equal(meta.name, s);
     assert.match(s, /^verify(-[a-z]+)?$/);
     assert.equal(meta["disable-model-invocation"], undefined, `${s}: the model picks it`);
@@ -66,22 +86,21 @@ test("every technique reference: the eight sections in order, a scaffold that sa
     const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md") && !f.startsWith("_"));
     if (TECHNIQUES[s]) assert.deepEqual(files.map((f) => f.slice(0, -3)).sort(), [...TECHNIQUES[s]].sort(), `${s}: one file per technique`);
     for (const f of files) {
-      const text = fs.readFileSync(path.join(dir, f), "utf8");
+      const text = read(path.join(dir, f));
       assert.ok(Buffer.byteLength(text) <= MAX_REFERENCE_BYTES, `${s}/${f}: ${Buffer.byteLength(text)} bytes`);
       const heads = [...text.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
       assert.deepEqual(heads, SECTIONS, `${s}/${f}: sections`);
       const scaffold = text.slice(text.indexOf("## Scaffold"));
-      assert.match(scaffold, /\bRan\b/, `${s}/${f}: the scaffold says what was run`);
-      assert.match(scaffold, /```/, `${s}/${f}: a concrete example`);
+      assert.deepEqual(scaffoldErrors(scaffold), [], `${s}/${f}: scaffold format (_core.md section 7)`);
       assert.match(text, /_core\.md/, `${s}/${f}: points at the shared core`);
     }
   }
 });
 
 test("shared core and evidence format hold the parts every technique relies on", () => {
-  const core = fs.readFileSync(path.join(PACK, "verify-tests", "references", "_core.md"), "utf8");
+  const core = read(path.join(PACK, "verify-tests", "references", "_core.md"));
   for (const h of ["Detect", "Setup gate", "Trust check", "Evidence", "Universal anti-patterns", "The pyramid"]) assert.match(core, new RegExp(`^## \\d\\. ${h}`, "m"), h);
-  const ev = fs.readFileSync(path.join(PACK, "verify-tests", "references", "_evidence.md"), "utf8");
+  const ev = read(path.join(PACK, "verify-tests", "references", "_evidence.md"));
   assert.match(ev, /no applicable technique/);
   assert.match(ev, /skipped \(budget: 60 s/);
   assert.match(ev, /exit <code>/);
@@ -96,7 +115,7 @@ test("every VERIFIED tool mark names a tool from the verified research set", () 
   for (const s of skills) {
     const dir = path.join(PACK, s, "references");
     for (const f of fs.readdirSync(dir)) {
-      const text = fs.readFileSync(path.join(dir, f), "utf8");
+      const text = read(path.join(dir, f));
       for (const m of text.matchAll(/VERIFIED/g)) {
         const before = text.slice(0, m.index);
         const clause = before.slice(Math.max(before.lastIndexOf("\n"), before.lastIndexOf(". "), before.lastIndexOf("; ")));
@@ -119,7 +138,7 @@ test("every link and reference path in the pack and its docs resolves", () => {
   const DOCS = path.join(PACK, "..", "..", "docs");
   files.push(path.join(DOCS, "verification.md"), path.join(DOCS, "COVERAGE.md"));
   for (const file of files) {
-    const text = fs.readFileSync(file, "utf8");
+    const text = read(file);
     for (const m of text.matchAll(/\]\(([^)#]+\.md)(#[^)]*)?\)/g)) if (!pendingShip(file, m[1])) assert.ok(fs.existsSync(path.resolve(path.dirname(file), m[1])), `${file}: link ${m[1]}`);
     // `other.md` inside a reference names a sibling reference; `references/x.md` in SKILL.md a file below it.
     const refDir = path.dirname(file);
@@ -129,8 +148,20 @@ test("every link and reference path in the pack and its docs resolves", () => {
     }
   }
   // COVERAGE.md: every row marked done points at a file that exists.
-  const cov = fs.readFileSync(path.join(DOCS, "COVERAGE.md"), "utf8");
+  const cov = read(path.join(DOCS, "COVERAGE.md"));
   const done = [...cov.matchAll(/^\|[^\n]*?(verify-[a-z]+) → `(references\/[\w-]+\.md)`[^\n]*P1 done/gm)];
   assert.equal(done.length, 9);
   for (const [, skill, ref] of done) assert.ok(fs.existsSync(path.join(PACK, skill, ref)), `${skill}/${ref}`);
+});
+
+test("CRLF files parse the same, and the scaffold format check catches what it should", () => {
+  const lf = read(path.join(PACK, "verify-tests", "references", "unit.md"));
+  const crlf = lf.replace(/\n/g, "\r\n");
+  assert.equal(normalize(crlf), lf);
+  const sk = read(path.join(PACK, "verify-tests", "SKILL.md")).replace(/\n/g, "\r\n");
+  assert.match(normalize(sk), /^---\n[\s\S]*?\n---\n/, "frontmatter found after normalizing");
+  assert.deepEqual(scaffoldErrors(normalize(crlf).slice(lf.indexOf("## Scaffold"))), []);
+  assert.deepEqual(scaffoldErrors("## Scaffold\n\nRan it.\n\n```js\n```"), ["no **Ran:** or **Not run:** line before the code block"]);
+  assert.deepEqual(scaffoldErrors("## Scaffold\n\n**Ran:** `x` (node)\n**Result:** ok\n\n```js\n```"), ["no **Trust check:** line"]);
+  assert.deepEqual(scaffoldErrors("## Scaffold\n\n**Not run:** tool absent (k6)\n**Validated:** `k6 inspect` parsed it\n\n```js\n```"), []);
 });

@@ -66,6 +66,10 @@ Tools:
 
 ## Scaffold
 
+**Ran:** `docker run --rm -v "$PWD:/p" -w /p openpolicyagent/conftest:v0.56.0 test good.yaml digest.yaml --policy policy` (conftest 0.56.0, kubeconform 0.6.7, hadolint 2.12.0, images pulled with the user's OK, temp folder)
+**Result:** conftest exit 0 (8 tests, 8 passed); kubeconform exit 0 (1 valid); hadolint exit 0
+**Trust check:** bad.yaml + untagged.yaml → conftest exit 1 with 4 failures, one per rule
+
 A Rego policy for Deployments, run on a good and a bad manifest with
 `docker run` images in a temp dir (images pulled with the user's OK).
 

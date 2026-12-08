@@ -62,6 +62,10 @@ Tools:
 
 ## Scaffold
 
+**Ran:** `docker compose -p $P -f compose.test.yml up -d --wait` (then a psql query; Docker Compose 5.8.1, postgres:16.4-alpine pulled with the user's OK, temp folder)
+**Result:** config exit 0; up exit 0; query exit 0 printing `1`; green twice from a clean start
+**Trust check:** stopped the db container → the same query exited 1 (`service "db" is not running`)
+
 A compose file for a throwaway Postgres (image pulled with the user's OK),
 validated and run in a temp dir,
 with a red run proving the check depends on the database.

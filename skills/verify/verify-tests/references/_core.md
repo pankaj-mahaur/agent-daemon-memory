@@ -43,3 +43,15 @@ Exact command, exit code, pass/fail/skip counts, duration, seeds, tool version w
 ## 6. The pyramid
 
 Many fast low-level tests, fewer functional ones, very few end-to-end. When a high-level test catches a bug, add a low-level test that pins it too. Run the cheapest level first; stop and report at the first real failure.
+
+## 7. Scaffold format (every technique file)
+
+The `## Scaffold` section of a technique file holds one concrete minimal example that was actually run, and says so in exactly these lines before the code block:
+
+```
+**Ran:** `<exact command>` (<runtime and version>, <where: temp folder, fixture>)
+**Result:** <counts or output that proves it ran>
+**Trust check:** <what was broken or planted> → <the red result>
+```
+
+When the example could not be run, the first line is instead `**Not run:** tool absent (<tool>)` (or `needs a human or infra (<why>)`), followed by `**Validated:** <what was checked instead, such as a dry run or a config check>`. The scaffold must not contain anything the file's anti-patterns ban.

@@ -43,7 +43,9 @@ Property in words, command, exit code, run count, seed, shrunk counterexample if
 
 ## Scaffold
 
-No library. Ran with `node --test` (Node 26) against `price.mjs` from `unit.md`: 2 passed. With a planted bug (adds 1 to the total when the discount is 37) and `PROP_SEED=1`, the property test failed.
+**Ran:** `node --test property.test.mjs` (Node 26, `price.mjs` from `unit.md`; no library)
+**Result:** 2 passed, 0 failed
+**Trust check:** planted bug (adds 1 to the total when the discount is 37) with `PROP_SEED=1`: 1 failed, seed in the message
 
 ```js
 import { test } from "node:test";
