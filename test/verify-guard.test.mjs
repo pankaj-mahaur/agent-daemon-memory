@@ -145,7 +145,7 @@ test("nonstop records the flag in the run summary instead of asking", async () =
     const out = await verifyGuard(call(project, "Write", { file_path: testFile(project), content: TAMPERS["skip-added"] }), { env });
     assert.equal(out, null);
     const text = fs.readFileSync(sessionSummaryPath(project, "s1", { env }), "utf8");
-    assert.match(text, /## Trust flags \(recorded by the guard\)\n- test\/f\.test\.js: skip-added/);
+    assert.match(text, /## Trust flags \(recorded by the guard\)\n- test[\\/]f\.test\.js: skip-added/);
     // Env nonstop too, on an auto run.
     setRunState(project, "s9", { budget: "agent", mode: "auto", sessionSummary: sessionSummaryPath(project, "s1", { env }) }, { env });
     assert.equal(await verifyGuard({ ...call(project, "Write", { file_path: testFile(project), content: TAMPERS["only-added"] }), session_id: "s9" }, { env: { ...env, AD_VERIFY_MODE: "nonstop" } }), null);

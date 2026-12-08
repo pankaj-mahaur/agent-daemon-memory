@@ -67,7 +67,7 @@ test("routes: a launcher entry is a dispatcher entry of its host; anchored on it
   assert.equal(exec.launcher, true);
   assert.equal(exec.event, "tool.before");
   assert.equal(exec.host, "claude-code");
-  assert.deepEqual(exec.steps, ["rules-check"]);
+  assert.deepEqual(exec.steps, ["rules-check", "verify-guard"]);
   const shell = R.classifyHandler({ type: "command", command: `node '${launcher.replace(/\\/g, "/")}' hook prompt.submit --host gemini` }, { hostEvent: "UserPromptSubmit" });
   assert.equal(shell.launcher, true);
   assert.equal(shell.host, "gemini");
@@ -94,7 +94,7 @@ test("setup with the plugin on: tool.before (exec form, onFailure continue) and 
   const after1 = t.settings();
   assert.deepEqual(after1.hooks.PreToolUse[0], USER_HOOK, "the user's group stays first, untouched");
   assert.deepEqual(after1.hooks.PreToolUse[1], {
-    matcher: "Bash|PowerShell|Write|Edit",
+    matcher: "Bash|PowerShell|Write|Edit|MultiEdit",
     hooks: [{ type: "command", command: "node", args: [t.launcher, "hook", "tool.before", "--host", "claude-code"], timeout: 5, onFailure: "continue" }],
   });
   assert.deepEqual(after1.env, { FOO: "bar", AD_TOOL_SHELL: "1" });

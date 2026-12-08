@@ -90,7 +90,7 @@ test("Claude Code: marketplace and plugin manifests, ./ paths, the hooks wrapper
   for (const h of handlers) {
     assert.equal(h.command, "node", JSON.stringify(h));
     assert.equal(h.args[0], "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs");
-    assert.match(h.args[1], /^(prompt\.submit|session\.start|tool\.after|subagent\.stop)$/);
+    assert.match(h.args[1], /^(prompt\.submit|session\.start|tool\.after|subagent\.stop|tool\.before)$/);
     assert.deepEqual(h.args.slice(2), ["--host", "claude-code", "--plugin"]);
   }
   // No tool.before in the plugin: setup writes it (a plugin can't require a Claude Code version).
@@ -98,6 +98,7 @@ test("Claude Code: marketplace and plugin manifests, ./ paths, the hooks wrapper
   assert.ok(!handlers.some((h) => h.args.includes("tool.before")));
   // The prompts the model scheduled and the subagents' reports are recorded, so they aren't captured as typed.
   assert.equal(hooks.hooks.PostToolUse[0].matcher, "CronCreate|ScheduleWakeup");
+  assert.equal(hooks.hooks.PreToolUse[0].matcher, "^(Write|Edit|MultiEdit|NotebookEdit)$");
   assert.ok(hooks.hooks.SubagentStop);
   assert.ok(fs.existsSync(path.join(CC_PLUGIN, "server", "bin", "hook.mjs")), "the dispatcher is in the plugin");
   const server = json(path.join(CC_PLUGIN, ".mcp.json")).mcpServers[NAME];
