@@ -117,7 +117,12 @@ const dirOf = (root) => path.join(root, "state", "work-modes");
 const key = (s) => createHash("sha256").update(String(s)).digest("hex").slice(0, 32);
 const fileOf = (session, root) => path.join(dirOf(root), `${key(session)}.json`);
 const projectKey = (dir) => {
-  const r = path.resolve(String(dir));
+  let r = path.resolve(String(dir));
+  try {
+    r = fs.realpathSync.native(r); // macOS: /var is /private/var in a server's cwd
+  } catch {
+    // gone: as spelled
+  }
   return process.platform === "win32" || process.platform === "darwin" ? r.toLowerCase() : r;
 };
 const CURRENT = (root) => path.join(dirOf(root), "current.json");
