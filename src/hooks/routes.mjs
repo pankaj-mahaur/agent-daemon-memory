@@ -19,6 +19,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { claudeConfigDir } from "../env/host-dirs.mjs";
+import { onPath } from "../env/on-path.mjs";
+import { uniqueFiles } from "../env/same-file.mjs";
 
 export const HOOK_PATH = fileURLToPath(new URL("../../bin/hook.mjs", import.meta.url));
 
@@ -130,6 +132,7 @@ export const EXEC_FORM_MIN_VERSION = "2.1.314";
 // ad's older entries: `ad …`, `agent-daemon …` or node with ad's own runtime/src/cli.mjs, then the step.
 // Another tool's cli.mjs with a step-like word is never ad's.
 const LEGACY_RE = /(?:(?:^|[\s"'/\\])(?:ad|agent-daemon)(?:\.cmd|\.ps1|\.exe)?["']?|[\\/]runtime[\\/]src[\\/]cli\.mjs["']?)\s+(hook\s+[\w-]+|session-start|query-retrieve|digest)(?=\s|$|["'])/;
+const LEGACY_PROGRAM_RE = /(?:^|[\\/])(?:ad|agent-daemon)(?:\.cmd|\.ps1|\.exe)?$|[\\/]runtime[\\/]src[\\/]cli\.mjs$/i;
 const LEGACY_STEPS = {
   "hook bash-pre": "bash-pre-guard",
   "hook bash-post": "bash-post-log",
@@ -205,15 +208,26 @@ export function classifyHandler(handler, { hostEvent = null, matcher = null } = 
   if (!lm) return null;
   const sub = lm[1].replace(/\s+/g, " ");
   const step = sub === "hook skill-use" && hostEvent === "UserPromptExpansion" ? "slash-command-use" : LEGACY_STEPS[sub];
-  return step ? { kind: "legacy", event: null, steps: [step], plugin: false, script: null } : null;
+  if (!step) return null;
+  // The program the older entry starts (`ad`, a path to it, or a checkout's cli.mjs): entryAlive resolves it.
+  const program = shellWords(command).find((w) => LEGACY_PROGRAM_RE.test(w)) ?? "ad";
+  return { kind: "legacy", event: null, steps: [step], plugin: false, script: null, program };
 }
 
 /**
  * The entry can run: a dispatcher route's script is still there (an `ad init`
- * run from a checkout or cache that is gone leaves a dead path). Older `ad …`
- * entries go through PATH and the plugin's through its own variable: assumed live.
+ * run from a checkout or cache that is gone leaves a dead path). An older `ad …`
+ * entry runs only when its program resolves as doctor's command.missing resolves it
+ * (a bare name on PATH, a path that exists): settings synced from another machine
+ * without agent-daemon carry entries that never run. The plugin's goes through its
+ * own variable: assumed live.
  */
-export function entryAlive(info, { exists = fs.existsSync } = {}) {
+export function entryAlive(info, { exists = fs.existsSync, env = process.env, platform = process.platform } = {}) {
+  if (info?.kind === "legacy") {
+    const p = info.program ?? "ad";
+    if (/[\\/]/.test(p)) return !path.isAbsolute(p) && !path.win32.isAbsolute(p) ? true : exists(p);
+    return onPath(p, { env, platform });
+  }
   if (info?.kind !== "dispatcher" || info.plugin || !info.script || !path.isAbsolute(info.script)) return true;
   if (!exists(info.script)) return false;
   // A launcher entry of a host uninstall turned off captures nothing (dists.json next to it).
@@ -244,8 +258,8 @@ export function ourHandlers(hooks) {
 }
 
 /** The steps ad's entries in a hooks map run (live: only entries whose script is still there). */
-export function installedSteps(hooks, { live = false } = {}) {
-  return new Set(ourHandlers(hooks).filter((o) => !live || entryAlive(o.info)).flatMap((o) => o.info.steps));
+export function installedSteps(hooks, { live = false, env } = {}) {
+  return new Set(ourHandlers(hooks).filter((o) => !live || entryAlive(o.info, env ? { env } : {})).flatMap((o) => o.info.steps));
 }
 
 const foldCase = process.platform === "win32" || process.platform === "darwin";
@@ -345,7 +359,8 @@ export function claudeSettingsFiles({ env = process.env, home = os.homedir(), cw
   const userDir = claudeConfigDir({ env, home });
   const files = [path.join(userDir, "settings.json")];
   if (cwd) files.push(path.join(cwd, ".claude", "settings.json"), path.join(cwd, ".claude", "settings.local.json"));
-  return files;
+  // cwd = HOME: the project's settings file is the user's; read once, or every route counts twice.
+  return uniqueFiles(files);
 }
 
 const readHooks = (file) => {
@@ -363,7 +378,7 @@ const readHooks = (file) => {
  * when this is true, so nothing runs twice.
  */
 export function adStepInClaudeSettings(step, opts = {}) {
-  return claudeSettingsFiles(opts).some((file) => ourHandlers(readHooks(file)).some((o) => !o.info.plugin && o.handler.if === undefined && entryAlive(o.info) && o.info.steps.includes(step)));
+  return claudeSettingsFiles(opts).some((file) => ourHandlers(readHooks(file)).some((o) => !o.info.plugin && o.handler.if === undefined && entryAlive(o.info, { env: { ...process.env, ...(opts.env ?? {}) } }) && o.info.steps.includes(step)));
 }
 
 /**

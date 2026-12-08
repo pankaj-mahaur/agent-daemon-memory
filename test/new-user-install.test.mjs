@@ -2,6 +2,7 @@
 // before any write, a dry run writes nothing, and uninstall removes the empty
 // config.toml and skills folder ad created. Temp homes only.
 import "./arm-seams.mjs";
+import { fakeAdEnv } from "../testkit/fake-ad.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -137,7 +138,7 @@ test("claudeHasAdHooks reads CLAUDE_CONFIG_DIR (an Omarchy agent account), so a 
   const acct = path.join(h, "acct-claude");
   fs.mkdirSync(acct);
   fs.writeFileSync(path.join(acct, "settings.json"), JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "ad hook user-prompt-extract" }] }] } }));
-  const env = { CLAUDE_CONFIG_DIR: acct };
+  const env = fakeAdEnv(h, { CLAUDE_CONFIG_DIR: acct });
   assert.equal(claudeHasAdHooks(h), false);
   assert.equal(claudeHasAdHooks(h, env), true);
   assert.equal(HOSTS[0].defaultCapture({ home: h, env }), "hooks");
@@ -152,4 +153,46 @@ test("doctor: the Claude Code plugin counts as set up (no 'No hosts set up yet')
   enablePlugin(t);
   await doctorLines(t);
   assert.doesNotMatch(t.text(), /No hosts set up yet/);
+});
+
+test("older `ad hook …` entries with no `ad` on PATH don't count as capture: tools, and install names them", async () => {
+  const { claudeHasAdHooks, codexHasAdHooks, deadLegacyHooks, HOSTS } = await import("../src/memory-install/hosts.mjs");
+  const h = tmp();
+  fs.mkdirSync(path.join(h, ".claude"));
+  fs.writeFileSync(path.join(h, ".claude", "settings.json"), JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "ad hook user-prompt-extract" }] }], SessionStart: [{ hooks: [{ type: "command", command: "ad session-start --output-json" }] }] } }));
+  const noAd = { PATH: path.join(h, "empty-bin") };
+  assert.equal(claudeHasAdHooks(h, noAd), false);
+  assert.equal(HOSTS[0].defaultCapture({ home: h, env: noAd }), "tools");
+  assert.deepEqual(deadLegacyHooks(h, noAd), [{ host: "claude-code", files: [path.join(h, ".claude", "settings.json")] }]);
+  // With ad on PATH they run again.
+  const withAd = fakeAdEnv(h, noAd);
+  assert.equal(claudeHasAdHooks(h, withAd), true);
+  assert.deepEqual(deadLegacyHooks(h, withAd), []);
+  assert.equal(codexHasAdHooks(h, noAd), false);
+});
+
+test("install with dead older `ad` entries (settings synced, no ad): capture stays on, the entries are named, never removed", async () => {
+  const t = homeCtx();
+  const dir = path.join(t.h, ".claude-none");
+  fs.mkdirSync(dir);
+  const settings = path.join(dir, "settings.json");
+  const text = JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "ad hook user-prompt-extract" }] }], SessionStart: [{ hooks: [{ type: "command", command: "ad session-start --output-json" }] }] } });
+  fs.writeFileSync(settings, text);
+  t.ctx.env.PATH = path.join(t.h, "no-bin");
+  await install({ ctx: t.ctx, yes: true, dryRun: true });
+  const out = t.text();
+  assert.doesNotMatch(out, /already capture here/);
+  assert.match(out, /Found older `ad hook …` entries in .* but `ad` isn't installed: they don't run\. Remove them \(doctor shows which\) or install agent-daemon\./);
+  assert.match(out, /setup: add the prompt\.submit hook/, "setup's own hooks capture instead");
+  assert.equal(fs.readFileSync(settings, "utf8"), text);
+});
+
+test("cwd = HOME: the project's .claude/settings.json is the user's, read once (no route counted twice)", async () => {
+  const { claudeSettingsFiles, claudeHookSources, duplicateSteps } = await import("../src/hooks/routes.mjs");
+  const h = tmp();
+  fs.mkdirSync(path.join(h, ".claude"));
+  fs.writeFileSync(path.join(h, ".claude", "settings.json"), JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: "command", command: "ad session-start --output-json" }] }] } }));
+  const opts = { env: {}, home: h, cwd: h };
+  assert.deepEqual(claudeSettingsFiles(opts), [path.join(h, ".claude", "settings.json"), path.join(h, ".claude", "settings.local.json")]);
+  assert.deepEqual(duplicateSteps(claudeHookSources(opts).map((s) => ({ name: s.name, hooks: s.hooks }))), []);
 });

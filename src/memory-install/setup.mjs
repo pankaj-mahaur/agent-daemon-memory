@@ -26,6 +26,7 @@ import { claudePluginEnabled } from "./hosts.mjs";
 import { canonicalSha256, itemId, openLedger2ForWrite, readLedger2, removalDecision, upsertItem, writeLedger2 } from "./ledger2.mjs";
 import { CODEX_MARKER_PATH, UNSAFE_ROOT, codexConfigFile, codexHandler, codexHooksFile, inlineHooks, markerFiltered, safeToml, tomlAppendGroup, tomlGroupBlock, tomlMarkerAdd, tomlMarkerRemove, tomlRemoveGroup } from "./setup-codex.mjs";
 import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
+import { uniqueFiles } from "../env/same-file.mjs";
 
 /** The memory steps setup routes through the launcher (with the always-installed ones: the plugin's routes + tool.before). */
 export const MEMORY_STEPS = Object.freeze(["session-start", "user-prompt-extract", "query-retrieve"]);
@@ -1165,7 +1166,7 @@ export function launcherReferenceFiles(ctx, ledgerFiles = []) {
   files.add(path.join(codexHome, "hooks.json"));
   // ad's own engine home: its hooks.json runs tool.before through the launcher (L7 D10).
   for (const name of ["engine", "codex-home"]) files.add(path.join(ctx.root, name, "hooks.json"));
-  return [...files];
+  return uniqueFiles([...files]);
 }
 
 /** The files that still start the launcher → [path]. */

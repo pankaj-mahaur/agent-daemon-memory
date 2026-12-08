@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { recordScheduled } from "../src/hooks/prompt-source.mjs";
 import { MAX_REMEMBER } from "../src/hooks/remember.mjs";
 import { projectSlug } from "../src/memory/episodic.mjs";
+import { fakeAdEnv } from "../testkit/fake-ad.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { build, NAME } = await import("../scripts/build-host-packages.mjs");
@@ -182,7 +183,9 @@ test("ad init's entry from an older ad (no remember in it): the plugin defers, s
   assert.equal(journal(w).length, 0, "the older ad's entry captures it, not the plugin");
   // ad's pre-dispatcher command entries are older still.
   fs.writeFileSync(path.join(w.h, ".claude", "settings.json"), JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "ad hook user-prompt-extract" }] }] } }));
-  assert.match(out(pluginHook("prompt.submit", w, { session_id: "s1", cwd: w.repo, prompt: `${CC} x y z` })).systemMessage ?? "", /older ad/);
+  // They run through PATH: with `ad` there the plugin defers; without it they never run, so the plugin captures.
+  assert.match(out(pluginHook("prompt.submit", w, { session_id: "s1", cwd: w.repo, prompt: `${CC} x y z` }, fakeAdEnv(w.h))).systemMessage ?? "", /older ad/);
+  assert.doesNotMatch(out(pluginHook("prompt.submit", w, { session_id: "s1", cwd: w.repo, prompt: `${CC} x y z` }, { [Object.keys(w.env).find((k) => k.toUpperCase() === "PATH") ?? "PATH"]: path.join(w.h, "no-bin") })).systemMessage ?? "", /older ad/);
 });
 
 test("one capture with ad init's own route there too: the plugin saves it, ad's entry leaves it alone", async () => {
