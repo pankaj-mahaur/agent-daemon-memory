@@ -153,6 +153,11 @@ async function callTool(name, args) {
   const s = await memoryScope();
   // Record tools: memory/capture.mjs decides (an unbound server records nothing).
   if (RECORDERS[name]) return (await captureExplicit({ kind: RECORDERS[name], fields: args, scope: s, host: HOST, mode: CAPTURE })).message;
+  // The session-end loop's tools (src/wrapup/tools.mjs): they write pending proposals and nothing else.
+  if (name === "wrapup_brief" || name === "wrapup_submit") {
+    if (s.kind !== "project" && s.kind !== "cross-project") return UNBOUND_TEXT;
+    return (await import("../wrapup/tools.mjs")).callWrapupTool(name, args, { scope: s, host: HOST });
+  }
   if (name === "memory_stats" && s.kind !== "project" && s.kind !== "cross-project") return `scope: ${s.kind}${s.kind === "unbound" ? " (no project signal)" : ""}`;
   if (s.kind === "collision") return COLLISION_TEXT;
   if (s.kind !== "project" && s.kind !== "cross-project") return UNBOUND_TEXT;

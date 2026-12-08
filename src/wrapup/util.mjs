@@ -1,0 +1,93 @@
+// Shared plumbing of the session-end learning loop (src/wrapup/): where its files live,
+// small JSON helpers, id and path hygiene. No imports beyond node built-ins and this
+// package's own path helpers: the hook dispatcher loads it.
+//
+// Everything the loop stores sits in the project's data folder (memory/project-dir.mjs),
+// under wrapup/: sessions/ (one small state file per session), pending/ (SessionEnd
+// markers), briefs/ (what each brief showed), proposals/ (one JSON per proposal, with its
+// status), undo/ (reverse operations of applied proposals), rejected.json (keyed hashes).
+
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { createHash, randomBytes } from "node:crypto";
+import { projectDataDir } from "../memory/project-dir.mjs";
+
+export const DAY_MS = 86_400_000;
+/** Pending proposals expire after this long; an expired one can be restored for RESTORE_DAYS. */
+export const EXPIRY_DAYS = 14;
+export const RESTORE_DAYS = 7;
+/** At most this many proposals per session (the validator drops the rest) and pending in all. */
+export const MAX_PER_SESSION = 8;
+export const MAX_PENDING = 30;
+export const MAX_BODY = 6 * 1024;
+export const MAX_DIFF_LINES = 200;
+
+export const wrapupDir = (cwd) => path.join(projectDataDir(cwd), "wrapup");
+export const sub = (cwd, name) => path.join(wrapupDir(cwd), name);
+
+/** A session id as a file name: itself when plain, else its hash. */
+export const sessionKey = (sid) => {
+  const s = String(sid ?? "");
+  return /^[A-Za-z0-9._-]{1,96}$/.test(s) && !/^\.+$/.test(s) ? s : createHash("sha256").update(s).digest("hex").slice(0, 32);
+};
+
+export const sha256 = (text) => createHash("sha256").update(text).digest("hex");
+export const newId = () => `${Date.now().toString(36)}-${randomBytes(3).toString("hex")}`;
+
+export function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+/** Write a file in one rename; creates the folder. Never throws. → true when written. */
+export function writeJson(file, value) {
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = `${file}.${process.pid}.${Date.now().toString(36)}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(value), { mode: 0o600 });
+    fs.renameSync(tmp, file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function listJson(dir) {
+  try {
+    return fs
+      .readdirSync(dir)
+      .filter((n) => n.endsWith(".json"))
+      .map((n) => path.join(dir, n));
+  } catch {
+    return [];
+  }
+}
+
+/** Home folder spelled `~`, in text that leaves the machine's own folders (briefs, proposals). */
+export function homeToTilde(text, home = os.homedir()) {
+  let out = String(text ?? "");
+  const variants = new Set([home, home.replace(/\\/g, "/")].filter((h) => h && h.length > 2));
+  for (const h of variants) out = out.split(h).join("~");
+  return out;
+}
+
+/** The real path of an existing folder or file, or the resolved one when it doesn't exist yet. */
+export function realOrResolved(p) {
+  try {
+    return fs.realpathSync.native(p);
+  } catch {
+    return path.resolve(p);
+  }
+}
+
+/** Is `child` inside `root` (both real paths; the root itself doesn't count)? */
+export function inside(root, child) {
+  const r = path.relative(root, child);
+  return Boolean(r) && !r.startsWith("..") && !path.isAbsolute(r);
+}
+
+export const normText = (s) => String(s ?? "").toLowerCase().replace(/\s+/g, " ").trim();
