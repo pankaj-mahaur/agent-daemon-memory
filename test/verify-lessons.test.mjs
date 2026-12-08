@@ -14,7 +14,15 @@ process.env.HOME = HOME;
 process.env.USERPROFILE = HOME;
 process.env.AD_ROOT = path.join(HOME, ".agent-daemon");
 for (const k of ["AD_MEMORY_DB", "AD_MEMORY_PROJECT", "CLAUDE_PROJECT_DIR", "AD_HOOK_NO_MIGRATE", "AD_HOOK_HOST", "AD_SESSION_ID", "AD_VERIFY_MODE", "NODE_TEST_CONTEXT"]) delete process.env[k];
-after(() => fs.rmSync(HOME, { recursive: true, force: true, maxRetries: 30, retryDelay: 100 }));
+// The store stays open in this process: close it first (Windows can not delete an open file).
+after(async () => {
+  try {
+    (await import("../src/memory/episodic.mjs")).closeDb();
+  } catch {
+    // never opened
+  }
+  fs.rmSync(HOME, { recursive: true, force: true, maxRetries: 30, retryDelay: 100 });
+});
 
 const { fixture, cleanup } = await import("../testkit/verify-fixtures.mjs");
 const { writeEvidence, evidenceDir } = await import("../src/verify/evidence.mjs");
