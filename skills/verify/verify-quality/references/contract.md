@@ -1,0 +1,62 @@
+# Contract
+
+Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.md](../../verify-tests/references/_evidence.md)
+
+## When
+
+- A shared API, OpenAPI/GraphQL/protobuf schema, event payload, config or file format changes.
+- A provider and its consumers live in different repos or deploy separately.
+
+## Skip when
+
+- The interface is private to one module and all callers change in the same diff (types and tests cover it).
+
+## Steps
+
+1. Find the repo's contract setup first: Pact files, an OpenAPI spec, `schemathesis.toml`, `buf.yaml`, a CI contract job.
+2. Diff the schema on base vs head. Classify each change: additive (new optional field) or breaking (removed or renamed field, new required input, narrowed type, changed status code).
+3. Run provider verification against the running provider:
+   - OpenAPI: Schemathesis (VERIFIED: `schemathesis.toml`, `st run`) against a local server.
+   - Consumer-driven: Pact — file paths unverified, probe `--help` at runtime.
+   - protobuf: `buf breaking` — probe `--help` at runtime.
+4. If no tool is available, compare the schemas with a small script (see Scaffold).
+
+## Trust check
+
+- Seed a breaking rename and confirm provider verification fails. If it still passes, the check does not cover that field.
+- The spec used is the one the provider serves, not a stale copy.
+
+## Exit criteria
+
+- No breaking change, or every breaking change is versioned (new path or version) and listed for the user.
+
+## Evidence to report
+
+- Spec files compared, list of additive and breaking changes, verification command and result, seeded-break result.
+
+## Anti-patterns
+
+- Editing the consumer contract to match the new provider without asking.
+- Regenerating the spec from the new code and calling it "compatible".
+- Treating "tests pass" as "consumers still work".
+
+## Scaffold
+
+Ran in a temp dir with node only (no Schemathesis). `v1.json` has required `id`, `name`; `v2.json` renames `name` to `fullName`.
+
+```js
+// check.mjs — compare a 200 response schema in two OpenAPI docs.
+import { readFileSync } from "node:fs";
+const [oldF, newF, path] = process.argv.slice(2);
+const schema = (f) => JSON.parse(readFileSync(f, "utf8")).paths[path].get.responses["200"].content["application/json"].schema;
+const o = schema(oldF), n = schema(newF);
+const breaks = [];
+for (const k of o.required ?? []) {
+  if (!n.properties?.[k]) breaks.push(`removed required field "${k}"`);
+  else if (n.properties[k].type !== o.properties[k].type) breaks.push(`field "${k}" type ${o.properties[k].type} -> ${n.properties[k].type}`);
+}
+if (breaks.length) { console.log("BREAKING: " + breaks.join("; ")); process.exit(1); }
+console.log("compatible");
+```
+
+Result lines: `node check.mjs v1.json v1.json /user` → `compatible`; `node check.mjs v1.json v2.json /user` → `BREAKING: removed required field "name"` (exit 1).

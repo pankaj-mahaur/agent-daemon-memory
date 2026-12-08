@@ -1,0 +1,63 @@
+# Performance
+
+Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.md](../../verify-tests/references/_evidence.md)
+
+## When
+
+- A change affects latency, throughput, memory or how a service scales (queries, caching, concurrency, payload size).
+- A latency or capacity claim is made.
+
+## Skip when
+
+- No running service can be started locally or in staging.
+- The change is a micro-optimisation — use [benchmark.md](benchmark.md).
+
+## Steps
+
+1. Use the repo's load setup first (k6 scripts, Locust files, a `perf` script).
+2. Run only against local or staging. Never against production.
+3. Fix the load profile: request count or duration, concurrency, payload. Same profile before and after.
+4. Tools: k6 (VERIFIED: `k6 run`), Locust (VERIFIED: `--headless`), py-spy (VERIFIED: `record/top/dump`) for Python profiles, `node --cpu-prof` for Node. clinic.js is not a default (unmaintained).
+5. Record p50, p95, p99 and error count on the base branch, then on the change.
+6. If it regresses, profile (`node --cpu-prof`, py-spy) and name the hot frame.
+
+## Trust check
+
+- Error count is zero or unchanged; fast errors are not a speedup.
+- p95/p99 compared to a baseline from the same machine and profile.
+- The run was long enough to warm caches and JIT (repeat it; numbers agree within noise).
+
+## Exit criteria
+
+- No p95/p99 regression beyond the agreed budget (default 10%) and no new errors.
+
+## Evidence to report
+
+- Target (local or staging), profile, tool and version, p50/p95/p99 and errors before and after, profile file if taken.
+
+## Anti-patterns
+
+- Reporting averages only.
+- Changing the load profile between runs.
+- Load testing production or a shared environment without permission.
+- One short run on a cold service.
+
+## Scaffold
+
+Ran with node only (`node load.mjs`), a fixed profile against a local server:
+
+```js
+import http from "node:http";
+const srv = http.createServer((q, r) => { let s = 0; for (let i = 0; i < 2e4; i++) s += i; r.end(String(s)); }).listen(0);
+const port = srv.address().port, N = 2000, C = 20, lat = []; let errors = 0, sent = 0;
+const one = () => new Promise((res) => { const t = process.hrtime.bigint();
+  http.get({ port, agent: false }, (r) => { r.resume(); r.on("end", () => { if (r.statusCode !== 200) errors++; lat.push(Number(process.hrtime.bigint() - t) / 1e6); res(); }); })
+    .on("error", () => { errors++; res(); }); });
+const worker = async () => { while (sent < N) { sent++; await one(); } };
+await Promise.all(Array.from({ length: C }, worker));
+lat.sort((a, b) => a - b); const p = (q) => lat[Math.floor(q * (lat.length - 1))].toFixed(2);
+console.log(`n=${lat.length} errors=${errors} p50=${p(0.5)}ms p95=${p(0.95)}ms p99=${p(0.99)}ms`);
+srv.close();
+```
+
+Result line: `n=2000 errors=0 p50=50.20ms p95=97.62ms p99=177.20ms`. Profile: `node --cpu-prof --cpu-prof-dir=prof bench.mjs` wrote `prof/CPU.<date>.<pid>.0.001.cpuprofile`.
