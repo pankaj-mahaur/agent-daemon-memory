@@ -22,8 +22,13 @@ const rejectedFile = (cwd) => path.join(sub(cwd, "ledger"), "rejected.json");
 export const LIVE = new Set(["pending"]);
 
 /** Store a new pending proposal. → the record. */
+// Strictly increasing within a process: proposals saved in one call keep the order they were given in.
+let lastCreated = 0;
+
 export function addProposal(cwd, rec, { now = Date.now() } = {}) {
   const id = newId();
+  now = Math.max(now, lastCreated + 1);
+  lastCreated = now;
   const row = { ...rec, id, v: 1, status: "pending", origin: "wrapup", model_drafted: true, created: now, expires: now + EXPIRY_DAYS * DAY_MS, tier: KINDS[rec.kind]?.tier ?? "C" };
   row.sig = signRecord(row);
   writeJson(fileOf(cwd, id), row);
