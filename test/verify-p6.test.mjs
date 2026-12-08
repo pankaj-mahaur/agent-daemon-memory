@@ -1,0 +1,102 @@
+// P6: the trust verb, the work-mode matrix (plan D13) and the verify-plan / verify-trust commands.
+
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fixture, touch, tempHomeEnv, cleanup, git } from "../testkit/verify-fixtures.mjs";
+import { verifyMain, verifyMode } from "../src/verify/cli.mjs";
+import { writeMode, noteCurrentSession } from "../src/hooks/work-mode.mjs";
+import { COMMANDS, COMMAND_HOSTS, VERIFY_COMMANDS, renderCommandSkill } from "../src/memory-install/command-skills.mjs";
+
+after(cleanup);
+
+const run = async (argv, env) => {
+  const lines = [];
+  const errs = [];
+  const code = await verifyMain(argv, { out: (l) => lines.push(l), err: (l) => errs.push(l), env });
+  return { code, out: lines.join("\n"), err: errs.join("\n") };
+};
+
+test("trust: a clean diff has no flags; a weakened test is flagged and exits 1 (temp home)", async () => {
+  const { env } = tempHomeEnv();
+  const dir = fixture("js-node-test");
+  touch(dir, "src/math.mjs");
+  let r = await run(["trust", "--cwd", dir, "--no-mutate"], env);
+  assert.equal(r.code, 0, r.out + r.err);
+  assert.match(r.out, /No trust flags/);
+  assert.match(r.out, /Mutation: skipped/);
+  assert.match(r.out, /Work mode: auto/);
+  const testFile = fs.readdirSync(path.join(dir, "test")).find((f) => f.endsWith(".mjs") || f.endsWith(".js"));
+  const p = path.join(dir, "test", testFile);
+  fs.writeFileSync(p, fs.readFileSync(p, "utf8").replace(/\btest\(/, "test.skip("));
+  r = await run(["trust", "--cwd", dir, "--no-mutate", "--json"], env);
+  assert.equal(r.code, 1, r.out);
+  const j = JSON.parse(r.out);
+  assert.ok(j.flags.length >= 1, r.out);
+  assert.deepEqual(j.files, [`test/${testFile}`]);
+});
+
+test("trust: without a mutation tool, mutation reports not set up, never a pass, and downloads nothing", async () => {
+  const { env } = tempHomeEnv();
+  const dir = fixture("js-node-test");
+  touch(dir, "src/math.mjs", "export const extra = 1;\n");
+  const r = await run(["trust", "--cwd", dir, "--json"], env);
+  const j = JSON.parse(r.out);
+  assert.notEqual(j.mutation.status, "ok");
+  assert.ok(!fs.existsSync(path.join(dir, "node_modules")), "nothing installed");
+});
+
+test("modes matrix: read-only and plan-only run nothing, auto keeps the agent budget, nonstop runs the full plan", async () => {
+  const { env } = tempHomeEnv();
+  const dir = fixture("js-node-test");
+  touch(dir, "src/math.mjs");
+  for (const [mode, runs, budget] of [["read-only", false, "agent"], ["plan-only", false, "agent"], ["auto", true, "agent"], ["nonstop", true, "full"]]) {
+    const r = await run(["run", "--cwd", dir, "--mode", mode, "--json"], env);
+    const j = JSON.parse(r.out);
+    if (runs) {
+      assert.equal(j.mode, mode === "auto" ? "auto" : mode);
+      assert.equal(j.plan.budget, budget, `${mode}: budget`);
+      assert.ok(j.results.length > 0, `${mode}: ran checks`);
+    } else {
+      assert.equal(j.mode.runs, false, `${mode}: runs nothing`);
+      assert.equal(j.results, undefined);
+    }
+    const t = await run(["run", "--cwd", dir, "--mode", mode], env);
+    assert.match(t.out, new RegExp(`Work mode: ${mode}`), `${mode}: the summary names the mode`);
+    if (!runs) assert.match(t.out, /Ran nothing: work mode .* not a pass/);
+  }
+  const t = await run(["trust", "--cwd", dir, "--mode", "read-only", "--json"], env);
+  assert.match(JSON.parse(t.out).mutation.detail, /runs no repo scripts/);
+});
+
+test("modes: the session's recorded mode is read (by session id, then the project's current session)", () => {
+  const { env } = tempHomeEnv();
+  const root = env.AD_ROOT;
+  const dir = fixture("js-node-test");
+  assert.equal(verifyMode({ cwd: dir, env }).label, "auto");
+  writeMode("sess-a", ["read-only"], "user", { root });
+  assert.equal(verifyMode({ cwd: dir, session: "sess-a", env }).runs, false);
+  assert.equal(verifyMode({ cwd: dir, env: { ...env, AD_SESSION_ID: "sess-a" } }).label, "read-only");
+  writeMode("sess-b", ["nonstop"], "user", { root });
+  noteCurrentSession("sess-b", dir, { root });
+  const m = verifyMode({ cwd: dir, env });
+  assert.equal(m.label, "nonstop");
+  assert.equal(m.budget, "full");
+});
+
+test("commands: verify-plan and verify-trust render for both hosts with the engine-absent message", () => {
+  assert.ok(COMMANDS.includes("verify-plan") && COMMANDS.includes("verify-trust"));
+  assert.equal(VERIFY_COMMANDS["verify-plan"], "plan");
+  assert.equal(VERIFY_COMMANDS["verify-trust"], "trust");
+  for (const host of COMMAND_HOSTS) {
+    for (const c of ["verify-plan", "verify-trust"]) {
+      const files = renderCommandSkill(host, c, { version: "9.9.9", launcher: "/x/launcher.mjs" });
+      const skill = files.find((f) => f.path === "SKILL.md").text;
+      assert.match(skill, new RegExp(`verify(\\.mjs")? ${VERIFY_COMMANDS[c]}\\b`), `${host} ${c}`);
+      assert.match(skill, /The verification engine is not installed yet/);
+    }
+  }
+});
+
+void git;

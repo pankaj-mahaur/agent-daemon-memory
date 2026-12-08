@@ -18,8 +18,12 @@ It is part of the next release and is being built in parts; this page says what 
 | `/agent-daemon-memory:verify-run` | Claude Code (plugin) | plans and runs the checks for the current diff (about 5 minutes at most), prints a summary and writes it to a file |
 | `$agent-daemon-memory-verify-run` | the other command host (skills installed by `setup`) | the same, through the installed launcher |
 | `/agent-daemon-memory:verify-report` · `$agent-daemon-memory-verify-report` | both | shows the last summary again; runs nothing |
+| `/agent-daemon-memory:verify-plan` · `$agent-daemon-memory-verify-plan` | both | shows which techniques fit the diff, which are skipped and why, and the work mode; runs nothing |
+| `/agent-daemon-memory:verify-trust` · `$agent-daemon-memory-verify-trust` | both | the trust gate on the diff: flags weakened, skipped or deleted tests, and mutation-tests changed lines where a mutation tool is already installed (time-boxed, no downloads) |
 
-You don't have to type anything for the everyday case: the `verify-tests` skill tells the agent to verify after it changes code and before it says it is done.
+You don't have to type anything for the everyday case: the `verify` router skill tells the agent to verify after it changes code and before it says it is done. It runs the engine's plan (`verify.mjs plan`), reads it, and sends each technique to the pack skill and reference that carries it (`verify-tests`, `verify-quality`, `verify-security`, `verify-ui`, `verify-ship`; a table of all 41 techniques). It also holds the honesty rules: no completion claim without fresh evidence, never a faked pass, your OK for each run against a shared environment and for any download.
+
+On Claude Code the router may hand each technique's results to the plugin's `verifier` agent (read-only: Read, Grep, Glob), several in parallel, and merge their findings into one summary. On the other command host the agent analyses them one after another. Running the checks themselves is always the engine's job: parallel child processes on both hosts.
 
 The summary file lives under your state folder: `~/.agent-daemon/verify/<project>/last-summary.md` (the full path is printed).
 
@@ -33,12 +37,17 @@ After install, and once per project on each host at the start of a session, you 
 
 ## Modes
 
-When the plugin's modes ship, verification follows them:
+Verification follows the session's work mode (`/agent-daemon-memory:mode`); every summary names the mode:
 
-- `read-only`: plans only; runs no repository scripts.
-- `plan-only`: the plan with reasons, nothing run.
-- `auto` (the default): the 60-second agent budget.
-- `nonstop`: the full plan without pausing; trust flags are recorded in the summary instead of asking.
+| Mode | `verify run` | `verify trust` |
+|---|---|---|
+| `read-only` | shows the plan; runs no repository scripts | tamper flags only (a git read); no mutation |
+| `plan-only` | shows the plan, as `verify-plan` | tamper flags only; no mutation |
+| `auto` (the default) | the 60-second agent budget (`verify-run` still asks for the full plan) | flags, and mutation in a 60-second box |
+| `nonstop` | the full plan without pausing; trust flags are recorded in the summary instead of asking | flags, and mutation in a 5-minute box |
+| any other mode | as `auto` | as `auto` |
+
+The engine reads the mode from the session (`--session`, `AD_SESSION_ID`, or the project's current session); `--mode <name>` overrides it.
 
 No mode lets the agent deploy, shift traffic, or run load or chaos tests against production.
 

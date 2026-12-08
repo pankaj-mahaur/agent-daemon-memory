@@ -184,8 +184,10 @@ say "continue".
 
 The agent proves its changes with tests that can fail, and reports the evidence
 (command, exit code, counts). Type `/agent-daemon-memory:verify-run` in Claude Code
-to check the current diff, `/agent-daemon-memory:verify-report` to see the last
-summary. Details: [verification](docs/verification.md) · [coverage](docs/COVERAGE.md).
+to check the current diff, `/agent-daemon-memory:verify-plan` to see which checks fit
+(runs nothing), `/agent-daemon-memory:verify-trust` to check that the diff's tests can
+be trusted, `/agent-daemon-memory:verify-report` to see the last summary. The `verify`
+skill routes the agent to the right checks and follows your work mode. Details: [verification](docs/verification.md) · [coverage](docs/COVERAGE.md).
 
 ## Docs
 

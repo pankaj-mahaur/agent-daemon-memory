@@ -8,7 +8,13 @@ Who runs it:
 - **agent-scaffold**: the agent writes the script, config or manifest and validates it locally or as a dry run; running it for real needs a human or shared infrastructure.
 - **human-infra**: a person or a shared environment does it; the agent hands over a checklist and never claims a pass.
 
-Status: every row has its reference file. **done (P1)**: verify-tests; **done (P2)**: the engine's trust checks (regression red to green, tamper detection) and mutation on changed lines; **done (P4)**: the quality, UI and security packs; **done (P5)**: verify-ship (deploy, release, post-release). Production-side techniques never deploy, shift traffic, or run load or chaos against production; the agent writes and dry-runs, a human applies.
+Status: every row has its reference file. **done (P1)**: verify-tests; **done (P2)**: the engine's trust checks (regression red to green, tamper detection) and mutation on changed lines; **done (P4)**: the quality, UI and security packs; **done (P5)**: verify-ship (deploy, release, post-release); **done (P6)**: the router. Production-side techniques never deploy, shift traffic, or run load or chaos against production; the agent writes and dry-runs, a human applies.
+
+## Router
+
+| Entry | Skill | Who runs it | Status |
+|---|---|---|---|
+| Plan, route each technique below to its reference, honesty rules, work modes | [`verify`](../skills/verify/verify/SKILL.md) (commands `verify-plan`, `verify-run`, `verify-trust`, `verify-report`; the read-only `verifier` agent for parallel analysis) | agent | done (P6) |
 
 ## Pre-production (19)
 

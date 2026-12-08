@@ -3,6 +3,9 @@
 //   run    [--budget agent|full] [--cwd <dir>] [--json] [--session <id>]   plan, run, write the summary
 //   plan   [--budget agent|full] [--cwd <dir>] [--json]                    plan only; runs and writes nothing
 //   report [--cwd <dir>] [--json]                                          the last summary
+//   trust  [--cwd <dir>] [--json] [--base <ref>] [--no-mutate]            the trust gate on the diff
+// The session's work mode (plan D13) shapes run and trust: read-only and plan-only run no
+// repo scripts (run shows the plan), auto keeps the 60 s agent budget, nonstop runs the full plan.
 // Exit codes: 0 done (a summary that verified nothing says so), 1 a check failed, 2 usage.
 
 import path from "node:path";
@@ -13,23 +16,50 @@ import { renderSummary, verdict } from "./summary.mjs";
 import fs from "node:fs";
 import { getRunState, readSummary, sessionSummaryPath, setRunState, summaryPath, writeSummary, writePrivate } from "./state.mjs";
 import { writeEvidence } from "./evidence.mjs";
+import { trustReport } from "./trust.mjs";
+import { mutate } from "./mutate.mjs";
+import { adRoot } from "../ad-root.mjs";
+import { currentSession, readMode, label as modeLabel } from "../hooks/work-mode.mjs";
 
-export const VERIFY_USAGE = `verify run|plan|report [--budget agent|full] [--cwd <dir>] [--json] [--session <id>]
+export const VERIFY_USAGE = `verify run|plan|report|trust [--budget agent|full] [--cwd <dir>] [--json] [--session <id>] [--mode <name>] [--base <ref>] [--no-mutate]
   run     plan the checks for this diff, run them (agent: 60 s; full: 5 min) and write the summary
   plan    show the plan only (runs nothing)
-  report  print the last summary`;
+  report  print the last summary
+  trust   the trust gate on the diff: tamper flags, and mutation on changed lines where a tool is installed`;
+
+/**
+ * The session's work mode and what it means for verification (plan D13).
+ * @returns {{ modes: string[], label: string, runs: boolean, budget: string|null, note: string }}
+ */
+export function verifyMode({ cwd, session, override, env = process.env } = {}) {
+  let modes = [];
+  if (override) modes = String(override).split(/[+,\s]+/).filter((m) => m && m !== "auto");
+  else {
+    const root = adRoot({ env });
+    const s = session ?? env.AD_SESSION_ID ?? currentSession(cwd, { root });
+    if (s) modes = readMode(s, { root }).modes;
+  }
+  const label = modeLabel(modes);
+  if (modes.includes("read-only")) return { modes, label, runs: false, budget: null, note: "plans only; runs no repo scripts" };
+  if (modes.includes("plan-only")) return { modes, label, runs: false, budget: null, note: "plan only, as verify-plan" };
+  if (modes.includes("nonstop")) return { modes, label, runs: true, budget: "full", note: "the full plan" };
+  return { modes, label, runs: true, budget: null, note: modes.length ? "" : "agent budget 60 s unless the full plan was asked for" };
+}
 
 export function parseVerifyArgs(argv) {
-  const o = { cmd: argv[0], budget: "agent", cwd: process.cwd(), json: false, session: null };
+  const o = { cmd: argv[0], budget: "agent", cwd: process.cwd(), json: false, session: null, mode: null, base: "HEAD", mutate: true };
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--budget") o.budget = argv[++i];
+    else if (a === "--mode") o.mode = argv[++i];
+    else if (a === "--base") o.base = argv[++i];
+    else if (a === "--no-mutate") o.mutate = false;
     else if (a === "--cwd") o.cwd = argv[++i];
     else if (a === "--json") o.json = true;
     else if (a === "--session") o.session = argv[++i];
     else return { error: `unknown option ${a}` };
   }
-  if (!["run", "plan", "report"].includes(o.cmd)) return { error: o.cmd ? `unknown command ${o.cmd}` : "a command is needed" };
+  if (!["run", "plan", "report", "trust"].includes(o.cmd)) return { error: o.cmd ? `unknown command ${o.cmd}` : "a command is needed" };
   if (!BUDGETS[o.budget]) return { error: `unknown budget "${o.budget}" (agent, full)` };
   if (!o.cwd) return { error: "--cwd needs a folder" };
   o.cwd = path.resolve(o.cwd);
@@ -70,25 +100,61 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
     else out(text ?? `No verify summary for ${o.cwd} yet. Run: verify run`);
     return 0;
   }
+  const mode = verifyMode({ cwd: o.cwd, session: o.session, override: o.mode, env });
+  if (o.cmd === "trust") return trustMain(o, mode, { out, env });
+  if (mode.budget === "full") o.budget = "full";
   const detection = detectProject(o.cwd);
   const plan = selectTechniques(detection, { budget: o.budget });
-  if (o.cmd === "plan") {
-    if (o.json) out(JSON.stringify({ project: detection.root, plan: planJson(plan) }, null, 2));
-    else out(renderSummary({ plan, detection, ran: false }));
+  if (o.cmd === "plan" || !mode.runs) {
+    if (o.json) out(JSON.stringify({ project: detection.root, mode: { name: mode.label, runs: mode.runs }, plan: planJson(plan) }, null, 2));
+    else out(renderSummary({ plan, detection, ran: false, mode }) + (o.cmd === "run" ? `\nRan nothing: work mode ${mode.label} (${mode.note}). This is not a pass.` : ""));
     return 0;
   }
   const tools = probeTools(["node", ...(detection.stacks.some((s) => s.kind === "js") ? ["npm"] : []), ...(detection.stacks.some((s) => s.kind === "python") ? ["python"] : [])], { env });
   const results = plan.nothing ? [] : await runPlan(plan, { env, onProgress: (m) => (o.json ? null : err(m)) });
   const at = Date.now();
   const file = summaryPath(o.cwd, { env });
-  const text = renderSummary({ plan, results, detection, tools, file, at });
+  const text = renderSummary({ plan, results, detection, tools, file, at, mode });
   writeSummary(o.cwd, text, { env });
   const session = o.session ?? env.AD_SESSION_ID ?? "cli";
   const sessionSummary = writePrivate(sessionSummaryPath(o.cwd, session, { env }), text);
   writeEvidence(o.cwd, results, { env, now: at, budget: o.budget, sessionId: session });
   const v = verdict(plan, results);
   setRunState(o.cwd, session, { budget: o.budget, verdict: v, summary: file, sessionSummary }, { env, now: at });
-  if (o.json) out(JSON.stringify({ verdict: v, file, plan: planJson(plan), results: results.map((r) => ({ id: r.id, stack: r.stack, status: r.status, reason: r.reason, exitCode: r.exitCode, durationMs: r.durationMs, counts: r.counts })) }, null, 2));
+  if (o.json) out(JSON.stringify({ verdict: v, mode: mode.label, file, plan: planJson(plan), results: results.map((r) => ({ id: r.id, stack: r.stack, status: r.status, reason: r.reason, exitCode: r.exitCode, durationMs: r.durationMs, counts: r.counts })) }, null, 2));
   else out(text);
   return v === "fail" ? 1 : 0;
+}
+
+const flagLine = (f) => `- ${f.file}: ${f.kind ?? f.id ?? f.code ?? "flag"}${f.detail ? ` — ${f.detail}` : ""}`;
+
+/** verify trust: tamper flags on the diff's tests, then mutation on changed lines (time-boxed, no downloads). */
+async function trustMain(o, mode, { out, env }) {
+  const report = trustReport({ repo: o.cwd, base: o.base, env });
+  let mutation;
+  if (!o.mutate) mutation = { status: "skipped", detail: "--no-mutate" };
+  else if (!mode.runs) mutation = { status: "skipped", detail: `work mode ${mode.label}: runs no repo scripts` };
+  else {
+    try {
+      mutation = await mutate({ repo: o.cwd, base: o.base, env, timeoutMs: mode.budget === "full" ? 300000 : 60000 });
+    } catch (e) {
+      mutation = { status: "error", detail: String(e?.message ?? e).slice(0, 300) };
+    }
+  }
+  if (o.json) {
+    out(JSON.stringify({ mode: mode.label, flags: report.flags, info: report.info, files: report.files.map((f) => f.path), mutation }, null, 2));
+    return report.flags.length ? 1 : 0;
+  }
+  const L = ["# Verify trust", "", `- Work mode: ${mode.label}${mode.note ? ` (${mode.note})` : ""}`, `- Test files changed: ${report.files.length}`, ""];
+  if (report.flags.length) {
+    L.push(`**${report.flags.length} trust flag(s):**`);
+    for (const f of report.flags) L.push(flagLine(f));
+  } else L.push("No trust flags: no changed test was weakened, skipped or deleted.");
+  for (const f of report.info) L.push(`  note ${flagLine(f).slice(2)}`);
+  L.push("");
+  const m = mutation;
+  if (m.status === "ok") L.push(`Mutation (${m.tool ?? "tool"}): ${m.killed ?? 0} killed of ${m.total ?? "?"}${m.survived != null ? `, ${m.survived} survived` : ""}.`);
+  else L.push(`Mutation: ${m.status}${m.detail ? ` — ${m.detail}` : ""}. Not a pass.`);
+  out(L.join("\n"));
+  return report.flags.length ? 1 : 0;
 }

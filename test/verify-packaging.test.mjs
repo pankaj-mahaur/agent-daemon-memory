@@ -77,6 +77,10 @@ test("build: the verify pack's references (allowlisted) and agents/*.md are copi
   const repoAgents = fs.readdirSync(new URL("../agents/", import.meta.url)).filter((f) => f.endsWith(".md"));
   const plugin2 = tmpDir("ad-verify-pack-repo-");
   assert.equal(hosts.writeAgents(plugin2).length, repoAgents.length);
+  assert.ok(repoAgents.includes("verifier.md"), "the verifier agent ships (plan D18)");
+  const v = fs.readFileSync(path.join(plugin2, "agents", "verifier.md"), "utf8");
+  assert.match(v, /^name: verifier$/m);
+  assert.match(v, /^tools: Read, Grep, Glob$/m, "read-only tools only");
   assert.deepEqual(hosts.VERIFY_PACK_SKILLS, ["verify", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"]);
 });
 
@@ -85,7 +89,7 @@ test("build: the real pack ships every entry skill and every reference file", ()
   const plugin = tmpDir("ad-verify-pack-real-");
   const skills = hosts.writeVerifyPackSkills(plugin);
   const present = hosts.VERIFY_PACK_SKILLS.filter((s) => fs.existsSync(new URL(`${s}/SKILL.md`, SRC)));
-  for (const s of ["verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"]) assert.ok(present.includes(s), `${s} has an entry skill`);
+  for (const s of ["verify", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"]) assert.ok(present.includes(s), `${s} has an entry skill`);
   assert.deepEqual(skills.sort(), present.map((s) => `skills/${s}/SKILL.md`).sort());
   const refs = hosts.writeVerifyPackReferences(plugin);
   const expected = hosts.VERIFY_PACK_SKILLS.flatMap((s) => {

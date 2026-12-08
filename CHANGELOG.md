@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Verification router: the `verify` skill plans first (`verify.mjs plan`), routes each of
+  the 41 techniques to its pack skill and reference, and holds the honesty rules (fresh
+  evidence, no faked pass, your OK for shared environments and downloads). New commands
+  `verify-plan` (the plan, runs nothing) and `verify-trust` (tamper flags and mutation on
+  changed lines, time-boxed, no downloads), and the engine's `trust` verb. Verification
+  follows the work mode: `read-only` and `plan-only` run no repository scripts, `auto` keeps
+  the 60-second budget, `nonstop` runs the full plan; the summary names the mode. A
+  read-only `verifier` agent ships with the plugin for parallel analysis on Claude Code.
 - Verification pack, first part: the `verify-tests` skill tells the agent to prove a
   change before calling it done, and how: unit, functional, component, regression, smoke,
   coverage, mutation, property-based and fuzz, each with when to use it, a trust check

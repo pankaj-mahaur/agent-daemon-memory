@@ -25,7 +25,7 @@ export function verdict(plan, results = []) {
 /**
  * @param {{plan: any, results?: any[], detection?: any, tools?: Record<string,string|null>, file?: string, at?: number, ran?: boolean}} o
  */
-export function renderSummary({ plan, results = [], detection, tools, file, at = Date.now(), ran = true }) {
+export function renderSummary({ plan, results = [], detection, tools, file, at = Date.now(), ran = true, mode = null }) {
   const v = verdict(plan, results);
   const L = [];
   L.push(`# Verify summary`);
@@ -33,6 +33,7 @@ export function renderSummary({ plan, results = [], detection, tools, file, at =
   L.push(`- When: ${new Date(at).toISOString()}`);
   if (detection) L.push(`- Project: ${detection.root}`);
   L.push(`- Budget: ${plan.budget} (${BUDGETS[plan.budget].label})`);
+  if (mode) L.push(`- Work mode: ${mode.label}${mode.note ? ` (${mode.note})` : ""}`);
   if (tools) L.push(`- Tools: ${Object.entries(tools).map(([k, x]) => `${k} ${x ?? "not found"}`).join(", ")}`);
   L.push("");
   if (plan.nothing) {
