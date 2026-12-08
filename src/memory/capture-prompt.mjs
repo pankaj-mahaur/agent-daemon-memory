@@ -259,16 +259,6 @@ export async function captureNote(o) {
     return { status: "quarantined", id: qid, text, flags, phrases };
   }
   const actor = source?.typed && source?.why !== "headless" ? "user" : "system";
-  // A hook-captured correction is a correction event too (report's summary counts those),
-  // classified before the note exists so it can't match itself.
-  if (o.kind === "correction") {
-    try {
-      const { classifyCorrection } = await import("./metrics.mjs");
-      classifyCorrection(handle, { keys: [o.projectSlug, ...(o.projectId ? [o.projectId] : [])].filter(Boolean), text, captureRef: row.captureRef ?? null, source: "hooks", host: o.host ?? null, now: (o.now ?? new Date()).getTime() });
-    } catch {
-      // the note is still saved; only the report's count misses it
-    }
-  }
   const r = writeProvisional(handle, source, { row }, { now: o.now ?? new Date(), captureActor: actor, captureDetail: hostDetail });
   return { status: r.status === "provisional" ? "provisional" : "pending", id: r.id, text, flags, phrases };
 }

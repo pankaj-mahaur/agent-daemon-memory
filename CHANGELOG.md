@@ -26,7 +26,6 @@ its Claude Code marketplace and its release pipeline.
 - npm-only wording no longer points at `ad`: the record tools' replies, report's
   review lines, the help header and install's capture note name the package's own
   commands (ad's wording stays when ad runs it).
-- Report's "Corrections captured" counts the corrections the prompt hook captured.
 - Doctor counts the Claude Code plugin as set up (no "No hosts set up yet"), and
   says "the Claude Code plugin starts `node`".
 - `repair` says "repair" in its header, and where its own hooks are set up it says they
