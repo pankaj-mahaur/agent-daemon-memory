@@ -130,7 +130,7 @@ export function writeTargets(command, depth = 0) {
       }
       case 'yq': if (args.some((a) => a.v == null || /^-[a-zA-Z]*i$|^--inplace/.test(a.v))) unk('yq -i edits in place'); return;
       case 'tree': if (args.some((a) => a.v == null || a.v === '-o' || a.v.startsWith('-o'))) unk('tree -o writes a file'); return;
-      case 'less': case 'more': if (args.some((a) => a.v == null || /^-[a-zA-Z]*[oO]|^--log-file|^--LOG-FILE/.test(a.v))) unk(name + ' log file'); return;
+      case 'less': if (args.some((a) => a.v == null || /^-[a-zA-Z]*[oO]|^--log-file|^--LOG-FILE/.test(a.v))) unk(name + ' log file'); return;
       case 'history': if (args.some((a) => a.v == null || /^-[a-zA-Z]*[aw]/.test(a.v))) unk('history writes a file'); return;
       case 'base64': if (args.some((a) => a.v == null || /^(?:-o|--output)/.test(a.v))) unk('base64 -o writes a file'); return;
       case 'rm': case 'unlink': case 'rmdir': case 'shred': case 'touch': case 'mkdir': nonopt().forEach((a) => add(a, name)); return;
