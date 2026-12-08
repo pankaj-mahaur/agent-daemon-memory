@@ -433,7 +433,7 @@ function planLine(ctx, p) {
     case "plugin-route":
       return `  ${name} adds nothing: the plugin (the /plugin lines below) brings the memory server and the hooks. One route per host; for the server and hooks without the plugin: ${ctx.command("install --host claude-code --no-plugin")}.`;
     case "plugin":
-      return `  ${name} leaves it: ad's memory is already enabled here as a plugin (${p.reason}). One route per host.`;
+      return `  ${name} leaves it: ${PRODUCT.displayName} is already enabled here as a plugin (${p.reason}). One route per host.`;
     default:
       return `  ${name} won't change it: ${p.reason}.`;
   }
