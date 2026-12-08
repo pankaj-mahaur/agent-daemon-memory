@@ -12,9 +12,12 @@
 
 const realTTY = () => Boolean(process.stdin.isTTY && process.stdout.isTTY);
 
-/** @returns {string|null} the refusal text, or null when the command may run */
+/**
+ * @param {{cmd: string}} opts  cmd: the whole command as the user types it, e.g. "ad memory held accept"
+ * @returns {string|null} the refusal text, or null when the command may run
+ */
 export function refuseInAgentShell({ cmd, env = process.env, isTTY = realTTY, needTty = true }) {
-  const text = `ad ${cmd} only runs in your own terminal, not from an agent's shell.`;
+  const text = `${cmd} only runs in your own terminal, not from an agent's shell.`;
   if (env.AD_TOOL_SHELL === "1") return text;
   if (needTty && !isTTY()) return text;
   return null;

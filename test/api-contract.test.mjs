@@ -28,7 +28,8 @@ const shape = (o, p = "") =>
 
 // API_VERSION 2 (v2: ./hooks adds dispatchHook and HOOK_PATH; createMemory adds sessions, skills,
 // routeAdvice, stats, learnings, user and more projects verbs; ingest.run/screen/isInjectedContext,
-// review.archive/promote/counts/interactive, rules.remove, maintenance and safety). A change here is a change to the public contract: bump API_VERSION with it.
+// review.archive/promote/counts/interactive, rules.remove, maintenance and safety; V4 adds the held,
+// assign and consolidate CLI verbs and runCli's ctx.commandName and ctx.out, no new name or arity). A change here is a change to the public contract: bump API_VERSION with it.
 const SNAPSHOT = {
   version: 2,
   index: { API_VERSION: "number", createMemory: 0 },
@@ -113,7 +114,11 @@ out.hook = await runHook("tool.after", { tool_name: "Read", cwd: project, sessio
 out.dispatch = await dispatchHook("tool.after", { tool_name: "Read", cwd: project, session_id: "s1" });
 out.dispatchBad = await dispatchHook("stop", "not json");
 out.hookPath = HOOK_PATH;
-out.cli = await runCli(["doctor"], { env, root, home });
+out.cli = await runCli(["doctor"], { env, root, home, out: null });
+const streamed = [];
+out.help = await runCli(["--help"], { env, root, home, commandName: "ad memory", out: (l) => streamed.push(l) });
+out.streamed = streamed;
+out.held = await runCli(["held", "--json"], { env, root, home, out: null });
 const srv = startServer({ env, root, home, cwd: project, project });
 out.init = await srv.request("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } });
 srv.notify("notifications/initialized");
@@ -194,6 +199,11 @@ test("a consumer installs the packed package and uses only its exports", { timeo
   assert.ok(path.isAbsolute(out.hookPath) && fs.existsSync(out.hookPath), out.hookPath);
   assert.equal(typeof out.cli.code, "number");
   assert.ok(out.cli.lines.join("\n").length > 0, "doctor printed its checks");
+  assert.match(out.help.lines[0], /^Usage: ad memory <command>$/m);
+  assert.match(out.help.lines[0], /^  held .*\n  assign .*\n  consolidate /m);
+  assert.deepEqual(out.streamed, out.help.lines, "ctx.out got each line");
+  assert.equal(out.held.code, 0, out.held.lines.join("\n"));
+  assert.ok(Array.isArray(JSON.parse(out.held.lines[0])));
   assert.ok(out.init.result?.serverInfo, JSON.stringify(out.init));
   assert.ok(out.tools.result.tools.some((x) => x.name === "memory_search"));
   assert.equal(out.stopped, 0);

@@ -17,6 +17,16 @@
   the host's `onSkillProposal` callback and leaves them queued.
 - A dispatcher entry with `--ad-only` is ad's own: setup and repair never remove,
   rewrite or take it over.
+- New CLI verbs `held [accept|release|drop <id>]`, `assign <table>:<id> --project
+  <folder>` / `assign --list` and `consolidate [--dry-run] [--apply-merges]
+  [--apply-stale]`, the same as `ad memory held|assign|consolidate`. The code moved here
+  from agent-daemon (`runtime/src/memory/assign.mjs`, `consolidate.mjs`, `held.mjs`,
+  `runtime/src/security/agent-shell.mjs` and their tests, at agent-daemon 37be1db, with
+  their history). Their notices name the pinned npx command, or the caller's.
+- `runCli(argv, ctx)` takes `ctx.commandName` (how help and notices name the commands,
+  e.g. `"ad memory"`; default the pinned npx command) and `ctx.out` (a function or a
+  writable that gets each line; default `process.stdout`, `null` for none). Help names it
+  in a `Usage:` line. API_VERSION stays 2.
 
 ## Unreleased
 

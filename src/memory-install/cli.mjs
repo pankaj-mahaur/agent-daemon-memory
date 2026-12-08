@@ -11,8 +11,11 @@
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { PRODUCT } from "../product.mjs";
+import { defaultCommandName } from "../memory/command-name.mjs";
 
-const USAGE = `${PRODUCT.package}: ad's memory server for Claude Code, Codex, Cursor, VS Code and Gemini CLI.
+// name: how the user types the commands (the pinned npx command, or "ad memory" from ad).
+const usage = (name) => `${PRODUCT.package}: ad's memory server for Claude Code, Codex, Cursor, VS Code and Gemini CLI.
+Usage: ${name} <command>
   install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--no-plugin] [--no-setup]
   setup [--host claude-code|codex] [--no-plugin] [--dry-run]   the hooks (in your own terminal)
   doctor [--json]  ·  repair [--host <id>]  ·  status [--json]
@@ -21,6 +24,9 @@ const USAGE = `${PRODUCT.package}: ad's memory server for Claude Code, Codex, Cu
   review [--list | --plain | --accept-all [--with-agent] | --proposals] [--accept <file>] [--global]   decide what waits (in your own terminal)
   remember <text>  ·  forget <number>  ·  restore <number>   (accepted at once only in your own terminal)
   learnings list|show <number>|edit <number>|forget <number>|export|import <file>   your learnings (edit and forget in your own terminal)
+  held [accept|release|drop <id>] [--all-projects] [--json]   notes memory keeps back (accept, release, drop in your own terminal, typed)
+  assign <table>:<id> --project <folder>  ·  assign --list   place a note two folders shared (in your own terminal)
+  consolidate [--all-projects] [--dry-run] [--apply-merges] [--apply-stale]   near-duplicates, stale notes, contradictions
   config review [strict|auto]   review-first for every learning, or not
   safety [on|status]   ask before four kinds of catastrophic commands (off by default; in your own terminal)
   rules list [--json]   the rules that ask before or stop commands and file writes (changes: rules --help in your own terminal)
@@ -89,7 +95,9 @@ export function commandGate(cmd, { env = process.env, isTTY = realTTY, command =
   return null;
 }
 
-export async function main(argv = process.argv.slice(2), { log = (l) => console.log(l), env = process.env, isTTY = realTTY, ctx: ctxOpts = {} } = {}) {
+export async function main(argv = process.argv.slice(2), { log = (l) => console.log(l), env = process.env, isTTY = realTTY, ctx: ctxOpts = {}, commandName } = {}) {
+  const name = commandName || defaultCommandName();
+  const USAGE = usage(name);
   // Run in the user's own terminal: git-tracked may use the git on their PATH (hooks and jobs
   // use a trusted git only, L7 D12b).
   // (Only a command typed in a terminal: never serve, watch or a scheduled job, which run in the background.)
@@ -157,6 +165,10 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
     return (await import("../memory/rules-cli.mjs")).rulesMain(rest, { out: log, env, isTTY, cmdName: base, command: (v) => `${base} ${v}` });
   }
   // L8: your learnings (memory/learnings-cli.mjs): list, show, edit, forget, export, import.
+  // V4: held, assign, consolidate (the same as ad memory held|assign|consolidate).
+  if (["held", "assign", "consolidate"].includes(cmd)) {
+    return (await import("../memory/memory-verbs-cli.mjs")).memoryVerbMain(cmd, rest, { out: log, env, isTTY, ask, command: name, rulesCmd: await verbBase() });
+  }
   if (cmd === "learnings") return (await import("../memory/learnings-cli.mjs")).learningsMain(rest[0], rest.slice(1), { out: log });
   const flags = parseFlags(rest);
   if (flags.error) {

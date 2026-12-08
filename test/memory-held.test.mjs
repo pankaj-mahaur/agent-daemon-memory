@@ -56,10 +56,10 @@ test("accept, release and drop refuse in an agent's shell and without a TTY; not
   const { h, pending } = await seed();
   for (const sub of ["accept", "release", "drop"]) {
     const c = capture();
-    assert.equal(await memoryHeld(sub, { ref: `L${pending}`, keys: [KEY], handle: h, env: { AD_TOOL_SHELL: "1" }, isTTY: tty, ancestry: TERMINAL, io: answer(`L${pending}`), out: c.out }), 2);
+    assert.equal(await memoryHeld(sub, { ref: `L${pending}`, keys: [KEY], handle: h, env: { AD_TOOL_SHELL: "1" }, isTTY: tty, ancestry: TERMINAL, io: answer(`L${pending}`), out: c.out, command: "ad memory" }), 2);
     assert.match(c.lines.join("\n"), new RegExp(`ad memory held ${sub} only runs in your own terminal, not from an agent's shell\\.`));
     const c2 = capture();
-    assert.equal(await memoryHeld(sub, { ref: `L${pending}`, keys: [KEY], handle: h, env: {}, isTTY: () => false, io: answer(`L${pending}`), out: c2.out }), 2);
+    assert.equal(await memoryHeld(sub, { ref: `L${pending}`, keys: [KEY], handle: h, env: {}, isTTY: () => false, io: answer(`L${pending}`), out: c2.out, command: "ad memory" }), 2);
   }
   assert.equal(statusOf(h, pending).status, "pending");
 });
@@ -75,7 +75,7 @@ test("accept needs the typed id, then the note is active", async () => {
 test("release brings back an injection-held note but never one holding a secret; drop clears the text", async () => {
   const { h, injected, secret } = await seed();
   const c = capture();
-  assert.equal(await memoryHeld("release", { ref: `L${secret}`, keys: [KEY], handle: h, env: {}, isTTY: tty, ancestry: TERMINAL, io: answer(`L${secret}`), out: c.out }), 1);
+  assert.equal(await memoryHeld("release", { ref: `L${secret}`, keys: [KEY], handle: h, env: {}, isTTY: tty, ancestry: TERMINAL, io: answer(`L${secret}`), out: c.out, command: "ad memory" }), 1);
   assert.match(c.lines.join("\n"), new RegExp(`Note L${secret} holds a secret, so it can't go back into memory\\. Drop it: ad memory held drop L${secret}`));
   assert.equal(statusOf(h, secret).status, "quarantined");
   assert.equal(await memoryHeld("release", { ref: `L${injected}`, keys: [KEY], handle: h, env: {}, isTTY: tty, ancestry: TERMINAL, io: answer(`L${injected}`), out: () => {} }), 0);

@@ -830,6 +830,14 @@
       "reason": "L7 P3-3/P4: the rule switch's lines for the user's Codex host on Windows (the entry's cost, the /hooks step), printed after a token run (the user's own Codex host, not ad's engine)"
     },
     {
+      "path": "src/memory/memory-verbs-cli.mjs",
+      "rules": [
+        "A"
+      ],
+      "match": "switch\\?\\.codex",
+      "reason": "V4: consolidate --apply-merges prints the rule switch's lines for the user's Codex host on Windows, as memory-cli does (the user's own Codex host, not ad's engine)"
+    },
+    {
       "path": "src/memory/review-checklist.mjs",
       "rules": [
         "A"

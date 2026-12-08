@@ -3,18 +3,27 @@
 import { main } from "../memory-install/cli.mjs";
 
 /**
- * @param {string[]} argv  e.g. ["doctor"] or ["doctor", "--json"]
- * @param {{root?: string, home?: string, env?: Record<string,string|undefined>, isTTY?: () => boolean, log?: (line: string) => void}} [ctx]
+ * @param {string[]} argv  e.g. ["doctor"] or ["held", "--json"]
+ * @param {{root?: string, home?: string, env?: Record<string,string|undefined>, isTTY?: () => boolean,
+ *          log?: (line: string) => void, commandName?: string,
+ *          out?: ((line: string) => void) | {write: (chunk: string) => unknown} | null}} [ctx]
+ *   commandName: how help, usage and notices name the commands (e.g. "ad memory"); default the
+ *   package's pinned npx command. out: where each line streams as it is printed (a function gets
+ *   the line, a writable gets the line and a newline); default process.stdout, null for none.
  * @returns {Promise<{code: number|null, lines: string[]}>}
  */
 export async function runCli(argv, ctx = {}) {
   const lines = [];
+  const sink = ctx.out === undefined ? process.stdout : ctx.out;
+  const stream = typeof sink === "function" ? sink : sink && typeof sink.write === "function" ? (l) => sink.write(`${l}\n`) : () => {};
   const log = (l) => {
-    lines.push(String(l));
+    const line = String(l);
+    lines.push(line);
+    stream(line);
     ctx.log?.(l);
   };
   const env = { ...(ctx.env ?? process.env), ...(ctx.root ? { AD_ROOT: ctx.root } : {}) };
   const ctxOpts = { ...(ctx.root ? { root: ctx.root } : {}), ...(ctx.home ? { home: ctx.home } : {}) };
-  const code = await main([...argv], { log, env, ...(ctx.isTTY ? { isTTY: ctx.isTTY } : {}), ctx: ctxOpts });
+  const code = await main([...argv], { log, env, ...(ctx.isTTY ? { isTTY: ctx.isTTY } : {}), ctx: ctxOpts, ...(ctx.commandName ? { commandName: ctx.commandName } : {}) });
   return { code, lines };
 }

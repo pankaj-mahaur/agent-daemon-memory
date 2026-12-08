@@ -79,8 +79,17 @@ Returns:
 - `HOOK_PATH`: the absolute path of this package's `bin/hook.mjs`.
 - `runHook(event, input, { root, home, env, host, plugin })` runs the hook dispatcher
   in a child process the way a host does and resolves `{ code, output, raw }`.
-- `runCli(argv, { root, home, env })` runs a CLI command in this process and resolves
-  `{ code, lines }`.
+- `runCli(argv, { root, home, env, commandName, out })` runs a CLI command in this
+  process and resolves `{ code, lines }`. `commandName` is how help, usage and notices
+  name the commands (ad passes `"ad memory"`); the default is the package's pinned npx
+  command (`npx -y agent-daemon-memory@<version>`). `out` gets each line as it is
+  printed: a function gets the line, a writable (anything with `write`) gets the line and
+  a newline; the default is `process.stdout`, `null` prints nothing. Besides the install
+  and review commands, the verbs include `held [accept|release|drop <id>] [--all-projects]
+  [--json]`, `assign <table>:<id> --project <folder>` / `assign --list` and `consolidate
+  [--all-projects] [--dry-run] [--apply-merges] [--apply-stale]`, which behave as
+  `ad memory held|assign|consolidate` (accepting, assigning and applying only in the
+  user's own terminal).
 - `startServer({ root, home, env, cwd, project, host })` starts the MCP server over
   stdio and returns `{ pid, request(method, params), notify(method, params), stop() }`.
 
@@ -98,5 +107,8 @@ Returns:
   `safety`. Each memory reads and writes its own store,
   never a process-wide one. Nothing was
   removed or renamed: `runHook` and every v1 export work as before.
+- Still v2 (no new name or arity): the `held`, `assign` and `consolidate` CLI verbs, and
+  `runCli`'s `ctx.commandName` and `ctx.out`. `runCli` now streams to `process.stdout`
+  unless `out` says otherwise.
 - Host settings: a dispatcher entry that carries `--ad-only` is ad's own; this package's
   setup and repair never remove, rewrite or take it over.

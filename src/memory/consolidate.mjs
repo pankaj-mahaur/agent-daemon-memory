@@ -19,6 +19,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { db } from "./episodic.mjs";
 import { acceptedSql } from "./trust.mjs";
+import { defaultCommandName } from "./command-name.mjs";
 
 const JACCARD_THRESHOLD = 0.8;
 const STALE_DAYS = 90;
@@ -164,10 +165,10 @@ function strip(row) {
  * Write proposal markdowns for an analysis. Returns paths written.
  *
  * @param {Awaited<ReturnType<typeof analyzeConsolidation>>} analysis
- * @param {{ cwd: string, dryRun?: boolean }} opts
+ * @param {{ cwd: string, dryRun?: boolean, command?: string }} opts  command: how the user types this package's verbs
  * @returns {Promise<string[]>}
  */
-export async function writeConsolidationProposals(analysis, { cwd, dryRun }) {
+export async function writeConsolidationProposals(analysis, { cwd, dryRun, command = defaultCommandName() }) {
   const proposedDir = path.join((await import("./project-dir.mjs")).projectDataDir(cwd), "proposed");
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const paths = [];
@@ -191,7 +192,7 @@ export async function writeConsolidationProposals(analysis, { cwd, dryRun }) {
       for (const d of c.duplicates) lines.push(renderRow(d));
       lines.push("");
     }
-    lines.push("## Action", "", "Apply with: `ad memory consolidate --apply-merges` — or reject by deleting this file.", "");
+    lines.push("## Action", "", `Apply with: \`${command} consolidate --apply-merges\` — or reject by deleting this file.`, "");
     const p = path.join(proposedDir, `memory-consolidate-merges-${stamp}.md`);
     if (!dryRun) {
       await fs.mkdir(proposedDir, { recursive: true });
@@ -212,7 +213,7 @@ export async function writeConsolidationProposals(analysis, { cwd, dryRun }) {
       "",
       "## Action",
       "",
-      "Apply with: `ad memory consolidate --apply-stale` — or reject by deleting this file.",
+      `Apply with: \`${command} consolidate --apply-stale\` — or reject by deleting this file.`,
       ""
     ];
     const p = path.join(proposedDir, `memory-consolidate-stale-${stamp}.md`);
