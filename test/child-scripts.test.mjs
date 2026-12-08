@@ -28,4 +28,5 @@ test("every child script src/ starts by path exists and is in the build closure"
 
 test("childScripts reads new URL child paths, not comments or plain URLs", () => {
   assert.deepEqual(childScripts(`new Worker(new URL("./w.mjs", import.meta.url));\n// new URL("./gone.mjs", import.meta.url)\nnew URL("https://x.y/a.mjs");`), ["./w.mjs"]);
+  assert.deepEqual(childScripts("fork(new URL(`../b.cjs`, import.meta.url)); spawn(new URL('./c.js', import.meta.url));"), ["../b.cjs", "./c.js"]);
 });

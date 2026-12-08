@@ -43,13 +43,13 @@ const FORBIDDEN_BARE = new Set(["@openai/codex", "chokidar"]);
 // Never right after a quote: the string "import" (a provenance value) is no statement.
 const SPEC_RE = /(?:^|[^\w$."'`])(?:import|export)\s*(?:[\w${},*\s]+?\s*from\s*)?["']([^"']+)["']|(?:^|[^\w$."'`])import\(\s*["']([^"']+)["']\s*\)/g;
 
-// new URL("./x.mjs", import.meta.url): a child script spawned or run as a worker by path.
-const CHILD_RE = /new\s+URL\(\s*["'](\.{1,2}\/[^"']+\.mjs)["']\s*,\s*import\.meta\.url\s*\)/g;
+// new URL("./x.mjs", import.meta.url) (quotes or backticks; .mjs, .cjs, .js): a child script spawned or run as a worker by path.
+const CHILD_RE = /new\s+URL\(\s*(["'`])(\.{1,2}\/[^"'`$]+\.(?:mjs|cjs|js))\1\s*,\s*import\.meta\.url\s*\)/g;
 
 /** Child scripts a source file starts by path (comments stripped first). */
 export function childScripts(source) {
   const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
-  return [...code.matchAll(CHILD_RE)].map((m) => m[1]);
+  return [...code.matchAll(CHILD_RE)].map((m) => m[2]);
 }
 
 /** Every specifier a source file imports (comments stripped first). */

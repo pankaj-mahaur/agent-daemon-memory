@@ -10,11 +10,16 @@ its Claude Code marketplace and its release pipeline.
   from this repository and the package, so the rule step's preview never ran. Copied from
   Agent-Daemon (`runtime/src/memory/rule-preview-worker.mjs`, commit d35716d; a single-commit
   file, so no history import). The package build now follows every
-  `new URL("./x.mjs", import.meta.url)` child script into its closure, and a test walks
+  `new URL("./x.mjs", import.meta.url)` child script (quotes or backticks; `.mjs`, `.cjs`,
+  `.js`) into its closure, and a test walks
   `src/` so a missing or unbuilt child script fails CI.
 - Fix: `open()` refuses a store at a newer schema version on the migrating path too
   (`StoreNewerError`, code `AD_STORE_NEWER`), checked read-only before anything is
-  written. Hooks still exit 0 and hold the capture in the journal.
+  written, and checked again inside the IMMEDIATE transaction the schema and migrations
+  run in, so a newer version upgrading in between is still refused. Hooks still exit 0
+  and hold the capture in the journal; the MCP record tools journal the note instead of
+  erroring, and the server retries a failed scope bind. The read-only version check
+  removes the empty `-wal` and the `-shm` it created. Documented in docs/api.md.
 - Claude Code has one route: on the plugin route (no `--no-plugin`, no ad hooks),
   install adds no MCP server of its own and prints the `/plugin` lines.
 - `repair` fixes ad's own entry whose Node path alone changed (a synced config,
