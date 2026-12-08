@@ -37,11 +37,12 @@ export function createMemory(opts = {}) {
   const run = (fn) => withContext(ctx, fn);
   let handle = null;
 
+  // The raw handle never leaves this module: SQL on it would skip the review gate.
+  const openHandle = async () => (handle ??= await run(() => openStore({ dbPath: dbPath(), noMigrate: false })));
   const store = {
-    /** Open (or create) this context's store; the same handle until close(). Null without a SQLite driver. */
+    /** Open (or create) this context's store. True when open, false without a SQLite driver; never a handle. */
     async open() {
-      handle ??= await run(() => openStore({ dbPath: dbPath(), noMigrate: false }));
-      return handle;
+      return Boolean(await openHandle());
     },
     close() {
       handle?.close();
@@ -53,7 +54,7 @@ export function createMemory(opts = {}) {
     },
   };
   const h = async () => {
-    const x = await store.open();
+    const x = await openHandle();
     if (!x) throw new Error("memory store unavailable (no SQLite driver)");
     return x;
   };

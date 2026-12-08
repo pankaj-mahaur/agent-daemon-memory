@@ -12,6 +12,7 @@
 //   - consolidate --apply-stale leaves rule-bearing learnings in place;
 //   - validPattern refuses ad's entry points and protected paths.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

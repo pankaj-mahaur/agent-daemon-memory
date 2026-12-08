@@ -3,6 +3,7 @@
 // Linux shapes from the plan's terminal matrix, and the attack shapes the L1 review found:
 // a renamed or copied "terminal", a PTY wrapper, ssh to localhost, an unknown app.
 
+import "./arm-seams.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
@@ -135,9 +136,9 @@ test("Windows: one PowerShell walk naming only the pid, no cmdlet, a clean envir
 
 test("Linux: the full executable name from /proc/<pid>/exe; trust from ownership; a parent that started later is a reused pid", () => {
   const files = {
-    "/proc/9/stat": "9 (node) S 8 9 9 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 5000 0 0",
+    "/proc/9/stat": "9 (node) S 8 9 9 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 50000 0 0",
     "/proc/9/cmdline": "node\0ad\0review\0",
-    "/proc/8/stat": "8 (we (ird) sh) S 7 8 8 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 4000 0 0",
+    "/proc/8/stat": "8 (we (ird) sh) S 7 8 8 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 40000 0 0",
     "/proc/8/cmdline": "bash\0",
     "/proc/7/stat": "7 (gnome-terminal-) S 1 7 7 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 100 0 0",
     "/proc/7/cmdline": "/usr/libexec/gnome-terminal-server\0",
@@ -150,9 +151,9 @@ test("Linux: the full executable name from /proc/<pid>/exe; trust from ownership
   assert.equal(node7.trusted, true);
   const walk = () => classifyChain(processChain({ pid: 9, platform: "linux", linux: (pid) => linuxNode(pid, io) }));
   assert.deepEqual(walk(), { verdict: "terminal", root: "gnome-terminal-server" });
-  files["/proc/8/stat"] = files["/proc/8/stat"].replace(" 4000 ", " 6000 ");
+  files["/proc/8/stat"] = files["/proc/8/stat"].replace(" 40000 ", " 60000 ");
   assert.deepEqual(walk(), { verdict: "unknown", why: "reused-pid" });
-  files["/proc/8/stat"] = files["/proc/8/stat"].replace(" 6000 ", " 4000 ");
+  files["/proc/8/stat"] = files["/proc/8/stat"].replace(" 60000 ", " 40000 ");
   // The same terminal from the user's own folder: not trusted.
   links["/proc/7/exe"] = "/home/sam/.local/bin/gnome-terminal-server";
   assert.deepEqual(walk(), { verdict: "unknown", why: "gnome-terminal-server outside an install folder" });
@@ -290,4 +291,24 @@ foreach ($rights in @('Write', 'Modify', 'Delete', 'ChangePermissions', 'ReadAnd
     spawnSync(path.join(loaderWindowsDir(), "System32", "icacls.exe"), [path.join(dir, "owned.exe"), "/reset"], { encoding: "utf8" });
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("a terminal the desktop just started (hyprctl exec, setsid -f) needs the dialog code", () => {
+  const t = (name, ppid, started, extra = {}) => ({ pid: started, ppid, name, cmd: name, trusted: true, started, ...extra });
+  // ticks at 100 Hz: review at 100 s, terminal started 5 s before, its parent the compositor.
+  const chain = (termStart, parent) => [t("node", 3, 10_000), t("bash", 2, termStart + 10), t("alacritty", parent.pid, termStart), parent];
+  const hypr = { pid: 40, ppid: 1, name: "Hyprland", cmd: "Hyprland", started: 50 };
+  assert.deepEqual(classifyChain(chain(9_500, hypr)), { verdict: "unknown", why: "fresh-detached-terminal" });
+  // setsid -f: reparented to init (pid 1).
+  assert.deepEqual(classifyChain(chain(9_500, { pid: 1, ppid: 0, name: "systemd", started: 1 })), { verdict: "unknown", why: "fresh-detached-terminal" });
+  // The same terminal opened ten minutes earlier: a terminal.
+  assert.deepEqual(classifyChain(chain(-50_000 + 10_000, hypr)), { verdict: "terminal", root: "alacritty" });
+  // A fresh terminal started by another app (not the session root) stays a terminal.
+  assert.deepEqual(classifyChain(chain(9_500, { pid: 41, ppid: 40, name: "some-launcher", started: 60 })), { verdict: "terminal", root: "alacritty" });
+  // Windows creation times and macOS elapsed times count the same way.
+  const w = (name, created) => ({ pid: 0, ppid: 0, name, cmd: "", trusted: true, created });
+  assert.equal(classifyChain([w("node.exe", "2026-12-08T10:00:30Z"), w("pwsh.exe", "2026-12-08T10:00:20Z"), w("WindowsTerminal.exe", "2026-12-08T10:00:10Z"), w("explorer.exe", "2026-12-08T09:00:00Z")]).why, "fresh-detached-terminal");
+  const m = (name, etime) => ({ pid: 0, ppid: 0, name, cmd: "", trusted: true, etime });
+  assert.equal(classifyChain([m("node", "00:01"), m("zsh", "00:05"), m("Terminal", "00:09"), m("launchd", "10-00:00:00")]).why, "fresh-detached-terminal");
+  assert.equal(classifyChain([m("node", "00:01"), m("zsh", "05:00"), m("Terminal", "09:00"), m("launchd", "10-00:00:00")]).verdict, "terminal");
 });

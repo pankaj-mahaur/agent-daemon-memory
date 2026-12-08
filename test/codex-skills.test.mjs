@@ -3,6 +3,7 @@
 // unchanged folders; a folder of that name that isn't ad's, or that the user edited, is
 // never overwritten or removed; doctor flags a name Codex finds twice. Temp homes only.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

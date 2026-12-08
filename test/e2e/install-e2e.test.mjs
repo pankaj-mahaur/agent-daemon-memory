@@ -90,8 +90,8 @@ const termEnv = (box) => withPath(box.env, [NODE_DIR, claudeDir]);
 /** The installed CLI as a terminal runs it. `driver` = through main() with a TTY (setup's step needs one). */
 function cli(box, args, { pkg = pkgDir, tty = true, input = "n\nn\nn\nn\n" } = {}) {
   const argv = tty ? [DRIVER, pkg, "cli", ...args] : [path.join(pkg, "dist", "cli.mjs"), ...args];
-  // The driver's isTTY stand-in is honoured only under node's test runner (gate-env.mjs).
-  const env = tty ? { ...termEnv(box), NODE_TEST_CONTEXT: process.env.NODE_TEST_CONTEXT ?? "child-v8" } : termEnv(box);
+  // The driver marks its real stdin/stdout as a TTY: the built package has no test stand-ins.
+  const env = termEnv(box);
   const r = spawnSync(process.execPath, argv, { cwd: box.project, env, input, encoding: "utf8", timeout: 120_000 });
   return { code: r.status, out: `${r.stdout}\n${r.stderr}`, stdout: r.stdout };
 }

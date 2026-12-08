@@ -3,6 +3,7 @@
 // 3.1.0's markers), and install moving a 3.1.0 entry — intact or damaged — to it.
 // Temp homes only.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

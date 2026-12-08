@@ -12,9 +12,20 @@ its Claude Code marketplace and its release pipeline.
   `createMemory({ env: {} })` or `runCli(argv, { env: {}, isTTY })` dropped the
   agent-shell marker the gates read. The gates now read the real TTY, ancestry probe,
   dialog and `process.env` marker (`src/memory/gate-env.mjs`); test stand-ins work only
-  under node's test runner and never in the agent's shell. `review.token` takes only
+  in this repo's own tests (see the next entry). `review.token` takes only
   `{ ask, out }`, `review.guard()` takes nothing, `runCli` drops `isTTY`, and child
   entries (`runHook`, `startServer`) keep the marker. Documented in docs/api.md.
+- Security: gate hardening after the review of the above. (1) Any process could set
+  `NODE_TEST_CONTEXT`, deep-import `review-service.mjs` and mint a token with stand-ins.
+  The published package now has no stand-ins: the build replaces gate-env's seam switch
+  with a constant `false`, and a test packs the tarball and runs that exploit against it.
+  In this repo the stand-ins also need an in-process arm from a test file
+  (`test/arm-seams.mjs`); the environment alone never enables them. (2) `store.open()`
+  returned the raw SQLite handle, so any SQL could skip review; it now resolves `true` or
+  `false` and never hands out the handle. (3) A trusted terminal started by the desktop
+  session (compositor, init, launchd, explorer) under two minutes before `ad review` now
+  reads as `unknown` and needs the dialog code: an agent can open one with
+  `hyprctl dispatch exec` or `setsid -f`. (4) docs/security.md states the threat model.
 - Fix: the history preview's worker (`src/memory/rule-preview-worker.mjs`) was missing
   from this repository and the package, so the rule step's preview never ran. Copied from
   Agent-Daemon (`runtime/src/memory/rule-preview-worker.mjs`, commit d35716d; a single-commit
