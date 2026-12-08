@@ -35,6 +35,7 @@ import { spawn } from "node:child_process";
 import os from "node:os";
 import { editorCommand, editorInvocation } from "./safe-spawn.mjs";
 import { stdin as input, stdout as output } from "node:process";
+import { agentShell, seam } from "./memory/gate-env.mjs";
 import { globalProposedDir, projectDataDir } from "./memory/project-dir.mjs";
 import { readProposalMeta, appendToMemory } from "./digest/proposals.mjs";
 import { parseProposal } from "./digest/skill-lesson.mjs";
@@ -56,9 +57,9 @@ export const GUARD_TEXTS = Object.freeze({
 const realTTY = () => Boolean(input.isTTY && output.isTTY);
 
 /** The D49 guard for accept paths: the refusal text, or null. */
-export function reviewGuard({ env = process.env, isTTY = realTTY } = {}) {
-  if (env.AD_TOOL_SHELL === "1") return GUARD_TEXTS.toolShell;
-  if (!isTTY()) return GUARD_TEXTS.noTty;
+export function reviewGuard({ env = process.env, isTTY } = {}) {
+  if (agentShell(env)) return GUARD_TEXTS.toolShell;
+  if (!seam(isTTY, realTTY)()) return GUARD_TEXTS.noTty;
   return null;
 }
 
