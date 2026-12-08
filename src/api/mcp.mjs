@@ -85,5 +85,5 @@ export async function runServer(opts = {}) {
   if (home) (process.env.HOME = home), (process.env.USERPROFILE = home);
   process.argv.push(...(project ? ["--project", project] : []), ...(host ? ["--host", host] : []), "--app", appId, ...args);
   setDefaultContext(ctx);
-  await import(new URL("../mcp/memory-server.mjs", import.meta.url).href);
+  await import("../mcp/memory-server.mjs");
 }
