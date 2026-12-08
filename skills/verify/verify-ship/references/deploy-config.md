@@ -20,8 +20,9 @@ Tools:
 ## Skip when
 
 - The diff does not touch deploy config.
-- The tool is absent: report `not run: tool absent` and ask. A temporary
-  `docker run` of the tool is fine; adding it to the repo is not.
+- The tool is absent: report `not run: tool absent` and ask. A `docker run`
+  of the tool needs the image present locally or the user's OK to pull it;
+  adding it to the repo needs the user to ask.
 
 ## Steps
 
@@ -30,8 +31,9 @@ Tools:
 2. Schema: `kubeconform -strict -summary` on manifests; for helm,
    `helm lint ./chart` then `helm template ./chart | kubeconform -strict -summary`.
 3. Terraform: `terraform fmt -check`, `terraform init -backend=false`,
-   `terraform validate`. `terraform plan` needs real credentials: ask first.
-   Never `apply`.
+   `terraform validate`. `init -backend=false` still downloads providers over
+   the network; private module sources need a per-run OK. `terraform plan` contacts the state backend: it needs
+   a named non-prod workspace and a per-run OK from the user. Never `apply`.
 4. Dockerfile: `hadolint --failure-threshold warning Dockerfile`.
 5. Policy: `conftest test <files> --policy policy`. Rules use `deny`, so a
    broken rule fails the run. `warn` is for advice only.
@@ -53,7 +55,7 @@ Tools:
 
 - Each command, exit code and summary line (resources valid, tests passed).
 - Policies added or changed; any ignores (approval needed).
-- Not run: `terraform plan` / server dry-run if no local target or no OK.
+- Not run: `terraform plan` / server dry-run without a non-prod target and a per-run OK.
 
 ## Anti-patterns
 
@@ -64,8 +66,12 @@ Tools:
 
 ## Scaffold
 
+**Ran:** `docker run --rm -v "$PWD:/p" -w /p openpolicyagent/conftest:v0.56.0 test good.yaml digest.yaml --policy policy` (conftest 0.56.0, kubeconform 0.6.7, hadolint 2.12.0, images pulled with the user's OK, temp folder)
+**Result:** conftest exit 0 (8 tests, 8 passed); kubeconform exit 0 (1 valid); hadolint exit 0
+**Trust check:** bad.yaml + untagged.yaml → conftest exit 1 with 4 failures, one per rule
+
 A Rego policy for Deployments, run on a good and a bad manifest with
-temporary `docker run` images in a temp dir.
+`docker run` images in a temp dir (images pulled with the user's OK).
 
 ```rego
 # policy/deployment.rego
@@ -92,19 +98,30 @@ deny contains msg if {
   not input.spec.template.spec.securityContext.runAsNonRoot
   msg := "pod must set runAsNonRoot: true"
 }
+
+deny contains msg if {
+  input.kind == "Deployment"
+  some c in input.spec.template.spec.containers
+  not contains(c.image, "@sha256:")
+  not regex.match(`:[^/:]+$`, c.image)
+  msg := sprintf("container %s image has no tag or digest", [c.name])
+}
 ```
 
 `good.yaml` is an `apps/v1` Deployment with a pinned image, memory limit and
-`runAsNonRoot: true`; `bad.yaml` drops all three.
+`runAsNonRoot: true`; `digest.yaml` pins by `@sha256:`; `bad.yaml` drops all
+three; `untagged.yaml` uses `registry.example.com/api` with no tag.
 
-Ran (8 Dec 2026, temp dir):
+Ran (8 Dec 2026, temp dir, `docker run` images pulled with the user's OK):
 
 ```
-conftest test good.yaml bad.yaml --policy policy   (conftest:v0.56.0)  -> exit 1
-kubeconform -strict -summary good.yaml             (kubeconform:v0.6.7) -> exit 0
-hadolint --failure-threshold warning - < Dockerfile (hadolint:v2.12.0)  -> exit 0
+conftest test good.yaml digest.yaml --policy policy  (conftest:v0.56.0)   -> exit 0 (8 tests, 8 passed)
+conftest test bad.yaml untagged.yaml --policy policy                      -> exit 1 (4 failures)
+kubeconform -strict -summary good.yaml               (kubeconform:v0.6.7)  -> exit 0
+hadolint --failure-threshold warning - < Dockerfile  (hadolint:v2.12.0)    -> exit 0
 ```
 
-Result line: `6 tests, 3 passed, 0 warnings, 3 failures` (all three from
-bad.yaml); `Summary: 1 resource found in 1 file - Valid: 1, Invalid: 0`;
-hadolint printed no findings. helm and terraform: not run: tool absent.
+Result line: `8 tests, 4 passed, 0 warnings, 4 failures` on the bad files (no
+memory limit, `:latest`, no runAsNonRoot, no tag or digest);
+`Summary: 1 resource found in 1 file - Valid: 1, Invalid: 0`; hadolint printed
+no findings. helm and terraform: not run: tool absent.

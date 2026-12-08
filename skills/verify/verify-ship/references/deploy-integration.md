@@ -26,10 +26,12 @@ Tools:
 
 1. Look for the repo's own setup first: `docker-compose.test.yml`,
    `compose.*.yml`, Testcontainers in test helpers, a `test:integration` script.
-2. Pin every image by version (or digest). Never `:latest`.
+2. Pin every image by version. In CI, pin by digest (`image@sha256:...`) so the
+   tag cannot move. Never `:latest`.
 3. Bind ports to `127.0.0.1` with a random host port; keep data in tmpfs.
 4. Wait on a health check, not a sleep.
-5. Run the integration suite, then tear down with volumes (`down -v`).
+5. Use a unique project name per run (`-p verify-<random>`) so parallel runs and
+   other stacks are never touched. Run the suite, then tear down with `down -v`.
 6. Run it a second time from a clean start. Green twice, or it is flaky.
 
 ## Trust check
@@ -60,7 +62,13 @@ Tools:
 
 ## Scaffold
 
-A compose file for a throwaway Postgres, validated and run twice in a temp dir.
+**Ran:** `docker compose -p $P -f compose.test.yml up -d --wait` (then a psql query; Docker Compose 5.8.1, postgres:16.4-alpine pulled with the user's OK, temp folder)
+**Result:** config exit 0; up exit 0; query exit 0 printing `1`; green twice from a clean start
+**Trust check:** stopped the db container → the same query exited 1 (`service "db" is not running`)
+
+A compose file for a throwaway Postgres (image pulled with the user's OK),
+validated and run in a temp dir,
+with a red run proving the check depends on the database.
 
 ```yaml
 # compose.test.yml
@@ -79,13 +87,17 @@ services:
     tmpfs: ["/var/lib/postgresql/data"]
 ```
 
-Ran (8 Dec 2026, temp dir):
+Ran (8 Dec 2026, temp dir, `P=verify-$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')`, here `verify-c50dac`):
 
 ```
-docker compose -f compose.test.yml config -q                       -> exit 0
-docker compose -p it -f compose.test.yml up -d --wait              -> exit 0 (run 1 and run 2)
-docker compose -p it -f compose.test.yml exec -T db psql -U postgres -d app_test -tAc "select 1"  -> 1
-docker compose -p it -f compose.test.yml down -v                   -> exit 0
+docker compose -f compose.test.yml config -q                          -> exit 0
+docker compose -p $P -f compose.test.yml up -d --wait                 -> exit 0
+docker compose -p $P -f compose.test.yml exec -T db psql -U postgres -d app_test -tAc "select 1"  -> exit 0, prints 1
+docker compose -p $P -f compose.test.yml stop db                      -> exit 0
+docker compose -p $P -f compose.test.yml exec -T db psql ... "select 1"  -> exit 1 (red: service "db" is not running)
+docker compose -p $P -f compose.test.yml down -v                      -> exit 0
 ```
 
-Result line: config valid; up/query/down green twice from a clean start.
+An earlier pair of clean runs (up, query, down) was green twice.
+
+Result line: green with the database up, red (exit 1) with it stopped; stack removed.

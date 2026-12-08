@@ -60,8 +60,12 @@ Tools:
 
 ## Scaffold
 
+**Ran:** `docker run --rm --network host -e BASE_URL=http://127.0.0.1:39017 -e SOAK_DURATION=10s -v "$PWD:/s:ro" grafana/k6:0.54.0 run --quiet /s/soak.js` (k6 0.54.0, image pulled with the user's OK, temp folder with a local node stub)
+**Result:** exit 0; `checks 100.00% 20 out of 20`, `iterations 20`
+**Trust check:** stopped the stub, SOAK_DURATION=5s → exit 99 (thresholds failed)
+
 A soak script, run for 10 seconds against a local node stub in a temp dir
-with a temporary `docker run` of the k6 image.
+with `docker run` of the k6 image (image pulled with the user's OK).
 
 ```js
 // soak.js
@@ -92,8 +96,12 @@ export default function () {
 }
 ```
 
-Ran (8 Dec 2026, temp dir, image grafana/k6:0.54.0):
-`k6 run --quiet -e BASE_URL=http://127.0.0.1:39017 -e SOAK_DURATION=10s soak.js` -> exit 0
+Ran (8 Dec 2026, temp dir; stub started with `PORT=39017 node stub.mjs`):
+
+```
+docker run --rm --network host -e BASE_URL=http://127.0.0.1:39017 -e SOAK_DURATION=10s -v "$PWD:/s:ro" grafana/k6:0.54.0 run --quiet /s/soak.js   -> exit 0
+(same run with SOAK_DURATION=5s, stub stopped)                                      -> exit 99
+```
 
 Result line: `checks 100.00% 20 out of 20`, `http_req_failed 0.00% 0 out of 20`,
-`iterations 20`. Not run: the hours-long soak (staging, needs a human).
+`iterations 20`; red (exit 99) with the stub stopped. Not run: the hours-long soak (staging, needs a human).

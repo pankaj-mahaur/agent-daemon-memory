@@ -15,15 +15,23 @@ reports what a human still has to do.
 
 Full rules with forbidden-command examples: [references/_safety.md](references/_safety.md).
 
-- **R1 No production.** Never deploy, shift traffic, run load or chaos against
-  production, or read or use production credentials. Writing manifests and
-  scripts is fine. Applying or running anything against a shared environment
-  (staging included) needs an explicit OK from the user for that one action.
-- **R2 Dry-run first.** `kubectl apply --dry-run=server`, `helm template` /
-  `helm lint`, `terraform plan` (never `apply`), analysis metrics in dry-run
-  mode, k6 against a local stub.
+- **R1 No production.** Never deploy, shift traffic, or run load or chaos
+  against production. Never read credentials, secret stores or anything from
+  production (`~/.aws/credentials`, `kubectl get secret`, `.env.production`):
+  no OK makes that allowed. Writing manifests and scripts is fine. An action
+  on a shared non-prod environment (staging) needs a per-run OK from the user.
+  Before any command that leaves this machine, check where it goes
+  (`kubectl config current-context`, `terraform workspace show`,
+  `docker context show`); if it looks like prod or is unknown, stop and ask.
+- **R2 Offline checks first.** Fully offline: kubeconform, `helm template`,
+  `helm lint`, `terraform fmt -check`, k6 against a local stub. Anything that
+  contacts a cluster, registry, state backend or cloud API needs a named
+  non-prod context and a per-run OK: that includes `kubectl apply
+  --dry-run=client` (it still calls the API server), `--dry-run=server`,
+  `terraform plan`, `helm diff`. See R2b in the safety file.
 - **R3 Safe defaults.** Flags default off, chaos scoped to one namespace with
-  a duration, load scripts default to a `localhost` base URL and low VUs.
+  a duration, load scripts default to a `localhost` base URL and low VUs,
+  mirroring at 10% or less.
 - **R4 No secrets or PII** in logs, metrics, traces or reports. No user ids,
   URLs or IPs as metric labels.
 - **R5 Report** files changed, each command with its exit code, what was not
@@ -32,8 +40,10 @@ Full rules with forbidden-command examples: [references/_safety.md](references/_
   only when the user asked for that technique. Otherwise list the suggested
   scaffold in the summary.
 - **No new tools on your own.** If a tool is absent, report
-  `not run: tool absent` and ask. A temporary `npx` or `docker run` that
-  writes no repo files is fine. Never add a dependency or config file unasked.
+  `not run: tool absent` and ask. `npx`, `uvx` or `docker run` only for a
+  tool already pinned in the repo's lockfile or config, or an image already
+  present locally. Any download (a first `npx`/`uvx` fetch, a `docker pull`)
+  needs the user's OK first. Never add a dependency or config file unasked.
 - **No silent loosening.** Any new suppression, policy exception or looser
   threshold goes in the report and needs the user's approval.
 
@@ -76,7 +86,7 @@ Evidence to report, Anti-patterns, Scaffold.
 | Feature flags | code ships dark behind a flag | [references/release-feature-flags.md](references/release-feature-flags.md) |
 | Exception tracking | error tracker setup or change | [references/release-exception-tracking.md](references/release-exception-tracking.md) |
 
-### Post-release (in production)
+### Post-release (prepare files; a human runs it in prod)
 
 | Technique | Use when | Reference |
 |---|---|---|

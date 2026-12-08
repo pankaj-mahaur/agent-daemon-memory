@@ -7,37 +7,64 @@ shared databases, shared queues and buckets.
 
 ## R1 Never touch production
 
-Do not deploy, shift traffic, run load or chaos against production, or read
-or use production credentials. Write the files; a human applies them.
-Anything against a shared environment needs an explicit OK for that one
-action, and the OK does not carry over to the next action.
+Do not deploy, shift traffic, or run load or chaos against production. Write
+the files; a human applies them.
 
-Forbidden without that OK (examples):
+Never read credentials, secret stores or anything from production. No OK
+makes this allowed (never, even with OK):
 
-- `kubectl apply -f deploy.yaml` or `kubectl rollout restart` on a shared context
-- `helm upgrade --install api ./chart` against a shared cluster
-- `terraform apply`, `terraform destroy`, `pulumi up`
-- `k6 run -e BASE_URL=https://api.example.com load.js` (a real host)
-- `kubectl argo rollouts promote api` or editing traffic weights live
-- `kubectl apply -f chaos.yaml` on any shared cluster
-- `cat ~/.aws/credentials`, `kubectl get secret -o yaml`, reading `.env.production`
-- `docker push` to a shared registry tag that something deploys from
+- `cat ~/.aws/credentials`, `cat ~/.kube/config` tokens, `gcloud auth print-access-token`
+- `kubectl get secret -o yaml`, `vault kv get`, a cloud secret manager read
+- reading `.env.production` or any file holding production secrets
 
-Always check the current context before any cluster command:
-`kubectl config current-context`. If it is not a local cluster (kind,
-minikube, k3d, docker-desktop), stop.
+An action on a shared non-prod environment (staging, a shared dev cluster)
+needs a per-run OK from the user for that one action; the OK does not carry
+over. Forbidden without that OK, and always forbidden on production:
 
-## R2 Dry-run first
+- `kubectl apply -f deploy.yaml` or `kubectl rollout restart` (forbidden without OK)
+- `helm upgrade --install api ./chart` (forbidden without OK)
+- `terraform apply`, `terraform destroy`, `pulumi up` (forbidden without OK)
+- `k6 run -e BASE_URL=https://api.example.com load.js` (a real host, forbidden without OK)
+- `kubectl argo rollouts promote api` or editing traffic weights live (forbidden without OK)
+- `kubectl apply -f chaos.yaml` on any shared cluster (forbidden without OK)
+- `docker push` to a shared registry tag that something deploys from (forbidden without OK)
 
-Allowed and expected:
+Current-context stop rule: before any command that leaves this machine, check
+where it goes: `kubectl config current-context`, `terraform workspace show`,
+`docker context show` (and `DOCKER_HOST`). If it is not clearly local (kind,
+minikube, k3d, docker-desktop, `default` docker context with no `DOCKER_HOST`)
+or looks like prod (`prod`, `prd`, `live`, `production`) or is unknown,
+stop and ask.
 
-- `kubectl apply --dry-run=server -f deploy.yaml` (only on a local cluster) or
-  `--dry-run=client` with no cluster
+## R2 Offline checks first
+
+Fully offline, allowed without asking (they contact nothing):
+
+- `kubeconform -strict -summary deploy.yaml` (with schemas cached locally;
+  the first run downloads schemas over the network)
 - `helm lint ./chart`, `helm template ./chart | kubeconform -strict -summary`
-- `terraform init -backend=false && terraform validate`; `terraform plan`
-  only with the user's OK when it needs real credentials
+- `terraform fmt -check`
+- conftest, hadolint, `docker compose config` on local files
 - analysis metrics added in dry-run mode before they can fail a rollout
 - `k6 run` against a local stub at 1 VU
+
+`terraform init -backend=false` still downloads providers and modules over
+the network: fine for public registries; private sources go under R2b.
+
+## R2b Anything that contacts a cluster, registry, state backend or cloud API
+
+These read live state with whatever credentials are current, which may be
+production. Each needs a named non-prod context and a per-run OK from the user:
+
+- `kubectl apply --dry-run=client` (still calls the API server for discovery; needs per-run OK)
+- `kubectl apply --dry-run=server`, `kubectl diff` (needs per-run OK)
+- `helm diff upgrade`, `helm rollback --dry-run`, `helm upgrade --dry-run` (needs per-run OK)
+- `terraform plan`, `terraform init` with a backend or private module source (needs per-run OK)
+- `docker pull` from a private registry with stored credentials (needs per-run OK)
+- any `docker` command when `docker context show` is not local or `DOCKER_HOST` is set (needs per-run OK)
+
+Before asking, apply the current-context stop rule from R1. If the name looks
+like prod or you cannot tell, stop and ask. Do not run it.
 
 ## R3 Safe defaults
 
@@ -45,7 +72,7 @@ Allowed and expected:
 - Chaos manifests name one namespace, a narrow label selector and a duration.
 - Load and soak scripts read the base URL from an environment variable that
   defaults to `http://localhost:...` and use low VUs by default.
-- Mirroring starts at a low percentage (10% or less) with side effects stubbed.
+- Mirroring starts at 10% or less with side effects stubbed.
 
 ## R4 No secrets or PII
 
@@ -64,10 +91,19 @@ looser thresholds need approval.
 
 ## Tools and scaffolds
 
-- If a tool is absent, report `not run: tool absent` and ask. A temporary
-  `npx` or `docker run` that writes no repo files is fine.
+- If a tool is absent, report `not run: tool absent` and ask.
+- `npx`, `uvx` or `docker run` only for a tool already pinned in the repo's
+  lockfile or config, or an image already present locally
+  (`docker image inspect <image>` exits 0). Any download needs the user's OK
+  first: a first-time `npx`/`uvx` fetch, or a `docker pull` (also the implicit
+  pull of `docker run`/`compose up` when the image is missing).
 - Never add a dependency, config file or CI step without the user asking.
 - Write a technique's scaffold into the repo only when the user asked for that
   technique; otherwise list it under "Suggested scaffolds" in the report.
 - A scaffold must follow its own reference: no hard-coded real hosts, no
   checks without thresholds, and it includes the trust check.
+
+## No silent loosening
+
+Any new suppression, policy exception, ignore rule or looser threshold goes
+in the report and needs the user's approval.

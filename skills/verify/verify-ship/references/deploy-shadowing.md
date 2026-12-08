@@ -27,8 +27,10 @@ Tools:
    separate shadow deployment, namespace is not production.
 2. Make the shadow side effect free: writes, emails, payments and outbound
    calls go to stubs or a no-op mode set by config (`SHADOW=1`).
-3. Add a policy that fails a mirror with no percentage, above the cap, or in
-   production, and run it locally.
+3. Add a policy that fails: a mirror with no percentage, above the cap, a
+   missing namespace, a prod-like namespace (`prod|prd|live|production`), and
+   any field the policy does not understand (multi-target `mirrors:`). Keep one
+   bad fixture per rule and run it locally.
 4. Plan how responses are compared (logs or a diff sink), with PII redacted.
 5. Stop. Applying the mirror is a human step: hand over the files and the
    apply command for them to run.
@@ -60,8 +62,13 @@ Tools:
 
 ## Scaffold
 
-An Istio mirror at 5% for staging, plus a Rego policy, run with a temporary
-`docker run` of conftest in a temp dir.
+**Ran:** `docker run --rm -v "$PWD:/p" -w /p openpolicyagent/conftest:v0.56.0 test mirror.yaml` (plus SHADOW=1 node --test shadow.test.mjs; conftest 0.56.0, image pulled with the user's OK; Node 26.13.1; temp folder)
+**Result:** conftest exit 0 (5 tests, 5 passed); shadow test pass 1, exit 0
+**Trust check:** each of 5 bad fixtures → conftest exit 1 on its own rule; SHADOW unset → test exit 1 (real mailer called)
+
+An Istio mirror at 5% for staging, a Rego policy with one bad fixture per
+rule, and a test that shadow mode makes zero real side-effect calls. conftest
+ran through `docker run` (image pulled with the user's OK); nothing was applied.
 
 ```yaml
 # mirror.yaml
@@ -86,12 +93,24 @@ package main
 
 import rego.v1
 
+prod_like := `(^|-)(prod|prd|live|production)($|-)`
+
+deny contains "VirtualService has no namespace: name a non-prod one" if {
+  input.kind == "VirtualService"
+  not input.metadata.namespace
+}
+
 deny contains msg if {
+  input.kind == "VirtualService"
+  regex.match(prod_like, input.metadata.namespace)
+  msg := sprintf("namespace %s looks like production: a human applies this", [input.metadata.namespace])
+}
+
+deny contains "mirror without mirrorPercentage copies 100% of traffic" if {
   input.kind == "VirtualService"
   some r in input.spec.http
   r.mirror
   not r.mirrorPercentage
-  msg := "mirror without mirrorPercentage copies 100% of traffic"
 }
 
 deny contains msg if {
@@ -101,17 +120,54 @@ deny contains msg if {
   msg := sprintf("mirrorPercentage %v is above the 10%% cap", [r.mirrorPercentage.value])
 }
 
-deny contains msg if {
+# `mirrors` (several targets) is newer mesh syntax, not checked here: deny it
+# so a human reviews it (unverified field).
+deny contains "multi-target mirrors: is not covered by this policy" if {
   input.kind == "VirtualService"
-  input.metadata.namespace == "production"
-  msg := "shadow config targets production: a human applies this"
+  some r in input.spec.http
+  r.mirrors
 }
 ```
 
-Ran (8 Dec 2026, temp dir, image openpolicyagent/conftest:v0.56.0;
-`mirror-bad.yaml` is the same file at 50%):
-`conftest test mirror.yaml mirror-bad.yaml` -> exit 1
+The `mirrors:` field (several targets) is newer mesh syntax: unverified
+against the mesh docs, so the policy denies it and a human reviews it.
 
-Result line: `FAIL - mirror-bad.yaml - main - mirrorPercentage 50 is above the 10% cap` /
-`6 tests, 5 passed, 0 warnings, 1 failure`. The 5% config passed every rule.
-Not run: apply (a human step).
+```js
+// shadow.test.mjs
+// Shadow mode must make zero real side-effect calls.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+function makeHandler({ shadow, mailer }) {
+  const send = shadow ? async () => ({ stubbed: true }) : mailer.send;
+  return async (order) => { await send(order.email, "receipt"); return { ok: true, id: order.id }; };
+}
+
+test("SHADOW=1 calls no real mailer", async () => {
+  const calls = [];
+  const mailer = { send: async (...a) => { calls.push(a); } };
+  const handle = makeHandler({ shadow: process.env.SHADOW === "1", mailer });
+  assert.deepEqual(await handle({ id: 7, email: "a@example.com" }), { ok: true, id: 7 });
+  assert.equal(calls.length, 0, "real side effect called in shadow mode");
+});
+```
+
+Bad fixtures, each a one-line change of `mirror.yaml`: `over-cap.yaml` (50%),
+`no-percentage.yaml`, `prod-namespace.yaml` (`orders-prod`),
+`no-namespace.yaml`, `mirrors.yaml`.
+
+Ran (8 Dec 2026, temp dir, image openpolicyagent/conftest:v0.56.0):
+
+```
+conftest test mirror.yaml                 -> exit 0 (5 tests, 5 passed)
+conftest test bad/over-cap.yaml           -> exit 1 (mirrorPercentage 50 is above the 10% cap)
+conftest test bad/no-percentage.yaml      -> exit 1 (mirror without mirrorPercentage ...)
+conftest test bad/prod-namespace.yaml     -> exit 1 (namespace orders-prod looks like production ...)
+conftest test bad/no-namespace.yaml       -> exit 1 (VirtualService has no namespace ...)
+conftest test bad/mirrors.yaml            -> exit 1 (multi-target mirrors: is not covered ...)
+SHADOW=1 node --test shadow.test.mjs      -> exit 0 (pass 1)
+node --test shadow.test.mjs (SHADOW unset) -> exit 1 (red: real mailer called)
+```
+
+Result line: good config passes, each bad fixture fails on its own rule,
+shadow mode makes zero real calls. Not run: apply (a human step).

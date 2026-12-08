@@ -60,6 +60,10 @@ Tools:
 
 ## Scaffold
 
+**Ran:** `node tap-compare.mjs` (Node 26.13.1, temp folder with recorded.json)
+**Result:** `replayed=3 diffs=1`, exit 1: a real float-rounding difference
+**Trust check:** the planted rounding change in newPrice is reported as `DIFF {"qty":3,"unit":0.1}`; an empty input set exits 2
+
 An offline harness over two local functions, run in a temp dir. It found a
 real difference: float rounding.
 

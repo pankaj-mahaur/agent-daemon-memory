@@ -34,6 +34,12 @@ export function scaffoldErrors(section) {
 
 const skills = fs.readdirSync(PACK).filter((d) => fs.existsSync(path.join(PACK, d, "SKILL.md")));
 
+// TODO(verify P5 integration): verify-ship's release-* and post-* references are
+// written on sibling branches. Links to them are skipped only while NONE exist;
+// as soon as one sibling file lands, every link must resolve (the skip expires).
+const SHIP_REFS = path.join(PACK, "verify-ship", "references");
+const shipSiblingsAbsent = () => !fs.existsSync(SHIP_REFS) || !fs.readdirSync(SHIP_REFS).some((f) => /^(release|post)-[\w-]+\.md$/.test(f));
+
 function front(text) {
   text = text.replace(/\r\n/g, "\n");
   const m = /^---\n([\s\S]*?)\n---\n/.exec(text);
@@ -62,10 +68,10 @@ test("every entry skill: named for its folder, model-invocable, triggers first, 
     const listed = meta.description.length + (meta.when_to_use ?? "").length;
     assert.ok(listed <= 1536, `${s}: description + when_to_use is ${listed} chars`);
     assert.ok(body.split("\n").length < 500, `${s}: body under 500 lines`);
-    for (const ref of body.match(/references\/[\w.-]+\.md/g) ?? []) {
+    for (const ref of body.match(/(?<!\/)references\/[\w.-]+\.md/g) ?? []) {
       // TODO(verify P5 integration): verify-ship's release-* and post-* references land
       // on sibling branches; drop this skip once all three are merged.
-      if (s === "verify-ship" && /^references\/(release|post)-/.test(ref) && !fs.existsSync(path.join(PACK, s, ref))) continue;
+      if (s === "verify-ship" && /^references\/(release|post)-/.test(ref) && shipSiblingsAbsent()) continue;
       assert.ok(fs.existsSync(path.join(PACK, s, ref)), `${s}: ${ref} exists`);
     }
   }
@@ -74,7 +80,9 @@ test("every entry skill: named for its folder, model-invocable, triggers first, 
 test("every technique reference: the eight sections in order, a scaffold that says what was run, within size", () => {
   for (const s of skills) {
     const dir = path.join(PACK, s, "references");
-    assert.ok(fs.existsSync(path.join(dir, "_core.md")) && fs.existsSync(path.join(dir, "_evidence.md")), `${s}: shared core and evidence format`);
+    // Single source: a skill keeps its own _core.md/_evidence.md (verify-tests) or uses the shared ones.
+    const shared = path.join(PACK, "verify-tests", "references");
+    for (const f of ["_core.md", "_evidence.md"]) assert.ok(fs.existsSync(path.join(dir, f)) || fs.existsSync(path.join(shared, f)), `${s}: shared ${f}`);
     const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md") && !f.startsWith("_"));
     if (TECHNIQUES[s]) assert.deepEqual(files.map((f) => f.slice(0, -3)).sort(), [...TECHNIQUES[s]].sort(), `${s}: one file per technique`);
     for (const f of files) {
@@ -119,7 +127,7 @@ test("every VERIFIED tool mark names a tool from the verified research set", () 
 
 // TODO(verify P5 integration): verify-ship's release-* and post-* references land on
 // sibling branches; links to them are skipped while missing, until all three merge.
-const pendingShip = (file, link) => file.includes(`${path.sep}verify-ship${path.sep}`) && /(^|\/)(release|post)-[\w-]+\.md$/.test(link) && !fs.existsSync(path.resolve(path.dirname(file), link));
+const pendingShip = (file, link) => file.includes(`${path.sep}verify-ship${path.sep}`) && /(^|\/)(release|post)-[\w-]+\.md$/.test(link) && shipSiblingsAbsent();
 
 test("every link and reference path in the pack and its docs resolves", () => {
   const files = [];
