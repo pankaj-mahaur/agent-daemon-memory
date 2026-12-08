@@ -35,3 +35,19 @@ test("ad's own entries survive the plan; memory entries are replaced", () => {
   // Planning again changes nothing.
   assert.equal(planClaudeHooks(plan.hooks, { steps: ["session-start"], hookPath: HOOK_PATH }).changed, false);
 });
+
+test("--ad-only marks ad's own dispatcher entry: classified as ad's, never removed or rewritten", async () => {
+  const { classifyHandler } = await import("../src/hooks/routes.mjs");
+  assert.equal(classifyHandler(exec("session.start", { args: [AD, "session.start", "--ad-only"] })).adOnly, true);
+  assert.equal(classifyHandler({ type: "command", command: `node "${AD}" prompt.submit --ad-only` }).adOnly, true);
+  assert.equal(classifyHandler(exec("session.start")).adOnly, undefined);
+  const mine = { type: "command", command: "node", args: [AD, "session.start", "--ad-only"], timeout: 7 };
+  const before = { type: "command", command: "node", args: [AD, "tool.before", "--ad-only"], timeout: 9 };
+  const hooks = { SessionStart: [{ hooks: [mine] }], PreToolUse: [{ hooks: [before] }] };
+  const plan = planClaudeHooks(hooks, { steps: ["session-start"], hookPath: HOOK_PATH });
+  const starts = plan.hooks.SessionStart.flatMap((g) => g.hooks);
+  assert.ok(starts.some((h) => JSON.stringify(h) === JSON.stringify(mine)), "ad's --ad-only entry kept as it is");
+  assert.ok(plan.hooks.PreToolUse.flatMap((g) => g.hooks).some((h) => JSON.stringify(h) === JSON.stringify(before)));
+  assert.ok(!plan.removed.some((o) => o.handler === mine || o.handler === before), "removed lists no --ad-only entry");
+  assert.equal(planClaudeHooks(plan.hooks, { steps: ["session-start"], hookPath: HOOK_PATH }).changed, false);
+});

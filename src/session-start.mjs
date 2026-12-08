@@ -163,8 +163,10 @@ export async function runSessionStart(opts) {
     await recordSessionStartTelemetry(opts, budgetStats);
   } catch { /* telemetry must never block session start */ }
 
+  // opts.write: where the output goes (the in-process dispatcher collects it); else stdout.
+  const write = typeof opts.write === "function" ? opts.write : (t) => process.stdout.write(t);
   if (opts.outputJson) {
-    process.stdout.write(JSON.stringify({
+    write(JSON.stringify({
       ...(opts.systemMessage ? { systemMessage: opts.systemMessage } : {}),
       hookSpecificOutput: {
         hookEventName: "SessionStart",
@@ -172,8 +174,8 @@ export async function runSessionStart(opts) {
       }
     }));
   } else {
-    process.stdout.write(combined);
-    process.stdout.write("\n");
+    write(combined);
+    write("\n");
   }
 
   if (opts.verbose) {

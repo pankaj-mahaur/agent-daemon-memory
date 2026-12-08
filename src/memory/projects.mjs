@@ -239,7 +239,9 @@ export function markOwnFolder(cwd, { env = process.env, platform = process.platf
 }
 
 // Per process: hooks ask several times per run, and the registry rarely changes under them.
+// Entries expire after OWN_CACHE_MS so a long-running process sees later changes.
 const ownCache = new Map();
+export const OWN_CACHE_MS = 30_000;
 
 /**
  * Did the user make this folder's .agent-daemon/ (ad init)? Read-only. True when:
@@ -254,7 +256,8 @@ const ownCache = new Map();
 export function ownFolderIsUsers(cwd, { env = process.env, platform = process.platform } = {}) {
   const dir = path.resolve(cwd);
   const key = `${adRoot({ env })}\0${dir}`;
-  if (ownCache.has(key)) return ownCache.get(key);
+  const hit = ownCache.get(key);
+  if (hit && Date.now() - hit.at < OWN_CACHE_MS) return hit.own;
   let reg;
   try {
     reg = readRegistry({ env });
@@ -272,7 +275,7 @@ export function ownFolderIsUsers(cwd, { env = process.env, platform = process.pl
       own = false; // no exclude file (or .git is a worktree's pointer file): not provable
     }
   }
-  ownCache.set(key, own);
+  ownCache.set(key, { own, at: Date.now() });
   return own;
 }
 
