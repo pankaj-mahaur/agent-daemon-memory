@@ -45,7 +45,7 @@ export const ROUTES = Object.freeze([
   { event: "session.start", hostEvent: "SessionStart", steps: ["session-start"], timeout: 10 },
   { ad: true, event: "session.end", hostEvent: "SessionEnd", steps: ["session-end"], timeout: 10 },
   { event: "prompt.submit", hostEvent: "UserPromptSubmit", steps: ["user-prompt-extract", "capability-route-advice", "query-retrieve"], timeout: 10 },
-  { event: "tool.before", hostEvent: "PreToolUse", matcher: ["Bash", "PowerShell", "Write", "Edit"], steps: ["rules-check"], timeout: 5 },
+  { event: "tool.before", hostEvent: "PreToolUse", matcher: ["Bash", "PowerShell", "Write", "Edit"], steps: ["rules-check"], stepMatchers: { "flows-profile-check": ["Workflow", "Agent"] }, timeout: 5 },
   { ad: true, event: "bash.guard", hostEvent: "PreToolUse", matcher: ["Bash"], steps: ["bash-pre-guard"], timeout: 5 },
   { ad: true, event: "mcp.audit", hostEvent: "PreToolUse", matcher: ["mcp__.*"], steps: ["mcp-pre-audit"], timeout: 5 },
   { ad: true, event: "skill.use", hostEvent: "PreToolUse", matcher: ["Skill"], steps: ["skill-use"], hosts: ["claude"], timeout: 5 },

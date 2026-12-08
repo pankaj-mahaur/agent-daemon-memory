@@ -23,6 +23,7 @@ import { isReviewToken } from "./review-service.mjs";
 import { pausedState } from "./rules-service.mjs";
 import { noRulesTable, rulesRev, storeId } from "./rules-tables.mjs";
 import { acquireLockWithin } from "../lock.mjs";
+import { validFlows } from "../hooks/flows-verdict.mjs";
 import { activePath, consumedDir, loadGuards, readActive, writeGuards } from "../hooks/guards.mjs";
 
 /** Seconds an allow-once token (and its marker) is kept past its expiry. */
@@ -43,6 +44,23 @@ const parse = (s) => {
     return null;
   }
 };
+
+/**
+ * FD33: the `flows` entry `flows enforce on` compiled into the flows config (flows/enforce.mjs),
+ * or null when enforcement is off (the default) or the entry isn't well formed.
+ */
+function compiledFlows(root, previous = null) {
+  // Only an explicit "off" (or no enforce setting) drops the entry; a config that can't be read
+  // or an entry that isn't well formed keeps the previous one (a token run never loses it silently).
+  let c;
+  try {
+    c = JSON.parse(fs.readFileSync(path.join(root, "flows", "config.json"), "utf8"));
+  } catch (e) {
+    return e?.code === "ENOENT" ? null : previous;
+  }
+  if (!c?.enforce || c.enforce.value === "off") return null;
+  return c.enforce.value === "on" && validFlows(c.enforce.compiled) ? c.enforce.compiled : previous;
+}
 
 /** The rules the hook enforces: every rule whose learning was ever accepted, or that has no learning (L7b). */
 function emittedRules(handle) {
@@ -170,7 +188,11 @@ export function buildSnapshot(handle, { root, now = new Date(), cmd = null, prev
     (t) => t && typeof t.nonce === "string" && /^[0-9a-f]{32}$/.test(t.nonce) && Date.parse(t.expires) + ALLOW_ONCE_GRACE_MS > nowMs
   );
   const ruleCount = Object.values(projects).reduce((n, p) => n + p.rules.length, 0) + global.rules.length;
+  // FD33 (F2, off by default): the saved flows profile and caps, compiled only by a review
+  // token rebuild; a tokenless one keeps the previous entry exactly (it can't lift or change it).
+  const flows = trusted ? compiledFlows(root, previous?.flows ?? null) : previous?.flows ?? null;
   return {
+    ...(flows ? { flows } : {}),
     version: 1,
     projects,
     global,
