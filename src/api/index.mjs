@@ -21,6 +21,7 @@ import { afterReview } from "../memory/rules-finish.mjs";
 import { loadGuards } from "../hooks/guards.mjs";
 import { acceptLearning, discardReviewed, reviewToken, archiveLearning } from "../memory/review-service.mjs";
 import { reviewGuard, runInteractiveReview, promoteFact } from "../review.mjs";
+import { gateEnv, testSeams } from "../memory/gate-env.mjs";
 import { applyLearnings, resolveProjectMemoryPath } from "../digest/apply.mjs";
 import { classify } from "../digest/classify.mjs";
 import { appendSessionLog, buildEntry as buildSessionLogEntry } from "../digest/session-log.mjs";
@@ -103,8 +104,8 @@ export function createMemory(opts = {}) {
   });
   store.sessions = sessions;
   // Token-gated verbs refuse where the CLI refuses (an agent's shell, no terminal), before the token.
-  const guarded = (isTTY) => {
-    const refused = reviewGuard({ env: ctxEnv, ...(isTTY ? { isTTY } : {}) });
+  const guarded = () => {
+    const refused = reviewGuard({ env: gateEnv(ctxEnv), isTTY: testSeams.isTTY });
     if (refused) throw Object.assign(new Error(refused), { code: "REVIEW_REFUSED" });
   };
   // A learning's text without its <private> parts (what every ingestion entry point does).
@@ -150,29 +151,30 @@ export function createMemory(opts = {}) {
       pause: async (token, o = {}) => pauseRules(await h(), token, o),
       finish: async (token, o = {}) => run(async () => afterReview(await h(), token, { root: ctx.root, ...o })),
       /** Remove one rule (needs a token; refused in an agent's shell or without a terminal). True when it was there. */
-      async remove(token, id, { isTTY, ...o } = {}) {
-        guarded(isTTY);
+      async remove(token, id, { isTTY: _t, ...o } = {}) {
+        guarded();
         return removeRule(await h(), token, id, o);
       },
     }),
     review: Object.freeze({
       pending: async ({ cwd = process.cwd(), limit } = {}) => pendingRows(await h(), await projects.keysOf(cwd), { limit }),
       /** The proof accept/reject/pause need: issued only in the user's own terminal. */
-      token: (o = {}) => reviewToken({ env: ctxEnv, ...o }),
+      // Gates read the real terminal and process.env (gate-env.mjs); only ask/out pass through.
+      token: ({ ask, out } = {}) => reviewToken({ env: gateEnv(ctxEnv), ask, out, ...testSeams }),
       accept: async (token, id, o = {}) => acceptLearning(await h(), token, id, o),
       reject: async (token, id, o = {}) => discardReviewed(await h(), token, id, o),
       /** The refusal text when accepting can't happen here (agent shell, no terminal), else null. */
-      guard: (o = {}) => reviewGuard({ env: ctxEnv, ...o }),
+      guard: () => reviewGuard({ env: gateEnv(ctxEnv), isTTY: testSeams.isTTY }),
       /** Archive one active note of the project at cwd (or a global one) and drop its memory-file line. Rows changed. */
-      async archive(token, id, { cwd = process.cwd(), memoryFile, isTTY } = {}) {
-        guarded(isTTY);
+      async archive(token, id, { cwd = process.cwd(), memoryFile } = {}) {
+        guarded();
         const dir = path.resolve(cwd);
         const files = memoryFile ?? [await run(() => resolveProjectMemoryPath(dir)).catch(() => null), path.join(ctx.root, "user.md")];
         return archiveLearning(await h(), token, Number(id), projectSlug(dir), { memoryFile: files });
       },
       /** Make a user fact (ref "fact:<id>") apply in every project; asks the user to type "accept". The exit code. */
-      promote: async ({ ref, io, out, isTTY, ancestry, dialog } = {}) =>
-        run(async () => promoteFact({ ref, handle: await h(), env: ctxEnv, io, out, ancestry, dialog, ...(isTTY ? { isTTY } : {}) })),
+      promote: async ({ ref, io, out } = {}) =>
+        run(async () => promoteFact({ ref, handle: await h(), env: gateEnv(ctxEnv), io, out, ...testSeams })),
       /** What waits for review in the project at cwd: { waiting, ownNew, ... }. */
       async counts({ cwd = process.cwd() } = {}) {
         const dir = path.resolve(cwd);
@@ -187,11 +189,11 @@ export function createMemory(opts = {}) {
        * The interactive review (ad review's body); the exit code. Skill proposals go to
        * onSkillProposal({ name, file, content }) and stay queued: this package never accepts or deletes them.
        */
-      async interactive({ cwd = process.cwd(), onSkillProposal, ...o } = {}) {
+      async interactive({ cwd = process.cwd(), onSkillProposal, isTTY: _t, ancestry: _a, dialog: _d, probe: _p, ...o } = {}) {
         const dir = path.resolve(cwd);
         const handle = await h();
         const keys = await projects.keysOf(dir);
-        return run(() => runInteractiveReview({ env: ctxEnv, ...o, cwd: dir, handle, keys, onSkillProposal }));
+        return run(() => runInteractiveReview({ ...o, ...testSeams, env: gateEnv(ctxEnv), cwd: dir, handle, keys, onSkillProposal }));
       },
     }),
     projects: Object.freeze(projects),

@@ -85,19 +85,24 @@ async function ask(q) {
 // Changes to a host's hooks and settings (L3, Decision 12): never from the agent's own
 // shell; setup's own step needs a terminal (install and repair then skip it and say so).
 const GATED = new Set(["install", "setup", "repair", "uninstall"]);
-const realTTY = () => Boolean(process.stdin.isTTY && process.stdout.isTTY);
+import { agentShell, gateEnv, seam, realTTY } from "../memory/gate-env.mjs";
 
 /** → why cmd can't run here, or null. */
-export function commandGate(cmd, { env = process.env, isTTY = realTTY, command = (v) => pinned(v) } = {}) {
+export function commandGate(cmd, { env = process.env, isTTY, command = (v) => pinned(v) } = {}) {
   if (!GATED.has(cmd)) return null;
-  if (env.AD_TOOL_SHELL === "1") return `${cmd} can't run from the agent's own shell. Run it yourself in a terminal: ${command(cmd)}`;
+  isTTY = seam(isTTY, realTTY);
+  if (agentShell(env)) return `${cmd} can't run from the agent's own shell. Run it yourself in a terminal: ${command(cmd)}`;
   if (cmd === "setup" && !isTTY()) return "setup needs an interactive terminal. In Git Bash (mintty, which node doesn't see as a terminal), run it through winpty, or use PowerShell or Windows Terminal.";
   return null;
 }
 
-export async function main(argv = process.argv.slice(2), { log = (l) => console.log(l), env = process.env, isTTY = realTTY, ctx: ctxOpts = {}, commandName } = {}) {
+export async function main(argv = process.argv.slice(2), { log = (l) => console.log(l), env = process.env, isTTY, ctx: ctxOpts = {}, commandName } = {}) {
   const name = commandName || defaultCommandName();
   const USAGE = usage(name);
+  // Every gate below reads the real terminal and the real agent-shell marker, whatever
+  // the caller passed (only this package's tests may stand in for the terminal: gate-env.mjs).
+  env = gateEnv(env);
+  isTTY = seam(isTTY, realTTY);
   // Run in the user's own terminal: git-tracked may use the git on their PATH (hooks and jobs
   // use a trusted git only, L7 D12b).
   // (Only a command typed in a terminal: never serve, watch or a scheduled job, which run in the background.)

@@ -4,12 +4,13 @@ import { main } from "../memory-install/cli.mjs";
 
 /**
  * @param {string[]} argv  e.g. ["doctor"] or ["held", "--json"]
- * @param {{root?: string, home?: string, env?: Record<string,string|undefined>, isTTY?: () => boolean,
+ * @param {{root?: string, home?: string, env?: Record<string,string|undefined>,
  *          log?: (line: string) => void, commandName?: string,
  *          out?: ((line: string) => void) | {write: (chunk: string) => unknown} | null}} [ctx]
  *   commandName: how help, usage and notices name the commands (e.g. "ad memory"); default the
  *   package's pinned npx command. out: where each line streams as it is printed (a function gets
  *   the line, a writable gets the line and a newline); default process.stdout, null for none.
+ *   The gates read the real terminal and the real process.env's agent-shell marker; env steers paths only.
  * @returns {Promise<{code: number|null, lines: string[]}>}
  */
 export async function runCli(argv, ctx = {}) {
@@ -24,6 +25,6 @@ export async function runCli(argv, ctx = {}) {
   };
   const env = { ...(ctx.env ?? process.env), ...(ctx.root ? { AD_ROOT: ctx.root } : {}) };
   const ctxOpts = { ...(ctx.root ? { root: ctx.root } : {}), ...(ctx.home ? { home: ctx.home } : {}) };
-  const code = await main([...argv], { log, env, ...(ctx.isTTY ? { isTTY: ctx.isTTY } : {}), ctx: ctxOpts, ...(ctx.commandName ? { commandName: ctx.commandName } : {}) });
+  const code = await main([...argv], { log, env, ctx: ctxOpts, ...(ctx.commandName ? { commandName: ctx.commandName } : {}) });
   return { code, lines };
 }
