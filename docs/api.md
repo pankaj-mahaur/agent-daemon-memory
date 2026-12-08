@@ -33,6 +33,13 @@ Returns:
 - `install`: `launcherPath()`, `hookCommand(event, { host })`, `guardStatus()`
 - `doctor(opts)`
 
+A store written by a newer version (its schema version above this one's) is never
+opened, migrated or written: `store.open()`, `record()` and `recall()` reject with a
+`StoreNewerError` whose `code` is `"AD_STORE_NEWER"` (`version`: the store's, `expected`:
+this version's). Update the package to use the store. Hooks still exit 0 and keep
+captures in the project's journal, and the MCP record tools save to that journal
+instead of failing; the newer version adds them.
+
 ## runHook, runCli, startServer
 
 - `runHook(event, input, { root, home, env, host, plugin })` runs the hook dispatcher
