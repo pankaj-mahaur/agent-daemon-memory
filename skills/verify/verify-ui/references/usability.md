@@ -26,7 +26,7 @@ Shared rules: [_core](../../verify-tests/references/_core.md) (trust checks, exi
 ## Exit criteria
 - The checklist exists and was handed over. Status stays "needs a human" until a person reports back.
 
-## Evidence
+## Evidence to report
 - The checklist file and who it went to. Later: the human's notes and the issues filed from them.
 
 ## Anti-patterns
@@ -35,9 +35,12 @@ Shared rules: [_core](../../verify-tests/references/_core.md) (trust checks, exi
 - Only the happy path; no task with a mistake to recover from.
 
 ## Scaffold
-Run 8 Dec 2026 in a temp dir with Node 26, no packages: `node usability-checklist.mjs` printed a two-task checklist headed "result: NOT RUN", exit 0. The script never records a pass.
 
-Trust check run: `node usability-checklist.mjs | grep -c 'NOT RUN'` (1 expected; the script has no way to write a pass).
+Turns tasks into a checklist for a human; the script has no way to write a pass.
+
+**Ran:** `node usability-checklist.mjs` (Node 26, temp folder, no packages)
+**Result:** a two-task checklist headed "result: NOT RUN", exit 0
+**Trust check:** searched the output for a pass (`grep -ci pass`) → 0 hits; only NOT RUN appears
 
 ```js
 // Turns user tasks into a checklist for a HUMAN tester. It never records a pass.

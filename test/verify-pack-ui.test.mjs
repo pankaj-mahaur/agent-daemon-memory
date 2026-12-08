@@ -7,7 +7,7 @@ import path from "node:path";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "skills", "verify", "verify-ui");
 const REFS = ["acceptance", "ui-ux", "accessibility", "usability", "e2e-smoke"];
-const SECTIONS = ["When", "Skip when", "Steps", "Trust check", "Exit criteria", "Evidence", "Anti-patterns", "Scaffold"];
+const SECTIONS = ["When", "Skip when", "Steps", "Trust check", "Exit criteria", "Evidence to report", "Anti-patterns", "Scaffold"];
 const read = (p) => readFileSync(p, "utf8").replace(/\r\n/g, "\n"); // Windows checkouts may use CRLF
 const skill = read(path.join(ROOT, "SKILL.md"));
 
@@ -35,7 +35,7 @@ test("SKILL.md body under 500 lines, routes to every reference and the shared co
 });
 
 test("references: exactly the expected files", () => {
-  assert.deepEqual(readdirSync(path.join(ROOT, "references")).sort(), REFS.map((r) => `${r}.md`).sort());
+  assert.deepEqual(readdirSync(path.join(ROOT, "references")).sort(), ["_core.md", "_evidence.md", ...REFS.map((r) => `${r}.md`)].sort());
 });
 
 for (const r of REFS) {
@@ -46,7 +46,7 @@ for (const r of REFS) {
     assert.ok(text.includes("../../verify-tests/references/_core.md"));
     assert.ok(text.includes("../../verify-tests/references/_evidence.md"));
     assert.ok(text.split("\n").length < 500);
-    assert.match(text.split("## Scaffold")[1], /Run \d+ \w+ \d{4}|not run: /);
+    assert.match(text.split("## Scaffold")[1], /^\*\*Ran:\*\* /m);
   });
 }
 
@@ -69,17 +69,16 @@ test("every relative markdown link resolves", () => {
 });
 
 // Tools confirmed in the verified round of the tool research (plan r2-tools.md).
-const R2_VERIFIED = new Set(["Playwright", "@axe-core/playwright", "BackstopJS", "Lighthouse CI"]);
-test("every [VERIFIED: tool] marker names a tool from the verified set", () => {
+const R2_VERIFIED = ["Playwright", "@axe-core/playwright", "BackstopJS", "Lighthouse CI"];
+test("every (VERIFIED) mark sits on a line naming a tool from the verified set", () => {
   let n = 0;
   for (const f of FILES) {
-    for (const m of read(path.join(ROOT, f)).matchAll(/\[VERIFIED: ([^\]]+)\]/g)) {
+    for (const line of read(path.join(ROOT, f)).split("\n").filter((l) => l.includes("(VERIFIED)"))) {
       n++;
-      assert.ok(R2_VERIFIED.has(m[1]), `${f}: ${m[1]}`);
+      assert.ok(R2_VERIFIED.some((tool) => line.includes(`${tool} (VERIFIED)`) || line.includes(`\`${tool}\` (VERIFIED)`)), `${f}: ${line}`);
     }
-    assert.doesNotMatch(read(path.join(ROOT, f)), /\(verified\b/i, `${f}: use the [VERIFIED: tool] marker`);
   }
-  assert.ok(n > 0);
+  assert.ok(n >= 6);
 });
 
 test("absent-tool and suppression rules are present", () => {

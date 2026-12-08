@@ -12,8 +12,8 @@ Shared rules: [_core](../../verify-tests/references/_core.md) (trust checks, exi
 
 ## Steps
 1. Repo config first: `playwright.config.*` with `toHaveScreenshot`, `backstop.json`, or a `test:visual` script. Use the one that exists.
-2. Playwright [VERIFIED: Playwright]: `await expect(page).toHaveScreenshot("name.png", { maxDiffPixelRatio: 0.001 })`, run `npx playwright test`. Baselines live next to the spec in `*-snapshots/`.
-3. BackstopJS [VERIFIED: BackstopJS]: config in `backstop.json`; `npx backstopjs reference` makes baselines, `npx backstopjs test` compares, `npx backstopjs approve` accepts. Other flags: probe `--help`.
+2. Playwright (VERIFIED): `await expect(page).toHaveScreenshot("name.png", { maxDiffPixelRatio: 0.001 })`, run `npx playwright test`. Baselines live next to the spec in `*-snapshots/`.
+3. BackstopJS (VERIFIED): config in `backstop.json`; `npx backstopjs reference` makes baselines, `npx backstopjs test` compares, `npx backstopjs approve` accepts. Other flags: probe `--help`.
 4. Fix fonts, viewport, timezone and animations (`animations: "disabled"`), and mask dynamic parts (dates, avatars) so diffs are real.
 5. On a diff, open the diff image and decide: intended or a bug.
 
@@ -27,7 +27,7 @@ Shared rules: [_core](../../verify-tests/references/_core.md) (trust checks, exi
 - No unexpected diffs, or every diff was shown to a human who approved it.
 - New baselines exist only after that approval.
 
-## Evidence
+## Evidence to report
 - Diff image paths (`test-results/**/*-diff.png` or `backstop_data/bitmaps_test/`), changed-pixel count and ratio per shot, the threshold, who approved new baselines.
 
 ## Anti-patterns
@@ -37,9 +37,12 @@ Shared rules: [_core](../../verify-tests/references/_core.md) (trust checks, exi
 - Only one viewport when the change is responsive.
 
 ## Scaffold
-Run 8 Dec 2026 in a temp dir with Node 26, no packages: a pixel diff over raw RGBA buffers with a 0.1 % threshold. `node visual-diff.mjs 10` (same position) gave 0 changed pixels, exit 0; `node visual-diff.mjs 14` (button moved 4 px) gave 80 changed pixels, ratio 0.016, exit 1 (trust check).
 
-Trust check run: `node visual-diff.mjs 14` (exit 1 expected). No baseline is ever rewritten by the script.
+A pixel diff over raw RGBA buffers with a 0.1 % threshold; the script never rewrites a baseline.
+
+**Ran:** `node visual-diff.mjs 10` (Node 26, temp folder, no packages)
+**Result:** `{"changedPixels":0,"ratio":0}`, exit 0
+**Trust check:** moved the button 4 px (`node visual-diff.mjs 14`) → 80 changed pixels, ratio 0.016, exit 1
 
 ```js
 // Pixel diff on raw RGBA buffers; fails when changed pixels exceed the threshold.

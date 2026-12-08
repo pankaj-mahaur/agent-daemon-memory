@@ -1,11 +1,7 @@
 ---
 name: verify-ui
-description: "UI/component/page/style change, user-visible feature, accessibility, visual change, end-to-end flow, before showing a UI as done. Proves a user-facing change works: acceptance criteria as given/when/then checks, visual regression with human-approved baselines, axe accessibility scans and keyboard checks, a browser smoke of the critical paths, and a usability checklist handed to a human."
-when_to_use: "Use after editing markup, components, styles, routes or copy a user sees, and before saying a page, screen or flow is done. Skip for backend-only, docs-only or test-only diffs (use verify-tests or verify-quality)."
-license: MIT
-metadata:
-  author: agent-daemon
-  version: "1.0"
+description: "UI/component/page/style change, user-visible feature, accessibility, visual change, end-to-end flow, before showing a UI as done. Use after editing markup, components, styles, routes or copy a user sees, and before saying a page, screen or flow is done. Proves it works: acceptance criteria as given/when/then checks, visual regression with human-approved baselines, axe accessibility scans and keyboard checks, a browser smoke of the critical paths, and a usability checklist handed to a human."
+when_to_use: "A UI file changed this session and nothing user-facing was checked since; the user says check the page, does it look right, is it accessible, test the flow. Skip for backend-only, docs-only or test-only diffs (use verify-tests)."
 ---
 
 # Verify a UI change
