@@ -28,12 +28,13 @@ function repo({ withWorktree = true } = {}) {
   const { env } = tempHomeEnv();
   delete env.AD_VERIFY_MODE;
   delete env.CLAUDE_PROJECT_DIR;
-  const project = fixture("js-node-test");
+  // The native real path: on Windows it expands 8.3 short names (RUNNER~1), as the gate's paths are.
+  const project = fs.realpathSync.native(fixture("js-node-test"));
   let wt = null;
   if (withWorktree) {
     wt = path.join(tmpDir("ad-vx-wt-"), "wt1");
     git(project, ["worktree", "add", "-q", "-b", "wt1", wt, "HEAD"]);
-    wt = fs.realpathSync(wt);
+    wt = fs.realpathSync.native(wt);
     touch(wt, "src/math.mjs");
   }
   return { env, project, wt };
@@ -457,8 +458,7 @@ test("MCP: the three tools are listed with closed schemas; verify_run is marked 
 });
 
 test("MCP: an unbound server runs and trusts nothing", async () => {
-  const { env } = tempHomeEnv();
-  const home = tmpDir("ad-vx-unbound-");
+  const { env, home } = tempHomeEnv();
   const envNoProject = { ...env, AD_MEMORY_DB: undefined, AD_MEMORY_PROJECT: undefined, CLAUDE_PROJECT_DIR: undefined };
   const INIT = { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } };
   const res = await driveServer(envNoProject, [INIT, { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "verify_run", arguments: {} } }, { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "verify_trust", arguments: {} } }], 20000, { cwd: home });
