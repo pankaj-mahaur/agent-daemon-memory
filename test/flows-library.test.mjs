@@ -204,7 +204,7 @@ test("the docs table names every shipped item with its class", () => {
 });
 
 test("the docs tables cover every library item once: 25 presets, 18 workflows, 21 skills, each with a result and a class", () => {
-  const doc = fs.readFileSync(path.join(ROOT, "docs", "flows-library.md"), "utf8");
+  const doc = fs.readFileSync(path.join(ROOT, "docs", "flows-library.md"), "utf8").replace(/\r\n/g, "\n");
   const section = (title) => {
     const m = new RegExp(`^### ${title}[^\\n]*\\n([\\s\\S]*?)(?=^#{2,3} )`, "m").exec(doc);
     assert.ok(m, `section ${title}`);
