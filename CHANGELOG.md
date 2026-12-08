@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- New (verification, part 2): trust checks as pure modules under `src/verify/`, for the
+  verify engine to call. `trust.mjs` flags tests weakened by a diff (new skip/only/xfail,
+  weaker or dropped assertions, broader expected exceptions, snapshot swaps and rewrites,
+  early returns, assertions turned into log lines) across JS/TS, Python, Go, Rust and
+  Java, reads the git diff (`trustReport`), and proves a fix red to green in throwaway
+  worktrees (`redGreen`). `write-targets.mjs` names the paths a shell command writes.
+  `mutate.mjs` runs Stryker, mutmut, cargo-mutants, PIT or gremlins on the changed lines
+  only, never installs a tool, and is time-boxed. See docs/verification.md, "Trust checks".
+
 ## 3.3.0 (beta)
 
 The first release from this repository (npm dist-tag `beta`: `npx agent-daemon-memory@beta`).
