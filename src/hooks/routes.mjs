@@ -363,10 +363,10 @@ const readHooks = (file) => {
  * One of ad's own entries runs `step` in Claude Code (any settings file). An
  * entry with an `if` condition doesn't count (it may not fire), nor one whose
  * script is gone (it can't run). The plugin's dispatcher passes a step through
- * when this is true, so nothing runs twice.
+ * when this is true, so nothing runs twice. An --ad-only entry runs no memory step.
  */
 export function adStepInClaudeSettings(step, opts = {}) {
-  return claudeSettingsFiles(opts).some((file) => ourHandlers(readHooks(file)).some((o) => !o.info.plugin && o.handler.if === undefined && entryAlive(o.info) && o.info.steps.includes(step)));
+  return claudeSettingsFiles(opts).some((file) => ourHandlers(readHooks(file)).some((o) => !o.info.plugin && o.handler.if === undefined && !o.info.adOnly && entryAlive(o.info) && o.info.steps.includes(step)));
 }
 
 /**
@@ -378,6 +378,7 @@ export function duplicateSteps(sources) {
   const by = new Map();
   for (const { name, hooks } of sources) {
     for (const o of ourHandlers(hooks)) {
+      if (o.info.adOnly) continue; // --ad-only runs no memory step
       for (const step of o.info.steps) {
         if (!by.has(step)) by.set(step, []);
         by.get(step).push({ source: name, hostEvent: o.hostEvent, kind: o.info.kind, event: o.info.event });
