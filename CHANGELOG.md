@@ -41,15 +41,55 @@ The first release from this repository (npm dist-tag `beta`: `npx agent-daemon-m
 The memory product moved here from Agent-Daemon; this repository is now its home,
 its Claude Code marketplace and its release pipeline.
 
+- Fix: `setup` after an install made without a terminal now also switches Claude Code's
+  memory server from the record tools to hooks capture (with a backup, as
+  `install --capture hooks` does), so `doctor` no longer reports `capture.double`.
+- Fix: setup's starter safety policy offer no longer asks `(y/N)` where a yes can't take
+  (an editor's terminal, tmux or ssh with no dialog to show): it prints how to turn it on
+  from a terminal window of its own and records nothing. "Needs your own terminal" messages
+  no longer nest parentheses.
+- Fix: user-facing text says the product's name or "the memory hooks" instead of "ad's"
+  (doctor, setup, accept, the self-protection block reason).
+- Fix: an install whose input ended before the `Continue? [Y/n]` answer (a pipe,
+  `</dev/null`, a CI step) died with "unsettled top-level await". It now says no answer
+  came, writes nothing and exits 1; add `--yes` to answer it. The starter safety policy's
+  offer no longer records a "no" when the input ends: it asks again next time.
+- Fix: doctor's Claude Code hooks row (MCP route, hooks not wired) pointed at `install`
+  again; it now points at `setup --host claude-code --no-plugin`, the step install itself
+  names. The hooks-file row no longer says "ad's hooks".
+- Fix: older `ad hook …` entries in a host's hook settings (Claude Code and the others) counted as working
+  capture even when `ad` wasn't installed (settings synced from another machine), so
+  install turned the record tools off and nothing captured at all. An older entry now
+  counts only when its program resolves the way doctor's command.missing resolves it (a
+  name on PATH, an absolute path that exists); otherwise setup's own hooks or the record
+  tools capture, and install names the entries and the program not found on its shell's
+  PATH. The entries are never removed for you. The host's PATH can differ from that
+  shell's, so the launcher's hooks check again when they run: an older entry whose `ad`
+  resolves there captures, and the launcher's copy of that step passes through.
+- Fix: with cwd = HOME, doctor's hooks.routes said every route ran twice: the project's
+  `.claude/settings.json` is the user's settings file. Settings files are now read once
+  each (same real path, case-folded on Windows and macOS) in doctor, setup, the plugin's
+  duplicate guard and the coexistence checks.
 - Security: the public API could bypass the human-review gates. `review.token(opts)` and
   `review.guard(opts)` passed caller options through, so an agent's `node -e` could
   stand in for the terminal and the ancestry probe and mint a real token, and
   `createMemory({ env: {} })` or `runCli(argv, { env: {}, isTTY })` dropped the
   agent-shell marker the gates read. The gates now read the real TTY, ancestry probe,
   dialog and `process.env` marker (`src/memory/gate-env.mjs`); test stand-ins work only
-  under node's test runner and never in the agent's shell. `review.token` takes only
+  in this repo's own tests (see the next entry). `review.token` takes only
   `{ ask, out }`, `review.guard()` takes nothing, `runCli` drops `isTTY`, and child
   entries (`runHook`, `startServer`) keep the marker. Documented in docs/api.md.
+- Security: gate hardening after the review of the above. (1) Any process could set
+  `NODE_TEST_CONTEXT`, deep-import `review-service.mjs` and mint a token with stand-ins.
+  The published package now has no stand-ins: the build replaces gate-env's seam switch
+  with a constant `false`, and a test packs the tarball and runs that exploit against it.
+  In this repo the stand-ins also need an in-process arm from a test file
+  (`test/arm-seams.mjs`); the environment alone never enables them. (2) `store.open()`
+  returned the raw SQLite handle, so any SQL could skip review; it now resolves `true` or
+  `false` and never hands out the handle. (3) A trusted terminal started by the desktop
+  session (compositor, init, launchd, explorer) under two minutes before `ad review` now
+  reads as `unknown` and needs the dialog code: an agent can open one with
+  `hyprctl dispatch exec` or `setsid -f`. (4) docs/security.md states the threat model.
 - Fix: the history preview's worker (`src/memory/rule-preview-worker.mjs`) was missing
   from this repository and the package, so the rule step's preview never ran. Copied from
   Agent-Daemon (`runtime/src/memory/rule-preview-worker.mjs`, commit d35716d; a single-commit

@@ -404,11 +404,12 @@ export const strongTrigger = (text) => STRONG.test(String(text ?? "").replace(/[
 
 /** The decision self-protection prints: the model is told to tell the user; nothing lowering is named (S4). */
 export function selfProtectDecision(sp, input, host = "claude") {
+  const name = getContext().appId === "ad" ? "ad" : PRODUCT.displayName;
   return toolDecision(sp.decision, {
     host,
     permissionMode: input?.permission_mode,
-    reason: `ad's self-protection stops this call: ${sp.why}. Tell the user.`,
-    notice: `ad: self-protection (${sp.class}) stopped a call: ${sp.why}`,
+    reason: `${name}'s self-protection stops this call: ${sp.why}. Tell the user.`,
+    notice: `${name}: self-protection (${sp.class}) stopped a call: ${sp.why}`,
   });
 }
 

@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import "./arm-seams.mjs";
 
 const ROOT = mkdtempSync(path.join(tmpdir(), "ad-v4-verbs-"));
 process.env.HOME = ROOT;

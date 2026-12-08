@@ -1,6 +1,7 @@
 // P5.5: the repeat-correction metric (memory/metrics.mjs), feedback that changes
 // ranking within its project, and the memory-reword handler. Temp home only.
 
+import "./arm-seams.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";

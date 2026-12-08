@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { PRODUCT, command as pinned } from "../product.mjs";
+import { ownTerminalWhy } from "./dialog-code.mjs";
 
 
 async function askLine(q) {
@@ -152,7 +153,7 @@ export async function safetyMain(argv = [], o = {}) {
   const svc = await import("./review-service.mjs");
   const t = await (o.token ?? (() => svc.reviewToken({ ask, out })))();
   if (!t?.token || !svc.isReviewToken(t.token)) {
-    out(`${name}: nothing changed: this needs your own terminal (${t?.refused ?? "not your own terminal"}).`);
+    out(`${name}: nothing changed: ${ownTerminalWhy(t?.refused)}`);
     return 1;
   }
   const now = o.now ?? new Date();

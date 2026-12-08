@@ -9,7 +9,9 @@ import os from "node:os";
 import path from "node:path";
 import { createMemory } from "../src/api/index.mjs";
 import { GUARD_TEXTS } from "../src/review.mjs";
+import "./arm-seams.mjs";
 import { testSeams } from "../src/memory/gate-env.mjs";
+import { rawStore } from "./raw-store.mjs";
 
 const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad-api-v3-")));
 const mems = [];
@@ -121,7 +123,7 @@ test("review.archive: refused without a terminal, in an agent shell, without a t
 
 test("rules.remove: refused without a token or terminal; removes with one", async () => {
   const { mem } = memory("rules");
-  const handle = await mem.store.open();
+  const handle = await rawStore(mem);
   const ruleId = Number(handle.run(
     "INSERT INTO rules (learning_id, project_id, scope, kind, decision, pattern, reason, approved_at, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
     [null, "prj_test", "project", "command", "ask", JSON.stringify({ argv0: "rm" }), "test", new Date().toISOString(), "learning"]
@@ -144,7 +146,7 @@ test("review.promote refuses without a terminal; promotes a fact with one", asyn
   assert.equal(await mem.review.promote({ ref: "fact:1", out: (l) => lines.push(l) }), 2);
   assert.match(lines.join("\n"), /ad memory promote/);
   assert.equal(await mem.review.promote({ ref: "bad", out: () => {} }), 1);
-  const handle = await mem.store.open();
+  const handle = await rawStore(mem);
   const factId = Number(handle.run("INSERT INTO user_facts (category, text, status, accepted_by) VALUES ('preference', ?, 'active', 'user')", ["prefers short replies"]).lastInsertRowid);
   const out = [];
   tty(true);

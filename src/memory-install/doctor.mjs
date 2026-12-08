@@ -205,7 +205,7 @@ export async function doctor(opts = {}) {
     }
     if (id === "claude-code") {
       const double = claudeHasAdHooks(ctx.home, ctx.env) && rec.capture === "tools";
-      add("capture.double", !double, double ? "ad's hooks and the record tools both capture here: run install --capture hooks" : "one capture path", id);
+      add("capture.double", !double, double ? "the memory hooks and the record tools both capture here: run install --capture hooks" : "one capture path", id);
       // The installer's entry and the plugin both serve memory: tools twice, notes twice.
       const plugin = claudePluginEnabled(ctx.home, ctx.env);
       add("route.double", !plugin, plugin ? `the ${plugin} plugin also serves memory here: keep one (uninstall --host claude-code, or disable the plugin)` : "one route", id);

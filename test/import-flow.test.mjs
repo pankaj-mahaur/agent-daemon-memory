@@ -2,6 +2,7 @@
 // and from install's reserved step (L3 Decision 26). Temp HOME and AD_ROOT only; the
 // fixture history and files use generic project names.
 
+import "./arm-seams.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

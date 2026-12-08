@@ -75,8 +75,11 @@ function parseReviewFlags(argv) {
 async function ask(q) {
   const readline = await import("node:readline/promises");
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  // Input that ends before an answer (a pipe, </dev/null, a closed terminal) answers null:
+  // rl.question alone never settles then, and the process dies on an unsettled await.
+  const closed = new Promise((resolve) => rl.once("close", () => resolve(null)));
   try {
-    return await rl.question(q);
+    return await Promise.race([rl.question(q), closed]);
   } finally {
     rl.close();
   }

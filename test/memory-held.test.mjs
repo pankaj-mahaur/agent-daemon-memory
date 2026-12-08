@@ -9,6 +9,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { TERMINAL } from "../testkit/memory-trust.mjs";
+import "./arm-seams.mjs";
 
 const ROOT = mkdtempSync(path.join(tmpdir(), "ad-held-"));
 process.env.HOME = ROOT;

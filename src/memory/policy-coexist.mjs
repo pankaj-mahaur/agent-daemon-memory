@@ -10,6 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { FAMILY_TEXT } from "../rules/policy.mjs";
 import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
+import { uniqueFiles } from "../env/same-file.mjs";
 
 /** What each tool checks among the four families (its own rules, by default). */
 export const OTHER_GUARDS = Object.freeze({
@@ -69,7 +70,7 @@ export function findOtherGuards({ home = os.homedir(), cwd = process.cwd(), env 
   };
   const claudeDir = claudeConfigDir({ env, home });
   const claudeFiles = [path.join(claudeDir, "settings.json"), path.join(claudeDir, "settings.local.json"), path.join(cwd, ".claude", "settings.json"), path.join(cwd, ".claude", "settings.local.json")];
-  for (const f of [...new Set(claudeFiles)]) {
+  for (const f of uniqueFiles(claudeFiles)) {
     const j = readJson(f);
     if (!j) continue;
     for (const c of hookCommands(j)) {

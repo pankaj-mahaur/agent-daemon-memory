@@ -3,6 +3,7 @@
 // keeps what the user changed (made unable to block), turns the host off, and removes
 // the launcher only when nothing starts it. Temp homes and roots only; no real host runs.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

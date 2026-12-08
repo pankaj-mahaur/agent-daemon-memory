@@ -43,7 +43,7 @@ const WORDS = {
   variant: "a command the agent may run only directly, never through another program or terminal",
   nonliteral: "a command of ad's whose verb is built at run time, so it can't be checked",
   internal: "one of ad's own hook or job entry points, which only its hooks start",
-  marker: "a change to the marker ad's hooks use to recognise the agent's shell",
+  marker: "a change to the marker the memory hooks use to recognise the agent's shell",
   env: "a variable that changes what code or which settings a command of ad's uses",
   built: "a program built at run time with one of ad's verbs",
   desktop: "a program started in the user's desktop session or typed into a terminal",

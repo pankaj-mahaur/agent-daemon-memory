@@ -22,7 +22,9 @@ Returns:
 
 - `store`: `open()`, `close()`, `schemaVersion()`, and `store.sessions`:
   `upsert(row)`, `digestInfo(id)` (`{ status, digestedAt }` or null), `isDigested(id)`,
-  `latestDigestedAt({ cwd })`, `settledStatuses` (the digest statuses that count as done)
+  `latestDigestedAt({ cwd })`, `settledStatuses` (the digest statuses that count as done).
+  `open()` resolves `true` (or `false` without a SQLite driver); it never hands out the
+  database handle, so no caller can run SQL around the review gate.
 - `record({ text, cwd, category, evidence, origin, provenance, sessionId })` (provenance defaults to `agent`; `user-*` is refused): saves a
   pending note; the new id, or null when it was already there
 - `recall({ cwd, global, includePending })`: `{ rows, pending }`

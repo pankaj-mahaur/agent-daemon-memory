@@ -1,6 +1,7 @@
 // L3 Decision 26: install keeps a reserved, empty step for L4b's consented rule import,
 // after setup and only in a terminal, so L4b adds no new install screen. Temp homes only.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
