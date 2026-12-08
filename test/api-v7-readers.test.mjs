@@ -75,7 +75,11 @@ test("review.held / heldCount: one project's held notes, read-only", async () =>
   assert.match(rows[0].preview, /staging branch/);
   assert.equal(rows[0].ref, `L${rows[0].id}`);
   assert.equal(await s.mem.review.heldCount({ cwd: s.project }), 1);
-  assert.equal((await s.mem.review.held({ slug: s.mem.projects.slugOf(s.other) })).length, 1);
+  await assert.rejects(s.mem.review.held({ slug: s.mem.projects.slugOf(s.other) }), (e) => e.code === "AD_ONLY");
+  await assert.rejects(s.mem.review.heldCount({ slug: s.mem.projects.slugOf(s.other) }), (e) => e.code === "AD_ONLY");
+  const ad = createMemory({ appId: "ad", root: s.root, home: s.home, env: s.env });
+  mems.push({ close: () => ad.store.close() });
+  assert.equal((await ad.review.held({ slug: s.mem.projects.slugOf(s.other) })).length, 1);
   assert.equal((await s.mem.review.held({ cwd: s.project, limit: 0 })).length, 1, "limit is clamped to at least 1");
   await assert.rejects(s.mem.review.held({}), /exactly one/);
   await assert.rejects(s.mem.review.heldCount({ cwd: s.project, slug: "x" }), /exactly one/);

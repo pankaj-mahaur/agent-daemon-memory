@@ -514,7 +514,15 @@ async function reviewLoop({ entries, opts, store, question, out, env, isTTY }) {
         out("");
         continue;
       }
-      // The host decided inline: still the user's own terminal and a review token, as any accept.
+      // The host decided inline. The package still asks the user, here, about this one proposal
+      // (a token alone proves the terminal, not that the user saw it), then takes the token.
+      out(`  ${said.decision === "accept" ? "Accept" : "Reject"} this skill proposal${said.note ? ` (${oneLine(said.note)})` : ""}?`);
+      if (!(await confirm(question, said.decision))) {
+        out("· not confirmed — left queued");
+        stats.skipped++;
+        out("");
+        continue;
+      }
       const g = await gate({ env, isTTY, ask: question, out, ...standIns(opts) });
       if (g.refused || !g.token) {
         out(g.refused ?? "· no review token — left queued");
@@ -522,21 +530,39 @@ async function reviewLoop({ entries, opts, store, question, out, env, isTTY }) {
         out("");
         continue;
       }
+      const why = said.note ? ` (${oneLine(said.note)})` : "";
+      // The file leaves the queue first; a failing apply puts it back, so a proposal is never
+      // applied and still queued.
+      const entry = entries[i];
+      let undo;
+      let where = null;
       try {
-        if (typeof said.apply === "function") await said.apply({ decision: said.decision, token: g.token });
+        if (said.decision === "accept") {
+          where = await moveToApplied(entry);
+          undo = () => fs.rename(where, entry.file);
+        } else {
+          await fs.unlink(entry.file);
+          undo = () => fs.writeFile(entry.file, content);
+        }
       } catch (e) {
-        out(`  The host's ${said.decision} failed (${oneLine(e?.message ?? e)}): left queued.`);
+        out(`  The proposal file couldn't be ${said.decision === "accept" ? "moved" : "deleted"} (${oneLine(e?.message ?? e)}): left queued, nothing applied.`);
         stats.skipped++;
         out("");
         continue;
       }
-      const why = said.note ? ` (${oneLine(said.note)})` : "";
+      try {
+        if (typeof said.apply === "function") await said.apply({ decision: said.decision, token: g.token });
+      } catch (e) {
+        const back = await undo().then(() => true, () => false);
+        out(`  The host's ${said.decision} failed (${oneLine(e?.message ?? e)}): ${back ? "left queued" : `the file couldn't be put back (${entry.file})`}.`);
+        stats.skipped++;
+        out("");
+        continue;
+      }
       if (said.decision === "accept") {
-        const dst = await moveToApplied(entries[i]);
-        out(`✓ accepted${why} — moved to ${dst}`);
+        out(`✓ accepted${why} — moved to ${where}`);
         stats.accepted++;
       } else {
-        await fs.unlink(entries[i].file).catch(() => {});
         out(`✗ rejected${why} — file deleted`);
         stats.rejected++;
       }

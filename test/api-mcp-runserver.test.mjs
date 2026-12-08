@@ -64,7 +64,9 @@ test("SERVER_PATH with --app ad: record replies name ad review; without it the n
 
 test("runServer({ appId: \"ad\" }) serves stdio in the calling process", async () => {
   const w = where("inproc");
-  const script = `const { runServer } = await import(${JSON.stringify(MCP)});
+  // An --app already in argv (both forms) never wins over runServer's appId.
+  const script = `process.argv.push("--app", "standalone", "--app=standalone");
+    const { runServer } = await import(${JSON.stringify(MCP)});
     await runServer(${JSON.stringify({ appId: "ad", root: w.root, home: w.home, project: w.project })});`;
   const child = spawn(process.execPath, ["--input-type=module", "-e", script], { env: w.env, stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
   const call = client(child);

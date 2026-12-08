@@ -315,12 +315,16 @@ export function createMemory(opts = {}) {
        */
       async held({ cwd = null, slug = null, limit = 100 } = {}) {
         if (Boolean(cwd) === Boolean(slug)) throw new Error("review.held: exactly one of cwd or slug");
+        // Any slug (another project's notes): ad only. The cwd form is the caller's own project.
+        if (slug) adOnly("review.held (slug)");
         const keys = cwd ? await projects.keysOf(cwd) : [String(slug)];
         return readStore([], (x) => heldNotes(x, keys).slice(0, listLimit(limit, 100)));
       },
       /** How many notes review.held would list (no limit). 0 without a SQLite driver. */
       async heldCount({ cwd = null, slug = null } = {}) {
         if (Boolean(cwd) === Boolean(slug)) throw new Error("review.heldCount: exactly one of cwd or slug");
+        // Any slug (another project's notes): ad only. The cwd form is the caller's own project.
+        if (slug) adOnly("review.heldCount (slug)");
         const keys = cwd ? await projects.keysOf(cwd) : [String(slug)];
         return readStore(0, (x) => heldNotes(x, keys).length);
       },
@@ -337,9 +341,10 @@ export function createMemory(opts = {}) {
       /**
        * The interactive review (ad review's body); the exit code. Skill proposals go to
        * onSkillProposal({ name, file, content }). Its answer may decide one inline: { decision:
-       * "accept"|"reject"|"skip", note?, apply?({ decision, token }) }; accept and reject still need the
-       * review token (your own terminal), then apply runs and the file moves to applied/ (accept) or
-       * is deleted (reject). Anything else, a throw or a refused token leaves it queued.
+       * "accept"|"reject"|"skip", note?, apply?({ decision, token }) }; the host must ask the user per
+       * proposal, and the package asks again (the decision typed), then the review token. The file
+       * leaves the queue first, then apply runs (a failing apply puts it back). Anything else, a
+       * throw, an answer not typed or a refused token leaves it queued.
        */
       async interactive({ cwd = process.cwd(), onSkillProposal, isTTY: _t, ancestry: _a, dialog: _d, probe: _p, ...o } = {}) {
         const dir = path.resolve(cwd);

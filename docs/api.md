@@ -49,7 +49,7 @@ Returns:
   `held({ cwd | slug, limit })` and `heldCount({ cwd | slug })` (read-only: the notes held
   back from that one project's sessions, pending or quarantined, as `held` lists them:
   `{ ref, kind, id, project, status, why, at, preview }`, previews neutralized and secrets
-  redacted; limit capped at 500; `[]` / 0 without a SQLite driver),
+  redacted; the `slug` form reads any project's notes, so it is appId `"ad"` only; limit capped at 500; `[]` / 0 without a SQLite driver),
   `remember(token, text, { cwd })` (appId `"ad"` only: the note the user typed, such as
   ad's `/remember`, stored and accepted at once in the project, provenance `user-cli`, as
   the CLI `remember` does in the user's terminal; a secret is refused, an instruction-like
@@ -61,11 +61,17 @@ Returns:
   and without a terminal (an error with `code: "REVIEW_REFUSED"`). Skill proposals are
   the host's: `interactive` passes each one to `onSkillProposal({ name, file, content })`.
   Its answer may decide it inline: `{ decision: "accept"|"reject"|"skip", note, apply }`
-  (or just the decision string). Accept and reject still need the review token, asked for
-  in the user's own terminal as for any accept; with it, `apply({ decision, token })` runs
-  (the host's own change), then the file moves to `applied/` (accept) or is deleted
-  (reject) and the line says so, with the note. A skip, any other answer, a throw, a
-  refused token or an `apply` that throws leaves it queued.
+  (or just the decision string). The host's callback must ask the user about that one
+  proposal (ad's review UI does); a token proves only the user's own terminal, not that the
+  user saw the proposal, so the package also asks, per proposal, for the decision to be
+  typed (`Type accept to confirm`). Then the review token, as for any accept. With both,
+  the file leaves the queue first (moved to `applied/`, or deleted on reject), then
+  `apply({ decision, token })` runs (the host's own change); an `apply` that throws puts
+  the file back, and a file that can't be moved or deleted means `apply` never runs, so a
+  proposal is never applied and still queued. A skip, any other answer, a throw, an
+  answer not typed or a refused token leaves it queued. The token handed to `apply` is a
+  review token like any other: the host may use it for the other gated writes of that
+  review, such as `proposals.resolve` to record the decision.
 
 The review gates (`review.token`, `review.guard`, and every token- or terminal-gated
 command `runCli` runs) read the real process: the real stdin/stdout TTY, the real
@@ -226,7 +232,9 @@ instead of failing; the newer version adds them.
 - `startServer({ root, home, env, cwd, project, host })` starts the MCP server over
   stdio and returns `{ pid, request(method, params), notify(method, params), stop() }`.
 - `runServer({ appId, root, home, env, project, host, args })` serves MCP over this
-  process's own stdin/stdout (a host's server entry, such as ad's shim); once per process.
+  process's own stdin/stdout (a host's server entry, such as ad's shim); once per process
+  (again only after a failed start). Its `appId` is the only one: any `--app` already in
+  `process.argv` or `args` is dropped.
   `root` and `home` set `AD_ROOT`, `HOME` and `USERPROFILE` of `process.env`. `SERVER_PATH`
   run as a script takes `--app ad` for the same. With appId `"ad"` the record tools' replies
   name `ad review` and ad's paths are protected; like everywhere, appId is a label for names

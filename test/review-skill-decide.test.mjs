@@ -33,13 +33,14 @@ const SKILL = "---\nname: demo-skill\ndescription: Use when testing.\n---\n\n# d
 const PROPOSAL = renderSkillProposal({ skill: "demo-skill", base: skillSha("x"), body: SKILL, origin: "gepa" });
 
 let n = 0;
-async function review(answer, { dialog } = {}) {
+async function review(answer, { dialog, typed = null, before = null } = {}) {
   const dir = path.join(HOME, "work", `p${++n}`);
   fs.mkdirSync(path.join(dir, ".git"), { recursive: true });
   fs.mkdirSync(path.join(dir, ".agent-daemon", "proposed"), { recursive: true });
   markOwnFolder(dir);
   const file = path.join(dir, ".agent-daemon", "proposed", "skill-demo.md");
   fs.writeFileSync(file, PROPOSAL);
+  before?.(dir);
   const out = [];
   const applied = [];
   const ask = typeof answer === "function" ? answer : () => answer;
@@ -50,10 +51,12 @@ async function review(answer, { dialog } = {}) {
   const code = await runInteractiveReview({
     cwd: dir, handle, keys: [ep.projectSlug(dir)], env: {}, isTTY: () => true,
     ancestry: dialog ? () => ({ verdict: "unknown" }) : TERMINAL, ...(dialog ? { dialog } : {}),
-    out: (l) => out.push(String(l)), io: { ask: async () => "s" }, proposals: true, onSkillProposal,
+    out: (l) => out.push(String(l)), proposals: true, onSkillProposal,
+    // The package's own per-proposal question: "Type accept to confirm" (typed: what the user types).
+    io: { ask: async (q) => { const m = /Type (\w+) to confirm/.exec(q); return m ? (typed ?? m[1]) : "s"; } },
   });
   const appliedDir = path.join(dir, ".agent-daemon", "applied");
-  return { code, file, text: out.join("\n"), applied, appliedFiles: fs.existsSync(appliedDir) ? fs.readdirSync(appliedDir) : [] };
+  return { code, file, text: out.join("\n"), applied, appliedFiles: fs.existsSync(appliedDir) && fs.statSync(appliedDir).isDirectory() ? fs.readdirSync(appliedDir) : [] };
 }
 
 test("accept from the host: apply gets the review token, the file moves to applied/", async () => {
@@ -141,4 +144,28 @@ test("proposals.resolve records the user's decision with a review token; only a 
     for (const k of Object.keys(testSeams)) delete testSeams[k];
     mem.store.close();
   }
+});
+
+test("the package asks the user about each proposal: not typed, nothing applied and it stays queued", async () => {
+  for (const decision of ["accept", "reject"]) {
+    const r = await review({ decision }, { typed: "no" });
+    assert.equal(r.applied.length, 0);
+    assert.equal(fs.readFileSync(r.file, "utf8"), PROPOSAL);
+    assert.match(r.text, /not confirmed — left queued/);
+  }
+});
+
+test("a file that can't leave the queue: apply never runs (never applied and still queued)", async () => {
+  // applied/ is a file, so the move fails.
+  const r = await review({ decision: "accept" }, { before: (dir) => fs.writeFileSync(path.join(dir, ".agent-daemon", "applied"), "x") });
+  assert.equal(r.applied.length, 0);
+  assert.equal(fs.readFileSync(r.file, "utf8"), PROPOSAL);
+  assert.match(r.text, /couldn't be moved .*nothing applied/);
+  assert.match(r.text, /skipped=1/);
+});
+
+test("a failing apply on reject puts the file back", async () => {
+  const r = await review({ decision: "reject", apply: async () => { throw new Error("nope"); } });
+  assert.equal(fs.readFileSync(r.file, "utf8"), PROPOSAL);
+  assert.match(r.text, /failed \(nope\): left queued/);
 });

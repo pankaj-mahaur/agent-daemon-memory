@@ -83,7 +83,15 @@ export async function runServer(opts = {}) {
   served = true;
   if (root) process.env.AD_ROOT = root;
   if (home) (process.env.HOME = home), (process.env.USERPROFILE = home);
-  process.argv.push(...(project ? ["--project", project] : []), ...(host ? ["--host", host] : []), "--app", appId, ...args);
+  // This call's appId is the only one: any --app already in argv (or in args) goes.
+  const noApp = (list) => list.filter((a, i, all) => a !== "--app" && all[i - 1] !== "--app" && !String(a).startsWith("--app="));
+  const kept = noApp(process.argv.slice(1));
+  process.argv.splice(1, Infinity, ...kept, ...(project ? ["--project", project] : []), ...(host ? ["--host", host] : []), ...noApp(args), "--app", appId);
   setDefaultContext(ctx);
-  await import("../mcp/memory-server.mjs");
+  try {
+    await import("../mcp/memory-server.mjs");
+  } catch (e) {
+    served = false;
+    throw e;
+  }
 }
