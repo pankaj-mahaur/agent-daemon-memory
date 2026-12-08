@@ -169,7 +169,7 @@ function git(cwd, args) {
   }
   if (!resolved?.cmd) return null;
   try {
-    const [cmd, argv] = resolvedArgv(resolved, args);
+    const [cmd, argv] = resolvedArgv(resolved, ["-c", "core.quotepath=off", ...args]);
     const r = spawnSync(cmd, argv, { cwd, encoding: "utf8", timeout: 10_000, windowsHide: true, shell: false });
     return r.status === 0 ? r.stdout : null;
   } catch {
@@ -179,8 +179,10 @@ function git(cwd, args) {
 
 /**
  * The files the working tree changed against HEAD (staged, unstaged, untracked),
- * relative to the git top level and "/"-separated; null when cwd isn't a git work tree.
- * @returns {{top:string, files:string[]} | null}
+ * relative to cwd's own folder (files outside it dropped), "/"-separated; null when cwd isn't
+ * a git work tree. Paths come from git itself (--show-prefix), so a short or long spelling
+ * of the same folder on Windows can't misplace them.
+ * @returns {{files:string[]} | null}
  */
 export function gitChanges(cwd) {
   const top = git(cwd, ["rev-parse", "--show-toplevel"]);
@@ -189,7 +191,8 @@ export function gitChanges(cwd) {
   const tracked = head ? git(cwd, ["diff", "--name-only", "HEAD", "--"]) ?? "" : git(cwd, ["diff", "--name-only", "--cached", "--"]) ?? "";
   const untracked = git(cwd, ["ls-files", "--others", "--exclude-standard", "--full-name"]) ?? "";
   const files = [...new Set(`${tracked}\n${untracked}`.split(/\r?\n/).map((s) => s.trim()).filter(Boolean))].sort();
-  return { top: path.resolve(top.trim()), files };
+  const prefix = (git(cwd, ["rev-parse", "--show-prefix"]) ?? "").trim();
+  return { files: files.filter((f) => f.startsWith(prefix)).map((f) => f.slice(prefix.length)) };
 }
 
 /**
@@ -202,7 +205,7 @@ export function detectProject(cwd, opts = {}) {
   let changed = opts.changed;
   if (changed === undefined) {
     const g = gitChanges(root);
-    changed = g ? g.files.map((f) => toPosix(path.relative(root, path.join(g.top, f)))).filter((f) => !f.startsWith("..")) : null;
+    changed = g ? g.files : null;
   }
   const packages = workspacePackages(root);
   const monorepo = packages.length > 0;
