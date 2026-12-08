@@ -46,6 +46,8 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 
 ## Scaffold
 
+This run fetched ruff in a throwaway temp folder. In a user repo, use the pinned copy; fetching one needs the user's OK first.
+
 **Ran:** `uvx ruff check .` (ruff via uvx, temp folder with `bad.py` and `ruff.toml`)
 **Result:** `Found 2 errors.` (F401 unused import, E711 comparison to None)
 **Trust check:** planted an unused import and `x == None` in `bad.py` → both reported, exit non-zero

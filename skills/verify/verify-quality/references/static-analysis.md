@@ -46,6 +46,8 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 
 ## Scaffold
 
+This run fetched typescript in a throwaway temp folder. In a user repo, use the pinned copy; fetching one needs the user's OK first.
+
 **Ran:** `npx --yes -p typescript@5 tsc --noEmit --strict a.ts` (TypeScript 5 via npx, node v26.13.1, temp folder)
 **Result:** `a.ts(1,7): error TS2322: Type 'string' is not assignable to type 'number'.`
 **Trust check:** planted a string assigned to a `number` → TS2322, exit non-zero
