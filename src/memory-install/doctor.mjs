@@ -113,7 +113,7 @@ const listsTools = (r) => Array.isArray(r?.result?.tools) && r.result.tools.some
 export async function doctor(opts = {}) {
   const ctx = opts.ctx ?? makeContext(opts);
   const checks = [];
-  const add = (code, ok, note, host) => checks.push({ code, ok, note, ...(host ? { host } : {}) });
+  const add = (code, ok, note, host, advice) => checks.push({ code, ok, note, ...(host ? { host } : {}), ...(advice ? { advice: true } : {}) });
 
   add("node.version", nodeOk(process.versions.node), `Node ${process.versions.node}${nodeOk(process.versions.node) ? "" : ` (needs ${MIN_NODE.join(".")} or newer)`}`);
   // Bare `node` from PATH: the Claude Code plugin's server and hooks always (a plugin can't
@@ -236,6 +236,8 @@ export async function doctor(opts = {}) {
   for (const c of await (await import("./doctor-commands.mjs")).commandChecks({ env: ctx.env, home: ctx.home, cwd: opts.cwd ?? process.cwd(), platform: ctx.platform ?? process.platform, suggestNode: () => ctx.node })) add(c.code, c.ok, redactHome(ctx, c.note));
   // The plugin and Codex's command skills (L3 P4): their own module.
   for (const c of await (await import("./doctor-product.mjs")).productChecks(ctx, opts)) add(c.code, c.ok, c.note, c.host);
+  // The verification pack (P8): the engine, its skills per host, the guard and recorder entries, its state folder.
+  for (const c of (await import("./doctor-verify.mjs")).verifyChecks(ctx)) add(c.code, c.ok, c.note, c.host, c.advice);
   const command = (v) => pinned(v, ctx.version || undefined);
   // The hook checks `ad doctor` runs too (L2): one builder, two callers (L8b).
   const cv = (await Promise.resolve((opts.claudeVersion ?? ctx.claudeVersion)?.()).catch(() => null)) ?? null;

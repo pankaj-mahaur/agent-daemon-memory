@@ -251,6 +251,13 @@
       "reason": "the command skills are rendered for two hosts, the user's own Codex among them (its skills folder and agents/openai.yaml)"
     },
     {
+      "path": "test/verify-install*.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the verification pack's install tests: the pack's skill folders are written into the user's own Codex skills folder (agents/openai.yaml, CODEX_HOME), set up and removed by the installer"
+    },
+    {
       "path": "bin/hook.mjs",
       "rules": [
         "A"

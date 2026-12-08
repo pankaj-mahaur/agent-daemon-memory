@@ -22,6 +22,9 @@ after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 const NAMES = ["remember", "recall", "report", "forget", "restore", "mode", "verify-run", "verify-report", "verify-plan", "verify-trust"].map((c) => `${PRODUCT.package}-${c}`);
+// The verification pack's six skills, installed beside the command skills (verification plan D12).
+const PACK = ["verify", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"];
+const ALL = [...NAMES, ...PACK];
 
 function home() {
   const h = fs.mkdtempSync(path.join(os.tmpdir(), "ad-codex-skills-"));
@@ -54,7 +57,7 @@ test("setup writes the command skills with ad's marker and ledgers them; a re-ru
   assert.ok(fs.readFileSync(path.join(t.dir(NAMES[2]), "SKILL.md"), "utf8").includes(`node "${path.join(t.adRoot, "memory", "launch", "run.mjs").replace(/\\/g, "/")}" report`), "report runs through the launcher, offline");
   assert.match(t.text(), /✓ Codex: the skill \$agent-daemon-memory-remember added in/);
   const items = skillItems(t);
-  assert.deepEqual(items.map((i) => i.locator.name).sort(), [...NAMES].sort());
+  assert.deepEqual(items.map((i) => i.locator.name).sort(), [...ALL].sort());
   assert.ok(items.every((i) => i.host === "codex" && !i.preExisted && !i.source));
   const before = NAMES.map((n) => snapshot(t.dir(n)));
   t.lines.length = 0;
@@ -63,7 +66,7 @@ test("setup writes the command skills with ad's marker and ledgers them; a re-ru
   assert.doesNotMatch(t.text(), /skill .* (added|updated)/);
   t.lines.length = 0;
   assert.equal(await uninstall({ ctx: t.ctx, hosts: ["codex"] }), 0, t.text());
-  for (const n of NAMES) assert.ok(!fs.existsSync(t.dir(n)), n);
+  for (const n of ALL) assert.ok(!fs.existsSync(t.dir(n)), n);
   assert.deepEqual(skillItems(t), []);
   assert.match(t.text(), new RegExp(`Removed:[\\s\\S]*${NAMES[0]}`));
 });
@@ -76,7 +79,7 @@ test("a folder of that name that isn't ad's is left alone, by setup and by unins
   assert.equal(await S.setup({ ctx: t.ctx, hosts: ["codex"] }), 0, t.text());
   assert.equal(fs.readFileSync(path.join(mine, "SKILL.md"), "utf8"), "---\nname: mine\ndescription: my own recall\n---\nmine\n");
   assert.match(t.text(), /the skill \$agent-daemon-memory-recall: .* is a skill of that name that isn't ad's; left as it is\. To use ad's, remove that folder/);
-  assert.deepEqual(skillItems(t).map((i) => i.locator.name).sort(), NAMES.filter((x) => x !== NAMES[1]).sort(), "only ad's folders are ledgered");
+  assert.deepEqual(skillItems(t).map((i) => i.locator.name).sort(), ALL.filter((x) => x !== NAMES[1]).sort(), "only ad's folders are ledgered");
   // A forged record for it (a ledger edited by hand): no marker, so uninstall keeps the folder.
   const opened = openLedger2ForWrite(t.adRoot);
   upsertItem(opened.ledger, { host: "codex", kind: "skill-dir", file: mine, locator: { name: NAMES[1] }, value: { sha256: K.liveSkill(mine, NAMES[1]).sha256 } });
@@ -129,7 +132,7 @@ test("a record pointing outside Codex's skills folder is never removed; a dry ru
   assert.ok(!fs.existsSync(t.skills), "dry run: nothing written");
   assert.match(t.text(), /would add the skill \$agent-daemon-memory-report/);
   const pending = await S.setupPending(t.ctx, "codex", { routes: [], marker: false, host: "codex" });
-  assert.deepEqual(pending.filter((p) => p.kind === "skill-dir").map((p) => path.basename(p.file)).sort(), [...NAMES].sort());
+  assert.deepEqual(pending.filter((p) => p.kind === "skill-dir").map((p) => path.basename(p.file)).sort(), [...ALL].sort());
   // ad's marker and name, but somewhere else: outside the host's skills folder.
   const elsewhere = path.join(t.h, "projects", NAMES[0]);
   fs.mkdirSync(elsewhere, { recursive: true });
