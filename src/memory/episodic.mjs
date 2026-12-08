@@ -99,7 +99,8 @@ export async function upsertSession(row) {
   if (!handle) return;
   const slug = projectSlug(row.projectPath);
   // The folder's project id when the registry knows it (P7.1a); the backfill fills the rest.
-  const projectId = row.projectPath ? projectIdOf(row.projectPath) : null;
+  // A caller with its own state root (api createMemory) resolves it and passes projectId.
+  const projectId = row.projectId !== undefined ? row.projectId : row.projectPath ? projectIdOf(row.projectPath) : null;
   const durationMs = (row.startedAt && row.endedAt)
     ? Math.max(0, new Date(row.endedAt) - new Date(row.startedAt))
     : null;

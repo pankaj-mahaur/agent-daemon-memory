@@ -38,19 +38,25 @@ export function createMemory(opts = {}) {
   const { appId, root, home, env, protect, excludeRoots, allowProjectInstall } = opts;
   const ctx = createContext({ appId, root, home, env, protect, excludeRoots, allowProjectInstall });
   const ctxEnv = env ?? process.env;
+  // The project registry lives under this memory's root (ctx.root), not the caller's AD_ROOT.
+  const keyEnv = () => ({ ...ctxEnv, AD_ROOT: ctx.root });
   const dbPath = () => path.join(ctx.root, "episodic.db");
   const run = (fn) => withContext(ctx, fn);
-  let handle = null;
+  let opening = null; // the open's promise: concurrent callers share one handle
 
   const store = {
     /** Open (or create) this context's store; the same handle until close(). Null without a SQLite driver. */
-    async open() {
-      handle ??= await run(() => openStore({ dbPath: dbPath(), noMigrate: false }));
-      return handle;
+    open() {
+      opening ??= run(() => openStore({ dbPath: dbPath(), noMigrate: false })).catch((err) => {
+        opening = null;
+        throw err;
+      });
+      return opening;
     },
     close() {
-      handle?.close();
-      handle = null;
+      const p = opening;
+      opening = null;
+      p?.then((x) => x?.close(), () => {});
     },
     /** { state, version } of the store file, without opening it for writing. */
     schemaVersion() {
@@ -68,26 +74,39 @@ export function createMemory(opts = {}) {
     return run(() => withDb(x, fn));
   };
   const projects = {
-    keysOf: (cwd) => run(() => hookProjectKeys(path.resolve(cwd), { env: ctxEnv })),
-    idOf: (cwd) => run(() => projectIdOf(path.resolve(cwd), { env: ctxEnv })),
+    keysOf: (cwd) => run(() => hookProjectKeys(path.resolve(cwd), { env: keyEnv() })),
+    idOf: (cwd) => run(() => projectIdOf(path.resolve(cwd), { env: keyEnv() })),
     slugOf: (cwd) => projectSlug(path.resolve(cwd)),
-    /** Where the project's capture files go (not created). */
-    dataDir: (cwd) => run(() => projectDataDir(path.resolve(cwd), { env: ctxEnv })),
+    /** Where the project's capture files go (not created). Outside a hook it may register the project and adopt/move its older capture folder. */
+    dataDir: (cwd) => run(() => projectDataDir(path.resolve(cwd), { env: keyEnv() })),
     /** Writes <dir>/.gitignore when missing; true when written. */
     ensureIgnore: (dir) => ensureIgnoreFile(path.resolve(dir)),
-    markOwnFolder: (cwd) => run(() => markOwnFolder(path.resolve(cwd), { env: ctxEnv })),
-    ownFolderIsUsers: (cwd) => run(() => ownFolderIsUsers(path.resolve(cwd), { env: ctxEnv })),
+    markOwnFolder: (cwd) => run(() => markOwnFolder(path.resolve(cwd), { env: keyEnv() })),
+    ownFolderIsUsers: (cwd) => run(() => ownFolderIsUsers(path.resolve(cwd), { env: keyEnv() })),
   };
   const sessions = Object.freeze({
-    upsert: (row) => onStore(() => upsertSession(row)),
+    upsert: (row) => onStore(() => upsertSession({ ...row, projectId: row?.projectPath ? projectIdOf(path.resolve(row.projectPath), { env: keyEnv() }) : null })),
     digestInfo: (id) => onStore(() => sessionDigestInfo(id)),
     isDigested: (id) => onStore(() => isSessionDigested(id)),
     latestDigestedAt: ({ cwd = process.cwd() } = {}) => onStore(() => latestDigestedAt(projectSlug(path.resolve(cwd)))),
     settledStatuses: Object.freeze([...SETTLED_DIGEST_STATUSES]),
   });
   store.sessions = sessions;
-  // cwd → the project's keys, as the episodic readers take them.
-  const withKeys = async ({ cwd, ...o } = {}) => (cwd ? { ...o, projectKeys: await projects.keysOf(cwd) } : o);
+  // cwd → the project's keys, as the episodic readers take them. A read names its project
+  // (cwd) or asks for global notes only (global: true); never every project's rows. Only
+  // these options pass through (no status, no projectKeys), and limit is clamped.
+  const READ_LIMIT = 100;
+  const clamp = (n) => Math.min(READ_LIMIT, Math.max(1, Math.trunc(Number(n)) || 1));
+  const withKeys = async (o = {}, pick = []) => {
+    const out = {};
+    for (const k of ["limit", ...pick.filter((k) => k.endsWith("Limit"))]) if (o[k] !== undefined) out[k] = clamp(o[k]);
+    if (pick.includes("category") && typeof o.category === "string") out.category = o.category;
+    if (pick.includes("includePending") && o.includePending === true && o.cwd) out.includePending = true;
+    if (o.global === true && !o.cwd) return { ...out, scope: "global", projectKeys: ["~global"] };
+    if (!o.cwd) throw new Error("a cwd, or global: true, is required");
+    if (["project", "global", "any"].includes(o.scope)) out.scope = o.scope;
+    return { ...out, projectKeys: await projects.keysOf(o.cwd) };
+  };
 
   return Object.freeze({
     apiVersion: API_VERSION,
@@ -100,7 +119,7 @@ export function createMemory(opts = {}) {
       if (/^user-/.test(String(provenance))) throw new Error("record: that provenance is not writable here");
       const dir = path.resolve(cwd);
       const handle = await h();
-      return run(() => writeLearning(handle, { text, evidence, category, origin, provenance, sessionId, projectSlug: projectSlug(dir), projectPath: dir, projectId: projectIdOf(dir, { env: ctxEnv }) }));
+      return run(() => writeLearning(handle, { text, evidence, category, origin, provenance, sessionId, projectSlug: projectSlug(dir), projectPath: dir, projectId: projectIdOf(dir, { env: keyEnv() }) }));
     },
     /** The notes in use for the project at cwd; with includePending, also the ones saved but not reviewed. */
     async recall({ cwd = process.cwd(), global = false, includePending = false } = {}) {
@@ -140,13 +159,13 @@ export function createMemory(opts = {}) {
       return onStore(async () => ({ ...(await storeStats()), project: projectKeys ? await projectStats({ projectKeys }) : null }));
     },
     learnings: Object.freeze({
-      search: async (q, o = {}) => { const opts = await withKeys(o); return onStore(() => searchLearnings(String(q ?? ""), opts)); },
-      recent: async (o = {}) => { const opts = await withKeys(o); return onStore(() => listRecentLearnings(opts)); },
+      search: async (q, o = {}) => { const opts = await withKeys(o, ["includePending"]); return onStore(() => searchLearnings(String(q ?? ""), opts)); },
+      recent: async (o = {}) => { const opts = await withKeys(o, ["category"]); return onStore(() => listRecentLearnings(opts)); },
     }),
     user: Object.freeze({
       /** The user's profile; format "markdown" renders it as text. */
       async representation({ format = "json", compact = false, ...o } = {}) {
-        const opts = await withKeys(o);
+        const opts = await withKeys(o, ["factLimit", "learningLimit"]);
         const profile = await onStore(() => buildUserRepresentation(opts));
         if (format !== "markdown") return profile;
         return profile ? representationToMarkdown(profile, { compact, neutralize: neutralizeText }) : "";
