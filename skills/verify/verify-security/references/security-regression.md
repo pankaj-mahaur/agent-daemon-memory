@@ -1,6 +1,6 @@
 # Security regression tests
 
-Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.md](../../verify-tests/references/_evidence.md)
+Shared rules: [_core.md](_core.md) · [_evidence.md](_evidence.md)
 
 ## When
 
@@ -31,7 +31,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 - Each fixed vulnerability has a test that failed before and passes after.
 - The test runs in the normal suite and CI.
 
-## Evidence
+## Evidence to report
 
 Test file and name, fail-before result, pass-after result, suite exit code.
 
@@ -43,7 +43,9 @@ Test file and name, fail-before result, pass-after result, suite exit code.
 
 ## Scaffold
 
-Ran in a temp dir with `node --test`. Upload path guard, three tests (`../` traversal, sibling dir sharing the prefix `../up2/x`, plain name). With a weak guard (`startsWith(root)`) the result was pass 2, fail 1: the sibling test caught it. With `startsWith(root + path.sep)` the result was pass 3, fail 0.
+**Ran:** `node --test` (Node 26, temp dir with safe-path.mjs and safe-path.test.mjs)
+**Result:** pass 3, fail 0 with the guard `startsWith(root + path.sep)`
+**Trust check:** weakened the guard to `startsWith(root)` → pass 2, fail 1 (the sibling-prefix test caught it).
 
 ```js
 import { test } from "node:test";

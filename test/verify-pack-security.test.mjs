@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = path.join(ROOT, "skills", "verify", "verify-security");
 const REFS = ["threat-modeling", "penetration", "static-security", "dependency-review", "security-regression"];
-const SECTIONS = ["When", "Skip when", "Steps", "Trust check", "Exit criteria", "Evidence", "Anti-patterns", "Scaffold"];
+const SECTIONS = ["When", "Skip when", "Steps", "Trust check", "Exit criteria", "Evidence to report", "Anti-patterns", "Scaffold"];
 const files = [["SKILL.md", path.join(DIR, "SKILL.md")], ...REFS.map((r) => [r, path.join(DIR, "references", `${r}.md`)])];
 const read = (p) => readFileSync(p, "utf8").replace(/\r\n/g, "\n");
 
@@ -49,8 +49,8 @@ for (const [label, p] of files) {
       at = i;
     }
     assert.ok(text.split("\n").length < 500);
-    assert.match(text, /verify-tests\/references\/_core\.md/);
-    assert.match(text, /verify-tests\/references\/_evidence\.md/);
+    assert.match(text, /_core\.md/);
+    assert.match(text, /_evidence\.md/);
   });
 }
 
@@ -86,7 +86,7 @@ const VERIFIED_TOOLS = new Set(["stryker", "mutmut", "cargo-mutants", "pit", "gr
 test("every tool marked verified is in the verified set", () => {
   for (const [label, p] of files) {
     let n = 0;
-    for (const m of read(p).matchAll(/([A-Za-z][\w.\-]*(?: [A-Za-z][\w.\-]*)?)\s*\(verified[):]/g)) {
+    for (const m of read(p).matchAll(/([A-Za-z][\w.\-]*(?: [A-Za-z][\w.\-]*)?)\s*\(VERIFIED[):]/g)) {
       assert.ok(VERIFIED_TOOLS.has(m[1].trim().toLowerCase()), `${label}: "${m[1]}" marked verified but not in r2 set`);
       n++;
     }

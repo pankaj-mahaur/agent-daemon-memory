@@ -1,6 +1,6 @@
 # Static security and secret scanning
 
-Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.md](../../verify-tests/references/_evidence.md)
+Shared rules: [_core.md](_core.md) · [_evidence.md](_evidence.md)
 
 ## When
 
@@ -37,7 +37,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 - No open high or critical finding without a user decision.
 - No secret in tracked or untracked files; any found secret is reported for rotation, not just deleted.
 
-## Evidence
+## Evidence to report
 
 Tool, version, command, exit code, files scanned, counts by severity and rule id. For secrets: rule name, file and line only. Never the value, never a partial value.
 
@@ -50,7 +50,9 @@ Tool, version, command, exit code, files scanned, counts by severity and rule id
 
 ## Scaffold
 
-Ran in a temp git repo with two planted fake keys and one clean file (the planted samples are the trust check: a clean run only counts once these are caught). Result: `app.js:1 generic-assignment`, `config.js:1 aws-access-key-id`, `files=3 hits=2`, exit 1. Values are never printed.
+**Ran:** `node scan-secrets.mjs` (Node 26, temp git repo with app.js, config.js, clean.js)
+**Result:** `app.js:1 generic-assignment`, `config.js:1 aws-access-key-id`, `files=3 hits=2`, exit 1; no values printed
+**Trust check:** planted two fake keys → both flagged, exit 1; the clean file gave no hit. Semgrep, Bandit, gosec, gitleaks: tool absent.
 
 ```js
 // scan-secrets.mjs: prints file:line and rule name only, never the value.

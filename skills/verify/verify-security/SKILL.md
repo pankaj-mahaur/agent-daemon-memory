@@ -1,10 +1,7 @@
 ---
 name: verify-security
-description: "Use on an auth, session or permissions change, a new endpoint or trust boundary, input parsing or file upload, secrets handling, a dependency added, or before shipping security-relevant code. Checks the change for security bugs with a threat model, static and secret scans, dependency review, local-only dynamic scans and a failing-first test for each fixed vulnerability."
+description: "Use when there is an auth, session or permissions change, a new endpoint or trust boundary, input parsing or file upload, secrets handling, a dependency added, or before shipping security-relevant code. Checks the change for security bugs with a threat model, static and secret scans, dependency review, local-only dynamic scans and a failing-first test for each fixed vulnerability."
 when_to_use: "Triggers: login, token, cookie, role, ACL, CORS, CSRF, new route or webhook, parser, deserializer, upload, path or shell input, .env or key handling, new package or lockfile change, 'is this secure', 'security check', 'before release'. Skip for pure docs, styling or test-only edits with no new input path."
-license: MIT
-metadata:
-  version: "1.0"
 ---
 
 # verify-security
@@ -35,8 +32,8 @@ If any rule would be broken, stop and ask.
 
 ## Steps
 
-1. Read repo config first: existing security CI jobs, `.semgrep.yml`, `.gitleaks.toml`, `bandit` config in `pyproject.toml`, audit settings, `SECURITY.md`. Use what the repo already runs before adding anything.
-2. If the engine `verify.mjs` is present, plan and run through it (`node verify.mjs run ...`) so one permission covers the run and evidence is written the standard way. If it is absent, run the same commands by hand and keep evidence per `_evidence.md`.
+1. Read repo config first: existing security CI jobs, `.semgrep.yml`, `.gitleaks.toml`, `bandit` config in `pyproject.toml`, audit settings, SECURITY.md. Use what the repo already runs before adding anything.
+2. If the engine `verify.mjs` is present, plan and run through it (`node verify.mjs run ...`) so one permission covers the run and evidence is written the standard way. If it is absent, run the same commands by hand and keep evidence per [_evidence.md](references/_evidence.md).
 3. Pick techniques by the change:
 
 | Change | Reference |
@@ -51,7 +48,7 @@ If any rule would be broken, stop and ask.
 5. Triage every finding: real, false positive (with reason), or accepted risk (user decides).
 6. Fixed findings get a failing-first test (security-regression).
 
-Shared rules: [_core.md](../verify-tests/references/_core.md) and [_evidence.md](../verify-tests/references/_evidence.md).
+Shared rules: [_core.md](references/_core.md) and [_evidence.md](references/_evidence.md) (the scaffold format is _core.md section 7).
 
 ## Trust check
 
@@ -65,7 +62,7 @@ Shared rules: [_core.md](../verify-tests/references/_core.md) and [_evidence.md]
 - No open high or critical finding without a user decision.
 - Each fixed vulnerability has a test that failed before the fix and passes after.
 
-## Evidence
+## Evidence to report
 
 Per technique: tool and version, command (secrets scrubbed), exit code, files scanned, counts by severity, duration. Never raw output, never a secret value.
 

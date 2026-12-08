@@ -1,6 +1,6 @@
 # Penetration (dynamic scan, local only)
 
-Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.md](../../verify-tests/references/_evidence.md)
+Shared rules: [_core.md](_core.md) · [_evidence.md](_evidence.md)
 
 **Local or staging targets you own, only, and only after the user says yes to the exact URL in this session. Never a third-party host, never production.**
 
@@ -21,7 +21,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 1. Repo config first: existing ZAP rules file, nuclei templates, a `docker compose` file or start script for the app.
 2. Start the app locally (or use the user-approved staging URL). Confirm it answers on `localhost` or the approved host.
 3. Ask the user: "Scan <URL> with a passive baseline scan?" Proceed only on yes.
-4. ZAP baseline (verified): `docker run --rm -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t <url>`; `-c <rules file>` to set rule levels from the repo. It is passive: spider plus passive rules, no attacks. On Linux use `--network host` to reach a local port.
+4. ZAP baseline (VERIFIED): `docker run --rm -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t <url>`; `-c <rules file>` to set rule levels from the repo. It is passive: spider plus passive rules, no attacks. On Linux use `--network host` to reach a local port.
 5. nuclei (flags not verified; probe `nuclei --help`): local target only, repo-chosen templates only, no intrusive tags without a second explicit OK.
 6. Triage: real (fix + security-regression test), false positive (rule file entry with reason), or user-accepted.
 7. Stop the scan container and the app when done.
@@ -36,7 +36,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 - No FAIL-level alert open without a user decision.
 - Each real alert has a fix and a test, or an accepted-risk note.
 
-## Evidence
+## Evidence to report
 
 Target (local host and port only), tool and image tag, exit code, counts of PASS / WARN / FAIL, alert rule ids. Never cookies, tokens or response bodies.
 
@@ -49,11 +49,12 @@ Target (local host and port only), tool and image tag, exit code, counts of PASS
 
 ## Scaffold
 
-Ran against a throwaway Node server on `127.0.0.1:18089` in a temp dir (our own process, stopped after):
+**Ran:** `docker run --rm --network host -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:18089` (Docker, our own throwaway Node server in a temp dir, stopped after)
+**Result:** `FAIL-NEW: 0  WARN-NEW: 7  PASS: 61`, exit 2 (warnings: missing CSP header [10038], absent anti-CSRF tokens [10202])
+**Trust check:** the test server sets no security headers on purpose → ZAP raised the header warnings, and alerts listed URLs from the target, so it reached the app. nuclei: tool absent.
 
-```sh
-docker run --rm --network host -t ghcr.io/zaproxy/zaproxy:stable \
-  zap-baseline.py -t http://127.0.0.1:18089
+```js
+// srv.mjs: throwaway local target, 127.0.0.1 only
+import http from "node:http";
+http.createServer((q, r) => { r.setHeader("content-type", "text/html"); r.end("<a href=/about>about</a>"); }).listen(18089, "127.0.0.1");
 ```
-
-Trust check: the scan listed URLs from the target (alerts x 5 to x 15 instances), so it reached the app. Result: `FAIL-NEW: 0  WARN-NEW: 7  PASS: 61`, exit 2 (warnings present). Warnings included missing CSP header [10038] and absent anti-CSRF tokens [10202]. nuclei: not run, tool absent.

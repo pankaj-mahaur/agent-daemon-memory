@@ -1,6 +1,6 @@
 # Threat modeling
 
-Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.md](../../verify-tests/references/_evidence.md)
+Shared rules: [_core.md](_core.md) · [_evidence.md](_evidence.md)
 
 ## When
 
@@ -17,12 +17,12 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 
 Follow the four OWASP questions, then STRIDE per element.
 
-1. Repo config first: look for an existing model (`threat-model.md`, `docs/security/`, `tm.py`). Extend it.
+1. Repo config first: look for an existing model (threat-model.md, `docs/security/`, `tm.py`). Extend it.
 2. What are we working on? Write a short data-flow summary: actors, processes, data stores, flows, and where each trust boundary sits.
 3. What can go wrong? For each element crossing a boundary, walk STRIDE: Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege.
 4. What are we going to do about it? One mitigation per threat, or "accepted" with the user's decision.
 5. Did we do a good job? Link every mitigation to a test or check that proves it. A mitigation with no test is a gap.
-6. Optional: pytm (verified: model in `tm.py`, `--dfd` for a diagram, `--report` for a report). Only if the repo already uses it or the user wants it.
+6. Optional: pytm (VERIFIED: model in `tm.py`, `--dfd` for a diagram, `--report` for a report). Only if the repo already uses it or the user wants it.
 
 Output order: DFD summary, threats table, mitigations, test links.
 
@@ -37,7 +37,7 @@ Output order: DFD summary, threats table, mitigations, test links.
 - No threat left without a mitigation or an explicit user-accepted risk.
 - Test links resolve to files in the repo.
 
-## Evidence
+## Evidence to report
 
 Model file path, counts of threats by STRIDE letter, count mitigated, count with tests, count accepted.
 
@@ -49,14 +49,15 @@ Model file path, counts of threats by STRIDE letter, count mitigated, count with
 
 ## Scaffold
 
-Filled for a tiny sample app (upload service: browser, API, disk store) in a temp dir; no tool needed. Trust check applied: each of the 6 boundary flows has a row, and every test path exists in that sample (in a real repo, a missing test path is a gap).
+**Not run:** needs a human or infra (a threat model is reviewed by people; there is no command to run)
+**Validated:** filled for a tiny sample upload app in a temp dir; every one of the 6 STRIDE rows names a boundary from the DFD summary and a test path; removing a test path leaves a row the trust check flags as a gap.
 
 ```markdown
-## DFD summary
+### DFD summary
 Browser -> [boundary: internet] -> API (POST /upload, session cookie) -> disk /srv/up
 API -> [boundary: process] -> SQLite (file metadata)
 
-## Threats
+### Threats
 | # | Element | STRIDE | Threat | Mitigation | Test |
 |---|---|---|---|---|---|
 | 1 | POST /upload | S | Upload without a valid session | Session check before handler | test/upload-auth.test.mjs |

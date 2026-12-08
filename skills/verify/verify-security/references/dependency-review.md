@@ -1,6 +1,6 @@
 # Dependency review
 
-Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.md](../../verify-tests/references/_evidence.md)
+Shared rules: [_core.md](_core.md) · [_evidence.md](_evidence.md)
 
 ## When
 
@@ -34,7 +34,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 - No high or critical advisory open without a user decision.
 - New direct dependencies checked for maintenance, name and install scripts.
 
-## Evidence
+## Evidence to report
 
 Auditor and version, lockfile path, exit code, counts by severity, advisory ids (public ids only).
 
@@ -46,4 +46,10 @@ Auditor and version, lockfile path, exit code, counts by severity, advisory ids 
 
 ## Scaffold
 
-Ran in a temp dir: `package.json` pinning `minimist@1.2.0`, `npm install --package-lock-only --ignore-scripts`, then `npm audit --json`. Result: `{"critical":1,"total":1}`; `npm audit --audit-level=high` exit 1. pip-audit: not run, tool absent. cargo-audit: not run, tool absent.
+**Ran:** `npm audit --json` (npm on Node 26, temp dir, package.json pinning minimist@1.2.0, lockfile made with `--package-lock-only --ignore-scripts`)
+**Result:** `{"critical":1,"total":1}`; `npm audit --audit-level=high` exit 1
+**Trust check:** planted a known-vulnerable pin → audit went red (exit 1). pip-audit, cargo-audit: tool absent.
+
+```json
+{"name":"t","version":"1.0.0","dependencies":{"minimist":"1.2.0"}}
+```
