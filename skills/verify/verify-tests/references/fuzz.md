@@ -11,7 +11,7 @@ Throw large amounts of random or mutated input at code that takes untrusted inpu
 
 - The code never sees untrusted input.
 - No time in the budget: on the agent's cheap budget run seconds, not minutes; long runs belong to `verify-run` or the user.
-- The only tool needs a toolchain that isn't installed (for example cargo-fuzz needs nightly Rust) and the user hasn't OK'd it.
+- The only tool needs a toolchain that isn't installed (for example a fuzzer that needs nightly Rust) and the user hasn't OK'd it.
 
 ## Steps
 
@@ -20,7 +20,7 @@ Throw large amounts of random or mutated input at code that takes untrusted inpu
 3. Run time-boxed. Save every crashing input to a corpus folder and commit it as a regression test.
 4. Tools per stack:
    - Go: native fuzzing `go test -fuzz=FuzzX -fuzztime=30s`, corpus in `testdata/fuzz` (built in; flags probe at runtime).
-   - JS/TS: Jazzer.js `@jazzer.js/core`, `npx jazzer` (VERIFIED). Python: Atheris, Python 3.11–3.14 on Linux/macOS (VERIFIED). Rust: cargo-fuzz (needs nightly). No tool: a time-boxed random loop (scaffold below).
+   - JS/TS: Jazzer.js `@jazzer.js/core`, `npx jazzer` (VERIFIED). Python: Atheris, Python 3.11–3.14 on Linux/macOS (VERIFIED). Rust: cargo-fuzz (needs nightly; probe at runtime). No tool: a time-boxed random loop (scaffold below).
 
 ## Trust check
 

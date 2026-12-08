@@ -34,7 +34,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 - Logger, allowlist and redaction test merged; the test is green.
 
-## Evidence
+## Evidence to report
 
 - Test command and pass count; the allowlist; one sample line.
 

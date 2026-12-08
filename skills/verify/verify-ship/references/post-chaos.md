@@ -34,7 +34,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 - Local fault test green, manifest written and dry-run clean, staging run done with OK or marked "not run: needs OK".
 
-## Evidence
+## Evidence to report
 
 - Command and result of the local test; the dry-run output; the hypothesis and whether it held.
 

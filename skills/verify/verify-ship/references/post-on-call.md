@@ -34,7 +34,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 - Every alert in the diff has a runbook that passes the lint.
 
-## Evidence
+## Evidence to report
 
 - Lint command and result; alert-to-runbook map; noise stats (fires, actions) if available.
 

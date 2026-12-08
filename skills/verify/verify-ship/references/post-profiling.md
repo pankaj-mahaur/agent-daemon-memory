@@ -37,7 +37,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 - The hot frame is named with its share of samples, and a fix or a ticket follows.
 
-## Evidence
+## Evidence to report
 
 - Profile command, profile file name, top 3 frames with percentages.
 

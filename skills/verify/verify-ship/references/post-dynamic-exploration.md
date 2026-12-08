@@ -35,7 +35,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 - Saved queries committed with a read-only check; findings written with the query that backs each one.
 
-## Evidence
+## Evidence to report
 
 - The query file, the check result, the OK given for each run, the numbers found.
 

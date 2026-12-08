@@ -138,7 +138,8 @@ function body(host, command, { launcher, cmd }) {
       "- Show the summary it prints as it is: techniques run and skipped (with why), pass and fail counts, trust flags, the next step, and the summary file's path.",
       "- Never call a check passed that the summary doesn't show as passed. \"No applicable technique\" or \"no tests\" is not a pass: say so.",
       "- When a check failed, offer to fix the code, not the test. Don't loosen, skip or delete a test to make it pass.",
-      `- If the command fails to start, show the error and suggest \`${doctor}\` in the user's own terminal.`,
+      "- If it fails because the engine is missing (module not found for verify.mjs, or an unknown `verify` command), tell the user: \"The verification engine is not installed yet: update the package.\" Don't try to run checks another way.",
+      `- If it fails for another reason, show the error and suggest \`${doctor}\` in the user's own terminal.`,
       "",
     ].join("\n");
   }
@@ -154,7 +155,8 @@ function body(host, command, { launcher, cmd }) {
       "",
       "- It reads the last summary file only: it runs no checks.",
       `- If there is no summary yet, say so and suggest ${invocation(host, "verify-run")}.`,
-      `- If the command fails to start, show the error and suggest \`${doctor}\` in the user's own terminal.`,
+      "- If it fails because the engine is missing (module not found for verify.mjs, or an unknown `verify` command), tell the user: \"The verification engine is not installed yet: update the package.\" Don't try to run checks another way.",
+      `- If it fails for another reason, show the error and suggest \`${doctor}\` in the user's own terminal.`,
       "",
     ].join("\n");
   }

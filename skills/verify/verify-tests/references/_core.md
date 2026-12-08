@@ -1,6 +1,6 @@
 # Shared core (every technique)
 
-Every technique file follows these six steps. Technique files only add what differs.
+Every technique file follows these steps. Technique files only add what differs.
 
 ## 1. Detect
 
@@ -15,13 +15,13 @@ Every technique file follows these six steps. Technique files only add what diff
 
 - Never add a tool, dependency, config file, fixture service (Docker, database) or CI job without the user's OK.
 - If the technique's tool is absent, report `not run: tool absent (<tool>)` and ask whether to add it. Don't install it to get a result.
-- A temporary run that writes no repo files (`npx <tool>`, `uvx <tool>`, a tool already on PATH) is OK without asking.
+- `npx`, `uvx` or `docker` only for tools already pinned in the repo's lockfile or config, or images already present locally. Any download (a first-time `npx`/`uvx` fetch, `npx playwright install`, browsers, `docker pull`) needs the user's OK first.
 - Prefer built-ins (`node:test`, `unittest`, `go test`, `cargo test`). A new test file in the repo's existing style needs no OK.
 - Any new suppression, ignore comment, skip marker, baseline file or snapshot update in the diff is listed in the report and needs the user's approval before you call the work done.
 
 ## 3. Trust check (a test is only evidence if it can fail)
 
-- **Red then green.** Run the new test against the code without the fix (stash it, or comment the change out), see it fail for the right reason, restore the fix, see it pass. Show both runs.
+- **Red then green.** Run the new test against the code without the fix: revert only your own fix hunk from your own copy of it (never `git stash` or `git checkout` the user's tree), see it fail for the right reason, put the fix back, see it pass. Show both runs.
 - **Hand mutation.** Change one thing the test should guard (flip a comparison, drop a branch, return a constant), run, see red, undo. Undo from your own copy, never with a blanket `git checkout`.
 - **Test-diff report.** When test files changed, list: removed or loosened assertions, deleted tests, new skip/only/xfail/todo markers, updated snapshots, assertions rewritten to match new output. Each one needs a reason in the report.
 

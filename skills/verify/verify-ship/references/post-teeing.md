@@ -34,7 +34,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 - Tee code, redaction test and off-by-default config are merged; turning it on is a named human step.
 
-## Evidence
+## Evidence to report
 
 - Test command and pass count; the flag name and its default; the allowlist.
 

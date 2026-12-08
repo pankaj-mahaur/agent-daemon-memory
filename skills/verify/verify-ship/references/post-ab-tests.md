@@ -35,7 +35,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 - Pre-registration committed, assignment and exposure code tested, privacy review done or marked pending.
 
-## Evidence
+## Evidence to report
 
 - The pre-registration file, the sample size math, the assignment test result.
 
