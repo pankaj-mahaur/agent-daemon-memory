@@ -21,7 +21,7 @@ function frontmatterField(text, key) {
 }
 
 test("SKILL.md: name, description budget, size, links", () => {
-  const text = readFileSync(join(dir, "SKILL.md"), "utf8").replace(/\r\n/g, "\n");
+  const text = readFileSync(join(dir, "SKILL.md"), "utf8").replace(/\r\n?/g, "\n");
   assert.equal(frontmatterField(text, "name"), "verify-quality");
   const desc = frontmatterField(text, "description");
   const when = frontmatterField(text, "when_to_use");
@@ -38,14 +38,14 @@ for (const t of TECHNIQUES) {
   test(`reference ${t}: eight sections in order, shared links, scaffold`, () => {
     const file = join(dir, "references", `${t}.md`);
     assert.ok(existsSync(file), `${t}.md exists`);
-    const text = readFileSync(file, "utf8");
+    const text = readFileSync(file, "utf8").replace(/\r\n?/g, "\n");
     const heads = [...text.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
     assert.deepEqual(heads, SECTIONS);
     assert.ok(text.includes("../../verify-tests/references/_core.md"));
     assert.ok(text.includes("../../verify-tests/references/_evidence.md"));
     assert.ok(text.split("\n").length < 300, `${t}.md is short`);
     const scaffold = text.slice(text.indexOf("## Scaffold"));
-    assert.match(scaffold, /Result line|not run: tool absent/, "scaffold records what ran");
+    assert.match(scaffold, /^\*\*(Ran|Not run):\*\* /m, "scaffold records what ran");
   });
 }
 

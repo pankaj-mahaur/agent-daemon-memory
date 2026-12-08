@@ -46,11 +46,11 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 
 ## Scaffold
 
-Ran in a temp dir:
+**Ran:** `npx --yes -p typescript@5 tsc --noEmit --strict a.ts` (TypeScript 5 via npx, node v26.13.1, temp folder)
+**Result:** `a.ts(1,7): error TS2322: Type 'string' is not assignable to type 'number'.`
+**Trust check:** planted a string assigned to a `number` → TS2322, exit non-zero
 
 ```sh
 printf 'const n: number = "x";\nexport {};\n' > a.ts
 npx --yes -p typescript@5 tsc --noEmit --strict a.ts
 ```
-
-Result line: `a.ts(1,7): error TS2322: Type 'string' is not assignable to type 'number'.`

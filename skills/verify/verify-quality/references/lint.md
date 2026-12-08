@@ -46,12 +46,12 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 
 ## Scaffold
 
-Ran in a temp dir with uvx (ruff not installed globally):
+**Ran:** `uvx ruff check .` (ruff via uvx, temp folder with `bad.py` and `ruff.toml`)
+**Result:** `Found 2 errors.` (F401 unused import, E711 comparison to None)
+**Trust check:** planted an unused import and `x == None` in `bad.py` → both reported, exit non-zero
 
 ```sh
 printf 'import os\n\ndef f(x):\n    return x == None\n' > bad.py
 printf '[lint]\nselect = ["E", "F"]\n' > ruff.toml
 uvx ruff check .
 ```
-
-Result line: `Found 2 errors.` (F401 unused import, E711 comparison to None).

@@ -48,7 +48,11 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 
 ## Scaffold
 
-TLA+ not run: tool absent (no Java on the test machine). Ran an explicit-state check in node instead:
+TLA+ was not run: tool absent (no Java on the test machine). An explicit-state check in node was run instead.
+
+**Ran:** `node check.mjs` (node v26.13.1, temp folder)
+**Result:** `mutual exclusion holds: 8 states explored`
+**Trust check:** `BUGGY=1 node check.mjs` drops the lock test → `VIOLATION after 4 steps: …`, exit 1
 
 ```js
 // check.mjs — explore every state of a 2-process lock; assert mutual exclusion.
@@ -68,5 +72,3 @@ while (queue.length) { const s = queue.shift();
   for (const n of next(s)) { const k = JSON.stringify(n); if (!seen.has(k)) { seen.set(k, JSON.stringify(s)); queue.push(n); } } }
 console.log(`mutual exclusion holds: ${seen.size} states explored`);
 ```
-
-Result lines: `node check.mjs` → `mutual exclusion holds: 8 states explored`; `BUGGY=1 node check.mjs` → `VIOLATION after 4 steps: …` (exit 1).

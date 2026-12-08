@@ -44,7 +44,9 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 
 ## Scaffold
 
-Ran with node only (`node load.mjs`, 3 runs), a fixed profile against a local server:
+**Ran:** `node load.mjs` (node v26.13.1, local server on a free port, 3 runs, 2000 requests, concurrency 20)
+**Result:** p50 43.26/44.69/45.56 ms, p95 108.72/129.99/129.06 ms, p99 280.41/173.38/230.21 ms, errors 0 each; p95 spread about 21 ms
+**Trust check:** spread across 3 runs shows p95 changes under about 21 ms are noise here; `node --cpu-prof --cpu-prof-dir=prof bench.mjs` wrote a `.cpuprofile` to locate hot frames
 
 ```js
 import http from "node:http";
@@ -59,5 +61,3 @@ lat.sort((a, b) => a - b); const p = (q) => lat[Math.floor(q * (lat.length - 1))
 console.log(`n=${lat.length} errors=${errors} p50=${p(0.5)}ms p95=${p(0.95)}ms p99=${p(0.99)}ms`);
 srv.close();
 ```
-
-Result lines (3 runs): `p50=43.26/44.69/45.56ms p95=108.72/129.99/129.06ms p99=280.41/173.38/230.21ms`, errors=0 each; p95 spread about 21 ms, so smaller p95 changes are noise on this machine. Profile: `node --cpu-prof --cpu-prof-dir=prof bench.mjs` wrote `prof/CPU.<date>.<pid>.0.001.cpuprofile`.

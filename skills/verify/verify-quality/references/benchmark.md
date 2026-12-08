@@ -44,7 +44,9 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 
 ## Scaffold
 
-Ran with node only (`node bench.mjs`):
+**Ran:** `node bench.mjs` (node v26.13.1, temp folder, 30 rounds per side)
+**Result:** `before 5.4971±2.1767 ms  after 0.5060±0.2270 ms  t=12.5 significant sink=825000000`
+**Trust check:** first version XOR-ed results into the sink and printed `sink=0` (work could be dropped) → switched to a sum; the `assert.equal(before(data), after(data))` guard fails if `after` returns a different total
 
 ```js
 import { performance } from "node:perf_hooks";
@@ -64,5 +66,3 @@ const a = stat(A), b = stat(B);
 const t = (a.m - b.m) / Math.sqrt(a.v / A.length + b.v / B.length);
 console.log(`before ${a.m.toFixed(4)}±${Math.sqrt(a.v).toFixed(4)} ms  after ${b.m.toFixed(4)}±${Math.sqrt(b.v).toFixed(4)} ms  t=${t.toFixed(1)} ${Math.abs(t) > 2.7 ? "significant" : "NOT significant"} sink=${sink}`);
 ```
-
-Result line: `before 5.4971±2.1767 ms  after 0.5060±0.2270 ms  t=12.5 significant sink=825000000`.

@@ -42,7 +42,11 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 
 ## Scaffold
 
-Response fields only — partial. Ran in a temp dir with node only (no Schemathesis). `v1.json` has required `id`, `name`; `v2.json` renames `name` to `fullName`.
+Response fields only — partial. No Schemathesis; node only. `v1.json` has required `id`, `name`; `v2.json` renames `name` to `fullName`.
+
+**Ran:** `node check.mjs v1.json v1.json /user` (node v26.13.1, temp folder)
+**Result:** `compatible`
+**Trust check:** seeded rename, `node check.mjs v1.json v2.json /user` → `BREAKING: removed required field "name"`, exit 1
 
 ```js
 // check.mjs — compare a 200 response schema in two OpenAPI docs.
@@ -58,5 +62,3 @@ for (const k of o.required ?? []) {
 if (breaks.length) { console.log("BREAKING: " + breaks.join("; ")); process.exit(1); }
 console.log("compatible");
 ```
-
-Result lines: `node check.mjs v1.json v1.json /user` → `compatible`; `node check.mjs v1.json v2.json /user` → `BREAKING: removed required field "name"` (exit 1).
