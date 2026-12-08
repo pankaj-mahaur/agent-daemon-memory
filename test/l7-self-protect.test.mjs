@@ -631,12 +631,12 @@ test("self-protect: harmless run-time values and env assignments pass; real writ
 
 test("self-protect: read-only scripts and edit scripts on project files pass; real writes still stop", () => {
   // A home whose PATH mirrors a real setup: ~/.local/bin and a mise node bin.
-  const H = path.join(TMP, "fp2-home");
-  const proj = path.join(H, "proj");
-  const pathDirs = [path.join(H, ".local", "bin"), path.join(H, ".local/share/mise/installs/node/22.23.4/bin")];
-  for (const d of [...pathDirs, path.join(H, ".agent-daemon", "memory"), path.join(H, ".claude"), path.join(proj, "src"), path.join(proj, "docs")]) fs.mkdirSync(d, { recursive: true });
+  // (POSIX paths on every OS: the judge is told it runs on Linux.)
+  const H = "/home/dev";
+  const proj = `${H}/proj`;
+  const pathDirs = [`${H}/.local/bin`, `${H}/.local/share/mise/installs/node/22.23.4/bin`];
   const env = { PATH: [...pathDirs, "/usr/bin", "/bin"].join(":"), HOME: H };
-  const on = (command, cwd = proj) => SP.selfProtect({ tool_name: "Bash", tool_input: { command }, cwd, session_id: "s" }, { host: "claude", platform: "linux", home: H, folders: [path.join(H, ".agent-daemon", "memory")], root: path.join(H, ".agent-daemon"), env, uid: 1000, realpath: (p) => p })?.decision ?? null;
+  const on = (command, cwd = proj) => SP.selfProtect({ tool_name: "Bash", tool_input: { command }, cwd, session_id: "s" }, { host: "claude", platform: "linux", home: H, folders: [`${H}/.agent-daemon/memory`], root: `${H}/.agent-daemon`, env, uid: 1000, realpath: (p) => p })?.decision ?? null;
   const table = [
     // A: every write target is a literal /tmp path; node -e only reads.
     [`cd /tmp/s/wteas/mobile-v2 && export PATH=~/.local/share/mise/installs/node/22.23.4/bin:$PATH && git show HEAD:mobile-v2/package-lock.json > /tmp/s/lockbase.json && node -e 'const A=require("/tmp/s/lockbase.json").packages,B=require("./package-lock.json").packages; console.log(Object.keys(A).length)'`, null],
