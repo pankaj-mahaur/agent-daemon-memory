@@ -73,7 +73,7 @@ export async function recallChecks({ cwd, home = os.homedir(), env = process.env
         else {
           const { pendingRows } = await import("./recall.mjs");
           const waiting = pendingRows(store, keys).length;
-          parts.push(b.notes ? `no learnings match this work right now (${fmt(b.notes)} in use)` : waiting ? `nothing in use yet: ${fmt(waiting)} learning${waiting === 1 ? "" : "s"} wait for your OK: ${command("review")}` : "no learnings in use here yet");
+          parts.push(b.notes ? `no learnings match this work right now (${fmt(b.notes)} in use in this project)` : waiting ? `nothing in use yet in this project: ${fmt(waiting)} learning${waiting === 1 ? "" : "s"} here wait${waiting === 1 ? "s" : ""} for your OK (the learnings row counts all projects): ${command("review")}` : "no learnings in use in this project yet");
         }
         parts.push("per prompt ≤ 400 tokens");
         const last = (() => {

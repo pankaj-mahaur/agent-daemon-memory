@@ -179,7 +179,7 @@ export async function readiness(ctx, o = {}) {
 
     // counts
     if (facts) {
-      const l = `${fmt(facts.accepted)} learning${facts.accepted === 1 ? "" : "s"} in use${facts.waiting ? `, ${fmt(facts.waiting)} waiting for review` : ""}${facts.provisional ? `, ${fmt(facts.provisional)} provisional` : ""}`;
+      const l = `${fmt(facts.accepted)} learning${facts.accepted === 1 ? "" : "s"} in use in all projects${facts.waiting ? `, ${fmt(facts.waiting)} waiting for review in all projects` : ""}${facts.provisional ? `, ${fmt(facts.provisional)} provisional` : ""}`;
       add("learnings", true, l, facts.waiting ? cmd("review") : undefined);
       if (facts.rules !== null) {
         const learned = facts.rules - facts.policy;

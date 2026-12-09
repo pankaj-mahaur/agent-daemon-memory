@@ -91,3 +91,16 @@ test("a folder that isn't a project: nothing is sent, said plainly", async () =>
   const rows = await recallChecks({ cwd: ROOT, home: ROOT, env: process.env, keys: [] });
   assert.match(rows.find((r) => r.code === "recall.tokens").note, /isn't a project/);
 });
+
+test("nothing in use in this project names its scope, so another project's accepted learnings don't contradict it", { skip: !H.hasGit }, async () => {
+  const Q = fs.realpathSync.native(H.gitProject(path.join(ROOT, "work", "blog"), "main"));
+  const S = await H.projectStore(Q);
+  S.add({ text: "Posts are drafted in Markdown first", status: "pending", accepted_by: null });
+  S.add({ text: "Drafts live in the content folder", status: "pending", accepted_by: null });
+  S.close();
+  const rows = await recallChecks({ cwd: Q, home: ROOT, env: process.env, keys: S.keys });
+  const note = rows.find((r) => r.code === "recall.tokens").note;
+  // The shop project (other tests in this file) has accepted learnings in the same store.
+  assert.match(note, /nothing in use yet in this project: 2 learnings here wait for your OK/);
+  assert.match(note, /the learnings row counts all projects/);
+});
