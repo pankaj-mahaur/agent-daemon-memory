@@ -1,7 +1,8 @@
 // Early expiry (packs-2 plan 4.2): a handoff is hidden or removed before its 3 and 7 days when the work it describes has gone.
 //   - hidden at session start: the checkout has diverged from the recorded commit (a rebase, a reset) and the record is older than 12 hours
 //   - removed: the branch it names no longer exists in the repository (git-safe read, on the caller's deadline); pinned records stay
-// Age-based expiry and the per-key cap live in record.mjs (sweep). Cleanup is lazy (on a read or a write), never at SessionEnd.
+// Age-based expiry and the per-key cap live in record.mjs (sweep). Cleanup runs when a draft is written (and from the CLI), never on a read,
+// never at session start and never at SessionEnd.
 
 import { branchExists } from "../git-facts.mjs";
 import { FRESH_MS, listKey, parseName, namesFor, readNamed, removeRecord } from "./record.mjs";

@@ -18,9 +18,7 @@ const DEF = {
 /** The tool body: → text for the agent. Never throws. */
 export async function handoffGet({ scope, env = process.env, now = Date.now(), cwd, root: givenRoot, projectKey: givenKey } = {}) {
   try {
-    const [{ identityOf }, { siblingsOf, latestAcross, projectKeysFor }, { driftOf }, { handoffText }, { reviewVerified }] = await Promise.all([import("./identity.mjs"), import("./record.mjs"), import("./drift.mjs"), import("./render.mjs"), import("./review-check.mjs")]);
-    const { untrustedInline } = await import("../untrusted.mjs");
-    const inline = (v, n = 40) => untrustedInline("handoff", v, { maxChars: n, fact: true }) || "(withheld)";
+    const [{ identityOf }, { siblingsOf, latestAcross, projectKeysFor }, { driftOf }, { handoffText, inlineFact }, { reviewVerified }] = await Promise.all([import("./identity.mjs"), import("./record.mjs"), import("./drift.mjs"), import("./render.mjs"), import("./review-check.mjs")]);
     const dir = cwd || scope?.dir || env.CLAUDE_PROJECT_DIR || process.cwd();
     const { packSetting } = await import("../settings.mjs");
     if (packSetting("packs.enabled", { env }) === "off") return "The packs are switched off (packs.enabled=off), so no handoff is read.";
@@ -33,7 +31,7 @@ export async function handoffGet({ scope, env = process.env, now = Date.now(), c
     const siblings = siblingsOf(root, { projectKey, key: id.key, commonDir: id.commonDir, now });
     if (!latest.ok) {
       if (latest.reason === "absent") {
-        return [`No handoff is recorded for this worktree and branch (${inline(id.branch ?? "detached")}).`, siblings.length ? `Other worktrees or branches of this repository have one (listed, not loaded): ${siblings.map((s) => `${inline(s.branch ?? "detached")}${s.worktree ? ` in ${inline(s.worktree, 30)}` : ""}`).join("; ")}.` : null].filter(Boolean).join("\n");
+        return [`No handoff is recorded for this worktree and branch (${inlineFact(id.branch ?? "detached") || "?"}).`, siblings.length ? `Other worktrees or branches of this repository have one (listed, not loaded): ${siblings.map((s) => `${inlineFact(s.branch ?? "detached") || "?"}${s.worktree ? ` in ${inlineFact(s.worktree, 30) || "?"}` : ""}`).join("; ")}.` : null].filter(Boolean).join("\n");
       }
       return `The latest handoff for this worktree is refused: ${latest.text}.`;
     }

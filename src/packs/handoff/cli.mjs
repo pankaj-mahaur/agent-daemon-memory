@@ -32,9 +32,9 @@ export async function handoffMain(argv, { out = (l) => console.log(l), err = (l)
     }
   }
   const root = givenRoot ?? adRoot({ env });
-  const { untrustedInline } = await import("../untrusted.mjs");
+  const { inlineFact } = await import("./render.mjs");
   // Recorded text (a branch, a folder name) is printed under the same screen as everywhere else: one line, capped, an instruction-shaped value withheld.
-  const shown = (v, n = 40) => untrustedInline("handoff", v ?? "", { maxChars: n, fact: true }) || (v ? "(withheld)" : "detached");
+  const shown = (v, n = 40) => inlineFact(v ?? "", n) || "detached";
   const { identityOf } = await import("./identity.mjs");
   const R = await import("./record.mjs");
   if (cmd === "config") {

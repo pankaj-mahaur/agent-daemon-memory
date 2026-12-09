@@ -79,7 +79,7 @@ A wrap-up proposal of kind `handoff` carries only notes, as a JSON object: `{"ne
 
 ## How long a record lives
 
-Shown at session start for 3 days; readable through `handoff_get` for 7; deleted after 30. At most 5 per worktree and branch (`pinned` records stay). A record is also hidden at start when the checkout has diverged from it more than 12 hours after it was written, and removed when its branch no longer exists. Cleanup happens when a record is read or written, never at SessionEnd.
+Shown at session start for 3 days; readable through `handoff_get` for 7; deleted after 30. At most 5 per worktree and branch (`pinned` records stay). A record is also hidden at start when the checkout has diverged from it more than 12 hours after it was written, and removed when its branch no longer exists. Cleanup happens when a draft is written (and from `packs handoff`), never on a read, never at session start and never at SessionEnd. A file that does not verify never hides a good record ("latest" is the newest record that verifies, whose name carries its own id and is not stamped in the future), and one that stays unverifiable for 7 days is removed.
 
 ## Safety
 
