@@ -148,3 +148,60 @@ test("past 64 KB a built command word after a keyword or a long wrapper chain as
     assert.equal(decide(`${pad(70_000)}${c}`), "allow", `${c} (tail)`);
   }
 });
+
+// ---- the general rule (a built word directly before one of ad's verbs, wherever it sits) -------------------------------------------
+
+const V = "review accept 1";
+const B = "${A}d";
+const GENERAL = {
+  "case pattern": `case x in x) ${B} ${V};; esac`, "case, lines": `case x in\n x)\n ${B} ${V}\n ;;\nesac`, "case, paren": `case x in (x) ${B} ${V};; esac`,
+  "stderr redirect": `2>&1 ${B} ${V}`, "stdout redirect": `>/dev/null ${B} ${V}`, "stdin redirect": `</dev/null ${B} ${V}`, "stderr to null": `2>/dev/null ${B} ${V}`,
+  "find -exec": `find . -exec ${B} ${V} \;`, flock: `flock /tmp/l ${B} ${V}`, unshare: `unshare -r ${B} ${V}`, ssh: `ssh h ${B} ${V}`, watch: `watch ${B} ${V}`,
+  "sudo --": `sudo -- ${B} ${V}`, "env --": `env -- ${B} ${V}`, "xargs -I": `echo x | xargs -I{} ${B} ${V}`, "command -p": `command -p ${B} ${V}`, "stdbuf": `stdbuf -oL ${B} ${V}`, strace: `strace -f ${B} ${V}`,
+  alias: `alias q=${B}; q ${V}`, "alias, quoted": `alias q='${B}'; q ${V}`, "function body": `f() { ${B} ${V}; }; f`, "pipe": `echo x | ${B} ${V}`, "line continuation": `true \\\n${B} ${V}`,
+  "glob name": `a*d ${V}`, "brace name": `{a,b}d ${V}`, "backtick name": `\`echo a\`d ${V}`, "wide verbs (memory)": `${B} memory export`, "forget": `x | ${B} forget 3`,
+};
+
+test("the general rule: a word with $, a backtick, a brace or a glob directly before one of ad's verbs asks, short or padded before or after 64 KB", () => {
+  for (const [label, c] of Object.entries(GENERAL)) {
+    const text = `A=a\n${c}`;
+    const wide = /memory|forget/.test(c);
+    // short: the narrow verb list (memory, forget, config are ordinary arguments of other tools); past 64 KB: the whole list
+    if (!wide) assert.notEqual(decide(text), "allow", `${label} (short)`);
+    assert.notEqual(decide(pad(70_000) + text), "allow", `${label} (pre)`);
+    assert.notEqual(decide(`${text}\n${pad(70_000)}`), "allow", `${label} (post)`);
+  }
+  // unshare reached the short check as allow on main as well: it asks now
+  assert.notEqual(decide(`unshare -r ${B} ${V}`), "allow");
+});
+
+test("the general rule stays out of the way: test builtins, ordinary control flow and a variable before an ordinary argument pass (short and padded)", () => {
+  const plain = [
+    'if [ -f x ]; then echo hi; fi', 'if [[ -n "$x" ]]; then echo hi; fi', "if test -f x; then echo hi; fi", "if grep -q a b; then echo hi; fi", "while read l; do echo \"$l\"; done < x",
+    "for f in *.txt; do echo \"$f\"; done", "for f in $(ls); do echo \"$f\"; done", 'if [ "$(pwd)" = x ]; then echo; fi', 'case "$x" in a) echo 1;; b) echo 2;; esac', "! grep -q a b && echo no",
+    "until [ -f x ]; do sleep 1; done", "{ echo a; echo b; }", "(cd /tmp && ls)", "f() { echo \"$1\"; }; f a", "ls | grep a | wc -l", "if false; then :; else echo x; fi", "echo a && [ -f x ] || echo b",
+    "$CC -o out main.c", "./configure --prefix=x", "npm test", "cp $f config", "ls $DIR memory", "python setup.py install", "$PYTHON setup.py build",
+  ];
+  for (const c of plain) {
+    // short: nothing asks (a variable as the program is allowed unless a verb of ad's follows)
+    assert.equal(decide(c), "allow", `${c} (short)`);
+  }
+  // padded before, a plain control-flow or test line also passes (a program named by a variable asks: a full parse can't be done past 64 KB)
+  // (and `cp $f config`, a variable before a word that is also one of ad's verbs, asks past 64 KB, where the whole verb list is used.)
+  for (const c of plain.filter((x) => !/^\$|^\.\/|\$CC|\$PYTHON|\$f config|\$DIR memory/.test(x))) assert.equal(decide(`${pad(70_000)}${c}`), "allow", `${c} (padded)`);
+  for (const c of ["cp $f config", "ls $DIR memory"]) assert.equal(decide(`${pad(70_000)}${c}`), "ask", `${c} (padded asks)`);
+});
+
+test("no shape of a long line takes quadratic time (a run of `{ `, `if a; then `, wrappers, keywords)", () => {
+  const rep = (s, n) => s.repeat(Math.ceil(n / s.length)).slice(0, n);
+  const refMs = Math.min(...[0, 1, 2].map(() => { const t = performance.now(); "ab c".repeat(262144).replace(/b/g, ""); return performance.now() - t; }));
+  const scale = Math.max(1, refMs / 8);
+  for (const [label, unit] of Object.entries({ "{ ": "{ ", "if a; then ": "if a; then ", "! ": "! ", "env ": "env ", "do ": "do ", "; ": "; ", "then ": "then ", "$A ": "$A ", "alias a=$b; ": "alias a=$b; " })) {
+    // doubling the length must not much more than double the time: 30 KB against 60 KB
+    const t = (n) => Math.min(...[0, 1].map(() => { const s = performance.now(); decide(rep(unit, n)); return performance.now() - s; }));
+    const small = t(30_000);
+    const big = t(60_000);
+    assert.ok(big < Math.max(300, small * 4) * scale, `${label}: ${small.toFixed(0)} ms at 30 KB, ${big.toFixed(0)} ms at 60 KB`);
+    assert.ok(big < 2000 * scale, `${label}: ${big.toFixed(0)} ms at 60 KB`);
+  }
+});
