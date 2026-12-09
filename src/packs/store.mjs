@@ -228,159 +228,35 @@ function normalise(record) {
  * Throws StoreRefusal for a bad name, a link, a hard link, an oversize record, a value JSON can't keep exactly (BigInt, NaN, Infinity)
  * or a path that leaves the root.
  */
-export function writeRecord(root, store, projectKey, name, record) {
+export function writeRecord(root, store, projectKey, name, record, { afterWrite } = {}) {
   const { purpose, maxBytes } = spec(store);
   const { rel } = locate(root, store, projectKey, name);
   if (!record || typeof record !== "object" || Array.isArray(record)) refuse("a record is an object");
   const clean = normalise(record);
   // Look at the folders before the seal: signing makes the key on first use, and that must not happen through a link.
   walkDirs(root, store, projectKey, { create: false });
-  // Seal and write under the key lock: a purge that checks "no record is left" and then deletes the key must not interleave with a record
-  // sealed in between (it would lose its key). Fails open: a lock that cannot be had in time does not stop a write.
-  return withKeyLock(root, () => {
+  const put = () => {
     const sealed = sealAgent({ ...clean, format: RECORD_FORMAT }, purpose, { root, bind: bindOf(rel) });
     return writeTextInside(root, ["memory", store, projectKey], `${name}.json`, `${JSON.stringify(sealed)}\n`, { maxBytes });
-  }, { failOpen: true, waitMs: WRITER_LOCK_WAIT_MS() });
+  };
+  // No lock: a purge may delete the key between the seal and the write. So the record is read back and checked against the key that is
+  // there NOW (sealing makes one when it is gone); if it does not verify it is sealed again and rewritten, once. A record that still does
+  // not verify is left and reads as "integrity failed" (and is logged), as a record under a swapped key does.
+  const out = put();
+  afterWrite?.(1);
+  if (!readRecordChecked(root, store, projectKey, name).ok) {
+    const again = put();
+    afterWrite?.(2);
+    if (!readRecordChecked(root, store, projectKey, name).ok) logSealFailure(store);
+    return again;
+  }
+  return out;
 }
 
-const KEY_LOCK_FILE = "key.lock";
-/** How long a hook-path writer waits for the lock before it writes anyway (the purge fails closed, so that is still safe). The env knob is for tests. */
-const WRITER_LOCK_WAIT_MS = () => (Number.isFinite(Number(process.env.AD_PACKS_WRITER_LOCK_WAIT_MS)) && Number(process.env.AD_PACKS_WRITER_LOCK_WAIT_MS) > 0 ? Number(process.env.AD_PACKS_WRITER_LOCK_WAIT_MS) : 200);
-const sleepMs = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-const pidAlive = (pid) => {
-  if (!Number.isSafeInteger(pid) || pid < 1) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (e) {
-    return e?.code === "EPERM"; // another user's process is alive; only ESRCH says gone
-  }
-};
-
-/** What is at the lock's place: null (none), or { kind: "file"|"other", holder, ageMs }. A lock is held by { pid, token, time } in the file. */
-function lockInfo(file) {
-  let st;
-  try {
-    st = fs.lstatSync(file);
-  } catch {
-    return null;
-  }
-  if (!st.isFile() || st.nlink !== 1 || st.size > 512) return { kind: "other", holder: null, ageMs: Date.now() - st.mtimeMs };
-  let holder = null;
-  try {
-    const h = JSON.parse(fs.readFileSync(file, "utf8"));
-    if (h && typeof h === "object") holder = h;
-  } catch {
-    holder = null; // empty or half-written: judged by its age
-  }
-  return { kind: "file", holder, ageMs: Date.now() - st.mtimeMs };
+/** A record that would not verify after a second seal: said once in the hook log, never thrown (a hook path must not break). */
+function logSealFailure(store) {
+  import("../hooks/hook-log.mjs").then((m) => m.hookLog("packs", `a ${store} record did not verify after it was sealed again (the key changed under it): it reads as integrity failed`)).catch(() => {});
 }
-
-/** Is a lock at its place a crashed or abandoned holder's? Its pid is gone, or it is older than staleMs (a writer holds it for milliseconds). */
-const lockIsStale = (info, staleMs) => info.ageMs > staleMs || (info.holder?.pid !== undefined && !pidAlive(info.holder.pid));
-
-/**
- * What a doctor says about the lock: null when there is none, or it is a live holder's; else a plain sentence (a lock that is not a
- * file, or a stale one). The purge keeps the key while it cannot take the lock.
- */
-export function keyLockProblem(root, { staleMs = 5000 } = {}) {
-  try {
-    const dir = walkInside(root, ["state", "packs"]);
-    if (!dir) return null;
-    const file = path.join(dir, KEY_LOCK_FILE);
-    const info = lockInfo(file);
-    if (!info) return null;
-    if (info.kind === "other") return "state/packs/key.lock is not a plain file (a folder or a link): remove it by hand, or the packs' key can never be purged";
-    if (lockIsStale(info, staleMs)) return "state/packs/key.lock is left by a process that is gone: the next write or purge takes it over";
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Run fn holding the packs' key lock (state/packs/key.lock, made with O_EXCL, holding { pid, token, time }).
- * A lock is taken over only when it is a plain file and stale (its pid is gone, or it is older than staleMs): it is renamed away under a
- * unique name, then made again with O_EXCL, so of several waiters exactly one holds it. The holder removes it only while its own token
- * is still in it. A lock that is not a file (a folder, a link) is never taken over: it blocks, and is named.
- * → { ran, value, reason }. Without failOpen, fn does not run when the lock cannot be had in `waitMs` (reason says why); with failOpen it
- * runs anyway (the writers: a purge fails closed, so a writer that runs unlocked is still safe).
- */
-export function withKeyLockDetailed(root, fn, { waitMs = 3000, failOpen = false, staleMs = 5000 } = {}) {
-  let file = null;
-  let mine = null;
-  let reason = null;
-  try {
-    file = path.join(walkInside(root, ["state", "packs"], { create: true }), KEY_LOCK_FILE);
-    const token = randomBytes(8).toString("hex");
-    const body = JSON.stringify({ pid: process.pid, token, time: Date.now() });
-    const until = Date.now() + waitMs;
-    for (;;) {
-      try {
-        const fd = fs.openSync(file, "wx", 0o600);
-        try {
-          fs.writeSync(fd, body);
-        } finally {
-          fs.closeSync(fd);
-        }
-        mine = token;
-        break;
-      } catch (e) {
-        if (e?.code !== "EEXIST") {
-          reason = `the lock could not be made (${e?.code ?? "error"})`;
-          break;
-        }
-      }
-      const info = lockInfo(file);
-      if (info?.kind === "other") {
-        reason = "state/packs/key.lock is not a plain file";
-        break; // never taken over: waiting would not clear it
-      }
-      if (info && lockIsStale(info, staleMs)) {
-        // Take over: rename it away under a unique name (one waiter wins the rename), check it is the one judged stale, remove it.
-        const away = `${file}.stale-${process.pid}-${randomBytes(4).toString("hex")}`;
-        try {
-          fs.renameSync(file, away);
-          const took = lockInfo(away);
-          if (took && !lockIsStale(took, staleMs)) {
-            try {
-              fs.linkSync(away, file); // it was a fresh lock made meanwhile: put it back (fails if another already holds the place)
-            } catch {
-              // the place is taken again: that holder's lock is gone with the rename; the next write or purge sorts it out
-            }
-          }
-          fs.rmSync(away, { force: true });
-        } catch {
-          // another waiter took it over first, or it cannot be renamed: look again
-        }
-        continue;
-      }
-      if (Date.now() >= until) {
-        reason = "the key lock was busy";
-        break;
-      }
-      sleepMs(10);
-    }
-  } catch (e) {
-    reason = `the key lock is unavailable (${e?.code ?? e?.message ?? "error"})`;
-  }
-  if (mine === null && !failOpen) return { ran: false, value: undefined, reason };
-  try {
-    return { ran: true, value: fn(), reason: mine === null ? reason : null };
-  } finally {
-    if (mine !== null) {
-      try {
-        const now = JSON.parse(fs.readFileSync(file, "utf8"));
-        if (now?.token === mine) fs.unlinkSync(file);
-      } catch {
-        // already gone, or no longer ours
-      }
-    }
-  }
-}
-
-/** withKeyLockDetailed's value; undefined when fn did not run. The writers use this with a short wait. */
-export const withKeyLock = (root, fn, opts) => withKeyLockDetailed(root, fn, opts).value;
 
 /**
  * Read one record. → { ok: true, record } or { ok: false, reason } with reason one of

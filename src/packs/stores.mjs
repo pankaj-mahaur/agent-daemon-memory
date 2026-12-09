@@ -16,7 +16,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { LOG_STORES, RECORD_STORES, StoreRefusal, listProjects, listRecords, readRecordChecked, walkInside, withKeyLockDetailed } from "./store.mjs";
+import { LOG_STORES, RECORD_STORES, StoreRefusal, listProjects, listRecords, readRecordChecked, walkInside } from "./store.mjs";
 import { readAgentKey, AGENT_KEY_FILE } from "../security/agent-seal.mjs";
 
 /** The pack each store belongs to (the list below is built from store.mjs's names, so a store cannot be left out of it). */
@@ -32,7 +32,7 @@ export const PACK_STORES = Object.freeze(
 export const PACK_KEY_REL = `memory/${AGENT_KEY_FILE}`;
 export const PACK_SETTINGS_REL = "memory/pack-settings.json";
 export const PACK_EPOCH_REL = "hooks/pack-settings-epoch.json";
-/** Transient state the packs keep (the session-start markers, the key lock, later the current-plan pointers): listed like the rest. */
+/** Transient state the packs keep (the session-start markers, later the current-plan pointers): listed like the rest. */
 export const PACK_STATE_REL = "state/packs";
 
 /** Every store folder (exists or not) as { id, pack, kind, dir }. */
@@ -229,43 +229,44 @@ export function recordsRemain(root) {
  * Purge everything the packs keep: every store; then the key only when no record remains. The settings and their epoch go too when
  * `settings` is set. The key is never deleted on its own and never while a record could not be removed. Nothing is removed through a
  * link: memory/ is walked first, and a store folder that is itself a link is unlinked, not followed.
- * → { removed: [ids], failed: [ids], keyRemoved: boolean, keyKept: null | "records remain" | "not asked" | "locked", lockReason: string|null }
+ * → { removed: [ids], failed: [ids], keyRemoved: boolean, keyKept: null | "records remain" | "not asked" }
  */
-export function purgeAll(root, { key = true, settings = false, rm, beforeKeyDelete } = {}) {
+export function purgeAll(root, { key = true, settings = false, rm, beforeKeyDelete, afterKeyDelete } = {}) {
   const removed = [];
   const failed = [];
   const reasons = {};
   const mem = guarded(root, ["memory"]);
-  for (const s of storeDirs(root)) {
-    if (mem.refused) {
-      if (exists(s.dir)) (failed.push(s.id), (reasons[s.id] = "a link on the path"));
-      continue;
+  const removeStores = () => {
+    for (const s of storeDirs(root)) {
+      if (mem.refused) {
+        if (exists(s.dir) && !failed.includes(s.id)) (failed.push(s.id), (reasons[s.id] = "a link on the path"));
+        continue;
+      }
+      if (!mem.dir) continue;
+      const dir = path.join(mem.dir, s.id);
+      if (!exists(dir)) continue;
+      const why = {};
+      if (removeTree(dir, rm, why)) {
+        if (!removed.includes(s.id)) removed.push(s.id);
+      } else if (!failed.includes(s.id)) (failed.push(s.id), (reasons[s.id] = why.code ?? "error"));
     }
-    if (!mem.dir) continue;
-    const dir = path.join(mem.dir, s.id);
-    if (!exists(dir)) continue;
-    const why = {};
-    if (removeTree(dir, rm, why)) removed.push(s.id);
-    else (failed.push(s.id), (reasons[s.id] = why.code ?? "error"));
-  }
+  };
+  removeStores();
   let keyRemoved = false;
   let keyKept = null;
-  let lockReason = null;
   if (!key) keyKept = "not asked";
   else if (failed.length || mem.refused) keyKept = "records remain";
   else if (mem.dir) {
-    // Check and delete under the writers' key lock (store.mjs withKeyLock): a record sealed between the two would lose its key. A
-    // writer that starts after the delete makes a new key and seals with it.
-    const got = withKeyLockDetailed(root, () => {
-      if (recordsRemain(root)) return "records remain";
+    // No lock. The records go first, then the key (only when none is left); a record written meanwhile is checked afterwards: the writers
+    // read a record back against the current key and seal it again when the key changed (store.mjs writeRecord), and what still does not
+    // verify once the key is gone is removed here, so no record is left without its key.
+    if (recordsRemain(root)) keyKept = "records remain";
+    else {
       beforeKeyDelete?.();
       keyRemoved = removeTree(path.join(mem.dir, AGENT_KEY_FILE), rm);
-      return null;
-    });
-    if (!got.ran) {
-      keyKept = "locked"; // fails closed: the key stays, and the reason is named (a lock that is a folder is never cleared by itself)
-      lockReason = got.reason;
-    } else keyKept = got.value;
+      afterKeyDelete?.();
+      if (keyRemoved && recordsRemain(root) && !storeIntegrity(root).ok) removeStores();
+    }
   }
   if (settings) {
     const set = guarded(root, ["memory"]);
@@ -273,13 +274,12 @@ export function purgeAll(root, { key = true, settings = false, rm, beforeKeyDele
     const hk = guarded(root, ["hooks"]);
     if (hk.dir) removeTree(path.join(hk.dir, PACK_EPOCH_REL.split("/")[1]), rm);
   }
-  // The packs' transient state last (the key lock was released above): the markers and the lock file go with the rest. Left in place when
-  // the lock could not be taken (a lock that is not a file stays to be named).
-  if (key && !lockReason) {
+  // The packs' transient state (the session-start markers): gone with the rest.
+  if (key) {
     const st = guarded(root, ["state"]);
     if (st.dir) removeTree(path.join(st.dir, "packs"), rm);
   }
-  return { removed, failed, reasons, keyRemoved, keyKept, lockReason };
+  return { removed, failed, reasons, keyRemoved, keyKept };
 }
 
 /**

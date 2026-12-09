@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { LOG_STORES, RECORD_STORES, listProjects, listRecords, readRecord, readRecordChecked, writeRecord } from "../src/packs/store.mjs";
-import { PACK_EPOCH_REL, PACK_KEY_REL, PACK_SETTINGS_REL, PACK_STATE_REL, PACK_STORES, exportExcluded, forgetProject, purgeAll, recordsRemain, storeDirs, storeIntegrity, uninstallLeftovers } from "../src/packs/stores.mjs";
+import { PACK_EPOCH_REL, PACK_KEY_REL, PACK_SETTINGS_REL, PACK_STORES, exportExcluded, forgetProject, purgeAll, recordsRemain, storeDirs, storeIntegrity, uninstallLeftovers } from "../src/packs/stores.mjs";
 import { agentKeyPath, readAgentKey } from "../src/security/agent-seal.mjs";
 
 const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad-pstores-")));
@@ -87,7 +87,7 @@ test("the uninstall report names what exists (stores, key, settings) and nothing
   fullRun(root);
   putSettings(root);
   fs.writeFileSync(path.join(root, "memory", "unrelated.json"), "{}");
-  assert.deepEqual(uninstallLeftovers(root).sort(), [...PACK_STORES.map((s) => s.rel), PACK_KEY_REL, PACK_SETTINGS_REL, PACK_EPOCH_REL, PACK_STATE_REL].sort());
+  assert.deepEqual(uninstallLeftovers(root).sort(), [...PACK_STORES.map((s) => s.rel), PACK_KEY_REL, PACK_SETTINGS_REL, PACK_EPOCH_REL].sort());
 });
 
 test("forget removes one project from every store; the other project, the key and the settings stay", () => {

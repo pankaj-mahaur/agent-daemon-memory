@@ -9,7 +9,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { LOG_STORES, RECORD_STORES, writeRecord } from "../src/packs/store.mjs";
-import { withKeyLockDetailed, keyLockProblem } from "../src/packs/store.mjs";
+import { claimPackGroup } from "../src/packs/session-group.mjs";
+import { readRecordChecked } from "../src/packs/store.mjs";
 import { PACK_STORES, exportExcluded, forgetProject, forgetProjectKeys, isExportExcluded, purgeAll, storeIntegrity, uninstallLeftovers } from "../src/packs/stores.mjs";
 import { PACKS } from "../src/packs/registry.mjs";
 import { spawn, spawnSync } from "node:child_process";
@@ -59,6 +60,15 @@ export function unlistedPathNames(source) {
   // (an import path like ../memory/scope.mjs is a source file, not a folder the packs write in)
   return found.filter((f) => !ALLOWED[f.top].has(f.name) && !/\.m?js$/.test(f.name));
 }
+/** The first folder a pack joins onto the ad root (path.join(root, "x", ...), walkInside(root, ["x", ...])) when it is not one of the three the packs use. */
+export function unlistedRootFolders(source) {
+  const text = source.replace(/^\s*\/\/.*$/gm, "");
+  const ROOT = String.raw`(?:root|base|adRoot\([^()]*(?:\([^()]*\))?[^()]*\))`;
+  const out = [];
+  for (const m of text.matchAll(new RegExp(String.raw`(?:join|resolve)\(\s*${ROOT}\s*,\s*["'\x60]([A-Za-z0-9][A-Za-z0-9._-]*)["'\x60]`, "g"))) out.push(m[1]);
+  for (const m of text.matchAll(new RegExp(String.raw`\(\s*root\s*,\s*\[\s*["'\x60]([A-Za-z0-9][A-Za-z0-9._-]*)["'\x60]`, "g"))) out.push(m[1]);
+  return out.filter((n) => !["memory", "hooks", "state"].includes(n));
+}
 const packSources = () => {
   const out = [];
   const walk = (d) => {
@@ -94,8 +104,9 @@ test("a store folder that pack code names is in the list: found by scanning src/
   assert.deepEqual([...listed].sort(), [...Object.keys(RECORD_STORES), ...LOG_STORES].sort());
 });
 
-test("a full run leaves nothing under the root that the list does not cover (found on disk, not built from the lists)", () => {
+test("a full run leaves nothing under the root that the list does not cover (found on disk, not built from the lists)", async () => {
   const root = fullRun();
+  await claimPackGroup({ sessionId: "s-footprint", source: "startup", root });
   const stray = [];
   const walk = (d, top) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -107,11 +118,12 @@ test("a full run leaves nothing under the root that the list does not cover (fou
   };
   walk(root, true);
   assert.deepEqual(stray, [], "an entry under the root that is not a listed pack path");
-  assert.ok(fs.existsSync(path.join(root, "state", "packs")), "the run made the state folder (the key lock), and it is listed");
+  assert.ok(fs.existsSync(path.join(root, "state", "packs")), "the run made the state folder (the session-start marker), and it is listed");
 });
 
-test("footprint: what a full run of the real writer leaves under the root is exactly exportExcluded (and the uninstall report)", () => {
+test("footprint: what a full run of the real writers leaves under the root is exactly exportExcluded (and the uninstall report)", async () => {
   const root = fullRun();
+  await claimPackGroup({ sessionId: "s-footprint", source: "startup", root }); // the session-start marker: the state the packs write
   const made = [];
   for (const dir of ["memory", "hooks", "state"]) for (const e of fs.readdirSync(path.join(root, dir))) made.push(`${dir}/${e}`);
   assert.deepEqual(made.sort(), [...exportExcluded()].sort(), "every path a full run creates is excluded from export, and every excluded path is created");
@@ -253,32 +265,6 @@ test("forget: only the exact folder name goes (a name that differs only in case 
   for (const s of PACK_STORES) assert.ok(fs.existsSync(path.join(root, s.rel, A)), s.id);
 });
 
-test("purge: a record written while the purge checks and deletes the key is not left without its key (the writers' key lock)", async () => {
-  const root = fullRun();
-  fs.rmSync(path.join(root, "memory", "plans"), { recursive: true });
-  for (const s of PACK_STORES) fs.rmSync(path.join(root, s.rel), { recursive: true, force: true });
-  assert.equal(storeIntegrity(root).status, "empty");
-  const script = `import { writeRecord } from ${JSON.stringify(new URL("../src/packs/store.mjs", import.meta.url).href)};
-    writeRecord(process.argv[1], "plans", "prj_late", "late", { id: "late" });`;
-  let child = null;
-  let exited = null;
-  const r = purgeAll(root, {
-    key: true,
-    beforeKeyDelete: () => {
-      // A writer starts while the purge holds the lock after its check; it must wait, not seal with the key that is about to go.
-      // (The writers' short wait is lengthened here: the purge holds the lock for 1.5 s on purpose.)
-      child = spawn(process.execPath, ["--input-type=module", "-e", script, root], { stdio: "ignore", env: { ...process.env, AD_PACKS_WRITER_LOCK_WAIT_MS: "8000" } });
-      exited = new Promise((res) => child.on("exit", res));
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500);
-    },
-  });
-  assert.equal(r.keyRemoved, true);
-  assert.equal(await exited, 0);
-  const i = storeIntegrity(root);
-  assert.deepEqual([i.status, i.total, i.failed], ["ok", 1, 0], "the late record verifies: it was sealed with a new key, not the deleted one");
-  assert.ok(!fs.existsSync(path.join(root, "state", "packs", "key.lock")), "the lock is released");
-});
-
 test("purge: with records still present the key stays; a held lock keeps the key and says so", () => {
   const root = fullRun();
   const r = purgeAll(root, { key: true, settings: false, rm: () => { throw Object.assign(new Error("busy"), { code: "EBUSY" }); } });
@@ -290,85 +276,69 @@ test("purge: with records still present the key stays; a held lock keeps the key
   assert.ok(f.failed.length && Object.values(f.reasons).every((c) => c === "EPERM"));
 });
 
-// ---- the key lock ----
+// ---- the writer checks its record against the current key; purge needs no lock ----
 
-const lockFile = (root) => path.join(root, "state", "packs", "key.lock");
-const plant = (root, body) => {
-  fs.mkdirSync(path.dirname(lockFile(root)), { recursive: true });
-  fs.writeFileSync(lockFile(root), typeof body === "string" ? body : JSON.stringify(body));
-};
-const deadPid = () => {
-  const r = spawnSync(process.execPath, ["-e", "0"]);
-  return r.pid;
-};
+const WRITER = (href) => `import { writeRecord } from ${JSON.stringify(href)};
+  writeRecord(process.argv[1], "plans", "prj_late", "late", { id: "late" });`;
+const storeHref = new URL("../src/packs/store.mjs", import.meta.url).href;
+/** Run a writer in a child process and wait for it (a timeout kills it: nothing in this harness waits for ever). */
+const runWriter = (root) => spawnSync(process.execPath, ["--input-type=module", "-e", WRITER(storeHref), root], { stdio: "ignore", timeout: 30_000 });
 
-test("lock: a dead holder's lock is taken over at once, even when it is fresh; a live holder's is waited for", () => {
+test("purge alone leaves no key and no record, and no state", () => {
   const root = fullRun();
-  plant(root, { pid: deadPid(), token: "gone", time: Date.now() });
-  const t = Date.now();
-  const r = withKeyLockDetailed(root, () => "ran");
-  assert.deepEqual([r.ran, r.value, r.reason], [true, "ran", null]);
-  assert.ok(Date.now() - t < 1000, `${Date.now() - t} ms: no stall on a crashed holder`);
-  assert.ok(!fs.existsSync(lockFile(root)), "released");
-  // a live holder (this very process, fresh): a writer waits its short time, then runs anyway; a purge-style caller does not run
-  plant(root, { pid: process.pid, token: "live", time: Date.now() });
-  const t2 = Date.now();
-  assert.equal(withKeyLockDetailed(root, () => "w", { failOpen: true, waitMs: 200 }).ran, true);
-  assert.ok(Date.now() - t2 < 1500, "a writer's wait is short");
-  const p = withKeyLockDetailed(root, () => "p", { waitMs: 150 });
-  assert.deepEqual([p.ran, p.reason], [false, "the key lock was busy"]);
-  assert.ok(fs.existsSync(lockFile(root)), "a live holder's lock is never removed");
-  // too old is stale whoever the pid is
-  plant(root, { pid: process.pid, token: "old", time: 1 });
-  const old = (Date.now() - 60_000) / 1000;
-  fs.utimesSync(lockFile(root), old, old);
-  assert.equal(withKeyLockDetailed(root, () => 1, { waitMs: 150 }).ran, true);
+  const r = purgeAll(root, { key: true, settings: true });
+  assert.equal(r.keyRemoved, true);
+  assert.deepEqual(uninstallLeftovers(root), []);
+  assert.ok(!fs.existsSync(path.join(root, "memory", "pack-agent.key")));
 });
 
-test("lock: a folder where the lock goes is never taken over: it blocks fast, is named, the writers still write, and purge keeps the key", () => {
+test("a slow purge and a writer: a child writes while the purge is paused between its record check and the key delete; afterwards every record verifies", () => {
   const root = fullRun();
-  fs.rmSync(lockFile(root), { force: true });
-  fs.mkdirSync(lockFile(root));
-  const t = Date.now();
-  const r = withKeyLockDetailed(root, () => 1, { waitMs: 3000 });
-  assert.deepEqual([r.ran, r.reason], [false, "state/packs/key.lock is not a plain file"]);
-  assert.ok(Date.now() - t < 500, "no 3 s wait for something that will not clear");
-  assert.match(keyLockProblem(root), /not a plain file.*remove it by hand/);
-  const w = Date.now();
-  writeRecord(root, "plans", "prj_zzz", "w1", { id: "w1" });
-  assert.ok(Date.now() - w < 1000, "a writer is not stalled");
   for (const store of PACK_STORES) fs.rmSync(path.join(root, store.rel), { recursive: true, force: true });
-  const purge = purgeAll(root, { key: true, settings: true });
-  assert.equal(purge.keyKept, "locked");
-  assert.equal(purge.keyRemoved, false);
-  assert.match(purge.lockReason, /not a plain file/);
-  assert.ok(fs.existsSync(path.join(root, "memory", "pack-agent.key")), "fails closed: the key stays");
-  assert.ok(fs.existsSync(lockFile(root)), "and the lock that blocks is left to be named");
-});
-
-test("lock: the holder removes the lock only while its own token is in it", () => {
-  const root = fullRun();
-  const r = withKeyLockDetailed(root, () => {
-    fs.writeFileSync(lockFile(root), JSON.stringify({ pid: process.pid, token: "someone-else", time: Date.now() }));
-    return 1;
+  assert.equal(storeIntegrity(root).status, "empty");
+  const r = purgeAll(root, {
+    key: true,
+    beforeKeyDelete: () => {
+      const c = runWriter(root); // the key still exists: this record is sealed with it, verifies, and is about to lose it
+      assert.equal(c.status, 0);
+      assert.equal(storeIntegrity(root).status, "ok");
+    },
   });
-  assert.equal(r.ran, true);
-  assert.equal(JSON.parse(fs.readFileSync(lockFile(root), "utf8")).token, "someone-else", "another holder's lock is left alone");
+  assert.equal(r.keyRemoved, true);
+  const i = storeIntegrity(root);
+  assert.ok(i.ok, `every record verifies (or none is left): ${JSON.stringify(i)}`);
+  assert.ok(!fs.existsSync(path.join(root, "memory", "pack-agent.key")) || i.status !== "integrity-failed");
 });
 
-test("lock: two waiters racing a stale lock are never both holders", async () => {
+test("a writer after the key is gone seals with a new key and verifies (the purge is paused after its key delete)", () => {
   const root = fullRun();
-  plant(root, { pid: deadPid(), token: "gone", time: Date.now() - 20_000 });
-  const log = path.join(TMP, `race-${n}.log`);
-  const href = new URL("../src/packs/store.mjs", import.meta.url).href;
-  const script = `import fs from "node:fs"; import { withKeyLockDetailed } from ${JSON.stringify(href)};
-    const [root, log, who] = process.argv.slice(1);
-    const r = withKeyLockDetailed(root, () => { fs.appendFileSync(log, who + " in " + Date.now() + "\\n"); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250); fs.appendFileSync(log, who + " out " + Date.now() + "\\n"); return 1; }, { waitMs: 5000 });
-    process.exitCode = r.ran ? 0 : 3;`;
-  const run = (who) => new Promise((res) => spawn(process.execPath, ["--input-type=module", "-e", script, root, log, who], { stdio: "ignore" }).on("exit", res));
-  const codes = await Promise.all([run("A"), run("B"), run("C")]);
-  assert.deepEqual(codes, [0, 0, 0], "every waiter got its turn");
-  const ev = fs.readFileSync(log, "utf8").trim().split("\n").map((l) => l.split(" ")).map(([who, what, at]) => ({ who, what, at: Number(at) })).sort((a, b) => a.at - b.at);
-  assert.equal(ev.length, 6);
-  for (let i = 0; i < ev.length; i += 2) assert.deepEqual([ev[i].what, ev[i + 1].what, ev[i].who === ev[i + 1].who], ["in", "out", true], `one holder at a time: ${JSON.stringify(ev)}`);
+  for (const store of PACK_STORES) fs.rmSync(path.join(root, store.rel), { recursive: true, force: true });
+  purgeAll(root, { key: true, afterKeyDelete: () => assert.equal(runWriter(root).status, 0) });
+  const i = storeIntegrity(root);
+  assert.ok(i.ok, JSON.stringify(i));
+});
+
+test("the writer's re-seal runs at most once; a record that still fails is left, and reads as integrity failed", () => {
+  const root = fullRun();
+  const key = path.join(root, "memory", "pack-agent.key");
+  const calls = [];
+  // The key goes after the first write (as a purge would delete it): the record is read back, sealed again with a new key, and verifies.
+  writeRecord(root, "plans", "prj_one", "r1", { id: "one" }, { afterWrite: (n) => { calls.push(n); if (n === 1) fs.rmSync(key); } });
+  assert.deepEqual(calls, [1, 2], "one re-seal");
+  assert.equal(readRecordChecked(root, "plans", "prj_one", "r1").ok, true);
+  // The key goes after every write: the record is sealed twice at most, then left.
+  const again = [];
+  writeRecord(root, "plans", "prj_two", "r2", { id: "two" }, { afterWrite: (n) => { again.push(n); fs.rmSync(key, { force: true }); } });
+  assert.deepEqual(again, [1, 2], "never a third seal");
+  assert.equal(readRecordChecked(root, "plans", "prj_two", "r2").ok, false, "left as it is: integrity failed");
+});
+
+test("scan: a new top-level folder joined onto the root in pack code is flagged unless it is memory, state or hooks", () => {
+  const flagged = (src) => unlistedRootFolders(src);
+  assert.deepEqual(flagged('const d = path.join(root, "plans-cache", "x");'), ["plans-cache"]);
+  assert.deepEqual(flagged('const d = path.join(adRoot({ env }), "newstuff");'), ["newstuff"]);
+  assert.deepEqual(flagged("const d = path.join(root, `cache`);"), ["cache"]);
+  assert.deepEqual(flagged('walkInside(root, ["cache", "x"]);'), ["cache"]);
+  assert.deepEqual(flagged('const d = path.join(root, "memory", "plans"); walkInside(root, ["state", "packs"]); path.join(adRoot({ env }), "hooks", "x");'), []);
+  assert.deepEqual(packSources().flatMap(([file, text]) => unlistedRootFolders(text).map((f) => `${file}: ${f}`)), [], "pack code joins a folder onto the root that is not memory, state or hooks");
 });
