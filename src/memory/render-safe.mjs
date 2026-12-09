@@ -48,3 +48,15 @@ export function safeNoteText(text, { maxChars, evidence, origin } = {}) {
   const clean = isUserOrigin(origin) ? String(text ?? "") : defangUntrusted(text);
   return neutralizeText(clean, maxChars ? { maxChars } : {});
 }
+
+/**
+ * The neutralizer for representationToMarkdown: each profile line is screened by who wrote it (profile.origins, from the rows). A line
+ * the profile can't place ("avoid: <text>" is placed by its text) is untrusted.
+ */
+export function profileNeutralizer(profile, { maxChars } = {}) {
+  const origins = profile?.origins ?? {};
+  return (t) => {
+    const bare = String(t).replace(/^avoid: /, "");
+    return safeNoteText(t, { maxChars, origin: origins[t] ?? origins[bare] });
+  };
+}

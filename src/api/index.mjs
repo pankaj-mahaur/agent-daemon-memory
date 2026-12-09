@@ -18,7 +18,7 @@ import { recallRows, pendingRows } from "../memory/recall.mjs";
 import { hookProjectKeys } from "../memory/scope.mjs";
 import { projectIdOf, markOwnFolder, ownFolderIsUsers, projectClause } from "../memory/projects.mjs";
 import { statusSql } from "../memory/trust.mjs";
-import { safeNoteText } from "../memory/render-safe.mjs";
+import { profileNeutralizer, safeNoteText } from "../memory/render-safe.mjs";
 import { listRules, pauseRules, removeRule } from "../memory/rules-service.mjs";
 import { afterReview } from "../memory/rules-finish.mjs";
 import { loadGuards } from "../hooks/guards.mjs";
@@ -595,7 +595,7 @@ export function createMemory(opts = {}) {
         const opts = await withKeys(o.scope === "global" && !o.cwd ? { ...o, global: true } : o, ["factLimit", "learningLimit"]);
         const profile = await readStore(null, (x) => withDb(x, () => buildUserRepresentation(opts)));
         if (format !== "markdown") return profile;
-        return profile ? representationToMarkdown(profile, { compact, neutralize: safeText === true ? (t) => safeNoteText(t) : neutralizeText }) : "";
+        return profile ? representationToMarkdown(profile, { compact, neutralize: safeText === true ? profileNeutralizer(profile) : neutralizeText }) : "";
       },
     }),
     ingest: Object.freeze({

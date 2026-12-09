@@ -1002,7 +1002,7 @@ export async function buildUserRepresentation({ projectSlug, projectKeys, factLi
   const fvis = scope === "global" ? { sql: "global_accepted_at IS NOT NULL", params: [] } : factVisibility("", keys);
   const inUse = scope === "global" ? "(status = 'active' AND accepted_by IS NOT NULL)" : acceptedSql();
   const facts = handle.all(
-    `SELECT category, text FROM user_facts WHERE ${inUse} AND ${fvis.sql}
+    `SELECT category, text, origin FROM user_facts WHERE ${inUse} AND ${fvis.sql}
       ORDER BY confidence DESC, observed_count DESC LIMIT ?`,
     [...fvis.params, factLimit]
   );
@@ -1012,7 +1012,7 @@ export async function buildUserRepresentation({ projectSlug, projectKeys, factLi
   const params = [...vis.params];
   // Explicit (stated) facts first, then by confidence + reinforcement.
   const learnings = handle.all(
-    `SELECT id, category, text FROM learnings
+    `SELECT id, category, text, origin FROM learnings
       WHERE ${where}
       ORDER BY (CASE WHEN derivation = 'explicit' THEN 1 ELSE 0 END) DESC,
                confidence DESC, observed_count DESC
@@ -1037,10 +1037,16 @@ export async function buildUserRepresentation({ projectSlug, projectKeys, factLi
     profile[k] = [...new Set(profile[k])].slice(0, 6);  // dedup + cap each bucket
   }
   profile.counts = { facts: facts.length, learnings: learnings.length };
+  // Who wrote each line (a text two writers share counts as the least trusted of them): the render screens a line by it.
+  profile.origins = {};
+  for (const r of [...facts, ...learnings]) {
+    const o = r.origin === "user" ? "user" : "unknown";
+    profile.origins[r.text] = profile.origins[r.text] === undefined || profile.origins[r.text] === o ? o : "unknown";
+  }
   // The learnings actually kept (a duplicate or a capped bucket drops some).
   const kept = new Set([...profile.preferences, ...profile.tools, ...profile.conventions, ...profile.gotchas]);
   profile.ids = learnings.filter((l) => kept.has(l.text)).map((l) => l.id);
-  profile.items = learnings.filter((l) => kept.has(l.text)).map((l) => ({ id: l.id, text: l.text }));
+  profile.items = learnings.filter((l) => kept.has(l.text)).map((l) => ({ id: l.id, text: l.text, origin: profile.origins[l.text] }));
 
   const total = profile.identity.length + profile.preferences.length +
                 profile.tools.length + profile.conventions.length + profile.gotchas.length;

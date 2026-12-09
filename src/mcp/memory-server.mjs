@@ -40,7 +40,7 @@ import { resolveMemoryScope, withAliasKeys } from "../memory/scope.mjs";
 import { withProjectId } from "../memory/projects.mjs";
 import { syncProjectKeys } from "../memory/project-db.mjs";
 import { slugCollides } from "../memory/safety.mjs";
-import { safeNoteText } from "../memory/render-safe.mjs";
+import { profileNeutralizer } from "../memory/render-safe.mjs";
 import { createMemoryService } from "../memory/service.mjs";
 import { createSession, handle } from "./protocol.mjs";
 import { CAPTURE_MODES, MAX_IDS, MAX_RESULTS, MAX_TIMELINE, toolsFor } from "./tools.mjs";
@@ -210,7 +210,7 @@ async function callTool(name, args) {
     case "memory_profile": {
       const profile = await svc.profile();
       if (!profile) return "(no user representation yet: not enough facts or learnings recorded)";
-      return renderProfile(`${representationToMarkdown(profile, { neutralize: (t) => safeNoteText(t) })}\n\n_(derived deterministically from ${profile.counts.facts} user fact(s) + ${profile.counts.learnings} learning(s))_`);
+      return renderProfile(`${representationToMarkdown(profile, { neutralize: profileNeutralizer(profile) })}\n\n_(derived deterministically from ${profile.counts.facts} user fact(s) + ${profile.counts.learnings} learning(s))_`);
     }
     case "memory_stats": {
       // Counts for this project only: database-wide counts would describe other projects.
