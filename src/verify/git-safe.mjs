@@ -116,17 +116,47 @@ const signatureOf = (list) =>
 
 const filterCache = new Map(); // dir -> { sig, args }
 
+/** The filter driver names the config files themselves declare: `[filter "name"]` (or the old `[filter.name]`) sections. */
+function filterNamesIn(list) {
+  const names = new Set();
+  for (const f of list) {
+    let text = "";
+    try {
+      text = fs.readFileSync(f, "utf8");
+    } catch {
+      continue;
+    }
+    for (const m of text.matchAll(/^\s*\[\s*filter(?:\s+"((?:[^"\\]|\\.)*)"|\.([^\s\]]+))\s*\]/gim)) names.add((m[1] ?? m[2]).replace(/\\(.)/g, "$1"));
+  }
+  return names;
+}
+
+const overridesFor = (names) => {
+  const args = [];
+  for (const n of names) args.push("-c", `filter.${n}.clean=`, "-c", `filter.${n}.smudge=`, "-c", `filter.${n}.process=`, "-c", `filter.${n}.required=false`);
+  return args;
+};
+
 /** `-c filter.<name>.<x>=` for every filter driver the config names (reading the config runs nothing). */
 function filterOverrides(resolved, dir, env, timeout = 10000) {
   let sig = null;
+  let list = null;
   try {
-    const list = configFiles(dir, env);
+    list = configFiles(dir, env);
     sig = list ? signatureOf(list) : null;
   } catch {
     sig = null;
   }
   const hit = sig ? filterCache.get(dir) : null;
   if (hit && hit.sig === sig) return hit.args;
+  // The config files are all known (includes followed, any `path =` counted as one), so their filter sections are read
+  // here without spawning git; git itself is asked only when the files can't be located.
+  if (list) {
+    const args = overridesFor(filterNamesIn(list));
+    if (filterCache.size > 50) filterCache.clear();
+    filterCache.set(dir, { sig, args });
+    return args;
+  }
   let out = "";
   try {
     const [cmd, argv] = resolvedArgv(resolved, ["-c", "core.fsmonitor=false", "config", "-z", "--get-regexp", "^filter\\."]);
