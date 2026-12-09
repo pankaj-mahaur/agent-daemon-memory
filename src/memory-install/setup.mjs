@@ -17,6 +17,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { duplicateKeyError } from "./dup-keys.mjs";
 import { SyntaxKind, applyEdits, createScanner, findNodeAtLocation, modify, parse as parseJsonc, parseTree, printParseErrorCode } from "jsonc-parser";
 import { PRODUCT } from "../product.mjs";
 import { EXEC_FORM_MIN_VERSION, WRAPUP_STEPS, classifyHandler, entryAlive, ourHandlers, routesFor } from "../hooks/routes.mjs";
@@ -24,7 +25,7 @@ import { cmpVersion, distsFile, launchDir, launcherFile, setHostDisabled } from 
 import { backup, inspect, writeChecked } from "./fsx.mjs";
 import { claudePluginEnabled } from "./hosts.mjs";
 import { canonicalSha256, itemId, openLedger2ForWrite, readLedger2, removalDecision, upsertItem, writeLedger2 } from "./ledger2.mjs";
-import { CODEX_MARKER_PATH, UNSAFE_ROOT, codexConfigFile, codexHandler, codexHooksFile, inlineHooks, markerFiltered, safeToml, tomlAppendGroup, tomlGroupBlock, tomlMarkerAdd, tomlMarkerRemove, tomlRemoveGroup } from "./setup-codex.mjs";
+import { CODEX_MARKER_PATH, unsafeRoot, codexConfigFile, codexHandler, codexHooksFile, inlineHooks, markerFiltered, safeToml, tomlAppendGroup, tomlGroupBlock, tomlMarkerAdd, tomlMarkerRemove, tomlRemoveGroup } from "./setup-codex.mjs";
 import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
 import { uniqueFiles } from "../env/same-file.mjs";
 import { wrapupAllowRules } from "./allow-rules.mjs";
@@ -86,6 +87,9 @@ export function parseSettings(text) {
   const root = parseJsonc(body, errors, { allowTrailingComma: true, disallowComments: false });
   if (errors.length) return { ok: false, error: `it isn't valid JSON (${printParseErrorCode(errors[0].error)} at offset ${errors[0].offset})` };
   if (!root || typeof root !== "object" || Array.isArray(root)) return { ok: false, error: "its top level isn't an object" };
+  // `root` stays (last key wins) for readers; every writer stops on !ok.
+  const dup = duplicateKeyError(body);
+  if (dup) return { ok: false, error: dup, root, bom, body };
   return { ok: true, root, bom, body };
 }
 
@@ -700,8 +704,8 @@ async function codexWork(ctx) {
     if (had || (await ctx.rulesExist?.())) notes.push("  Codex on Windows: ad's rules check runs before each tool call (each call waits 1–4 s for it); it stays once added.");
     else routes = routes.filter((r) => r.event !== "tool.before");
   }
-  if (UNSAFE_ROOT.test(launcherFile(ctx.root))) {
-    notes.push(`  Codex: no hooks: ad's folder ${ctx.display(ctx.root)} holds $, \`, % or ", which Codex's shell would read. Set AD_ROOT to a plain path and run ${ctx.command("setup")} again.`);
+  if (unsafeRoot(launcherFile(ctx.root), process.platform) /* the root is a path on this machine: its separator, not the hook target's */) {
+    notes.push(`  Codex: no hooks: ad's folder ${ctx.display(ctx.root)} holds $, \`, %, a backslash or ", which Codex's shell would read. Set AD_ROOT to a plain path and run ${ctx.command("setup")} again.`);
     routes = [];
   }
   return { host: "codex", routes, marker: true, notes, refused: notes.some((n) => n.includes("no hooks:")) };

@@ -2,7 +2,7 @@ flows-context: 1
 host: claude-code
 git: ok
 head: branch
-branch: main
+branch: ok
 linked-worktree: no
 state: ok
 tree: dirty:1

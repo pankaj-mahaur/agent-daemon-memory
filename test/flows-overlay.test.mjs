@@ -9,7 +9,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { flowsMain } from "../src/flows/cli.mjs";
-import { computeContext, offGrammar } from "../src/flows/context.mjs";
+import { computeContext, offGrammar, shortHash } from "../src/flows/context.mjs";
 import { acceptedPath, applyOverlay, lintOverlay, overlayLine, overlayPath, overlayState, OVERLAY_LINE } from "../src/flows/overlay.mjs";
 import { assertGolden } from "../testkit/golden.mjs";
 import "./arm-seams.mjs";
@@ -138,7 +138,8 @@ test("accept → in effect → edit is drift (the accepted copy stays) → re-ac
   assert.ok(lines.some((l) => /^overlay: ok sha=[0-9a-f]{12} accepted=2026-12-06 checks=2 bindings=1 roles=reviewer\+tester wave=1 profiles=quality\+default$/.test(l)), lines.join("\n"));
   assert.ok(lines.includes("caps: wave=1 saved=none"));
   assert.ok(lines.includes("profile: default saved=none"), "default is allowed here, so it stays");
-  assert.ok(lines.includes("bound: review=team-review"));
+  assert.ok(lines.includes(`bound: review=${shortHash("team-review")}`));
+  assert.ok(!lines.join("\n").includes("team-review"), "a bound skill is a short hash, never its name");
   assert.ok(lines.some((l) => l.startsWith("cost build:") && l.includes(" wave=1 ")));
   const show = (await run(["overlay"], t)).out;
   assert.match(show, /check: npm test/);

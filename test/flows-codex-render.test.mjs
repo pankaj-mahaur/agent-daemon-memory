@@ -94,13 +94,14 @@ test("the server path is substituted where setup passes it", () => {
   assert.ok(Object.values(t).every((x) => !x.includes(SERVER_PLACEHOLDER)));
 });
 
-test("S-FB: on Codex a read-only .git falls back to in place with a note, and only parallel calls the part counter", () => {
+test("S-FB: on Codex a read-only .git asks again before falling back to in place, with a note, and only parallel calls the part counter", () => {
   for (const s of CODEX_PRESETS) {
     const t = TREE[`skills/flow-${s.name}/SKILL.md`];
     if (/### Snapshot and workspace/.test(t)) {
       assert.match(t, /default `workspace-write` sandbox keeps `\.git` read-only/, s.name);
-      assert.match(t, /fall back to the in-place workspace/, s.name);
-      assert.match(t, /in place: the sandbox keeps \.git read-only/, s.name);
+      assert.match(t, /don't fall back by yourself/, s.name);
+      assert.match(t, /Edit your tree in place instead\?/, s.name);
+      assert.match(t, /in place: you agreed after the sandbox kept \.git read-only/, s.name);
     }
     if (/step <run-id> spawn/.test(t)) {
       assert.match(t, /in `parallel` only \(the one preset with a part cap\)/, s.name);
@@ -113,4 +114,13 @@ test("S-FB: no rendered Codex file points at the Claude plugin's server, and the
   for (const [p, text] of Object.entries(TREE)) assert.doesNotMatch(text, /server\/flows\.mjs/, p);
   const t = renderCodex(SRC, { server: `node "/x/run.mjs" flows` });
   for (const s of CODEX_PRESETS) assert.ok(t[`skills/flow-${s.name}/SKILL.md`].includes('node "/x/run.mjs" flows context --host codex --project "$PWD"'), s.name);
+});
+
+test("M5: Codex asks again before going in place, names the files, and the earlier yes doesn't carry over", async () => {
+  const { default: data } = await import("../src/flows/codex-sources-data.mjs");
+  const text = data.codexParts.workspace;
+  assert.match(text, /don't fall back by yourself/);
+  assert.match(text, /Edit your tree in place instead\?.*These files would change: <the plan's files>/s);
+  assert.match(text, /earlier yes to the run does not carry over/);
+  assert.doesNotMatch(text, /The user's yes to the run is then the yes to in place/);
 });

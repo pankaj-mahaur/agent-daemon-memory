@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Build the host packages of agent-daemon-memory (P5.4) from one source.
 //   node scripts/build-host-packages.mjs --out <dir> [--target claude-code,agent-plugin] [--git-sources <repo url> [--git-sources-sha <plugin>=<sha>]]
+//   (--git-sources writes `sha` next to `ref`: resolved from each plugin's {name}--v{version} tag with git ls-remote, peeled to a commit, or given with --git-sources-sha)
 //
 //   (both claude-code and product-repo also carry plugins/flow: the flow plugin)
 // Targets (P5.4a):
@@ -33,6 +34,7 @@
 // (P5.3's closure rules): Node built-ins only, better-sqlite3 optional, so it runs
 // with no install step. Every manifest carries the package version.
 
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -275,17 +277,35 @@ Generated from ${REPOSITORY} (version ${version}); don't edit here.
 export const pluginTag = (name, version) => `${name}--v${version}`;
 
 /**
+ * The commit a plugin's release tag points at, read from the repository itself: an annotated tag is
+ * peeled (`^{}`), so the pin is a commit, never a tag object. `url` is the repository URL (https or a
+ * local file:/// one), run without a prompt. Throws when the tag isn't there.
+ */
+export function resolveTagSha(url, tag, { run = execFileSync } = {}) {
+  const out = run("git", ["ls-remote", "--", url, `refs/tags/${tag}`, `refs/tags/${tag}^{}`], { encoding: "utf8", env: { ...process.env, GIT_TERMINAL_PROMPT: "0" }, stdio: ["ignore", "pipe", "ignore"], timeout: 60_000 });
+  const refs = new Map(String(out).split("\n").filter(Boolean).map((l) => l.split(/\s+/).reverse()));
+  const sha = refs.get(`refs/tags/${tag}^{}`) ?? refs.get(`refs/tags/${tag}`);
+  if (!/^[0-9a-f]{40}$/.test(sha ?? "")) throw new Error(`the tag ${tag} isn't in ${url}: create the {name}--v{version} tags (claude plugin tag) on the commit that holds the trees first`);
+  return sha;
+}
+
+/**
  * A marketplace entry's source. Default: the relative path, which loads from the marketplace clone.
- * With `gitSources` ({ url, shas? }): a git-subdir source at the plugin's release tag, the only form
- * whose dependency range Claude Code enforces at install; `shas[name]` adds a sha pin.
- * Not used by the committed marketplace yet: the release (M7) turns it on after the tags exist.
+ * With `gitSources` ({ url, shas?, resolve? }): a git-subdir source at the plugin's release tag, the only form
+ * whose dependency range Claude Code enforces at install, and always with `sha` next to `ref`: the entry
+ * installs that commit, so a moved or re-created tag can't change what users get. The sha is `shas[name]`, else
+ * what `resolve(name, tag, url)` returns (the CLI resolves it from the tag in the repository); without either it throws.
+ * Not used by the committed marketplace build yet: the release (M7) turns it on after the tags exist.
  */
 export function pluginSource(name, version, gitSources) {
   if (!gitSources) return `./plugins/${name}`;
-  const { url, shas = {} } = gitSources;
+  const { url, shas = {}, resolve } = gitSources;
   if (typeof url !== "string" || !/^(https:\/\/|file:\/\/\/)[^\s"']+$/.test(url)) throw new Error(`--git-sources needs an https:// (or file:///) repository URL, got ${JSON.stringify(url)}`);
   if (shas[name] !== undefined && !/^[0-9a-f]{40}$/.test(shas[name])) throw new Error(`the sha for ${name} must be 40 hex characters`);
-  return { source: "git-subdir", url, path: `plugins/${name}`, ref: pluginTag(name, version), ...(shas[name] ? { sha: shas[name] } : {}) };
+  const tag = pluginTag(name, version);
+  const sha = shas[name] ?? resolve?.(name, tag, url);
+  if (!/^[0-9a-f]{40}$/.test(sha ?? "")) throw new Error(`no sha for ${tag}: a git source is pinned to a commit (--git-sources-sha ${name}=<40 hex>, or let the build resolve it from the tag)`);
+  return { source: "git-subdir", url, path: `plugins/${name}`, ref: tag, sha };
 }
 
 function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code", rootReadme, gitSources } = {}) {
@@ -708,7 +728,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         if (!m) throw new Error("--git-sources-sha needs <plugin>=<40 hex characters>");
         shas[m[1]] = m[2];
       });
-      gitSources = { url, shas };
+      gitSources = { url, shas, resolve: (_name, tag, u) => resolveTagSha(u, tag) };
     } else if (process.argv.includes("--git-sources-sha")) throw new Error("--git-sources-sha needs --git-sources <repo url>");
     const r = build({ out: arg("--out") && path.resolve(arg("--out")), targets: arg("--target")?.split(",") ?? TARGETS, gitSources });
     for (const [t, d] of Object.entries(r.built)) console.log(`${t}: ${d}`);

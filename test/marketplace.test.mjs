@@ -93,6 +93,7 @@ test("marketplace.json lists each plugin by a relative path or its release tag",
       assert.equal(p.source.url, `https://github.com/${PRODUCT.marketplaceRepo}.git`, p.name);
       assert.equal(p.source.path, `plugins/${p.name}`, p.name);
       assert.equal(p.source.ref, `${p.name}--v${p.version}`, p.name);
+      assert.match(p.source.sha, /^[0-9a-f]{40}$/, `${p.name}: a git source is pinned to a commit (sha next to ref)`);
       dir = p.source.path;
     }
     const manifest = JSON.parse(fs.readFileSync(path.join(REPO, dir, ".claude-plugin", "plugin.json"), "utf8"));
