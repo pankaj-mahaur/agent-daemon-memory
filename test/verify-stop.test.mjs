@@ -2,6 +2,7 @@
 // asked once to run verify first. Each test runs the real dispatcher in process (or the step itself)
 // on a temp HOME with a real git repository.
 
+import "./arm-seams.mjs";
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -16,6 +17,7 @@ import { isGeneratedPrompt } from "../src/hooks/generated-prompts.mjs";
 import { setRunState, verifyDir, writePrivate } from "../src/verify/state.mjs";
 import { treeOf } from "../src/verify/fingerprint.mjs";
 import { setVerifySetting, stopcheckSetting } from "../src/verify/settings.mjs";
+import { writeSealedSettings } from "../testkit/sealed-settings.mjs";
 import { writeMode } from "../src/hooks/work-mode.mjs";
 import { markStopBlock, otherBlockPending } from "../src/hooks/stop-state.mjs";
 import { stopStep as wrapupStopStep } from "../src/wrapup/hooks.mjs";
@@ -170,10 +172,11 @@ test("opt-outs: stopcheck=off silent, =warn tells the user only; env wins over t
   editCode();
   const file = path.join(world.root, "verify", "settings.json");
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify({ stopcheck: "off" }));
+  // (A user-set loosening: sealed, as `verify config` writes it; an unsigned file can't loosen.)
+  writeSealedSettings(world.root, { stopcheck: "off" });
   assert.equal(stopcheckSetting({ env: process.env }), "off");
   silent(await claimed());
-  fs.writeFileSync(file, JSON.stringify({ stopcheck: "warn" }));
+  writeSealedSettings(world.root, { stopcheck: "warn" });
   const w = await claimed();
   assert.equal(w.decision, undefined);
   assert.equal(w.reason, undefined);
@@ -201,7 +204,7 @@ test("the setting is the user's: loosening it is refused from an agent shell and
   assert.equal(stopcheckSetting({ env }), "block", "nothing was written");
   assert.throws(() => setVerifySetting("stopcheck", "maybe", { env, interactive: true }), /block, warn or off/);
   assert.equal(setVerifySetting("stopcheck", "block", { env: { ...env, AD_TOOL_SHELL: "1" } }), "block");
-  assert.equal(setVerifySetting("stopcheck", "warn", { env, interactive: true }), "warn");
+  assert.equal(setVerifySetting("stopcheck", "warn", { env, interactive: true, ancestry: () => ({ verdict: "terminal" }) }), "warn");
   assert.equal(stopcheckSetting({ env }), "warn");
   assert.equal(setVerifySetting("stopcheck", "block", { env }), "block");
   // the CLI from a non-terminal: refused, and the config line names the setting

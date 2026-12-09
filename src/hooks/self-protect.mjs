@@ -31,8 +31,9 @@ import { commandsIn, programName } from "../rules/shell.mjs";
 import { dialectOf } from "../rules/match.mjs";
 import { callOf, strongTrigger, isMcpCall, mcpPathStrings } from "./tool-before.mjs";
 import { isOwnTarget, recordNewSession, resolveTmuxCommand, subWords, tmuxGlobals } from "./tmux-sessions.mjs";
-import { stateContext, judgeState, readsState, isFilter, judgeFileTool, patchPaths, cdGlobRoot, inAdState, startupDeny } from "./self-protect-state.mjs";
+import { stateContext, judgeState, readsState, sealKeyRule, isFilter, judgeFileTool, patchPaths, cdGlobRoot, inAdState, startupDeny, PROTECTED_WORDS } from "./self-protect-state.mjs";
 import { readSwitch } from "./self-protect-switch.mjs";
+import { adRootOverrideAllowed } from "../ad-root.mjs";
 import { ENTRY_NAMES, REPARENTING as REPARENTING_LIST, TERMINALS as TERMINAL_LIST, DESKTOP as DESKTOP_LIST } from "./self-protect-words.mjs";
 
 const lower = (s) => String(s ?? "").toLowerCase();
@@ -100,8 +101,8 @@ function joinConcat(t) {
 const mentionText = (t) => flat(joinConcat(t).replace(/\\[ntr0]|\^M|\{ENTER\}/gi, " ")).replace(/[+,()[\]{};|&<>=]/g, " ");
 
 // D12h's verbs: a program built at run time with one of these as its first argument asks.
-const H_VERBS = "review|rules|protect|uninstall|repair|held|consolidate|learnings";
-const VERB_RE = "review|rules|safety|protect|learnings?|setup|install|repair|uninstall|config|consolidate|memory|remember|forget|restore|tui|init|hook|session-start|user-prompt-extract|query-retrieve";
+const H_VERBS = "review|rules|protect|uninstall|repair|held|consolidate|learnings|verify";
+const VERB_RE = "review|rules|safety|protect|verify|learnings?|setup|install|repair|uninstall|config|consolidate|memory|remember|forget|restore|tui|init|hook|session-start|user-prompt-extract|query-retrieve";
 const ENTRY_RE = [...ENTRIES].map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
 const MENTION = new RegExp(`(?<![\\w$-])(?:${ENTRY_RE})(?:@[^\\s@]*)?(?:\\.\\w+)?\\s+(?:-\\S+\\s+)*(?:${VERB_RE})(?![\\w-])`, "i");
 /** An ad entry point followed by one of its verbs anywhere in the text (as it may run). */
@@ -595,7 +596,7 @@ export function verbClass(kind, args, { ps = false } = {}) {
   if (ps && /['"+]/.test(verb)) return { cls: "nonliteral", verb };
   const only = (...shape) => rest.length === shape.length && shape.every((s, k) => rest[k] === s);
   const words = positionals(rest);
-  if (words.some((w) => isExpansion(w, ps) || (lower(verb) === "protect" && /[*?[{]/.test(w))) && ["memory", "learning", "learnings", "rules", "config", "safety", "protect", "consolidate", "flows", "skills"].includes(lower(verb))) return { cls: "nonliteral", verb: lower(verb) };
+  if (words.some((w) => isExpansion(w, ps) || (lower(verb) === "protect" && /[*?[{]/.test(w))) && ["memory", "learning", "learnings", "rules", "config", "safety", "protect", "verify", "consolidate", "flows", "skills"].includes(lower(verb))) return { cls: "nonliteral", verb: lower(verb) };
   const v = lower(verb);
   // report --purge removes what the history import found: the review token's (L8; it refuses itself too).
   if (v === "report" && rest.some((x) => /^--purge(=|$)/i.test(x))) return { cls: "token", verb: "report --purge" };
@@ -641,6 +642,11 @@ export function verbClass(kind, args, { ps = false } = {}) {
     case "protect":
       // The self-protection switch: turning it off is token-only (the check itself stops while it's off, so the CLI refuses too); on and status are reads.
       return { cls: words.some((w) => lower(w) === "off") ? "token" : "read", verb: v };
+    case "verify":
+      // The verify engine's settings are the user's switches: `verify config guard=off|stopcheck=warn|off` (and any setting that isn't plainly a
+      // tightening) is token-only, like `protect off`; guard=on, stopcheck=block, recorder=… and a bare `verify config` are free. Its other verbs run checks.
+      if (lower(words[0] ?? "") !== "config") return { cls: "read", verb: v };
+      return { cls: words.slice(1).length && !words.slice(1).every((w) => /^(?:guard=(?:on|1|true)|recorder=\S+|stopcheck=block)$/i.test(w)) ? "token" : "read", verb: "verify config" };
     case "safety":
       // The starter safety policy (L7b): switching it is token-only; its status and help are reads.
       return { cls: words.some((w) => ["on", "off"].includes(lower(w))) ? "token" : "read", verb: v };
@@ -805,6 +811,8 @@ function nodeScript(argv, ctx, cwd, cwdKnown = true) {
 
 function judgeScript(script, rest, ctx, cwd, cwdKnown) {
   if (!script) return null;
+  // The verify engine's own script (bin/verify.mjs, the plugin's server/verify.mjs), wherever a copy sits: its `config` verb.
+  if (/^verify\.[cm]?js$/i.test(ctx.pathMod.basename(String(script))) && lower(String(rest.find((x) => !/^-/.test(String(x))) ?? "")) === "config") return { kind: "pkg", args: ["verify", ...rest] };
   if (isExpansion(script.replace(HOME_SPELLING, ""))) {
     // `node $(which ad) rules pause`: a script path built at run time, with ad's verbs after it.
     const c = verbClass("pkg", rest);
@@ -1138,6 +1146,9 @@ function substitutions(text, ps) {
  * Judge one shell command line. via: the wrappers it sits inside (a token-variant verb
  * inside any of them is wrapped).
  */
+// A write in the text of a command: a redirect, or a program that writes, moves, links or removes.
+const WRITE_OPERATOR = /(?<![<>=&\d-])>{1,2}(?![=>&(])|(?<![\w-])(?:tee|cp|mv|ln|dd|install|rm|rmdir|truncate|shred|unlink|touch|mkdir|rsync|chmod|chown|sed\s+-\w*i|set-content|add-content|out-file|new-item|remove-item|move-item|copy-item|writeFile\w*|appendFile\w*|write_text|write_bytes|file_put_contents)(?![\w-])/i;
+
 function judgeText(text, ctx, via, depth, joined = false) {
   if (depth > 6) return deny("b", WORDS.nonliteral);
   const ps = ctx.dialect === "powershell";
@@ -1154,7 +1165,9 @@ function judgeText(text, ctx, via, depth, joined = false) {
   // (PowerShell's `${env:X}` reads as a script block to the parser: it is `$env:X`.)
   const found = commandsIn(ps ? decoded.replace(/\$\{env:([A-Za-z_]\w*)\}/gi, "$$env:$1") : decoded, { dialect: ctx.dialect, os: ctx.os });
   // Part of the text wasn't read (too long, nested too deep) and it names ad itself: deny.
-  if (found.incomplete && strongTrigger(decoded)) return deny("a", WORDS.nonliteral);
+  // (An incomplete parse is the text past 64 KB, or nested too deep: what wasn't read can write anywhere. Any protected name, or any
+  // write operator, in the text denies; the file tools take a long write.)
+  if (found.incomplete && (strongTrigger(decoded) || PROTECTED_WORDS.test(decoded) || WRITE_OPERATOR.test(decoded))) return deny("a", WORDS.nonliteral);
   // A work budget: a line too costly to look through is decided without the detail (a hook
   // that times out lets the call run).
   const overBudget = () => (strongTrigger(decoded) ? deny("a", WORDS.nonliteral) : ask("a", WORDS.nonliteral));
@@ -1222,15 +1235,23 @@ function judgeText(text, ctx, via, depth, joined = false) {
     if (Date.now() > ctx.deadline) return worst(out, overBudget());
     // Only redirects (`{ …; } > f`, `> f`): the files they write.
     if (!f.argv.length) {
-      if (ctx.state) out = worst(out, judgeState(f, { ...ctx.state, literals: stateLiterals, line: decoded }, cwd, cwdKnown, { inlineCode }));
+      if (ctx.state) out = worst(worst(out, judgeState(f, { ...ctx.state, literals: stateLiterals, line: decoded }, cwd, cwdKnown, { inlineCode })), sealKeyRule(f, { ...ctx.state, literals: stateLiterals, line: decoded }, cwd, cwdKnown));
       continue;
     }
     const argv = resolveProgram(f.argv, literals);
     const prog = progOf(argv);
     // `cd` earlier in the line moves where later relative scripts resolve; one the check
     // can't follow makes it unknown.
-    if (["cd", "pushd", "chdir", "set-location", "sl", "push-location"].includes(prog)) {
+    if (["cd", "pushd", "popd", "chdir", "set-location", "sl", "push-location", "pop-location"].includes(prog)) {
       const target = argv.slice(1).find((x) => !/^-/.test(x));
+      // The folder history: `cd -` (OLDPWD), `popd`, `pushd` with no folder or a stack index, `~-`, `~+`: where the line is now
+      // can't be known, so every later relative name is judged by name alone (unknownFolderRule).
+      const rest = argv.slice(1);
+      const unknownMove = ["popd", "pop-location"].includes(prog) || rest.includes("-") || (["pushd", "push-location"].includes(prog) && (target === undefined || rest.some((x) => /^[-+]\d+$/.test(x)))) || (target !== undefined && /^~[-+]\d*$/.test(target));
+      if (unknownMove) {
+        cwdKnown = false;
+        continue;
+      }
       if (target !== undefined && ctx.state && vars.set.has("CDPATH") && !/^(?:[/~.$%\\]|[A-Za-z]:)/.test(target)) {
         // CDPATH: a relative target may resolve under any folder it lists. Ad's state among
         // them, or a list the check can't read, makes the folder ad's (or unknown).
@@ -1266,6 +1287,7 @@ function judgeText(text, ctx, via, depth, joined = false) {
     if (ctx.state && !kind) {
       const sc = { ...ctx.state, literals: stateLiterals, line: decoded, deadline: ctx.deadline, badLine: mentionsVerb(decoded) };
       out = worst(out, startupDeny(judgeState({ ...f, argv }, sc, cwd, cwdKnown, { inlineCode }), sc));
+      out = worst(out, sealKeyRule({ ...f, argv }, sc, cwd, cwdKnown));
       if (readsState({ ...f, argv }, sc, cwd, cwdKnown)) readers.add(f);
       if (f.pipedFrom && readers.has(f.pipedFrom)) {
         // A filter passes the reading on (find … | grep . | xargs rm); anything else could write.
@@ -1683,7 +1705,7 @@ export function recordTmuxSessions(input, { host = "claude", platform = process.
   if (!SHELL_TOOLS.test(call.tool) || call.os === "windows") return 0;
   const text = commandText(call);
   if (!text || !/\btmux\b/.test(text) || !input?.session_id) return 0;
-  const adRoot = root ?? (process.env.AD_ROOT && path.posix.isAbsolute(process.env.AD_ROOT) ? process.env.AD_ROOT : path.posix.join(home, ".agent-daemon"));
+  const adRoot = root ?? (process.env.AD_ROOT && path.posix.isAbsolute(process.env.AD_ROOT) && adRootOverrideAllowed(process.env.AD_ROOT, { env: process.env, homedir: () => home }) ? process.env.AD_ROOT : path.posix.join(home, ".agent-daemon"));
   let n = 0;
   for (const f of commandsIn(text, { dialect: "bash", os: call.os })) {
     if (lower(programName(f.argv[0])) !== "tmux") continue;
@@ -1706,7 +1728,7 @@ const MCP_READ = /^(?:read|get|list|search|stat|info|view|show|find|query|fetch|
  */
 export function selfProtect(input, { host = "claude", platform = process.platform, home = os.homedir(), root, folders, env = process.env, uid = process.getuid?.() ?? 0, realpath, now = Date.now(), onOff } = {}) {
   const call = callOf(input, { host, platform });
-  const fileTool = /^(?:write|edit|multiedit|apply_patch)$/i.test(call.tool);
+  const fileTool = /^(?:write|edit|multiedit|notebookedit|apply_patch)$/i.test(call.tool);
   // Any other tool that takes a path (an MCP file server's write_file): its path-like strings are judged as a file tool's.
   const mcp = !fileTool && !SHELL_TOOLS.test(call.tool) && isMcpCall(input) && !MCP_READ.test(String(input.tool_name).split("__").pop());
   if (!SHELL_TOOLS.test(call.tool) && !fileTool && !mcp) return null;
@@ -1714,7 +1736,8 @@ export function selfProtect(input, { host = "claude", platform = process.platfor
   if (!text && !fileTool && !mcp) return null;
   const windows = call.os === "windows";
   const pathMod = windows ? path.win32 : path.posix;
-  const adRoot = root ?? (process.env.AD_ROOT && pathMod.isAbsolute(process.env.AD_ROOT) ? process.env.AD_ROOT : pathMod.join(home, ".agent-daemon"));
+  // AD_ROOT counts only when it isn't inside a repository or the project (ad-root.mjs).
+  const adRoot = root ?? (process.env.AD_ROOT && pathMod.isAbsolute(process.env.AD_ROOT) && adRootOverrideAllowed(process.env.AD_ROOT, { env: process.env, homedir: () => home }) ? process.env.AD_ROOT : pathMod.join(home, ".agent-daemon"));
   // The user switched self-protection off (`protect off`, their own terminal): no decision. A
   // missing, malformed or expired record reads as on (self-protect-switch.mjs).
   const off = readSwitch({ root: adRoot, now });
@@ -1755,7 +1778,7 @@ export function selfProtect(input, { host = "claude", platform = process.platfor
   if (fileTool) {
     ctx.state.mentions = mentionsVerb;
     const tin = call.input ?? {};
-    const paths = call.tool.toLowerCase() === "apply_patch" ? patchPaths(tin.patch ?? tin.input ?? tin.command ?? "") : [tin.file_path ?? tin.path].filter((x) => typeof x === "string");
+    const paths = call.tool.toLowerCase() === "apply_patch" ? patchPaths(tin.patch ?? tin.input ?? tin.command ?? "") : [tin.file_path, tin.path, tin.notebook_path].filter((x) => typeof x === "string");
     return judgeFileTool(paths, ctx.state, call.cwd, { tool: call.tool, input: tin });
   }
   // Codex's [shell, -lc, script]: the script is the command line itself.

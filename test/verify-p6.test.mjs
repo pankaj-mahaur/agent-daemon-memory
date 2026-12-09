@@ -1,5 +1,6 @@
 // P6: the trust verb, the work-mode matrix (plan D13) and the verify-plan / verify-trust commands.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

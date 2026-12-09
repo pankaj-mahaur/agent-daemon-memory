@@ -27,6 +27,9 @@ export const armTestSeams = () => {
 
 /** Are test stand-ins allowed in this process? */
 export const seamsOn = () => armed && Boolean(realEnv().NODE_TEST_CONTEXT) && realEnv().AD_TOOL_SHELL !== "1";
+
+/** Is this process node's test runner (this repo's own tests)? The published package says no: ad-root.mjs's AD_ROOT rule has a test escape for it only. */
+export const testRunner = () => Boolean(realEnv().NODE_TEST_CONTEXT) && realEnv().AD_TOOL_SHELL !== "1";
 // @test-seams-end
 
 /** The injected stand-in when tests may use one, else the real thing. */

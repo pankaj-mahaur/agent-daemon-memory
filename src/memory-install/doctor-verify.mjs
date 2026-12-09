@@ -17,7 +17,7 @@ import { codexSkillsRoot, liveSkill } from "./codex-skills.mjs";
 import { installedPlugin } from "./doctor-product.mjs";
 import { readItems } from "../memory/ledger-read.mjs";
 import { launcherFile, distsFile, readDists, cmpVersion } from "../memory/launch/dists.mjs";
-import { verifySetting } from "../verify/settings.mjs";
+import { settingsFileNote, verifySetting } from "../verify/settings.mjs";
 import { PRODUCT } from "../product.mjs";
 
 // One separator however it was written (JSON and TOML double a Windows path's backslashes).
@@ -169,7 +169,11 @@ export function verifyChecks(ctx) {
 
   // Settings: guard and recorder as set, and the recorder's entry. `verify config` is the one way to change them.
   const recorder = verifySetting("recorder", { env });
-  add("verify.settings", guardSet === "on", guardSet === "on" ? `guard on, recorder ${recorder} (change in your own terminal: ${cmd("verify config guard=on|off recorder=on|off")})` : `the trust guard is off (verify config or AD_VERIFY_GUARD): turn it back on with ${cmd("verify config guard=on")}`, undefined, true);
+  add("verify.settings", guardSet === "on", guardSet === "on" ? `guard on, recorder ${recorder} (change in your own terminal: ${cmd("verify config guard=on|off recorder=on|off")})` : `the trust guard is off (verify config): turn it back on with ${cmd("verify config guard=on")}`, undefined, true);
+  // A settings file that loosens the guard or the Stop check but isn't signed by this install (an older file, or one written
+  // by anything but `verify config`): its loosening is ignored. Say so, so the user isn't surprised by a guard that stays on.
+  const fileNote = settingsFileNote({ env });
+  if (fileNote) add("verify.settings.unsigned", true, `the verify settings file asks to loosen the guard or the Stop check, but this install didn't sign it (${fileNote === "bad-seal" ? "its signature doesn't match" : "it is from before signed settings, or was not written by `verify config`"}), so it is ignored: run ${cmd("verify config guard=off")} (or stopcheck=warn|off) in your own terminal to set it again`);
   if (recorder === "on") {
     for (const host of ["claude-code", "codex"]) {
       if (!items.some((i) => i.host === host && i.kind === "hook")) continue;

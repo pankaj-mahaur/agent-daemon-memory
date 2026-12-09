@@ -1,6 +1,7 @@
 // P7: the verify trust guard (PreToolUse), the opt-in recorder (PostToolUse Bash) and
 // verify_status. The guard asks only, once per file per session, only while a verify run
 // is active; nonstop records instead; the plugin copy stands aside for setup's entry.
+import "./arm-seams.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -184,7 +185,7 @@ test("opt-out: the user turns it off (terminal, env); the agent can't; off durin
     assert.equal(r.status, 2, r.stdout + r.stderr);
     assert.equal(verifySetting("guard", { env }), "on");
     // The user's terminal.
-    setVerifySetting("guard", "off", { env, interactive: true });
+    setVerifySetting("guard", "off", { env, interactive: true, ancestry: () => ({ verdict: "terminal" }) });
     assert.equal(verifySetting("guard", { env }), "off");
     const first = await verifyGuard(input, { env });
     assert.equal(first.hookSpecificOutput, undefined);

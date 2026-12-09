@@ -134,9 +134,28 @@ would change ad itself:
 - a cd or write target with a glob, braces or `CDPATH` that can name ad's state, a link
   or mount that replaces ad's root or a folder above it, and a program not known to only
   read that names ad's state in inline code, a mount or a remote path (asked).
+- a cd the check can't follow (`cd -`, `popd`, `pushd` with no folder, a glob or an
+  expansion): every later relative name on the line is judged by name alone, so
+  `settings.json`, the switch file, ad's own file names and a `.json` under one of ad's
+  folder names stop (another `settings*.json` asks);
+- inline code (`node -e`, `python -c`, `perl -e`, `ruby -e`, `bash -c`) that writes
+  and builds the path at run time (a home folder, an environment variable, pieces
+  joined, characters or base64 decoded): asked, and stopped when it names ad's state;
+- a command too long to parse (over 64 KB) that names anything the check protects
+  or holds a write operator: stopped (use the file tools for a long write);
+- `verify config` that loosens the guard or the Stop check (`guard=off`,
+  `stopcheck=warn|off`), run the way `protect off` is: it is the user's switch;
+- ad's signing key (`memory/wrapup.key`), to read or write it from the shell.
 
-Calls of tools other than the shell and the Write and Edit file tools (an MCP file
-server's `write_file`) are not routed to the check; `doctor` lists this limit.
+Calls of tools other than the shell and the Write, Edit and NotebookEdit file tools (an MCP file
+server's `write_file`) are not routed to the check; `doctor` lists this limit. A
+plugin-only install (no `setup`) has the check too: the plugin's PreToolUse entry names the
+shell and the file tools, and passes through when setup's own entry is installed, so
+nothing runs twice.
+
+`AD_ROOT` is ignored when it points inside a git work tree or the project the session
+works in: a repository can carry its own environment, and ad would then read state that
+the repository made. The tests of this repository keep theirs.
 
 Claude Code asks or stops as for a rule; bypass and don't-ask modes and Codex
 stop. To make such a change yourself, run the command or edit the file in your own
@@ -163,6 +182,10 @@ one hour by default) ends by itself; `--until-resume` stays off until `protect o
   that file from the agent's shell or with a file tool is stopped, and `protect
   off` is one of the commands the agent can't run, however it is wrapped. A file
   that is missing, unreadable, malformed, a link or past its end time means on.
+  The record is also sealed: `protect off` signs it with this install's own secret (the
+  key the wrap-up proposals use), and a file without that seal (forged, copied from
+  another install, or written before the seal) means on, with a note in `doctor` and
+  in `protect status`.
 - While it is off, the hook log gets `self-protect: off` for each call the check
   skipped, `doctor` shows "self-protection off since … (until …)", and the session
   start says so in one line. `rules` and the starter safety policy are not touched

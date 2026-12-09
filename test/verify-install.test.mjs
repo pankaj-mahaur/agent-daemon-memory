@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { writeSealedSettings } from "../testkit/sealed-settings.mjs";
 import { fileURLToPath } from "node:url";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -368,20 +369,25 @@ test("doctor: the guard's hook entry per host, the settings and the recorder's e
   const set = () => find(D.verifyChecks(ctx), "verify.settings")[0];
   assert.match(set().note, /^guard on, recorder off \(change in your own terminal: npx -y agent-daemon-memory@\S+ verify config guard=on\|off recorder=on\|off\)/);
   fs.mkdirSync(path.join(t.adRoot, "verify"), { recursive: true });
-  fs.writeFileSync(path.join(t.adRoot, "verify", "settings.json"), JSON.stringify({ guard: "off", recorder: "on" }));
+  // (The user's loosening is sealed, as `verify config` writes it; an unsigned file can't loosen: see test/security-self-protect.test.mjs.)
+  writeSealedSettings(t.adRoot, { guard: "off", recorder: "on" });
   assert.deepEqual([set().ok, set().advice], [false, true]);
-  assert.match(set().note, /^the trust guard is off \(verify config or AD_VERIFY_GUARD\): turn it back on with npx -y agent-daemon-memory@\S+ verify config guard=on$/);
+  assert.match(set().note, /^the trust guard is off \(verify config\): turn it back on with npx -y agent-daemon-memory@\S+ verify config guard=on$/);
   let rec = find(D.verifyChecks(ctx), "verify.recorder", "codex")[0];
   assert.deepEqual([rec.ok, /recorder is on but its tool\.after entry isn't installed: run /.test(rec.note)], [false, true], rec.note);
   await hookEntry(t, "codex", "tool.after");
   rec = find(D.verifyChecks(ctx), "verify.recorder", "codex")[0];
   assert.deepEqual([rec.ok, rec.note], [true, "the recorder's entry (tool.after) is in the host's config"]);
   // Recorder off: no row for it.
-  fs.writeFileSync(path.join(t.adRoot, "verify", "settings.json"), JSON.stringify({ guard: "on", recorder: "off" }));
+  writeSealedSettings(t.adRoot, { guard: "on", recorder: "off" });
   assert.deepEqual(find(D.verifyChecks(ctx), "verify.recorder"), []);
-  // The env wins, as it does for the engine.
+  // The env can only tighten, as it does for the engine: AD_VERIFY_GUARD=off changes nothing.
   const envCtx = makeContext({ env: { ...t.env, AD_VERIFY_GUARD: "off" }, home: t.h, root: t.adRoot, viaLauncher: true, platform: "linux", resolve: () => null, out: () => {} });
-  assert.equal(find(D.verifyChecks(envCtx), "verify.settings")[0].ok, false);
+  assert.equal(find(D.verifyChecks(envCtx), "verify.settings")[0].ok, true);
+  // A settings file that loosens but isn't sealed (forged, or from before the seal) is ignored, and doctor says so.
+  fs.writeFileSync(path.join(t.adRoot, "verify", "settings.json"), JSON.stringify({ guard: "off" }));
+  assert.equal(find(D.verifyChecks(ctx), "verify.settings")[0].ok, true);
+  assert.match(find(D.verifyChecks(ctx), "verify.settings.unsigned")[0].note, /this install didn't sign it.*ignored/);
 });
 
 test("doctor: the state folder's size, and a large one is advice, not a failure", () => {

@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Security: self-protection's findings from the 9 Dec audit (docs/security.md, docs/rules.md).
+  The switches the user alone may flip are tamper-evident: `protect off` and `verify config` seal their
+  records with an HMAC made with this install's own secret (the wrap-up key, one purpose each), and a
+  forged, copied or older unsigned `self-protect-off.json` or `verify/settings.json` is no switch (on, with
+  a note in `doctor` and `protect status`); an environment variable can now only tighten a verify setting
+  (`AD_VERIFY_GUARD=on`, `AD_VERIFY_STOPCHECK=block|warn`; `AD_VERIFY_MODE=nonstop` grants nothing).
+  The check also stops: a `cd` glob into `verify`, `flows`, `engine` or `projects`; a relative write after
+  `cd -`, `popd` or `pushd` (judged by name alone); inline code (`node -e`, `python -c`, `perl -e`,
+  `ruby -e`, `bash -c`) that writes to a path it builds at run time (asked, stopped when aimed at ad's
+  state); a command over 64 KB that names a protected thing or writes; `verify config guard=off|stopcheck=warn|off`
+  as a protected verb; reading or writing the signing key from the shell; NotebookEdit's `notebook_path`.
+  `protect off` and `verify config` share one user-only gate that also reads the parent chain (`/proc`, `ps`)
+  for an agent process above, and refuses when it can't be read (`env -i` and a pty no longer hide it).
+  `AD_ROOT` inside a git work tree or the session's project is ignored. The plugin's PreToolUse entry now
+  names Bash and PowerShell and runs self-protection for a plugin-only install (it passes through when setup's
+  entry runs it).
 - Fixed: the release job's plugin-tree commit to main was never tested, because pushes made with `GITHUB_TOKEN` start no `push` or `pull_request` workflow (main sat red after 3.4.0). The job now dispatches `test.yml` and `validate-plugin.yml` on main after the commit or the fallback PR (`actions: write` on that job only; both workflows accept `workflow_dispatch`). `docs/releasing.md` gains the npm trusted-publisher binding, the npm propagation delay and the `dist/src/` tarball layout.
 - Fixed: `doctor` printed lines that seemed to contradict each other ("nothing in use yet: 70 learnings wait" next to "936 learnings in use, 165 waiting"). The recall row counts this project only, the learnings row counted every project, and neither said so. Both now name their scope ("in this project", "in all projects").
 
