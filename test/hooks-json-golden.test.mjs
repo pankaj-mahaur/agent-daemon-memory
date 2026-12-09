@@ -16,7 +16,7 @@ test("hooks-json-golden: the plugin's generated hooks.json is unchanged", () => 
     const text = fs.readFileSync(path.join(tmp, "out", "claude-code", "plugins", NAME, "hooks", "hooks.json"), "utf8");
     assertGolden("plugin-hooks.json", text);
     const tracked = fs.readFileSync(new URL(`../plugins/${NAME}/hooks/hooks.json`, import.meta.url), "utf8");
-    assert.equal(tracked, text, "the tracked plugins/ tree is the built one (npm run build)");
+    assert.equal(tracked.replace(/\r\n/g, "\n"), text, "the tracked plugins/ tree is the built one (npm run build)");
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }

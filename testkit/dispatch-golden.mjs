@@ -220,6 +220,7 @@ const normalizer = (root) => {
   const repoRe = new RegExp([...new Set([REPO, fs.realpathSync.native(REPO)])].map(esc).join("|"), "g");
   return (s) =>
     String(s)
+      .replace(/\r\n/g, "\n")
       .replace(repoRe, "<REPO>")
       .replace(homeRe, "<ROOT>")
       .replace(slugRe, "<ROOTSLUG>")
@@ -276,6 +277,8 @@ async function snapshot(home, norm, raw = false) {
       continue;
     }
     if (/\.(db|sqlite)-(wal|shm|journal)$/.test(rel)) continue;
+    // The tmux record exists only where a root-owned tmux does, and names the user's own socket (/tmp/tmux-<uid>): the machine's, not the code's.
+    if (rel.startsWith(".agent-daemon/hooks/tmux/")) continue;
     let text;
     try {
       text = fs.readFileSync(file, "utf8");

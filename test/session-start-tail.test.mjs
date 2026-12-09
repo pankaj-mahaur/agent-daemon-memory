@@ -9,9 +9,13 @@ import path from "node:path";
 import { runSessionStart } from "../src/session-start.mjs";
 import { SESSION_START_TAIL } from "../src/hooks/step-table.mjs";
 import { assertFakeHome } from "../testkit/real-home-guard.mjs";
+import { closeDb } from "../src/memory/episodic.mjs";
 
 const home = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ss-tail-")));
-after(() => fs.rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+after(() => {
+  closeDb(); // the store a start opened holds its file: Windows will not remove the folder under it
+  fs.rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+});
 Object.assign(process.env, { HOME: home, USERPROFILE: home, AD_ROOT: path.join(home, ".agent-daemon") });
 delete process.env.AD_TOOL_SHELL;
 const project = path.join(home, "work", "app");

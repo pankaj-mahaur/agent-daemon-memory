@@ -8,7 +8,7 @@ import fs from "node:fs";
 import { CASES, STATES, compact, goldenFile, groupOf, recordGroup } from "./dispatch-golden.mjs";
 
 export function defineGoldenGroup(group) {
-  test(`dispatch-table-golden ${group}: stdout and the state-dir snapshot match the recorded run, every case in every install state`, { timeout: 170_000 }, async () => {
+  test(`dispatch-table-golden ${group}: stdout and the state-dir snapshot match the recorded run, every case in every install state`, { timeout: 170_000, skip: process.platform === "win32" && "the goldens are recorded on POSIX: a Windows run spells paths, line ends and the tmux and process facts its own way (a Windows set is a follow-up)" }, async () => {
     const records = await recordGroup(group);
     if (process.env.AD_GOLDEN_DUMP) fs.writeFileSync(process.env.AD_GOLDEN_DUMP, JSON.stringify(records, null, 1));
     const file = goldenFile(group);
