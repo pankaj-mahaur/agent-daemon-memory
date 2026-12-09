@@ -10,7 +10,7 @@ import { agentShell } from "../../memory/gate-env.mjs";
 import { isReviewToken } from "../../memory/review-service.mjs";
 import { SEAL_PURPOSE, sealRecord } from "../../security/user-seal.mjs";
 import { RECORD_STORES, StoreRefusal, readTextInside, writeRecord } from "../store.mjs";
-import { HANDOFF_STORE, cleanNotes, latestFor, notesHash, projectKeyFor, recordName, repoKeyOf } from "./record.mjs";
+import { HANDOFF_STORE, cleanNotes, latestAcross, notesHash, projectKeysFor, recordName, repoKeyOf } from "./record.mjs";
 import { identityOf } from "./identity.mjs";
 import { notesOfProposal } from "./kind.mjs";
 import { recordPath } from "../store.mjs";
@@ -26,13 +26,13 @@ export async function applyReviewed({ cwd, p, env = process.env, now = Date.now(
   const root = adRoot({ env });
   const id = identityOf(cwd, { env });
   if (!id) return { ok: false, why: "this folder is not in a git repository, so there is no handoff to add notes to" };
-  const projectKey = await projectKeyFor(cwd, { env });
   const key = repoKeyOf(id);
-  const latest = latestFor(root, projectKey, key, { now });
+  const latest = latestAcross(root, await projectKeysFor(cwd, { env }), key, { now });
   if (!latest.ok) {
     return { ok: false, why: latest.reason === "absent" ? "no handoff draft is recorded for this worktree and branch yet (one is written when a session ends, or by the handoff command's save): run that first, then accept this again" : `the latest handoff ${latest.text}` };
   }
   const rec = latest.rec;
+  const projectKey = latest.projectKey;
   const name = recordName(key, rec.id);
   const file = recordPath(root, HANDOFF_STORE, projectKey, name);
   const beforeRead = readTextInside(root, ["memory", HANDOFF_STORE, projectKey], `${name}.json`, { maxBytes: RECORD_STORES.handoffs.maxBytes });

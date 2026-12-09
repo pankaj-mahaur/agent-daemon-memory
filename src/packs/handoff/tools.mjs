@@ -18,15 +18,16 @@ const DEF = {
 /** The tool body: → text for the agent. Never throws. */
 export async function handoffGet({ scope, env = process.env, now = Date.now(), cwd, root: givenRoot, projectKey: givenKey } = {}) {
   try {
-    const [{ identityOf }, { siblingsOf, latestFor, projectKeyFor }, { driftOf }, { handoffText }, { reviewVerified }] = await Promise.all([import("./identity.mjs"), import("./record.mjs"), import("./drift.mjs"), import("./render.mjs"), import("./review-check.mjs")]);
+    const [{ identityOf }, { siblingsOf, latestAcross, projectKeysFor }, { driftOf }, { handoffText }, { reviewVerified }] = await Promise.all([import("./identity.mjs"), import("./record.mjs"), import("./drift.mjs"), import("./render.mjs"), import("./review-check.mjs")]);
     const dir = cwd || scope?.dir || env.CLAUDE_PROJECT_DIR || process.cwd();
     const { packSetting } = await import("../settings.mjs");
     if (packSetting("packs.enabled", { env }) === "off") return "The packs are switched off (packs.enabled=off), so no handoff is read.";
     const root = givenRoot ?? adRoot({ env });
     const id = identityOf(dir, { env, remainingMs: 2000 });
     if (!id) return `No handoff: ${path.basename(dir) || "this folder"} is not in a git repository, and a handoff is recorded per git worktree and branch.`;
-    const projectKey = givenKey ?? (await projectKeyFor(dir, { env }));
-    const latest = latestFor(root, projectKey, id.key, { now });
+    const keys = givenKey ? [givenKey] : await projectKeysFor(dir, { env });
+    const projectKey = keys[0];
+    const latest = latestAcross(root, keys, id.key, { now });
     const siblings = siblingsOf(root, { projectKey, key: id.key, commonDir: id.commonDir, now });
     if (!latest.ok) {
       if (latest.reason === "absent") {

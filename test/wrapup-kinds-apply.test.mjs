@@ -7,7 +7,7 @@ import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { makeWorld, realToken, submitVia } from "../testkit/wrapup-fixtures.mjs";
+import { makeWorld, realToken, submitVia, hoBody, seedHandoffDraft } from "../testkit/wrapup-fixtures.mjs";
 import { applyProposal, rejectProposal, undoProposal } from "../src/wrapup/apply.mjs";
 import { getProposal, listProposals } from "../src/wrapup/store.mjs";
 import { runWrapupReview, queueRows, viewText, editProposal } from "../src/wrapup/review.mjs";
@@ -35,6 +35,7 @@ const status = (id) => getProposal(P, id).status;
 
 beforeEach(async () => {
   await world.reset();
+  await seedHandoffDraft(world);
   for (const f of ["CLAUDE.md", "AGENTS.md", "BACKLOG.md", "TODO.md", "settings.json"]) fs.rmSync(path.join(P, f), { force: true });
   fs.writeFileSync(path.join(P, "README.md"), "# App\n\nRun `app serve` to start. The parser lives in src/parser.js.\n");
   for (const d of ["evals", ".claude"]) fs.rmSync(path.join(P, d), { recursive: true, force: true });
@@ -473,7 +474,7 @@ test("exclude: a path the user put out of bounds is not written by an eval case 
 // setup-hint -------------------------------------------------------------------------------------------------
 
 test("setup-hint: never applied, never picked, never in a batch; the user clears it by rejecting it", async () => {
-  const { records: [r, other] } = await submitVia(world, [{ kind: "setup-hint", title: "h", text: "Add dist/ to .gitignore so builds are not committed" }, { kind: "handoff", title: "h2", body: "state" }]);
+  const { records: [r, other] } = await submitVia(world, [{ kind: "setup-hint", title: "h", text: "Add dist/ to .gitignore so builds are not committed" }, { kind: "handoff", title: "h2", body: hoBody("state") }]);
   const a = await applyProposal(P, r.id, { token: await realToken() });
   assert.equal(a.ok, false);
   assert.match(a.why, /text only/);
@@ -579,7 +580,7 @@ test("review: --kind words pick the new kinds; rows sort handoff, notes, memory,
   await submitVia(world, [
     { kind: "memory-file", title: "m", evidence: ev, text: "The parser is pure and lives in src/parser.js" },
     { kind: "memory-stale", title: "ms", evidence: ev, target: String(nid), text: "The parser no longer lives in src/old.js" },
-    { kind: "handoff", title: "ho", body: "state" },
+    { kind: "handoff", title: "ho", body: hoBody("state") },
     { kind: "test-gap", title: "tg", text: "the parser has no test for empty input" },
   ]);
   const list = session([]);

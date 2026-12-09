@@ -3,7 +3,7 @@
 
 import { adRoot } from "../../ad-root.mjs";
 import { identityOf } from "./identity.mjs";
-import { latestFor, projectKeyFor } from "./record.mjs";
+import { latestAcross, projectKeysFor } from "./record.mjs";
 import { driftOf } from "./drift.mjs";
 import { hiddenByDrift, sweepGoneBranches } from "./expiry.mjs";
 import { sessionLine } from "./render.mjs";
@@ -16,9 +16,9 @@ export async function handoffLine(ctx) {
   if (!id) return null;
   // `root` and `projectKey` are passed by tests only (a hook asks for neither): the ad root and this folder's project key are looked up.
   const root = ctx.root ?? adRoot({ env });
-  const projectKey = ctx.projectKey ?? (await projectKeyFor(ctx.cwd, { env }));
-  const latest = latestFor(root, projectKey, id.key, { now });
-  sweepGoneBranches(root, projectKey, ctx.cwd, { ownKey: id.key, deadline: ctx.deadline, env });
+  const keys = ctx.projectKey ? [ctx.projectKey] : await projectKeysFor(ctx.cwd, { env });
+  const latest = latestAcross(root, keys, id.key, { now });
+  sweepGoneBranches(root, keys[0], ctx.cwd, { ownKey: id.key, deadline: ctx.deadline, env });
   if (!latest.ok) return null; // absent, or refused (packs status counts a record that fails its check)
   const drift = driftOf(latest.rec, ctx.cwd, { env, deadline: ctx.deadline });
   if (hiddenByDrift(latest.rec, drift, now)) return null;

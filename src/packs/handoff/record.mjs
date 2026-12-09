@@ -190,14 +190,16 @@ export function ageWord(ms) {
 // ---- where records live ------------------------------------------------------------------------------------------------------
 
 /**
- * The folder name of this project in the store: the registry's project id when the folder is known (so `forget` by project reaches it),
- * else a hash of the folder's real path. No database and no registry write: a hook may call it.
+ * The folder names this project may have in the store, best first: the registry's project id when the folder is known (so `forget` by
+ * project reaches it), then a hash of the folder's real path. No database and no registry write: a hook may call it. A project the registry
+ * learns of between a draft and a read changes its first name, so readers look under every one (latestAcross) and writers use the first.
  */
-export async function projectKeyFor(cwd, { env = process.env } = {}) {
+export async function projectKeysFor(cwd, { env = process.env } = {}) {
+  const keys = [];
   try {
     const { projectIdOf } = await import("../../memory/projects.mjs");
     const id = projectIdOf(path.resolve(cwd), { env });
-    if (id) return id;
+    if (id) keys.push(id);
   } catch {
     // no registry: the hash key below
   }
@@ -207,8 +209,12 @@ export async function projectKeyFor(cwd, { env = process.env } = {}) {
   } catch {
     // a folder that is gone keeps its spelling
   }
-  return `d-${createHash("sha256").update(real).digest("hex").slice(0, 24)}`;
+  keys.push(`d-${createHash("sha256").update(real).digest("hex").slice(0, 24)}`);
+  return keys;
 }
+
+/** The first (writing) project key of a folder. */
+export const projectKeyFor = async (cwd, o) => (await projectKeysFor(cwd, o))[0];
 
 /** The record names of one key in one project folder, oldest first. */
 export function namesFor(root, projectKey, key) {
@@ -298,6 +304,19 @@ export function latestFor(root, projectKey, key, { now = Date.now() } = {}) {
   if (!name) return { ok: false, reason: "absent" };
   const r = readNamed(root, projectKey, name);
   return r.ok ? r : { ...r, text: refusalText(r.reason) };
+}
+
+/** latestFor across several project keys (see projectKeysFor): the newest record wins; with none, the first refusal, else "absent". Adds `projectKey`. */
+export function latestAcross(root, projectKeys, key, { now = Date.now() } = {}) {
+  let best = null;
+  let refusal = null;
+  for (const projectKey of projectKeys) {
+    const r = latestFor(root, projectKey, key, { now });
+    if (r.ok) {
+      if (!best || r.rec.capturedAt > best.rec.capturedAt) best = { ...r, projectKey };
+    } else if (r.reason !== "absent") refusal ??= { ...r, projectKey };
+  }
+  return best ?? refusal ?? { ok: false, reason: "absent" };
 }
 
 /** Every record of a key, newest first, with the ones that fail a check marked. */
