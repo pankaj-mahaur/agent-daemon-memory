@@ -5,7 +5,7 @@
 //   report [--cwd <dir>] [--json]                                          the last summary
 //   trust  [--cwd <dir>] [--json] [--base <ref>] [--no-mutate]            the trust gate on the diff
 //   status [--cwd <dir>] [--json]                                          the last verdict, one line
-//   config [guard=on|off] [recorder=on|off]                                show or change the settings
+//   config [guard=on|off] [recorder=on|off] [stopcheck=block|warn|off]    show or change the settings
 // The session's work mode (plan D13) shapes run and trust: read-only and plan-only run no
 // repo scripts (run shows the plan), auto keeps the 60 s agent budget, nonstop runs the full plan.
 // nonstop comes only from the user (the session's mode, or AD_VERIFY_MODE in the hook env):
@@ -26,19 +26,19 @@ import { mutate } from "./mutate.mjs";
 import { adRoot } from "../ad-root.mjs";
 import { MODE_NAMES, combine, currentSession, modeRecordState, readMode, label as modeLabel } from "../hooks/work-mode.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
-import { setVerifySetting, verifySetting } from "./settings.mjs";
+import { setVerifySetting, stopcheckSetting, verifySetting } from "./settings.mjs";
 import { lastRunPath, verifyStatus } from "./status.mjs";
 import { treeOf } from "./fingerprint.mjs";
 import { worktreeOf } from "./worktree.mjs";
 
 export const VERIFY_USAGE = `verify run|plan|report|trust|status [--budget agent|full] [--cwd <dir>] [--json] [--session <id>] [--mode <name>] [--base <ref>] [--no-mutate]
-       verify config [guard=on|off] [recorder=on|off]
+       verify config [guard=on|off] [recorder=on|off] [stopcheck=block|warn|off]
   run     plan the checks for this diff, run them (agent: 60 s; full: 5 min) and write the summary
   plan    show the plan only (runs nothing)
   report  print the last summary
   trust   the trust gate on the diff: tamper flags, and mutation on changed lines where a tool is installed
   status  the last verdict for this project
-  config  the trust guard (on by default) and the test-run recorder (off by default)
+  config  the trust guard (on by default), the test-run recorder (off by default) and the Stop check (block by default: blocks once when the turn says done on changed code with no verify evidence)
   --mode  only tightens the session's work mode (the most restrictive wins); it never grants nonstop`;
 
 // An empty or unfilled session id (a host that left ${CLAUDE_SESSION_ID} as it is) is no session.
@@ -128,8 +128,8 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
       err(e.message);
       return 2;
     }
-    const cur = { guard: verifySetting("guard", { env }), recorder: verifySetting("recorder", { env }) };
-    out(o.json ? JSON.stringify(cur) : `guard=${cur.guard} recorder=${cur.recorder}${o.sets.some(([k]) => k === "recorder") ? "\nThe recorder's hook is installed by setup: run setup again in your own terminal." : ""}`);
+    const cur = { guard: verifySetting("guard", { env }), recorder: verifySetting("recorder", { env }), stopcheck: stopcheckSetting({ env }) };
+    out(o.json ? JSON.stringify(cur) : `guard=${cur.guard} recorder=${cur.recorder} stopcheck=${cur.stopcheck}${o.sets.some(([k]) => k === "recorder") ? "\nThe recorder's hook is installed by setup: run setup again in your own terminal." : ""}`);
     return 0;
   }
   if (o.cmd === "status") {

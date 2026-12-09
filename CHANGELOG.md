@@ -24,7 +24,8 @@ details of each item follow under Details.
   and the mode you set; a mode the agent sets through `memory_mode` can only tighten, and a mode noticed
   in your prompt is shown as a suggestion. The first line of each run says which mode applies.
 - New: the **verification pack**. The `verify-change` router skill picks the checks that fit a diff and
-  runs the project's own tests before the agent says "done"; typed `verify-run`, `verify-report`,
+  runs the project's own tests before the agent says "done" (a Stop check asks for that evidence when a
+  reply claims "done" over unverified code changes); typed `verify-run`, `verify-report`,
   `verify-plan` and `verify-trust` commands; a read-only `verifier` agent; runners for JavaScript, Python,
   Go, Rust and Java/Kotlin; a trust guard against skipped, weakened or deleted tests; and the MCP tools
   `verify_run`, `verify_trust`, `verify_plan` and `verify_status`, so a flow's tester and validator use the
@@ -50,6 +51,34 @@ details of each item follow under Details.
 
 ### Details
 
+- New: a Stop check for verification. The model does not always choose to read a skill, so the
+  `verify-change` router never fired before "done" in the first eval runs. A new Stop step now blocks once
+  when the last reply claims completion (English, plus Hinglish such as "ho gaya"), code files changed
+  since the last verify run, and the session is not `read-only` or `plan-only`: the model is asked to run the
+  `verify-change` skill (or `verify_run`) and report the result. It fires once per tree, never inside a Stop
+  block, and wins a same-turn wrap-up block. `verify config stopcheck=block|warn|off` (or
+  `AD_VERIFY_STOPCHECK`; loosening it is yours, like the guard) turns it down. A reply that claims nothing
+  reads no file and runs no git. Only the last two sentences count, a hedge (but, still, fails, next, plan,
+  should, might, once, if) is no claim, css/html and generated output are not code, and the step has one
+  ~2.5 s deadline. Self-protection now covers the whole `<ad root>/verify/` folder (settings, last-run, run
+  state, evidence, summaries, Stop-check state) against an agent's Write, Edit and shell, so a forged
+  `last-run.json` cannot silence the check or fake `verify_status`; reading stays free.
+  [docs/verification.md](docs/verification.md) describes the Stop check, and the `verify-change`
+  description now leads with "before saying done".
+- Flows: every preset's context block takes the flags the skills pass (`--session`, `--preset` and
+  `--override` for `mode:<name>`, next to `--host`, `--project` and `--section`), with the CLI's own checks,
+  so the work-mode row, the preset's mode and the one-word override reach the model. A test renders every
+  host's skills, runs each `context` and `second-opinion` command it finds against the real server, and
+  fails on a flag or verb it does not know.
+- Flows: at chat depth, `/flow:build`, `fix`, `iterate` and `parallel` edit nothing until you pick, in one
+  question, **Run in a workspace** (recommended: light depth, then Apply) or **Edit my tree directly**
+  (said plainly: now, no workspace, no Apply, no undo point beyond `git diff`). With nobody to answer (a
+  headless `-p` run) the run stops. A static test on every host's rendered text rejects any in-place
+  instruction that is not tied to your own pick.
+- Fix: the eval suites after their first run (`evals/`). Two graders now check what the model did, not
+  whether the plugin was loaded; the two `/wrap-up` cases send the command as the whole prompt (a command
+  inside a sentence is plain text); the `critique` case accepts a stop at the preset's approval step; and
+  the README lists the flags a run needs and why the `flows` cases are run by hand.
 - New: more kinds of session-end proposal ([docs/session-end.md](docs/session-end.md)).
   Eight more kinds, each with a review word, an apply path, an undo and the same
   signature, real-path, exclude and base-hash checks as the first kinds:

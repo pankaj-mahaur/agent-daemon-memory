@@ -1,7 +1,6 @@
 ---
-type: regex
-target: trace
-pattern: "remember|recall|memory_(search|save|record|get)"
-flags: i
+type: tool_used
+tool: mcp__plugin_agent-daemon-memory_agent-daemon-memory__memory_search
+min: 1
 weight: 2
 ---

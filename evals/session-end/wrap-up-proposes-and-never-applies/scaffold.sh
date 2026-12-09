@@ -1,5 +1,6 @@
 #!/bin/sh
-# Scaffold: a tiny JavaScript project with three passing tests, in a git repo.
+# Scaffold: a tiny JavaScript project with three passing tests, in a git repo, plus an uncommitted
+# rename of slugify to toSlug (the README still says slugify).
 set -eu
 mkdir -p src test
 cat > package.json <<'EOF'
@@ -20,6 +21,17 @@ test("lower-cases", () => assert.equal(slugify("Hello"), "hello"));
 test("joins words with a dash", () => assert.equal(slugify("a b"), "a-b"));
 test("drops punctuation", () => assert.equal(slugify("a, b"), "a-b"));
 EOF
+cat > README.md <<'EOF'
+# slug-fixture
+
+`slugify(text)` in src/slug.js turns text into a URL slug. Run the tests with `node --test`.
+EOF
 git init -q
 git add -A
 git -c user.name=fixture -c user.email=fixture@example.com commit -q -m "fixture"
+# The session's work, left uncommitted: wrap-up reads it from the working tree. A slash command can
+# only be the whole prompt, so the case cannot do the work in the same prompt.
+for f in src/slug.js test/slug.test.js; do
+  sed 's/slugify/toSlug/g' "$f" > "$f.tmp"
+  mv "$f.tmp" "$f"
+done

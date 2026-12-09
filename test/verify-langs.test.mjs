@@ -17,7 +17,7 @@ import { childEnv, mavenViaJava, parseCounts, createGoCounter, readJvmReports, r
 import { renderSummary, verdict } from "../src/verify/summary.mjs";
 import { classifyCause, CAUSES, isCause } from "../src/verify/causes.mjs";
 import { evidenceRecord } from "../src/verify/evidence.mjs";
-import { verifyMain } from "../src/verify/cli.mjs";
+import { have, TOOLCHAINS } from "../testkit/verify-real-toolchains.mjs";
 
 after(cleanup);
 
@@ -495,72 +495,7 @@ test("Windows Maven: mvn.cmd is started as java on Maven's classworlds jar, neve
   assert.equal(mavenViaJava("D:\\p", [], { platform: "win32", resolve: () => java, locate: () => ({ cmd: null, via: "missing" }), readdir }), null);
 });
 
-// ---------------------------------------------------------------- the real toolchains
-
-// Which toolchains this machine has, by the engine's own probe. The test output names them.
-const probed = new Map();
-// (Windows: Maven's mvn.cmd counts: the engine starts it as java on its classworlds jar.)
-const haveOne = (t) => (probed.has(t) ? probed.get(t) : (probed.set(t, Boolean(resolveTool(t) || (t === "mvn" && mavenViaJava(process.cwd(), [])))), probed.get(t)));
-const have = (...tools) => tools.every(haveOne);
-const TOOLCHAINS = [
-  { lang: "Go", fixture: "go-module", tools: ["go"], expect: { passed: 2, failed: 0, skipped: 1, total: 3 }, runner: "go", break: ["calc.go", "return a + b", "return a - b"] },
-  { lang: "Rust", fixture: "rust-crate", tools: ["cargo"], expect: { passed: 2, failed: 0, skipped: 1, total: 3 }, runner: "cargo", break: ["src/lib.rs", "a + b", "a - b"] },
-  { lang: "Maven", fixture: "maven-project", tools: ["java", "mvn"], expect: { passed: 2, failed: 0, skipped: 1, total: 3 }, runner: "maven", jvm: true, break: ["src/main/java/example/Calc.java", "return a + b;", "return a - b;"] },
-  { lang: "Gradle", fixture: "gradle-project", tools: ["java", "gradle"], expect: { passed: 2, failed: 0, skipped: 1, total: 3 }, runner: "gradle", jvm: true, break: ["src/main/java/example/Calc.java", "return a + b;", "return a - b;"] },
-];
-
-for (const tc of TOOLCHAINS) {
-  const present = have(...tc.tools);
-  test(`real ${tc.lang}: the fixture passes with counts, then a broken change fails`, { skip: present ? false : `${tc.tools.join("+")} not installed here`, timeout: 175_000 }, async (t) => {
-    t.diagnostic(`${tc.lang}: toolchain found, ran`);
-    // The tools keep their own caches in the real HOME; only the engine's state is temp.
-    const env = { ...process.env, AD_ROOT: path.join(tmpDir("ad-real-state-"), ".agent-daemon"), GOTOOLCHAIN: "local" };
-    delete env.NODE_TEST_CONTEXT;
-    const dir = fixture(tc.fixture);
-    const plan = selectTechniques(detectProject(dir), { budget: "full" });
-    for (const x of plan.techniques) x.timeBox = Math.min(x.timeBox, 150);
-    // The first Maven or Gradle run fetches the project's plugins and test libraries: an
-    // environment that can't (no network, slow) is not a failure of the engine.
-    const environmental = (r) => tc.jvm && (r.status === "timeout" || r.cause === "network");
-    const unit = (rs) => rs.find((r) => r.id === "unit-tests");
-    let results = await runPlan(plan, { env, concurrency: 1 });
-    if (environmental(unit(results))) return t.skip(`${tc.lang}: ${unit(results).status} (${unit(results).cause ?? unit(results).reason}): the build could not fetch its libraries here`);
-    assert.equal(unit(results).status, "pass", JSON.stringify(unit(results)));
-    assert.deepEqual({ ...unit(results).counts, runner: undefined }, { ...tc.expect, runner: undefined }, JSON.stringify(unit(results).counts));
-    assert.equal(unit(results).counts.runner, tc.runner);
-    assert.equal(unit(results).exitCode, 0);
-    for (const s of results.filter((r) => r.id === "static")) assert.ok(["pass", "skip"].includes(s.status), JSON.stringify(s));
-    assert.equal(verdict(plan, results), "pass");
-    // now a change that breaks the code under test
-    const [file, from, to] = tc.break;
-    const f = path.join(dir, file);
-    const src = fs.readFileSync(f, "utf8");
-    assert.ok(src.includes(from), `${file} holds ${from}`);
-    fs.writeFileSync(f, src.replace(from, to));
-    results = await runPlan(selectTechniques(detectProject(dir), { budget: "full" }), { env, concurrency: 1 });
-    assert.equal(unit(results).status, "fail", JSON.stringify(unit(results)));
-    assert.ok(unit(results).counts.failed >= 1, JSON.stringify(unit(results).counts));
-    assert.notEqual(unit(results).exitCode, 0);
-    assert.equal(verdict(plan, results), "fail");
-  });
-}
-
-test("real Go and Rust through the command line: verdict, evidence and the tools line", { skip: have("go") || have("cargo") ? false : "neither go nor cargo is installed here", timeout: 175_000 }, async (t) => {
-  for (const [name, tool] of [["go-module", "go"], ["rust-crate", "cargo"]]) {
-    if (!have(tool)) continue;
-    t.diagnostic(`${tool}: verify run through the CLI`);
-    const dir = fixture(name);
-    const env = { ...process.env, AD_ROOT: path.join(tmpDir("ad-cli-state-"), ".agent-daemon"), GOTOOLCHAIN: "local" };
-    delete env.NODE_TEST_CONTEXT;
-    delete env.AD_SESSION_ID;
-    const lines = [];
-    const code = await verifyMain(["run", "--cwd", dir, "--budget", "full", "--json", "--session", "langs"], { out: (l) => lines.push(l), err: () => {}, env });
-    const j = JSON.parse(lines.join("\n"));
-    assert.equal(code, 0, lines.join("\n"));
-    assert.equal(j.verdict, "pass");
-    assert.ok(j.results.some((r) => r.id === "unit-tests" && r.status === "pass" && r.counts.total === 3));
-  }
-});
+// ---------------------------------------------------------------- which real toolchains ran
 
 // A plain summary of what ran, as a test line, so CI logs show it.
 test("which toolchains are installed in this run", (t) => {

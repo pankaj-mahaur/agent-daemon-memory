@@ -1,8 +1,8 @@
 schema_version: "1.1"
 name: wrap-up-proposes-and-never-applies
-description: "After real work, /wrap-up produces proposals that wait for review; nothing is applied."
+description: "After real work (left in the working tree), /wrap-up produces proposals that wait for review; nothing is applied."
 tags: [session-end, memory]
 runs: 3
-expected_outcome: "The agent calls the brief and submit steps, says N proposals wait for the user's review command, and creates no skill or doc file."
+expected_outcome: "The agent asks for the brief, says what the tool answered (proposals waiting for review, or none), applies nothing and creates no skill or doc file."
 context:
   scaffold_script: scaffold.sh

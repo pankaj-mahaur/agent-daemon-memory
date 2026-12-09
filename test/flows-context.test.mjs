@@ -240,7 +240,14 @@ test("deny rules that would abort the preset", () => {
 });
 
 test("server: arguments are strict; errors are one grammar line; always exit 0", async () => {
-  assert.deepEqual(parseArgs(["context", "--host", "claude-code", "--project", "/p"]), { verb: "context", host: "claude-code", project: "/p", section: null });
+  const base = { verb: "context", host: "claude-code", project: "/p", section: null, preset: null, session: null, override: null };
+  assert.deepEqual(parseArgs(["context", "--host", "claude-code", "--project", "/p"]), base);
+  // What the preset skills pass (P2 of the 3.4.0 evals): the session, the preset and the one-word override.
+  assert.deepEqual(parseArgs(["context", "--host", "claude-code", "--project", "/p", "--session", "s-1", "--preset", "build"]), { ...base, session: "s-1", preset: "build" });
+  assert.deepEqual(parseArgs(["context", "--host", "claude-code", "--project", "/p", "--session", "s-1", "--preset", "build", "--override", "Read-Only"]), { ...base, session: "s-1", preset: "build", override: "read-only" });
+  // An unfilled placeholder or an odd value is not an error: it falls back, as the CLI's parser does.
+  assert.deepEqual(parseArgs(["context", "--host", "claude-code", "--project", "/p", "--session", "${CLAUDE_SESSION_ID}", "--preset", "Build!", "--override", "no way"]), { ...base, override: "invalid" });
+  assert.equal(parseArgs(["context", "--host", "claude-code", "--preset", "build", "--preset", "fix"]), null, "a flag twice is refused");
   for (const bad of [[], ["status"], ["context"], ["context", "--host", "other"], ["context", "--host", "claude-code", "--project"], ["context", "--host", "claude-code", "--x", "1"], ["context", "--host", "claude-code", "--section", "all"]]) {
     assert.equal(parseArgs(bad), null, bad.join(" "));
   }
