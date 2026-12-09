@@ -1,0 +1,95 @@
+{
+  "name": "playbooks",
+  "plugin": "flow-playbooks",
+  "description": "End-to-end recipes for work that is not a plain feature: adopting an outside repo, comparing variants, an incident, research, wrapping up, getting your bearings, plus the screenshot loop, commit-and-ship, recon and spike. All typed only.",
+  "keywords": [
+    "adopt",
+    "incident",
+    "research",
+    "wrap-up",
+    "recon",
+    "spike"
+  ],
+  "items": [
+    {
+      "id": "adopt-repo",
+      "kind": "preset",
+      "from": "the project's own writing, 2026 (presets/adopt-repo)",
+      "origin": "own",
+      "license": "MIT",
+      "note": "rewritten in this product's voice"
+    },
+    {
+      "id": "bake-off",
+      "kind": "preset",
+      "from": "the project's own writing, 2026 (presets/bake-off)",
+      "origin": "own",
+      "license": "MIT",
+      "note": "rewritten in this product's voice"
+    },
+    {
+      "id": "bearings",
+      "kind": "preset",
+      "from": "the project's own writing, 2026 (presets/session)",
+      "origin": "own",
+      "license": "MIT",
+      "note": "rewritten in this product's voice; renamed from session: a bare session or status name would sit beside the host's own commands"
+    },
+    {
+      "id": "incident",
+      "kind": "preset",
+      "from": "the project's own writing, 2026 (presets/incident)",
+      "origin": "own",
+      "license": "MIT",
+      "note": "rewritten in this product's voice"
+    },
+    {
+      "id": "research",
+      "kind": "preset",
+      "from": "the project's own writing, 2026 (presets/research)",
+      "origin": "own",
+      "license": "MIT",
+      "note": "rewritten in this product's voice"
+    },
+    {
+      "id": "wrap-up",
+      "kind": "preset",
+      "from": "the project's own writing, 2026 (presets/wrap-up)",
+      "origin": "own",
+      "license": "MIT",
+      "note": "rewritten in this product's voice"
+    },
+    {
+      "id": "commit-ship",
+      "kind": "workflow",
+      "from": "the project's own writing, 2026 (workflows/commit-ship)",
+      "origin": "own",
+      "license": "MIT",
+      "note": "rewritten in this product's voice"
+    },
+    {
+      "id": "nudge-loop",
+      "kind": "workflow",
+      "from": "the project's own writing, 2026 (workflows/nudge-loop)",
+      "origin": "own",
+      "license": "MIT",
+      "note": "rewritten in this product's voice"
+    },
+    {
+      "id": "recon",
+      "kind": "workflow",
+      "from": "the project's own writing, 2026 (workflows/recon)",
+      "origin": "own",
+      "license": "MIT",
+      "note": "rewritten in this product's voice"
+    },
+    {
+      "id": "spike",
+      "kind": "workflow",
+      "from": "the project's own writing, 2026 (workflows/spike)",
+      "origin": "own",
+      "license": "MIT",
+      "note": "rewritten in this product's voice"
+    }
+  ]
+}
