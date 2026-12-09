@@ -204,7 +204,9 @@ test("run: Python fixture (py_compile + pytest when installed, else a named skip
   const { env } = tempHomeEnv();
   const dir = fixture("python-pytest");
   touch(dir, "calc.py", "# changed\n");
-  const r = await run(["run", "--cwd", dir, "--json"], env);
+  // The full budget (the engine's own option, not a change to the product default): cold Python on Windows can take
+  // longer than the agent budget's time boxes, and a timeout verdict is not what this test is about.
+  const r = await run(["run", "--cwd", dir, "--budget", "full", "--json"], env);
   const j = JSON.parse(r.out);
   const syn = j.results.find((x) => x.id === "syntax");
   assert.equal(syn.status, "pass");
