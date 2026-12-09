@@ -16,6 +16,11 @@
     answer (a headless `-p` run) it stops. The hard rule names that pick as its one exception, and a static
     test on every host's rendered text rejects any in-place instruction not tied to the user's own pick.
 
+- Fix: the eval suites after their first run (`evals/`). Two graders read the session's tool list and
+  passed whenever the plugin was loaded; they now check what the model did. The two `/wrap-up` cases
+  send the command as the whole prompt (a command inside a sentence is plain text). The `critique`
+  case accepts a stop at the preset's approval step, and the README lists the flags a run needs and
+  why the `flows` cases are run by hand.
 - New: the rest of the session-end learning loop (M5 phase 2, [docs/session-end.md](docs/session-end.md)).
   Eight more proposal kinds, each with a review word, an apply path, an undo and the same
   signature, real-path, exclude and base-hash checks as phase 1:
