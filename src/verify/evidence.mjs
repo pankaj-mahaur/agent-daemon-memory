@@ -5,7 +5,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { redactSecrets } from "../security/secret-patterns.mjs";
-import { verifyDir, writePrivate } from "./state.mjs";
+import { STATE_FORMAT, verifyDir, writePrivate } from "./state.mjs";
+import { isCause } from "./causes.mjs";
 
 export const EVIDENCE_DAYS = 14;
 const DAY = 24 * 60 * 60 * 1000;
@@ -24,10 +25,13 @@ export function scrubCommand(argv) {
 /** The record stored for one technique result: fixed fields only. */
 export function evidenceRecord(r) {
   return {
-    technique: String(r.id),
-    stack: String(r.stack ?? "."),
+    technique: redactSecrets(String(r.id)).text,
+    // A folder name is the project's own, but a secret in one is still never stored.
+    stack: redactSecrets(String(r.stack ?? ".")).text,
     status: String(r.status),
     reason: r.reason ? redactSecrets(String(r.reason)).text : undefined,
+    // A code from the fixed list (causes.mjs), never the output's words.
+    ...(isCause(r.cause) ? { cause: r.cause } : {}),
     exitCode: typeof r.exitCode === "number" ? r.exitCode : null,
     durationMs: Math.round(Number(r.durationMs) || 0),
     counts: r.counts ? { passed: r.counts.passed | 0, failed: r.counts.failed | 0, skipped: r.counts.skipped | 0, total: r.counts.total | 0, runner: String(r.counts.runner ?? "") } : null,
@@ -43,7 +47,7 @@ export function evidenceDir(cwd, opts) {
 export function writeEvidence(cwd, results, { now = Date.now(), budget, sessionId, ...opts } = {}) {
   const dir = evidenceDir(cwd, opts);
   const file = path.join(dir, `${new Date(now).toISOString().replace(/[:.]/g, "-")}-${process.pid}-${crypto.randomBytes(3).toString("hex")}.json`);
-  writePrivate(file, JSON.stringify({ at: now, budget, session: sessionId ? String(sessionId).slice(0, 80) : undefined, results: results.map(evidenceRecord) }, null, 2) + "\n");
+  writePrivate(file, JSON.stringify({ format: STATE_FORMAT, at: now, budget, session: sessionId ? String(sessionId).slice(0, 80) : undefined, results: results.map(evidenceRecord) }, null, 2) + "\n");
   pruneEvidence(dir, { now });
   return file;
 }

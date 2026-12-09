@@ -33,6 +33,19 @@ function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
 }
 
+// The format of every JSON file the engine keeps under <adRoot>/verify (run state, last-run,
+// evidence, guard state, the session bind), written as `format`. A plugin update can leave
+// files from another version: a file with no `format` is the first one (this one's shape);
+// a newer or malformed one is ignored, never read and never a crash (verification plan P8).
+export const STATE_FORMAT = 1;
+
+/** The parsed value when this version can read it (a plain object, format absent or 1..STATE_FORMAT), else null. */
+export function readableState(v) {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  if (v.format === undefined) return v;
+  return Number.isInteger(v.format) && v.format >= 1 && v.format <= STATE_FORMAT ? v : null;
+}
+
 /** Write a private file atomically (0600). */
 export function writePrivate(file, text) {
   ensureDir(path.dirname(file));
@@ -71,7 +84,7 @@ export function runStatePath(cwd, sessionId, opts) {
 }
 
 export function setRunState(cwd, sessionId, data, { now = Date.now(), ...opts } = {}) {
-  const value = { sessionId: String(sessionId), cwd: canon(cwd), at: now, ...data };
+  const value = { sessionId: String(sessionId), cwd: canon(cwd), at: now, ...data, format: STATE_FORMAT };
   writePrivate(runStatePath(cwd, sessionId, opts), JSON.stringify(value, null, 2) + "\n");
   return value;
 }
@@ -81,7 +94,7 @@ export function getRunState(cwd, sessionId, { now = Date.now(), ttlMs = RUN_TTL_
   const file = runStatePath(cwd, sessionId, opts);
   let v;
   try {
-    v = JSON.parse(fs.readFileSync(file, "utf8"));
+    v = readableState(JSON.parse(fs.readFileSync(file, "utf8")));
   } catch {
     return null;
   }
@@ -107,7 +120,7 @@ const bindPath = (cwd, opts) => path.join(verifyDir(cwd, opts), "bound-session.j
 
 export function bindSession(cwd, sessionId, { now = Date.now(), ...opts } = {}) {
   if (!sessionId) return null;
-  writePrivate(bindPath(cwd, opts), JSON.stringify({ sessionId: String(sessionId).slice(0, 200), cwd: canon(cwd), at: now }) + "\n");
+  writePrivate(bindPath(cwd, opts), JSON.stringify({ format: STATE_FORMAT, sessionId: String(sessionId).slice(0, 200), cwd: canon(cwd), at: now }) + "\n");
   return String(sessionId);
 }
 
@@ -115,7 +128,7 @@ export function takeBoundSession(cwd, { now = Date.now(), ...opts } = {}) {
   const f = bindPath(cwd, opts);
   let v = null;
   try {
-    v = JSON.parse(fs.readFileSync(f, "utf8"));
+    v = readableState(JSON.parse(fs.readFileSync(f, "utf8")));
   } catch {
     return null;
   }

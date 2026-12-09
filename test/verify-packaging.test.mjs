@@ -22,8 +22,11 @@ test("the engine is in both closures: plugin server entries and the npm package 
     assert.deepEqual(c.problems, []);
     for (const f of ["src/verify/detect.mjs", "src/verify/select.mjs", "src/verify/run.mjs", "src/verify/summary.mjs", "src/verify/state.mjs", "src/verify/evidence.mjs", "src/verify/cli.mjs"]) assert.ok(c.files.includes(f), f);
   }
-  // No third-party package in the engine's own closure.
-  assert.deepEqual(mem.closure(["bin/verify.mjs"]).bare, []);
+  // No third-party package in the engine's own closure, but the optional store driver: the
+  // lessons bridge (src/verify/lessons.mjs) opens the memory store only through a dynamic
+  // import behind a try/catch, so a copy without better-sqlite3 runs verify and offers no lessons.
+  assert.deepEqual(mem.closure(["bin/verify.mjs"]).bare.filter((b) => b !== "better-sqlite3"), []);
+  for (const f of ["src/verify/lessons.mjs", "src/verify/causes.mjs", "src/verify/plan.mjs", "src/verify/detect-native.mjs"]) assert.ok(mem.closure().files.includes(f), f);
 });
 
 test("built plugin tree: server/verify.mjs runs the plan on a fixture and prints the summary", () => {

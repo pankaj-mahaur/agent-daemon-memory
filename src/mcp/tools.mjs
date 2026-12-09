@@ -110,6 +110,13 @@ export const TOOLS = Object.freeze([
     inputSchema: closed({ cwd: CWD, base: { type: "string", maxLength: 200, description: "ref or sha to diff against; default HEAD" }, mutate: { type: "boolean", description: "run mutation testing too (default false)" } }),
     annotations: { title: "Verify trust", ...WRITES },
   },
+  {
+    name: "verify_plan",
+    title: "Verify plan",
+    description: "What verify would run for this project's current diff: the techniques, the exact commands and why. Read-only: it runs nothing and writes nothing. Look at it before running verify.",
+    inputSchema: closed({}),
+    annotations: { title: "Verify plan", ...READ_ONLY },
+  },
 ]);
 
 // P5.2: the record tools, for hosts whose hooks don't run. What they save waits

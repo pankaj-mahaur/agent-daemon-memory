@@ -18,8 +18,9 @@ import { selectTechniques, BUDGETS } from "./select.mjs";
 import { runPlan, probeTools } from "./run.mjs";
 import { renderSummary, verdict } from "./summary.mjs";
 import fs from "node:fs";
-import { takeBoundSession, getRunState, readSummary, sessionSummaryPath, setRunState, summaryPath, writeSummary, writePrivate } from "./state.mjs";
+import { STATE_FORMAT, takeBoundSession, getRunState, readSummary, sessionSummaryPath, setRunState, summaryPath, writeSummary, writePrivate } from "./state.mjs";
 import { writeEvidence } from "./evidence.mjs";
+import { offerLessons } from "./lessons.mjs";
 import { trustReport, resolveCommit } from "./trust.mjs";
 import { mutate } from "./mutate.mjs";
 import { adRoot } from "../ad-root.mjs";
@@ -166,9 +167,9 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
     return 0;
   }
   const ran = await runChecks({ cwd: o.cwd, budget: o.budget, session: o.session, detection, plan, mode, env, onProgress: (m) => (o.json ? null : err(m)) });
-  const { verdict: v, file, results, text } = ran;
-  if (o.json) out(JSON.stringify({ verdict: v, mode: mode.label, file, plan: planJson(plan), results: results.map((r) => ({ id: r.id, stack: r.stack, status: r.status, reason: r.reason, exitCode: r.exitCode, durationMs: r.durationMs, counts: r.counts })) }, null, 2));
-  else out(text);
+  const { verdict: v, file, results, text, lessons } = ran;
+  if (o.json) out(JSON.stringify({ verdict: v, mode: mode.label, file, lessonsOffered: lessons.offered.length, plan: planJson(plan), results: results.map((r) => ({ id: r.id, stack: r.stack, status: r.status, reason: r.reason, setup: r.setup, cause: r.cause, exitCode: r.exitCode, durationMs: r.durationMs, counts: r.counts })) }, null, 2));
+  else out(lessons.offered.length ? `${text}\n${lessons.offered.length} lesson${lessons.offered.length === 1 ? "" : "s"} from repeated failures waiting for your review (nothing is saved until you accept it).\n` : text);
   return v === "fail" ? 1 : 0;
 }
 
@@ -177,13 +178,14 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
  * the evidence, the session's run state and last-run.json, both with `worktreeOf`. The mode gate
  * is the caller's: this runs. The session is --session, AD_SESSION_ID, CLAUDE_CODE_SESSION_ID,
  * the hook's binding, then "cli".
- * @returns {Promise<{ verdict: string, text: string, file: string, session: string, results: any[], at: number }>}
+ * @returns {Promise<{ verdict: string, text: string, file: string, session: string, results: any[], at: number, lessons: { offered: any[] } }>}
  */
 export async function runChecks({ cwd, budget, session = null, detection, plan, mode, env = process.env, onProgress = () => {} }) {
   // Taken before the run (the binding lasts 2 min), and always: a leftover never reaches a later run.
   const bound = takeBoundSession(cwd, { env });
   const sid = given(session) ?? given(env.AD_SESSION_ID) ?? given(env.CLAUDE_CODE_SESSION_ID) ?? bound ?? "cli";
-  const tools = probeTools(["node", ...(detection.stacks.some((s) => s.kind === "js") ? ["npm"] : []), ...(detection.stacks.some((s) => s.kind === "python") ? ["python"] : [])], { env });
+  const kinds = new Set(detection.stacks.map((s) => s.kind));
+  const tools = probeTools(["node", ...(kinds.has("js") ? ["npm"] : []), ...(kinds.has("python") ? ["python"] : []), ...(kinds.has("go") ? ["go"] : []), ...(kinds.has("rust") ? ["cargo"] : []), ...(kinds.has("maven") ? ["java", "mvn"] : []), ...(kinds.has("gradle") ? ["java", "gradle"] : [])], { env });
   const results = plan.nothing ? [] : await runPlan(plan, { env, onProgress });
   const at = Date.now();
   const file = summaryPath(cwd, { env });
@@ -192,11 +194,18 @@ export async function runChecks({ cwd, budget, session = null, detection, plan, 
   const sessionSummary = writePrivate(sessionSummaryPath(cwd, sid, { env }), text);
   writeEvidence(cwd, results, { env, now: at, budget, sessionId: sid });
   const v = verdict(plan, results);
+  // The same check failing for the same reason in two runs: offered as a lesson, for the user's review.
+  let lessons = { offered: [] };
+  try {
+    lessons = await offerLessons({ cwd, env, now: at });
+  } catch {
+    // a lesson is a bonus: never part of the verdict
+  }
   const ranMode = mode.modes.length ? mode.modes.join("+") : "auto";
   const wt = worktreeOf(cwd, env);
   setRunState(cwd, sid, { budget, mode: ranMode, verdict: v, summary: file, sessionSummary, worktreeOf: wt }, { env, now: at });
-  writePrivate(lastRunPath(cwd, { env }), JSON.stringify({ at, budget, mode: ranMode, verdict: v, summary: file, worktreeOf: wt }) + "\n");
-  return { verdict: v, text, file, session: sid, results, at };
+  writePrivate(lastRunPath(cwd, { env }), JSON.stringify({ format: STATE_FORMAT, at, budget, mode: ranMode, verdict: v, summary: file, worktreeOf: wt }) + "\n");
+  return { verdict: v, text, file, session: sid, results, at, lessons };
 }
 
 const flagLine = (f) => `- ${f.file}: ${f.kind ?? f.id ?? f.code ?? "flag"}${f.detail ? ` — ${f.detail}` : ""}`;

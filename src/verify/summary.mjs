@@ -19,7 +19,7 @@ export function verdict(plan, results = []) {
   if (results.some((r) => r.status === "fail" || r.status === "timeout" || r.status === "error")) return "fail";
   // A planned test step that didn't run, or ran without readable counts, is never a pass.
   const tests = results.filter((r) => r.id === "unit-tests");
-  if (tests.some((r) => r.status === "skip")) return "incomplete";
+  if (tests.some((r) => r.status === "skip" || r.status === "not-set-up")) return "incomplete";
   if (tests.some((r) => r.status === "pass" && !r.counts)) return "counts-unknown";
   const testsPassed = results.some((r) => r.id === "unit-tests" && r.status === "pass");
   if (!testsPassed && plan.noTests?.length) return "no-tests";
@@ -53,6 +53,7 @@ export function renderSummary({ plan, results = [], detection, tools, file, at =
       for (const r of results) {
         const extra = [countsOf(r), r.exitCode != null ? `exit ${r.exitCode}` : null, r.durationMs ? secs(r.durationMs) : null, r.reason].filter(Boolean).join(", ");
         L.push(`- ${r.status.toUpperCase()} ${r.title ?? r.id}${where(r.stack)}${extra ? ` — ${extra}` : ""}`);
+        if (r.setup) L.push(`  - to set up (needs your OK): ${r.setup}`);
       }
     } else {
       L.push("## Plan");
@@ -73,7 +74,7 @@ export function renderSummary({ plan, results = [], detection, tools, file, at =
   L.push("");
   L.push("## Next step");
   if (plan.nothing) L.push("- Nothing to run for this change. If it does touch behaviour, add or run a test by hand.");
-  else if (v === "incomplete") L.push("- Make the skipped test step runnable (install the project's dependencies or the runner), then run verify again.");
+  else if (v === "incomplete") L.push(results.some((r) => r.status === "not-set-up") ? "- A toolchain is not set up (see \"to set up\" above). Ask the user before installing anything, then run verify again." : "- Make the skipped test step runnable (install the project's dependencies or the runner), then run verify again.");
   else if (v === "counts-unknown") L.push("- Use a runner that prints counts (node --test, vitest, jest, pytest, TAP), or read the test output yourself and say that you did.");
   else if (v === "fail") L.push("- Fix the failing checks above, then run verify again.");
   else if (v === "no-tests") L.push(`- No tests found in ${plan.noTests.join(", ")}: offer to add a first test (new test dependencies need the user's OK).`);

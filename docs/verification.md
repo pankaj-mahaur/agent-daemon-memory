@@ -83,11 +83,21 @@ When both the plugin and setup's entry are installed, only setup's runs the guar
 plugin stands aside only for entries this package's setup wrote, never for another
 dispatcher's tool.before entry.
 
-## Status and the recorder
+## Status, plan and the recorder
 
 - `verify_status` (MCP tool, read-only) and `verify status`: the last run's verdict, its
   age and summary path, and the last recorded test run. The agent checks it before it
   says a change is done.
+- `verify_plan` (MCP tool, read-only) and `verify plan`: what verify would run for the
+  project's current diff, the techniques, the exact commands and why, and what is skipped.
+  It runs nothing and writes nothing. The tool takes no parameters: it answers for the
+  project folder the memory server is bound to, the same one `verify_status` uses, and
+  nothing in its arguments can point it elsewhere.
+- Recorder (off by default): with `verify.recorder=on`, a test command the agent runs
+  (`npm test`, `pytest`, `go test`, `cargo test`, `mvn`/`gradle test`, `vitest`, `jest`)
+  is recorded as evidence: exit code and counts, the command with secrets removed, never
+  its output. A command chained after the runner (`|| true`, `; echo`, a pipe) isn't
+  recorded, and `verify_status` marks recorded runs as the agent's own, unverified. Its hook is installed by setup, so run setup again after turning it on.
 
 ## Verify from an agent or a flows run (the MCP tools)
 
@@ -120,11 +130,30 @@ for you (`/agent-daemon-memory:verify-run`).
   the project-level status lists it as `Latest run in worktree <path>: ...` without
   scanning folders. A run that did not record `worktreeOf` is not listed.
 - Results are scrubbed of secret-shaped text. One run per folder at a time.
-- Recorder (off by default): with `verify.recorder=on`, a test command the agent runs
-  (`npm test`, `pytest`, `go test`, `cargo test`, `mvn`/`gradle test`, `vitest`, `jest`)
-  is recorded as evidence: exit code and counts, the command with secrets removed, never
-  its output. A command chained after the runner (`|| true`, `; echo`, a pipe) isn't
-  recorded, and `verify_status` marks recorded runs as the agent's own, unverified. Its hook is installed by setup, so run setup again after turning it on.
+
+## Lessons from repeated failures
+
+When the same check fails for the same reason in two or more verify runs ("the tests need
+the database up", "lint config missing"), verify offers that as a note for your review, so
+the next session starts knowing it.
+
+- **The reason is a code, not the output.** When a check fails, the engine reads its output
+  once and keeps only a code from a fixed list: a service it needs is not reachable, a port is
+  in use, an environment variable or a tool's config is missing, a dependency is not
+  installed, the network is unavailable, a permission is missing, or the check ran out of its
+  time box. The output itself is dropped as before.
+- **The lesson is a template.** "Unit tests in packages/api failed in 2 verify runs because a
+  service it needs (database, cache or server) is not reachable. Start that service before
+  running verify." Only the technique, a folder inside the project and the code's fixed
+  sentence go in: no output, no command line, no path outside the project. A folder name that
+  is not a plain relative name, or a finished text the secret scrub would change, makes no
+  lesson at all (it is never stored redacted).
+- **Never accepted by verify.** The note is saved through the same review-gated path as an
+  agent's note: pending, shown as unreviewed in this project's searches, and active in
+  later sessions only after you accept it in your own terminal (`npx agent-daemon-memory@beta review`,
+  or the `ad` command's review). If a saved note ever comes back already active, verify removes it. At most
+  three are offered per run, and the same one is not offered again for 30 days. Offering
+  needs the memory store; without it verify runs as before and offers nothing.
 
 ## Opt-outs and settings
 
@@ -139,10 +168,37 @@ for you (`/agent-daemon-memory:verify-run`).
 
 Settings live in `~/.agent-daemon/verify/settings.json`; the environment wins.
 
+`doctor` shows both settings as they are now (below); nothing new can be switched from the agent's shell.
+
+## Install, doctor and uninstall
+
+**Where the pack goes.**
+
+- The plugin route carries the six pack skills (`verify`, `verify-tests`, `verify-quality`, `verify-security`, `verify-ui`, `verify-ship`, each with its `references/`), the `verifier` agent, the engine (`server/verify.mjs`) and the guard's hook entry. A plugin update brings the new pack; nothing else is written.
+- The setup route (the command host without a plugin skills folder) copies the same six skills into that host's own skills folder, beside the typed commands. Each folder gets a marker file with its name, version and a sha256 of its files. The model may pick these six on its own; the typed commands stay explicit-only. The engine on this route is the installed launcher's `verify` verb, and the copied skills name it.
+- **Upgrade** (run setup again): a folder that is ours and unchanged is replaced whole; a folder you edited, or one of the same name that isn't ours, is kept and named in setup's output.
+- **Uninstall** removes only folders that still carry our marker and match their recorded sha256, directly inside the skills folder, and the guard and recorder hook entries setup wrote. A folder you edited, a folder without our marker and anything else in the skills folder stays.
+
+**What `uninstall` does with the verify state.** The summaries, evidence and settings under `~/.agent-daemon/verify` are your data: plain `uninstall` leaves them and lists them under "Left on disk". `uninstall --purge-data` deletes them, after the same typed confirmation as your memory notes, and nothing else beside them.
+
+**`doctor` rows** (each ends with what to do about it; none reads the project you are working in):
+
+| Row | Checks |
+|---|---|
+| `verify.engine` | the plugin's `server/verify.mjs`; the launcher's newest copy has the engine |
+| `verify.skills` | the six pack skills (and the agent) per host, how many are current, changed by you, not ours, or from an older version |
+| `verify.guard` | the plugin's guard entry, and the entry setup installed, in the host's config |
+| `verify.settings` | guard and recorder as set by `verify config` or the environment (a guard you turned off shows as advice) |
+| `verify.recorder` | with the recorder on, its hook entry is installed |
+| `verify.state` | what `~/.agent-daemon/verify` holds, and a note when it is unusually large |
+
+**Updates and old state.** Every JSON file the engine keeps (run state, last run, evidence, guard record, session bind) carries a `format` number. A file from another plugin version, a newer format, or one that is damaged is ignored, never read as a result and never a crash; a file from before the field existed still reads.
+
 ## What ships when
 
 - **Now (P1):** the `verify-tests` skill with nine techniques (unit, functional, component, regression, smoke, coverage, mutation, property-based, fuzz), the `verify-run` and `verify-report` commands on both command hosts, and the discovery line.
 - **Planned:** quality, security and UI skills; deploy, release and post-release references with locally validated scaffolds; the `verify-plan` and `verify-trust` commands; the trust guard hook; more languages. See [COVERAGE.md](COVERAGE.md).
+- **Languages (P3):** Go, Rust and Java/Kotlin (Maven, Gradle) run end to end beside JavaScript/TypeScript and Python; the `verify_plan` tool; lessons from repeated failures.
 ## Engine
 
 The engine plans and runs the checks for the current diff. It lives in
@@ -170,15 +226,57 @@ failed or ran out of time, `2` a usage error.
 - `detect`: manifests, lockfiles, test configs, CI files and package scripts, for
   JavaScript/TypeScript (`package.json`, npm/pnpm/yarn/bun lockfiles, vitest, jest,
   mocha, node:test) and Python (`pyproject.toml`, `setup.cfg`, `requirements*.txt`,
-  `pytest.ini`, pytest or unittest). No network, no installs. In a workspace monorepo
-  only the packages the git diff touches are checked; the others are listed as not touched.
+  `pytest.ini`, pytest or unittest), Go (`go.mod`), Rust (`Cargo.toml`) and Java or
+  Kotlin (`pom.xml`, `build.gradle`, `build.gradle.kts`). No network, no installs. In a
+  monorepo only the parts the git diff touches are checked (see Languages below); the
+  others are listed as not touched.
 - `select`: one table of techniques. Each row says which stack it fits, when it applies,
   why it was picked, its estimated cost and its time box. Today: syntax check of the
-  changed files, unit tests (the repo's own test script first), type check, lint and build.
+  changed files, unit tests (the repo's own test script first), type check, lint and
+  build for JavaScript/TypeScript and Python; unit tests and static analysis for Go and
+  Rust; unit tests for Maven and Gradle.
 - `run`: argv arrays, never a shell line, so the same commands work on Windows. npm runs
   as the npm that ships with this Node. Up to four checks run in parallel; output is read
-  for pass/fail/skip counts (node:test, jest, vitest, pytest, unittest) and then dropped.
-  Tool versions are probed and shown.
+  for pass/fail/skip counts (node:test, jest, vitest, pytest, unittest, go test, cargo
+  test, Maven and Gradle) and then dropped. Tool versions are probed and shown.
+
+### Languages
+
+| Language | Detected from | Unit tests | Static | Scoped by the diff to | Counts from |
+|---|---|---|---|---|---|
+| JavaScript / TypeScript | `package.json` | the repo's `test` script, else vitest, jest or `node --test` | type check, lint, build (the repo's scripts) | workspace packages | the runner's summary line |
+| Python | `pyproject.toml`, `setup.cfg`, `requirements*.txt`, `pytest.ini` | `python -m pytest -q` or `unittest discover` | syntax check | (single project) | the runner's summary line |
+| Go | `go.mod` (any depth) | `go test -json ./...` | `go vet ./...` | each Go module with changed `.go`, `go.mod`, `go.sum` or `testdata` files | `go test -json` events (each test's last event) |
+| Rust | `Cargo.toml` (any depth) | `cargo test` | `cargo clippy`, only where installed | the member crates of a workspace that the diff touches (`cargo test -p <crate>`); a change at workspace level checks all of it | the `test result:` lines, doc tests included |
+| Java / Kotlin (Maven) | `pom.xml` at the root | `mvn -q test` | none | the touched modules of a multi-module build (`-pl <modules> -am`) | the surefire XML reports the run just wrote (`-q` prints nothing for a passing run) |
+| Java / Kotlin (Gradle) | `build.gradle` or `build.gradle.kts` at the root | the project's Gradle wrapper, else the installed `gradle`: `cleanTest test --no-daemon` | none | the touched subprojects (`:sub:cleanTest :sub:test`) | the Gradle XML test reports the run just wrote |
+
+Maven and Gradle are read at the project root only (and the modules or subprojects they
+declare): an `android/` folder inside a JavaScript app is not built. Scoping checks the
+parts the diff touches, not the parts that depend on them: run the full plan to check those.
+A project with no tests is reported as such, never as a pass: Go with no `_test.go` files,
+Rust with no `#[test]`, a JVM project with no `src/test` sources.
+
+**A toolchain that is not installed is "not set up", never a pass.** The run lists the
+check as `NOT-SET-UP`, with the step to set it up and a note that installing needs your OK
+(verify never installs or downloads a toolchain): Go from go.dev, Rust through rustup, a JDK,
+Maven or Gradle. The verdict is `incomplete` when the missing check is the unit tests. A
+Gradle wrapper (`gradlew`) is used only when its Gradle distribution is already in Gradle's
+cache: its first run would download Gradle, so otherwise an installed `gradle` runs, and with
+neither the check is not set up and the step offered is to run `./gradlew --version` yourself
+once. `cargo clippy` is optional: where clippy is not installed that check is skipped and the
+run is not incomplete. Windows: tools run by their real program, never through a shell
+or a batch file: a Gradle wrapper as `java -classpath gradle/wrapper/gradle-wrapper.jar …`
+and Maven's `mvn.cmd` as `java` on Maven's classworlds jar (what those scripts themselves do;
+`.mvn/jvm.config` is not read); any other toolchain that exists only as a `.cmd` or `.bat`
+file shows as not set up.
+
+No toolchain download, in the child's environment too: `GOTOOLCHAIN=local` (Go would fetch the
+toolchain a `go.mod` names), `RUSTUP_AUTO_INSTALL=0` (rustup would fetch the one a
+`rust-toolchain` file names) and `-Porg.gradle.java.installations.auto-download=false` (Gradle
+would fetch a JDK). Maven, Cargo and Go still fetch the project's own dependencies on a first
+run, as the project's own `mvn test` would; that is not a toolchain. A crate, module or
+subproject name that is not a plain word is never put on a command line: the whole build runs.
 
 ### Budgets
 
@@ -197,7 +295,7 @@ Changed files are passed as `./path` and deleted files are skipped.
 ### When nothing applies
 
 - A docs-only change, a change with no code files, or a project in a stack the engine
-  doesn't support yet (Ruby, Go, Rust, Java, PHP, C# and others): the summary says
+  doesn't support yet (Ruby, PHP, Elixir, Swift, C# and others): the summary says
   `No applicable technique for <reason>; ran nothing.`
 - A planned test step that could not run (runner or dependencies not installed, budget
   used up): `Incomplete … This is not a pass.`
@@ -217,9 +315,12 @@ the engine writes there. Files are private to your user (0600).
 - `last-summary.md`: the last run's summary; its full path is printed at the end of each run.
 - `summaries/`: each session's own last summary; `report --session <id>` prints it.
 - `runs/`: the run state of each session in each folder, kept 2 hours.
-- `evidence/`: per run and per check: the technique, status, exit code, duration, counts
-  and the command with secret values replaced. Never the command's output. Files older
-  than 14 days are removed at the next run.
+- `evidence/`: per run and per check: the technique, status, exit code, duration, counts,
+  the reason a check failed as a code from a fixed list (below), and the command with
+  secret values replaced. Never the command's output. Files older than 14 days are removed
+  at the next run.
+- `lessons-offered.json`: which lessons verify already offered (below), so it doesn't
+  offer the same one again for 30 days.
 
 ## Trust checks
 

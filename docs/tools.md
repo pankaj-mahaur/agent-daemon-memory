@@ -156,6 +156,14 @@ Annotations: writes, not idempotent, local only.
 | `base` | string (≤ 200 chars) | no | ref or sha to diff against; default HEAD |
 | `mutate` | boolean | no | run mutation testing too (default false) |
 
+### `verify_plan` — Verify plan
+
+What verify would run for this project's current diff: the techniques, the exact commands and why. Read-only: it runs nothing and writes nothing. Look at it before running verify.
+
+Annotations: read-only, idempotent, local only.
+
+No arguments.
+
 ## Recording tools
 
 Listed when capture is `tools` or `auto` (the default). With `auto`, a call saves nothing while this host's hooks already capture in this project. Notes an agent records wait for your review (`ad review`, or `npx agent-daemon-memory@beta review`) before any session is shown them as accepted.

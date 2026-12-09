@@ -1,6 +1,8 @@
 // What a project is made of, read from its files only (no network, no installs):
-// manifests, lockfiles, test configs, CI files and package scripts, for JS/TS and
-// Python. A monorepo's packages are listed, and the git diff says which it touches.
+// manifests, lockfiles, test configs, CI files and package scripts, for JS/TS, Python,
+// Go, Rust and Java/Kotlin (Maven, Gradle). A monorepo's packages (JS workspaces, Go
+// modules, Cargo workspace crates, Maven modules, Gradle subprojects) are listed, and the
+// git diff says which it touches.
 //
 //   detectProject(cwd, { changed })  ->  { root, stacks, unsupported, monorepo, ci, changed }
 //
@@ -10,18 +12,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { resolveGit, resolvedArgv } from "../safe-spawn.mjs";
+import { nativeStacks } from "./detect-native.mjs";
 
-const SKIP_DIRS = new Set(["node_modules", ".git", ".venv", "venv", "env", "__pycache__", "dist", "build", "coverage", ".tox", ".next", ".turbo", "target", ".mypy_cache", ".pytest_cache"]);
+export { isGoTestFile, isRustTestFile, isJvmTestFile } from "./detect-native.mjs";
+
+const SKIP_DIRS = new Set(["node_modules", ".git", ".venv", "venv", "env", "__pycache__", "dist", "build", "coverage", ".tox", ".next", ".turbo", "target", ".mypy_cache", ".pytest_cache", "vendor", "testdata"]);
 const NPM_DEFAULT_TEST = /no test specified/;
 
 // Stacks this part can't verify yet: named in the summary, never run.
 export const UNSUPPORTED_MARKERS = [
   ["Gemfile", "Ruby"],
-  ["go.mod", "Go"],
-  ["Cargo.toml", "Rust"],
-  ["pom.xml", "Java"],
-  ["build.gradle", "Java"],
-  ["build.gradle.kts", "Kotlin"],
   ["composer.json", "PHP"],
   ["mix.exs", "Elixir"],
   ["Package.swift", "Swift"],
@@ -235,6 +235,10 @@ export function detectProject(cwd, opts = {}) {
     if (js) stacks.push(js);
     if (py && (!js || py.markers.length || py.hasTests)) stacks.push(py);
   }
+  // Go, Rust, Java/Kotlin: manifests anywhere in the tree (Go modules, Cargo crates) or at the root (Maven, Gradle).
+  const native = nativeStacks(root, changed, listFiles(root));
+  stacks.push(...native.stacks);
+  untouched.push(...native.untouched);
   const top = fs.readdirSync(root);
   const unsupported = [];
   for (const [file, lang] of UNSUPPORTED_MARKERS) if (top.includes(file) && !unsupported.includes(lang)) unsupported.push(lang);
@@ -245,10 +249,10 @@ export function detectProject(cwd, opts = {}) {
     for (const f of fs.readdirSync(wf)) if (/\.ya?ml$/.test(f)) ci.push(`.github/workflows/${f}`);
   } catch {}
   for (const f of CI_FILES) if (exists(path.join(root, f))) ci.push(f);
-  return { root, stacks, untouched, unsupported, monorepo, packages: packages.map((d) => toPosix(path.relative(root, d))), ci, changed };
+  return { root, stacks, untouched, unsupported, monorepo: monorepo || native.scoped, packages: packages.map((d) => toPosix(path.relative(root, d))), ci, changed };
 }
 
 /** A path that holds code (not docs, images or lockfiles). */
 export function isCodePath(f) {
-  return /\.(c|m)?[jt]sx?$|\.py$|\.(vue|svelte)$/.test(f);
+  return /\.(c|m)?[jt]sx?$|\.py$|\.(vue|svelte)$|\.(go|rs|java|kt|scala|groovy)$/.test(f);
 }

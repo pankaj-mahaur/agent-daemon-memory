@@ -5,7 +5,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { getRunState, summaryPath, verifyDir } from "./state.mjs";
+import { getRunState, readableState, summaryPath, verifyDir } from "./state.mjs";
 import { listWorktrees, samePath, worktreeOf } from "./worktree.mjs";
 
 export const LAST_RUN_FILE = "last-run.json";
@@ -13,7 +13,7 @@ export const lastRunPath = (cwd, opts) => path.join(verifyDir(cwd, opts), LAST_R
 
 const readJson = (f) => {
   try {
-    return JSON.parse(fs.readFileSync(f, "utf8"));
+    return readableState(JSON.parse(fs.readFileSync(f, "utf8")));
   } catch {
     return null;
   }
@@ -65,7 +65,9 @@ const ago = (ms) => (ms < 90_000 ? `${Math.round(ms / 1000)} s ago` : ms < 5_400
 /** @returns {{verdict: string|null, at: number|null, budget?: string, mode?: string, summary: string, recorded: object|null, text: string}} */
 export function verifyStatus(cwd, { env = process.env, session = null, now = Date.now(), worktrees = false } = {}) {
   const opts = { env };
-  const run = (session && getRunState(cwd, session, { env, now })) || readJson(lastRunPath(cwd, opts));
+  const found = (session && getRunState(cwd, session, { env, now })) || readJson(lastRunPath(cwd, opts));
+  // A file of another shape (a newer or older plugin's) that lacks what is read here counts as no run.
+  const run = typeof found?.verdict === "string" && typeof found.at === "number" ? found : null;
   const summary = run?.sessionSummary || summaryPath(cwd, opts);
   const recorded = newestRecorded(cwd, opts);
   const L = [];
