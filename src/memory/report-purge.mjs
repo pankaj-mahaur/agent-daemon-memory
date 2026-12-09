@@ -1,6 +1,7 @@
 // `report --purge` (MCP launch plan L8, design decision 13; the L4b handover): this
 // project's history-import rows and the history notes still waiting for review, hard
-// deleted. Only the CLIs load it (memory-install/cli.mjs, cli.mjs), so the plugin's report
+// deleted, and the records the packs (plan, handoff, map, skills) kept for this project
+// (packs/stores.mjs forgetProjectKeys: never their key or settings). Only the CLIs load it (memory-install/cli.mjs, cli.mjs), so the plugin's report
 // never loads the history import.
 
 import { workDir } from "../env/workdir.mjs";
@@ -8,7 +9,7 @@ import { workDir } from "../env/workdir.mjs";
  * `report --purge` (L4b handover, design decision 13): this project's history rows and the
  * history notes still waiting for review, hard deleted. Your own terminal and a typed y.
  */
-export async function purgeCommand(handle, { keys, out, token, ask, now }) {
+export async function purgeCommand(handle, { keys, out, token, ask, now, root }) {
   if (!Array.isArray(keys) || !keys.length) {
     out("Nothing to purge: --purge works on this project (run it in the project's folder, without --all-projects).");
     return 1;
@@ -28,7 +29,7 @@ export async function purgeCommand(handle, { keys, out, token, ask, now }) {
     out(`Nothing removed: purging needs your own terminal (${t.refused}).`);
     return 2;
   }
-  const yes = String(await askLine("Remove what the history import found in this project (its sentences and the notes from it still waiting for review)? Accepted notes stay. (y/N) ")).trim().toLowerCase();
+  const yes = String(await askLine("Remove what the history import found in this project (its sentences and the notes from it still waiting for review), and the plan, handoff, map and skill records the packs kept for it? Accepted notes stay. (y/N) ")).trim().toLowerCase();
   if (yes !== "y" && yes !== "yes") {
     out("Nothing removed.");
     return 1;
@@ -36,6 +37,19 @@ export async function purgeCommand(handle, { keys, out, token, ask, now }) {
   const { purgeHistory } = await import("./history-import.mjs");
   const r = purgeHistory(handle, keys);
   out(`Removed ${r.rows} history row${r.rows === 1 ? "" : "s"} and ${r.notes} note${r.notes === 1 ? "" : "s"} waiting for review.`);
+  // The packs' records for this project, under each key it is known by (their key and settings stay: they belong to the install).
+  let packs = { removed: [], failed: [] };
+  try {
+    const { adRoot } = await import("../ad-root.mjs");
+    packs = (await import("../packs/stores.mjs")).forgetProjectKeys(root ?? adRoot(), keys);
+  } catch {
+    packs = { removed: [], failed: ["unreadable"] };
+  }
+  if (packs.removed.length) out(`Removed the packs' records for this project (${packs.removed.join(", ")}).`);
+  if (packs.failed.length) {
+    out(`Could not remove the packs' records in ${packs.failed.join(", ")}: they stay, and nothing was followed through a link.`);
+    return 1;
+  }
   return 0;
 }
 

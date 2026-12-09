@@ -448,6 +448,11 @@ async function exportVerb(argv, o) {
     out(`${PRODUCT.displayName}: Nothing written: ${file} is inside ad's or an agent's own folder. Choose another place.`);
     return 1;
   }
+  // (The packs' records, key and settings are never an export's place either: packs/stores.mjs exportExcluded.)
+  if ((await import("../packs/stores.mjs")).isExportExcluded(o.root ?? adRoot(), file)) {
+    out(`${PRODUCT.displayName}: Nothing written: ${file} is where the packs keep their data. Choose another place.`);
+    return 1;
+  }
   let st = null;
   try {
     st = fs.lstatSync(file);

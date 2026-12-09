@@ -39,6 +39,36 @@ export const storeDirs = (root) => PACK_STORES.map((s) => ({ ...s, dir: path.joi
 /** What an export must leave out (relative to the ad root): the stores, the key and the settings. Nothing the packs hold travels. */
 export const exportExcluded = () => Object.freeze([...PACK_STORES.map((s) => s.rel), PACK_KEY_REL, PACK_SETTINGS_REL, PACK_EPOCH_REL]);
 
+/**
+ * Is this path (absolute or relative to the root) one an export must leave out: a pack store folder, the key, the settings or their
+ * epoch, or anything below one? Judged on the real location of the part that exists, so a link or `..` does not hide it.
+ * The exports (memory/portability.mjs exportStore, learnings export) refuse a destination that is excluded: nothing the packs hold is
+ * a place an export may write into or over.
+ */
+export function isExportExcluded(root, file) {
+  const real = (p) => {
+    const rest = [];
+    let cur = path.resolve(p);
+    for (;;) {
+      try {
+        return path.join(fs.realpathSync.native(cur), ...rest.reverse());
+      } catch {
+        const up = path.dirname(cur);
+        if (up === cur) return path.resolve(p);
+        rest.push(path.basename(cur));
+        cur = up;
+      }
+    }
+  };
+  const target = real(path.resolve(root, String(file)));
+  const base = real(root);
+  return exportExcluded().some((rel) => {
+    const ex = path.join(base, ...rel.split("/"));
+    const r = path.relative(ex, target);
+    return r === "" || (!r.startsWith("..") && !path.isAbsolute(r));
+  });
+}
+
 /** What exists now of the packs' data, relative to the root: for the uninstall report ("left in place") and `packs status`. */
 export function uninstallLeftovers(root) {
   const out = [];
@@ -119,6 +149,21 @@ export function forgetProject(root, projectKey, { rm } = {}) {
     (removeTree(dir, rm) ? removed : failed).push(s.id);
   }
   return { removed, failed };
+}
+
+/**
+ * Forget a project under every key it is known by (its slug and its id: a pack may use either): its folder in every store.
+ * Keys that cannot be a folder name are skipped. → { removed: [store ids], failed: [store ids] } (merged over the keys)
+ */
+export function forgetProjectKeys(root, keys, opts = {}) {
+  const removed = new Set();
+  const failed = new Set();
+  for (const key of new Set((Array.isArray(keys) ? keys : []).filter((k) => typeof k === "string" && SEG.test(k) && !k.includes("..")))) {
+    const r = forgetProject(root, key, opts);
+    r.removed.forEach((id) => removed.add(id));
+    r.failed.forEach((id) => failed.add(id));
+  }
+  return { removed: [...removed], failed: [...failed] };
 }
 
 /** Does any store still hold something (a project folder with an entry in it, a log, or a path that could not be checked)? */
