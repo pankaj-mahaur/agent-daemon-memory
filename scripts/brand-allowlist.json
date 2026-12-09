@@ -295,6 +295,13 @@
       "reason": "doctor's hook rows name the host whose behaviour they report: Codex's fail-open hooks and its hook trust"
     },
     {
+      "path": "test/hook-latency-codex.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the latency budget for the Codex host, which runs hooks through PowerShell on Windows"
+    },
+    {
       "path": "test/hook-latency.test.mjs",
       "rules": [
         "A"
