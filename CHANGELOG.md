@@ -7,7 +7,7 @@
   `verify-plan`, `verify-trust` keep their names). It is now the pack's only model-invocable skill:
   the five technique skills (`verify-tests`, `verify-quality`, `verify-security`, `verify-ui`,
   `verify-ship`) carry `disable-model-invocation: true` (and `allow_implicit_invocation: false`
-  in Codex's `agents/openai.yaml`) and the router reads them. The plugin's model-invocable skill
+  in the setup route's `agents/openai.yaml`) and the router reads them. The plugin's model-invocable skill
   listing drops from about 4,700 to about 1,150 characters, held under 5,000 by
   `test/skill-listing-budget.test.mjs`; the plugin ships 11 typed commands, held at 15 or fewer.
 - New: the session-end learning loop (M5, [docs/session-end.md](docs/session-end.md)). At the end of a
