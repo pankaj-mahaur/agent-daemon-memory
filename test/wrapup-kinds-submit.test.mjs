@@ -6,7 +6,7 @@ import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { makeWorld, submitVia, writeTranscript, user, assistant } from "../testkit/wrapup-fixtures.mjs";
+import { makeWorld, submitVia, writeTranscript, user, assistant, hoBody } from "../testkit/wrapup-fixtures.mjs";
 import { validateProposal, RULE_TARGETS, ruleProblem, SCHEMA_TEXT } from "../src/wrapup/schema.mjs";
 import { KINDS, KIND_NAMES, NOT_BUILT, batchable, tierOf, textOnly, kindsOfWord } from "../src/wrapup/kinds.mjs";
 import { insertRule, managedSpans, managedTexts, planRule, removeRule, ruleFiles, ruleLine, openContext, RULES_HEADING } from "../src/wrapup/instr.mjs";
@@ -420,7 +420,7 @@ test("submit: recurring-mistake and memory-stale name only this project's own ac
 
 test("signatures: the new fields are signed when present", () => {
   const scope = proposalScope(P);
-  const rec = addProposal(P, { kind: "handoff", title: "h", body: "state", why: "", evidence: [], flagged: false, flags: [], session: "s" });
+  const rec = addProposal(P, { kind: "handoff", title: "h", body: hoBody("state"), why: "", evidence: [], flagged: false, flags: [], session: "s" });
   assert.equal(verifyRecord(rec, scope), true);
   // phase 2's fields are part of the signature only when the record has them
   const withInput = addProposal(P, { kind: "eval-case", title: "e", target: "x-case", input: "a", expected: "b", why: "", evidence: [], flagged: false, flags: [], session: "s" });

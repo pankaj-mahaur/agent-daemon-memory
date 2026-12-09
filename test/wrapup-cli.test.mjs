@@ -6,7 +6,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { makeWorld, submitVia, writeTranscript, user, assistant, toolUse } from "../testkit/wrapup-fixtures.mjs";
+import { makeWorld, submitVia, writeTranscript, user, assistant, toolUse, hoBody } from "../testkit/wrapup-fixtures.mjs";
 import { main } from "../src/memory-install/cli.mjs";
 import { withWorkDir } from "../src/env/workdir.mjs";
 import { updateSession } from "../src/wrapup/state.mjs";
@@ -32,7 +32,7 @@ test("wrapup status, skip, brief and submit from the command line (an agent's sh
   const id = /^brief_id: (\S+)/m.exec(brief)?.[1];
   assert.ok(id);
   const file = path.join(world.base, "answer.json");
-  fs.writeFileSync(file, JSON.stringify({ brief_id: id, proposals: [{ kind: "handoff", title: "h", body: "state" }] }));
+  fs.writeFileSync(file, JSON.stringify({ brief_id: id, proposals: [{ kind: "handoff", title: "h", body: hoBody("state") }] }));
   assert.match((await run(["wrapup", "submit", "--file", file])).text, /saved 1 for the user's review/);
   assert.match((await run(["wrapup", "status"])).text, /1 waiting/);
   assert.match((await run(["wrapup", "skip"])).text, /skipped for this session/);
@@ -70,7 +70,7 @@ test("config wrapup: narrowing needs nothing; turning it up needs the user's own
 
 test("review --wrapup --list prints the queue and changes nothing; the plain list names it too; undo and restore parse", async () => {
   await world.reset();
-  await submitVia(world, [{ kind: "handoff", title: "State", body: "next: the parser" }]);
+  await submitVia(world, [{ kind: "handoff", title: "State", body: hoBody("next: the parser") }]);
   const l = await run(["review", "--wrapup", "--list"]);
   assert.match(l.text, /Wrap-up proposals \(1 waiting\)/);
   assert.match(l.text, /handoff\s+State/);
