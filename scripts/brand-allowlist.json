@@ -1420,6 +1420,13 @@
         "A"
       ],
       "reason": "packs-2 H2: the Codex skill of the typed handoff command (the user's own Codex CLI host)"
+    },
+    {
+      "path": "test/handoff-draft.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 H2: the packs status fixture names the user's own Codex CLI host (the session-start surface row)"
     }
   ]
 }
