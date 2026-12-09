@@ -15,6 +15,7 @@ export const gateEnv = (env) => (realEnv().AD_TOOL_SHELL === "1" ? { ...(env ?? 
 // The package build (scripts/build-memory-package.mjs) replaces everything between the two
 // markers with `export const seamsOn = () => false;`: the published package has no stand-ins.
 export const seamsOn = () => false;
+export const testRunner = () => false;
 
 /** The injected stand-in when tests may use one, else the real thing. */
 export const seam = (injected, real) => (typeof injected === "function" && seamsOn() ? injected : real);
