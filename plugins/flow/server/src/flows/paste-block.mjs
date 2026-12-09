@@ -8,7 +8,9 @@
 // F1c's `flows status` (runtime/src/flows/cli.mjs, another lane) calls pasteBlock(); until it
 // lands, the plugin's server prints it: node server/flows.mjs status --allow --project <dir>.
 
+import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { DIFF_FLAGS, IDENTITY, META_DIR } from "./templates.mjs";
 
 export const PRESETS = Object.freeze(["build", "iterate", "critique", "parallel", "fix", "project"]);
@@ -24,12 +26,25 @@ const pathRule = (T) => {
 };
 
 /**
+ * The installed plugin's folder, for the two rules that run its own files: `CLAUDE_PLUGIN_ROOT` when
+ * the host set it, else the folder this file sits in (`<root>/server/src/flows`), when `<root>/server/flows.mjs`
+ * is there. → the absolute path (forward slashes) or null (a source checkout: those two rules are left out).
+ */
+export function pluginRootOf({ env = process.env, here = path.dirname(fileURLToPath(import.meta.url)) } = {}) {
+  const ok = (r) => typeof r === "string" && path.isAbsolute(r) && !/["\n\r*?]/.test(r) && fs.existsSync(path.join(r, "server", "flows.mjs"));
+  const cand = [env.CLAUDE_PLUGIN_ROOT, path.resolve(here, "..", "..", "..")].find(ok);
+  return cand ? fwd(cand) : null;
+}
+
+/**
  * The paste block's rules for the project's top folder `T`.
  * @param {{ T: string, mode?: "default"|"acceptEdits", checks?: string[], root?: string }} o
- *   `root` is the ad root (base.index lives in its flows/runs folder); `checks` the saved checks.
+ *   `root` is the ad root (base.index lives in its flows/runs folder); `checks` the saved checks;
+ *   `pluginRoot` the installed plugin's folder (the absolute path goes into the second-opinion and
+ *   pointer-check rules; null leaves those two out, never a wildcard-prefix rule).
  * → { rules: string[], text: string }
  */
-export function pasteBlock({ T, mode = "default", checks = [], root = null }) {
+export function pasteBlock({ T, mode = "default", checks = [], root = null, pluginRoot = pluginRootOf() }) {
   const t = fwd(T);
   if (/["\n\r]/.test(t)) throw new Error("a project path with quotes or newlines can't be put in a rule");
   const W = `${t}/.claude/worktrees/flows-*`;
@@ -59,12 +74,18 @@ export function pasteBlock({ T, mode = "default", checks = [], root = null }) {
     );
   }
   for (const c of checks) {
-    if (typeof c !== "string" || !c || c.length > 200 || /[\n\r\0)]/.test(c)) continue;
+    // a saved check becomes an exact rule: plain words only, no shell operator, quote, `$`, `*` or glob that
+    // could let the rule match more than the command the user saved
+    if (typeof c !== "string" || !c || c.length > 200 || !/^[\w@%+=:,./ -]+$/.test(c) || c.includes("..")) continue;
     rules.push(`Bash(cd "${W}" && ${c})`);
   }
   // F7: critique's second opinion, only with the diff and lens files from a run's meta folder (it does nothing while the user's setting is off).
-  rules.push(`Bash(node "*/server/flows.mjs" second-opinion run --from claude --diff "${W}/${META_DIR}/*" --lens "${W}/${META_DIR}/*")`);
-  rules.push('Bash("*/scripts/flows-pointer-check" --run *)', ...PRESETS.map((p) => `Workflow(${PREFIX}:${p}-run)`));
+  // Both name the plugin's own file by its absolute path: a `*/` prefix would match any file of that name anywhere.
+  if (pluginRoot) {
+    rules.push(`Bash(node "${pluginRoot}/server/flows.mjs" second-opinion run --from claude --diff "${W}/${META_DIR}/*" --lens "${W}/${META_DIR}/*")`);
+    rules.push(`Bash("${pluginRoot}/scripts/flows-pointer-check" --run *)`);
+  }
+  rules.push(...PRESETS.map((p) => `Workflow(${PREFIX}:${p}-run)`));
   if (mode === "default") rules.push(`Edit(${pathRule(t)}/.claude/worktrees/**)`, `Write(${pathRule(t)}/.claude/worktrees/**)`);
   const text = [
     `# flows allow rules for ${t} (${mode === "default" ? "default mode" : "acceptEdits mode"})`,

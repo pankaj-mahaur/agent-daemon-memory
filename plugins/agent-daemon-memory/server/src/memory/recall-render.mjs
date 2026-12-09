@@ -59,7 +59,7 @@ export function ageLabel(created, now = Date.now()) {
 
 /** The line for one note ("- #12 (2 d) [tag] text"), or null when its text is withheld. */
 export function noteLine(row, { now = Date.now(), age = true } = {}) {
-  const shown = safeNoteText(row.text, { maxChars: NOTE_CHARS, evidence: row.evidence });
+  const shown = safeNoteText(row.text, { maxChars: NOTE_CHARS, evidence: row.evidence, origin: row.origin ?? null });
   if (shown === WITHHELD) return null;
   const tag = tagOf(row);
   const a = age ? ageLabel(row.created, now) : null;

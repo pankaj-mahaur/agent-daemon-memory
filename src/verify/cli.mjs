@@ -218,7 +218,7 @@ async function askRepoTrust(trust, { env, gate = {}, out = () => {}, extra = [] 
   const { userOnlyConfirm } = await import("../security/user-only.mjs");
   const c = await userOnlyConfirm({ env, isTTY: gate.isTTY, ancestry: gate.ancestry, dialog: gate.dialog, ask: gate.ask, out });
   if (!c.ok) return { ok: false, text: `verify: this repo's own commands have not been trusted yet, and ${c.text}` };
-  grantFingerprints(trust.root, items.map((i) => i.fp), { env });
+  grantFingerprints(trust.root, items.map((i) => i.fp), { env, proof: c.proof });
   return { ok: true };
 }
 

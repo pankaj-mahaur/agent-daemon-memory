@@ -18,7 +18,7 @@ import { scrub, holdsSecret, holdsAnySecret } from "./scrub.mjs";
 import { applyEdits, unifiedDiff, withinDiffCap } from "./diff.mjs";
 import { closestSkill, inventory, parseSkill, NEAR_AT } from "./skills.mjs";
 import { matchingDoc, resolveDocTarget } from "./docs.mjs";
-import { addProposal, duplicateOfPending, isRejected, pendingCount, supersedeOlder } from "./store.mjs";
+import { addProposal, duplicateOfPending, flaggedPendingCount, isRejected, supersedeOlder, unflaggedPendingCount } from "./store.mjs";
 import { readConfig, kindEnabled, excluded, effectiveMode, backlogFor } from "./config.mjs";
 import { openContext, planRule } from "./instr.mjs";
 import { backlogLine, evalText, memoryTarget, resolveBacklog, resolveEval, resolveRetire, retireDiff } from "./places.mjs";
@@ -27,7 +27,7 @@ import { planMemoryAppend } from "../digest/proposals.mjs";
 import { PRODUCT } from "../product.mjs";
 import { newestBrief, readBrief } from "./brief.mjs";
 import { readSession, recordPass, updateSession } from "./state.mjs";
-import { MAX_PENDING, MAX_PER_SESSION, MAX_BODY, normText, readExact, sha256 } from "./util.mjs";
+import { MAX_FLAGGED, MAX_PENDING, MAX_PER_SESSION, MAX_BODY, normText, readExact, sha256 } from "./util.mjs";
 
 const norm = (s) => String(s ?? "").replace(/⏎/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -95,7 +95,9 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   const saved = [];
   const skipped = [];
   const skip = (why, title) => skipped.push({ why, ...(title ? { title: String(title).slice(0, 60) } : {}) });
-  let pending = pendingCount(cwd);
+  // The 30 count the proposals that screened clean; the flagged ones wait apart, capped at MAX_FLAGGED (junk can't block real wrap-ups).
+  const pending = unflaggedPendingCount(cwd);
+  const flaggedWaiting = flaggedPendingCount(cwd);
   if (pending >= MAX_PENDING) return { ok: true, saved, skipped: [{ why: "the review queue is full (30 waiting)" }], line: `wrapup_submit: nothing stored: ${MAX_PENDING} proposals already wait for the user's review.`, session };
   if (raw.length > LIMITS.hardProposals) skip(`more than ${LIMITS.hardProposals} proposals: only the first ${MAX_PER_SESSION} are considered`);
 
@@ -106,10 +108,6 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   for (const item of raw.slice(0, LIMITS.hardProposals)) {
     if (saved.length >= room) {
       skip(`over the ${MAX_PER_SESSION}-per-session cap`, item?.title);
-      continue;
-    }
-    if (pending + saved.length >= MAX_PENDING) {
-      skip("the review queue is full", item?.title);
       continue;
     }
     const v = validateProposal(item);
@@ -166,6 +164,10 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
     }
     if (duplicateOfPending(cwd, p)) {
       skip("already waiting", p.title);
+      continue;
+    }
+    if (flags.length > 0 ? flaggedWaiting + saved.filter((r) => r.flagged).length >= MAX_FLAGGED : pending + saved.filter((r) => !r.flagged).length >= MAX_PENDING) {
+      skip(flags.length > 0 ? `${MAX_FLAGGED} flagged proposals already wait: reject some first` : "the review queue is full", p.title);
       continue;
     }
     const rec = addProposal(cwd, { ...p, key, session, brief_id: brief.id, host, flagged: flags.length > 0, flags, redactions: { secrets: sc.secrets, personal: sc.personal } }, { now });

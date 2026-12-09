@@ -11,15 +11,53 @@ import { isCause } from "./causes.mjs";
 export const EVIDENCE_DAYS = 14;
 const DAY = 24 * 60 * 60 * 1000;
 
+// A name that holds a credential: ends in (or is) one of these.
+const SECRET_NAME = "(?:[A-Za-z0-9]+[_-])*(?:PASSWORD|PASSWD|PASS|PWD|COOKIES?|CREDENTIALS?|PRIVATE(?:[_-]?KEY)?|SECRET(?:[_-]ACCESS[_-]KEY)?|DATABASE[_-]URL|DB[_-]URL|TOKEN|AUTH(?:[_-]?TOKEN)?|API[_-]?KEY|ACCESS[_-]?KEY)";
+// NAME=value, any value up to whitespace: a base64 or URL-safe secret has / + = - in it.
+const ENV_ASSIGN = new RegExp(`\\b(${SECRET_NAME})(\\s*[=:]\\s*)("[^"]*"|'[^']*'|[^\\s"']+)`, "gi");
+// A flag that names a credential (--password, --db-pass, --api-key, --token ...), with its value after = or as the next argument.
+const SECRET_FLAG = /^--?[\w-]*(?:pass(?:word|wd)?|pwd|secret|token|cookie|credential|private-?key|api-?key|auth)[\w-]*$/i;
+const USER_FLAG = /^(?:-u|--user|--proxy-user)$/;
+const mark = (k) => `[redacted:${k}]`;
+
+/** Argument-level scrubbing the pattern list can't see: the flag decides, not the value's shape. */
+function scrubArgs(args) {
+  const out = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = String(args[i]);
+    const eq = /^(--?[\w-]+)=([\s\S]*)$/.exec(a);
+    if (eq && SECRET_FLAG.test(eq[1])) {
+      out.push(`${eq[1]}=${mark("flag")}`);
+    } else if (SECRET_FLAG.test(a) && i + 1 < args.length && !String(args[i + 1]).startsWith("-")) {
+      out.push(a, mark("flag"));
+      i++;
+    } else if (USER_FLAG.test(a) && i + 1 < args.length) {
+      // curl -u user:password: the user name stays, the password goes.
+      const v = String(args[i + 1]);
+      out.push(a, v.includes(":") ? `${v.split(":")[0]}:${mark("password")}` : v);
+      i++;
+    } else if (/^-p[^\s=-].{2,}$/.test(a) && !/^-p(?:ython|ytest)/.test(a)) {
+      // mysql -pSecret: a password stuck to the flag (three or more characters; -pl and -p x are not).
+      out.push(`-p${mark("password")}`);
+    } else if (/^(?:https?|ftp|postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqps?):\/\/[^/\s:@]*:[^/\s@]+@/i.test(a)) {
+      out.push(a.replace(/(\/\/[^/\s:@]*:)[^/\s@]+@/, `$1${mark("password")}@`));
+    } else out.push(a);
+  }
+  return out;
+}
+
+const scrubAssign = (t) => t.replace(ENV_ASSIGN, (_m, k, sep) => `${k}${sep}${mark("env-assignment")}`);
+
 /** One command line (argv) as text, with secret values replaced. */
 export function scrubCommand(argv) {
-  const parts = (Array.isArray(argv) ? argv : [String(argv ?? "")]).map((a) => {
-    const s = String(a);
+  const list = Array.isArray(argv) ? argv : [String(argv ?? "")];
+  const parts = (Array.isArray(argv) ? scrubArgs(list) : list).map((a) => {
+    const s = scrubAssign(String(a));
     return /[\s"']/.test(s) ? JSON.stringify(s) : s;
   });
   // Scrub each argument and the joined line: a flag and its value can be split across two args.
-  const each = parts.map((p) => redactSecrets(p).text).join(" ");
-  return redactSecrets(each).text;
+  const each = parts.map((p) => scrubAssign(redactSecrets(p).text)).join(" ");
+  return scrubAssign(redactSecrets(each).text);
 }
 
 /** The record stored for one technique result: fixed fields only. */

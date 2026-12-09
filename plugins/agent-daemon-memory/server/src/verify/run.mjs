@@ -356,10 +356,15 @@ export function parseCounts(raw, runner = null) {
   return null;
 }
 
-// Credentials (*_API_KEY, *_TOKEN, *_SECRET, *_PASSWORD) a repo's own scripts get only on the full run.
-const AGENT_SECRET_ENV = /(^|_)(API_KEY|TOKEN|SECRET|SECRET_ACCESS_KEY|PASSWORD|AUTH_TOKEN)$/i;
+// Credentials (*_API_KEY, *_TOKEN, *_SECRET, *_PASSWORD, *_PASS, *_PWD, *_COOKIE, *_CREDENTIAL(S), *_PRIVATE_KEY,
+// *_SECRET_ACCESS_KEY, *_DATABASE_URL) a repo's own scripts get only on the full run. A bare PWD is the working directory.
+const AGENT_SECRET_ENV = /(^|_)(API_?KEY|TOKEN|AUTH_?TOKEN|SECRET|SECRET_ACCESS_KEY|PASSWORD|PASSWD|PASS|PWD|COOKIES?|CREDENTIALS?|PRIVATE(_?KEY)?|DATABASE_URL|DB_URL)$/i;
+// The product's own variables and the agent hosts': a repo's script never sees AD_ROOT (the state's root),
+// AD_TOOL_SHELL, a session id, or the host's tokens, on any budget.
+const HOST_ENV = /^(AD_|CLAUDE_|CLAUDECODE|CODEX_)/i;
+const bareSecretName = (k) => /^(PWD|OLDPWD)$/i.test(k);
 
-/** The env a check runs with: no colours, no parent test context; on the agent budget, no agent/API tokens. */
+/** The env a check runs with: no colours, no parent test context, none of the product's or the agent hosts' variables; on the agent budget, no credentials. */
 export function childEnv(env, { stripSecrets = false } = {}) {
   const e = { ...env, CI: env.CI ?? "1", FORCE_COLOR: "0", NO_COLOR: "1" };
   // A parent node:test run sets this; a child test runner would then report to it, not print counts.
@@ -367,7 +372,8 @@ export function childEnv(env, { stripSecrets = false } = {}) {
   // No toolchain downloads: Go would fetch the toolchain a go.mod names, rustup the one a rust-toolchain file names.
   e.GOTOOLCHAIN = "local";
   e.RUSTUP_AUTO_INSTALL = "0";
-  if (stripSecrets) for (const k of Object.keys(e)) if (AGENT_SECRET_ENV.test(k)) delete e[k];
+  for (const k of Object.keys(e)) if (HOST_ENV.test(k)) delete e[k];
+  if (stripSecrets) for (const k of Object.keys(e)) if (AGENT_SECRET_ENV.test(k) && !bareSecretName(k)) delete e[k];
   return e;
 }
 

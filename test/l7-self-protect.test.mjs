@@ -541,7 +541,9 @@ test("review round 8: every compgen counts, Codex scripts as the line, a shell's
     const t0 = Date.now();
     const r = spOn(c);
     assert.ok(Date.now() - t0 < 2500, `${Date.now() - t0} ms for ${c.slice(0, 20)}…`);
-    assert.notEqual(r?.decision, "ask", c.slice(0, 20));
+    // (These are past 16 KB, where the check no longer parses: it decides by what the text names and can do, so `ad` or an interpreter
+    // word in it denies or asks. What this pins is that it answers fast.)
+    assert.ok(r === null || ["ask", "deny"].includes(r.decision), c.slice(0, 20));
   }
 });
 
@@ -636,7 +638,15 @@ test("self-protect: harmless run-time values and env assignments pass; real writ
     ["cd /tmp && rm -rf ~/.codex/hooks.json", "ask"],
     ["sed -i s/a/b/ ~/.claude/settings.json", "ask"],
   ];
-  for (const [command, want] of table) assert.equal(sp(command)?.decision ?? null, want, command);
+  // (The host's own folders come from the environment: a run under `npm run ci:local`, which sets them, must judge the same as one without.)
+  const keep = { CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR, CODEX_HOME: process.env.CODEX_HOME };
+  delete process.env.CLAUDE_CONFIG_DIR;
+  delete process.env.CODEX_HOME;
+  try {
+    for (const [command, want] of table) assert.equal(sp(command)?.decision ?? null, want, command);
+  } finally {
+    for (const [k, v] of Object.entries(keep)) v === undefined ? delete process.env[k] : (process.env[k] = v);
+  }
 });
 
 test("self-protect: read-only scripts and edit scripts on project files pass; real writes still stop", () => {

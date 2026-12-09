@@ -143,13 +143,16 @@ const unreadable = (r) => !r || !Array.isArray(r.modes) || r.modes.some((m) => !
  * mode fail safe on corrupt, and a preset doesn't read it).
  */
 export function readMode(session, { root = adRoot() } = {}) {
-  const empty = { modes: [], source: null, at: null, corrupt: false };
+  const empty = { modes: [], source: null, at: null, corrupt: false, toolModes: [] };
   if (!session) return empty;
   const f = fileOf(session, root);
   if (!fs.existsSync(f)) return empty;
   const r = readJson(f);
   if (!r || !Array.isArray(r.modes)) return { ...empty, corrupt: true };
-  return { modes: combine(r.modes).modes, source: SOURCES.includes(r.source) ? r.source : null, at: r.at ?? null, corrupt: unreadable(r) };
+  const modes = combine(r.modes).modes;
+  // The modes an agent's tool call added on top of the user's own: the record stays the user's (the tool can't relax it), these are named.
+  const toolModes = Array.isArray(r.toolModes) ? modes.filter((m) => r.toolModes.includes(m)) : [];
+  return { modes, source: SOURCES.includes(r.source) ? r.source : null, at: r.at ?? null, corrupt: unreadable(r), toolModes };
 }
 
 /**

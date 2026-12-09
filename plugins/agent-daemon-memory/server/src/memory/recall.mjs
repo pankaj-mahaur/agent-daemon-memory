@@ -49,7 +49,7 @@ export function recallRows(handle, keys, { now = Date.now(), global = false, fts
   const cutoff = new Date(now - PROVISIONAL_DAYS * DAY).toISOString();
   // A provisional note past its 30 days is no longer in use, even before maintenance moves it back.
   const live = `(NOT ${provisionalSql("l")} OR (l.status_at IS NOT NULL AND l.status_at >= ?))`;
-  const cols = `l.id, l.text, l.evidence, ${statusSql("l")} AS status, ${provisionalSql("l")} AS prov, l.created_at, l.status_at, l.provenance, l.accepted_at, ${OWN_SQL} AS own`;
+  const cols = `l.id, l.text, l.evidence, ${statusSql("l")} AS status, ${provisionalSql("l")} AS prov, l.created_at, l.status_at, l.provenance, l.origin, l.accepted_at, ${OWN_SQL} AS own`;
   const params = [...vis.params, cutoff];
   const where = `${recallSql("l", { strict })} AND ${vis.sql} AND ${live}`;
   const total = handle.get(`SELECT COUNT(*) AS n FROM learnings l WHERE ${where}`, params)?.n ?? 0;
@@ -102,6 +102,6 @@ export function pendingRows(handle, keys, { limit = 200 } = {}) {
   if (!handle || !Array.isArray(keys) || !keys.length) return [];
   const vis = learningVisibility("l", keys, "project");
   return handle
-    .all(`SELECT l.id, l.text, l.evidence, ${statusSql("l")} AS status, l.created_at FROM learnings l WHERE ${pendingSql("l")} AND l.accepted_by IS NULL AND ${vis.sql} ORDER BY l.created_at DESC LIMIT ${limit}`, vis.params)
+    .all(`SELECT l.id, l.text, l.evidence, l.origin, ${statusSql("l")} AS status, l.created_at FROM learnings l WHERE ${pendingSql("l")} AND l.accepted_by IS NULL AND ${vis.sql} ORDER BY l.created_at DESC LIMIT ${limit}`, vis.params)
     .map((r) => ({ id: r.id, text: r.text, evidence: r.evidence, status: "pending", created: iso(r.created_at) }));
 }

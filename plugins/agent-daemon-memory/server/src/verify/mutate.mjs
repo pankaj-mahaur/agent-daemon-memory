@@ -14,6 +14,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { findOnPath, resolveCommand, resolvedArgv, execFileSyncNoShell } from "../safe-spawn.mjs";
+import { childEnv } from "./run.mjs";
+import { safeGit } from "./git-safe.mjs";
+import { filesFingerprint, fingerprintTrusted } from "./repo-trust.mjs";
 import { runTimeBoxed, changedFiles, isTestFile, langOf, resolveCommit, throwawayWorktree, linkDeps } from "./trust.mjs";
 
 export const MUTATION_TOOLS = Object.freeze({
@@ -56,9 +59,27 @@ function locate(name, { repo, env }) {
 }
 
 // Run a located tool (already resolved: no second PATH lookup).
-function runTool(loc, args, { cwd, env, timeoutMs }) {
-  return runTimeBoxed([loc, ...args], { cwd, env, timeoutMs });
+// The child gets none of the product's or the agent hosts' variables, and on the agent budget no credentials.
+function runTool(loc, args, { cwd, env, timeoutMs, stripSecrets = true }) {
+  return runTimeBoxed([loc, ...args], { cwd, env: childEnv(env, { stripSecrets }), timeoutMs });
 }
+
+// The files that decide what a mutation tool runs: the tool itself and the config the repo keeps for it.
+const TOOL_CONFIG = {
+  stryker: ["stryker.conf.json", "stryker.conf.js", "stryker.conf.mjs", "stryker.conf.cjs", ".stryker.conf.json", "package.json"],
+  mutmut: ["setup.cfg", "pyproject.toml", "mutmut_config.py", "tox.ini"],
+  "cargo-mutants": [".cargo/mutants.toml", "Cargo.toml", "build.rs"],
+  pit: ["pom.xml", "build.gradle", "build.gradle.kts", "mvnw", "gradlew"],
+  gremlins: [".gremlins.yaml", "go.mod"],
+};
+
+/** The trust fingerprint of a located mutation tool in this repo (see repo-trust.mjs). */
+export function mutationFingerprint(tool, loc, repo) {
+  const files = [loc?.file ?? loc?.cmd, ...(loc?.prefix ?? []).filter((p) => typeof p === "string" && path.isAbsolute(p)), ...(TOOL_CONFIG[tool] ?? []).map((f) => path.join(repo, f))].filter(Boolean);
+  return filesFingerprint(`mutate:${tool}`, files, { root: repo });
+}
+
+const trustCheck = (repo, fp, env) => fingerprintTrusted(repo, fp, { env });
 
 /**
  * Is the mutation tool for a language usable here, and which version?
@@ -68,21 +89,44 @@ export async function probeMutationTool({ repo, lang, env = process.env, timeout
   const meta = MUTATION_TOOLS[lang];
   if (!meta) return { lang, tool: null, available: false, setup: `no mutation tool known for ${lang}` };
   const base = { lang, tool: meta.tool };
+  // The pit builds (mvn, gradle, their wrappers) run the repo's own build: trusted first, like the other tools.
+  const gated = (p) => {
+    const fp = mutationFingerprint("pit", p.loc, repo);
+    return trustCheck(repo, fp, env) ? p : { ...base, available: false, refused: true, fp, setup: meta.setup, detail: "this repo's build has not been trusted" };
+  };
   if (meta.tool === "pit") {
     const ov = env[OVERRIDE.pit];
-    if (ov) { const loc = locate("pit", { repo, env }); return loc ? { ...base, available: true, version: "override", loc } : { ...base, available: false, setup: meta.setup }; }
+    if (ov) { const loc = locate("pit", { repo, env }); return loc ? gated({ ...base, available: true, version: "override", loc }) : { ...base, available: false, setup: meta.setup }; }
     const pom = readText(path.join(repo, "pom.xml")), gradle = readText(path.join(repo, "build.gradle")) + readText(path.join(repo, "build.gradle.kts"));
-    if (/pitest/.test(pom)) { const loc = locate("mvn", { repo, env }) ?? mvnw(repo); return loc ? { ...base, available: true, version: "maven plugin", build: "maven", loc } : { ...base, available: false, setup: "install Maven (or add mvnw)" }; }
-    if (/pitest/.test(gradle)) { const loc = gradlew(repo) ?? locate("gradle", { repo, env }); return loc ? { ...base, available: true, version: "gradle plugin", build: "gradle", loc } : { ...base, available: false, setup: "install Gradle (or add gradlew)" }; }
+    if (/pitest/.test(pom)) { const loc = locate("mvn", { repo, env }) ?? mvnw(repo); return loc ? gated({ ...base, available: true, version: "maven plugin", build: "maven", loc }) : { ...base, available: false, setup: "install Maven (or add mvnw)" }; }
+    if (/pitest/.test(gradle)) { const loc = gradlew(repo) ?? locate("gradle", { repo, env }); return loc ? gated({ ...base, available: true, version: "gradle plugin", build: "gradle", loc }) : { ...base, available: false, setup: "install Gradle (or add gradlew)" }; }
     return { ...base, available: false, setup: meta.setup };
   }
   const loc = locate(meta.tool, { repo, env });
   if (!loc) return { ...base, available: false, setup: meta.setup };
+  // Even the version probe runs the tool, and a repo ships its own (node_modules/.bin/stryker): the user trusts it first.
+  const fp = mutationFingerprint(meta.tool, loc, repo);
+  if (!trustCheck(repo, fp, env)) return { ...base, available: false, refused: true, fp, setup: meta.setup, detail: "this repo's mutation tool has not been trusted" };
   const args = meta.tool === "cargo-mutants" && !env[OVERRIDE["cargo-mutants"]] ? ["mutants", "--version"] : ["--version"];
   const r = await runTool(loc, args, { cwd: repo, env, timeoutMs });
   if (r.exit !== 0) return { ...base, available: false, setup: meta.setup, detail: r.timedOut ? "version probe timed out" : `version probe exit ${r.exit}` };
   const version = (/(\d+\.\d+(?:\.\d+)?)/.exec(r.tail ?? "") ?? [])[1] ?? "unknown";
   return { ...base, available: true, version, loc };
+}
+/** The mutation tools this repo has, as trust items for `verify trust-repo` (nothing is run to find them). */
+export function mutationTrustItems({ repo, env = process.env } = {}) {
+  const items = [];
+  for (const meta of Object.values(MUTATION_TOOLS)) {
+    let loc = null;
+    if (meta.tool === "pit") {
+      const pom = readText(path.join(repo, "pom.xml")), gradle = readText(path.join(repo, "build.gradle")) + readText(path.join(repo, "build.gradle.kts"));
+      if (env[OVERRIDE.pit]) loc = locate("pit", { repo, env });
+      else if (/pitest/.test(pom)) loc = locate("mvn", { repo, env }) ?? mvnw(repo);
+      else if (/pitest/.test(gradle)) loc = gradlew(repo) ?? locate("gradle", { repo, env });
+    } else loc = locate(meta.tool, { repo, env });
+    if (loc) items.push({ shown: `${meta.tool} (mutation tool: ${path.basename(String(loc.file ?? loc.cmd))})`, fp: mutationFingerprint(meta.tool, loc, repo), trusted: false });
+  }
+  return items;
 }
 function readText(f) { try { return fs.readFileSync(f, "utf8"); } catch { return ""; } }
 function wrapper(repo, name) {
@@ -187,7 +231,7 @@ function inRanges(ranges, file, line) {
  * @param {number} [o.timeoutMs=300000]
  * @returns {Promise<{status: "ok"|"not-set-up"|"no-changes"|"unsupported"|"timeout"|"error", tool?: string, version?: string, setup?: string, score?: number|null, total?: number, killed?: number, survived?: number, noCoverage?: number, survivors?: object[], files?: string[], ms?: number, detail?: string}>}
  */
-export async function mutate({ repo, base = "HEAD", head, lang, timeoutMs = 300000, env = process.env } = {}) {
+export async function mutate({ repo, base = "HEAD", head, lang, timeoutMs = 300000, env = process.env, stripSecrets = true } = {}) {
   const t0 = Date.now();
   const b = resolveCommit(repo, base, env), h = head ? resolveCommit(repo, head, env) : null;
   const changed = changedFiles({ repo, base: b, head: h ?? undefined, env });
@@ -199,6 +243,7 @@ export async function mutate({ repo, base = "HEAD", head, lang, timeoutMs = 3000
   if (!files.length) return { status: "no-changes", detail: "no changed source lines to mutate" };
   const probe = await probeMutationTool({ repo, lang, env });
   if (!probe.tool) return { status: "unsupported", detail: probe.setup };
+  if (probe.refused) return { status: "refused", tool: probe.tool, detail: `refused: ${probe.tool} is this repo's own tool and runs its code under your account; the user runs \`verify trust-repo\` in their own terminal first` };
   if (!probe.available) return { status: "not-set-up", tool: probe.tool, setup: probe.setup, detail: `not set up: ${probe.setup} (needs your OK)` };
   const diff = gitDiff(repo, b, h, files, env);
   const ranges = parseChangedLines(diff);
@@ -213,7 +258,7 @@ export async function mutate({ repo, base = "HEAD", head, lang, timeoutMs = 3000
     linkDeps(repo, wt.dir);
     const cwd = wt.dir;
     const left = () => Math.max(1000, timeoutMs - (Date.now() - t0));
-    const run = (args) => runTool(probe.loc, args, { cwd, env, timeoutMs: left() });
+    const run = (args) => runTool(probe.loc, args, { cwd, env, timeoutMs: left(), stripSecrets });
     // A report counts only when this run wrote it (no stale report gives a false ok).
     const fresh = (f) => { try { return fs.statSync(f).mtimeMs >= t0 - 1000; } catch { return false; } };
     let res, counts = null;
@@ -283,8 +328,7 @@ function overlayWorkingTree(repo, dir, changed) {
   }
 }
 function gitDiff(repo, base, head, files, env) {
-  const r = resolveCommand("git", { env });
-  return execGit(r, ["-c", "core.fsmonitor=false", "diff", "-U0", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", base, ...(head ? [head] : []), "--", ...files], repo, env);
+  return safeGit(repo, env, { drop: [] })(["diff", "-U0", "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/", base, ...(head ? [head] : []), "--", ...files], { maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], timeout: 30000 });
 }
 function findFile(dir, name, depth = 0) {
   if (depth > 6) return null;
@@ -292,8 +336,4 @@ function findFile(dir, name, depth = 0) {
   for (const e of ents) { const p = path.join(dir, e.name); if (e.isFile() && e.name === name) return p; }
   for (const e of ents) if (e.isDirectory()) { const f = findFile(path.join(dir, e.name), name, depth + 1); if (f) return f; }
   return null;
-}
-function execGit(resolved, args, cwd, env) {
-  const [cmd, argv] = resolvedArgv(resolved, args);
-  return execFileSyncNoShell(cmd, argv, { cwd, env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], timeout: 30000 });
 }

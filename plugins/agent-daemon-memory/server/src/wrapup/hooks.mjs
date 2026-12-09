@@ -79,7 +79,17 @@ export async function promptStep({ input, source, cwd, env = process.env, now = 
     const end = cmd ? null : endPhrase(prompt);
     const out = optsOut(prompt);
     const flow = /^\s*\/(?:agent-daemon-flows:|flow:)/i.test(prompt);
+    // The tree the session starts on, once (verify's Stop check judges changes against it, not against the commit).
+    let tree0;
+    if (readSession(cwd, sid)?.tree0 === undefined) {
+      try {
+        tree0 = await (await import("../verify/baseline.mjs")).sessionBaseTree(cwd, { env });
+      } catch {
+        tree0 = null;
+      }
+    }
     updateSession(cwd, sid, (s) => {
+      if (s.tree0 === undefined) s.tree0 = tree0 ?? null;
       s.cwd = cwd;
       s.host = input?.host ?? s.host ?? null;
       if (typeof input?.transcript_path === "string") s.transcript = input.transcript_path;

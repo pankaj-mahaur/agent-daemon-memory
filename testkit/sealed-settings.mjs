@@ -2,12 +2,13 @@
 // can start from a user-set loosening. An unsigned file can only say the defaults or tighter (src/verify/settings.mjs).
 import fs from "node:fs";
 import path from "node:path";
-import { SEAL_PURPOSE, sealRecord } from "../src/security/user-seal.mjs";
+import { SEAL_PURPOSE, ensureSealKey, sealRecord } from "../src/security/user-seal.mjs";
 
 /** → the file's path. `root`: the ad root the settings are read from. */
 export function writeSealedSettings(root, rec) {
   const file = path.join(root, "verify", "settings.json");
   fs.mkdirSync(path.dirname(file), { recursive: true });
+  ensureSealKey(root); // (what `verify config` loosening does, after the user-only gate)
   fs.writeFileSync(file, `${JSON.stringify(sealRecord(rec, SEAL_PURPOSE.verifySettings, { root }), null, 2)}\n`, { mode: 0o600 });
   return file;
 }
@@ -25,6 +26,7 @@ export async function userProof() {
 
 /** Test helper: the switch's epoch pair (memory/ and hooks/), sealed, at `epoch` (self-protect-switch.mjs readEpoch). */
 export function sealEpoch(root, epoch = 0) {
+  ensureSealKey(root);
   const rec = `${JSON.stringify(sealRecord({ v: 1, epoch }, SEAL_PURPOSE.protectEpoch, { root }))}\n`;
   for (const file of [path.join(root, "memory", "self-protect-epoch.json"), path.join(root, "hooks", "self-protect-epoch.json")]) {
     fs.mkdirSync(path.dirname(file), { recursive: true });

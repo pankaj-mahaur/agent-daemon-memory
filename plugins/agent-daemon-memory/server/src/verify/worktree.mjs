@@ -16,16 +16,12 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { resolveCommand, resolvedArgv, execFileSyncNoShell } from "../safe-spawn.mjs";
+import { safeGit } from "./git-safe.mjs";
 
-const GIT_ENV_DROP = ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_NAMESPACE", "GIT_CEILING_DIRECTORIES"];
-
+// git runs through git-safe.mjs: no filter, textconv, hook or attributes file from the repo runs.
 function git(cwd, args, env) {
   try {
-    const clean = { ...env };
-    for (const k of GIT_ENV_DROP) delete clean[k];
-    const [cmd, argv] = resolvedArgv(resolveCommand("git", { env: clean }), ["-c", "core.fsmonitor=false", ...args]);
-    return execFileSyncNoShell(cmd, argv, { cwd, encoding: "utf8", maxBuffer: 8 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"], timeout: 15000, env: clean });
+    return safeGit(cwd, env)(args, { maxBuffer: 8 * 1024 * 1024, timeout: 15000 });
   } catch {
     return null;
   }

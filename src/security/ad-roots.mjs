@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { defaultAdRoot, registeredAdRoots } from "../ad-root.mjs";
-import { SEAL_PURPOSE, sealRecord } from "./user-seal.mjs";
+import { SEAL_PURPOSE, ensureSealKey, sealRecord } from "./user-seal.mjs";
 import { userOnlyConfirm } from "./user-only.mjs";
 
 export async function registerAdRoot(target, { env = process.env, homedir = os.homedir, isTTY, ancestry, ask, out, dialog } = {}) {
@@ -19,6 +19,7 @@ export async function registerAdRoot(target, { env = process.env, homedir = os.h
   if (!c.ok) return { ok: false, why: c.text };
   const roots = [...new Set([...registeredAdRoots(def), path.resolve(target)])];
   const file = path.join(def, "memory", "ad-roots.json");
+  ensureSealKey(def); // (past the user-only gate)
   const rec = sealRecord({ v: 1, roots }, SEAL_PURPOSE.adRoots, { root: def });
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
