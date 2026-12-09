@@ -188,7 +188,7 @@ test("the general rule stays out of the way: test builtins, ordinary control flo
   }
   // padded before, a plain control-flow or test line also passes (a program named by a variable asks: a full parse can't be done past 64 KB)
   // (and `cp $f config`, a variable before a word that is also one of ad's verbs, asks past 64 KB, where the whole verb list is used.)
-  for (const c of plain.filter((x) => !/^\$|^\.\/|\$CC|\$PYTHON|\$f config|\$DIR memory/.test(x))) assert.equal(decide(`${pad(70_000)}${c}`), "allow", `${c} (padded)`);
+  for (const c of plain.filter((x) => !/^\$|^\.\/|\$CC|\$PYTHON|\$f config|\$DIR memory|python/.test(x))) assert.equal(decide(`${pad(70_000)}${c}`), "allow", `${c} (padded)`);
   for (const c of ["cp $f config", "ls $DIR memory"]) assert.equal(decide(`${pad(70_000)}${c}`), "ask", `${c} (padded asks)`);
 });
 

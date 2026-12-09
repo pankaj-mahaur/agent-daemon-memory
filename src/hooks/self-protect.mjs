@@ -1170,7 +1170,8 @@ const TEST_WORDS = new Set(["[", "[[", "test", "]", "]]"]);
 // usually an ordinary argument (`cp $f config`), only the verbs that change what is remembered or enforced, and not a word that is a file name's start (`setup.py`).
 const WIDE_VERBS = `${VERB_RE}|trust|promote|redact|assign|migrate|held|flows|packs|skills`;
 const NARROW_VERBS = `${H_VERBS}|trust|promote|redact|assign|migrate`;
-const builtBeforeVerb = (verbs, marks) => new RegExp(`(?<![^\\s;&|])[^\\s;&|]*[${marks}][^\\s;&|]*[ \\t]+(?:-\\S{1,64}[ \\t]+){0,2}(?:${verbs})(?![\\w.-])`, "i");
+// (A lookahead finds the marker and one plain run takes the word: two stars around the marker would be quadratic on a long word like `$($($(…`.)
+const builtBeforeVerb = (verbs, marks) => new RegExp(`(?<![^\\s;&|])(?=[^\\s;&|]*[${marks}])[^\\s;&|]+[ \\t]+(?:-\\S{1,64}[ \\t]+){0,2}(?:${verbs})(?![\\w.-])`, "i");
 // (The short check leaves the backtick and the bracket out: the parser reads command substitutions itself, `ad review` in a README is markdown, which a sed or a heredoc edits all day, and `d['ad review']` is a subscript in code.)
 const BUILT_BEFORE_VERB_WIDE = builtBeforeVerb(WIDE_VERBS, "$`{*?\\[");
 const BUILT_BEFORE_VERB_NARROW = builtBeforeVerb(NARROW_VERBS, "${*?");
