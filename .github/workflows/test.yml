@@ -196,6 +196,10 @@ jobs:
   flows-run:
     name: flows run / ${{ matrix.os }} ${{ matrix.mode }}
     needs: plan
+    # Ubuntu has no flows-run leg and Windows runs `plain` only. These pairs are skipped by this
+    # `if`, not removed with `exclude`: a matrix emptied by `exclude` (a single-OS dispatch on
+    # ubuntu-latest) fails the whole run with no failed job.
+    if: ${{ matrix.os != 'ubuntu-latest' && !(matrix.os == 'windows-latest' && matrix.mode == 'sandboxed') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -203,10 +207,6 @@ jobs:
       matrix:
         os: ${{ fromJSON(needs.plan.outputs.os) }}
         mode: [plain, sandboxed]
-        exclude:
-          - { os: ubuntu-latest, mode: plain }
-          - { os: ubuntu-latest, mode: sandboxed }
-          - { os: windows-latest, mode: sandboxed }
 
     steps:
       - name: Checkout
