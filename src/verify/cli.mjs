@@ -130,7 +130,7 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
   }
   if (o.cmd === "config") {
     try {
-      // `gate`: seams for tests (isTTY, ancestors, tty, code); the real CLI passes none.
+      // `gate`: seams for tests (isTTY, ancestry, tty, code); the real CLI passes none.
       for (const [k, v] of o.sets) await setVerifySetting(k, v, { env, ...gate });
     } catch (e) {
       err(e.message);

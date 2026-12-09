@@ -77,7 +77,7 @@ What it does about it:
 - **Your own terminal.** `verify trust-repo [--cwd <dir>]` lists the commands, needs the user-only gate (a real
   terminal, not the agent's shell, no agent among the terminal's ancestor processes) and a typed code. A plain
   `verify run` in a real terminal asks the same question. The record is `~/.agent-daemon/verify/trusted-repos.json`.
-- **A clean environment.** The commands run without any `AD_*`, `CLAUDE_*` or `CODEX_*` variable (no state root,
+- **A clean environment.** The commands run without any `AD_*` variable or any variable of the agent hosts (no state root,
   no session id, no host token). On the agent's 60-second budget credentials are removed too: `*_API_KEY`,
   `*_TOKEN`, `*_SECRET`, `*_PASSWORD`, `*_PASS`, `*_PWD`, `*_COOKIE`, `*_CREDENTIAL(S)`, `*_PRIVATE_KEY`,
   `*_SECRET_ACCESS_KEY`, `*_DATABASE_URL`.

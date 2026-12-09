@@ -155,7 +155,7 @@ what looks like a key in one row, from your own terminal, after you type the row
   tool: that is the repo's code under your account. Before a repo's commands run the first time, and whenever one
   changes, you trust them in your own terminal (`verify trust-repo`: the user-only gate and a typed code). Until
   then the MCP tools return `refused` and run nothing.
-- **No state or host variables reach the repo's commands.** `AD_*`, `CLAUDE_*` and `CODEX_*` are removed from their
+- **No state or host variables reach the repo's commands.** `AD_*` and the agent hosts' own variables are removed from their
   environment; on the agent budget the credential-named ones are too.
 - **Loosening is yours.** Turning the trust guard off or the Stop check down needs your own terminal, no agent
   host among its ancestor processes (a PTY wrapper with `env -i` doesn't help) and a typed code. Environment variables can only

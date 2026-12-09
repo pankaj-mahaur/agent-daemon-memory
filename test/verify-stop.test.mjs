@@ -224,13 +224,13 @@ test("the setting is the user's: loosening needs the user-only gate and a typed 
   const env = { ...process.env, AD_ROOT: world.root };
   delete env.AD_VERIFY_STOPCHECK;
   delete env.AD_TOOL_SHELL;
-  const real = { isTTY: () => true, ancestors: [], tty: { ask: async () => "acdf" }, code: "acdf" };
-  const agentAncestor = [{ pid: 2, name: "bash", args: "bash" }, { pid: 3, name: "claude", args: "claude --resume" }];
+  const real = { isTTY: () => true, ancestry: () => ({ verdict: "terminal" }), tty: { ask: async () => "acdf" }, code: "acdf" };
+  const agentAncestry = () => ({ verdict: "agent", agent: "Claude Code" });
   for (const v of ["warn", "off"]) {
     // the agent's shell, no terminal, a PTY wrapper under an agent (with the env scrubbed: `env -i`), a wrong code
     await assert.rejects(setVerifySetting("stopcheck", v, { env: { ...env, AD_TOOL_SHELL: "1" }, ...real }), /user's decision/);
     await assert.rejects(setVerifySetting("stopcheck", v, { env, ...real, isTTY: () => false }), /user's decision/);
-    await assert.rejects(setVerifySetting("stopcheck", v, { env: { PATH: process.env.PATH, AD_ROOT: world.root }, ...real, ancestors: agentAncestor }), /started by an agent/);
+    await assert.rejects(setVerifySetting("stopcheck", v, { env: { PATH: process.env.PATH, AD_ROOT: world.root }, ...real, ancestry: agentAncestry }), /started by an agent/);
     await assert.rejects(setVerifySetting("stopcheck", v, { env, ...real, tty: { ask: async () => "zzzz" } }), /code didn't match/);
     await assert.rejects(setVerifySetting("stopcheck", v, { env, ...real, tty: null }), /user's decision/);
   }
@@ -292,7 +292,7 @@ test("the quiet path (a pure question) reads nothing and runs no git; the match 
   fs.writeFileSync(mark, "");
   const fresh = await stopStep({ ...base, input: { ...base.input, session_id: sid, last_assistant_message: DONE } });
   assert.equal(fresh, null);
-  assert.equal(fs.readFileSync(mark, "utf8").trim().split("\n").filter(Boolean).length, 5, "only the fingerprint's own calls (the filter list, read-tree, add, ls-files, write-tree) ran: no diff");
+  assert.equal(fs.readFileSync(mark, "utf8").trim().split("\n").filter(Boolean).length, 4, "only the fingerprint's own calls (read-tree, add, ls-files, write-tree; the filter list was read before and its config is unchanged) ran: no diff");
 });
 
 test("a block pending from another process (verify's own, outside the list): the wrap-up's Stop step waits and spends nothing", async () => {

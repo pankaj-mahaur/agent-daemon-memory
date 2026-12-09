@@ -186,11 +186,11 @@ test("opt-out: the user turns it off (own terminal + typed code); the agent can'
   const { project, env, done } = fx();
   try {
     const input = call(project, "Write", { file_path: testFile(project), content: TAMPERS["skip-added"] });
-    const real = { isTTY: () => true, ancestors: [], tty: { ask: async () => "acdf" }, code: "acdf" };
+    const real = { isTTY: () => true, ancestry: () => ({ verdict: "terminal" }), tty: { ask: async () => "acdf" }, code: "acdf" };
     // From an agent shell, without a terminal, under an agent (PTY wrapper + `env -i`), a wrong code: refused. On stays free.
     await assert.rejects(setVerifySetting("guard", "off", { env: { ...env, AD_TOOL_SHELL: "1" }, ...real }), /user's decision/);
     await assert.rejects(setVerifySetting("guard", "off", { env, ...real, isTTY: () => false }), /user's decision/);
-    await assert.rejects(setVerifySetting("guard", "off", { env: { PATH: process.env.PATH, AD_ROOT: env.AD_ROOT }, ...real, ancestors: [{ pid: 9, name: "node", args: "node /x/@anthropic-ai/claude-code/cli.js" }] }), /started by an agent/);
+    await assert.rejects(setVerifySetting("guard", "off", { env: { PATH: process.env.PATH, AD_ROOT: env.AD_ROOT }, ...real, ancestry: () => ({ verdict: "agent", agent: "Claude Code" }) }), /started by an agent/);
     await assert.rejects(setVerifySetting("guard", "off", { env, ...real, tty: { ask: async () => "nope" } }), /code didn't match/);
     assert.equal(await setVerifySetting("guard", "on", { env: { ...env, AD_TOOL_SHELL: "1" } }), "on");
     // The CLI from a non-terminal (the agent's shell): refused, nothing written.

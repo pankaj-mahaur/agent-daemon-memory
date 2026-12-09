@@ -364,7 +364,7 @@ const AGENT_SECRET_ENV = /(^|_)(API_?KEY|TOKEN|AUTH_?TOKEN|SECRET|SECRET_ACCESS_
 const HOST_ENV = /^(AD_|CLAUDE_|CLAUDECODE|CODEX_)/i;
 const bareSecretName = (k) => /^(PWD|OLDPWD)$/i.test(k);
 
-/** The env a check runs with: no colours, no parent test context, no AD_*, CLAUDE_* or CODEX_* variables; on the agent budget, no credentials. */
+/** The env a check runs with: no colours, no parent test context, none of the product's or the agent hosts' variables; on the agent budget, no credentials. */
 export function childEnv(env, { stripSecrets = false } = {}) {
   const e = { ...env, CI: env.CI ?? "1", FORCE_COLOR: "0", NO_COLOR: "1" };
   // A parent node:test run sets this; a child test runner would then report to it, not print counts.

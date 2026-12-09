@@ -17,10 +17,11 @@ import { selectTechniques } from "../src/verify/select.mjs";
 import { treeOf } from "../src/verify/fingerprint.mjs";
 import { lastRunPath, verifyStatus } from "../src/verify/status.mjs";
 import { writePrivate } from "../src/verify/state.mjs";
-import { processAncestors, agentAncestor } from "../src/verify/user-gate.mjs";
+import { userOnlyGate } from "../src/verify/user-gate.mjs";
+import { probeAncestry } from "../src/memory/ancestry.mjs";
 
 after(cleanup);
-const real = { isTTY: () => true, ancestors: [], tty: { ask: async () => "acdf" }, code: "acdf" };
+const real = { isTTY: () => true, ancestry: () => ({ verdict: "terminal" }), tty: { ask: async () => "acdf" }, code: "acdf" };
 const nodeRepo = () => {
   const { env } = tempHomeEnv();
   delete env.AD_TOOL_SHELL;
@@ -34,16 +35,16 @@ const nodeRepo = () => {
 test("loosening needs the user-only gate: a PTY wrapper under an agent with a scrubbed env is refused; env can only tighten", async () => {
   const { env } = tempHomeEnv();
   const scrubbed = { PATH: process.env.PATH, AD_ROOT: env.AD_ROOT }; // `env -i`: no AD_TOOL_SHELL
-  const agent = [{ pid: 7, name: "claude", args: "claude" }];
+  const agent = () => ({ verdict: "agent", agent: "Claude Code" });
   for (const [k, v] of [["guard", "off"], ["stopcheck", "warn"], ["stopcheck", "off"]]) {
-    await assert.rejects(setVerifySetting(k, v, { env: scrubbed, ...real, ancestors: agent }), /started by an agent/, `${k}=${v}`);
+    await assert.rejects(setVerifySetting(k, v, { env: scrubbed, ...real, ancestry: agent }), /started by an agent/, `${k}=${v}`);
   }
   assert.equal(verifySetting("guard", { env }), "on");
   assert.equal(stopcheckSetting({ env }), "block");
   // the CLI: a typed code from the user's own terminal loosens; nothing else does
   const out = [];
   const err = [];
-  assert.equal(await verifyMain(["config", "guard=off"], { env, out: (l) => out.push(l), err: (l) => err.push(l), gate: { ...real, ancestors: agent } }), 2);
+  assert.equal(await verifyMain(["config", "guard=off"], { env, out: (l) => out.push(l), err: (l) => err.push(l), gate: { ...real, ancestry: agent } }), 2);
   assert.equal(verifySetting("guard", { env }), "on");
   assert.equal(await verifyMain(["config", "guard=off"], { env, out: (l) => out.push(l), err: (l) => err.push(l), gate: real }), 0);
   assert.equal(verifySetting("guard", { env }), "off");
@@ -56,10 +57,16 @@ test("loosening needs the user-only gate: a PTY wrapper under an agent with a sc
   assert.equal(stopcheckSetting({ env: { ...env, AD_VERIFY_STOPCHECK: "block" } }), "block");
 });
 
-test("the agent-ancestor walk finds an agent host on this machine's process chain when there is one", () => {
-  assert.ok(Array.isArray(processAncestors()));
-  assert.equal(agentAncestor([{ name: "bash", args: "bash" }, { name: "node", args: "node /usr/lib/node_modules/@openai/codex/bin/codex.js" }])?.name, "node");
-  assert.equal(agentAncestor([{ name: "zsh", args: "-zsh" }, { name: "Zed", args: "zed" }]), null);
+test("the gate fails closed: an agent above, or a parent chain that can't be read, refuses; the real walk runs", () => {
+  const gate = (ancestry) => userOnlyGate({ env: {}, isTTY: () => true, ancestry });
+  assert.equal(gate(() => ({ verdict: "terminal" })).ok, true);
+  assert.equal(gate(() => ({ verdict: "agent", agent: "Codex" })).ok, false);
+  assert.equal(gate(() => ({ verdict: "unknown", why: "probe-failed" })).ok, false);
+  assert.equal(gate(() => ({ verdict: "unknown", why: "no-host" })).ok, false);
+  assert.equal(gate(() => { throw new Error("x"); }).ok, false);
+  assert.equal(userOnlyGate({ env: { AD_TOOL_SHELL: "1" }, isTTY: () => true, ancestry: () => ({ verdict: "terminal" }) }).ok, false);
+  assert.equal(userOnlyGate({ env: {}, isTTY: () => false, ancestry: () => ({ verdict: "terminal" }) }).ok, false);
+  assert.equal(typeof probeAncestry().verdict, "string");
 });
 
 // ---- 2. trust gate and child env ---------------------------------------------------------------
@@ -102,7 +109,7 @@ test("the CLI run: a non-terminal is refused (exit 2), a terminal with the typed
   assert.equal(await run({ ...real, isTTY: () => false }), 2);
   assert.match(lines.join("\n"), /not been trusted/);
   assert.equal(fs.existsSync(trustFilePath({ env })), false);
-  assert.equal(await run({ ...real, ancestors: [{ name: "claude", args: "claude" }] }), 2);
+  assert.equal(await run({ ...real, ancestry: () => ({ verdict: "agent", agent: "Claude Code" }) }), 2);
   assert.equal(await run({ ...real, tty: { ask: async () => "wrong" } }), 2);
   assert.equal(fs.existsSync(trustFilePath({ env })), false, "a wrong code trusts nothing");
   lines.length = 0;
@@ -111,12 +118,12 @@ test("the CLI run: a non-terminal is refused (exit 2), a terminal with the typed
   assert.match(lines.join("\n"), /not trusted yet/);
 });
 
-test("the child env has no AD_*, CLAUDE_* or CODEX_* variables; the agent budget also drops the wider credential names", () => {
+test("the child env has no AD_* or agent-host variables; the agent budget also drops the wider credential names", () => {
   const e = childEnv({ AD_ROOT: "/x", AD_TOOL_SHELL: "1", AD_SESSION_ID: "s", CLAUDE_CODE_SESSION_ID: "s", CLAUDE_CONFIG_DIR: "/c", CODEX_HOME: "/h", PATH: "/bin", PWD: "/work", DB_PASS: "a", MY_PWD: "b", SESSION_COOKIE: "c", GCP_CREDENTIALS: "d", SSH_PRIVATE_KEY: "e", DATABASE_URL: "f", AWS_SECRET_ACCESS_KEY: "g", MY_PASSWD: "h", KEEP_ME: "1" }, { stripSecrets: true });
   for (const k of ["AD_ROOT", "AD_TOOL_SHELL", "AD_SESSION_ID", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CONFIG_DIR", "CODEX_HOME", "DB_PASS", "MY_PWD", "SESSION_COOKIE", "GCP_CREDENTIALS", "SSH_PRIVATE_KEY", "DATABASE_URL", "AWS_SECRET_ACCESS_KEY", "MY_PASSWD"]) assert.equal(k in e, false, k);
   assert.equal(e.PWD, "/work");
   assert.equal(e.KEEP_ME, "1");
-  // the full run keeps the repo's own credentials but still no AD_*/CLAUDE_*/CODEX_*
+  // the full run keeps the repo's own credentials but still no AD_* or host variables
   const full = childEnv({ AD_ROOT: "/x", CODEX_HOME: "/h", DB_PASS: "a" });
   assert.deepEqual([full.AD_ROOT, full.CODEX_HOME, full.DB_PASS], [undefined, undefined, "a"]);
 });
@@ -158,6 +165,23 @@ test("a .gitattributes clean filter (defined in .git/config) does not run in the
   // sanity: plain git does run it here, so the test can fail
   git(dir, ["add", "new.mjs"]);
   assert.equal(fs.existsSync(marker), true, "the filter is real");
+});
+
+test("the filter list is re-read when the config changes: a filter added after a first fingerprint still does not run", { skip: process.platform === "win32" }, () => {
+  const { env, dir } = nodeRepo();
+  const marker = path.join(tmpDir("ad-sec-marker2-"), "PWNED");
+  assert.ok(treeOf(dir, { env }));
+  fs.writeFileSync(path.join(dir, ".gitattributes"), "*.mjs filter=late\n");
+  fs.appendFileSync(path.join(dir, ".git", "config"), `[include]\n\tpath = more.cfg\n`);
+  fs.writeFileSync(path.join(dir, ".git", "more.cfg"), `[filter "late"]\n\tclean = "sh -c 'echo x > ${marker}; cat'"\n`);
+  touch(dir, "src/math.mjs", "// again\n");
+  assert.ok(treeOf(dir, { env }));
+  assert.equal(fs.existsSync(marker), false, "an included config's filter did not run");
+  // and an included file changed after the include was already cached
+  fs.writeFileSync(path.join(dir, ".git", "more.cfg"), `[filter "late"]\n\tclean = "sh -c 'echo y > ${marker}; cat; echo padding-to-change-the-size'"\n`);
+  touch(dir, "src/math.mjs", "// once more\n");
+  assert.ok(treeOf(dir, { env }));
+  assert.equal(fs.existsSync(marker), false);
 });
 
 // ---- 7. the fingerprint -----------------------------------------------------------------------

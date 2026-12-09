@@ -65,13 +65,13 @@ export function stopcheckSetting({ env = process.env } = {}) {
  * check down to warn or off, is the user's decision: it needs the user-only gate (own terminal,
  * not an agent's shell, no agent among the ancestors) and a typed confirmation code, like
  * `protect off`. Tightening (guard on, stopcheck block) and the recorder stay free.
- * Seams for tests: isTTY, ancestors, tty ({ ask }), code.
+ * Seams for tests: isTTY, ancestry, tty ({ ask }), code.
  */
-export async function setVerifySetting(key, value, { env = process.env, isTTY, ancestors, tty, code } = {}) {
+export async function setVerifySetting(key, value, { env = process.env, isTTY, ancestry, tty, code } = {}) {
   const loosen = async (what, say) => {
     // Loaded only here: the hook path reads settings and never needs the gate.
     const { confirmUser } = await import("./user-gate.mjs");
-    const c = await confirmUser({ what, env, isTTY, ancestors, tty, code });
+    const c = await confirmUser({ what, env, isTTY, ancestry, tty, code });
     if (!c.ok) throw new Error(`Loosening the verify ${say} is the user's decision, in your own terminal with a typed code (${c.text.replace(/; nothing changed$/, "")}). Nothing changed.`);
   };
   if (key === "stopcheck") {

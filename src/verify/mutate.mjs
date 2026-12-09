@@ -59,7 +59,7 @@ function locate(name, { repo, env }) {
 }
 
 // Run a located tool (already resolved: no second PATH lookup).
-// The child gets no AD_*, CLAUDE_* or CODEX_* variables, and on the agent budget no credentials.
+// The child gets none of the product's or the agent hosts' variables, and on the agent budget no credentials.
 function runTool(loc, args, { cwd, env, timeoutMs, stripSecrets = true }) {
   return runTimeBoxed([loc, ...args], { cwd, env: childEnv(env, { stripSecrets }), timeoutMs });
 }

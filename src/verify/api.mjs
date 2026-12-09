@@ -17,7 +17,7 @@
 //     `session` names more sessions whose modes combine with the server's own, never fewer.
 //   - The repo's own commands (its scripts, test runner, mutation tool) run only once the user trusted them
 //     in their own terminal (`verify trust-repo`, repo-trust.mjs); until then verify_run and verify_trust mutate:true
-//     return `refused` and run nothing. Their child env has no AD_*, CLAUDE_* or CODEX_* variables.
+//     return `refused` and run nothing. Their child env has none of the product's or the agent hosts' variables.
 //   - The agent budget only. A user-set nonstop does not widen what a model call runs.
 //   - Text out is scrubbed (secret patterns), and a run that verified nothing never reads as a pass.
 //   - Nothing is downloaded or installed: mutation runs only when asked, with a tool already there.
