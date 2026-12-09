@@ -13,10 +13,16 @@
   nothing reads no file and runs no git; two new hook-latency rows measure the no-match and the match path.
   Only the last two sentences count, and a hedge (but, still, fails, next, plan, should, might, once, if) is no claim;
   css/html and generated output aren't code; the whole step has one ~2.5 s deadline and a repository too big to
-  fingerprint is remembered and skipped. Self-protection now protects `verify/settings.json` (guard, recorder,
-  stopcheck) from an agent's Write, Edit and shell.
+  fingerprint is remembered and skipped. Self-protection now protects the whole `<ad root>/verify/` folder (settings: guard, recorder,
+  stopcheck; last-run, run state, evidence, summaries, Stop-check state) from an agent's Write, Edit and shell, so a
+  forged `last-run.json` can't silence the check or fake `verify_status`; reading stays free.
   The `verify-change` description now leads with "before saying done", and `docs/verification.md` no longer says
   you don't have to type anything: it describes the Stop check as what it is.
+- Fix: the eval suites after their first run (`evals/`). Two graders read the session's tool list and
+  passed whenever the plugin was loaded; they now check what the model did. The two `/wrap-up` cases
+  send the command as the whole prompt (a command inside a sentence is plain text). The `critique`
+  case accepts a stop at the preset's approval step, and the README lists the flags a run needs and
+  why the `flows` cases are run by hand.
 - New: the rest of the session-end learning loop (M5 phase 2, [docs/session-end.md](docs/session-end.md)).
   Eight more proposal kinds, each with a review word, an apply path, an undo and the same
   signature, real-path, exclude and base-hash checks as phase 1:

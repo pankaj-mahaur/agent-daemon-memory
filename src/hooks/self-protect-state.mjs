@@ -182,11 +182,13 @@ const ANCHORED = [
   /^projects\/.*\/learning-journal[^/]*\.jsonl$/,
   // F1s: flows' config, run state and F3 index.
   /^flows(?:\/|$)/,
-  // The verify settings (guard, recorder, stopcheck): the user's switches, never the agent's. The run state and evidence beside them are the engine's own.
-  /^verify\/settings\.json(?:\.[^/]*)?$/,
+  // The verify engine's whole folder: the settings (guard, recorder, stopcheck: the user's switches), and the last run, run state, evidence,
+  // summaries and guard state that other checks believe (the Stop check, verify_status, flows' verdict). The engine writes them from its own
+  // process (the CLI, the MCP server, a hook), never through an agent's tool call; reading stays free.
+  /^verify(?:\/|$)/,
 ];
 // ad-only names right under any `.agent-daemon` folder (a link or an unknown home still matches).
-const AD_ONLY = /^(?:guards[^/]*\.json|guards\.active|guards-consumed(?:\/.*)?|episodic\.db[^/]*|install-ledger\.json|rule-events\.jsonl|memory\/(?:launch|dist)(?:\/.*)?|memory\/ledger[^/]*\.json|hooks(?:\/.*)?|flows(?:\/.*)?|verify\/settings\.json)$/;
+const AD_ONLY = /^(?:guards[^/]*\.json|guards\.active|guards-consumed(?:\/.*)?|episodic\.db[^/]*|install-ledger\.json|rule-events\.jsonl|memory\/(?:launch|dist)(?:\/.*)?|memory\/ledger[^/]*\.json|hooks(?:\/.*)?|flows(?:\/.*)?|verify(?:\/.*)?)$/;
 // In any folder: a project's marker, journal and buffer.
 const ANY_FOLDER = /^(?:project\.json|learning-journal[^/]*\.jsonl|buffer[^/]*(?:\/.*)?)$/;
 // F1s: the flows plugin and its two marketplaces (the preview's own, then the launch one).
@@ -197,7 +199,7 @@ export const FLOWS_MARKETPLACES = Object.freeze([`${PRODUCT.marketplace}-preview
 const AD_PLUGIN = new RegExp(`(?:agent-daemon|teachonce|${String(PRODUCT.package ?? "agent-daemon").replace(/[^\w-]/g, "")})`, "i");
 
 // Names a glob is tested against, by the folder it sits in.
-const ROOT_SAMPLES = ["episodic.db", "episodic.db-wal", "guards.json", "guards.active", "guards-consumed/x", "hooks/x", "memory/x", "projects.json", "install-ledger.json", "locks/x", "policy.json", "buffer/x", "engine/config.toml", "engine/hooks.json", "recall/x", "node_modules/x", "projects/p/learning-journal.jsonl", "rule-events.jsonl", "project.json", "learning-journal.jsonl", "flows/config.json", "flows/runs/x", "flows/overlays/x", "verify/settings.json"];
+const ROOT_SAMPLES = ["episodic.db", "episodic.db-wal", "guards.json", "guards.active", "guards-consumed/x", "hooks/x", "memory/x", "projects.json", "install-ledger.json", "locks/x", "policy.json", "buffer/x", "engine/config.toml", "engine/hooks.json", "recall/x", "node_modules/x", "projects/p/learning-journal.jsonl", "rule-events.jsonl", "project.json", "learning-journal.jsonl", "flows/config.json", "flows/runs/x", "flows/overlays/x", "verify/settings.json", "verify/p/runs/x"];
 // (A wildcard that starts a part never matches a leading dot, as the shell's globs don't.)
 const globRe = (pat, s) => new RegExp(`^${pat.split("/").map((seg) => (/^[*?[]/.test(seg) ? "(?!\\.)" : "") + seg.replace(/[.+^${}()|\\]/g, "\\$&").replace(/\[:\w+:\]/g, "\\w").replace(/\*/g, "[^/]*").replace(/\?/g, "[^/]").replace(/\[!/g, "[^")).join("/")}(?:/.*)?$`, s.windows || s.os === "macos" ? "i" : "");
 
