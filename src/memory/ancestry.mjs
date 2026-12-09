@@ -94,7 +94,8 @@ export function classifyChain(chain) {
     // A terminal the desktop itself just started (hyprctl dispatch exec, setsid -f, xdg-open):
     // any process of the user's can open one that runs `ad review`, so it needs the dialog code.
     if (freshDetached(chain, host)) return { verdict: "unknown", why: "fresh-detached-terminal" };
-    return { verdict: "terminal", root: name };
+    // (The terminal's own process rides along, not enumerable: the dialog code's display comes from it, dialog-code.mjs.)
+    return Object.defineProperty({ verdict: "terminal", root: name }, "host", { value: host, enumerable: false });
   }
   return { verdict: "unknown", why: TERMINALS.has(name) ? `${name} outside an install folder` : `host ${name}` };
 }

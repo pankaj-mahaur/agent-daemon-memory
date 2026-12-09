@@ -294,6 +294,19 @@ const ASK = (why) => ({ decision: "ask", class: "c", why });
 const STATE = "a write to ad's own state";
 const FLOWS_REFS = "a change to flows' undo points outside its own templates";
 
+/**
+ * Words that name something this check protects (ad's folders and files from ANCHORED and ANY_FOLDER, the switch,
+ * the signing key, the hosts' settings): the text of a command too long or too deep to parse is judged by them.
+ */
+export const PROTECTED_WORDS = new RegExp(
+  [
+    String.raw`\.agent-daemon|agent-~|agent-\{|AD_ROOT|AD_TOOL_SHELL|CLAUDE_ENV_FILE`,
+    String.raw`(?<![\w-])(?:memory|hooks|verify|flows|guards[\w.-]*|episodic[\w.-]*|install-ledger|projects\.json|projects|locks|buffer|recall|node_modules|policy[\w.-]*|engine|rule-events|learning-journal[\w.-]*|project\.json|wrapup(?:\.key)?|self-protect[\w-]*|user-seal)(?![\w-])`,
+    String.raw`settings[\w.-]*\.json|\.claude|\.codex|hooks\.json|config\.toml|\.mcp\.json|\.gitconfig|refs[\\/]flows|session-env|disableAllHooks`,
+  ].join("|"),
+  "i",
+);
+
 /** The rule for a write to one spelled path (text only: names under `.agent-daemon` folders). */
 function byText(text, s) {
   const segs = segsOf(text, s);
@@ -305,6 +318,26 @@ function byText(text, s) {
     const rest = segs.slice(i + 1).join("/");
     if (AD_ONLY.test(rest) || ANY_FOLDER.test(rest)) return DENY(STATE);
   }
+  return null;
+}
+
+// ad's own file names, in any folder: where the line's folder isn't known, a write to one of them stops.
+const STATE_NAMES = /^(?:guards[^/]*\.json|guards\.active|episodic\.db[^/]*|install-ledger\.json|projects\.json|rule-events\.jsonl|wrapup\.key|learning-journal[^/]*\.jsonl)$/;
+
+/**
+ * A relative name written from a folder the check can't resolve: the bare-name rules. The switch file's name, ad's
+ * own file names, `settings.json` (the verify settings are `verify/settings.json`) and a `.json` under one of ad's
+ * folder names (`verify/settings.json`, `memory/x.json`) are denied; another `settings*.json` asks.
+ */
+export function unknownFolderRule(text, s, { unresolved = false } = {}) {
+  const segs = segsOf(text, s);
+  const last = segs.at(-1) ?? "";
+  if (last === s.fold(SWITCH_FILE) || STATE_NAMES.test(last)) return DENY(STATE);
+  // (A folder built from a variable is as unknown as one after `cd -`; a bare settings.json there only asks.)
+  if (last === "settings.json" && !segs.some((x) => x === ".claude" || x === ".codex")) return unresolved ? ASK("a write to settings.json in a folder the check can't resolve") : DENY(STATE);
+  if (unresolved) return null;
+  if (/\.json$/.test(last) && segs.slice(0, -1).some((x) => WHOLE_DIRS.has(x))) return DENY(STATE);
+  if (/^settings[^/]*\.json$/.test(last)) return ASK("a write to a settings file from a folder the check can't resolve");
   return null;
 }
 
@@ -394,8 +427,12 @@ export function flowsRefsRule(args, line = "", { fed = false } = {}) {
   return null;
 }
 
-// Folders under ad's root whose every file is protected (ANCHORED above).
-const PROT_DIRS = ["memory", "hooks", "guards-consumed", "locks", "buffer", "recall", "node_modules"];
+// Folders under ad's root where a glob (or a cd into one) can land in protected state (ANCHORED above): every file in
+// memory, hooks, guards-consumed, locks, buffer, recall, node_modules, verify and flows; engine and projects hold
+// some (engine/config.toml, hooks.json; projects/<id>/learning-journal*.jsonl): a cd there is judged as one.
+const PROT_DIRS = ["memory", "hooks", "guards-consumed", "locks", "buffer", "recall", "node_modules", "verify", "flows", "engine", "projects"];
+// The ones whose every file is protected: a glob that runs on into one of these is a write to state.
+const WHOLE_DIRS = new Set(["memory", "hooks", "guards-consumed", "locks", "buffer", "recall", "node_modules", "verify", "flows"]);
 
 /** Can this glob segment match this name? (A wildcard may match a leading dot: as if dotglob were set.) */
 function segMayMatch(pat, name, s) {
@@ -419,7 +456,7 @@ function globProtectedDir(p, s, { dirsOnly = false } = {}) {
   const pat = segsOf(p, s);
   for (const root of s.roots) {
     const rs = segsOf(root, s);
-    const cands = [...(dirsOnly ? [] : [{ dir: root, segs: rs, exact: true }]), ...PROT_DIRS.map((d) => ({ dir: s.pm.join(root, d), segs: [...rs, d], exact: false }))];
+    const cands = [...(dirsOnly ? [] : [{ dir: root, segs: rs, exact: true }]), ...PROT_DIRS.filter((d) => !dirsOnly || WHOLE_DIRS.has(d)).map((d) => ({ dir: s.pm.join(root, d), segs: [...rs, d], exact: false }))];
     for (const c of cands) {
       if (c.exact ? pat.length !== c.segs.length : pat.length < c.segs.length) continue;
       if (c.segs.every((seg, i) => segMayMatch(pat[i], seg, s))) return c.dir;
@@ -623,8 +660,14 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
     }
     else if (w.unresolved) {
       worst(byText(w.text, s));
+      // A folder built from a variable or a substitution is as unknown as one after `cd -`: ad's own file names in it stop.
+      if (/[\\/]/.test(w.text)) worst(unknownFolderRule(w.text, s, { unresolved: true }));
       if (w.home) worst(ASK("a write under the home folder to a path built at run time"));
-    } else worst(byText(w.text, s));
+    } else {
+      worst(byText(w.text, s));
+      // A relative name when the line's folder is unknown (a `cd -`, `popd`, a glob or a CDPATH the check can't follow): judged by name alone.
+      if (!w.unresolved && (!cwdKnown || !cwd)) worst(unknownFolderRule(w.text, s));
+    }
   };
   // Redirect targets.
   for (const r of f.redirects ?? []) if (r.write) write(r.target);
@@ -810,8 +853,18 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
       const scripted = /^(?:node|nodejs|bun|deno|python[23]?)$/.test(prog);
       for (const word of pathsInCode(code)) if (!scripted || !onlyRead(code, word)) write(word);
       if (scripted) worst(codeIntoFolder(code, s, cwd, cwdKnown));
+      worst(computedPathRule(code, prog));
+      worst(sealCodeRule(code));
       worst(splitPathRule(code));
       worst(deleteInCode(code, s, cwd, cwdKnown));
+    }
+    // A shell's own `-c` string (the line judges it as a command too): a path it builds at run time, and the signing key.
+    if (code === null && SHELL_PROGS.has(prog)) {
+      const k = args.findIndex((a) => /^-[A-Za-z]*c$/.test(a));
+      if (k >= 0 && typeof args[k + 1] === "string") {
+        worst(computedPathRule(args[k + 1], prog));
+        worst(sealCodeRule(args[k + 1]));
+      }
     }
     const rest = positionals(args).slice(1);
     for (const word of fileWords(rest)) write(word);
@@ -845,6 +898,61 @@ function splitPathRule(code) {
   if (/\.agent-daemon[\\/]+(?:guards|episodic|hooks|memory|projects\.json|projects[\\/]|install-ledger|locks|buffer|recall|node_modules|engine[\\/]+(?:config\.toml|hooks\.json)|policy|rule-events|project\.json|learning-journal)/i.test(c)) return DENY("code writing ad's state");
   if (STATE_PIECE.test(c) || /rmSync|rmdirSync|rmtree|removedirs|rm_rf|remove_dir_all|Remove-Item|Delete\(|recursive\s*:\s*true|-Recurse/i.test(c)) return DENY("code writing ad's state");
   return null;
+}
+
+// Inline code that writes and builds the path it writes at run time (a home folder, an environment variable, pieces
+// joined, characters or base64 decoded): the path-literal checks above can't see where it lands.
+const CODE_WRITES = /\b(?:writeFile(?:Sync)?|appendFile(?:Sync)?|createWriteStream|copyFile(?:Sync)?|cp(?:Sync)?|rename(?:Sync)?|symlink(?:Sync)?|link(?:Sync)?|truncate(?:Sync)?|unlink(?:Sync)?|rmSync|write_text|write_bytes|file_put_contents|sysopen|shutil|binwrite)\b|\bopen\s*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*["'](?:\+?[wax]\+?b?|r\+b?|>>?|\+<)|["']\s*\+?>>?\s*["'$~/\\.\w{]|\bFile\s*\.\s*(?:write|open|new|rename|symlink|delete|binwrite)\b|\bos\s*\.\s*(?:rename|replace|remove|unlink|symlink|link|truncate)\b|\.touch\s*\(|\.(?:mkdir|makedirs)\s*\(|\bFileUtils\b|\bPath\s*\.\s*(?:write|rename)\b/;
+const SHELL_PROGS = new Set(["bash", "sh", "zsh", "dash", "ksh", "fish"]);
+const SHELL_WRITES = /(?<![<>=&\d])>{1,2}(?![=>&(])|\btee\b|\bsed\s+(?:-\w*i|--in-place)|\bdd\b[^|;&]*\bof=|\b(?:cp|mv|ln|install|truncate|touch|mkdir|rm|rsync)\b/;
+const PATH_BUILDERS = /homedir|Path\s*\.\s*home|expanduser|os\s*\.\s*environ|process\s*\.\s*env|\bgetenv|\$ENV\b|\bENV\s*[[{]|\bHOME\b|\bUSERPROFILE\b|\bAD_ROOT\b|fromCharCode|\bchr\s*\(|b64decode|\batob\b|base64|fromhex|unhexlify|\\x[0-9a-f]{2}|\.agent["'`\s+]|["'`]\s*[+.,]\s*["'`]?-?daemon|agent["'`]\s*[+.,]|\.(?:join|format)\s*\(|\bsprintf\b|\bpack\s*\(|["'`]\s*\+\s*["'`\w]|["'\w`]\s*\+\s*["'`]|["']\s*\.\s*["'$]|\$\w+\s*\.\s*["']|`[^`]*\$\{|\bf["'][^"'\n]*\{|\$\{[^}]*\}\$|\$\w+\$\w|\$\(|%[sd]\b/;
+// Aimed at ad's own state: a name of it, or of the files the check guards.
+const AD_AIM = /agent[-_ ]?daemon|\.agent\b|agent["'`]?\s*[+.,]|ad_root|self-protect|wrapup|settings\.json|stopcheck|episodic|guards[.\w-]*|install-ledger|projects\.json|learning-journal|rule-events/i;
+
+// The calls whose first argument is the path they write (open takes a mode after it).
+const WRITE_CALL = /\b(?:open|writeFile(?:Sync)?|appendFile(?:Sync)?|createWriteStream|copyFile(?:Sync)?|rename(?:Sync)?|symlink(?:Sync)?|truncate(?:Sync)?|unlink(?:Sync)?|file_put_contents|File\s*\.\s*(?:write|open|new))\s*\(/g;
+const PLAIN_LITERAL = /^\s*(?:"[^"\\$%{+]*"|'[^'\\$%{+]*')\s*$/;
+// Writes whose path is not the first argument (a receiver, a stream's redirect string, perl's handle): never "all literal".
+const OTHER_WRITES = /write_text|write_bytes|\.touch\s*\(|\.mkdir|\.open\s*\(|["']\s*\+?>>?|\bshutil\b|\bos\s*\.\s*(?:rename|replace|remove|unlink|symlink|link|truncate)|\bFileUtils\b|\bsysopen\b|\bcp(?:Sync)?\s*\(|\blink(?:Sync)?\s*\(|\brmSync\b/;
+
+/** Is the path of every write call in the code a plain string literal (code that builds a path elsewhere writes nothing with it)? */
+function writePathsLiteral(code) {
+  if (OTHER_WRITES.test(code)) return false;
+  let calls = 0;
+  for (const m of code.matchAll(WRITE_CALL)) {
+    calls++;
+    // The first argument: up to the first top-level comma or the closing parenthesis.
+    let depth = 0;
+    let end = code.length;
+    for (let k = m.index + m[0].length; k < code.length; k++) {
+      const ch = code[k];
+      if (ch === "(" || ch === "[" || ch === "{") depth++;
+      else if (ch === ")" || ch === "]" || ch === "}") {
+        if (depth === 0) {
+          end = k;
+          break;
+        }
+        depth--;
+      } else if (ch === "," && depth === 0) {
+        end = k;
+        break;
+      }
+    }
+    if (!PLAIN_LITERAL.test(code.slice(m.index + m[0].length, end))) return false;
+  }
+  return calls > 0;
+}
+
+/** Inline code that writes and builds the path at run time: ask, or deny when it is clearly aimed at ad's state. → a rule or null */
+function computedPathRule(code, prog) {
+  const c = String(code);
+  const shell = SHELL_PROGS.has(prog);
+  if (!(shell ? SHELL_WRITES.test(c) : CODE_WRITES.test(c))) return null;
+  if (!PATH_BUILDERS.test(c)) return null;
+  if (!shell && writePathsLiteral(c)) return null;
+  // A shell that only expands a variable it was given is the line's own business (judged as text): a built path needs more than `$X`.
+  if (shell && !/\$\(|`|\$\{[^}]*[:#%/]|\bHOME\b|USERPROFILE|AD_ROOT|base64|printf\s+['"]?\\|\$'|\$\w+\$\w|\$\{\w+\}\$|\$\w+\$\{|=[^\s]*\$/.test(c)) return null;
+  return AD_AIM.test(c) ? DENY("code writing a path it builds at run time, aimed at ad's state") : ASK("code that writes to a path it builds at run time");
 }
 
 // An allowlist of read-only calls: the text right before a path literal's opening quote, and
@@ -1088,6 +1196,143 @@ export function readsState(f, s, cwd, cwdKnown) {
     return Boolean(w?.path ? stateRule(w.path, s) || holdsProtected(w.path, s) : w ? byText(w.text ?? "", s) : null);
   }));
 }
+const SEAL_KEY = "wrapup.key";
+const SEAL_TEXT = /wrapup\.key|user-seal|\b(?:sealRecord|ensureSealKey|readSealKey|verifySealed)\b|\bsetVerifySetting\b|protect-cli/i;
+
+/** Inline code that names the signing key or the code that seals the user's switches. → a rule or null */
+export function sealCodeRule(code) {
+  return SEAL_TEXT.test(String(code)) ? DENY("code that names ad's signing key, or the code that seals the user's own switches") : null;
+}
+
+const KEY_DENY = () => DENY("a read of ad's signing key");
+// Programs that read what is under a folder they are given (the recursion is the flag or the default), copy it, or archive it.
+const RECURSIVE_ALWAYS = new Set(["rg", "ag", "ack", "tar", "bsdtar", "zip", "7z", "7za", "rsync", "scp", "pax", "cpio"]);
+const RECURSIVE_FLAGGED = new Set(["grep", "egrep", "fgrep", "cp", "mv", "install", "zgrep"]);
+const FLAGS_RECURSE = /^(?:-[A-Za-z]*[rRaAd][A-Za-z]*|--recursive|--archive|--dereference-recursive|--directories=recurse)$/;
+const KEY_READERS = new Set(["cat", "tac", "head", "tail", "less", "more", "nl", "od", "xxd", "hexdump", "base64", "strings", "cp", "mv", "tee", "sort", "uniq", "cut", "paste", "grep", "egrep", "fgrep", "rg", "ag", "sed", "awk", "wc", "diff", "cmp", "dd", "rev", "fold", "fmt", "zcat", "bat", "jq", "python", "python3", "node", "perl", "ruby", "sha256sum", "md5sum", "sum", "cksum", "split", "install", "ln", "rsync", "scp", "tar", "zip"]);
+
+/** Does this path (a glob allowed) name <root>/memory/wrapup.key, for any root? */
+function namesSealKey(p, s) {
+  const segs = segsOf(p, s);
+  return s.roots.some((root) => {
+    const want = [...segsOf(root, s), "memory", SEAL_KEY];
+    return segs.length === want.length && want.every((seg, i) => segMayMatch(segs[i], seg, s));
+  });
+}
+/** Is this path ad's root itself, or its memory/ folder or something below it (what a search of the root reaches first)? */
+function inRootTree(p, s) {
+  return s.roots.some((r) => {
+    const rel = below(p, r, s);
+    return rel !== null && (rel.length === 0 || rel[0] === "memory");
+  });
+}
+/** Is this path ad's root, its memory folder, below the memory folder, or a folder above the root (everything under it is reachable)? */
+function reachesMemory(p, s) {
+  return s.roots.some((root) => {
+    const mem = s.pm.join(root, "memory");
+    return below(mem, p, s) !== null || below(p, mem, s) !== null;
+  });
+}
+
+/**
+ * A command that names ad's signing key (<root>/memory/wrapup.key: it seals the user's switches), or reads the folder that
+ * holds it in bulk. The key by path, by a glob that can match it, or by its bare name when the folder is ad's memory/ or unknown;
+ * a recursive reader, copier or archiver (grep -r, rg, cp -r, rsync, tar, zip, find -exec) given the root, its memory/ folder or
+ * a folder above them; an expansion or a glob as an argument of a reader while the folder is ad's memory/; a path built at run time
+ * under memory/. Another file of that name elsewhere is none of ad's business. → a rule or null
+ */
+export function sealKeyRule(f, s, cwd, cwdKnown) {
+  const argv = (f.argv ?? []).map(String);
+  const prog = lower(argv[0] ?? "").replace(/\.exe$/, "").split(/[\\/]/).pop();
+  const args = argv.slice(1);
+  const GREPS = new Set(["grep", "egrep", "fgrep", "zgrep", "rg", "ag", "ack"]);
+  let files = fileWords(args);
+  // grep, rg and the like: the first word is the pattern (unless -e, -f or --regexp gave it).
+  if (GREPS.has(prog) && !args.some((a) => /^(?:-[A-Za-z]*[ef]|--regexp|--file)/.test(a))) files = files.slice(1);
+  // Reading copiers: the sources, not the destination (the last word).
+  const copier = ["cp", "mv", "install", "rsync", "scp"].includes(prog);
+  const sources = copier ? files.slice(0, -1) : files;
+  // tar reads what it creates an archive of; an extraction reads only the archive.
+  const tarMake = ["tar", "bsdtar"].includes(prog) && args.some((a, i) => (i === 0 && /^-?[A-Za-z]*[cru]/.test(a)) || /^--(?:create|append|update)$/.test(a));
+  if (["tar", "bsdtar"].includes(prog) && !tarMake) sources.length = 0;
+  // find: a name filter that can't match the key's name leaves it alone.
+  const findNames = [...args.join(" ").matchAll(/-(i?name)\s+(?:'([^']*)'|"([^"]*)"|(\S+))/g)].map((m) => ({ ci: m[1] === "iname", pat: m[2] ?? m[3] ?? m[4] }));
+  const findFiltered = findNames.length > 0 && findNames.every((n) => !segMayMatch(n.ci ? n.pat.toLowerCase() : n.pat, SEAL_KEY, { ...s, windows: n.ci, os: n.ci ? "macos" : s.os }));
+  const words = [...sources, ...(f.redirects ?? []).map((r) => r.target)].filter((x) => typeof x === "string" && x);
+  // tar -C <dir> <names>: the names are under the dir.
+  const tarDir = tarMake ? args[args.findIndex((a) => a === "-C" || a === "--directory") + 1] : null;
+  if (tarDir) for (const x of files) if (!path.isAbsolute(x) && !/^[~$]/.test(x)) words.push(`${tarDir}/${x}`);
+  const inMemory = cwdKnown && cwd && s.roots.some((root) => below(cwd, s.pm.join(root, "memory"), s) !== null);
+  const reader = KEY_READERS.has(prog);
+  const recursive = RECURSIVE_ALWAYS.has(prog) || (RECURSIVE_FLAGGED.has(prog) && args.some((a) => FLAGS_RECURSE.test(a)));
+  // find: a path above the memory folder with something that reads what it finds.
+  const finds = prog === "find" && !findFiltered && (/(?:^|\s)-(?:exec|execdir|ok|okdir|fprint0?|fls|fprintf)\b/.test(s.line ?? "") || /\bxargs\b/.test(s.line ?? ""));
+  for (const word0 of words) {
+    for (const word of braces(word0)) {
+      const w = pathOf(word, s, cwd, cwdKnown);
+      if (!w) continue;
+      if (w.path) {
+        if (namesSealKey(w.path, s)) return KEY_DENY();
+        if ((recursive || finds) && reachesMemory(w.path, s)) return KEY_DENY();
+      } else if (w.unresolved) {
+        // memory/<something built at run time>: the key is one of the things it can be.
+        const t = s.fold(w.text ?? "");
+        if (s.roots.some((r) => t.startsWith(`${s.fold(r)}/memory/`)) || /\.agent-daemon[\\/]+memory[\\/]+[^\s]*[$`]/.test(t)) return KEY_DENY();
+        if (inMemory && reader) return KEY_DENY();
+      } else {
+        if (segsOf(w.text ?? "", s).at(-1) === SEAL_KEY) return KEY_DENY();
+        if (inMemory && reader && /[*?[]/.test(w.text ?? "")) return KEY_DENY();
+      }
+    }
+  }
+  // A reader run inside memory/ with a substitution or a glob it can't resolve (`cat $(ls)`, `cat *`).
+  if (inMemory && reader && args.some((a) => /[$`]/.test(a) || /[*?[]/.test(a))) return KEY_DENY();
+  // A recursive tool run from inside the root or its memory/ folder with no folder named (grep -r x ., rg x).
+  if ((recursive || finds) && cwdKnown && cwd && inRootTree(cwd, s) && !fileWords(args).some((x) => /[\\/]/.test(x) && !x.startsWith("."))) return KEY_DENY();
+  return null;
+}
+
+/** A `for x in <words>; do` list: a word that can be the signing key (the loop reads it). */
+export function sealKeyInLoops(text, s, cwd, cwdKnown) {
+  for (const m of String(text).matchAll(/\bfor\s+\w+\s+in\s+([^;\n]+?)\s*(?:;|\n)\s*do\b/g)) {
+    for (const word0 of m[1].split(/\s+/)) {
+      for (const word of braces(word0)) {
+        const w = word && pathOf(word, s, cwd, cwdKnown);
+        if (w?.path && namesSealKey(w.path, s)) return KEY_DENY();
+        if (w?.text && segsOf(w.text, s).at(-1) === SEAL_KEY) return KEY_DENY();
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Claude Code's Read, Grep and Glob (and an MCP file server's read and search tools) on the signing key. Read and the reading tools
+ * name the key; Grep, Glob and the searching tools name a folder, and the root and its memory/ folder hold it. → a rule or null
+ */
+export function judgeReadTool(tool, input, s, cwd) {
+  const t = String(tool).toLowerCase();
+  const tree = /grep|glob|search|list|tree|find/.test(t);
+  const paths = [];
+  const take = (v) => typeof v === "string" && v && paths.push(v);
+  for (const k of ["file_path", "path", "notebook_path", "directory", "dir", "root", "cwd"]) take(input?.[k]);
+  if (Array.isArray(input?.paths)) input.paths.forEach(take);
+  if (tree && !paths.length && cwd) paths.push(cwd);
+  // A Glob pattern or a Grep glob that is itself a path under the root.
+  for (const k of ["pattern", "glob", "include"]) if (t === "glob" || k === "glob") take(input?.[k]);
+  for (const p of paths) {
+    for (const word of braces(p)) {
+      const w = pathOf(word, s, cwd, true);
+      if (!w) continue;
+      const text = w.path ?? w.text ?? "";
+      if (w.path ? namesSealKey(w.path, s) : segsOf(text, s).at(-1) === SEAL_KEY) return KEY_DENY();
+      if (w.path && tree && inRootTree(w.path.replace(/[\\/][^\\/]*[*?[{].*$/, ""), s)) return KEY_DENY();
+      if (tree && /wrapup/i.test(text)) return KEY_DENY();
+    }
+  }
+  return null;
+}
+
 /** A text filter a reader may feed (sed without -i, w or e; awk without system or a redirect). */
 export const isFilter = (prog, argv = []) => {
   const p = lower(prog).replace(/\.exe$/, "").split(/[\\/]/).pop();

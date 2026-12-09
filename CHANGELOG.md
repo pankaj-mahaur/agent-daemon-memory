@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+- Security: self-protection's findings from the 9 Dec audit (docs/security.md, docs/rules.md).
+  The switches the user alone may flip are tamper-evident: `protect off` and `verify config` seal their
+  records with an HMAC made with this install's own secret (the wrap-up key, one purpose each), and a
+  forged, copied or older unsigned `self-protect-off.json` or `verify/settings.json` is no switch (on, with
+  a note in `doctor` and `protect status`); an environment variable can now only tighten a verify setting
+  (`AD_VERIFY_GUARD=on`, `AD_VERIFY_STOPCHECK=block|warn`; `AD_VERIFY_MODE=nonstop` grants nothing).
+  The check also stops: a `cd` glob into `verify`, `flows`, `engine` or `projects`; a relative write after
+  `cd -`, `popd` or `pushd` (judged by name alone); inline code (`node -e`, `python -c`, `perl -e`,
+  `ruby -e`, `bash -c`) that writes to a path it builds at run time (asked, stopped when aimed at ad's
+  state); a command over 64 KB that names a protected thing or writes; `verify config guard=off|stopcheck=warn|off`
+  as a protected verb; reading or writing the signing key from the shell; NotebookEdit's `notebook_path`.
+  `protect off`, `verify config` loosening and registering an `AD_ROOT` share one user-only gate: no agent-shell
+  marker, a real terminal, no agent in the parent chain (`/proc`, `ps`; an unreadable chain refuses), and then the
+  dialog code whatever the ancestry says, since an agent can open a terminal of its own (`env -i`, a pty or a
+  `setsid -f` terminal no longer pass). `protect on` raises a sealed epoch, kept as two records (memory/ and hooks/) that
+  must agree and never default to 0, so an old `protect off` record can't be replayed. A bare `cd` goes home;
+  recursive readers of the root, `$(<wrapup.key)` and `read x < key` are stopped. Read, Grep and Glob are not routed
+  to the check (the plugin matcher stays Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell: a node start on every read
+  costs ~65 ms and a same-user script reads the key anyway). docs/security.md states what the seal and the rules do
+  and don't cover. A command over 64 KB that hides a write or exec asks (a protected name still denies).
+  `AD_ROOT` is used only when it is the default root or one the user registered (setup, in their own
+  terminal; sealed), else ignored with a stderr line; the home folder is the account's own (passwd); the stamp
+  that rate-limits the message is written inside the default root, never through a link. The plugin's PreToolUse entry now
+  names Bash and PowerShell and runs self-protection for a plugin-only install (it passes through when setup's
+  entry runs it).
 - Fixed: the release job's plugin-tree commit to main was never tested, because pushes made with `GITHUB_TOKEN` start no `push` or `pull_request` workflow (main sat red after 3.4.0). The job now dispatches `test.yml` and `validate-plugin.yml` on main after the commit or the fallback PR (`actions: write` on that job only; both workflows accept `workflow_dispatch`). `docs/releasing.md` gains the npm trusted-publisher binding, the npm propagation delay and the `dist/src/` tarball layout.
 - Fixed: `doctor` printed lines that seemed to contradict each other ("nothing in use yet: 70 learnings wait" next to "936 learnings in use, 165 waiting"). The recall row counts this project only, the learnings row counted every project, and neither said so. Both now name their scope ("in this project", "in all projects").
 
