@@ -302,6 +302,13 @@
       "reason": "the latency budget for the Codex host, which runs hooks through PowerShell on Windows"
     },
     {
+      "path": "testkit/memory-install-flows-kit.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "shared fake-home helpers for the install-flow tests: the fake Codex home and the Codex skill and agent folders they read"
+    },
+    {
       "path": "test/hook-latency.test.mjs",
       "rules": [
         "A"
