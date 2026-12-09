@@ -199,3 +199,38 @@ test("wrapup's signer and the user-seal use the same creator and format: one key
   assert.match(r.stdout.trim(), /^[0-9a-f]{64}$/, "the key sign.mjs made is one user-seal reads");
   assert.equal(fs.readFileSync(SEAL.keyPath(c.root), "utf8").trim(), r.stdout.trim());
 });
+
+// ---- the hook path stays light --------------------------------------------------------------------------------------------
+
+test("tool.before loads neither the ancestry probe, the dialog code nor the user-only gate (they belong to the user-only CLI actions)", { skip: process.platform === "win32" }, () => {
+  const c = fresh();
+  const log = path.join(c.home, "loaded.txt");
+  const loader = path.join(c.home, "trace.mjs");
+  fs.writeFileSync(loader, `import { registerHooks } from "node:module"; import fs from "node:fs";\nregisterHooks({ resolve(s, c, next) { const r = next(s, c); fs.appendFileSync(${JSON.stringify(log)}, r.url + "\\n"); return r; } });\n`);
+  const env = { ...process.env, HOME: c.home, USERPROFILE: c.home, AD_ROOT: c.root };
+  delete env.NODE_TEST_CONTEXT;
+  delete env.AD_TOOL_SHELL;
+  for (const command of ["ls -la", `echo x > ${c.root}/verify/settings.json`, "git status"]) {
+    fs.rmSync(log, { force: true });
+    const r = spawnSync(process.execPath, ["--import", `file://${loader}`, path.join(RUNTIME, "bin", "hook.mjs"), "tool.before", "--host", "claude-code"], { input: JSON.stringify({ session_id: "s", cwd: c.proj, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command } }), env, encoding: "utf8", timeout: 30_000 });
+    assert.equal(r.status, 0, r.stderr);
+    const loaded = fs.readFileSync(log, "utf8");
+    for (const heavy of ["memory/ancestry.mjs", "memory/dialog-code.mjs", "security/user-only.mjs"]) assert.ok(!loaded.includes(heavy), `${command}: ${heavy} was loaded`);
+  }
+});
+
+test("a command over 64 KB is judged without the parse: cheap, whatever it holds", async () => {
+  const { selfProtect } = await import("../src/hooks/self-protect.mjs");
+  const c = fresh();
+  const judge = (command) => selfProtect({ tool_name: "Bash", tool_input: { command }, cwd: c.proj, session_id: "s" }, { host: "claude", platform: "linux", home: c.home, root: c.root, folders: [], env: {} });
+  for (const body of ["x".repeat(70 * 1024), "echo hi; ".repeat(9000), `${"a b c ".repeat(12000)}`, "$(".repeat(20000), "'".repeat(70 * 1024)]) {
+    const t = performance.now();
+    const r = judge(`git push --force origin ${body}`);
+    const ms = performance.now() - t;
+    assert.ok(ms < 1500, `${ms.toFixed(0)} ms for ${body.slice(0, 12)}…`);
+    assert.ok(r === null || ["ask", "deny"].includes(r.decision));
+  }
+  assert.equal(judge(`${"x".repeat(70 * 1024)} && echo x > ${c.root}/memory/f`)?.decision, "deny");
+  assert.equal(judge(`${"x".repeat(70 * 1024)} && echo x > /tmp/f`)?.decision, "ask");
+  assert.equal(judge(`${"x".repeat(70 * 1024)}`), null);
+});

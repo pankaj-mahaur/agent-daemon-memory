@@ -143,11 +143,12 @@ test("1: the verify settings: an unsigned file can't loosen the guard or the Sto
   assert.equal(VS.settingsFileNote({ env }), null);
   // The agent's `verify config`: loosening refused (an agent process above), the refusal says why.
   fs.rmSync(c.vs);
-  assert.throws(() => VS.setVerifySetting("guard", "off", { env, ...agent }), /user's decision.*claude process/s);
+  assert.throws(() => VS.setVerifySetting("guard", "off", { env, ...agent }), /user's decision.*needs the code from the dialog/s, "no proof: the agent's loosening is refused");
+  // (The parent-chain checks, and the dialog, are userOnlyConfirm's: an agent above never gets a proof. See test 6.)
+  assert.equal((await GATE.userOnlyConfirm({ env: {}, isTTY: () => true, ancestry: agent.ancestry, dialog: async () => ({ ok: true }), out: () => {} })).ok, false);
   assert.throws(() => VS.setVerifySetting("stopcheck", "off", { env, ...agent }), /user's decision/);
   assert.throws(() => VS.setVerifySetting("stopcheck", "warn", { env, interactive: false }), /user's decision/);
   assert.throws(() => VS.setVerifySetting("guard", "off", { env: { ...env, AD_TOOL_SHELL: "1" }, ...user }), /user's decision/);
-  assert.throws(() => VS.setVerifySetting("guard", "off", { env, interactive: true, ancestry: () => ({ verdict: "unknown", why: "probe-failed" }) }), /couldn't be read/);
   assert.equal(fs.existsSync(c.vs), false, "nothing was written");
   // Tightening and the recorder stay free, and the file is sealed.
   assert.equal(VS.setVerifySetting("guard", "on", { env, ...agent }), "on");

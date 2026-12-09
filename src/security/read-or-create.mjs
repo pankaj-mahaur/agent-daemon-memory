@@ -6,7 +6,6 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { randomBytes } from "node:crypto";
 
 /**
  * The trimmed content of `file`, made once with `make()` when there is none. Concurrent creators agree: the first link wins and
@@ -29,7 +28,7 @@ export function readOrCreate(file, make) {
   const have = read();
   if (have) return have;
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
+  const tmp = `${file}.${process.pid}.${process.getBuiltinModule("node:crypto").randomBytes(4).toString("hex")}.tmp`;
   fs.writeFileSync(tmp, make(), { flag: "wx", mode: 0o600 });
   try {
     fs.linkSync(tmp, file);
@@ -47,4 +46,4 @@ export function readOrCreate(file, make) {
 }
 
 /** A new signing key: 32 random bytes as hex (the format wrapup/sign.mjs and user-seal.mjs both read). */
-export const newKey = () => randomBytes(32).toString("hex");
+export const newKey = () => process.getBuiltinModule("node:crypto").randomBytes(32).toString("hex");

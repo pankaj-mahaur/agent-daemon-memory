@@ -22,6 +22,9 @@
 import { agentShell, realTTY, seam } from "../memory/gate-env.mjs";
 import { probeAncestry } from "../memory/ancestry.mjs";
 import { confirmByDialog, DIALOG_TEXTS } from "../memory/dialog-code.mjs";
+import { isUserOnlyProof, issueProof } from "./user-proof.mjs";
+
+export { isUserOnlyProof };
 
 const VOUCHED = new Set(["terminal", "editor"]);
 
@@ -59,11 +62,6 @@ async function askLine(q) {
   }
 }
 
-const issued = new WeakSet();
-
-/** Is this a proof userOnlyConfirm issued (in this process)? A loosening writer takes no other. */
-export const isUserOnlyProof = (proof) => Boolean(proof && typeof proof === "object" && issued.has(proof));
-
 /**
  * The refusals above, then the dialog code, whatever the ancestry says. → { ok: true, proof } | { ok: false, text }
  * ask(question) reads the typed code (default: this terminal); out(line) says why a dialog is coming.
@@ -74,7 +72,5 @@ export async function userOnlyConfirm({ env = process.env, isTTY, ancestry, ask 
   const found = seam(ancestry, probeAncestry)() ?? { verdict: "unknown", why: "probe-failed" };
   const proved = await seam(dialog, confirmByDialog)({ ask, out, found, warning: DIALOG_TEXTS.loosening });
   if (!proved?.ok) return { ok: false, text: proved?.text ?? "this needs the code from the dialog." };
-  const proof = Object.freeze({});
-  issued.add(proof);
-  return { ok: true, proof };
+  return { ok: true, proof: issueProof() };
 }
