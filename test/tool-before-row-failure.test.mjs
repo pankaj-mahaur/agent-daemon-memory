@@ -13,7 +13,7 @@ const CASE = { name: "x", event: "tool.before", payload: (h) => ({ session_id: "
 const DENY = { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: "earlier row" } };
 
 async function withRows(first, second, state) {
-  const [a, b] = STEP_TABLE["tool.before"];
+  const [a, b] = ["rules-check", "verify-guard"].map((n) => STEP_TABLE["tool.before"].find((r) => r.name === n));
   const saved = [a.run, b.run];
   a.run = first;
   b.run = second;
