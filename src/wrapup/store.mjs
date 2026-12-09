@@ -11,11 +11,13 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { DAY_MS, EXPIRY_DAYS, RESTORE_DAYS, listJson, newId, readJson, sha256, sub, writeJson, normText } from "./util.mjs";
+import { DAY_MS, EXPIRY_DAYS, RESTORE_DAYS, listJson, newId, readJson, sha256, sub, wrapupDir, writeJson, normText } from "./util.mjs";
 import { KINDS } from "./kinds.mjs";
-import { signRecord, touchesSigned } from "./sign.mjs";
+import { SIGNED, SIGNED_MORE, signRecord, touchesSigned } from "./sign.mjs";
 
 const dir = (cwd) => sub(cwd, "proposals");
+/** What a record's signature binds it to: this project's wrap-up folder name (its project id). */
+export const proposalScope = (cwd) => path.basename(wrapupDir(cwd));
 const fileOf = (cwd, id) => path.join(dir(cwd), `${String(id).replace(/[^A-Za-z0-9._-]/g, "_")}.json`);
 const rejectedFile = (cwd) => path.join(sub(cwd, "ledger"), "rejected.json");
 
@@ -30,7 +32,8 @@ export function addProposal(cwd, rec, { now = Date.now() } = {}) {
   now = Math.max(now, lastCreated + 1);
   lastCreated = now;
   const row = { ...rec, id, v: 1, status: "pending", origin: "wrapup", model_drafted: true, created: now, expires: now + EXPIRY_DAYS * DAY_MS, tier: KINDS[rec.kind]?.tier ?? "C" };
-  row.sig = signRecord(row);
+  row.sv = 2;
+  row.sig = signRecord(row, proposalScope(cwd));
   writeJson(fileOf(cwd, id), row);
   return row;
 }
@@ -41,8 +44,15 @@ export function updateProposal(cwd, id, patch) {
   const cur = getProposal(cwd, id);
   if (!cur) return null;
   const next = { ...cur, ...patch, updated_at: patch.updated_at ?? Date.now() };
-  // A change to what apply acts on or the user is shown is signed again; a status change is not.
-  if (touchesSigned(patch)) next.sig = signRecord(next);
+  // A change to what apply acts on, what the user is shown, or the status is signed again (version 2). A record from before
+  // version 2 stays as it is on a status change (its old signature never covered one) and is signed anew only when its
+  // content is edited or it is explicitly re-reviewed (patch.sv = 2).
+  const legacy = cur.sv === undefined;
+  const content = Object.keys(patch).some((k) => SIGNED.includes(k) || SIGNED_MORE.includes(k));
+  if (touchesSigned(patch) && (!legacy || content || patch.sv === 2)) {
+    next.sv = 2;
+    next.sig = signRecord(next, proposalScope(cwd));
+  }
   writeJson(fileOf(cwd, id), next);
   return next;
 }
@@ -57,6 +67,10 @@ export function listProposals(cwd, { status = null, kinds = null, session = null
 }
 
 export const pendingCount = (cwd) => listProposals(cwd, { status: "pending" }).length;
+/** The waiting proposals that screened clean: the ones MAX_PENDING counts. */
+export const unflaggedPendingCount = (cwd) => listProposals(cwd, { status: "pending" }).filter((p) => !p.flagged).length;
+/** The waiting proposals that are flagged: capped by MAX_FLAGGED, apart from the rest. */
+export const flaggedPendingCount = (cwd) => listProposals(cwd, { status: "pending" }).filter((p) => p.flagged).length;
 
 /** A newer proposal for the same target and base replaces an older pending one (whatever its origin). */
 export function supersedeOlder(cwd, fresh) {

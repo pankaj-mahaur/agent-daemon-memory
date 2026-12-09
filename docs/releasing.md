@@ -139,7 +139,7 @@ again from `main`'s new tip.
   `gh workflow run test.yml` and `validate-plugin.yml` (`workflow_dispatch`) on the ref that
   holds the tree: `release/memory-v<version>` on the fallback path (every release now), `main`
   after a direct push; check those runs, or start them by hand with
-  `gh workflow run test.yml --ref release/memory-v<version>`.
+  `gh workflow run test.yml --ref release/memory-v<version>`. On dispatch `test.yml` runs the full matrix, not just the quick job.
 - The published tarball ships `dist/src/`, not `src/`. Consumers, including ad's
   tests, must not import package-internal `src/` paths.
 

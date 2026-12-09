@@ -63,7 +63,7 @@ export function render(s, { width = 80, header = null, effect = null } = {}) {
     const at = start + i === s.focus;
     const c = s.choice[r.key];
     const box = c === "yes" ? "[x]" : c === "no" ? "[-]" : "[ ]";
-    const tail = [r.source, r.status].filter(Boolean).map(clean).join(" · ");
+    const tail = [r.source, r.status, r.withheld ? `agents won't see it: ${r.withheld}` : null].filter(Boolean).map(clean).join(" · ");
     const shown = clean(s.edits[r.key] ?? r.text);
     const lead = `${at ? ">" : " "} ${box} #${r.ids[0]}${r.ids.length > 1 ? `+${r.ids.length - 1}` : ""} `;
     const room = w - lead.length - (tail ? tail.length + 3 : 0);

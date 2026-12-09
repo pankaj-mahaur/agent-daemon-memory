@@ -348,9 +348,10 @@ function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code",
     hooks: {
       UserPromptSubmit: [{ hooks: [claudeHook_("prompt.submit")] }],
       SessionStart: [{ hooks: [claudeHook_("session.start")] }],
-      // The verify trust guard: edit tools only (the test-path check is inside the hook; no
-      // run active → node start and one file read). Passes through when setup's entry runs it.
-      PreToolUse: [{ matcher: "^(Write|Edit|MultiEdit|NotebookEdit)$", hooks: [claudeHook_("tool.before", 5)] }],
+      // The edit tools and the shell (not Read, Grep or Glob: a node start on every read costs ~65 ms, and a same-user script reads the key anyway): self-protection (a plugin-only install has no other check on them) and the verify
+      // trust guard (the test-path check is inside the hook; no run active → node start and one file read). Both pass
+      // through when setup's tool.before entry runs them, so nothing runs twice.
+      PreToolUse: [{ matcher: "^(Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell)$", hooks: [claudeHook_("tool.before", 5)] }],
       PostToolUse: [{ matcher: "CronCreate|ScheduleWakeup", hooks: [claudeHook_("tool.after", 5)] }],
       SubagentStop: [{ hooks: [claudeHook_("subagent.stop", 5)] }],
       // The session-end learning loop (docs/session-end.md): an end phrase then at most one Stop block per session,

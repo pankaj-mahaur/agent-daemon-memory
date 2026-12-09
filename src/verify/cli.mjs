@@ -8,7 +8,7 @@
 //   config [guard=on|off] [recorder=on|off] [stopcheck=block|warn|off]    show or change the settings
 // The session's work mode (plan D13) shapes run and trust: read-only and plan-only run no
 // repo scripts (run shows the plan), auto keeps the 60 s agent budget, nonstop runs the full plan.
-// nonstop comes only from the user (the session's mode, or AD_VERIFY_MODE in the hook env):
+// nonstop comes only from the user (the session's mode; an env var may only tighten):
 // --mode can only tighten and never grants it.
 // Exit codes: 0 done (a summary that verified nothing says so), 1 a check failed, 2 usage.
 
@@ -26,7 +26,7 @@ import { mutate } from "./mutate.mjs";
 import { adRoot } from "../ad-root.mjs";
 import { MODE_NAMES, combine, currentSession, modeRecordState, readMode, label as modeLabel } from "../hooks/work-mode.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
-import { setVerifySetting, stopcheckSetting, verifySetting } from "./settings.mjs";
+import { envMayLoosen, loosensSetting, setVerifySetting, stopcheckSetting, verifySetting } from "./settings.mjs";
 import { lastRunPath, verifyStatus } from "./status.mjs";
 import { treeOf } from "./fingerprint.mjs";
 import { worktreeOf } from "./worktree.mjs";
@@ -50,7 +50,7 @@ const given = (v) => (typeof v === "string" && v.trim() && !v.includes("${") ? v
  * restrictive wins. An unknown mode name throws (the CLI exits 2). A session mode record that
  * exists but can't be read fails safe: nothing runs.
  * nonstop is never taken from `override` (an agent chooses that flag): it comes only from the
- * user, as the session's mode or AD_VERIFY_MODE=nonstop in the hook env.
+ * user, as the session's mode (AD_VERIFY_MODE=nonstop in the env no longer counts: an env var may only tighten).
  * @returns {{ modes: string[], label: string, runs: boolean, budget: string|null, note: string }}
  */
 export function verifyMode({ cwd, session, override, env = process.env, also = [] } = {}) {
@@ -60,7 +60,7 @@ export function verifyMode({ cwd, session, override, env = process.env, also = [
   // The safer rule: a passed --mode can only tighten, so nonstop in it grants nothing.
   const asked = named.filter((m) => m !== "nonstop");
   const ignoredNonstop = named.length !== asked.length;
-  const userNonstop = String(env.AD_VERIFY_MODE ?? "").toLowerCase() === "nonstop" ? ["nonstop"] : [];
+  const userNonstop = envMayLoosen() && String(env.AD_VERIFY_MODE ?? "").toLowerCase() === "nonstop" ? ["nonstop"] : [];
   const root = adRoot({ env });
   const s = given(session) ?? given(env.AD_SESSION_ID) ?? given(env.CLAUDE_CODE_SESSION_ID) ?? currentSession(cwd, { root });
   // `also`: more sessions whose modes count too (the model-callable tools pass every session they can
@@ -123,7 +123,18 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
   }
   if (o.cmd === "config") {
     try {
-      for (const [k, v] of o.sets) setVerifySetting(k, v, { env, interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY) });
+      // A loosening is the user's: the refusals and the dialog code first (security/user-only.mjs).
+      let proof;
+      if (o.sets.some(([k, v]) => loosensSetting(k, v))) {
+        const { userOnlyConfirm } = await import("../security/user-only.mjs");
+        const c = await userOnlyConfirm({ env, out: err });
+        if (!c.ok) {
+          err(`verify config: nothing changed: ${c.text}`);
+          return 2;
+        }
+        proof = c.proof;
+      }
+      for (const [k, v] of o.sets) setVerifySetting(k, v, { env, interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY), proof });
     } catch (e) {
       err(e.message);
       return 2;

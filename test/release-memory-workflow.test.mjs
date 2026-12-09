@@ -259,6 +259,35 @@ test("the release job dispatches CI on main after the tree commit (GITHUB_TOKEN 
   }
 });
 
+test("test.yml: one quick job on PRs and main, the full matrix nightly and on dispatch, an issue on a failed nightly", () => {
+  const y = fs.readFileSync(path.join(RUNTIME, ".github", "workflows", "test.yml"), "utf8").replace(/\r\n/g, "\n");
+  assert.match(y, /^ {2}schedule:\n {4}- cron: "30 21 \* \* \*"/m, "nightly cron");
+  assert.match(y, /^ {2}workflow_dispatch:\n {4}inputs:\n {6}os:\n(?: {8}.*\n)*? {8}options: \[all, ubuntu-latest, macos-latest, windows-latest\]/m, "OS choice on dispatch");
+  assert.match(y, /^concurrency:\n {2}group: \$\{\{ github\.workflow \}\}-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m, "cancel PR runs only");
+  const jobBlock = (id) => (y.match(new RegExp(`^ {2}${id}:\\n((?: {4}.*\\n|\\n| {6}.*\\n)*)`, "m")) || [])[0] || "";
+  const quick = jobBlock("quick");
+  assert.match(quick, /if: github\.event_name == 'pull_request' \|\| github\.event_name == 'push'/);
+  assert.doesNotMatch(quick, /npm test|node --test/, "no test run on a PR");
+  for (const id of ["plan", "test", "flows", "flows-run", "install-e2e"]) {
+    assert.ok(jobBlock(id), `job ${id} exists`);
+  }
+  for (const id of ["test", "flows", "flows-run", "install-e2e"]) {
+    assert.match(jobBlock(id), /needs: plan/, `${id} waits for the plan (nightly and dispatch only)`);
+    assert.match(jobBlock(id), /fromJSON\(needs\.plan\.outputs\.os\)/, `${id} follows the OS choice`);
+  }
+  assert.match(jobBlock("plan"), /if: github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch'/);
+  const issue = jobBlock("nightly-issue");
+  assert.match(issue, /github\.event_name == 'schedule'/);
+  assert.match(issue, /issues: write/);
+  assert.match(issue, /label nightly-ci/);
+  assert.match(issue, /gh issue (comment|create)/);
+  assert.equal((y.match(/issues: write/g) || []).length, 1, "issues: write on that job only");
+  assert.match(y, /^permissions:\n {2}contents: read$/m);
+  const v = fs.readFileSync(path.join(RUNTIME, ".github", "workflows", "validate-plugin.yml"), "utf8").replace(/\r\n/g, "\n");
+  assert.match(v, /cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/);
+  assert.match(v, /runs-on: ubuntu-latest/);
+});
+
 test("a real run publishes from main only", () => {
   const s = steps("publish");
   assert.match(s[0].body, /REF: \$\{\{ github\.ref \}\}/, "the ref reaches the script through env");

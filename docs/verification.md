@@ -49,7 +49,7 @@ Verification follows the session's work mode (`/agent-daemon-memory:mode`); ever
 
 The engine reads the mode from the session (`--session`, `AD_SESSION_ID`, or the project's current session). `--mode <name>` only tightens: it is combined with the session's modes and the most restrictive wins, so `--mode read-only` in an `auto` session runs nothing, and `--mode nonstop` in a `read-only` session still runs nothing. An unknown mode name (`readonly`, `Read-Only`) is refused with exit 2 and the list of known modes. A session mode record that exists but can't be read fails safe: nothing runs, and the summary says so.
 
-**Who can set `nonstop`.** Only you. `nonstop` comes from your session's mode (set with the mode command) or from `AD_VERIFY_MODE=nonstop` in the hook environment, and nowhere else. A `--mode nonstop` passed on the command line, which an agent can choose, is ignored: the summary notes that, and the run stays on the agent budget. A passed `--mode` can only tighten, never grant. The trust guard follows the same rule (see Trust guard), and `verify config guard=off` is refused unless you run it in your own terminal.
+**Who can set `nonstop`.** Only you. `nonstop` comes from your session's mode (set with the mode command), and nowhere else: `AD_VERIFY_MODE=nonstop` in an environment is ignored, since an environment variable can only tighten. A `--mode nonstop` passed on the command line, which an agent can choose, is ignored: the summary notes that, and the run stays on the agent budget. A passed `--mode` can only tighten, never grant. The trust guard follows the same rule (see Trust guard), and `verify config guard=off` is refused unless you run it in your own terminal.
 
 No mode lets the agent deploy, shift traffic, or run load or chaos tests against production.
 
@@ -68,8 +68,7 @@ NotebookEdit from the plugin, the same tools plus patches (`*** Update/Add/Delet
 and shell writes (`sed -i`, redirects, a command that names a test file) from the entry
 setup installs. When the edit adds a skip, only or xfail, drops assertions whose checks
 are gone, or weakens an assertion, the user is asked, with a one-line reason. It never
-denies, and it asks at most once per file per session. When you set
-`AD_VERIFY_MODE=nonstop` in the hook's environment, and on hosts or permission modes that
+denies, and it asks at most once per file per session. In your session's nonstop mode, and on hosts or permission modes that
 can't show a question, the flag is written into the run's summary instead, with a one-line
 notice. A run's own `--mode nonstop` never loosens the guard. A test file moved to a
 non-test path counts as deleted.
@@ -188,21 +187,20 @@ Then it blocks once with a short reason: "You changed code and are about to say 
 
 It is cheap. A reply that claims nothing costs one string check and reads no file. Only a claim reads settings, the mode record and the transcript's tail, then runs git three times for the fingerprint (a few tens of milliseconds on a small repository). The whole step has one deadline of about 2.5 seconds, and every git call gets what is left of it: a repository too big to fingerprint in that time is skipped, and the session remembers that, so its later Stops skip straight away without running git. It never touches the memory store. It blocks at most once per tree: say done again on the same unverified tree and it stays quiet; change code and it can fire again. If wrap-up would block on the same Stop, this check wins and wrap-up waits for the next one, with its own once-per-session block unspent.
 
-Settings: `verify config stopcheck=block|warn|off` (default `block`), or `AD_VERIFY_STOPCHECK` in the hook's environment (it wins). `warn` only tells you, in a line under the reply (the model sees nothing); `off` is silent. Loosening it (`warn`, `off`) is your decision, in your own terminal: it is refused from the agent's shell and without a terminal, and self-protection denies an agent's Write, Edit or shell command any write into the engine's folder (`~/.agent-daemon/verify/`: the settings file with `guard`, `recorder` and `stopcheck`, and the last run, run state, evidence, summaries and this check's own state), so the switches can't be set and the evidence can't be forged. The engine writes those files from its own process (the CLI, the MCP server, a hook); reading them stays free. With the plugin and setup's entry both installed, only setup's runs the check.
+Settings: `verify config stopcheck=block|warn|off` (default `block`), or `AD_VERIFY_STOPCHECK=block|warn` in the environment (it can only tighten: `off` and a looser value than the file's are ignored). `warn` only tells you, in a line under the reply (the model sees nothing); `off` is silent. Loosening it (`warn`, `off`) is your decision, in your own terminal: it is refused from the agent's shell and without a terminal, and self-protection denies an agent's Write, Edit or shell command any write into the engine's folder (`~/.agent-daemon/verify/`: the settings file with `guard`, `recorder` and `stopcheck`, and the last run, run state, evidence, summaries and this check's own state), so the switches can't be set and the evidence can't be forged. The engine writes those files from its own process (the CLI, the MCP server, a hook); reading them stays free. With the plugin and setup's entry both installed, only setup's runs the check.
 
 ## Opt-outs and settings
 
 - `verify.guard=off`: no question when a test file is loosened or a skip is added.
   Your decision: `verify config guard=off` in your own terminal (refused from the agent's
-  shell or without a terminal), or `AD_VERIFY_GUARD=off` in the hook's environment. While
+  shell or without a terminal), (`AD_VERIFY_GUARD=on` in the environment can only tighten; `off` there is ignored). While
   it is off, a verify run shows one notice that test edits aren't checked.
 - `verify.recorder=on`: record test runs (above). `verify config recorder=on`, or
   `AD_VERIFY_RECORDER=on`.
 - `verify.stopcheck=warn|off`: the Stop check only warns you, or does nothing (above).
-  Your decision: `verify config stopcheck=warn` in your own terminal, or
-  `AD_VERIFY_STOPCHECK=warn|off` in the hook's environment. `block` is the default and stays free to set.
+  Your decision: `verify config stopcheck=warn` in your own terminal (the environment can't loosen it). `block` is the default and stays free to set.
 
-Settings live in `~/.agent-daemon/verify/settings.json`; the environment wins.
+Settings live in `~/.agent-daemon/verify/settings.json`, sealed by `verify config` with this install's own secret; a file that isn't (forged, or from before the seal) can only say the defaults or tighter, and `doctor` says when it ignores one. The environment can only tighten: `AD_VERIFY_GUARD=on`, `AD_VERIFY_STOPCHECK=block|warn`. `verify config` loosening also needs the user-only gate: no agent shell marker, a real terminal, and no agent process above it.
 
 `doctor` shows both settings as they are now (below); nothing new can be switched from the agent's shell.
 

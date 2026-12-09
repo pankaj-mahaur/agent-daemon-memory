@@ -213,7 +213,7 @@ test("review round 1: variables, globs and braces, copies into a folder, pipes i
     ["deny", `awk '{print > "/home/dev/.agent-daemon/guards.json"}' x`],
     ["deny", "npm install -g foo --prefix=/home/dev/.agent-daemon"],
     // filters stay filters; ordinary work stays ordinary
-    ["allow", "grep -rn x ~/.agent-daemon/memory | sed -n 1,20p"],
+    ["deny", "grep -rn x ~/.agent-daemon/memory | sed -n 1,20p"], // a recursive search of memory/ reaches the signing key
     ["allow", "cat ~/.agent-daemon/guards.json | jq ."],
     ["deny", "cat ~/.agent-daemon/guards.json | python3 -m json.tool"], // (not a text filter: the spec's rule)
     ["allow", "rm -rf ~/projects/old-app ~/.cache/pip"],

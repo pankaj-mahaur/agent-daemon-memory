@@ -192,16 +192,30 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
     return 0;
   }
 
-  // The plugin's PreToolUse entry (edit tools only): the trust guard and nothing else; the
-  // rules check stays the setup entry's. Passes through when that entry runs the guard (D21).
+  // The plugin's PreToolUse entry (the edit tools and the shell): self-protection, then the trust guard. The rules check
+  // stays the setup entry's, and so does self-protection when that entry is installed: both pass through when setup's
+  // `rules-check` entry runs (D21), so nothing runs twice. A plugin-only install has no other entry, so without this its
+  // shell and file tools would reach no check at all. Fails open, like the setup entry (a failure goes to the hook log).
   async function pluginGuardMain() {
     try {
       const { input } = (await io()).parseWhole(text, { over });
-      const G = await import("../verify/guard.mjs");
-      if (!input || !G.guardApplies(input)) return print({}), 0;
+      if (!input) return print({}), 0;
       const { hostOf } = await import("./host-capabilities.mjs");
       const host = hostOf(input, { flag: hostFlag });
-      const out = await G.verifyGuard(input, { host, cwd: projectDir(input, host), shell: false, skip: () => pluginSkips(G.GUARD_STEP, host) });
+      let out = null;
+      try {
+        const tb = await import("./tool-before.mjs");
+        if (tb.selfProtectTriggered(input) && !(await pluginSkips("rules-check", host))) {
+          let spOff = false;
+          const sp = (await import("./self-protect.mjs")).selfProtect(input, { host, onOff: () => (spOff = true) });
+          if (spOff) await log("self-protect: off");
+          if (sp) out = tb.selfProtectDecision(sp, input, host);
+        }
+      } catch (err) {
+        await log(`self-protection failed in the plugin's entry (the call ran unchecked): ${err?.message ?? err}`);
+      }
+      const G = await import("../verify/guard.mjs");
+      if (!out && G.guardApplies(input)) out = await G.verifyGuard(input, { host, cwd: projectDir(input, host), shell: false, skip: () => pluginSkips(G.GUARD_STEP, host) });
       print(out ?? {});
     } catch (err) {
       await log(`verify guard failed (the call ran unasked): ${err?.message ?? err}`);

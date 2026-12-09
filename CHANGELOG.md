@@ -10,6 +10,46 @@
 - Security (marketplace): `build-host-packages --git-sources` now writes `sha` next to `ref`, resolved from each plugin's `{name}--v{version}` tag (an annotated tag is peeled to its commit) or given with `--git-sources-sha`, and refuses a missing tag. The marketplace on main pins the 3.4.0 tags to commit 40b99d7.
 - Security (installer): the guard copy is verified file by file (`guardIntact` hashes every file the manifest lists, not the manifest alone) and a mismatch refuses to load it; backups and the ad-root folders the installer creates are owner-only (0o700 folders, 0o600 files); the installer and `flows allow` refuse to edit JSON settings that hold a duplicate key; the hook root check refuses a backslash on POSIX. The check caches hashes by mtime, ctime, size and inode (about 15 ms warm). A process running as the same user can still rewrite the guard copy: that depends on the host's sandbox.
 - Security (flows): `flows context` no longer prints branch or skill names (`branch: none|ok|hidden`, a short hash for bound skills, a count for repo skills).
+- CI: pull requests and pushes to `main` run one quick job (brand, claims, flows checks, build; about a
+  minute) instead of the 3-OS, 2-node test matrix, and a new push cancels the old PR run. The full matrix
+  (windows, macOS, node 22 and 24, flows shards, flows run, install e2e) runs nightly at 21:30 UTC and on
+  `workflow_dispatch` (with an OS choice); a failed nightly opens or updates one `nightly-ci` issue. The
+  release workflow's CI dispatch still runs the whole matrix. New `npm run ci:local` (`--quick`,
+  `--file <text>`) runs the same checks and the full test suite in parallel in your own terminal; inside
+  an agent's shell it skips the seam tests that refuse there and says so. See docs/contributing.md.
+- Security: self-protection's findings from the 9 Dec audit (docs/security.md, docs/rules.md).
+  The switches the user alone may flip are tamper-evident: `protect off` and `verify config` seal their
+  records with an HMAC made with this install's own secret (the wrap-up key, one purpose each), and a
+  forged, copied or older unsigned `self-protect-off.json` or `verify/settings.json` is no switch (on, with
+  a note in `doctor` and `protect status`); an environment variable can now only tighten a verify setting
+  (`AD_VERIFY_GUARD=on`, `AD_VERIFY_STOPCHECK=block|warn`; `AD_VERIFY_MODE=nonstop` grants nothing).
+  The check also stops: a `cd` glob into `verify`, `flows`, `engine` or `projects`; a relative write after
+  `cd -`, `popd` or `pushd` (judged by name alone); inline code (`node -e`, `python -c`, `perl -e`,
+  `ruby -e`, `bash -c`) that writes to a path it builds at run time (asked, stopped when aimed at ad's
+  state); a command over 64 KB that names a protected thing or writes; `verify config guard=off|stopcheck=warn|off`
+  as a protected verb; reading or writing the signing key from the shell; NotebookEdit's `notebook_path`.
+  `protect off`, `verify config` loosening and registering an `AD_ROOT` share one user-only gate: no agent-shell
+  marker, a real terminal, no agent in the parent chain (`/proc`, `ps`; an unreadable chain refuses), and then the
+  dialog code whatever the ancestry says, since an agent can open a terminal of its own (`env -i`, a pty or a
+  `setsid -f` terminal no longer pass). `protect on` raises a sealed epoch, kept as two records (memory/ and hooks/) that
+  must agree and never default to 0, so an old `protect off` record can't be replayed. A bare `cd` goes home;
+  recursive readers of the root, `$(<wrapup.key)` and `read x < key` are stopped. Read, Grep and Glob are not routed
+  to the check (the plugin matcher stays Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell: a node start on every read
+  costs ~65 ms and a same-user script reads the key anyway). docs/security.md states what the seal and the rules do
+  and don't cover. A command over 64 KB that hides a write or exec asks (a protected name still denies).
+  `AD_ROOT` is used only when it is the default root or one the user registered (setup, in their own
+  terminal; sealed), else ignored with a stderr line; the home folder is the account's own (passwd); the stamp
+  that rate-limits the message is written inside the default root, never through a link. The plugin's PreToolUse entry now
+  names Bash and PowerShell and runs self-protection for a plugin-only install (it passes through when setup's
+  entry runs it).
+- Fixed (security, memory and session-end learning): approving a learning, a memory-file proposal, a forget or a reword could write through a repository's symlink (`.claude/memory/MEMORY.md` pointing at `~/.claude/CLAUDE.md`, or a linked `.claude/memory` folder). Every memory-file write now goes through one checked writer (`src/memory/memory-file.mjs`): no link or hard link on the way, a real place inside the project, its data folder or its own `~/.claude/projects/<encoded path>` folder (no longer all of `projects/`), `O_NOFOLLOW` on the open; a link candidate is skipped; the review shows the destination; a learning's undo takes its file write back.
+- Fixed (security): the skill-powers screen was bypassed by YAML forms (quoted keys, merge keys, anchors and aliases). A strict front-matter reader now refuses those forms, names `allowed-tools`, `hooks`, `context`, `agent` and `shell` by their parsed keys and flags any key outside `name`, `description` and a short display list. The hidden-character screen covers every Unicode format character and the blank-rendering letters (U+061C, U+3164, U+2800, U+034F, U+206A-206F, U+FFF9-FFFB, ...).
+- Fixed (security): an unbounded search query could freeze the memory server. The query keeps 500 characters and 32 distinct words; the server holds each tool's declared type, enum, length, range and item limits in one place (schemas without limits gained them), refuses a call over 64 KiB or a line over 1 MiB, and `memory_feedback` takes 20 verdicts per note and project. The 30-proposal cap counts only unflagged proposals; flagged ones are capped at 20 apart.
+- Fixed (security): secret redaction missed a secret split by an invisible character (soft hyphen, U+3164, U+2800, ...), `mysql -p<x>`, `sshpass -p`, `-u user:pass`, `--password '<x>'`, several provider shapes (Twilio, Discord, Telegram, Shopify, Vercel, Supabase, Doppler, Sentry) and long hex or base64 `NAME=value` values; and `example` or `xxx` anywhere in a value exempted it. Placeholders now count only as the whole value.
+- Fixed (security): the recall-time injection screen was weaker than the wrap-up submit screen. Notes whose origin is not the user (agent, wrap-up, import, unknown) now face the full screen when they are shown: flagged ones are withheld, and URLs and shell snippets in served ones are defanged.
+- Fixed (security): wrap-up record signatures (version 2) bind the project, an ad-root id and the status, and must be lowercase hex. A record from before is shown as `RE-REVIEW`, skipped by batch accept and never applied as it is.
+- Fixed (security, review round): the strict front-matter reader now handles an indented root mapping, a `...` line and block scalars; the user-wide memory file is exactly `<ad root>/user.md`; a memory write re-checks its folder after the open and before the rename; placeholders no longer let `PASSWORD=Hunter2EXAMPLE` or `PASSWORD=<S3cr3tPass>` through, and the entropy rule skips paths, git SHAs, `-u user:group` and `--pass true`; a note with no origin is treated as untrusted at recall and descriptive notes ("Never push directly to main; open a PR") are served, with the reason shown in `ad review` when one is withheld; the profile is screened line by line; the signing key and ad-root id are created whole or not at all; the memory server keeps its old leniency (`null` as absent, `limit` as a numeric string), counts bytes, and drops an over-long stdin line while it arrives.
+- Fixed: a work mode a tool added to yours is named as the agent's ("set by you; the agent added guided"), not "(set by you)". Tightening only, as before.
 - Fixed: the release job's plugin-tree commit to main was never tested, because pushes made with `GITHUB_TOKEN` start no `push` or `pull_request` workflow (main sat red after 3.4.0). The job now dispatches `test.yml` and `validate-plugin.yml` on main after the commit or the fallback PR (`actions: write` on that job only; both workflows accept `workflow_dispatch`). `docs/releasing.md` gains the npm trusted-publisher binding, the npm propagation delay and the `dist/src/` tarball layout.
 - Fixed: `doctor` printed lines that seemed to contradict each other ("nothing in use yet: 70 learnings wait" next to "936 learnings in use, 165 waiting"). The recall row counts this project only, the learnings row counted every project, and neither said so. Both now name their scope ("in this project", "in all projects").
 
