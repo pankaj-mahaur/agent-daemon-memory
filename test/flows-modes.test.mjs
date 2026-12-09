@@ -435,7 +435,7 @@ test("memory_mode says where the mode came from: set by you, or noticed in a pro
   assert.deepEqual({ ...WM.readSessionMode(cwd, { root }), session: undefined }, { session: undefined, modes: ["loop"], source: "user", readable: true, scope: "folder" });
   // the tool adds a tightening mode to the user's and keeps the user's source; it can't add a loosening one
   WM.modeTool({ action: "set", mode: "guided" }, { cwd, root });
-  assert.match(WM.modeTool({}, { cwd, root }), /work mode guided \+ loop \(set by you\)/);
+  assert.match(WM.modeTool({}, { cwd, root }), /work mode guided \+ loop \(set by you; the agent added guided\)/);
   assert.match(WM.modeTool({ action: "set", mode: "nonstop" }, { cwd, root }), /nonstop would loosen it/);
   say("hello", root, cwd, "t2");
   WM.modeTool({ action: "set", mode: "guided" }, { cwd, root });

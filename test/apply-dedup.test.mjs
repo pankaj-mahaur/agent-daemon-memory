@@ -46,7 +46,7 @@ const entries = async (memPath) => (await fs.readFile(memPath, "utf8")).split(/\
 async function applyLearnings({ classified, sessionId, cwd }) {
   const memPath = path.join(cwd, ".agent-daemon", "memory", "activeContext.md");
   const before = await entries(memPath);
-  await appendToMemory(memPath, classified, sessionId, new Date().toISOString());
+  await appendToMemory(memPath, classified, sessionId, new Date().toISOString(), { cwd });
   return { memoryProjectAppended: (await entries(memPath)) - before };
 }
 

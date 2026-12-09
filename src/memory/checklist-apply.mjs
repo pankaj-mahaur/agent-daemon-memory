@@ -81,7 +81,7 @@ export async function applyPlan(handle, token, p, o) {
   }
 
   const memoryFile = o.memoryFile ?? [path.join(os.homedir(), ".agent-daemon", "user.md")];
-  for (const id of p.forget) if (inProject(handle, id, keys) && forgetAccepted(handle, token, id, { memoryFile })) res.forgotten.push(id);
+  for (const id of p.forget) if (inProject(handle, id, keys) && forgetAccepted(handle, token, id, { memoryFile, cwd: o.projectCwd })) res.forgotten.push(id);
   for (const id of p.keep) if (inProject(handle, id, keys) && keepNote(handle, token, id, { now })) res.kept.push(id);
   for (const id of p.restore) {
     const r = restoreLearning(handle, { ref: { id }, asker: "cli-token", token, keys, now });
@@ -94,8 +94,8 @@ export async function applyPlan(handle, token, p, o) {
   if (o.projectMemory && res.accepted.length) {
     try {
       const { appendToMemory } = await import("../digest/proposals.mjs");
-      const rows = res.accepted.map((id) => handle.get("SELECT category, text, evidence, confidence, tags FROM learnings WHERE id = ?", [id])).filter(Boolean);
-      await appendToMemory(o.projectMemory, rows.map((r) => ({ learning: { type: r.category, text: r.text, evidence_quote: r.evidence, confidence: r.confidence, tags: tagsOf(r.tags) } })), null, now.toISOString());
+      const rows = res.accepted.map((id) => handle.get("SELECT category, text, evidence, confidence, tags, project_path FROM learnings WHERE id = ?", [id])).filter(Boolean);
+      await appendToMemory(o.projectMemory, rows.map((r) => ({ learning: { type: r.category, text: r.text, evidence_quote: r.evidence, confidence: r.confidence, tags: tagsOf(r.tags) } })), null, now.toISOString(), { cwd: o.projectCwd ?? rows.find((r) => r.project_path)?.project_path });
     } catch {
       // no memory file here: the store is what recall reads
     }

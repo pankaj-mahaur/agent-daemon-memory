@@ -28,7 +28,7 @@ Annotations: read-only, idempotent, local only.
 
 | Argument | Type | Required | Meaning |
 |---|---|---|---|
-| `query` | string | yes | free-text search query |
+| `query` | string (≤ 500 chars) | yes | free-text search query (at most 500 characters; only the first 32 distinct words count) |
 | `scope` | `project` / `global` / `any` | no | default any (this project's notes and notes accepted as global) |
 | `limit` | integer 1–5 | no | max results (1–5) |
 
@@ -50,7 +50,7 @@ Annotations: read-only, idempotent, local only.
 
 | Argument | Type | Required | Meaning |
 |---|---|---|---|
-| `path` | string | yes | file path or basename, e.g. 'src/auth.ts' or 'auth.ts' |
+| `path` | string (≤ 512 chars) | yes | file path or basename, e.g. 'src/auth.ts' or 'auth.ts' |
 | `scope` | `project` / `global` / `any` | no | default any (this project's notes and notes accepted as global) |
 | `limit` | integer 1–5 | no | max results (1–5) |
 
@@ -62,7 +62,7 @@ Annotations: read-only, idempotent, local only.
 
 | Argument | Type | Required | Meaning |
 |---|---|---|---|
-| `id` | integer 1– | yes | learning id (shown as [id N] in index results) |
+| `id` | integer 1–9007199254740991 | yes | learning id (shown as [id N] in index results) |
 | `limit` | integer 1–50 | no | max results (1–50) |
 
 ### `memory_get` — Get learnings
@@ -107,7 +107,7 @@ Annotations: writes, not idempotent, local only.
 
 | Argument | Type | Required | Meaning |
 |---|---|---|---|
-| `id` | integer 1– | yes | learning id (shown as [id N] in index results) |
+| `id` | integer 1–9007199254740991 | yes | learning id (shown as [id N] in index results) |
 | `verdict` | `useful` / `stale` / `wrong` | yes |  |
 
 ### `memory_mode` — Work mode

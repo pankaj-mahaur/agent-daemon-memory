@@ -299,7 +299,7 @@ test("no cache yet: a branch that matches no note gets the freshest notes; a def
   for (const branch of ["feat/payment-webhooks", "master"]) {
     const dir = real(H.gitProject(path.join(ROOT, "work", `nocache-${branch.replace(/\W/g, "")}`), branch));
     const S6 = await H.projectStore(dir);
-    const topics = ["Never push directly to master without the release checklist", "Storybook stories live next to each component", "Use the shared date helpers for all timezones", "Feature flags are read once per request", "Image uploads are resized by the worker queue", "Sentry tags every error with the tenant id", "Translations are pulled from Crowdin weekly", "Database seeds must stay idempotent"];
+    const topics = ["Releases are cut from master after the release checklist", "Storybook stories live next to each component", "Use the shared date helpers for all timezones", "Feature flags are read once per request", "Image uploads are resized by the worker queue", "Sentry tags every error with the tenant id", "Translations are pulled from Crowdin weekly", "Database seeds must stay idempotent"];
     topics.forEach((text, i) => S6.add({ text, created_at: ago(30 + i), accepted_at: ago(30 + i) }));
     S6.close();
     const r = H.runHook("session.start", H.sessionStart(dir, `nc-${branch}`), { host: "memory-only", project: dir, preload: null });

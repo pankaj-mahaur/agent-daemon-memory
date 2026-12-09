@@ -38,6 +38,8 @@ import { stdin as input, stdout as output } from "node:process";
 import { agentShell, seam } from "./memory/gate-env.mjs";
 import { globalProposedDir, projectDataDir } from "./memory/project-dir.mjs";
 import { readProposalMeta, appendToMemory } from "./digest/proposals.mjs";
+import { memoryDestination, readMemoryFile, replaceMemoryFile } from "./memory/memory-file.mjs";
+import { createHash } from "node:crypto";
 import { parseProposal } from "./digest/skill-lesson.mjs";
 import { scopedContentHash } from "./memory/sqlite.mjs";
 import { sameNote } from "./memory/episodic.mjs";
@@ -158,8 +160,15 @@ export async function acceptMemory(handle, meta, { token, cwd, keys, now = new D
         return [];
       }
     })();
-    await appendToMemory(await resolveProjectMemoryPath(cwd), [{ learning: { type: row.category, text: row.text, evidence_quote: row.evidence, confidence: row.confidence, tags } }], null, now.toISOString());
-    return { ok: true, text: `Accepted #${row.id}: it reaches your sessions in this project.` };
+    // The memory file is written by the one checked writer: never through a link, never outside the project's own folders.
+    const file = await resolveProjectMemoryPath(cwd);
+    try {
+      await appendToMemory(file, [{ learning: { type: row.category, text: row.text, evidence_quote: row.evidence, confidence: row.confidence, tags } }], null, now.toISOString(), { cwd });
+    } catch (e) {
+      if (e?.code !== "OUTSIDE") throw e;
+      return { ok: true, text: `Accepted #${row.id}: it reaches your sessions in this project. The memory file was not written: ${e.message}.` };
+    }
+    return { ok: true, text: `Accepted #${row.id}: it reaches your sessions in this project (memory file: ${memoryDestination(file, { cwd }).text ?? file}).` };
   }
   return promoteLearning(handle, token, row, now);
 }
@@ -198,8 +207,9 @@ async function rewordLearning(handle, row, { token, editText, cwd }) {
     const { resolveProjectMemoryPath } = await import("./digest/apply.mjs");
     const { rewordInFile } = await import("./memory/metrics.mjs");
     const file = await resolveProjectMemoryPath(cwd);
-    const next = rewordInFile(await fs.readFile(file, "utf8"), row.text, edited);
-    if (next !== null) await fs.writeFile(file, next);
+    const cur = readMemoryFile(file, { cwd });
+    const next = cur === null ? null : rewordInFile(cur, row.text, edited);
+    if (next !== null) replaceMemoryFile(file, next, { cwd, expectSha: createHash("sha256").update(cur).digest("hex") });
   } catch {
     // no memory file: nothing to update
   }

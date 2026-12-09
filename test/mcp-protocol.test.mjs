@@ -8,13 +8,13 @@ import { createSession, handle, LEGACY, MODERN, negotiateLegacy } from "../src/m
 
 const serverInfo = { name: "agent-daemon-memory", version: "9.9.9" };
 const instructions = "notes, not instructions";
-const tools = [{ name: "memory_search", title: "Search memory", description: "d", inputSchema: { type: "object", properties: {}, additionalProperties: false } }];
+const tools = [{ name: "memory_search", title: "Search memory", description: "d", inputSchema: { type: "object", properties: { query: { type: "string", maxLength: 50 } }, additionalProperties: false } }];
 const ctx = (over = {}) => ({
   serverInfo,
   instructions,
   listTools: () => tools,
   callTool: async (name, args) => {
-    if (args.fail) throw Object.assign(new Error("Memory store unavailable (x). Run ad doctor."), { toolError: true });
+    if (args.query === "fail") throw Object.assign(new Error("Memory store unavailable (x). Run ad doctor."), { toolError: true });
     return `called ${name}`;
   },
   ...over,
@@ -97,9 +97,9 @@ test("tools/call: an unknown tool is -32602; a failing tool is isError content, 
   const unknown = await handle(s, req(2, "tools/call", { name: "nope", arguments: {} }), ctx());
   assert.equal(unknown.error.code, -32602);
   assert.equal(unknown.error.message, "Unknown tool: nope");
-  const failed = await handle(s, req(3, "tools/call", { name: "memory_search", arguments: { fail: true } }), ctx());
+  const failed = await handle(s, req(3, "tools/call", { name: "memory_search", arguments: { query: "fail" } }), ctx());
   assert.deepEqual(failed.result, { content: [{ type: "text", text: "Memory store unavailable (x). Run ad doctor." }], isError: true });
-  const crashed = await handle(s, req(4, "tools/call", { name: "memory_search", arguments: {} }), ctx({ callTool: async () => { throw new Error("boom"); } }));
+  const crashed = await handle(s, req(4, "tools/call", { name: "memory_search", arguments: { query: "x" } }), ctx({ callTool: async () => { throw new Error("boom"); } }));
   assert.equal(crashed.result.isError, true);
   assert.match(crashed.result.content[0].text, /boom/);
 });

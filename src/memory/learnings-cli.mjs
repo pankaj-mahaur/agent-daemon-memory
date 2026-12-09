@@ -324,10 +324,12 @@ async function editVerb(argv, o) {
     try {
       const { resolveProjectMemoryPath } = await import("../digest/apply.mjs");
       const { rewordInFile } = await import("./metrics.mjs");
-      const fsp = await import("node:fs/promises");
+      const { readMemoryFile, replaceMemoryFile } = await import("./memory-file.mjs");
+      const { createHash } = await import("node:crypto");
       const file = await resolveProjectMemoryPath(o.cwd);
-      const next = rewordInFile(await fsp.readFile(file, "utf8"), row.text, r.text);
-      if (next !== null) await fsp.writeFile(file, next);
+      const cur = readMemoryFile(file, { cwd: o.cwd });
+      const next = cur === null ? null : rewordInFile(cur, row.text, r.text);
+      if (next !== null) replaceMemoryFile(file, next, { cwd: o.cwd, expectSha: createHash("sha256").update(cur).digest("hex") });
     } catch {
       // no memory file: nothing to update
     }

@@ -20,6 +20,7 @@ import { projectDataDir } from "../src/memory/project-dir.mjs";
 import { resolveDocTarget } from "../src/wrapup/docs.mjs";
 import { skillRisks, contentFlags } from "../src/wrapup/screen.mjs";
 import { signRecord, verifyRecord } from "../src/wrapup/sign.mjs";
+import { proposalScope } from "../src/wrapup/store.mjs";
 import { isGeneratedPrompt, wrapupReason } from "../src/hooks/generated-prompts.mjs";
 import { markStopBlock, clearStopBlock, otherBlockPending } from "../src/hooks/stop-state.mjs";
 import { runStopSteps } from "../src/hooks/stop-steps.mjs";
@@ -58,7 +59,7 @@ test("the loop's files live under the ad root's protected memory folder, never i
 
 test("a record written into the folder by something else is refused: no signature, or content changed after signing", async () => {
   const { records: [r] } = await submitVia(world, [{ kind: "handoff", title: "h", body: "benign state" }]);
-  assert.equal(verifyRecord(getProposal(P, r.id)), true);
+  assert.equal(verifyRecord(getProposal(P, r.id), proposalScope(P)), true);
   const token = await realToken();
   // content changed on disk after the signature
   const file = path.join(wrapupDir(P), "proposals", `${r.id}.json`);

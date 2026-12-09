@@ -14,9 +14,10 @@ on:
 permissions:
   contents: read
 
+# A new push cancels the old run of the same PR; main is never cancelled.
 concurrency:
-  group: validate-plugin-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:

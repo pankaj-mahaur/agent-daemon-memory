@@ -8,8 +8,8 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { claudeConfigDir } from "../env/host-dirs.mjs";
-import { projectDataDir, projectMemoryCandidates } from "../memory/project-dir.mjs";
+import { projectMemoryCandidates } from "../memory/project-dir.mjs";
+import { checkMemoryFile } from "../memory/memory-file.mjs";
 import { refusedPath } from "./kinds.mjs";
 import { skillsDir } from "./skills.mjs";
 import { inside, realOrResolved, sha256, sub } from "./util.mjs";
@@ -94,24 +94,30 @@ export function evalText(p) {
 // memory file -------------------------------------------------------------------------------
 
 /**
- * The project's memory file and the folder a write to it may go to. The same file the digest and the note
- * apply write; judged by its real path: inside the project's data folder, the project, or the user's
- * Claude folder for projects. → { ok:true, file, root } or { ok:false, why }
+ * The project's memory file and where a write to it may go. The same file the digest and the note apply write,
+ * judged by the one checked writer (memory/memory-file.mjs): no link in the file or any folder from the project, its data
+ * folder or its own Claude folder down to it, and a real place inside one of those (never all of ~/.claude/projects).
+ * A candidate that is a link is skipped for the next one. → { ok:true, file, root, real, destination } or { ok:false, why }
  */
 export function memoryTarget(cwd, env = process.env) {
-  const cands = projectMemoryCandidates(cwd);
-  const file = cands.find((c) => fs.existsSync(c)) ?? cands[0];
-  const real = realOrResolved(file);
-  const roots = [realOrResolved(projectDataDir(cwd, { env })), realOrResolved(cwd), realOrResolved(path.join(claudeConfigDir({ env }), "projects"))];
-  const root = roots.find((r) => inside(r, real));
-  if (!root) return { ok: false, why: "the memory file is outside the folders a proposal may write" };
-  try {
-    const st = fs.lstatSync(file);
-    if (st.isSymbolicLink() || !st.isFile()) return { ok: false, why: "the memory file is not a plain file" };
-  } catch {
-    // created by the apply
+  const cands = projectMemoryCandidates(cwd, env);
+  let refused = null;
+  let file = null;
+  for (const c of cands) {
+    const g = checkMemoryFile(c, { cwd, env });
+    if (!g.ok) {
+      refused ??= g.why;
+      continue;
+    }
+    if (fs.existsSync(c)) {
+      file = c;
+      break;
+    }
   }
-  return { ok: true, file, root: path.dirname(file) };
+  file ??= cands[0];
+  const g = checkMemoryFile(file, { cwd, env });
+  if (!g.ok) return { ok: false, why: refused && !fs.existsSync(file) ? refused : g.why };
+  return { ok: true, file, root: path.dirname(file), real: g.real, destination: g.real === path.resolve(file) ? path.resolve(file) : `${path.resolve(file)} (really ${g.real})` };
 }
 
 // skills to retire --------------------------------------------------------------------------

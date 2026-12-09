@@ -18,7 +18,7 @@ import { recallRows, pendingRows } from "../memory/recall.mjs";
 import { hookProjectKeys } from "../memory/scope.mjs";
 import { projectIdOf, markOwnFolder, ownFolderIsUsers, projectClause } from "../memory/projects.mjs";
 import { statusSql } from "../memory/trust.mjs";
-import { safeNoteText } from "../memory/render-safe.mjs";
+import { profileNeutralizer, safeNoteText } from "../memory/render-safe.mjs";
 import { listRules, pauseRules, removeRule } from "../memory/rules-service.mjs";
 import { afterReview } from "../memory/rules-finish.mjs";
 import { loadGuards } from "../hooks/guards.mjs";
@@ -325,8 +325,12 @@ export function createMemory(opts = {}) {
       async archive(token, id, { cwd = process.cwd(), memoryFile } = {}) {
         guarded();
         const dir = path.resolve(cwd);
-        const files = memoryFile ?? [await run(() => resolveProjectMemoryPath(dir)).catch(() => null), path.join(ctx.root, "user.md")];
-        return archiveLearning(await h(), token, Number(id), projectSlug(dir), { memoryFile: files });
+        const own = [await run(() => resolveProjectMemoryPath(dir)).catch(() => null), path.join(ctx.root, "user.md")];
+        // A caller-supplied memoryFile counts only when it is the project's memory file or user.md (any other is left alone); the checked writer judges those again.
+        const asked = memoryFile == null ? null : [].concat(memoryFile).filter((f) => f != null).map((f) => path.resolve(String(f)));
+        const ownSet = own.filter(Boolean).map((f) => path.resolve(f));
+        const files = asked ? asked.filter((f) => ownSet.includes(f)) : own;
+        return archiveLearning(await h(), token, Number(id), projectSlug(dir), { memoryFile: files, cwd: dir });
       },
       /** Make a user fact (ref "fact:<id>") apply in every project; asks the user to type "accept". The exit code. */
       promote: async ({ ref, io, out } = {}) =>
@@ -544,7 +548,7 @@ export function createMemory(opts = {}) {
             tags = Array.isArray(tags) ? tags : [];
             // Raw text only for ad; any other host gets what an agent would be shown.
             if (raw) return { ...r, tags };
-            return { ...r, text: safeNoteText(String(r.text ?? "")), evidence: r.evidence == null ? null : safeNoteText(String(r.evidence)), tags };
+            return { ...r, text: safeNoteText(String(r.text ?? ""), { origin: r.origin ?? null }), evidence: r.evidence == null ? null : safeNoteText(String(r.evidence), { origin: r.origin ?? null }), tags };
           });
         });
       },
@@ -591,7 +595,7 @@ export function createMemory(opts = {}) {
         const opts = await withKeys(o.scope === "global" && !o.cwd ? { ...o, global: true } : o, ["factLimit", "learningLimit"]);
         const profile = await readStore(null, (x) => withDb(x, () => buildUserRepresentation(opts)));
         if (format !== "markdown") return profile;
-        return profile ? representationToMarkdown(profile, { compact, neutralize: safeText === true ? (t) => safeNoteText(t) : neutralizeText }) : "";
+        return profile ? representationToMarkdown(profile, { compact, neutralize: safeText === true ? profileNeutralizer(profile) : neutralizeText }) : "";
       },
     }),
     ingest: Object.freeze({

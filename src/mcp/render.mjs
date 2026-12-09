@@ -34,7 +34,7 @@ const unreviewed = (r) => (r.status === "pending" ? " (unreviewed)" : "");
 /** INDEX layer: one line per learning. */
 export function renderLearnings(rows) {
   if (!rows.length) return "(no results)";
-  return capBytes(head(rows.map((r) => `[id ${r.id}] ${r.category}${unreviewed(r)} (conf ${conf(r.confidence)}): ${safeNoteText(r.text, { evidence: r.evidence })}`).join("\n")), MAX_RESPONSE_BYTES);
+  return capBytes(head(rows.map((r) => `[id ${r.id}] ${r.category}${unreviewed(r)} (conf ${conf(r.confidence)}): ${safeNoteText(r.text, { evidence: r.evidence, origin: r.origin ?? null })}`).join("\n")), MAX_RESPONSE_BYTES);
 }
 
 /** The JSON tags column as a clean string[] (best effort). */
@@ -55,11 +55,11 @@ export function renderDetailed(rows) {
     const tier = r.derivation ? `, ${r.derivation}` : "";
     const lines = [
       `[id ${r.id}] ${r.category}${tier}${unreviewed(r)} (conf ${conf(r.confidence)}, seen ${r.observed_count ?? 1}×, retrieved ${r.retrieval_count ?? 0}×)`,
-      safeNoteText(r.text, { maxChars: MAX_DETAIL_TEXT_CHARS, evidence: r.evidence }),
+      safeNoteText(r.text, { maxChars: MAX_DETAIL_TEXT_CHARS, evidence: r.evidence, origin: r.origin ?? null }),
     ];
-    if (r.evidence) lines.push(`evidence: ${safeNoteText(r.evidence, { maxChars: 400 })}`);
+    if (r.evidence) lines.push(`evidence: ${safeNoteText(r.evidence, { maxChars: 400, origin: r.origin ?? null })}`);
     const tags = parseTags(r.tags);
-    if (tags.length) lines.push(`tags: ${tags.map((t) => safeNoteText(t, { maxChars: 80 })).join(", ")}`);
+    if (tags.length) lines.push(`tags: ${tags.map((t) => safeNoteText(t, { maxChars: 80, origin: r.origin ?? null })).join(", ")}`);
     lines.push(r.session_id ? `from session ${r.session_id} on ${r.created_at}${r.project_slug ? ` (project ${r.project_slug})` : ""}` : `recorded ${r.created_at}${r.project_slug ? ` (project ${r.project_slug})` : ""}`);
     return lines.join("\n");
   });
@@ -70,12 +70,12 @@ export function renderDetailed(rows) {
 export function renderTimeline(tl) {
   if (!tl) return "(no learning with that id)";
   const l = tl.learning;
-  const first = `[id ${l.id}] ${l.category} (conf ${conf(l.confidence)}): ${safeNoteText(l.text, { evidence: l.evidence })}`;
+  const first = `[id ${l.id}] ${l.category} (conf ${conf(l.confidence)}): ${safeNoteText(l.text, { evidence: l.evidence, origin: l.origin ?? null })}`;
   const sess = tl.session
     ? `session ${tl.session.id} — ${tl.session.started_at || "?"} → ${tl.session.ended_at || "?"} [${tl.session.digest_status}]${tl.session.project_slug ? ` (${tl.session.project_slug})` : ""}`
     : l.session_id ? `session ${l.session_id} (no session row)` : "(no originating session recorded)";
   const neighbors = (tl.neighbors || []).length
-    ? tl.neighbors.map((n) => `  [id ${n.id}] ${n.category} (conf ${conf(n.confidence)}): ${safeNoteText(n.text, { evidence: n.evidence })}`).join("\n")
+    ? tl.neighbors.map((n) => `  [id ${n.id}] ${n.category} (conf ${conf(n.confidence)}): ${safeNoteText(n.text, { evidence: n.evidence, origin: n.origin ?? null })}`).join("\n")
     : "  (no sibling learnings from this session)";
   return capBytes(head(`${first}\n${sess}\nsame-session learnings:\n${neighbors}`), MAX_DETAIL_BYTES);
 }
@@ -83,7 +83,7 @@ export function renderTimeline(tl) {
 /** user_facts_list. */
 export function renderFacts(rows) {
   if (!rows.length) return "(no user facts recorded yet)";
-  return capBytes(head(rows.map((r) => `[fact ${r.id}] ${r.category} (conf ${conf(r.confidence)}, seen ${r.observed_count}×): ${safeNoteText(r.text)}`).join("\n")), MAX_DETAIL_BYTES);
+  return capBytes(head(rows.map((r) => `[fact ${r.id}] ${r.category} (conf ${conf(r.confidence)}, seen ${r.observed_count}×): ${safeNoteText(r.text, { origin: r.origin ?? null })}`).join("\n")), MAX_DETAIL_BYTES);
 }
 
 /** memory_profile, from representationToMarkdown. */
