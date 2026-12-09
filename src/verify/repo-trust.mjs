@@ -28,6 +28,7 @@ import path from "node:path";
 import { adRoot } from "../ad-root.mjs";
 import { command as productCommand } from "../product.mjs";
 import { findOnPath } from "../safe-spawn.mjs";
+import { safeGit } from "./git-safe.mjs";
 import { SEAL_PURPOSE, sealRecord, verifySealed } from "../security/user-seal.mjs";
 import { resolveTool } from "./run.mjs";
 import { STATE_FORMAT, writePrivate } from "./state.mjs";
@@ -96,16 +97,61 @@ function identity(file, rootReal, env) {
 
 // ---- how the repo runs ---------------------------------------------------------------------
 
-const CONFIG_NAME = /^(?:package\.json|\.npmrc|\.yarnrc(?:\..+)?|\.pnpmfile\..+|pnpmfile\..+|\.nvmrc|\.node-version|\.tool-versions|pyproject\.toml|setup\.cfg|setup\.py|tox\.ini|pytest\.ini|conftest\.py|jest\.config\..+|vitest\.config\..+|vitest\.workspace\..+|vite\.config\..+|\.mocharc(?:\..+)?|karma\.conf(?:\..+)?|tsconfig(?:\..+)?\.json|Cargo\.toml|build\.rs|go\.mod|go\.work|\.envrc|\.env(?:\..+)?|babel\.config\..+|\.babelrc(?:\..+)?|pom\.xml|build\.gradle(?:\.kts)?|settings\.gradle(?:\.kts)?|gradle\.properties|gradlew|gradlew\.bat|mvnw|mvnw\.cmd)$/;
-const LOCKFILE = /^(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|Cargo\.lock|poetry\.lock|uv\.lock|Pipfile\.lock|go\.sum)$/;
-const SKIP_DIR = new Set(["node_modules", ".git", "target", "dist", "build", "out", "venv", ".venv", "__pycache__", ".tox", "vendor", "coverage", ".next", ".nuxt", ".gradle", ".mypy_cache", ".pytest_cache"]);
+// Matched against the repo-relative path (with "/"): run configuration, wherever it sits in the repository.
+const CONFIG_PATH = /(?:^|\/)(?:package\.json|\.npmrc|\.yarnrc(?:\..+)?|\.pnpmfile\..+|pnpmfile\..+|\.pnp\.c?js|\.nvmrc|\.node-version|\.tool-versions|pyproject\.toml|setup\.cfg|setup\.py|noxfile\.py|tox\.ini|pytest\.ini|conftest\.py|jest\.config\..+|vitest\.config\..+|vitest\.workspace\..+|vite\.config\..+|\.mocharc(?:\..+)?|karma\.conf(?:\..+)?|ava\.config\..+|playwright\.config\..+|cypress\.config\..+|cypress\.json|tsconfig(?:\..+)?\.json|Cargo\.toml|build\.rs|rust-toolchain(?:\.toml)?|go\.mod|go\.work|deno\.jsonc?|bunfig\.toml|(?:GNU|G|g|m|M)?[Mm]akefile|\.envrc|\.env(?:\..+)?|babel\.config\..+|\.babelrc(?:\..+)?|pom\.xml|build\.gradle(?:\.kts)?|settings\.gradle(?:\.kts)?|gradle\.properties|gradlew|gradlew\.bat|mvnw|mvnw\.cmd)$|(?:^|\/)\.cargo\/config(?:\.toml)?$|(?:^|\/)\.yarn\/releases\/[^/]+$/;
+const LOCKFILE = /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|Cargo\.lock|poetry\.lock|uv\.lock|Pipfile\.lock|go\.sum)$/;
+// Never entered: dependency folders, git's own, virtualenvs. (Build output folders are not skipped: a build/ or dist/ in
+// the repo may hold tracked configuration, and git's file lists already leave out what is ignored.)
+const SKIP_SEG = /(?:^|\/)(?:node_modules|\.git|venv|\.venv|virtualenv|site-packages)\//;
+const MAX_CANDIDATES = 400000;
 
-function listDir(dir) {
+/** package.json as the fingerprint sees it: only what changes HOW it runs, not the dependency maps. */
+const PKG_KEYS = ["scripts", "bin", "type", "imports", "exports", "workspaces", "packageManager", "config", "engines", "main"];
+function packageDigest(file) {
+  let text;
   try {
-    return fs.readdirSync(dir, { withFileTypes: true });
+    text = fs.readFileSync(file, "utf8");
   } catch {
-    return [];
+    return "missing";
   }
+  try {
+    const j = JSON.parse(text);
+    return sha(JSON.stringify(PKG_KEYS.map((k) => [k, j?.[k] ?? null])));
+  } catch {
+    return sha(text); // unparseable: the whole file
+  }
+}
+
+/** go.mod as the fingerprint sees it: the go and toolchain lines and `replace` directives that point at local paths. */
+function goModDigest(file) {
+  let text;
+  try {
+    text = fs.readFileSync(file, "utf8");
+  } catch {
+    return "missing";
+  }
+  const keep = [];
+  let inReplace = false;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/\/\/.*$/, "").trim();
+    if (!line) continue;
+    if (/^(?:go|toolchain)\s/.test(line)) keep.push(line);
+    else if (/^replace\s*\($/.test(line)) inReplace = true;
+    else if (inReplace && line === ")") inReplace = false;
+    else {
+      const body = inReplace ? line : /^replace\s+(.*)$/.exec(line)?.[1];
+      if (body && /=>\s*(?:\.{1,2}\/|\/|[A-Za-z]:[\\/])/.test(body)) keep.push(`replace ${body}`);
+    }
+  }
+  return sha(keep.join("\n"));
+}
+
+/** What a run-configuration file contributes: its content, or for package.json and go.mod only the part that decides how it runs. */
+function configDigest(file) {
+  const base = path.basename(file);
+  if (base === "package.json") return packageDigest(file);
+  if (base === "go.mod") return goModDigest(file);
+  return fileDigest(file);
 }
 
 /** The folders a package.json's scripts reach: `cd x`, `--prefix x`, `-C x`, `-w x` / `--workspace x`. */
@@ -124,42 +170,93 @@ function reachedDirs(pkgFile, base) {
   return [...dirs];
 }
 
-/**
- * A digest of everything that configures how the repo's code runs (see the header), over the whole repository (the same
- * whichever part of it a plan runs in): the run configuration files at any depth, every conftest.py, the lockfile names.
- * Dependency and build folders are skipped. Test and source files are not in it.
- * @param {string} rootReal  the repo's real path
- */
-export function howItRuns(rootReal) {
-  const parts = {};
-  let seen = 0;
-  const reached = new Set();
+/** Every file of the repository that could be configuration: tracked, and untracked but not ignored (git, through git-safe). */
+function candidateFiles(rootReal, env) {
+  try {
+    const git = safeGit(rootReal, env);
+    const out = [];
+    for (const args of [["ls-files", "-z"], ["ls-files", "-z", "-o", "--exclude-standard"]]) {
+      out.push(...git(args, { maxBuffer: 256 * 1024 * 1024, timeout: 20000 }).split("\0").filter(Boolean));
+    }
+    return { files: [...new Set(out)].sort(), via: "git" };
+  } catch {
+    return null;
+  }
+}
+
+/** Without git (not a repository): a bounded walk. The caller hashes the cap into the fingerprint when it is hit. */
+function walkFiles(rootReal) {
+  const files = [];
+  let capped = false;
   const walk = (dir, depth) => {
-    if (depth > 8 || seen > 30000) return;
+    if (depth > 16 || files.length > 100000) {
+      capped = true;
+      return;
+    }
     for (const e of listDir(dir)) {
-      seen++;
       const full = path.join(dir, e.name);
+      const rel = path.relative(rootReal, full).split(path.sep).join("/");
       if (e.isDirectory()) {
-        if (!SKIP_DIR.has(e.name)) walk(full, depth + 1);
-      } else if (e.isFile() || e.isSymbolicLink()) {
-        const rel = path.relative(rootReal, full).split(path.sep).join("/");
-        if (CONFIG_NAME.test(e.name)) {
-          parts[rel] = fileDigest(full);
-          if (e.name === "package.json") for (const x of reachedDirs(full, dir)) reached.add(real(x));
-        } else if (LOCKFILE.test(e.name)) parts[rel] = "lockfile-present"; // the name only: a dependency bump is not a change in how it runs
-      }
+        if (!SKIP_SEG.test(`${rel}/`)) walk(full, depth + 1);
+      } else files.push(rel);
     }
   };
   walk(rootReal, 0);
-  // A package.json that a script reaches inside a folder the walk skipped (a workspace under a skipped name).
+  return { files: files.sort(), via: "walk", capped };
+}
+
+function listDir(dir) {
+  try {
+    return fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * A digest of everything that configures how the repo's code runs (see the header), over the whole repository (the same
+ * whichever part of it a plan runs in): the run configuration files wherever they are (tracked, or untracked and not
+ * ignored), the lockfile names, and the file `yarnPath` in .yarnrc.yml names. Dependency folders and virtualenvs are
+ * never entered. Test and source files are not in it. A list that hit a cap says so in the digest, so it changes.
+ * @param {string} rootReal  the repo's real path
+ */
+export function howItRuns(rootReal, { env = process.env } = {}) {
+  const parts = {};
+  const listed = candidateFiles(rootReal, env) ?? walkFiles(rootReal);
+  if (listed.files.length > MAX_CANDIDATES || listed.capped) parts["(cap)"] = `capped:${listed.files.length}`;
+  parts["(via)"] = listed.via;
+  const reached = new Set();
+  for (const rel of listed.files.slice(0, MAX_CANDIDATES)) {
+    if (SKIP_SEG.test(rel)) continue;
+    const full = path.join(rootReal, rel);
+    if (CONFIG_PATH.test(rel)) {
+      parts[rel] = configDigest(full);
+      const base = path.basename(rel);
+      if (base === "package.json") for (const x of reachedDirs(full, path.dirname(full))) reached.add(real(x));
+      if (/^\.yarnrc\.yml$/.test(base)) {
+        // yarnPath names a file the repo runs as its package manager: it counts even outside the lists above.
+        let text = "";
+        try {
+          text = fs.readFileSync(full, "utf8");
+        } catch {}
+        const m = /^yarnPath:\s*["']?([^"'\r\n#]+?)["']?\s*(?:#.*)?$/m.exec(text);
+        if (m) {
+          const target = path.resolve(path.dirname(full), m[1]);
+          if (inside(rootReal, target)) parts[`yarnPath:${path.relative(rootReal, target).split(path.sep).join("/")}`] = fileDigest(target);
+        }
+      }
+    } else if (LOCKFILE.test(rel)) parts[rel] = "lockfile-present"; // the name only: a dependency bump is not a change in how it runs
+  }
+  // A package.json that a script reaches inside a folder the lists don't show (an ignored workspace).
   for (const d of reached) {
     const f = path.join(d, "package.json");
     if (inside(rootReal, d)) {
       const rel = path.relative(rootReal, f).split(path.sep).join("/");
-      if (!(rel in parts) && fs.existsSync(f)) parts[rel] = fileDigest(f);
+      if (!(rel in parts) && fs.existsSync(f)) parts[rel] = configDigest(f);
     }
   }
-  return sha(JSON.stringify(Object.entries(parts).sort(([a], [b]) => (a < b ? -1 : 1))));
+  const digest = sha(JSON.stringify(Object.entries(parts).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))));
+  return digest;
 }
 
 // ---- commands -------------------------------------------------------------------------------
@@ -203,7 +300,7 @@ function resolvedFiles(c, cwd, resolved, env) {
 export function commandFingerprint(c, { cwd, root, env = process.env, resolve = resolveTool, how } = {}) {
   const rootReal = real(root ?? cwd);
   const resolved = c.wrapper ? null : resolve(c.tool, { env });
-  const parts = { tool: c.tool, args: c.args, cwd: path.relative(rootReal, real(cwd)) || ".", scripts: scriptsUsed(c, cwd), how: how ?? howItRuns(rootReal) };
+  const parts = { tool: c.tool, args: c.args, cwd: path.relative(rootReal, real(cwd)) || ".", scripts: scriptsUsed(c, cwd), how: how ?? howItRuns(rootReal, { env }) };
   parts.files = {};
   for (const f of resolvedFiles(c, cwd, resolved, env)) {
     const [k, v] = identity(f, rootReal, env);
@@ -221,7 +318,7 @@ export function commandFingerprint(c, { cwd, root, env = process.env, resolve = 
 /** Fingerprint a repo-shipped file set (mutation tools): a name and the files whose content decides what runs. */
 export function filesFingerprint(name, files, { root, env = process.env }) {
   const rootReal = real(root);
-  const parts = { name, files: {}, how: howItRuns(rootReal) };
+  const parts = { name, files: {}, how: howItRuns(rootReal, { env }) };
   for (const f of files) {
     const [k, v] = identity(f, rootReal, env);
     parts.files[k] = v;
@@ -257,7 +354,7 @@ export function repoTrust(plan, cwd, { env = process.env, resolve = resolveTool 
   const items = [];
   const seen = new Set();
   const techniques = plan?.techniques ?? [];
-  const how = techniques.some((t) => (t.commands ?? []).some((c) => !parseOnly(c))) ? howItRuns(real(root)) : null;
+  const how = techniques.some((t) => (t.commands ?? []).some((c) => !parseOnly(c))) ? howItRuns(real(root), { env }) : null;
   for (const t of techniques) {
     for (const c of t.commands ?? []) {
       if (parseOnly(c)) continue;

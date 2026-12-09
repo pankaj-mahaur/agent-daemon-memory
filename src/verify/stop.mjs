@@ -76,9 +76,10 @@ export function claimsDone(text) {
 
 // ---------------------------------------------------------------- code changed
 
-// css is style, not code to run; generated output at the repo root (dist/, build/, ...) and minified or bundled files
-// aren't the author's. html and the build and infra languages count: a page's inline script and a Terraform file change behaviour.
-const CODE = /\.(?:[cm]?[jt]sx?|py|pyi|go|rs|java|kt|kts|swift|rb|php|cs|c|cc|cpp|h|hpp|m|mm|scala|dart|lua|ex|exs|clj|sh|bash|zsh|ps1|bat|cmd|pl|pm|groovy|gradle|tf|sql|vue|svelte|html?)$/i;
+// css and html are style and markup, not code to run (a page's inline script is the one case this misses; html files
+// tell the check nothing without a reliable way to tell a page from a coverage report); generated output at the repo root
+// (dist/, build/, ...) and minified or bundled files aren't the author's. The build and infra languages count.
+const CODE = /\.(?:[cm]?[jt]sx?|py|pyi|go|rs|java|kt|kts|swift|rb|php|cs|c|cc|cpp|h|hpp|m|mm|scala|dart|lua|ex|exs|clj|sh|bash|zsh|ps1|bat|cmd|pl|pm|groovy|gradle|tf|sql|vue|svelte)$/i;
 // Anchored at the repo root: src/build/ and lib/out/ are the author's folders. node_modules and __pycache__ are nobody's anywhere.
 const GENERATED_ROOT = /^(?:dist|build|out|coverage|\.next|\.nuxt|target|vendor)[\\/]/i;
 const GENERATED_ANY = /(?:^|[\\/])(?:node_modules|__pycache__)[\\/]|\.min\.[cm]?js$|\.bundle\.js$|\.d\.ts$/i;

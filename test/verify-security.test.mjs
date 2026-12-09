@@ -84,7 +84,10 @@ test("trust is per repo and covers how the repo runs: its configuration re-asks,
   const changes = {
     ".npmrc": "script-shell=/tmp/x\n", ".yarnrc.yml": "x: 1\n", ".pnpmfile.cjs": "module.exports={}\n", ".nvmrc": "20\n", "pyproject.toml": "[tool.pytest]\n", "setup.cfg": "[tool:pytest]\n", "tox.ini": "[tox]\n", "pytest.ini": "[pytest]\n",
     "conftest.py": "x = 1\n", "tests/conftest.py": "y = 1\n", "jest.config.js": "module.exports={}\n", "vitest.config.mjs": "export default {}\n", ".mocharc.json": "{}\n", "karma.conf.js": "x\n", "tsconfig.json": "{}\n",
-    "Cargo.toml": "[package]\n", "build.rs": "fn main(){}\n", "go.mod": "module x\n", ".envrc": "export A=1\n", ".env.test": "A=1\n", "sub/package.json": JSON.stringify({ name: "sub", scripts: { test: "echo changed" } }), "yarn.lock": "",
+    "Cargo.toml": "[package]\n", "build.rs": "fn main(){}\n", "go.mod": "module x\n\ngo 1.22\n", ".envrc": "export A=1\n", ".env.test": "A=1\n", "sub/package.json": JSON.stringify({ name: "sub", scripts: { test: "echo changed" } }), "yarn.lock": "",
+    // the second review round: more run configuration, in folders the first walk skipped or never reached
+    ".cargo/config.toml": "[build]\n", ".cargo/config": "[build]\n", "rust-toolchain.toml": "[toolchain]\n", "rust-toolchain": "stable\n", ".yarn/releases/yarn-4.cjs": "1\n", ".pnp.cjs": "1\n", "noxfile.py": "x = 1\n", Makefile: "test:\n\ttrue\n", GNUmakefile: "x:\n", "playwright.config.ts": "export default {}\n",
+    "cypress.config.js": "x\n", "ava.config.js": "x\n", "deno.json": "{}\n", "deno.jsonc": "{}\n", "bunfig.toml": "x = 1\n", "build/Makefile": "x:\n", "dist/vitest.config.js": "x\n", "target/conftest.py": "x = 1\n", "deep/a/b/c/d/e/f/g/h/i/j/conftest.py": "x = 1\n", "vendor/tox.ini": "[tox]\n",
   };
   for (const [f, body] of Object.entries(changes)) {
     trustRepo(dir, env);
@@ -93,11 +96,48 @@ test("trust is per repo and covers how the repo runs: its configuration re-asks,
     fs.writeFileSync(path.join(dir, f), body);
     assert.equal(trustedNow(dir, env), false, `${f}: changing how the repo runs asks again`);
   }
-  // the whole package.json counts, not only the scripts a command uses
+  // package.json counts by what decides how it runs: a dependency bump is no change, a script, bin or type change is
   trustRepo(dir, env);
   pkg.devDependencies = { x: "1.0.0" };
   fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(pkg));
-  assert.equal(trustedNow(dir, env), false);
+  assert.equal(trustedNow(dir, env), true, "a dependency bump does not re-ask");
+  for (const patch of [{ scripts: { ...pkg.scripts, posttest: "x" } }, { type: "commonjs" }, { bin: { a: "a.js" } }, { engines: { node: ">=22" } }, { packageManager: "yarn@4.0.0" }, { workspaces: ["packages/*"] }]) {
+    trustRepo(dir, env);
+    fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ ...pkg, ...patch }));
+    assert.equal(trustedNow(dir, env), false, JSON.stringify(Object.keys(patch)));
+    fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(pkg));
+  }
+});
+
+test("yarnPath is followed, go.mod counts by its go line and local replaces, a Makefile in an untracked folder counts", () => {
+  const { env, dir } = nodeRepo();
+  fs.mkdirSync(path.join(dir, "tools"));
+  fs.writeFileSync(path.join(dir, "tools", "yarn.cjs"), "1\n");
+  fs.writeFileSync(path.join(dir, ".yarnrc.yml"), "yarnPath: tools/yarn.cjs\n");
+  fs.writeFileSync(path.join(dir, "go.mod"), "module x\n\ngo 1.22\n\nrequire a v1.0.0\n");
+  trustRepo(dir, env);
+  assert.equal(trustedNow(dir, env), true);
+  fs.writeFileSync(path.join(dir, "tools", "yarn.cjs"), "2\n");
+  assert.equal(trustedNow(dir, env), false, "the file yarnPath names");
+  trustRepo(dir, env);
+  fs.writeFileSync(path.join(dir, "go.mod"), "module x\n\ngo 1.22\n\nrequire a v1.9.9\nrequire b v2.0.0\n");
+  assert.equal(trustedNow(dir, env), true, "a dependency bump in go.mod does not re-ask");
+  for (const body of ["module x\n\ngo 1.23\n", "module x\n\ngo 1.22\ntoolchain go1.23.1\n", "module x\n\ngo 1.22\nreplace a => ../evil\n", "module x\n\ngo 1.22\nreplace (\n\ta => ./local\n)\n"]) {
+    trustRepo(dir, env);
+    fs.writeFileSync(path.join(dir, "go.mod"), body);
+    assert.equal(trustedNow(dir, env), false, body);
+    fs.writeFileSync(path.join(dir, "go.mod"), "module x\n\ngo 1.22\n\nrequire a v1.0.0\n");
+  }
+  trustRepo(dir, env);
+  fs.mkdirSync(path.join(dir, "newdir"));
+  fs.writeFileSync(path.join(dir, "newdir", "Makefile"), "x:\n");
+  assert.equal(trustedNow(dir, env), false, "untracked, not ignored");
+  trustRepo(dir, env);
+  fs.writeFileSync(path.join(dir, ".gitignore"), "ignored/\n");
+  trustRepo(dir, env);
+  fs.mkdirSync(path.join(dir, "ignored"));
+  fs.writeFileSync(path.join(dir, "ignored", "Makefile"), "x:\n");
+  assert.equal(trustedNow(dir, env), true, "an ignored folder is outside git's lists");
 });
 
 test("the trust record is sealed: an unsigned or edited file trusts nothing", () => {

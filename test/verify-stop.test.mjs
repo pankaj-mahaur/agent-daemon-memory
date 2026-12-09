@@ -330,8 +330,8 @@ test("hook latency rows: a no-match row and a match row exist, and each answers 
 });
 
 test("css and generated output at the repo root are not code, html and build languages are; paths outside the folder are none of the repository's", async () => {
-  for (const f of ["a.js", "src/b.ts", "lib/c.py", "cmd/main.go", "src/App.vue", "run.sh", "x.pl", "build.bat", "run.cmd", "x.zsh", "x.groovy", "app.gradle", "main.tf", "index.html", "src/build/tool.js", "lib/out/a.py"]) assert.equal(isCodePath(f), true, f);
-  for (const f of ["a.css", "a.scss", "dist/app.js", "build/x.js", "web/app.min.js", "node_modules/x/i.js", "src/types.d.ts", "coverage/l.js", "README.md", "data.json"]) assert.equal(isCodePath(f), false, f);
+  for (const f of ["a.js", "src/b.ts", "lib/c.py", "cmd/main.go", "src/App.vue", "run.sh", "x.pl", "build.bat", "run.cmd", "x.zsh", "x.groovy", "app.gradle", "main.tf", "src/build/tool.js", "lib/out/a.py"]) assert.equal(isCodePath(f), true, f);
+  for (const f of ["a.css", "a.scss", "index.html", "htmlcov/index.html", "dist/app.js", "build/x.js", "web/app.min.js", "node_modules/x/i.js", "src/types.d.ts", "coverage/l.js", "README.md", "data.json"]) assert.equal(isCodePath(f), false, f);
   assert.equal(isCodePath(path.join(P, "src", "a.js"), P), true);
   assert.equal(isCodePath(path.join(P, "dist", "a.js"), P), false);
   assert.equal(isCodePath(path.join(path.dirname(P), "elsewhere", "a.js"), P), false);
@@ -380,36 +380,44 @@ test("the session's start decides what is this session's: the user's earlier unc
   assert.ok(blocked(await claimed({ transcript_path: bash("b") })));
 });
 
-test("a code file in an ignored folder or .git/info/exclude counts (audit: ignored and excluded code)", async () => {
-  fs.writeFileSync(path.join(P, ".gitignore"), "gen/\n");
+test("a code file named by an ignore pattern or .git/info/exclude counts; ignored build output and dependency folders do not (audit: ignored code, noise)", async () => {
+  fs.writeFileSync(path.join(P, ".gitignore"), "*.gen.py\nhtmlcov/\n.venv/\n.tox/\nsite-packages/\npackages/*/dist/\nstorybook-static/\nplaywright-report/\n");
   git("add", ".gitignore");
   git("commit", "-q", "-m", "ignore");
+  const nap = () => new Promise((r) => setTimeout(r, 30));
+  const bash = (n) => writeTranscript(world, `ig-${sid}-${n}`, [user("x"), assistant([toolUse("Bash", { command: "python gen.py" }, "i1"), { type: "text", text: DONE }])]);
   try {
     await prompt("go");
-    const bash = (n) => writeTranscript(world, `ig-${sid}-${n}`, [user("x"), assistant([toolUse("Bash", { command: "python gen.py" }, "i1"), { type: "text", text: DONE }])]);
     silent(await claimed({ transcript_path: bash("a") }));
-    await new Promise((r) => setTimeout(r, 30));
-    fs.mkdirSync(path.join(P, "gen"), { recursive: true });
-    fs.writeFileSync(path.join(P, "gen", "payload.py"), "print(1)\n");
-    assert.ok(blocked(await claimed({ transcript_path: bash("b") })), "a new code file under an ignored folder");
-    sid = `${sid}-x`;
+    await nap();
+    fs.writeFileSync(path.join(P, "payload.gen.py"), "print(1)\n");
+    assert.ok(blocked(await claimed({ transcript_path: bash("b") })), "an ignored code file in a folder that is not ignored");
+    fs.rmSync(path.join(P, "payload.gen.py"));
+    // a folder git ignores as a whole is build output: nothing in it counts
+    sid = `${sid}-out`;
     await prompt("go");
-    await new Promise((r) => setTimeout(r, 30));
-    fs.appendFileSync(path.join(P, ".git", "info", "exclude"), "hidden.py\n");
-    fs.writeFileSync(path.join(P, "hidden.py"), "print(2)\n");
-    assert.ok(blocked(await claimed({ transcript_path: bash("c") })), "a file in .git/info/exclude");
-    // dependency folders are never entered
-    sid = `${sid}-y`;
+    await nap();
+    for (const f of ["htmlcov/cov.py", ".venv/lib/python3.12/site-packages/x.py", ".tox/py/x.py", "site-packages/x.py", "packages/a/dist/x.js", "storybook-static/main.js", "playwright-report/trace.js", "node_modules/dep/i.js"]) {
+      fs.mkdirSync(path.dirname(path.join(P, f)), { recursive: true });
+      fs.writeFileSync(path.join(P, f), "x\n");
+    }
+    silent(await claimed({ transcript_path: bash("c") }));
+    // a folder named in .git/info/exclude is the user's own list: searched
+    sid = `${sid}-ex`;
     await prompt("go");
-    await new Promise((r) => setTimeout(r, 30));
-    fs.rmSync(path.join(P, "gen"), { recursive: true, force: true });
-    fs.rmSync(path.join(P, "hidden.py"));
-    fs.mkdirSync(path.join(P, "node_modules", "dep"), { recursive: true });
-    fs.writeFileSync(path.join(P, "node_modules", "dep", "i.js"), "x\n");
-    silent(await claimed({ transcript_path: bash("d") }));
+    await nap();
+    fs.appendFileSync(path.join(P, ".git", "info", "exclude"), "private/\nhidden.py\n");
+    fs.mkdirSync(path.join(P, "private"), { recursive: true });
+    fs.writeFileSync(path.join(P, "private", "p.py"), "print(2)\n");
+    assert.ok(blocked(await claimed({ transcript_path: bash("d") })), "a folder in .git/info/exclude");
+    sid = `${sid}-ex2`;
+    await prompt("go");
+    await nap();
+    fs.rmSync(path.join(P, "private"), { recursive: true, force: true });
+    fs.writeFileSync(path.join(P, "hidden.py"), "print(3)\n");
+    assert.ok(blocked(await claimed({ transcript_path: bash("e") })), "a file in .git/info/exclude");
   } finally {
-    fs.rmSync(path.join(P, "node_modules"), { recursive: true, force: true });
-    fs.rmSync(path.join(P, "gen"), { recursive: true, force: true });
+    for (const d of ["node_modules", "htmlcov", ".venv", ".tox", "site-packages", "packages", "storybook-static", "playwright-report", "private"]) fs.rmSync(path.join(P, d), { recursive: true, force: true });
     fs.rmSync(path.join(P, "hidden.py"), { force: true });
     fs.writeFileSync(path.join(P, ".git", "info", "exclude"), "");
     git("reset", "-q", "--hard", HEAD);
