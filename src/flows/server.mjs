@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The flows plugin's server entry; the plugin ships it as
 // server/flows.mjs. Verbs:
-//   context --host claude-code --project <dir>   read-only, the preset injection
+//   context --host claude-code --project <dir> [--session <id>] [--preset <name>] [--override <word>]   read-only, the preset injection
 //   guard                                                           PreToolUse hook (stdin payload)
 //   post                                                            PostToolUse(+Failure) hook
 //   state <sub> …                                                   run state, main thread only (state.mjs)
@@ -19,17 +19,32 @@ import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 
-/** Parse argv; returns { verb, host, project, section } or null when anything is off. */
+/** The values the CLI's `flows context` accepts for these flags (cli.mjs contextVerb), so the two parsers agree. */
+const PRESET_RE = /^[a-z][a-z-]{0,30}$/;
+// The real session id, when the host filled it in; an unfilled placeholder (`${...}`) or anything odd falls back to the folder's newest session.
+const SESSION_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/;
+// A one-word work-mode override: any short word is taken here, and the code decides if it applies (only a tightening mode does).
+const OVERRIDE_RE = /^[A-Za-z][A-Za-z-]{0,19}$/;
+
+/**
+ * Parse argv; returns { verb, host, project, section, preset, session, override } or null when anything is off.
+ * Every flag a rendered skill passes must be taken here: test/flows-skill-commands.test.mjs runs each one.
+ */
 export function parseArgs(argv) {
   const [verb, ...rest] = argv;
   if (verb !== "context") return null;
-  const out = { verb, host: null, project: null, section: null };
+  const out = { verb, host: null, project: null, section: null, preset: null, session: null, override: null };
+  const seen = new Set();
   for (let i = 0; i < rest.length; i += 2) {
     const [k, v] = [rest[i], rest[i + 1]];
-    if (typeof v !== "string") return null;
-    if (k === "--host" && out.host === null) out.host = v;
-    else if (k === "--project" && out.project === null) out.project = v;
-    else if (k === "--section" && out.section === null) out.section = v;
+    if (typeof v !== "string" || seen.has(k)) return null;
+    seen.add(k);
+    if (k === "--host") out.host = v;
+    else if (k === "--project") out.project = v;
+    else if (k === "--section") out.section = v;
+    else if (k === "--preset") out.preset = PRESET_RE.test(v) ? v : null;
+    else if (k === "--session") out.session = SESSION_RE.test(v) ? v : null;
+    else if (k === "--override") out.override = OVERRIDE_RE.test(v) ? v.toLowerCase() : "invalid";
     else return null;
   }
   if (out.host !== "claude-code") return null;
@@ -78,7 +93,7 @@ export async function main(argv = process.argv.slice(2), { write = (s) => proces
   const project = path.resolve(cwd, args.project || ".");
   try {
     const { computeContext } = await import("./context.mjs");
-    const { lines } = computeContext({ project, host: args.host, section: args.section, env, serverDir });
+    const { lines } = computeContext({ project, host: args.host, section: args.section, preset: args.preset, session: args.session, override: args.override, env, serverDir });
     write(lines.join("\n") + "\n");
   } catch {
     write("flows-context: error internal\n");
