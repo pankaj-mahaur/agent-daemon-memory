@@ -1,0 +1,84 @@
+// plan lint (plugin-packs-2 plan, 4.1): deterministic checks on a plan's structure, run on submit and amend and by `plan_get` check.
+// It looks at the plan and at which paths exist in the project folder; it reads no file's contents and runs nothing.
+//
+//   error  the plan has no files, no acceptance criteria, a path outside the project, or a new file named by a glob
+//   warn   an `edit` path that does not exist, a `new` path whose folder does not exist (or that already exists), a path listed twice
+//
+// Errors are rules of the record (a submit with one is refused: the engine refuses an empty file list or no acceptance, so the
+// plan's hash always means something). Warnings are facts about the tree that the plan may be about to change: they are shown, and
+// they do not stop an approval (the user decides).
+
+import fs from "node:fs";
+import path from "node:path";
+
+const isInside = (root, p) => {
+  const r = path.relative(root, p);
+  return r !== "" && !r.startsWith("..") && !path.isAbsolute(r);
+};
+const exists = (p) => {
+  try {
+    fs.lstatSync(p);
+    return true;
+  } catch {
+    return false;
+  }
+};
+const isDir = (p) => {
+  try {
+    return fs.statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+};
+
+/** A repo-relative path as written: no drive, no leading slash, no `..` segment, no backslash tricks. */
+export function pathProblem(p) {
+  if (/^([A-Za-z]:|[\\/])/.test(p) || p.startsWith("~")) return "is absolute (use a path relative to the project)";
+  if (p.split(/[\\/]+/).some((s) => s === "..")) return "leaves the project (..)";
+  return null;
+}
+
+/**
+ * @param {object} plan  the record's fields (files, acceptance)
+ * @param {{ cwd?: string|null }} [o]  the project folder; without it the path checks are skipped
+ * @returns {{ ok: boolean, findings: {level: "error"|"warn", rule: string, text: string}[] }}
+ */
+export function lintPlan(plan, { cwd = null } = {}) {
+  const findings = [];
+  const add = (level, rule, text) => findings.push({ level, rule, text });
+  const files = Array.isArray(plan?.files) ? plan.files : [];
+  if (!files.length) add("error", "files-empty", "the file list is empty: name every file the plan creates or edits");
+  if (!Array.isArray(plan?.acceptance) || !plan.acceptance.length) add("error", "acceptance-missing", "no acceptance criteria: say how the user will know it is done");
+  const root = cwd ? path.resolve(cwd) : null;
+  const seen = new Set();
+  for (const f of files) {
+    const name = f.path ?? f.glob;
+    if (!name) continue;
+    const bad = pathProblem(name);
+    if (bad) {
+      add("error", "path-outside", `${name} ${bad}`);
+      continue;
+    }
+    if (seen.has(`${f.mode} ${name}`)) add("warn", "path-twice", `${name} is listed twice`);
+    seen.add(`${f.mode} ${name}`);
+    if (f.glob) {
+      if (f.mode === "new") add("error", "new-glob", `${name}: a new file needs its own path, not a pattern`);
+      continue;
+    }
+    if (!root) continue;
+    const abs = path.resolve(root, name);
+    if (!isInside(root, abs)) {
+      add("error", "path-outside", `${name} leaves the project`);
+      continue;
+    }
+    if (f.mode === "edit" && !exists(abs)) add("warn", "edit-missing", `${name}: marked edit but it does not exist yet`);
+    if (f.mode === "new") {
+      if (exists(abs)) add("warn", "new-exists", `${name}: marked new but it already exists`);
+      else if (!isDir(path.dirname(abs))) add("warn", "new-parent-missing", `${name}: its folder does not exist yet`);
+    }
+  }
+  return { ok: !findings.some((x) => x.level === "error"), findings };
+}
+
+/** The findings as short lines for a tool answer. */
+export const lintLines = (r) => r.findings.map((f) => `lint ${f.level}: ${f.text}`);

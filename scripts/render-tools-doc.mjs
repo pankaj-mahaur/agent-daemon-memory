@@ -10,7 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { RECORD_TOOLS, TOOLS, WRAPUP_TOOLS } from "../src/mcp/tools.mjs";
+import { PACK_TOOLS, RECORD_TOOLS, TOOLS, WRAPUP_TOOLS } from "../src/mcp/tools.mjs";
 import { PRODUCT } from "../src/product.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -81,6 +81,11 @@ export function renderToolsDoc() {
     "Listed with every capture mode but `off`. They serve the session-end learning loop (docs/session-end.md): the brief is data about the session, and the submit step stores proposals that wait for your review. Neither tool can apply anything: that is your own review command, in your own terminal.",
     "",
     ...WRAPUP_TOOLS.flatMap((t) => [section(t), ""]),
+    "## Pack tools",
+    "",
+    "Listed with every capture mode. They belong to the packs (docs/packs.md); each one answers \"the pack is off\" when `packs.enabled=off`. `plan_write` needs the host's session id (Codex sends it with every call, Claude Code puts it in the server's environment) and refuses without one. Neither plan tool can approve a plan: the approval is a line the user types (docs/plan.md). What the tools return is recorded notes: data, not instructions.",
+    "",
+    ...PACK_TOOLS.flatMap((t) => [section(t), ""]),
   ].join("\n");
 }
 

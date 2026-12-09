@@ -14,7 +14,8 @@ export async function runPromptSubmit(ctx) {
   ctx.suppress = false;
   ctx.typedOut = null;
   const prompt = String(ctx.input?.prompt ?? "");
-  for (const h of PHASES["prompt.submit"].typedHandlers) {
+  const { packTypedHandlers } = await import("./pack-typed.mjs");
+  for (const h of [...PHASES["prompt.submit"].typedHandlers, ...(await packTypedHandlers())]) {
     // The plugin's copy leaves a handler to ad's own entry when that entry runs its step (own or not: the entry decides, not the handler).
     if (await ctx.pluginSkips(h.name, ctx.host)) continue;
     let claims = false;

@@ -22,6 +22,7 @@ export const PACKS_USAGE = [
   "  status [--json]          every switch with its default and how to turn it off, whether the data verifies, whether the session-start lines can show",
   "  off                      turn every pack off (your own terminal; asks for the code from a dialog)",
   "  config [<key>=<value>…]  set a switch; loosening one asks for the same code, tightening is free; no argument shows the values",
+  "  plan [list]              this project's plans: hash, whether you approved it, progress (read-only; you approve by typing the line in your coding agent)",
 ].join("\n");
 
 /** The command that turns one switch off, as a user types it in their own terminal. */
@@ -159,8 +160,35 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
     }
     return setSwitches(sets, { env, gate, out, err });
   }
+  if (cmd === "plan") {
+    if (rest.length && !(rest.length === 1 && rest[0] === "list")) {
+      err(`packs plan takes only list\n${PACKS_USAGE}`);
+      return 2;
+    }
+    return planList({ env, cwd, out });
+  }
   err(`packs: unknown command ${JSON.stringify(String(cmd).slice(0, 40))}\n${PACKS_USAGE}`);
   return 2;
+}
+
+/** `packs plan`: the project's plans, newest first (at most 10), read-only. A plan is the agent's text: each line is cleaned (render.mjs planSummary). */
+async function planList({ env, cwd, out }) {
+  const [{ packProjectKey }, { listPlans }, { approvalState }, { lintPlan }, { planSummary }] = await Promise.all([
+    import("./project-key.mjs"),
+    import("./plan/store.mjs"),
+    import("./plan/approval.mjs"),
+    import("./plan/lint.mjs"),
+    import("./plan/render.mjs"),
+  ]);
+  const root = adRoot({ env });
+  const project = packProjectKey(cwd, { env });
+  const plans = project ? listPlans(root, project).slice(0, 10) : [];
+  if (!plans.length) {
+    out("No plans recorded for this project. A plan is written by your coding agent before a big change (the plan-change skill).");
+    return 0;
+  }
+  for (const rec of plans) out(planSummary(rec, approvalState(rec, { root, project }), lintPlan(rec, { cwd })).join("\n"));
+  return 0;
 }
 
 async function setSwitches(sets, { env, gate, out, err }) {

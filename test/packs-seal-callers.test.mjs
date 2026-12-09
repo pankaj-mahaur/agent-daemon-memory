@@ -16,7 +16,7 @@ const rel = (f) => path.relative(SRC, f).split(path.sep).join("/");
 /** The user-only modules allowed to seal with a pack purpose (and to name those purposes as a signer). */
 const USER_ONLY_PACK_MODULES = ["packs/settings-write.mjs", "packs/plan/approve-hook.mjs"];
 /** Modules that read a pack seal (verifySealed) and may therefore name the purpose. */
-const PURPOSE_READERS = ["packs/settings.mjs", "security/user-seal.mjs"];
+const PURPOSE_READERS = ["packs/settings.mjs", "security/user-seal.mjs", "packs/plan/approval.mjs"];
 /** The prompt hook's own handler is the one agent-unreachable path that may be loaded by hooks/. */
 const HOOK_MAY_REACH = ["packs/plan/approve-hook.mjs"];
 
@@ -50,15 +50,23 @@ const GRAPH = new Map(
     return [rel(f), { deps: deps.map(rel), im }];
   })
 );
-const reach = (from) => {
+const reach = (from, { skipOut = [] } = {}) => {
   const seen = new Set();
   const stack = [from];
   while (stack.length) {
     const cur = stack.pop();
+    if (skipOut.includes(cur) && cur !== from) continue;
     for (const d of GRAPH.get(cur)?.deps ?? []) if (!seen.has(d)) (seen.add(d), stack.push(d));
   }
   return seen;
 };
+/**
+ * hooks/step-table.mjs lists the dispatcher's rows as lazy imports and routes.mjs reads it (for OWN_ONLY_STEPS), so anything that
+ * imports routes.mjs (doctor, `packs status`) lexically "reaches" every hook body, including the prompt hook that loads the approve
+ * handler. That is the dispatcher's own loading, not a way to call the handler: a module counts as reaching a user-only module
+ * here when it does so without going through the step table's rows.
+ */
+const TABLE = ["hooks/step-table.mjs"];
 
 const isAgentSide = (r) =>
   r.startsWith("mcp/") ||
@@ -92,10 +100,19 @@ test("nothing agent-side reaches a user-only pack module", () => {
   const bad = [];
   for (const [r] of GRAPH) {
     if (!isAgentSide(r)) continue;
-    const reached = reach(r);
+    const reached = reach(r, { skipOut: TABLE });
     for (const u of USER_ONLY_PACK_MODULES) if (reached.has(u) && !(r.startsWith("hooks/") && HOOK_MAY_REACH.includes(u))) bad.push(`${r} -> ${u}`);
   }
   assert.deepEqual(bad, []);
+});
+
+test("the typed approve handler is loaded by one named hook file, and no agent-side file imports that file", () => {
+  const importers = [...GRAPH].filter(([, { deps }]) => deps.includes("packs/plan/approve-hook.mjs")).map(([r]) => r);
+  assert.deepEqual(importers, ["hooks/core/pack-typed.mjs"]);
+  const loaders = [...GRAPH].filter(([, { deps }]) => deps.includes("hooks/core/pack-typed.mjs")).map(([r]) => r);
+  assert.deepEqual(loaders, ["hooks/core/prompt-submit.mjs"]);
+  // and neither the MCP server nor a pack's own code reaches the handler, even through the dispatcher
+  for (const [r] of GRAPH) if (r.startsWith("mcp/") || (r.startsWith("packs/") && r !== "packs/plan/approve-hook.mjs")) assert.equal(reach(r, { skipOut: TABLE }).has("packs/plan/approve-hook.mjs"), false, r);
 });
 
 test("only a user-only module (or a reader of the seal) names a pack purpose of the user's signer", () => {
