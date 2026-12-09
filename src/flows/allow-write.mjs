@@ -1,5 +1,4 @@
-// `flows allow --write` (plugin-skills-workflows F1j, FD39; O16 still open, built as "yes,
-// opt-in"): writes the narrow allow rules `flows status --allow` prints into the project's
+// `flows allow --write`: writes the narrow allow rules `flows status --allow` prints into the project's
 // .claude/settings.local.json (permissions.allow), each rule a ledger item of kind
 // "allow-rule" in flows' own ledger file (D31 extension). A rule the user already had is
 // recorded as theirs (preExisted) and never removed. `flows allow --remove` and

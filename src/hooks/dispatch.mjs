@@ -1,6 +1,6 @@
 // The hook dispatcher's body (plan L2; bin/hook.mjs is its thin process wrapper): one
 // entry for every host and event. Events (hooks/routes.mjs maps host events to them):
-// tool.before, tool.after, prompt.submit, session.start, session.end, stop, subagent.stop.
+// tool.before, tool.after, prompt.submit, session.start, session.end, session.mark, stop, pre.compact, subagent.stop.
 // Each loads only what it needs (dynamic imports): the tool.before path reads the rules
 // snapshot and the matcher, never the memory store, to stay near node's own start-up.
 // This dispatcher serves memory events only; any other event answers {}.
@@ -123,6 +123,7 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
     let out = null;
     let warning = null;
     let checkFail = null;
+    let spOff = false;
     if (!input) {
       await log(`couldn't read a call (it ran unchecked): ${why}`);
       out = await failed("couldn't read this call");
@@ -130,7 +131,7 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
       let selfProtect = null;
       try {
         // Self-protection first, loaded only when the text needs it (D12 fast path).
-        selfProtect = tb.selfProtectTriggered(input) ? (await import("./self-protect.mjs")).selfProtect(input, { host }) : null;
+        selfProtect = tb.selfProtectTriggered(input) ? (await import("./self-protect.mjs")).selfProtect(input, { host, onOff: () => (spOff = true) }) : null;
         out = tb.toolBefore(input, { host, onWarning: (w) => (warning = w), onCheckFail: (w) => (checkFail = w), selfProtect });
         // Work mode read-only (hooks/work-mode.mjs): an ask before a write, only when nothing
         // else decided. It never relaxes a rule's or self-protection's decision.
@@ -183,6 +184,8 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
         await log(`verify guard failed (the call ran unasked): ${err?.message ?? err}`);
       }
     }
+    // The user switched self-protection off (`protect off`): the check made no decision for this call.
+    if (spOff) await log("self-protect: off");
     if (checkFail) await log(`couldn't check a call (it ran unchecked): ${checkFail}`);
     if (warning) await log(warning);
     if (out) print(out);
@@ -335,6 +338,12 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
           const { userPromptExtract } = await import("./user-prompt-extract.mjs");
           // A remember's words were saved above: the extractor doesn't see them (no double capture).
           await userPromptExtract(remember !== null || verbCmd || recallCmd !== null || modeCmd ? { ...input, prompt: "" } : input, { source, print: false, userHandled: true });
+          // The session-end learning loop (src/wrapup/): the session's counters, an end phrase, the typed
+          // /wrap-up command. One small file; no model, no store, no network.
+          if (remember === null && !verbCmd && recallCmd === null) {
+            const wrap = await quietly(async () => (await import("../wrapup/hooks.mjs")).promptStep({ input, source, cwd: String(input?.cwd || projectDir(input, host) || process.cwd()), env: process.env }));
+            if (wrap?.systemMessage) receipt = { systemMessage: receipt?.systemMessage ? `${receipt.systemMessage}\n${wrap.systemMessage}` : wrap.systemMessage, context: receipt?.context ?? null };
+          }
           // The agent's hides and forget requests, once, on the next typed Claude Code prompt.
           if (host === "claude" && source?.typed) {
             const notice = await quietly(async () => {
@@ -369,8 +378,19 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
             return pluginSessionStart({ input, home: os.homedir(), root: adRoot(), version: ownVersion() });
           });
         }
+        // The wrap-up queue's line (src/wrapup/): ours alone, so it is shown even when ad's entry runs the rest.
+        const wrapupLine = async (cwd) => {
+          const attended = host === "claude" && process.env.CLAUDE_CODE_ENTRYPOINT !== "sdk-cli" && process.env.CLAUDE_CODE_SESSION_ATTENDED !== "0" && process.env.AD_WORKER !== "1" && !process.env.CLAUDE_CODE_CHILD_SESSION;
+          if (!attended) return null;
+          return quietly(async () => {
+            const { ownVersion } = await import("../memory/own-version.mjs");
+            return (await import("../wrapup/hooks.mjs")).startLines({ input, cwd, env: process.env, version: ownVersion() });
+          });
+        };
         if (plugin && (await pluginSkips("session-start", host))) {
-          print(pluginNote ? { systemMessage: pluginNote } : {});
+          const line = await wrapupLine(String(input?.cwd || projectDir(input, host) || process.cwd()));
+          const both = [pluginNote, line].filter(Boolean).join("\n");
+          print(both ? { systemMessage: both } : {});
           return 0;
         }
         // L7 (D3): the rules snapshot's refresh, detached through the launcher, while rules may exist.
@@ -430,9 +450,17 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
           if (!store) return null;
           const { projectIdOf } = await import("../memory/projects.mjs");
           const { PRODUCT } = await import("../product.mjs");
-          return (await import("../memory/reminder.mjs")).pausedReminder(store, { projectId: projectIdOf(path.resolve(cwd)), product: PRODUCT.displayName });
+          const { adRoot } = await import("../ad-root.mjs");
+          const { readSwitch } = await import("./self-protect-switch.mjs");
+          return (await import("../memory/reminder.mjs")).pausedReminder(store, { projectId: projectIdOf(path.resolve(cwd)), product: PRODUCT.displayName, selfProtectOff: readSwitch({ root: adRoot() }).off });
         });
-        const message = [systemMessage ?? pluginNote, reminder, paused, weekly].filter(Boolean).join("\n");
+        // Self-protection switched off by the user (`protect off`): every session says so (no daily limit, nothing consumed).
+        const spNote = await quietly(async () => {
+          const { adRoot } = await import("../ad-root.mjs");
+          const { PRODUCT } = await import("../product.mjs");
+          return (await import("./self-protect-switch.mjs")).offNotice({ root: adRoot(), product: PRODUCT.displayName });
+        });
+        const message = [systemMessage ?? pluginNote, spNote, reminder, paused, weekly, await wrapupLine(cwd)].filter(Boolean).join("\n");
         // Recall (plan L6): only into a host that honours it, named by a positive signal.
         const { contextHost } = await import("./host-capabilities.mjs");
         const recallHost = contextHost(input, { flag: hostFlag, plugin });
@@ -445,9 +473,31 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
         await runSessionStart({ write: (t) => chunks.push(String(t)), cwd, outputJson: true, sessionId: input?.session_id, source: typeof input?.source === "string" ? input.source : null, transcript: input?.transcript_path, systemMessage: message || undefined, host: recallHost === "unknown" ? null : recallHost, recall: recallHost !== "unknown", review });
         return 0;
       }
+      case "stop": {
+        // Stop steps in order (hooks/stop-steps.mjs): a block from an earlier step (verify) wins the turn.
+        if (!(await pluginSkips("wrapup-stop", host))) {
+          const cwd = String(input?.cwd || projectDir(input, host) || process.cwd());
+          const answer = await quietly(async () => {
+            const { ownVersion } = await import("../memory/own-version.mjs");
+            return (await import("./stop-steps.mjs")).runStopSteps({ input, cwd, env: process.env, version: ownVersion(), host });
+          });
+          print(answer ?? {});
+          return 0;
+        }
+        break;
+      }
+      case "session.mark": {
+        // SessionEnd, the wrap-up marker (src/wrapup/hooks.mjs endStep): files only, well inside the host's budget.
+        if (!(await pluginSkips("wrapup-mark", host))) await quietly(async () => (await import("../wrapup/hooks.mjs")).endStep({ input, cwd: String(input?.cwd || projectDir(input, host) || process.cwd()), env: process.env }));
+        break;
+      }
+      case "pre.compact": {
+        // PreCompact: a snapshot only; this step never blocks a compaction.
+        if (!(await pluginSkips("wrapup-snapshot", host))) await quietly(async () => (await import("../wrapup/hooks.mjs")).compactStep({ input, cwd: String(input?.cwd || projectDir(input, host) || process.cwd()), env: process.env }));
+        break;
+      }
       case "session.end":
-      case "stop":
-        // No session-end work in the product: ad's own dispatcher runs its digest.
+        // ad's own dispatcher runs its digest; the memory product's end-of-session work is session.mark.
         break;
     }
     print({});

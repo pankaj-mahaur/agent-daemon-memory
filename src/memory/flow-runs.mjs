@@ -1,4 +1,4 @@
-// Flows that remember (plugin-skills-workflows F2): the run ledger in the memory store
+// Flows that remember: the run ledger in the memory store
 // (flow_runs and flow_lessons, no schema bump) and the brakes in code. One module for both
 // surfaces: the `flows` MCP pack (flow_start, flow_step, flow_finish, flow_runs;
 // mcp/flow-tools.mjs) and the `flows runs` verb Codex's presets call from its shell. The brakes are the
@@ -7,7 +7,7 @@
 // stopped. Nothing here applies anything: lessons go to the pending journal (the user
 // reviews them), a profile proposal is only recorded (the user sets a profile in their own
 // terminal), and every printed lesson's hash is kept so a pasted lesson never reads as typed
-// (FD28). Every line it prints follows REPORT_PATTERNS: tokens, numbers and ids only.
+// . Every line it prints follows REPORT_PATTERNS: tokens, numbers and ids only.
 
 import CAPS from "./flow-caps.mjs";
 import { normKey } from "./sqlite.mjs";
@@ -71,7 +71,7 @@ export function startRun(h, { run_id, preset, host, saved = {}, now = new Date()
   checkId(run_id);
   if (!RUN_HOSTS.includes(host)) fail("bad-host");
   const caps = capsFor(preset, saved.caps ?? null);
-  // The profile is the user's saved one: an argument never picks it (FD33's enforcement reads the same).
+  // The profile is the user's saved one: an argument never picks it (the enforcement reads the same).
   const profile = RUN_PROFILES.includes(saved.profile) ? saved.profile : "default";
   const old = getRun(h, run_id);
   if (old) {
@@ -118,7 +118,7 @@ export function stepRun(h, { run_id, kind, n = 1 }) {
       next.round_spawns = r.round_spawns + n;
     } else {
       // Only a preset with a part cap (parallel) brakes on parts; for the others a part is counted and goes
-      // (a stray call on Codex stopped and braked a whole build run, S-FB).
+      // (a stray call on Codex stopped and braked a whole build run).
       if (caps.parts != null && r.parts + 1 > caps.parts) return stop("parts");
       next.parts = r.parts + 1;
     }

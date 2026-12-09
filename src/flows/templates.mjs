@@ -1,10 +1,9 @@
-// The run's git lines (plugin-skills-workflows 03 §2.1 "Conventions", "Base snapshot",
-// "Workspace setup", "Baseline and rounds"; FD41). One source: the workflow briefs print these,
+// The run's git lines. One source: the workflow briefs print these,
 // the guard's screen (bash-screen.mjs) accepts exactly their shapes, and the tests run them in
 // fixture repos with config writes blocked (the macOS sandbox, flows-run CI findings).
 //
 // Rules every line keeps:
-//   - git is anchored with `git -C "<root>"`, never `cd … && git` (FD41);
+//   - git is anchored with `git -C "<root>"`, never `cd … && git`;
 //   - temp-index lines are `env GIT_INDEX_FILE="<file>" git …`, one per line;
 //   - no line writes git config or hooks: settings travel as `-c` on the command line (the
 //     snapshot identity pair, `core.hooksPath` for `worktree add`); a sandboxed run can't

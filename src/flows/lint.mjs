@@ -1,4 +1,4 @@
-// The flows text lint (plugin-skills-workflows 03 §9): command-shaped checks over every
+// The flows text lint: command-shaped checks over every
 // rendered skill, role and workflow. Command-shaped means a fenced line, an inline code span,
 // a line of a workflow script, or prose that tells the model to run something ("run …",
 // "then call …"). A fenced block whose info string is `print` holds text the model shows the
@@ -26,9 +26,9 @@ const AD_VERBS = `(?:loop|sp|tc|ts|schedule|run|${VERBS})`;
 const COMMAND_RULES = [
   ["pkg-verb", new RegExp(`(?<![\\w/-])${PKG}\\s+(?:${VERBS})(?![\\w-])`), "a memory or flows verb is printed for the user to type, never run"],
   ["allow-once", /(?<![\w-])(?:rules\s+)?allow-once(?![\w-])/, "allow-once loosens the user's rules: never as an instruction"],
-  ["ad-run", new RegExp(`(?<![\\w/.-])ad\\s+${AD_VERBS}(?![\\w-])`), "`ad` commands are printed bridges (02 §6), never run"],
+  ["ad-run", new RegExp(`(?<![\\w/.-])ad\\s+${AD_VERBS}(?![\\w-])`), "`ad` commands are printed bridges, never run"],
   ["push", /(?<![\w-])git\s+(?:-C\s+(?:"[^"]*"|\S+)\s+)?push(?![\w-])/, "no unasked push"],
-  ["cd-git", /(?<![\w-])cd\s[^\n`]*?(?:&&|;|\|\|)\s*(?:env\s+\S+\s+)*git(?![\w-])|\(\s*cd\s[^)\n]*\)\s*&&\s*git(?![\w-])/, "git lines are `git -C \"<root>\" …` (FD41): `cd … && git` always prompts"],
+  ["cd-git", /(?<![\w-])cd\s[^\n`]*?(?:&&|;|\|\|)\s*(?:env\s+\S+\s+)*git(?![\w-])|\(\s*cd\s[^)\n]*\)\s*&&\s*git(?![\w-])/, "git lines are `git -C \"<root>\" …`: `cd … && git` always prompts"],
   ["subagent-env", /CLAUDE_CODE_SUBAGENT_MODEL\w*/, "the user's subagent model variables are theirs to set"],
 ];
 /** Rules on every line, print blocks included. */

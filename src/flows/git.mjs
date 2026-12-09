@@ -1,5 +1,4 @@
-// flows' one way to run git from package code (plugin-skills-workflows 03 §2.1; flows-f1a plan
-// item 3, made normative here): no shell, through safe-spawn's resolved git; every call is
+// flows' one way to run git from package code: no shell, through safe-spawn's resolved git; every call is
 //   git --no-optional-locks -c core.fsmonitor=false -C <dir> <allow-listed subcommand> …
 // with GIT_DIR / GIT_WORK_TREE / GIT_INDEX_FILE / GIT_CONFIG_* and friends dropped from the
 // environment (a temp index is passed explicitly), and never a config write: settings travel as
@@ -14,7 +13,7 @@ export const HARDENED = Object.freeze(["--no-optional-locks", "-c", "core.fsmoni
 
 /** Read-only subcommands: context, state, verify and the leak check. */
 export const GIT_READ_ONLY = Object.freeze(["status", "rev-parse", "check-ignore", "ls-tree", "version", "ls-files", "for-each-ref", "log", "cat-file", "hash-object", "diff", "var", "config"]);
-/** What `flows-apply` adds (O18): temp-index snapshots, create-only refs, merge-file. */
+/** What `flows-apply` adds: temp-index snapshots, create-only refs, merge-file. */
 export const GIT_APPLY_WRITES = Object.freeze(["read-tree", "add", "write-tree", "commit-tree", "update-ref", "merge-file"]);
 
 /** Variables that would point git somewhere else than the project. */

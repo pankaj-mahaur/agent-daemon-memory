@@ -36,6 +36,8 @@ const BUDGET_MS = {
   "tool.before": { linux: 150, macos: 200, windows: 400 },
   "session.start": { linux: 250, macos: 350, windows: 900 },
   "prompt.submit": { linux: 250, macos: 350, windows: 900 },
+  // The session-end learning loop (src/wrapup): the Stop step does one small file read and answers {} when the session is no end.
+  stop: { linux: 150, macos: 200, windows: 400 },
 };
 // `node -e 0` p50 on the machines the budgets were set for (S-PERF: Windows 188–252 ms).
 const FLOOR_REF_MS = { linux: 45, macos: 60, windows: 220 };
@@ -103,6 +105,10 @@ const payloads = (project) => [
   [" (verify guard, run active)", "tool.before", { session_id: "g", cwd: project, hook_event_name: "PreToolUse", tool_name: "Edit", tool_input: { file_path: path.join(project, "a.test.js"), old_string: "toBe(1)", new_string: "toBe(1);\n  expect(2).toBe(2)" }, permission_mode: "default" }],
   [" (recorder, no match)", "tool.after", { session_id: "s", cwd: project, hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command: "git status --short" }, tool_response: { stdout: "", exit_code: 0 } }, [], "tool.before"],
   [" (recorder, test run)", "tool.after", { session_id: "s", cwd: project, hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command: "npm test" }, tool_response: { stdout: "# pass 3\n# fail 0\n# tests 3\n", exit_code: 0 } }, [], "tool.before"],
+  // The wrap-up loop: an end phrase in the prompt (the state file is written) and a Stop that is no end.
+  [" (end phrase)", "prompt.submit", { session_id: "s", cwd: project, hook_event_name: "UserPromptSubmit", prompt: "ok thanks, bye" }],
+  ["", "stop", { session_id: "s", cwd: project, hook_event_name: "Stop" }],
+  [" (unknown session)", "stop", { session_id: "other", cwd: project, hook_event_name: "Stop" }],
 ];
 
 /**

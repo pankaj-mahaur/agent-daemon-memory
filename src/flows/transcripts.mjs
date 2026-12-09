@@ -1,4 +1,4 @@
-// The run table's used model (plugin-skills-workflows 03 §3; FD45; S-TIER 08 §5). Neither the
+// The run table's used model. Neither the
 // Agent hand-back nor the workflow notification carries the model a subagent ran on, but each
 // workflow agent's transcript does: <session>/subagents/workflows/<run>/agent-*.jsonl, one JSON
 // object per line, `message.model` on assistant turns. The host doesn't cap a per-call model at

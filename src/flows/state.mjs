@@ -1,5 +1,4 @@
-// `flows state`: the run's state verb (plugin-skills-workflows 03 §2.1 "Run state", "Pointer
-// lifecycle and the state verb", "Leak check", "Refused or limited states"). Main thread only:
+// `flows state`: the run's state verb. Main thread only:
 // the guard denies it to any call with agent fields. Everything lives under <ad root>/flows/:
 //   sessions/<session-id>.json                 the session's pointer (the guard reads it)
 //   runs/<repo-id>/active                       the one running run of that repo
@@ -83,7 +82,7 @@ function gitFacts(project, env) {
   return { git: gitRunner(T, { env }), T, gitDir, common };
 }
 
-/** The refused states at size-up (03 §2.1). → [reason] */
+/** The refused states at size-up. → [reason] */
 export function refusals(git, gitDir) {
   const out = [];
   if (git(["rev-parse", "-q", "--verify", "HEAD"]).status !== 0) out.push("unborn HEAD: make a first commit");

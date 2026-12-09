@@ -1,5 +1,4 @@
-// Rendering the flows sources into the Claude Code plugin's text (plugin-skills-workflows
-// 03 §1, §2.1): skills/<name>/SKILL.md for presets and blocks, agents/<role>.md, and
+// Rendering the flows sources into the Claude Code plugin's text: skills/<name>/SKILL.md for presets and blocks, agents/<role>.md, and
 // workflows/<x>-run.js with the caps and tier tables as constants. Pure: sources in, a sorted
 // { path: text } out; goldens pin every byte. F1b's buildFlows() writes this tree with the
 // plugin's manifest, server/ and bin/.
@@ -11,10 +10,10 @@ import { PRODUCT } from "../product.mjs";
 import { CORE_PRESETS, MODE_PRESETS, modeVars } from "./modes.mjs";
 import { HARD_RULE, MODE_NAMES } from "../work-mode-core.mjs";
 
-/** The plugin's name and command prefix (FD46): /flow:build. */
+/** The plugin's name and command prefix: /flow:build. */
 export const PREFIX = "flow";
 
-/** The injected `flows context` command (03 §2.1, S-INJECT): arguments only, no env. */
+/** The injected `flows context` command: arguments only, no env. */
 export const contextCommand = (section, preset = null) =>
   `!\`node "\${CLAUDE_PLUGIN_ROOT}/server/flows.mjs" context --host claude-code --project "\${CLAUDE_PROJECT_DIR}"${section ? ` --section ${section}` : ""}${preset ? ` --preset ${preset}` : ""}\``;
 
@@ -119,7 +118,7 @@ const tidy = (s) => s.replace(/\n{3,}/g, "\n\n").replace(/\s+$/, "") + "\n";
 export function renderClaude(src) {
   const table = src.tiers;
   const base = { pkg: PRODUCT.bin, f: PREFIX, "second-opinion": 'node "${CLAUDE_PLUGIN_ROOT}/server/flows.mjs" second-opinion run --from claude',
-    // The plugin's scripts run by path: claude.ai refuses a plugin with a bin/ folder (12 v16.3).
+    // The plugin's scripts run by path: claude.ai refuses a plugin with a bin/ folder .
     "apply-cmd": '"${CLAUDE_PLUGIN_ROOT}/scripts/flows-apply"',
     "pointer-check-cmd": '"${CLAUDE_PLUGIN_ROOT}/scripts/flows-pointer-check"', "fallback-table": fallbackTable(table), "fallback-table-full": fallbackTable(table, true) };
   const out = {};

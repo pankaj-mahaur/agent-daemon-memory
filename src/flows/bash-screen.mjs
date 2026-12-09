@@ -1,11 +1,10 @@
-// The run guard's Bash screen (plugin-skills-workflows 03 §2.1 "The run guard", "Bash screen
-// details"; FD40, FD41). Screening, not a sandbox: it judges one Bash command line of a run
+// The run guard's Bash screen. Screening, not a sandbox: it judges one Bash command line of a run
 // agent and returns null (no objection) or the reason it is denied. The leak check backs it.
 //
 // The rules, in order:
 //   - the line must tokenize: no `$` expansion, backticks, subshells, here-docs, process
-//     substitution or background `&` (a path spelled with a $VAR is denied, 03 §2.1);
-//   - anchoring (FD41): a git line is `git -C "<own root>" …` (each git command), never
+//     substitution or background `&` (a path spelled with a $VAR is denied);
+//   - anchoring: a git line is `git -C "<own root>" …` (each git command), never
 //     `cd … && git`; every other line starts `cd "<own root>" && …`; later `cd` only to a
 //     relative path that stays inside the root; no pushd/popd/`cd -`;
 //   - paths: an absolute path (or `~`, or a drive letter on Windows) must resolve, by the real
@@ -254,7 +253,7 @@ function judgeWord(word, { write = false, cwd }, ctx) {
 
 // ---------------------------------------------------------------- git
 
-/** Read-only git subcommands a run agent may run inside its root (03 §2.1). */
+/** Read-only git subcommands a run agent may run inside its root. */
 export const GIT_READ = Object.freeze(["status", "diff", "log", "show", "ls-files", "ls-tree", "rev-parse", "cat-file", "grep", "diff-tree", "merge-base", "check-ignore", "for-each-ref", "show-ref", "blame", "shortlog", "hash-object", "count-objects", "var", "version"]);
 /** Subcommands allowed only in their template shape (templates.mjs). */
 export const GIT_TEMPLATE = Object.freeze(["apply", "add", "read-tree", "write-tree", "commit-tree", "update-ref"]);
@@ -306,7 +305,7 @@ function screenGit(argv, assigns, ctx) {
     } else if (/^GIT_/.test(name)) return `${name} is never set on a run's git line`;
   }
   let i = 1;
-  if (argv[i] !== "-C") return 'a git line starts `git -C "<its root>"` (FD41)';
+  if (argv[i] !== "-C") return 'a git line starts `git -C "<its root>"`';
   const root = argv[i + 1];
   const abs = root && absoluteOf(root, ctx);
   if (!abs || typeof abs === "object") return "`-C` must name the caller's root by its absolute path";
@@ -414,7 +413,7 @@ export function screenBash(command, ctx) {
   let anchor = null;
   let anchorReadOnly = false;
   if (hasGit) {
-    if (first.argv[0] === "cd") return "`cd … && git` can't be approved: use `git -C \"<its root>\" …` (FD41)";
+    if (first.argv[0] === "cd") return "`cd … && git` can't be approved: use `git -C \"<its root>\" …`";
     // every command is git, except read-only filters after a pipe
     for (let k = 0; k < parsed.length; k++) {
       const c = parsed[k];
@@ -423,7 +422,7 @@ export function screenBash(command, ctx) {
       if (!afterPipe || !PIPE_FILTERS.has(c.argv[0]) || c.assigns.length) return "a git line holds only `git -C` commands (and read-only filters after a pipe)";
     }
   } else {
-    if (first.argv[0] !== "cd" || first.argv.length !== 2 || first.redirs.length || first.assigns.length) return 'a line starts `cd "<its root>" && …` (FD41)';
+    if (first.argv[0] !== "cd" || first.argv.length !== 2 || first.redirs.length || first.assigns.length) return 'a line starts `cd "<its root>" && …`';
     const abs = absoluteOf(first.argv[1], ctx);
     if (!abs || typeof abs === "object") return "the `cd` anchor must name the root by its absolute path";
     const real = ctx.real(abs);

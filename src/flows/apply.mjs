@@ -1,4 +1,4 @@
-// Apply and undo (plugin-skills-workflows 03 §2.1 "Apply", "Undo", "Apply as one command"; O18).
+// Apply and undo.
 // `flows-apply <run-id>` in the plugin's scripts/ runs this on the main thread after the user picked
 // Apply. It is the package's one git-write path: pre-apply-<k> and applied-<k> snapshots on a
 // temp index and create-only refs, plus the user's files, each written check → temp → re-check →
@@ -22,13 +22,53 @@ const SHA = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
 function current(abs) {
   try {
     const st = fs.lstatSync(abs);
-    if (st.isSymbolicLink()) return { kind: "link", hash: null };
+    // a link's identity is its target: a link the user re-points no longer matches what Apply wrote
+    if (st.isSymbolicLink()) return { kind: "link", hash: `link:${sha256(Buffer.from(fs.readlinkSync(abs)))}` };
     if (st.isDirectory()) return { kind: "dir", hash: null };
     return { kind: "file", hash: sha256(fs.readFileSync(abs)), mode: st.mode };
   } catch {
     return { kind: "absent", hash: "absent" };
   }
 }
+
+/** Is any folder between the tree's root and `abs` a link? (lstat of each ancestor, so a link is never followed.) */
+function linkedAncestor(T, abs) {
+  let cur = T;
+  for (const seg of path.relative(T, path.dirname(abs)).split(path.sep).filter(Boolean)) {
+    cur = path.join(cur, seg);
+    try {
+      if (fs.lstatSync(cur).isSymbolicLink()) return true;
+    } catch {
+      return false; // nothing here yet: the folders below it don't exist either
+    }
+  }
+  return false;
+}
+
+/** Does the nearest existing ancestor of `abs` resolve inside the tree's real root? */
+function resolvesInside(T, abs) {
+  let root;
+  try {
+    root = fs.realpathSync(T);
+  } catch {
+    return false;
+  }
+  for (let d = path.dirname(abs); ; ) {
+    try {
+      const rel = path.relative(root, fs.realpathSync(d));
+      return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+    } catch (e) {
+      if (e?.code !== "ENOENT" && e?.code !== "ENOTDIR") return false;
+      const up = path.dirname(d);
+      if (up === d) return false;
+      d = up;
+    }
+  }
+}
+
+/** A write or delete of `abs` must stay inside the user's tree and never go through a linked folder. */
+const reaches = (T, abs) => !linkedAncestor(T, abs) && resolvesInside(T, abs);
+const LINKED = "a link in your tree";
 
 /** The working-tree bytes of `commit:p`, or null when the path isn't in that commit. */
 export function wform(git, commit, p) {
@@ -50,10 +90,29 @@ function merge3(git, scratch, ours, base, theirs) {
   return r.status === 0 ? r.out : null;
 }
 
-function writeChecked(abs, bytes, mode, expectHash, { symlink = false } = {}) {
+function writeChecked(abs, bytes, mode, expectHash, { symlink = false, T } = {}) {
   const dir = path.dirname(abs);
+  if (T && !reaches(T, abs)) throw new Error(LINKED);
   fs.mkdirSync(dir, { recursive: true });
+  // the folders were just made (or were there): check again, so a link swapped in meanwhile writes nothing
+  if (T && !reaches(T, abs)) throw new Error(LINKED);
   const tmp = path.join(dir, `.flows-tmp-${crypto.randomBytes(6).toString("hex")}`);
+  try {
+    writeTmp(tmp, bytes, mode, symlink);
+    if (current(abs).hash !== expectHash) {
+      fs.rmSync(tmp, { force: true });
+      return false;
+    }
+    if (T && !reaches(T, abs)) throw new Error(LINKED);
+    fs.renameSync(tmp, abs);
+    return true;
+  } catch (e) {
+    fs.rmSync(tmp, { force: true });
+    throw e;
+  }
+}
+
+function writeTmp(tmp, bytes, mode, symlink) {
   if (symlink) {
     try {
       fs.symlinkSync(bytes.toString("utf8"), tmp);
@@ -68,15 +127,10 @@ function writeChecked(abs, bytes, mode, expectHash, { symlink = false } = {}) {
       } catch {}
     }
   }
-  if (current(abs).hash !== expectHash) {
-    fs.rmSync(tmp, { force: true });
-    return false;
-  }
-  fs.renameSync(tmp, abs);
-  return true;
 }
 
-function removeChecked(abs, expectHash) {
+function removeChecked(abs, expectHash, T) {
+  if (T && !reaches(T, abs)) throw new Error(LINKED);
   if (current(abs).hash !== expectHash) return false;
   fs.rmSync(abs, { force: true });
   return true;
@@ -132,6 +186,11 @@ export function applyRun(git, run, { merge = false, k = 1 } = {}) {
       skipped.push({ path: p, why: "ignored" });
       continue;
     }
+    // a folder above it that is a link (or resolves outside the tree) would write outside the repository
+    if (!reaches(T, abs)) {
+      skipped.push({ path: p, why: LINKED });
+      continue;
+    }
     const cur = current(abs);
     if (cur.kind === "dir" || cur.kind === "link") {
       skipped.push({ path: p, why: cur.kind === "dir" ? "a folder in your tree" : "a link in your tree" });
@@ -172,13 +231,20 @@ export function applyRun(git, run, { merge = false, k = 1 } = {}) {
   }
   const pre = snapshotPaths(git, { index: path.join(scratch, "pre.index"), from: "HEAD", parent: "HEAD", paths: plan.map((x) => x.p), message: `pre-apply-${k}` });
   createRef(git, `refs/flows/${run.runId}/pre-apply-${k}`, pre);
+  // Each file on its own: one that can't be written (no permission, a busy file, a full disk, a file where a
+  // folder is needed, a link) is listed as skipped and the rest go on, so what was written always has a record.
   const written = [];
   for (const x of plan) {
     let ok;
-    if (x.next === null) ok = removeChecked(x.abs, x.expect);
-    else {
-      const fileMode = x.mode === "100755" ? 0o755 : (x.userMode ?? 0o644);
-      ok = writeChecked(x.abs, x.next, fileMode, x.expect, { symlink: x.mode === "120000" });
+    try {
+      if (x.next === null) ok = removeChecked(x.abs, x.expect, T);
+      else {
+        const fileMode = x.mode === "100755" ? 0o755 : (x.userMode ?? 0o644);
+        ok = writeChecked(x.abs, x.next, fileMode, x.expect, { symlink: x.mode === "120000", T });
+      }
+    } catch (e) {
+      skipped.push({ path: x.p, why: e?.message === LINKED ? LINKED : `could not write (${String(e?.code ?? e?.message ?? "error").slice(0, 40)})` });
+      continue;
     }
     if (!ok) {
       skipped.push({ path: x.p, why: "changed while applying" });
@@ -187,8 +253,14 @@ export function applyRun(git, run, { merge = false, k = 1 } = {}) {
     const now = current(x.abs);
     written.push({ path: x.p, hash: now.hash, mode: x.mode ?? "absent" });
   }
-  const applied = snapshotPaths(git, { index: path.join(scratch, "applied.index"), from: pre, parent: pre, paths: written.map((w) => w.path), message: `applied-${k}` });
-  createRef(git, `refs/flows/${run.runId}/applied-${k}`, applied);
+  // The record is made for whatever was written, even if the applied snapshot can't be (undo needs only `pre`).
+  let applied = null;
+  try {
+    applied = snapshotPaths(git, { index: path.join(scratch, "applied.index"), from: pre, parent: pre, paths: written.map((w) => w.path), message: `applied-${k}` });
+    createRef(git, `refs/flows/${run.runId}/applied-${k}`, applied);
+  } catch (e) {
+    skipped.push({ path: "(snapshot)", why: `the applied snapshot could not be made (${String(e?.message ?? e).slice(0, 80)}); undo still works` });
+  }
   return { k, pre, applied, written, skipped, setup };
 }
 
@@ -204,14 +276,18 @@ export function undoApply(git, runId, record) {
   const preTree = new Map(lsTree(git, record.pre, record.written.map((w) => w.path)).map((e) => [e.path, e]));
   for (const w of record.written) {
     const abs = path.join(T, w.path);
-    if (current(abs).hash !== w.hash) {
+    if (!reaches(T, abs) || current(abs).hash !== w.hash) {
       left.push(w.path);
       continue;
     }
     const e = preTree.get(w.path);
-    let ok;
-    if (!e) ok = removeChecked(abs, w.hash);
-    else ok = writeChecked(abs, wform(git, record.pre, w.path), e.mode === "100755" ? 0o755 : e.mode === "100644" ? 0o644 : null, w.hash, { symlink: e.mode === "120000" });
+    let ok = false;
+    try {
+      if (!e) ok = removeChecked(abs, w.hash, T);
+      else ok = writeChecked(abs, wform(git, record.pre, w.path), e.mode === "100755" ? 0o755 : e.mode === "100644" ? 0o644 : null, w.hash, { symlink: e.mode === "120000", T });
+    } catch {
+      ok = false; // not restored: it is listed as left, and the rest go on
+    }
     (ok ? restored : left).push(w.path);
   }
   return { restored, left };

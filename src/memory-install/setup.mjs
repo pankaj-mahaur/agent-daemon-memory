@@ -19,7 +19,7 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { SyntaxKind, applyEdits, createScanner, findNodeAtLocation, modify, parse as parseJsonc, parseTree, printParseErrorCode } from "jsonc-parser";
 import { PRODUCT } from "../product.mjs";
-import { EXEC_FORM_MIN_VERSION, classifyHandler, entryAlive, ourHandlers, routesFor } from "../hooks/routes.mjs";
+import { EXEC_FORM_MIN_VERSION, WRAPUP_STEPS, classifyHandler, entryAlive, ourHandlers, routesFor } from "../hooks/routes.mjs";
 import { cmpVersion, distsFile, launchDir, launcherFile, setHostDisabled } from "../memory/launch/dists.mjs";
 import { backup, inspect, writeChecked } from "./fsx.mjs";
 import { claudePluginEnabled } from "./hosts.mjs";
@@ -63,7 +63,8 @@ export function launcherHandler(launcher, route, host = "claude-code", node = "n
 
 /** The routes setup writes for Claude Code. */
 export function claudeRoutes({ plugin, noPlugin, env = process.env }) {
-  const all = routesFor(setupSteps({ env }), "claude");
+  // The session-end loop's steps (Stop, SessionEnd marker, PreCompact) come with the memory ones when the hooks are written here.
+  const all = routesFor([...setupSteps({ env }), ...WRAPUP_STEPS], "claude");
   if (plugin) return all.filter((r) => r.event === "tool.before" || (r.event === "tool.after" && r.steps.includes("verify-recorder")));
   return noPlugin ? all : [];
 }

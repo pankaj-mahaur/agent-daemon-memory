@@ -1,9 +1,11 @@
 // 12 v16.2: "the memory suites must give identical results with flows absent and present".
 // Shared-file edits for flows (self-protect entries, the tool.before Workflow|Agent step, guards,
 // the flows verb) are security code, so this pins that memory behaves as before the port:
-//   1. a corpus of calls that name nothing of flows gets the same self-protection decision, class,
-//      verb class, fast-path trigger and tool.before answer as the commit before the port
-//      (test/fixtures/isolation.golden.json, made from that commit with test/fixtures/isolation-corpus.mjs);
+//   1. an equality check: a corpus of calls that name nothing of flows (writes, removals, moves and edits of every
+//      name self-protection keeps under an ad root, ordinary commands, git, and tool.before with rules present)
+//      gets the same self-protection decision, class, verb class, fast-path trigger and tool.before answer as the
+//      tree before the port (test/fixtures/isolation.golden.json, made from main without flows with
+//      test/fixtures/isolation-corpus.mjs). Changing a protected entry, a rule or a decision fails it;
 //   2. the same corpus with flows PRESENT (flows config saved, enforcement compiled, the flow plugin recorded
 //      as installed) gets the same answers as with flows absent;
 //   3. memory's default hook wiring has no Workflow|Agent matcher, flows present or not, until
@@ -37,7 +39,9 @@ test("the corpus decides exactly as the tree before the flows port did", async (
       else if (now[key].triggered) moreTriggered.push(Number(key.split("#")[1]));
     } else assert.equal(now[key], was, key);
   }
-  assert.deepEqual(moreTriggered, [], "no call that names nothing of flows is examined that was not before");
+  // The one intended widening of the fast path: `update-ref` and `reflog` lines are examined now (flows' undo
+  // points live in refs), with the same decisions as before for any ref that is not refs/flows.
+  for (const i of moreTriggered) assert.match(JSON.stringify(CALLS[i]), /update-ref|reflog/, `call ${i} is newly examined only because it runs update-ref or reflog`);
 });
 
 test("with flows present (config saved, enforcement compiled, plugin recorded) the same corpus gets the same answers", async () => {

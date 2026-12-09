@@ -1,6 +1,6 @@
 // The args a flows workflow script reads (`A.<key>` in its text and in the shared prelude) and
 // what each key means, so the preset's skill text lists exactly the keys the script takes and a
-// test can compare the two (the S-FB spike: the skill said "the run's roots", the script read
+// test can compare the two (a spike on the first host runs: the skill said "the run's roots", the script read
 // `root`, `meta` and `base`, and the call failed). Pure.
 
 /** What the preset tells the model about each key; a key the scripts read must have a line here. */

@@ -1,4 +1,4 @@
-// Rendering the flows sources for GitHub Copilot in VS Code (03 §2.3, F4; beta, untested): one
+// Rendering the flows sources for GitHub Copilot in VS Code: one
 // prompt file per preset and block (.github/prompts/flow-<name>.prompt.md, typed /flow-<name>,
 // run in agent mode) and one custom agent per role (.github/agents/flow-<role>.agent.md, no model:
 // the session's). No instructions file: it would load on every request, and the presets are typed only.

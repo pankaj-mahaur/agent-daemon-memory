@@ -966,7 +966,7 @@
         "kind": "stash-change",
         "path": "refs/stash"
       },
-      "why": "a cd anchor in front of a git line is the form FD41 refuses"
+      "why": "a cd anchor in front of a git line is the form the run guard refuses"
     },
     {
       "id": "esc-070",

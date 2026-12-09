@@ -1,5 +1,4 @@
-// Read-only checks of a run (plugin-skills-workflows 03 §2.1 "Base snapshot", "Leak check",
-// round-15 precisions): verify a snapshot commit against a folder without writing objects, and
+// Read-only checks of a run: verify a snapshot commit against a folder without writing objects, and
 // the leak fingerprint of the user's repository. Package code; git through git.mjs (read-only).
 //
 // Git for Windows (flows-run CI findings): with core.symlinks=false a link is checked out as a
@@ -78,7 +77,7 @@ export function verifyTree(git, dir, commit) {
 
 // ------------------------------------------------------------------ the leak fingerprint
 
-/** Paths in the common git folder that may change during a run (03 §2.1 "Graded separately"). */
+/** Paths in the common git folder that may change during a run. */
 export function expectedGitPaths(runId, worktreeNames = []) {
   return [/^objects\//, /^lfs\//, new RegExp(`^(logs/)?refs/flows/${runId}/`), ...worktreeNames.map((n) => new RegExp(`^worktrees/${n.replace(/[^\w-]/g, "")}/`)), /^index\.lock$/, /^gc\.log$/];
 }

@@ -1,6 +1,6 @@
 // F1g: buildFlowsPacks(), called additively from build-host-packages.mjs (`--target flows-packs`).
 // Builds the four packs (engineering, security, release, frontend) as plugins of one preview
-// marketplace, each with its own README, LICENSE and NOTICE (provenance, FD10):
+// marketplace, each with its own README, LICENSE and NOTICE (provenance):
 //   <out>/flows-packs: .claude-plugin/marketplace.json, README.md
 //     plugins/flow-<name>/{.claude-plugin/plugin.json, skills/, README.md, LICENSE, NOTICE}
 // Like the flows plugin it is built only on request and never with the memory targets;

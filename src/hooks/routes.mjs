@@ -28,9 +28,11 @@ export const HOOK_PATH = fileURLToPath(new URL("../../bin/hook.mjs", import.meta
  * The dispatcher events a hook entry can name. The product's dispatcher (bin/hook.mjs) serves
  * the memory ones; skill.use, bash.guard, mcp.audit and session.end's digest belong to ad's own
  * dispatcher and are listed here only so its entries are recognised (classified, repaired).
- * `stop` has no route: there is no Stop work yet.
+ * `stop`, `session.mark` and `pre.compact` are the session-end learning loop's (src/wrapup/): `session.mark` is SessionEnd
+ * served by the memory product's own marker step, a separate event name so ad's own `session.end` digest entries
+ * are never mistaken for it.
  */
-export const EVENTS = Object.freeze(["tool.before", "tool.after", "prompt.submit", "session.start", "session.end", "stop", "subagent.stop", "skill.use", "bash.guard", "mcp.audit"]);
+export const EVENTS = Object.freeze(["tool.before", "tool.after", "prompt.submit", "session.start", "session.end", "session.mark", "stop", "pre.compact", "subagent.stop", "skill.use", "bash.guard", "mcp.audit"]);
 
 /**
  * The route table, one row per host event and dispatcher event.
@@ -52,7 +54,14 @@ export const ROUTES = Object.freeze([
   { ad: true, event: "skill.use", hostEvent: "UserPromptExpansion", steps: ["slash-command-use"], hosts: ["claude"], timeout: 5 },
   { event: "tool.after", hostEvent: "PostToolUse", steps: [], stepMatchers: { "scheduled-hashes": ["CronCreate", "ScheduleWakeup"], "bash-post-log": ["Bash"], "edit-post-lint": ["Edit", "Write", "MultiEdit"], "verify-recorder": ["Bash"] }, timeout: 5 },
   { event: "subagent.stop", hostEvent: "SubagentStop", steps: ["subagent-hashes"], hosts: ["claude"], timeout: 5 },
+  // The session-end learning loop (13): Stop (an end phrase, then at most one block per session), a SessionEnd marker, a PreCompact snapshot.
+  { event: "stop", hostEvent: "Stop", steps: ["wrapup-stop"], timeout: 5 },
+  { event: "session.mark", hostEvent: "SessionEnd", steps: ["wrapup-mark"], timeout: 3 },
+  { event: "pre.compact", hostEvent: "PreCompact", steps: ["wrapup-snapshot"], hosts: ["claude"], timeout: 5 },
 ]);
+
+/** The steps of the session-end learning loop. A profile without them installs no Stop, SessionEnd or PreCompact route. */
+export const WRAPUP_STEPS = Object.freeze(["wrapup-stop", "wrapup-mark", "wrapup-snapshot"]);
 
 /**
  * Steps every install has, whatever the profile:
@@ -392,7 +401,7 @@ export function adStepInClaudeSettings(step, opts = {}) {
 }
 
 /** Steps only this package's own entries run: the plugin credits no other dispatcher with them. */
-export const OWN_ONLY_STEPS = Object.freeze(["verify-guard", "verify-recorder"]);
+export const OWN_ONLY_STEPS = Object.freeze(["verify-guard", "verify-recorder", ...WRAPUP_STEPS]);
 
 /**
  * Steps run by more than one of ad's entries across the given sources.

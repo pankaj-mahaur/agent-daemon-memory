@@ -1,11 +1,11 @@
-// The flows run guard (plugin-skills-workflows 03 §2.1 "The run guard"; FD40, FD41). A
+// The flows run guard. A
 // PreToolUse hook in exec form on Edit, Write, MultiEdit, NotebookEdit, Bash and PowerShell:
 //   node "${CLAUDE_PLUGIN_ROOT}/server/flows.mjs" guard     (PreToolUse)
 //   node "${CLAUDE_PLUGIN_ROOT}/server/flows.mjs" post      (PostToolUse, PostToolUseFailure)
 //
 // Outside a run it costs one failed file open: the session's pointer (written by `flows state`
 // on the main thread) is missing, so it prints nothing and exits 0. It never answers `allow`
-// (O20): a call it doesn't object to goes on to the host's own permission rules.
+//: a call it doesn't object to goes on to the host's own permission rules.
 //
 // Inside a run (the pointer exists) it screens every call that carries an `agent_id` (and,
 // when the run's workspace setting is `main-thread`, the main thread's own calls), logs each decision to the run's
@@ -16,7 +16,7 @@
 //
 // The host's version: the payload carries no version, but the session transcript does; outside
 // a run the guard refreshes <ad root>/flows/host.json at most once a day (one stat otherwise),
-// and `flows context` prints it (coordinator decision, 28 Nov 2026).
+// and `flows context` prints it.
 
 import fs from "node:fs";
 import os from "node:os";

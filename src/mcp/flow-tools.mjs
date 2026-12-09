@@ -1,4 +1,4 @@
-// The `flows` MCP pack (plugin-skills-workflows F2): four tools the memory server lists only
+// The `flows` MCP pack: four tools the memory server lists only
 // when started with `--packs flows`, so the default tools/list (and its reviewed golden) is
 // unchanged. Each answers with report lines from memory/flow-runs.mjs's grammar. No flows
 // code: the memory plugin's server carries none. The pack has its own

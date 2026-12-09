@@ -1,7 +1,7 @@
-// Context budgets of the flows plugin (plugin-skills-workflows 03 §4), test-enforced: typed
+// Context budgets of the flows plugin, test-enforced: typed
 // skills cost 0 in the host's listing; `next` ≤ 600 characters; full ≤ 10 agent
 // files of ≤ 150 characters; full ≤ 6 workflow scripts of ≤ 200 characters (workflows are
-// listed as skills, S-PLUGIN; 03 §4: lite ≤ 9 and ≤ 4). The listing shows each item's description, so that is what
+// listed as skills). The listing shows each item's description, so that is what
 // counts.
 
 import { parseFrontmatter } from "./sources.mjs";

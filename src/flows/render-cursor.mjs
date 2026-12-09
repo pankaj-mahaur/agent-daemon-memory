@@ -1,4 +1,4 @@
-// Rendering the flows sources for Cursor (03 §2.3, F4; beta, untested): one command per preset
+// Rendering the flows sources for Cursor: one command per preset
 // and block (.cursor/commands/flow-<name>.md, plain Markdown, typed /flow-<name>; Cursor appends
 // what the user typed) and one subagent per role (.cursor/agents/flow-<role>.md, model inherit).
 // No rules file: a rule would sit in every session's context, and the presets are typed only.

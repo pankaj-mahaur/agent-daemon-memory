@@ -212,7 +212,7 @@ export async function rulesMain(argv = [], o = {}) {
         return 1;
       }
       svc.pauseRules(handle, token, { projectId: target, until, now });
-      out(`${name}: rules paused ${flags.all ? "everywhere" : "in this project"} ${span}. Self-protection still runs. Resume: \`${command(`rules resume${flags.all ? " --all" : ""}`)}\``);
+      out(`${name}: rules paused ${flags.all ? "everywhere" : "in this project"} ${span}. Self-protection has its own switch (\`${command("protect status")}\`). Resume: \`${command(`rules resume${flags.all ? " --all" : ""}`)}\``);
       return done(await rebuild({ expected: { pause: true } }));
     }
     if (sub === "resume") {

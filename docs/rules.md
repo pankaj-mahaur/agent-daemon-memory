@@ -62,6 +62,8 @@ Run them as `npx agent-daemon-memory@beta rules …` or `ad rules …`.
 | `rules pause [--all] [--for 30m\|1h\|2d \| --until-resume]` | Pauses this project's rules, or every rule with `--all`. One hour by default, up to 30 days | your own terminal, with a typed code |
 | `rules resume [--all]` | Ends a pause | your own terminal |
 | `rules allow-once <rule> [<call-id>] [--pick N] [--minutes N]` | Lets one stopped call through, once | your own terminal, with a typed code |
+| `protect off [--for 30m\|1h\|1d \| --until-resume]` | Turns [self-protection](#self-protection) off. One hour by default, up to 30 days | your own terminal, with a typed code |
+| `protect on` · `protect status` | Turns it on again; shows whether it is on | anywhere |
 
 From the agent's shell, only `rules list` runs; the others change nothing and say
 that you decide in your own terminal.
@@ -97,7 +99,20 @@ mean, it lists the recent ones to `--pick`.
 your starter safety policy included. A pause lasts one hour unless you give
 `--for` or `--until-resume`. When it ends, the rules apply again at once: nothing
 has to switch them back on. `rules resume` ends it early. A pause never turns off
-self-protection.
+self-protection: that has its own switch (below).
+
+To pause all three (your rules, the starter safety policy and self-protection),
+run each in your own terminal:
+
+```
+rules pause --all --until-resume      # every rule
+safety off                            # the starter safety policy (also paused by the line above, until you remove it here)
+protect off --until-resume            # self-protection
+```
+
+Resume with `rules resume --all`, `safety on` and `protect on`. The switches are
+separate: pausing the rules leaves self-protection on, and `protect off` leaves
+the rules and the policy running.
 
 ## Self-protection
 
@@ -116,6 +131,12 @@ would change ad itself:
 - writes to the Windows folder;
 - writes to startup and persistence files (shell profiles, autostart entries);
 - programs built at run time that run one of ad's commands.
+- a cd or write target with a glob, braces or `CDPATH` that can name ad's state, a link
+  or mount that replaces ad's root or a folder above it, and a program not known to only
+  read that names ad's state in inline code, a mount or a remote path (asked).
+
+Calls of tools other than the shell and the Write and Edit file tools (an MCP file
+server's `write_file`) are not routed to the check; `doctor` lists this limit.
 
 Claude Code asks or stops as for a rule; bypass and don't-ask modes and Codex
 stop. To make such a change yourself, run the command or edit the file in your own
@@ -124,6 +145,30 @@ your first rule (see below).
 
 It is an enumerated filter, not a sandbox: a program the agent writes and then
 runs can still change files.
+
+### Turning self-protection off
+
+`protect off` makes the check stop deciding: the calls above run as any other
+call does (your rules still apply). It works only in your own terminal and takes
+the same proof as `rules pause`: the review checks (a real terminal, not the
+agent's shell, no agent above it) and a 4-letter code ad prints there and reads
+back from the console. From the agent's shell, from a script with no terminal and
+from piped input it refuses and changes nothing. `--for 30m|1h|1d` (up to 30 days;
+one hour by default) ends by itself; `--until-resume` stays off until `protect on`.
+
+- `protect on` and `protect status` run anywhere: raising protection is never
+  refused.
+- The state is one file, `~/.agent-daemon/memory/self-protect-off.json`, in the
+  part of ad's state the check itself guards. While self-protection is on, writing
+  that file from the agent's shell or with a file tool is stopped, and `protect
+  off` is one of the commands the agent can't run, however it is wrapped. A file
+  that is missing, unreadable, malformed, a link or past its end time means on.
+- While it is off, the hook log gets `self-protect: off` for each call the check
+  skipped, `doctor` shows "self-protection off since … (until …)", and the session
+  start says so in one line. `rules` and the starter safety policy are not touched
+  (see "Pause and resume" for all three).
+- It does not stop something that already runs as you (a program of yours, a
+  script you started): it only stops the agent's shell from changing ad.
 
 ## If the check fails
 

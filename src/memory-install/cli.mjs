@@ -22,6 +22,9 @@ Usage: ${name} <command>
   accept --host claude-code|codex|cursor|vscode|gemini [--surface cli|desktop|vscode] [--recall passed|failed] [--out <file>]   write a beta acceptance record
   uninstall [--host <id> …] [--purge-data [--force]]
   review [--list | --plain | --accept-all [--with-agent] | --proposals] [--accept <file>] [--global]   decide what waits (in your own terminal)
+  review --wrapup [--kind skills|docs|notes] [--list | --accept-all]  ·  review undo <id>  ·  review restore <id>   the session-end proposals
+  wrapup status | skip | brief [--last] | submit [--file <json>]   the session-end learning loop (writes pending proposals only)
+  config wrapup [off|offer|auto] | kinds -<kind> | exclude <path>   the loop's mode and opt-outs
   remember <text>  ·  forget <number>  ·  restore <number>   (accepted at once only in your own terminal)
   learnings list|show <number>|edit <number>|forget <number>|export|import <file>   your learnings (edit and forget in your own terminal)
   held [accept|release|drop <id>] [--all-projects] [--json]   notes memory keeps back (accept, release, drop in your own terminal, typed)
@@ -29,6 +32,7 @@ Usage: ${name} <command>
   consolidate [--all-projects] [--dry-run] [--apply-merges] [--apply-stale]   near-duplicates, stale notes, contradictions
   config review [strict|auto]   review-first for every learning, or not
   safety [on|status]   ask before four kinds of catastrophic commands (off by default; in your own terminal)
+  protect [on|status]   self-protection of ad's own commands and files (turn it off: protect off, in your own terminal)
   rules list [--json]   the rules that ask before or stop commands and file writes (changes: rules --help in your own terminal)
   view [--all-projects]   write a read-only HTML page of your learnings, rules and weekly numbers
   report [--days 30] [--weeks 4] [--all-projects] [--json] [--share] [--share-link] [--purge]   is memory working here
@@ -68,6 +72,9 @@ function parseReviewFlags(argv) {
     else if (argv[i] === "--plain") r.plain = true;
     else if (argv[i] === "--proposals") r.proposals = true;
     else if (argv[i] === "--global") r.global = true;
+    else if (argv[i] === "--wrapup") r.wrapup = true;
+    else if (argv[i] === "--kind") r.kind = argv[++i];
+    else if ((argv[i] === "undo" || argv[i] === "restore") && i === 0 && argv[i + 1]) r[argv[i]] = argv[++i];
     else if (argv[i] === "--yes" || argv[i] === "-y") r.yes = true; // refused by review itself
     else return { error: `unknown option ${argv[i]}` };
   }
@@ -156,6 +163,13 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
     // L4a's read-only report (npx agent-daemon-memory@beta mistakes): offline, stores nothing.
     return (await import("../mistakes/cli.mjs")).runMistakes(rest, { command: named("mistakes") });
   }
+  // The session-end learning loop (src/wrapup/): brief, submit and skip write pending data only; the mode changes
+  // that widen need the review token (cliToken, asked for only then).
+  if (cmd === "wrapup") return (await import("../wrapup/cli.mjs")).wrapupMain(rest, { out: log, env });
+  if (cmd === "config" && rest[0] === "wrapup") {
+    const { cliToken } = await import("../memory/memory-cli.mjs");
+    return (await import("../wrapup/cli.mjs")).configWrapupMain(rest.slice(1), { out: log, env, command: (v) => named(v), token: () => cliToken({ out: log }) });
+  }
   if (cmd === "review") {
     // The same guarded review as `ad review` (D49: your own terminal, typed).
     const r = parseReviewFlags(rest);
@@ -167,7 +181,7 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
     const { reviewOffer } = await import("../memory/safety-offer.mjs");
     const base = await verbBase();
     const command = (v) => `${base} ${v}`;
-    return (await import("../review.mjs")).runInteractiveReview({ cwd: workDir(), command, afterRuleStep: reviewOffer({ env, isTTY, cmdName: base, command }), ...r });
+    return (await import("../review.mjs")).runInteractiveReview({ cwd: workDir(), out: log, command, afterRuleStep: reviewOffer({ env, isTTY, cmdName: base, command }), ...r });
   }
   // L5: remember, forget, restore, config review (memory/memory-cli.mjs: trusted only with
   // the review token, in your own terminal).
@@ -177,12 +191,17 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
     const base = await verbBase();
     return (await import("../memory/safety-cli.mjs")).safetyMain(rest, { out: log, env, isTTY, cmdName: base, command: (v) => `${base} ${v}` });
   }
+  // Self-protection's switch (memory/protect-cli.mjs): off only in your own terminal; on and status anywhere.
+  if (cmd === "protect") {
+    const base = await verbBase();
+    return (await import("../memory/protect-cli.mjs")).protectMain(rest, { out: log, env, isTTY, command: (v) => `${base} ${v}` });
+  }
   // L7: rules (memory/rules-cli.mjs): list without a token; changes in your own terminal.
   if (cmd === "rules") {
     const base = await verbBase();
     return (await import("../memory/rules-cli.mjs")).rulesMain(rest, { out: log, env, isTTY, cmdName: base, command: (v) => `${base} ${v}` });
   }
-  // The flows verb (12 M-D2: flows ships with memory): its settings and run helpers. Its set verbs
+  // The flows verb (flows ships with memory): its settings and run helpers. Its set verbs
   // need the review token, in your own terminal (F1s); it reads and writes only <ad root>/flows.
   if (cmd === "flows") {
     // The package version stamps the Codex skill marker and flows' ledger items.

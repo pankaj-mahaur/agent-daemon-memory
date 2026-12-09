@@ -1,4 +1,4 @@
-// Work modes x presets (12 v16 M-D5, 11 §4): each preset declares a default work mode, reads the
+// Work modes x presets: each preset declares a default work mode, reads the
 // session's mode and runs on the stricter of the two. Pure: the session's mode comes in as a
 // value (hooks/work-mode.mjs readSessionMode, the read the memory_mode tool answers from).
 //
@@ -16,7 +16,7 @@ import { HARD_RULE, MODE_NAMES, STRICTNESS, combinedMeaning, label, strictest } 
 
 /**
  * Per preset: `first` is the mode until `gate` (the preset's approval or confirm step), `then`
- * the mode after it. `rule` is the sentence the preset carries (11 §4). Planned presets
+ * the mode after it. `rule` is the sentence the preset carries. Planned presets
  * (session, status-snapshot) are listed so the table stays one place; they have no text yet.
  */
 export const PRESET_MODES = Object.freeze({

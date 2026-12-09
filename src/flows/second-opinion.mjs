@@ -1,4 +1,4 @@
-// F7, cross-vendor review (plugin-skills-workflows 05 §6, O10 = yes on 6 Dec 2026, FD23): the
+// F7, cross-vendor review: the
 // `critique` preset may ask the OTHER vendor's CLI, already installed and signed in on the user's
 // machine, for a second opinion, read-only, through the host's shell:
 //   from a Claude Code run: codex exec --sandbox read-only (prompt on stdin, an empty folder as cwd)
