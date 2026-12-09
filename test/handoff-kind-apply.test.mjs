@@ -64,6 +64,7 @@ test("accepting a handoff proposal adds sealed notes to the latest draft; undo r
 
 test("no draft yet: the apply refuses with a reason and writes nothing", async () => {
   const p = await propose();
+  fs.rmSync(path.join(world.root, "memory", HANDOFF_STORE), { recursive: true, force: true }); // (building the brief drafted one: take it away)
   const r = await applyProposal(P, p.id, { token: await realToken() });
   assert.equal(r.ok, false);
   assert.match(r.why, /no handoff draft is recorded/);

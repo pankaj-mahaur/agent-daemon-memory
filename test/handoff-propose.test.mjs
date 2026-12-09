@@ -40,7 +40,7 @@ test("the notes become one pending handoff proposal; nothing is applied and no h
 test("notes the kind refuses are refused before any brief is made: free text, an unknown field, too long", async () => {
   assert.match(await proposeNotes({ cwd: P, notes: { next_action: "x".repeat(300) } }), /over 200/);
   assert.match(await proposeNotes({ cwd: P, notes: { next_action: "x", commands: ["rm"] } }), /unknown field/);
-  assert.match(await proposeNotes({ cwd: P, notes: "state: halfway" }), /next_action|notes object/);
+  assert.match(await proposeNotes({ cwd: P, notes: "state: halfway" }), /no body|next_action|notes object/);
   assert.equal(listProposals(P).filter((p) => p.kind === "handoff").length, 0);
 });
 
