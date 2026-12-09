@@ -159,6 +159,15 @@ test("setup --no-plugin routes every memory step through the launcher; neither p
   assert.equal(readLedger2(t.env.AD_ROOT).items.length, 9);
 });
 
+test("setup refuses a settings file with a duplicate key and leaves it byte for byte", async () => {
+  for (const text of ['{ "hooks": {}, "model": "a", "model": "b" }\n', '{ "permissions": { "allow": [], "allow": ["Bash(ls)"] } }\n']) {
+    const t = home({ settings: text });
+    assert.equal(await S.setup({ ctx: t.ctx, noPlugin: true }), 1, t.text());
+    assert.equal(fs.readFileSync(t.file, "utf8"), text);
+    assert.match(t.text(), /has the key "(model|allow)" twice.*won't edit it/);
+  }
+});
+
 test("setup refuses a file it can't edit safely, and writes only over the bytes it planned from", async () => {
   const bad = home({ settings: "{ not json" });
   assert.equal(await S.setup({ ctx: bad.ctx, noPlugin: true }), 1, bad.text());

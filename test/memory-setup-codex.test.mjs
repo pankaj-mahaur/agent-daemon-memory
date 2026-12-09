@@ -116,10 +116,10 @@ test("Codex: a static hook array is refused with the block to add; a root a shel
   assert.match(t.text(), /session\.start hook: its hooks\.SessionStart isn't a list of tables ad can add to[\s\S]*\[\[hooks\.SessionStart\]\]/);
   assert.equal(t.toml().hooks.UserPromptSubmit[0].hooks[0].command, line(t, "prompt.submit"));
   assert.equal(t.toml().hooks.SessionStart.length, 1);
-  for (const ch of ["$", "%"]) {
+  for (const ch of ["$", "%", ...(process.platform === "win32" ? [] : ["\\"])]) {
     const u = home({ config: "", root: `odd${ch}root` });
     assert.equal(await S.setup({ ctx: u.ctx, hosts: ["codex"] }), 2, u.text());
-    assert.match(u.text(), /no hooks: ad's folder .* holds \$, `, % or "/);
+    assert.match(u.text(), /no hooks: ad's folder .* holds \$, `, %, a backslash or "/);
     assert.ok(!fs.existsSync(u.hooksFile));
     assert.equal(u.toml().shell_environment_policy.set.AD_TOOL_SHELL, "1", "the marker doesn't depend on the path");
   }
@@ -293,7 +293,13 @@ test("Codex: a refused route isn't pending forever; a file setup made keeps the 
 });
 
 test("Codex: roots PowerShell or cmd would misread get no hooks; POSIX paths are kept as they are", () => {
-  for (const ch of ["\u{201C}", "\u{201D}", "\u{201E}", "!", "\n", "$", "`", "%", '"']) assert.ok(C.UNSAFE_ROOT.test(`/x/a${ch}b`), JSON.stringify(ch));
+  for (const ch of ["\u{201C}", "\u{201D}", "\u{201E}", "!", "\n", "$", "`", "%", '"', "\\"]) assert.ok(C.UNSAFE_ROOT.test(`/x/a${ch}b`), JSON.stringify(ch));
+  // a backslash is an escape in sh, but the separator on Windows: only the POSIX judgement refuses it
+  assert.ok(C.unsafeRoot("/x/a\\b", "linux") && C.unsafeRoot("/x/a\\b", "darwin"));
+  assert.ok(!C.unsafeRoot("C:\\Users\\me\\.agent-daemon", "win32"));
+  assert.ok(C.unsafeRoot("C:\\Users\\me\\a$b", "win32"));
+  assert.equal(C.codexNode("/opt/no\\de/node", "linux"), "node", "a node path with a backslash is the bare word");
+  assert.equal(C.codexNode("C:\\nvm4w\\nodejs\\node.exe", "win32"), "C:\\nvm4w\\nodejs\\node.exe");
   for (const ch of [" ", "'", "&", "(", "^", ";", "#", "\u{2019}"]) assert.ok(!C.UNSAFE_ROOT.test(`/x/a${ch}b`), JSON.stringify(ch));
   assert.equal(C.codexCommand("C:\\a b\\run.mjs", "x", "win32"), 'node "C:/a b/run.mjs" hook x --host codex');
   assert.equal(C.codexCommand("/home/a\\b/run.mjs", "x", "linux"), 'node "/home/a\\b/run.mjs" hook x --host codex');

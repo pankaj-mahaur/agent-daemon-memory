@@ -12,7 +12,7 @@ profile: default saved=none
 caps: wave=1 saved=none
 checks: count=0
 bindings: count=0
-bound: review=team-review
+bound: review=15a41f59
 repo-skills: count=0 unsafe=0
 versions: unknown
 overlay: ok sha=4a30f5ddef4b accepted=2026-12-06 checks=2 bindings=1 roles=reviewer+tester wave=1 profiles=quality+default

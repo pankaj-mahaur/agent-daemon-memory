@@ -114,7 +114,7 @@ export function openLedger2ForWrite(root, { now = new Date(), file = ledger2Path
 
 // `file`: another ledger file with the same shape (flows keeps its own, so memory's uninstall never sees flows' items).
 export async function writeLedger2(root, ledger, { file = ledger2Path(root) } = {}) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   await writeFileAtomic(file, JSON.stringify({ schemaVersion: 2, items: ledger.items }, null, 2) + "\n");
 }
 

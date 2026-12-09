@@ -274,7 +274,7 @@ function launcherVersion(dir) {
  */
 export function installLauncher(ctx, { now } = {}) {
   const dir = launchDir(ctx.root);
-  fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const put = (name, bytes) => {
     const tmp = path.join(dir, `${name}.tmp-${process.pid}`);
     fs.writeFileSync(tmp, bytes);
