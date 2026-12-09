@@ -199,7 +199,7 @@ test("no shape of a long line takes quadratic time (a run of `{ `, `if a; then `
   const rep = (s, n) => s.repeat(Math.ceil(n / s.length)).slice(0, n);
   const refMs = Math.min(...[0, 1, 2].map(() => { const t = performance.now(); "ab c".repeat(262144).replace(/b/g, ""); return performance.now() - t; }));
   const scale = Math.max(1, refMs / 8);
-  for (const [label, unit] of Object.entries({ "{ ": "{ ", "if a; then ": "if a; then ", "! ": "! ", "env ": "env ", "do ": "do ", "; ": "; ", "then ": "then ", "$A ": "$A ", "alias a=$b; ": "alias a=$b; " })) {
+  for (const [label, unit] of Object.entries({ "{ ": "{ ", "if ": "if ", "A=b ": "A=b ", "if a; then ": "if a; then ", "! ": "! ", "env ": "env ", "do ": "do ", "; ": "; ", "then ": "then ", "$A ": "$A ", "alias a=$b; ": "alias a=$b; " })) {
     // doubling the length must not much more than double the time: 30 KB against 60 KB
     const t = (n) => Math.min(...[0, 1].map(() => { const s = performance.now(); decide(rep(unit, n)); return performance.now() - s; }));
     const small = t(30_000);
