@@ -248,6 +248,9 @@ function dataStripped(text, found, ps = false, deadline = Infinity) {
   return out.replace(/(^|\s)#[^\n]*/g, "$1");
 }
 
+/** Characters that end a word, open a quote or substitution, or escape: none of them (so a run of anything else is plain word text). */
+const PLAIN_RUN = /[^\s;|&()<>'"`\\$]+/y;
+
 /** The line's words with their unquoted text and where they sit (redirect targets left out). */
 function wordSpans(t, ps) {
   const out = [];
@@ -282,6 +285,14 @@ function wordSpans(t, ps) {
     let sub = false;
     if (!/[^\s;|&()<>]/.test(c)) { i++; continue; } // (a character no branch above took and the word loop would not either: always advance)
     while (i < n && !/[\s;|&()<>]/.test(t[i])) {
+      // A run of plain characters in one step (a 64 KB word cost ~30 ms a character at a time in a cold process).
+      PLAIN_RUN.lastIndex = i;
+      const run = PLAIN_RUN.exec(t);
+      if (run) {
+        v += run[0];
+        i += run[0].length;
+        continue;
+      }
       const ch = t[i];
       if (ch === esc && t[i + 1] === "\n") {
         i += 2;
