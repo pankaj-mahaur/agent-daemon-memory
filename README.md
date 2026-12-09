@@ -8,6 +8,45 @@ Local memory for your coding agents.
 - One command sets it up in each agent you have, shows what it will change and asks first; `uninstall` takes it back out.
 - Memory stays on your computer in SQLite (`~/.agent-daemon/episodic.db`). No account; the memory server sends nothing anywhere.
 
+## What you get
+
+- **Memory.** Lessons and corrections from earlier sessions come back in the same project, and what
+  was sent is always visible. Everything stays on your computer. [Recall](docs/recall.md),
+  [review](docs/review.md).
+- **Work modes.** Say how the agent should work on a task: plan first, read-only, one part at a time,
+  non-stop. Read-only is enforced; the rest guide the agent. [Work modes](#work-modes).
+- **Verify.** The agent picks the checks that fit a change, runs the project's own tests, and reports the
+  command, the exit code and the counts before it says "done". It flags tests that were skipped or
+  loosened, and it never deploys or touches production. [Verification](docs/verification.md).
+- **Flows.** Typed workflow presets for bigger jobs: `/flow:build`, `/flow:fix`, `/flow:critique`,
+  `/flow:iterate`, `/flow:parallel` and `/flow:project`. They work in a workspace of their own, review the
+  result, and apply it to your tree only when you say so (`/flow:critique` only reviews). Each starts in
+  the stricter of its own default and your work mode. Flows needs the memory plugin. [How presets use modes](#work-modes).
+- **Session-end learning.** At the end of a session that changed something, one pass turns what happened
+  into proposals (a skill, a doc edit, a note, a handoff, a test gap) that wait for your own review.
+  Nothing is applied for you. [Session-end learning](docs/session-end.md).
+- **A protect switch.** Self-protection stops an agent from running review-only commands or editing
+  the memory's own files. `protect off`, `protect on` and `protect status` turn it off and on, and `off`
+  works only from your own terminal. [Turning self-protection off](docs/security.md#turning-self-protection-off).
+
+## Start here
+
+```sh
+npx agent-daemon-memory@beta install        # set up memory in the agents you have
+npx agent-daemon-memory@beta doctor         # check that it works
+```
+
+Then, in Claude Code:
+
+```
+/plugin marketplace add pankaj-mahaur/agent-daemon-memory
+/plugin install agent-daemon-memory@agent-daemon
+/plugin install flow@agent-daemon
+/agent-daemon-memory:mode plan-only         # plan first, no code until you approve
+/agent-daemon-memory:verify-run             # run the checks that fit your change
+/flow:build <task>                          # plan, build and review in its own workspace
+```
+
 ## Requirements
 
 - Node 22.16 or newer (`node --version`). No native build.

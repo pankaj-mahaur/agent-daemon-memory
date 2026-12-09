@@ -286,6 +286,52 @@
   and `--ad-only` entries, with a backup and ledger items, idempotent). API_VERSION
   stays 2.
 
+## 3.4.0 (beta)
+
+The release after 3.3.0: memory now ships with the `flow` plugin, work modes, the verification
+pack and the session-end learning loop. It goes to npm `beta` and the marketplace first, then to
+`latest` after the soak in [docs/releasing.md](docs/releasing.md). The entries under `## Unreleased`
+above hold the detail of each item and are folded into this section at release; this list names
+what has merged since 3.3.0: the verification pack, the flows port, library, installer and work-mode
+parts, the session-end loop, the protect switch, the API additions and the fixes below.
+
+- New: **flows**, the `flow` plugin for Claude Code. Typed presets `/flow:build`, `/flow:fix`,
+  `/flow:critique`, `/flow:iterate`, `/flow:parallel` and `/flow:project`: each works in its own
+  workspace, reviews the result and applies it to your tree only when you say so. `flow` depends on
+  `agent-daemon-memory` (`>=3.4.0-0 <4`); both plugins carry the release's version. The memory
+  installer offers it, and `flows` is a new CLI verb.
+- New: two optional **flow packs** of typed recipes, `flow-playbooks` (adopt a repo, bake-off, incident,
+  research, wrap-up, commit-and-ship, spike and more) and `flow-habits` (spend guard, long-run continuity,
+  progress check, plain-language debrief, backlog grooming, stakeholder message and more). None is
+  model-invocable. `npm run check:flows-personal` keeps personal content out of the flows sources.
+- New: **work modes drive the presets.** Every preset has a default mode and runs in the stricter of that
+  and the mode you set; a mode the agent sets through `memory_mode` can only tighten, and a mode noticed
+  in your prompt is shown as a suggestion. The first line of each run says which mode applies.
+- New: the **verification pack**. The `verify-change` router skill picks the checks that fit a diff and
+  runs the project's own tests before the agent says "done"; typed `verify-run`, `verify-report`,
+  `verify-plan` and `verify-trust` commands; a read-only `verifier` agent; runners for JavaScript, Python,
+  Go, Rust and Java/Kotlin; a trust guard against skipped, weakened or deleted tests; and the MCP tools
+  `verify_run`, `verify_trust`, `verify_plan` and `verify_status`, so a flow's tester and validator use the
+  same engine. The pack adds one model-invocable skill to the list, not six.
+- New: the **session-end learning loop** ([docs/session-end.md](docs/session-end.md)). `/agent-daemon-memory:wrap-up`
+  (or an end phrase) turns a session that changed something into proposals that wait for your own review
+  command; nothing is applied for you.
+- New: a **protect switch**. `protect off|on|status` turns self-protection off and on; `off` runs only in
+  your own terminal.
+- Change: the first-time README, the Start here list and the 3.4.0 release checklist; 12 eval cases for
+  `claude plugin eval` under `evals/`; `scripts/validate-built-trees.mjs` and a workflow that run
+  `claude plugin validate --strict` on the built trees when the CLI is present.
+- API v2 (additive; `API_VERSION` stays 2): `dispatchHook`, `store.sessions`, `ingest.run`, portability
+  export/import, read-only list readers and `runCli` options for hosts that embed memory.
+- Fix: security hardening. The review gates read the real terminal and environment, never an API argument;
+  no test seams or raw store handle ship in the package; and self-protection no longer stops read-only
+  scripts, edit scripts or a plain `export PATH=...` while still stopping writes to its own files.
+- Fix: install and setup. Omarchy, mise and per-account config folders; a closed stdin no longer crashes
+  `install`; hooks capture after install then setup; no futile safety offer; the preview worker ships and
+  every open refuses a newer store.
+- Fix: a correction typed at the prompt counts as a correction in the metrics, and `doctor`'s smoke test
+  stops waiting on a server that exited.
+
 ## 3.3.0 (beta)
 
 The first release from this repository (npm dist-tag `beta`: `npx agent-daemon-memory@beta`).
