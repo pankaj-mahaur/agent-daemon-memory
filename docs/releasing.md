@@ -133,7 +133,7 @@ again from `main`'s new tip.
 - The release job's commit to `main` (and its fallback PR) is made with
   `GITHUB_TOKEN`, which starts no `push` or `pull_request` workflow. The job runs
   `gh workflow run test.yml` and `validate-plugin.yml` on `main` itself
-  (`workflow_dispatch`); check those runs.
+  (`workflow_dispatch`); check those runs. On dispatch `test.yml` runs the full matrix, not just the quick job.
 - The published tarball ships `dist/src/`, not `src/`. Consumers, including ad's
   tests, must not import package-internal `src/` paths.
 

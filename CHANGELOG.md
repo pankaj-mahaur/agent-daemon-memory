@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- CI: pull requests and pushes to `main` run one quick job (brand, claims, flows checks, build; about a
+  minute) instead of the 3-OS, 2-node test matrix, and a new push cancels the old PR run. The full matrix
+  (windows, macOS, node 22 and 24, flows shards, flows run, install e2e) runs nightly at 21:30 UTC and on
+  `workflow_dispatch` (with an OS choice); a failed nightly opens or updates one `nightly-ci` issue. The
+  release workflow's CI dispatch still runs the whole matrix. New `npm run ci:local` (`--quick`,
+  `--file <text>`) runs the same checks and the full test suite in parallel in your own terminal; inside
+  an agent's shell it skips the seam tests that refuse there and says so. See docs/contributing.md.
 - Security: self-protection's findings from the 9 Dec audit (docs/security.md, docs/rules.md).
   The switches the user alone may flip are tamper-evident: `protect off` and `verify config` seal their
   records with an HMAC made with this install's own secret (the wrap-up key, one purpose each), and a
