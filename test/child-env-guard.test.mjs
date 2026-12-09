@@ -9,6 +9,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import { outsideRunnerEnv } from "../testkit/child-env.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -36,7 +37,7 @@ test("outsideRunnerEnv: no runner marker, no AD_* seam, every home variable in t
 test("outsideRunnerEnv: a plain child's adRoot() lands in the temp home, never the real one", () => {
   const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "ad-childenv-")));
   try {
-    const code = `import { adRoot } from ${JSON.stringify(path.join(ROOT, "src", "ad-root.mjs"))}; console.log(adRoot());`;
+    const code = `import { adRoot } from ${JSON.stringify(pathToFileURL(path.join(ROOT, "src", "ad-root.mjs")).href)}; console.log(adRoot());`;
     const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], { env: outsideRunnerEnv({ home }), encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout.trim(), path.join(home, ".agent-daemon"));
