@@ -20,7 +20,7 @@ export function shownValue(text, o = {}) {
   const redacted = redactForExport(text, o);
   if (redacted === null) return WITHHELD_SECRET;
   // An address would be a link a reader might follow: shown as words.
-  return safeNoteText(redacted, { maxChars: MAX_TEXT }).replace(/\b(https?|ftp|file):\/\//gi, "$1[:]//");
+  return safeNoteText(redacted, { maxChars: MAX_TEXT, origin: "user" }).replace(/\b(https?|ftp|file):\/\//gi, "$1[:]//");
 }
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);

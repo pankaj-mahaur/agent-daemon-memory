@@ -230,8 +230,9 @@ test("a removed note on a page that was never drawn keeps no clock, even when th
 
 test("accepting appends the note's line to the project's memory file; an edit of another project's id does nothing", async () => {
   const h = await store();
-  const { readFileSync, writeFileSync } = await import("node:fs");
-  const file = path.join(ROOT, `mem-${n}.md`);
+  const { readFileSync, writeFileSync, mkdirSync } = await import("node:fs");
+  mkdirSync(path.join(ROOT, `mem-${n}`), { recursive: true });
+  const file = path.join(ROOT, `mem-${n}`, "activeContext.md");
   writeFileSync(file, "# Active context\n");
   const a = note(h, "use tabs in go");
   const other = note(h, "their note", { slug: "-work-other", pid: "prj_other000000000000000" });

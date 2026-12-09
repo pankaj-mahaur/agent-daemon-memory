@@ -12,9 +12,10 @@
 
 import { neutralizeText } from "../digest/sanitize.mjs";
 import { KINDS, kindsOfWord, tierOf, batchable, textOnly } from "./kinds.mjs";
-import { applyProposal, rejectProposal, undoProposal, undoRecord } from "./apply.mjs";
+import { applyProposal, rejectProposal, rereviewProposal, undoProposal, undoRecord } from "./apply.mjs";
 import { getProposal, listProposals, restore, sweep, updateProposal } from "./store.mjs";
 import { currentBase, targetText, expectedDiff, previewAppend } from "./targets.mjs";
+import { memoryTarget } from "./places.mjs";
 import { resetReminder } from "./hooks.mjs";
 import { validateProposal } from "./schema.mjs";
 import { contentFlags, skillRisks, markHidden } from "./screen.mjs";
@@ -23,6 +24,7 @@ import { withinDiffCap } from "./diff.mjs";
 import { sha256 } from "./util.mjs";
 
 const PAGE = 10;
+const MEMORY_FILE_KINDS = new Set(["memory-file", "learning", "recurring-mistake"]);
 const ORDER = ["handoff", "learning", "memory", "test-gap", "backlog", "hint", "doc", "eval", "skill", "rule"];
 const rank = (p) => ORDER.indexOf(KINDS[p.kind]?.family ?? "skill");
 // A character that is written but would not be shown is made a visible mark first (⟦U+001B⟧), then the text is neutralised.
@@ -59,7 +61,7 @@ export function detail(p) {
 const rowLine = (p, n, picked) => {
   const k = KINDS[p.kind];
   const where = p.target ? ` ${p.target}${p.scope ? ` [${p.scope}]` : ""}` : "";
-  const flag = p.flagged ? "  FLAGGED" : textOnly(p.kind) ? "  TEXT ONLY" : "";
+  const flag = p.flagged ? "  FLAGGED" : p.sv === undefined ? "  RE-REVIEW (stored by an older version)" : textOnly(p.kind) ? "  TEXT ONLY" : "";
   const dedup = p.rewritten_from ? `  (was ${p.rewritten_from}; overlaps an existing one)` : p.near ? `  (near ${p.near.name})` : "";
   const d = detail(p);
   const risks = skillRisks(p);
@@ -78,6 +80,11 @@ export function viewText(p, { cwd = null, env = process.env } = {}) {
   if (p.near) lines.push(`closest existing skill: ${clean(p.near.name, 80)} (${Math.round(p.near.score * 100)}% alike)`);
   const risks = skillRisks(p);
   if (risks.length) lines.push(`ADDS: ${risks.join(", ")} (this changes what an agent may do)`);
+  // A note that is also written to the project's memory file says where: the real place, resolved without following a link.
+  if (cwd && MEMORY_FILE_KINDS.has(p.kind)) {
+    const t = memoryTarget(cwd, env);
+    lines.push(t.ok ? `writes to: ${neutralizeText(t.destination, { maxChars: 400 })}` : `WARNING: ${clean(t.why, 200)}: it can't be written to the memory file`);
+  }
   if (p.evidence_from) lines.push(`the evidence is quoted from ${p.evidence_from}; it shows the text exists in the session, not that the proposal is right`);
   // What is shown is what apply would write: the diff is recomputed from the body, the edits and the file as it is now, in full.
   let diff = p.diff;
@@ -180,7 +187,7 @@ export async function runWrapupReview({ cwd, out, ask, gate, isTTY, command = (v
       page = (page + 1) * PAGE >= rows.length ? 0 : page + 1;
       show();
     } else if (line === "a") {
-      for (const p of pageRows) if (batchable(p.kind) && !p.flagged) picked.add(p.id);
+      for (const p of pageRows) if (batchable(p.kind) && !p.flagged && p.sv === 2) picked.add(p.id);
       out(`Picked ${[...picked].length} (tier A and B; skills and rules stay unpicked: pick them by number).`);
       show();
     } else if (/^v\s+\d+$/.test(line)) {
@@ -271,6 +278,10 @@ async function applyPicked({ cwd, chosen, out, ask, gate, env, now }) {
       continue;
     }
     const r = await applyProposal(cwd, p.id, { token: g.token, scope: scopes[p.id] ?? null, env, now });
+    if (r.legacy && rereviewProposal(cwd, p.id, { token: g.token, now }).ok) {
+      out(`Not applied: ${clean(p.title, 60)}: ${r.why}. It is marked for review again: open it (v) and accept it once more.`);
+      continue;
+    }
     out(r.ok ? `${r.text} (undo: review undo ${p.id})` : `Not applied: ${clean(p.title, 60)}: ${r.why}`);
     if (r.ok) done.push(p.id);
   }
@@ -278,7 +289,8 @@ async function applyPicked({ cwd, chosen, out, ask, gate, env, now }) {
 }
 
 async function acceptAll({ cwd, pending, kinds, out, ask, gate, env, now }) {
-  const eligible = pending.filter((p) => batchable(p.kind) && !p.flagged);
+  // A record from before version 2 signatures is never applied in a batch: it is looked at on its own first.
+  const eligible = pending.filter((p) => batchable(p.kind) && !p.flagged && p.sv === 2);
   if (kinds && kinds.every((k) => tierOf(k) === "C")) {
     out("Skills and rules are never accepted in a batch: review them one by one.");
     return 1;

@@ -34,13 +34,13 @@ console.log = console.error;
 
 import fs from "node:fs";
 import { createRequire } from "node:module";
-import readline from "node:readline";
+import { createLineReader } from "./lines.mjs";
 import { db, representationToMarkdown } from "../memory/episodic.mjs";
 import { resolveMemoryScope, withAliasKeys } from "../memory/scope.mjs";
 import { withProjectId } from "../memory/projects.mjs";
 import { syncProjectKeys } from "../memory/project-db.mjs";
 import { slugCollides } from "../memory/safety.mjs";
-import { safeNoteText } from "../memory/render-safe.mjs";
+import { profileNeutralizer } from "../memory/render-safe.mjs";
 import { createMemoryService } from "../memory/service.mjs";
 import { createSession, handle } from "./protocol.mjs";
 import { CAPTURE_MODES, MAX_IDS, MAX_RESULTS, MAX_TIMELINE, toolsFor } from "./tools.mjs";
@@ -210,7 +210,7 @@ async function callTool(name, args) {
     case "memory_profile": {
       const profile = await svc.profile();
       if (!profile) return "(no user representation yet: not enough facts or learnings recorded)";
-      return renderProfile(`${representationToMarkdown(profile, { neutralize: (t) => safeNoteText(t) })}\n\n_(derived deterministically from ${profile.counts.facts} user fact(s) + ${profile.counts.learnings} learning(s))_`);
+      return renderProfile(`${representationToMarkdown(profile, { neutralize: profileNeutralizer(profile) })}\n\n_(derived deterministically from ${profile.counts.facts} user fact(s) + ${profile.counts.learnings} learning(s))_`);
     }
     case "memory_stats": {
       // Counts for this project only: database-wide counts would describe other projects.
@@ -236,17 +236,20 @@ async function callTool(name, args) {
 const session = createSession();
 const LISTED = FLOWS_PACK ? [...toolsFor(CAPTURE), ...FLOWS_PACK.FLOW_TOOLS] : toolsFor(CAPTURE);
 const ctx = { serverInfo, instructions: INSTRUCTIONS, listTools: () => LISTED, callTool };
+const MAX_LINE_CHARS = 1024 * 1024;
 const pending = new Set();
-const rl = readline.createInterface({ input: process.stdin, terminal: false });
 
-rl.on("line", (line) => {
-  if (!line.trim()) return;
+function onLine(line) {
   let msg;
   try {
     msg = JSON.parse(line);
   } catch {
     msg = { parseError: true };
   }
+  answer(msg);
+}
+
+function answer(msg) {
   const p = handle(session, msg, ctx)
     .then((response) => {
       if (response) process.stdout.write(JSON.stringify(response) + "\n");
@@ -254,11 +257,20 @@ rl.on("line", (line) => {
     .catch((err) => process.stderr.write(`[agent-daemon memory] ${err?.stack ?? err}\n`))
     .finally(() => pending.delete(p));
   pending.add(p);
+}
+
+// A request is small: a line over 1 MiB is dropped while it arrives (a parse error), never buffered whole.
+const reader = createLineReader({ max: MAX_LINE_CHARS, onLine, onTooLong: () => answer({ parseError: true }) });
+process.stdin.setEncoding("utf8");
+process.stdin.on("data", (chunk) => reader.write(chunk));
+process.stdin.on("end", () => {
+  reader.end();
+  onClose();
 });
 
 // stdin ended: answer what is in flight (2 s at most), then exit.
-rl.on("close", async () => {
+async function onClose() {
   await Promise.race([Promise.allSettled([...pending]), new Promise((r) => setTimeout(r, 2000).unref())]);
   // Pipe writes are asynchronous (Windows): exit once every answer has left.
   process.stdout.write("", () => process.exit(0));
-});
+}

@@ -138,7 +138,7 @@ function writeJson(f, value) {
 }
 
 /** Save this session's modes (an empty list: back to auto, the file removed). */
-export function writeMode(session, modes, source, { root = adRoot(), now = Date.now() } = {}) {
+export function writeMode(session, modes, source, { root = adRoot(), now = Date.now(), toolModes = [] } = {}) {
   if (!session) return false;
   const f = fileOf(session, root);
   const { modes: list } = combine(modes);
@@ -146,7 +146,8 @@ export function writeMode(session, modes, source, { root = adRoot(), now = Date.
     fs.rmSync(f, { force: true });
     return true;
   }
-  writeJson(f, { modes: list, source, at: now });
+  const added = [...new Set(toolModes)].filter((m) => list.includes(m));
+  writeJson(f, { modes: list, source, at: now, ...(added.length ? { toolModes: added } : {}) });
   return true;
 }
 
@@ -187,8 +188,10 @@ export function contextLines(modes, { changed = false } = {}) {
 }
 
 /** The line the user sees after the command. */
-export function statusLine(modes, { source = null, note = null } = {}) {
-  return `${PRODUCT.displayName}: work mode ${label(modes)}${source === "detected" ? " (from your prompt)" : source === "tool" ? " (set by the agent)" : source === "user" ? " (set by you)" : ""}: ${meaning(modes)}${note ? ` (${note})` : ""}.`;
+export function statusLine(modes, { source = null, note = null, added = [] } = {}) {
+  // A mode an agent's tool call added to the user's own is named as the agent's, never as "set by you".
+  const by = added.length ? `; the agent added ${added.join(", ")}` : "";
+  return `${PRODUCT.displayName}: work mode ${label(modes)}${source === "detected" ? ` (from your prompt${by})` : source === "tool" ? " (set by the agent)" : source === "user" ? ` (set by you${by})` : ""}: ${meaning(modes)}${note ? ` (${note})` : ""}.`;
 }
 
 /**
@@ -203,7 +206,7 @@ export function promptStep({ prompt, session, host, typed, generated = false, ba
   if (cmd !== null) {
     if (!typed) return null;
     const p = parseModeArgs(cmd);
-    if (p.action === "get") return { systemMessage: statusLine(before.modes, { source: before.source }), context: contextLines(before.modes) };
+    if (p.action === "get") return { systemMessage: statusLine(before.modes, { source: before.source, added: before.toolModes }), context: contextLines(before.modes) };
     if (p.action === "off") {
       writeMode(session, [], "user", { root, now });
       return { systemMessage: statusLine([]), context: contextLines([], { changed: before.modes.length > 0 }) };
@@ -279,7 +282,7 @@ export function modeTool(args, { cwd, session: caller = null, root = adRoot(), n
   const session = caller || current;
   if (!session) return "No session recorded for this project yet: the prompt hook sets one on the next prompt (work mode: auto).";
   const before = readMode(session, { root });
-  if ((args.action ?? "get") === "get" || !args.mode) return statusLine(before.modes, { source: before.source });
+  if ((args.action ?? "get") === "get" || !args.mode) return statusLine(before.modes, { source: before.source, added: before.toolModes });
   if (caller && current && caller !== current) return "Work mode unchanged: another session is the current one in this folder, so this session's tool call can't set it. Set it with the mode command in the session you mean.";
   const p = parseModeArgs(args.mode);
   if (p.action === "set" && !p.modes.length) return `Unknown work mode ${p.bad.join(", ")}. Modes: ${MODE_NAMES.join(", ")}, or off.`;
@@ -294,7 +297,9 @@ export function modeTool(args, { cwd, session: caller = null, root = adRoot(), n
   const loosening = p.modes.filter((m) => !TIGHTENING.includes(m));
   if (loosening.length) return `Work mode stays ${label(before.modes)}: ${loosening.join(", ")} would loosen it; ${own}. The tool may set ${TIGHTENING.join(", ")}.`;
   const c = combine(theirs ? [...before.modes, ...p.modes] : p.modes);
-  // Adding to the user's mode keeps their source: a tool call never turns it into the agent's.
-  writeMode(session, c.modes, theirs ? before.source : "tool", { root, now });
-  return statusLine(c.modes, { source: theirs ? before.source : "tool", note: c.note });
+  // Adding to the user's mode keeps their source (a tool call never relaxes or replaces it), and the modes the tool added are
+  // recorded as the tool's own: they print as "the agent added", never as "set by you".
+  const added = theirs ? [...before.toolModes, ...p.modes.filter((m) => !before.modes.includes(m))].filter((m) => c.modes.includes(m)) : [];
+  writeMode(session, c.modes, theirs ? before.source : "tool", { root, now, toolModes: added });
+  return statusLine(c.modes, { source: theirs ? before.source : "tool", note: c.note, added });
 }
