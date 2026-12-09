@@ -48,9 +48,12 @@ handoff 2h: feat/billing-export-rewrite-v2, 3 files, verify red (2 failing), pla
   `map_get`).
 - The map line is left out when there is a handoff line. After `/clear` the block shows only a fresh handoff (under 12 hours, not
   diverged); after a compaction it is one pointer line of at most 120 characters. When recall is off for the project, nothing shows.
+- Every line is screened once more by the renderer (control and bidi characters, block markers, instruction-shaped text) and capped, so a pack cannot put more into the block than a screened line.
 - It sits outside the memory brief's token budget, so it never takes room from the brief.
 
 ### Where it can and cannot show
+
+`packs status` and `doctor` say "wired, no pack has a line yet" while no pack sends a line: the wiring is there, nothing is shown.
 
 | Install | Who renders it |
 |---|---|

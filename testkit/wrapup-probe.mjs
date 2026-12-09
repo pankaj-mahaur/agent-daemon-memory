@@ -192,7 +192,7 @@ switch (scenario) {
   }
   case "undo": {
     // An undo record that names a file outside the allowed folders must not remove it.
-    const p = store.addProposal(project, { ...base, kind: "handoff", body: "state" });
+    const p = store.addProposal(project, { ...base, kind: "test-gap", text: "state is untested here" });
     const outside = path.join(home, "outside-file.txt");
     fs.writeFileSync(outside, "precious");
     store.updateProposal(project, p.id, { status: "applied" });

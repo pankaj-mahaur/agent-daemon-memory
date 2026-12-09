@@ -156,3 +156,17 @@ export function untrustedInline(kind, value, { maxChars = 40, fact = false } = {
   const { text } = oneField(value, { perField: maxChars, origin: UNTRUSTED_ORIGINS[kind], screen: !(fact && isFactValue(value)) });
   return text.slice(0, maxChars);
 }
+
+/**
+ * A whole line a pack composed (the session-start group), screened once more by the renderer: control, format and bidi characters become
+ * spaces, block markers are defanged and angle brackets neutralised, an instruction-shaped line (render-safe's and the pack patterns') is
+ * dropped (→ ""), and the length is capped. `origin` is the pinned one for the slot; none (the plugin's own notice) skips the instruction
+ * screen but not the rest.
+ */
+export function screenLine(value, { origin, maxChars = 200 } = {}) {
+  const raw = String(value ?? "").replace(STRIP, " ").replace(/\s+/g, " ").trim();
+  if (!raw) return "";
+  if (origin && (withheldReason(raw, { origin }) !== null || PACK_INSTRUCTION_PATTERNS.some((re) => re.test(raw)))) return "";
+  const clean = defangUntrusted(raw).replace(/</g, "\u{2039}").replace(/>/g, "\u{203a}");
+  return clean.length <= maxChars ? clean : `${clean.slice(0, Math.max(0, maxChars - 1)).trimEnd()}\u{2026}`;
+}
