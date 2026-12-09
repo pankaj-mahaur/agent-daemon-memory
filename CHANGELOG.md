@@ -288,18 +288,22 @@
 
 ## 3.4.0 (beta)
 
-Draft. The release after 3.3.0: memory now ships with the `flow` plugin, work modes, the verification
+The release after 3.3.0: memory now ships with the `flow` plugin, work modes, the verification
 pack and the session-end learning loop. It goes to npm `beta` and the marketplace first, then to
 `latest` after the soak in [docs/releasing.md](docs/releasing.md). The entries under `## Unreleased`
-above hold the detail of each item and are folded into this section at release; reconcile this list
-against the merged pull requests then (the verification pack, the flows port, library, install and
-modes parts were still open when this draft was written).
+above hold the detail of each item and are folded into this section at release; this list names
+what has merged since 3.3.0: the verification pack, the flows port, library, installer and work-mode
+parts, the session-end loop, the protect switch, the API additions and the fixes below.
 
 - New: **flows**, the `flow` plugin for Claude Code. Typed presets `/flow:build`, `/flow:fix`,
   `/flow:critique`, `/flow:iterate`, `/flow:parallel` and `/flow:project`: each works in its own
   workspace, reviews the result and applies it to your tree only when you say so. `flow` depends on
   `agent-daemon-memory` (`>=3.4.0-0 <4`); both plugins carry the release's version. The memory
   installer offers it, and `flows` is a new CLI verb.
+- New: two optional **flow packs** of typed recipes, `flow-playbooks` (adopt a repo, bake-off, incident,
+  research, wrap-up, commit-and-ship, spike and more) and `flow-habits` (spend guard, long-run continuity,
+  progress check, plain-language debrief, backlog grooming, stakeholder message and more). None is
+  model-invocable. `npm run check:flows-personal` keeps personal content out of the flows sources.
 - New: **work modes drive the presets.** Every preset has a default mode and runs in the stricter of that
   and the mode you set; a mode the agent sets through `memory_mode` can only tighten, and a mode noticed
   in your prompt is shown as a suggestion. The first line of each run says which mode applies.
