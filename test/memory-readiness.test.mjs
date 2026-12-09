@@ -82,6 +82,28 @@ test("one block per host set up; hooks, enforcement and injection only where the
   assert.match(line(all, "cursor", "capture").text, /^review-first/);
 });
 
+test("doctor: the project row and the all-projects row name their scope, so 'nothing in use' never sits beside 'N in use'", async () => {
+  const t = await home();
+  const db = await open({ dbPath: path.join(t.env.AD_ROOT, "episodic.db"), prefer: "node:sqlite" });
+  const A = newProjectId();
+  const B = newProjectId();
+  const mk = (slug, id, text) => writeLearning(db, { projectSlug: slug, projectId: id, category: "correction", text, origin: "user" });
+  // This project: two learnings waiting, none in use. Another project: three in use, one waiting.
+  mk("proj-a", A, "alpha note one");
+  mk("proj-a", A, "alpha note two");
+  acceptLearnings(db, [mk("proj-b", B, "beta one"), mk("proj-b", B, "beta two"), mk("proj-b", B, "beta three")]);
+  mk("proj-b", B, "beta waiting");
+  db.close();
+  const { recallChecks } = await import("../src/memory/recall-doctor.mjs");
+  const rows = await recallChecks({ cwd: t.h, home: t.h, env: t.env, dbPath: path.join(t.env.AD_ROOT, "episodic.db"), keys: ["proj-a", A] });
+  const recall = rows.find((r) => r.code === "recall.tokens").note;
+  const all = await readiness(t.ctx, { cwd: t.h, claudeVersion: null, have: () => false });
+  const learnings = line(all, "cursor", "learnings").text;
+  // The old output read "nothing in use yet: 2 ... wait" next to "3 learnings in use, 3 waiting".
+  assert.match(recall, /nothing in use yet in this project: 2 learnings here wait for your OK/);
+  assert.equal(learnings, "3 learnings in use, 3 waiting for review (all projects)");
+});
+
 test("counts: learnings in use and waiting, rules; the starter policy appears only when the version has it", async () => {
   const t = await home();
   const db = await open({ dbPath: path.join(t.env.AD_ROOT, "episodic.db"), prefer: "node:sqlite" });
@@ -93,7 +115,7 @@ test("counts: learnings in use and waiting, rules; the starter policy appears on
   addRule(db, testReviewToken(), { learningId: a, projectId: PID, kind: "command", pattern: { type: "command", program: "git", subcommands: ["push"], flags: ["--force"] }, reason: "never force push", decision: "deny" });
   db.close();
   const all = await readiness(t.ctx, { cwd: t.h, claudeVersion: null, have: (id) => id === "rules" });
-  assert.equal(line(all, "cursor", "learnings").text, "1 learning in use, 1 waiting for review");
+  assert.equal(line(all, "cursor", "learnings").text, "1 learning in use, 1 waiting for review (all projects)");
   assert.equal(line(all, "cursor", "learnings").fix, t.ctx.command("review"));
   assert.equal(line(all, "cursor", "rules").text, "1 rule");
   // A version without the starter policy: no policy line, no "from the starter policy" split.

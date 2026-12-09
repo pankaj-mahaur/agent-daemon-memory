@@ -71,9 +71,9 @@ export async function recallChecks({ cwd, home = os.homedir(), env = process.env
         const parts = [];
         if (b.text) parts.push(`≈ ${fmt(b.tokens)} tokens of your learnings enter your agent's context at each session start here, sent to its model like the rest of the chat (limit 1,200 tokens for everything memory sends); learnings ${b.ids.map((id) => `#${id}`).join(", ")}`);
         else {
-          const { pendingRows } = await import("./recall.mjs");
-          const waiting = pendingRows(store, keys).length;
-          parts.push(b.notes ? `no learnings match this work right now (${fmt(b.notes)} in use)` : waiting ? `nothing in use yet: ${fmt(waiting)} learning${waiting === 1 ? "" : "s"} wait for your OK: ${command("review")}` : "no learnings in use here yet");
+          const { pendingCount } = await import("./recall.mjs");
+          const waiting = pendingCount(store, keys);
+          parts.push(b.notes ? `no learnings match this work right now (${fmt(b.notes)} in use in this project)` : waiting ? `nothing in use yet in this project: ${fmt(waiting)} learning${waiting === 1 ? "" : "s"} here wait${waiting === 1 ? "s" : ""} for your OK: ${command("review")}` : "no learnings in use in this project yet");
         }
         parts.push("per prompt ≤ 400 tokens");
         const last = (() => {

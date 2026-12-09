@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: `doctor` printed lines that seemed to contradict each other ("nothing in use yet: 70 learnings wait" next to "936 learnings in use, 165 waiting"). The recall row counts this project only, the learnings row counted every project, and neither said so. Both now name their scope ("in this project", "in all projects").
+
 ## 3.4.0 (beta)
 
 The release after 3.3.0: memory now ships with the `flow` plugin, work modes, the verification

@@ -90,6 +90,13 @@ export function recallRows(handle, keys, { now = Date.now(), global = false, fts
   });
 }
 
+/** How many notes wait for review in this project: the same rows as pendingRows, uncapped. */
+export function pendingCount(handle, keys) {
+  if (!handle || !Array.isArray(keys) || !keys.length) return 0;
+  const vis = learningVisibility("l", keys, "project");
+  return handle.get(`SELECT COUNT(*) AS n FROM learnings l WHERE ${pendingSql("l")} AND l.accepted_by IS NULL AND ${vis.sql}`, vis.params)?.n ?? 0;
+}
+
 /** This project's pending notes (for the recall command's "saved, not in use" list), newest first. */
 export function pendingRows(handle, keys, { limit = 200 } = {}) {
   if (!handle || !Array.isArray(keys) || !keys.length) return [];
