@@ -99,6 +99,10 @@ const CAPTURE = (() => {
   return "auto";
 })();
 const HOST = hostId(argValue("--host"));
+// --packs flows (F2): the flows pack's four tools, listed only when asked for, so the
+// default tools/list is unchanged. Loaded only then.
+const PACKS = String(argValue("--packs") ?? "").split(",").filter(Boolean);
+const FLOWS_PACK = PACKS.includes("flows") ? await import("./flow-tools.mjs") : null;
 const RECORDERS = { memory_record_correction: "correction", memory_record_learning: "learning" };
 
 // The in-flight promise is cached, so concurrent first calls resolve once.
@@ -154,6 +158,12 @@ async function callTool(name, args) {
   // The work mode lives in ad's state folder, not the store: no scope needed.
   if (name === "memory_mode") return (await import("../hooks/work-mode.mjs")).modeTool(args ?? {}, { cwd: process.env.CLAUDE_PROJECT_DIR || process.cwd() });
   const s = await memoryScope();
+  if (FLOWS_PACK?.isFlowTool(name)) {
+    const h = await db();
+    if (!h) throw new Error(storeUnavailable("better-sqlite3 not installed"));
+    const { adRoot } = await import("../ad-root.mjs");
+    return FLOWS_PACK.callFlowTool(h, name, args ?? {}, { root: adRoot(), cwd: s.dir ?? null });
+  }
   // Record tools: memory/capture.mjs decides (an unbound server records nothing).
   if (RECORDERS[name]) return (await captureExplicit({ kind: RECORDERS[name], fields: args, scope: s, host: HOST, mode: CAPTURE })).message;
   // The session-end loop's tools (src/wrapup/tools.mjs): they write pending proposals and nothing else.
@@ -224,7 +234,7 @@ async function callTool(name, args) {
 /* ------------------------------------------------------------------ */
 
 const session = createSession();
-const LISTED = toolsFor(CAPTURE);
+const LISTED = FLOWS_PACK ? [...toolsFor(CAPTURE), ...FLOWS_PACK.FLOW_TOOLS] : toolsFor(CAPTURE);
 const ctx = { serverInfo, instructions: INSTRUCTIONS, listTools: () => LISTED, callTool };
 const pending = new Set();
 const rl = readline.createInterface({ input: process.stdin, terminal: false });

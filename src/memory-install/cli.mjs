@@ -38,6 +38,7 @@ Usage: ${name} <command>
   report [--days 30] [--weeks 4] [--all-projects] [--json] [--share] [--share-link] [--purge]   is memory working here
   mistakes [--all-projects] [--share | --json] [--yes]   the corrections you keep typing (read-only, offline)
   mistakes --save                                        save them and your instruction files' rules for review (asks first)
+  flows status|profile [set]|caps [set]|helpers|context   the flows preview's settings (set: in your own terminal)
   verify run|plan|report [--budget agent|full] [--cwd <dir>] [--json]   check this diff with the project's own tests and tools
 Hosts: claude-code, codex, cursor, vscode, gemini. Memory stays on this computer.`;
 
@@ -199,6 +200,13 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
   if (cmd === "rules") {
     const base = await verbBase();
     return (await import("../memory/rules-cli.mjs")).rulesMain(rest, { out: log, env, isTTY, cmdName: base, command: (v) => `${base} ${v}` });
+  }
+  // The flows verb (flows ships with memory): its settings and run helpers. Its set verbs
+  // need the review token, in your own terminal (F1s); it reads and writes only <ad root>/flows.
+  if (cmd === "flows") {
+    // The package version stamps the Codex skill marker and flows' ledger items.
+    const { version } = (await import("./install.mjs")).makeContext({ env, ...ctxOpts });
+    return (await import("../flows/cli.mjs")).flowsMain(rest, { out: log, env, isTTY, name: PRODUCT.package, version });
   }
   // L8: your learnings (memory/learnings-cli.mjs): list, show, edit, forget, export, import.
   // V4: held, assign, consolidate (the same as ad memory held|assign|consolidate).

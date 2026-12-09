@@ -1,16 +1,21 @@
-// F1r, the release check for flows (FINAL-PLAN A9; plugin-skills-workflows FD36):
-// a launch-line release (beta, RC, launch) whose artifacts hold anything of flows
-// fails; a clean build passes; a minor after the launch version is out of scope.
+// The release check for flows, "flows complete" (plugin-skills-workflows 12 v16.2; it replaced
+// F1r's "nothing of flows"): flows ships with memory, so a release build must hold all of it where
+// it belongs (the npm package's flows source and CLI verb, the flow plugin in both Claude Code
+// marketplaces with matching versions and the dependency on memory) and none of it where it does
+// not (the legacy marketplace, the other hosts, the memory plugin, the packs).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { crc32, deflateRawSync, gzipSync } from "node:zlib";
-import { checkRelease, flowsHits, inLaunchLine, LAUNCH_VERSION, readTgz, readZip } from "../scripts/release-flows-check.mjs";
+import { checkRelease, dependencyRange, flowsHits, readTgz, readZip } from "../scripts/release-flows-check.mjs";
+import { build as buildHosts, flowsDependencyRange } from "../scripts/build-host-packages.mjs";
+import { build as buildPackage } from "../scripts/build-memory-package.mjs";
 
 const WORKFLOWS = new URL("../.github/workflows/", import.meta.url);
+const CLEAN_SERVER = "export const tools = ['memory_search'];\n// workflows and OAuth flows are words, not the flows layer\n";
 
 // A small tar.gz writer for fixtures, as npm pack writes them: ustar, and a pax
 // "x" header before an entry whose name is too long for one.
@@ -90,100 +95,195 @@ function zipOf(files) {
   return Buffer.concat([...locals, cd, end]);
 }
 
-const CLEAN_SERVER = "export const tools = ['memory_search'];\n// workflows and OAuth flows are words, not the flows layer\n";
 
-// A release build's out/ folder, as release-memory-build.mjs leaves it.
-function fixture(extra = {}) {
+const VERSION = "3.4.0";
+const RANGE = ">=3.4.0-0 <4";
+const dep = [{ name: "agent-daemon-memory", version: RANGE }];
+const FLOW_TREE = (extra = {}) => ({
+  ".claude-plugin/marketplace.json": JSON.stringify({ name: "agent-daemon", plugins: [{ name: "agent-daemon-memory", version: VERSION }, { name: "flow", version: VERSION, dependencies: dep, ...(extra.entry ?? {}) }] }),
+  "plugins/flow/.claude-plugin/plugin.json": JSON.stringify({ name: "flow", version: VERSION, dependencies: dep, ...(extra.manifest ?? {}) }),
+  "plugins/flow/hooks/hooks.json": "{}",
+  "plugins/flow/server/flows.mjs": "// entry\n",
+  "plugins/flow/server/src/flows/state.mjs": "export {}\n",
+  "plugins/flow/scripts/flows-apply": "#!/bin/sh\n",
+  "plugins/flow/scripts/flows-pointer-check": "#!/bin/sh\n",
+  "plugins/flow/README.md": "# flows\n",
+  "plugins/flow/LICENSE": "MIT\n",
+  "plugins/flow/skills/build/SKILL.md": "---\nname: build\n---\n",
+  "plugins/flow/agents/planner.md": "---\nname: planner\n---\n",
+  "plugins/flow/workflows/build-run.js": "// workflow\n",
+  "plugins/agent-daemon-memory/server/server.mjs": CLEAN_SERVER,
+});
+
+// A complete release build's out/ folder: the flows pieces where they belong.
+function complete(opts = {}) {
   const out = mkdtempSync(join(tmpdir(), "ad-flowscheck-"));
   const put = (rel, text) => {
     mkdirSync(dirname(join(out, rel)), { recursive: true });
     writeFileSync(join(out, rel), text);
   };
-  put("npm/package.json", JSON.stringify({ name: "agent-daemon-memory", version: extra.version ?? "3.2.1" }));
+  put("npm/package.json", JSON.stringify({ name: "agent-daemon-memory", version: VERSION }));
+  put("npm/dist/src/memory-install/cli.mjs", 'if (cmd === "flows") return flowsMain();\n');
+  put("npm/dist/src/flows/cli.mjs", "export const flowsMain = () => 0;\n");
   put("npm/dist/src/mcp/memory-server.mjs", CLEAN_SERVER);
-  put("hosts/claude-code/plugins/agent-daemon-memory/server/server.mjs", CLEAN_SERVER);
-  put("listing/README.md", "# agent-daemon memory\n");
-  const tgz = [
-    { name: "package/package.json", data: "{}" },
-    { name: "package/dist/src/mcp/memory-server.mjs", data: CLEAN_SERVER },
-    ...(extra.tgz ?? []),
-  ];
-  put("dist/agent-daemon-memory-3.2.1.tgz", tgzOf(tgz));
-  put("dist/agent-daemon-memory-cursor-3.2.1.zip", zipOf([{ name: "agent-daemon-memory/README.md", data: "hi" }, { name: "agent-daemon-memory/server.mjs", data: CLEAN_SERVER }, ...(extra.zip ?? [])]));
-  for (const [rel, text] of Object.entries(extra.files ?? {})) put(rel, text);
+  const tree = { ...FLOW_TREE(opts), ...(opts.drop ? Object.fromEntries(opts.drop.map((k) => [k, undefined])) : {}) };
+  for (const [rel, text] of Object.entries(tree)) {
+    if (text === undefined) continue;
+    put(`hosts/claude-code/${rel}`, text);
+    put(`hosts/product-repo/${rel}`, text);
+  }
+  put("hosts/cursor/agent-daemon-memory/README.md", "hi");
+  put(`dist/agent-daemon-memory-${VERSION}.tgz`, tgzOf([{ name: "package/package.json", data: "{}" }, { name: "package/dist/src/memory-install/cli.mjs", data: 'if (cmd === "flows") return flowsMain();\n' }, { name: "package/dist/src/flows/cli.mjs", data: "export {}\n" }, ...(opts.tgz ?? [])]));
+  put(`dist/agent-daemon-memory-claude-code-marketplace-${VERSION}.zip`, zipOf(Object.entries(FLOW_TREE(opts)).map(([name, data]) => ({ name, data }))));
+  put(`dist/agent-daemon-memory-cursor-${VERSION}.zip`, zipOf([{ name: "agent-daemon-memory/README.md", data: "hi" }, ...(opts.cursorZip ?? [])]));
+  for (const [rel, text] of Object.entries(opts.files ?? {})) put(rel, text);
   return out;
 }
 
 const run = (out, opts = {}) => checkRelease({ out, ...opts });
-
-test("a clean build passes", () => {
-  const out = fixture();
+const withBuild = (opts, fn) => {
+  const out = complete(opts);
   try {
-    const r = run(out);
-    assert.equal(r.ok, true, JSON.stringify(r.hits));
-    assert.equal(r.version, "3.2.1");
-    assert.ok(r.scanned > 6, `scanned ${r.scanned}`);
+    return fn(out);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
+};
+const problems = (r) => [...r.hits.map((h) => `${h.why} in ${h.where}`), ...r.incomplete].join("\n");
+
+test("a complete build passes: flows in the npm package and the plugins/flow tree of both marketplaces", () => {
+  withBuild({}, (out) => {
+    const r = run(out);
+    assert.equal(r.ok, true, problems(r));
+    assert.equal(r.version, VERSION);
+    assert.ok(r.scanned > 20, `scanned ${r.scanned}`);
+  });
 });
 
-test("runtime/src/flows/ in a tree, in the npm tarball, or in a zip fails", () => {
-  for (const extra of [
-    { files: { "npm/dist/src/flows/run.mjs": "export {}\n" } },
-    { tgz: [{ name: "package/dist/src/flows/state.mjs", data: "export {}\n" }] },
-    { zip: [{ name: "agent-daemon-memory/src/flows/apply.mjs", data: "export {}\n" }] },
+test("an incomplete build fails: every missing flows piece is named", () => {
+  for (const [drop, want] of [
+    [["plugins/flow/server/flows.mjs"], /plugins\/flow\/server\/flows\.mjs is missing/],
+    [["plugins/flow/hooks/hooks.json"], /hooks\/hooks\.json is missing/],
+    [["plugins/flow/scripts/flows-apply"], /scripts\/flows-apply is missing/],
+    [["plugins/flow/workflows/build-run.js"], /workflows\/ is empty or missing/],
+    [["plugins/flow/agents/planner.md"], /agents\/ is empty or missing/],
+    [["plugins/flow/skills/build/SKILL.md"], /skills\/ is empty or missing/],
+    [["plugins/flow/.claude-plugin/plugin.json"], /plugin\.json is missing/],
   ]) {
-    const out = fixture(extra);
-    try {
+    withBuild({ drop }, (out) => {
+      const r = run(out);
+      assert.equal(r.ok, false, drop[0]);
+      assert.match(problems(r), want, drop[0]);
+    });
+  }
+  // claude.ai refuses a plugin with a bin/ folder.
+  withBuild({ files: { "hosts/claude-code/plugins/flow/bin/flows-apply": "#!/bin/sh\n" } }, (out) => {
+    assert.match(problems(run(out)), /plugins\/flow\/bin\/ exists/);
+  });
+  // The npm package without the flows source or its verb.
+  withBuild({ files: {} }, (out) => {
+    rmSync(join(out, "npm", "dist", "src", "flows"), { recursive: true, force: true });
+    assert.match(problems(run(out)), /src\/flows\/cli\.mjs\) is missing/);
+  });
+  withBuild({}, (out) => {
+    writeFileSync(join(out, "npm", "dist", "src", "memory-install", "cli.mjs"), "export {};\n");
+    assert.match(problems(run(out)), /flows CLI verb is missing/);
+  });
+});
+
+test("versions and the dependency range must agree across package.json, plugin.json and the marketplace entry", () => {
+  for (const [extra, want] of [
+    [{ manifest: { version: "3.3.0" } }, /manifest is 3\.3\.0, the release 3\.4\.0/],
+    [{ entry: { version: "3.3.0" } }, /entry is 3\.3\.0, the release 3\.4\.0/],
+    [{ manifest: { dependencies: [{ name: "agent-daemon-memory", version: "^3.4" }] } }, /manifest must depend on agent-daemon-memory >=3\.4\.0-0 <4/],
+    [{ manifest: { dependencies: [] } }, /manifest must depend on/],
+    [{ entry: { dependencies: undefined } }, /entry must depend on/],
+    [{ manifest: { name: "flows" } }, /named flows/],
+  ]) {
+    withBuild(extra, (out) => {
       const r = run(out);
       assert.equal(r.ok, false, JSON.stringify(extra));
-      assert.ok(r.hits.some((h) => h.why === "the flows source folder"), JSON.stringify(r.hits));
-    } finally {
-      rmSync(out, { recursive: true, force: true });
-    }
+      assert.match(problems(r), want);
+    });
   }
 });
 
-test("a flows CLI verb or flows' self-protection entries fail, inside a bundled file too", () => {
-  const cases = [
-    ['if (command === "flows") return runFlows(rest);', "a flows CLI verb"],
-    ["switch (verb) { case 'flows': return 1; }", "a flows CLI verb"],
-    ['"bin": { "flows-apply": "bin/flows-apply.mjs" }', "a flows command"],
-    ["const PROTECTED = [join(adRoot, 'flows/runs/'), 'refs/flows/'];", "a flows self-protection entry"],
-    ['const META = ".flows-meta/";', "a flows self-protection entry"],
-  ];
-  for (const [text, why] of cases) {
-    for (const extra of [
-      { zip: [{ name: "agent-daemon-memory/server/server.mjs", data: `${CLEAN_SERVER}${text}\n` }] },
-      { files: { "hosts/claude-code/plugins/agent-daemon-memory/server/server.mjs": `${CLEAN_SERVER}${text}\n` } },
-    ]) {
-      const out = fixture(extra);
-      try {
-        const r = run(out);
-        assert.equal(r.ok, false, text);
-        assert.ok(r.hits.some((h) => h.why === why && /server\.mjs/.test(h.where)), `${text} → ${JSON.stringify(r.hits)}`);
-      } finally {
-        rmSync(out, { recursive: true, force: true });
-      }
-    }
+test("flows pieces where they do not belong fail: legacy marketplace, other hosts, memory plugin, packs", () => {
+  for (const [opts, why] of [
+    [{ files: { "hosts-legacy/claude-code/plugins/flow/server/flows.mjs": "x" } }, "the flows server entry"],
+    [{ files: { "hosts-legacy/claude-code/plugins/flow/.claude-plugin/plugin.json": "{}" } }, "the flows plugin"],
+    [{ files: { "hosts/gemini/server/src/flows/state.mjs": "export {}\n" } }, "the flows source folder"],
+    [{ cursorZip: [{ name: "agent-daemon-memory/server/workflows/build-run.js", data: "x" }] }, "a flows workflow script"],
+    [{ files: { "hosts/claude-code/plugins/agent-daemon-memory/server/src/flows/state.mjs": "export {}\n" } }, "the flows source folder"],
+    [{ files: { "hosts/claude-code/plugins/agent-daemon-memory/hooks/hooks.json": '{"command":"node","args":["x/flows.mjs","guard"]}' } }, "the flows run guard hook"],
+    [{ files: { "npm/plugins/flow/README.md": "x" } }, "the flows plugin"],
+    [{ files: { "hosts/claude-code/plugins/flow-engineering/README.md": "x" } }, "a flows pack plugin"],
+    [{ tgz: [{ name: "package/flows/packs/engineering/x.md", data: "x" }] }, "the flows packs' source folder"],
+  ]) {
+    withBuild(opts, (out) => {
+      const r = run(out);
+      assert.equal(r.ok, false, why);
+      assert.ok(r.hits.some((h) => h.why === why), `${why}: ${problems(r)}`);
+    });
   }
 });
 
-test("a minor after the launch version is out of scope; up to the launch version is checked", () => {
-  assert.equal(inLaunchLine("3.2.1", null), true, "before the launch tag every version is the launch line");
-  assert.equal(inLaunchLine("3.4.0", "3.4.0"), true);
-  assert.equal(inLaunchLine("3.4.0-rc.1", "3.4.0"), true);
-  assert.equal(inLaunchLine("3.5.0", "3.4.0"), false);
-  assert.equal(inLaunchLine("4.0.0", "3.4.0"), false);
-  const out = fixture({ version: "3.5.0", files: { "npm/dist/src/flows/run.mjs": "export {}\n" } });
+test("memory's own shared files may carry flows' entries (self-protection, ledger kinds, skill marker)", () => {
+  withBuild({ files: {
+    "hosts/claude-code/plugins/agent-daemon-memory/server/src/hooks/self-protect-state.mjs": "const R = /^refs\\/flows\\//; // refs/flows/\n",
+    "hosts/cursor/agent-daemon-memory/server/src/memory-install/ledger2.mjs": 'if (item.kind === "allow-rule") {}\n',
+    "npm/dist/src/memory-install/codex-skills.mjs": 'const M = ".flows-skill.json";\n',
+  } }, (out) => {
+    const r = run(out);
+    assert.equal(r.ok, true, problems(r));
+  });
+});
+
+test("flowsHits classifies by path and text, and plain words are not hits", () => {
+  assert.deepEqual(flowsHits("x/src/flows", ""), [{ where: "x/src/flows", why: "the flows source folder", kind: "source" }]);
+  assert.deepEqual(flowsHits("x/workflows/a.md", "OAuth flows; ad workflows"), []);
+  assert.deepEqual(flowsHits("npm/dist/src/memory-install/skills.mjs", 'const M = ".flows-skill.json";'), [{ where: "npm/dist/src/memory-install/skills.mjs", why: "the flows skill marker", kind: "shared" }]);
+  assert.deepEqual(flowsHits("npm/dist/src/memory-install/ledger2.mjs", "an agent file; allow rules"), []);
+});
+
+test("the dependency range formula here and in the builder agree", () => {
+  for (const v of ["3.4.0", "3.4.1", "3.4.0-rc.1", "3.5.2"]) assert.equal(dependencyRange(v), flowsDependencyRange(v), v);
+  assert.equal(dependencyRange("3.4.0"), RANGE);
+});
+
+// The real thing: the claude-code and product-repo marketplaces and the npm package, built here.
+test("a real build is complete, and removing the flow plugin from it, or the dependency, fails the check", () => {
+  const out = mkdtempSync(join(tmpdir(), "flows-complete-"));
   try {
-    assert.equal(run(out, { launchVersion: "3.4.0" }).ok, true, "post-launch minor with flows passes");
-    assert.equal(run(out, { launchVersion: "3.5.0" }).ok, false, "the launch version itself is checked");
+    const { version } = buildHosts({ out: join(out, "hosts"), targets: ["claude-code", "product-repo"] });
+    buildPackage({ out: join(out, "npm") });
+    const real = run(out, { version });
+    assert.equal(real.ok, true, problems(real));
+    const mk = JSON.parse(readFileSync(join(out, "hosts", "claude-code", ".claude-plugin", "marketplace.json"), "utf8"));
+    assert.deepEqual(mk.plugins.map((p) => p.name), ["agent-daemon-memory", "flow"]);
+    assert.deepEqual(mk.plugins[1].dependencies, [{ name: "agent-daemon-memory", version: flowsDependencyRange(version) }]);
+    const pj = join(out, "hosts", "claude-code", "plugins", "flow", ".claude-plugin", "plugin.json");
+    const manifest = JSON.parse(readFileSync(pj, "utf8"));
+    writeFileSync(pj, JSON.stringify({ ...manifest, dependencies: [] }));
+    assert.match(problems(run(out, { version })), /manifest must depend on/);
+    writeFileSync(pj, JSON.stringify(manifest));
+    rmSync(join(out, "hosts", "product-repo", "plugins", "flow"), { recursive: true, force: true });
+    assert.match(problems(run(out, { version })), /product-repo.*plugins\/flow\/.*missing/);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
-  assert.equal(LAUNCH_VERSION, null, "set LAUNCH_VERSION only once the launch is tagged");
+});
+
+test("the shell-form (legacy) marketplace carries memory only", () => {
+  const out = mkdtempSync(join(tmpdir(), "flows-legacy-"));
+  try {
+    buildHosts({ out: join(out, "legacy"), targets: ["claude-code"], hookForm: "string" });
+    const mk = JSON.parse(readFileSync(join(out, "legacy", "claude-code", ".claude-plugin", "marketplace.json"), "utf8"));
+    assert.deepEqual(mk.plugins.map((p) => p.name), ["agent-daemon-memory"]);
+    assert.equal(existsSync(join(out, "legacy", "claude-code", "plugins", "flow")), false);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
 });
 
 test("the readers: tar (with a pax long name) and zip, stored and deflated", () => {
@@ -193,14 +293,13 @@ test("the readers: tar (with a pax long name) and zip, stored and deflated", () 
   assert.equal(tar.find((e) => e.name === "package/b.txt").data.toString(), "bee");
   const zip = readZip(zipOf([{ name: "a.txt", data: "stored" }, { name: "b.txt", data: "deflated ".repeat(50) }]));
   assert.deepEqual(zip.map((e) => [e.name, e.data.toString().slice(0, 9)]), [["a.txt", "stored"], ["b.txt", "deflated "]]);
-  assert.deepEqual(flowsHits("x/src/flows", ""), [{ where: "x/src/flows", why: "the flows source folder" }]);
-  assert.deepEqual(flowsHits("x/workflows/a.md", "OAuth flows; ad workflows"), []);
 });
 
-test("release-memory.yml runs the check on the built artifacts, before they are uploaded", () => {
+test("release-memory.yml runs the flows check on the built artifacts, before they are uploaded", () => {
   const y = readFileSync(new URL("release-memory.yml", WORKFLOWS), "utf8");
   const build = y.indexOf("node scripts/release-memory-build.mjs");
   const check = y.indexOf("node scripts/release-flows-check.mjs --out \"$RUNNER_TEMP/out\"");
   const upload = y.indexOf("uses: actions/upload-artifact");
   assert.ok(build > 0 && check > build && upload > check, "build → flows check → upload");
+  assert.doesNotMatch(y, /Nothing of flows|nothing of the flows layer/i, "the old 'no flows' wording is gone");
 });

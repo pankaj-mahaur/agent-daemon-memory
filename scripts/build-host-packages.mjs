@@ -2,6 +2,7 @@
 // Build the host packages of agent-daemon-memory (P5.4) from one source.
 //   node scripts/build-host-packages.mjs --out <dir> [--target claude-code,agent-plugin]
 //
+//   (both claude-code and product-repo also carry plugins/flow: the flow plugin)
 // Targets (P5.4a):
 //   claude-code   <out>/claude-code: a marketplace repo tree
 //                   .claude-plugin/marketplace.json
@@ -43,6 +44,10 @@ import { renderSkill } from "../src/hosts/skill-formats.mjs";
 import { COMMANDS, invocation, renderCommandSkill } from "../src/memory-install/command-skills.mjs";
 import { EXEC_FORM_MIN_VERSION } from "../src/hooks/routes.mjs";
 import { iconPng } from "./plugin-icon.mjs";
+import { loadSources } from "../src/flows/sources.mjs";
+import { renderClaude } from "../src/flows/render-claude.mjs";
+import { PRESETS as FLOWS_PRESETS } from "../src/flows/paste-block.mjs";
+import { buildFlowsPacks } from "./build-flows-packs.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = RUNTIME;
@@ -269,14 +274,18 @@ Generated from ${REPOSITORY} (version ${version}); don't edit here.
 function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code", rootReadme } = {}) {
   if (!HOOK_FORMS.includes(hookForm)) throw new Error(`unknown hook form "${hookForm}" (${HOOK_FORMS.join(", ")})`);
   const claudeHook_ = (event, timeout) => claudeHook(event, timeout, hookForm);
+  // The shell-form (legacy) marketplace serves Claude Code before 2.1.314, where the flow plugin's exec-form hooks break: memory only.
+  const withFlows = hookForm === "exec";
   const root = path.join(out, dir);
   const plugin = path.join(root, "plugins", NAME);
   writeJson(path.join(root, ".claude-plugin", "marketplace.json"), {
     name: PRODUCT.marketplace,
     owner: { name: AUTHOR.name, url: AUTHOR.url },
     metadata: { description: "Agent Daemon's plugins for Claude Code.", version },
-    plugins: [{ name: NAME, source: `./plugins/${NAME}`, description: DESCRIPTION, version }],
+    plugins: [{ name: NAME, source: `./plugins/${NAME}`, description: DESCRIPTION, version }, ...(withFlows ? [flowsEntry(version)] : [])],
   });
+  // The second plugin: same repository, same version; opt-in, so memory's listing cost is unchanged.
+  if (withFlows) writeFlowsPlugin(path.join(root, "plugins", FLOWS_PLUGIN), version);
   writeJson(path.join(plugin, ".claude-plugin", "plugin.json"), {
     name: NAME,
     version,
@@ -439,6 +448,158 @@ function buildRegistry(out, version) {
   return dir;
 }
 
+// The flow plugin : a second plugin in the same
+// marketplace as memory (claude-code and product-repo targets), from the same repository and
+// version; its plugin.json declares a dependency on memory (flowsDependencyRange). Opt-in: memory
+// alone is unchanged.
+//   <out>/claude-code/.claude-plugin/marketplace.json lists both
+//   <out>/claude-code/plugins/flow:
+//     {.claude-plugin/plugin.json, skills/, agents/ and workflows/ (one script per preset),
+//       hooks/hooks.json (the run guard), server/flows.mjs + its closure, scripts/flows-apply,
+//       scripts/flows-pointer-check, README.md, LICENSE, NOTICE}
+export const FLOWS_PLUGIN = "flow";
+/** One marketplace: the flow plugin sits beside memory in it, so its dependency resolves. */
+export const FLOWS_MARKETPLACE = PRODUCT.marketplace;
+export const FLOWS_LISTED = `${PRODUCT.package} flows`;
+export const FLOWS_SERVER_ENTRY = "src/flows/server.mjs";
+/** The tools the guard screens: memory's launch matchers plus two edit tools. */
+export const FLOWS_GUARD_MATCHER = "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell";
+const FLOWS_DESCRIPTION = `Typed presets for Claude Code (${FLOWS_PRESETS.join(", ")}) that run in a guarded git workspace and apply back per file, with undo.`;
+
+const FLOWS_SERVER_MAIN = `#!/usr/bin/env node
+// ${FLOWS_LISTED}: the plugin's server entry (built by scripts/build-host-packages.mjs).
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { main } from "./src/flows/server.mjs";
+process.exitCode = await main(process.argv.slice(2), { serverDir: path.dirname(fileURLToPath(import.meta.url)) });
+`;
+const flowsBin = (verb, what) => `#!/bin/sh
+# ${what} (${FLOWS_LISTED}; built by scripts/build-host-packages.mjs)
+exec node "$(dirname "$0")/../server/flows.mjs" ${verb} "$@"
+`;
+const flowsHook = (verb) => ({ type: "command", command: "node", args: ["${CLAUDE_PLUGIN_ROOT}/server/flows.mjs", verb], timeout: 10 });
+
+/** The <flows> plugin's hooks: the run guard and its reconciliation log. */
+export const flowsHooks = () => ({
+  description: `${FLOWS_LISTED}: the run guard. Silent outside a /flow run; inside one it screens the run's subagents and logs their calls.`,
+  hooks: {
+    PreToolUse: [{ matcher: FLOWS_GUARD_MATCHER, hooks: [flowsHook("guard")] }],
+    PostToolUse: [{ matcher: FLOWS_GUARD_MATCHER, hooks: [flowsHook("post")] }],
+    PostToolUseFailure: [{ matcher: FLOWS_GUARD_MATCHER, hooks: [flowsHook("post")] }],
+  },
+});
+
+function flowsReadme(version) {
+  return `# ${FLOWS_LISTED}
+
+Typed presets for Claude Code: ${FLOWS_PRESETS.map((p) => `\`/${FLOWS_PLUGIN}:${p}\``).join(", ")}. A run works in its own git worktree under \`.claude/worktrees/\`, made from a snapshot of your current state; nothing reaches your files until you pick **Apply**, which writes per file (checked right before each write) and can be undone with \`/${FLOWS_PLUGIN}:undo\`.
+
+Version ${version}. It needs the ${PRODUCT.displayName} plugin (${NAME}), which Claude Code installs with it.
+
+\`\`\`
+/plugin marketplace add ${PRODUCT.marketplaceRepo}
+/plugin install ${FLOWS_PLUGIN}@${FLOWS_MARKETPLACE}
+\`\`\`
+
+## Needs
+
+- Claude Code 2.1.314 or later (the plugin's hooks use exec form; below it every edit or shell call shows a hook error).
+- git 2.31 or later, a repository with a first commit, and \`.claude/worktrees\` git-ignored (the preset offers the \`.git/info/exclude\` line).
+- Windows: Git Bash (all run agents use the Bash tool).
+
+## The run guard
+
+While a run is live in your session, a PreToolUse hook screens every subagent call: edits outside the run's workspace are denied; shell lines must be anchored to the run's root (\`git -C "<root>" …\` for git, \`cd "<root>" && …\` for the rest); git is limited to read-only subcommands and the run's own snapshot lines. Outside a run it does nothing.
+
+It is screening, not a sandbox: reads (Read, Grep, Glob) are not screened, a program a check runs can still write anywhere you can, and the \`flows context\` injection at a preset's start runs without PreToolUse (no hook sees it). The leak check at the end of every run compares your repository with its state at the start and lists anything that changed, by you or the run.
+
+## Allow rules
+
+\`node "<plugin>/server/flows.mjs" status --allow --project <your repo>\` prints narrow rules to paste into \`.claude/settings.local.json\`: the run's git lines in \`git -C\` form, one \`Workflow(flow:<preset>-run)\` rule per preset and, in default mode, one Edit/Write pair for \`.claude/worktrees\`. \`flows-apply\` is never in it: its prompt is your yes to writing your files.
+
+## Known limits
+
+- Git for Windows: with \`core.symlinks=false\` a link is a plain file holding its target; the snapshot keeps it as a link. With \`core.filemode=false\` a run's \`chmod\` isn't seen, so its changes carry no mode changes there.
+- macOS with Claude Code's sandbox: the sandbox blocks writes to \`.git/config\` and \`.git/hooks\`; no run line writes either.
+- Ignored files are never copied, changed or deleted, except setup links you approve.
+
+${LICENSE_LINE}
+`;
+}
+const LICENSE_LINE = "MIT licensed; see LICENSE and NOTICE.";
+
+/**
+ * The memory versions the flow plugin accepts : this release line and up to the next
+ * major, prereleases of the line included. 3.4.0 gives ">=3.4.0-0 <4". Derived from the package
+ * version so the range and the release move together (test/flows-build.test.mjs pins it).
+ */
+export const flowsDependencyRange = (version) => {
+  const [major, minor] = String(version).split(/[.-]/).map(Number);
+  return `>=${major}.${minor}.0-0 <${major + 1}`;
+};
+
+/** The flow plugin's marketplace entry: one list for the marketplace file and the plugin manifest. */
+export const flowsEntry = (version) => ({
+  name: FLOWS_PLUGIN,
+  source: `./plugins/${FLOWS_PLUGIN}`,
+  description: FLOWS_DESCRIPTION,
+  version,
+  dependencies: [{ name: NAME, version: flowsDependencyRange(version) }],
+});
+
+/** Write the flow plugin's tree into `plugin` (a folder under the marketplace's plugins/). */
+export function writeFlowsPlugin(plugin, version) {
+  writeJson(path.join(plugin, ".claude-plugin", "plugin.json"), {
+    name: FLOWS_PLUGIN,
+    version,
+    description: `${FLOWS_LISTED}: ${FLOWS_DESCRIPTION}`,
+    author: AUTHOR,
+    homepage: REPOSITORY,
+    repository: REPOSITORY,
+    license: "MIT",
+    keywords: ["workflows", "presets", "subagents", "worktree"],
+    // Claude Code installs memory first and refuses a memory outside the range.
+    dependencies: flowsEntry(version).dependencies,
+  });
+  const src = loadSources();
+  const files = renderClaude(src);
+  for (const [rel, text] of Object.entries(files)) {
+    const dest = path.join(plugin, rel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, text);
+  }
+  writeJson(path.join(plugin, "hooks", "hooks.json"), flowsHooks());
+  const c = closure([FLOWS_SERVER_ENTRY]);
+  if (c.problems.length || c.bare.length) throw new Error(`flows server closure:\n  ${[...c.problems, ...c.bare.map((b) => `needs ${b}`)].join("\n  ")}`);
+  const server = path.join(plugin, "server");
+  for (const rel of c.files) {
+    const dest = path.join(server, rel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(path.join(RUNTIME, rel), dest);
+  }
+  fs.writeFileSync(path.join(server, "flows.mjs"), FLOWS_SERVER_MAIN);
+  // F1v: the measured cost ranges, when a pass has written them, sit beside server/ (context.mjs readMeasuredFor).
+  const measured = path.join(REPO, "flows", "tiers.measured.json");
+  if (fs.existsSync(measured)) fs.copyFileSync(measured, path.join(plugin, "tiers.measured.json"));
+  writeJson(path.join(server, "package.json"), { name: `${PRODUCT.package}-flows`, version, type: "module", private: true });
+  // scripts/, not bin/: claude.ai refuses a plugin with a bin/ folder; run by path.
+  fs.mkdirSync(path.join(plugin, "scripts"), { recursive: true });
+  for (const [name, verb, what] of [["flows-apply", "apply", "Apply or undo a finished run (main thread only)"], ["flows-pointer-check", "pointer-check", "Is this run live? (read-only)"]]) {
+    fs.writeFileSync(path.join(plugin, "scripts", name), flowsBin(verb, what), { mode: 0o755 });
+  }
+  fs.writeFileSync(path.join(plugin, "README.md"), flowsReadme(version));
+  fs.writeFileSync(path.join(plugin, ".claude-plugin", "icon.png"), iconPng());
+  fs.copyFileSync(path.join(REPO, "LICENSE"), path.join(plugin, "LICENSE"));
+  fs.writeFileSync(path.join(plugin, "NOTICE"), `${FLOWS_LISTED}\nCopyright (c) 2025-2026 Pankaj Kumar (Pankaj Mahaur). MIT License (LICENSE).\nBuilt from ${REPOSITORY} (${PRODUCT.package} ${version}). It bundles no third-party code: its server uses Node.js built-ins only.\n`);
+  return plugin;
+}
+
+// F1g: the four packs, each its own plugin, in their own preview marketplace (built alone).
+export const FLOWS_PACKS_TARGET = "flows-packs";
+export const FLOWS_PACKS_MARKETPLACE = `${PRODUCT.marketplace}-flows-packs-preview`;
+const buildPacks = (out, version) =>
+  buildFlowsPacks(out, version, { writeJson, author: AUTHOR, repository: REPOSITORY, marketplace: FLOWS_PACKS_MARKETPLACE, listed: FLOWS_LISTED, product: PRODUCT, iconPng, license: path.join(REPO, "LICENSE") });
+
 const BUILDERS = {
   "claude-code": (out, version, o) => buildClaudeCode(out, version, { hookForm: o.hookForm }),
   // The product repository (D24): the same marketplace, with the product's front page.
@@ -447,6 +608,8 @@ const BUILDERS = {
   cursor: buildCursor,
   gemini: buildGemini,
   registry: buildRegistry,
+  // never in TARGETS: only an explicit --target flows-packs builds it (the packs' own marketplace)
+  [FLOWS_PACKS_TARGET]: (out, version) => buildPacks(out, version),
 };
 
 // A folder this script made: only such a folder (or an empty one) is ever emptied.
@@ -476,7 +639,8 @@ export function build({ out, targets = TARGETS, hookForm = "exec", productRepo =
   fs.writeFileSync(path.join(out, BUILD_MARK), "Made by scripts/build-host-packages.mjs; the next build empties this folder.\n");
   const built = {};
   for (const t of targets) {
-    if (!BUILDERS[t]) throw new Error(`unknown target "${t}" (${TARGETS.join(", ")})`);
+    if (!BUILDERS[t]) throw new Error(`unknown target "${t}" (${[...TARGETS, FLOWS_PACKS_TARGET].join(", ")})`);
+    if (t === FLOWS_PACKS_TARGET && targets.length > 1) throw new Error(`the ${t} target builds alone (its own marketplace)`);
     built[t] = BUILDERS[t](out, version, { hookForm, productRepo });
   }
   return { version, built };

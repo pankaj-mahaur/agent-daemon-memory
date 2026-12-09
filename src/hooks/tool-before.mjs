@@ -34,6 +34,7 @@ import * as SPW from "./self-protect-words.mjs";
 import { getContext } from "../env/context.mjs";
 import { FAMILY_TEXT } from "../rules/policy.mjs";
 import { currentBranch, defaultBranches, upstreamMerge } from "./git-branch.mjs";
+import { ENFORCE_TOOLS, flowsVerdict } from "./flows-verdict.mjs";
 
 const OS = { win32: "windows", darwin: "macos" };
 const WRITE_TOOLS = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit", "apply_patch"]);
@@ -331,7 +332,9 @@ const STATE_TRIGGER = new RegExp(
     String.raw`\b(?:rm|rmdir|mv|remove-item|ri|move-item|mi|del|rd|erase)\b[^;&|\n]{0,256}\s(?:${HOME_W}|\/|[A-Za-z]:\\?)[\\/]?(?:\s|$|[;&|)])`,
     String.raw`${HOME_W}[\\/][^\s;&|]*[*?[$]`,
     String.raw`(?<![\w-])\.git(?![\w-])`,
-    String.raw`installed_plugins|known_marketplaces|plugins[\\/](?:cache|marketplaces)`,
+    // flows' undo points: refs/flows, and the commands that change refs from input or expire their logs
+    String.raw`refs[\\/]flows|(?<![\w-])(?:update-ref|reflog)(?![\w-])`,
+    String.raw`installed_plugins|known_marketplaces|plugins[\\/](?:cache|marketplaces|data)`,
     String.raw`(?<![\w-])(?:ln|mklink|new-item|ni|mount|subst)(?![\w-])`,
     // Backslash spellings (\ is dropped before the main trigger), find that deletes or runs,
     // and a home spelling as a tree command's destination or a last word.
@@ -459,9 +462,21 @@ function renderPolicy(input, { host, cmd, name, id, what, family, callId, more }
 export function toolBefore(input, opts = {}) {
   const sp = opts.selfProtect ?? null;
   if (sp?.decision === "deny") return selfProtected(sp, input, opts);
-  const out = rulesBefore(input, opts);
+  // Enforcement (off by default): Workflow and Agent calls reach tool.before only when the
+  // matcher names them; they are checked against the saved flows profile, never the rules.
+  const out = ENFORCE_TOOLS.includes(String(input?.tool_name ?? "")) ? flowsBefore(input, opts) : rulesBefore(input, opts);
   if (sp?.decision === "ask" && out?.hookSpecificOutput?.permissionDecision !== "deny") return selfProtected(sp, input, opts);
   return out;
+}
+
+/** Enforcement: ask when a flows workflow or agent call doesn't match the compiled `flows` entry. */
+function flowsBefore(input, { host = "claude", root } = {}) {
+  const { snapshot } = loadGuards(root ? { root } : undefined);
+  const v = flowsVerdict(input, snapshot?.flows);
+  if (!v) return null;
+  const { name } = naming(snapshot);
+  const mode = typeof input?.permission_mode === "string" ? input.permission_mode : undefined;
+  return toolDecision("ask", { host, permissionMode: mode, reason: `${name}: ${v.reason}. Allow it, or change the saved profile in your own terminal.`, notice: `${name}: a flows run differs from your saved profile` });
 }
 
 // A self-protection decision, counted in the rule events (report's rules section, D20): its
