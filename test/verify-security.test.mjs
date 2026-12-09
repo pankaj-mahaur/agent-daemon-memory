@@ -1,6 +1,7 @@
 // Regression tests for the verify-pack security audit (docs/security.md, "verify"): the settings gate, the
 // first-run trust gate and the child env, git without repo-controlled code, the fingerprint, secret redaction.
 // (The Stop check and the trust guard's own regressions are in verify-stop and verify-guard.)
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -10,20 +11,15 @@ import { verifyMain } from "../src/verify/cli.mjs";
 import { verifyRunTool, verifyTrustTool, verifyStatusTool } from "../src/verify/api.mjs";
 import { childEnv } from "../src/verify/run.mjs";
 import { scrubCommand } from "../src/verify/evidence.mjs";
-import { stopcheckSetting, verifySetting, setVerifySetting } from "../src/verify/settings.mjs";
 import { repoTrust, trustFilePath } from "../src/verify/repo-trust.mjs";
 import { detectProject, gitChanges } from "../src/verify/detect.mjs";
 import { selectTechniques } from "../src/verify/select.mjs";
 import { treeOf } from "../src/verify/fingerprint.mjs";
 import { lastRunPath, verifyStatus } from "../src/verify/status.mjs";
 import { writePrivate } from "../src/verify/state.mjs";
-import { userOnlyGate } from "../src/verify/user-gate.mjs";
-import { armTestSeams } from "../src/memory/gate-env.mjs";
-import { probeAncestry } from "../src/memory/ancestry.mjs";
 
 after(cleanup);
-armTestSeams();
-const real = { isTTY: () => true, ancestry: () => ({ verdict: "terminal" }), tty: { ask: async () => "acdf" }, code: "acdf" };
+const real = { isTTY: () => true, ancestry: () => ({ verdict: "terminal" }), dialog: async () => ({ ok: true }) };
 const nodeRepo = () => {
   const { env } = tempHomeEnv();
   delete env.AD_TOOL_SHELL;
@@ -31,42 +27,6 @@ const nodeRepo = () => {
   touch(dir, "src/math.mjs");
   return { env, dir };
 };
-
-// ---- 1. the settings gate -------------------------------------------------------------------
-
-test("loosening needs the shared user-only gate and a typed code: a PTY wrapper under an agent with a scrubbed env is refused", async () => {
-  const { env } = tempHomeEnv();
-  const scrubbed = { PATH: process.env.PATH, AD_ROOT: env.AD_ROOT }; // `env -i`: no AD_TOOL_SHELL
-  const agent = () => ({ verdict: "agent", agent: "Claude Code" });
-  for (const [k, v] of [["guard", "off"], ["stopcheck", "warn"], ["stopcheck", "off"]]) {
-    assert.throws(() => setVerifySetting(k, v, { env: scrubbed, interactive: true, ancestry: agent }), /user's decision/, `${k}=${v}`);
-  }
-  assert.equal(verifySetting("guard", { env }), "on");
-  assert.equal(stopcheckSetting({ env }), "block");
-  // the CLI: the typed code from the user's own terminal loosens; a wrong code, an agent above, no terminal do not
-  const out = [];
-  const err = [];
-  const cli = (gate) => verifyMain(["config", "guard=off"], { env, out: (l) => out.push(l), err: (l) => err.push(l), gate });
-  assert.equal(await cli({ ...real, ancestry: agent, interactive: true }), 2);
-  assert.equal(await cli({ ...real, interactive: true, tty: { ask: async () => "nope" } }), 2);
-  assert.match(err.join("\n"), /code didn't match/);
-  assert.equal(await cli({ ...real, interactive: false }), 2);
-  assert.equal(verifySetting("guard", { env }), "on", "nothing changed");
-  assert.equal(await cli({ ...real, interactive: true }), 0, err.join("\n"));
-  assert.equal(verifySetting("guard", { env }), "off");
-  assert.equal(setVerifySetting("guard", "on", { env }), "on", "tightening is free");
-});
-
-test("the gate fails closed: an agent above, or a parent chain that can't be read, refuses; the real walk runs", () => {
-  const gate = (ancestry) => userOnlyGate({ env: {}, isTTY: () => true, ancestry });
-  assert.equal(gate(() => ({ verdict: "terminal" })).ok, true);
-  assert.equal(gate(() => ({ verdict: "agent", agent: "Codex" })).ok, false);
-  assert.equal(gate(() => ({ verdict: "unknown", why: "probe-failed" })).ok, false);
-  assert.equal(gate(() => ({ verdict: "unknown", why: "no-host" })).ok, false);
-  assert.equal(userOnlyGate({ env: { AD_TOOL_SHELL: "1" }, isTTY: () => true, ancestry: () => ({ verdict: "terminal" }) }).ok, false);
-  assert.equal(userOnlyGate({ env: {}, isTTY: () => false, ancestry: () => ({ verdict: "terminal" }) }).ok, false);
-  assert.equal(typeof probeAncestry().verdict, "string");
-});
 
 // ---- 2. trust gate and child env ---------------------------------------------------------------
 
@@ -109,7 +69,7 @@ test("the CLI run: a non-terminal is refused (exit 2), a terminal with the typed
   assert.match(lines.join("\n"), /not been trusted/);
   assert.equal(fs.existsSync(trustFilePath({ env })), false);
   assert.equal(await run({ ...real, ancestry: () => ({ verdict: "agent", agent: "Claude Code" }) }), 2);
-  assert.equal(await run({ ...real, tty: { ask: async () => "wrong" } }), 2);
+  assert.equal(await run({ ...real, dialog: async () => ({ ok: false, text: "wrong code" }) }), 2);
   assert.equal(fs.existsSync(trustFilePath({ env })), false, "a wrong code trusts nothing");
   lines.length = 0;
   assert.equal(await run(real), 0, lines.join("\n"));

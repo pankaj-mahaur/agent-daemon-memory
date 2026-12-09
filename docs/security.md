@@ -85,18 +85,58 @@ config`; an unsigned file can only say what is the default or tighter, an enviro
 variable can only tighten (`AD_VERIFY_GUARD=on`, `AD_VERIFY_STOPCHECK=block|warn`), and
 `doctor` says when it ignores an old file. The limit is the key: code that runs as you
 can read it, so the seal stops a forged or copied file, not a process with your file
-permissions. self-protect denies the agent's shell reading or writing the key, and inline
-code that names it or its sealing code; the Read tool and a host that doesn't route a call
-to the check still see it.
+permissions (see "What this is, and isn't" below). self-protect denies a command that
+reads or writes the key: the path, a glob, a path built at run time under `memory/`, a loop
+over `memory/*`, `x=$(<memory/wrapup.key)` and `read x < …`, a recursive reader or copier of
+the root or its `memory/` folder (`grep -r`, `rg`, `cp -r`, `rsync`, `tar`, `find -exec`), a
+`cat $(ls)` run inside `memory/`, and inline code that names the key or its sealing code.
+Claude Code's Read, Grep and Glob are not routed to the check by default (a node start on every
+read would cost each user about 65 ms for little gain, since a script the agent runs can read the
+key anyway); the check judges them, and an MCP file server's read and search tools, only where a
+host routes them to it.
+
+The switch is also bound to an epoch: a counter that `protect on` raises and every `protect
+off` record carries in its seal, so an old sealed "off" record, copied back, reads as on. The
+epoch is kept as two records sealed with the key, one in `memory/` and one in `hooks/`
+(`self-protect-epoch.json`), which must agree; a missing file, an older copy put back in only
+one place or an unsealed one reads as "no epoch", and the switch then reads as on (it never
+falls back to epoch 0). Putting an old pair back in both places needs two writes to guarded
+folders, which the check stops.
+
+An `AD_ROOT` other than the default root is used only when you registered it: setup, run in
+your own terminal with `AD_ROOT` set, writes it to a sealed file under the default root
+(`memory/ad-roots.json`) after the dialog code. Any other `AD_ROOT` is ignored, with one stderr
+line (at most one an hour; the stamp that rate-limits it lives in the default root's `hooks/`
+folder, written by exclusive create and rename, and nothing is written when a link stands in
+its place), so a root a repository points ad at can't bring its own key, switch or verify
+settings. The home folder is the account's own (the passwd entry); an environment `HOME`
+inside the cwd, the project or a git work tree that doesn't hold the real home is not trusted.
+
+**What this is, and isn't.** The seal and the self-protect rules are tamper-evidence against
+accidents, casual prompt injection and naive forgery. They are not a boundary against code the
+agent writes and runs as your user. What they cover: a forged, copied or replayed switch or
+settings file; a command or file-tool call that names ad's state, the key or the switches,
+however it is wrapped or spelled (globs, variables, a `cd` it can't follow, inline code, a
+command too long to parse); an agent running `protect off` or `verify config` loosening from
+its own shell, through `env -i`, a pseudo-terminal or a terminal it opened. What they don't:
+a program the agent writes to a file and then runs (it reads the key, writes ad's files, calls
+the sealing code), the Read tool, a host that doesn't route a call to the check, an agent that
+can read your screen when a dialog code is shown, and name-matching in general, which can't be
+complete. When an agent may run code you don't trust, run it in its host's sandbox (Claude Code's
+sandbox, the other hosts' own sandboxes, a container); ad builds no OS-level boundary.
 
 The commands that loosen those switches (`protect off`, `verify config guard=off`,
-`stopcheck=warn|off`) share one gate: no agent-shell marker, a real terminal, and no agent
-process anywhere above (the parent chain is read from `/proc` on Linux, `ps` on macOS and
-one PowerShell on Windows; a coding agent's process (claude, gemini, copilot, cursor-agent, opencode and the
-other hosts ad knows), or a node host running one, refuses, and a chain that can't be read refuses
-too). `env -i` strips the marker and a pseudo-terminal supplies a terminal; the chain is
-what neither hides. `AD_ROOT` inside a git work tree or the session's project is
-ignored.
+`stopcheck=warn|off`, registering an `AD_ROOT`) share one gate. It refuses from the agent's
+shell marker, without a real terminal, with an agent process anywhere above (the chain is read
+from `/proc` on Linux, `ps` on macOS and one PowerShell on Windows; a coding agent's process, or
+a node host running one) and when the chain can't be read. Then it requires the dialog code,
+whatever the ancestry verdict says: a native dialog shows a code and you type it in the
+terminal (the mechanism the review token uses for a host it can't vouch for). A "terminal"
+verdict is not a sufficient yes, because an agent can start a terminal of its own (`setsid -f
+foot -e …`, an already running terminal server) and wait out the fresh-terminal window. On Linux
+the dialog needs `zenity` and a display taken from the terminal's own process; without them the
+loosening refuses (it can't be done there, and nothing changes). `env -i` strips the marker and
+a pseudo-terminal supplies a terminal; the chain and the dialog are what neither hides.
 While it is off, the hook log says `self-protect: off`, `doctor` shows a row and
 each session start says so.
 
@@ -105,7 +145,7 @@ is judged as naming it, and so are the folders under the root a `cd` glob can re
 flows, engine, projects; after a `cd` it can't follow (`cd -`, `popd`, `pushd`) a relative
 write is judged by its name alone; inline code that writes and builds its path at run time
 asks, and is stopped when it names ad's state; a command over 64 KB that names a protected
-thing or writes is stopped; a program not known to only read that names ad's state in code,
+thing is stopped, and one that only writes or runs something it can't be read for asks; a program not known to only read that names ad's state in code,
 a mount or a remote path asks), and the Write, Edit, NotebookEdit and apply_patch file tools.
 ad's `tool.before` entry matches those tools only, so a write made by another tool, such as
 an MCP file server's `write_file`, is not routed to it: `doctor` says so. The memory

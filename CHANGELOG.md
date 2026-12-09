@@ -13,9 +13,18 @@
   `ruby -e`, `bash -c`) that writes to a path it builds at run time (asked, stopped when aimed at ad's
   state); a command over 64 KB that names a protected thing or writes; `verify config guard=off|stopcheck=warn|off`
   as a protected verb; reading or writing the signing key from the shell; NotebookEdit's `notebook_path`.
-  `protect off` and `verify config` share one user-only gate that also reads the parent chain (`/proc`, `ps`)
-  for an agent process above, and refuses when it can't be read (`env -i` and a pty no longer hide it).
-  `AD_ROOT` inside a git work tree or the session's project is ignored. The plugin's PreToolUse entry now
+  `protect off`, `verify config` loosening and registering an `AD_ROOT` share one user-only gate: no agent-shell
+  marker, a real terminal, no agent in the parent chain (`/proc`, `ps`; an unreadable chain refuses), and then the
+  dialog code whatever the ancestry says, since an agent can open a terminal of its own (`env -i`, a pty or a
+  `setsid -f` terminal no longer pass). `protect on` raises a sealed epoch, kept as two records (memory/ and hooks/) that
+  must agree and never default to 0, so an old `protect off` record can't be replayed. A bare `cd` goes home;
+  recursive readers of the root, `$(<wrapup.key)` and `read x < key` are stopped. Read, Grep and Glob are not routed
+  to the check (the plugin matcher stays Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell: a node start on every read
+  costs ~65 ms and a same-user script reads the key anyway). docs/security.md states what the seal and the rules do
+  and don't cover. A command over 64 KB that hides a write or exec asks (a protected name still denies).
+  `AD_ROOT` is used only when it is the default root or one the user registered (setup, in their own
+  terminal; sealed), else ignored with a stderr line; the home folder is the account's own (passwd); the stamp
+  that rate-limits the message is written inside the default root, never through a link. The plugin's PreToolUse entry now
   names Bash and PowerShell and runs self-protection for a plugin-only install (it passes through when setup's
   entry runs it).
 - Security: verify runs the repo's own commands only after you trust them, once, in your own terminal (`verify trust-repo`; a changed script, tool or config asks again). From the MCP tools an untrusted repo returns `refused`. The commands run without `AD_*` variables and the agent hosts' own variables. docs/verification.md says plainly that a pass is only as trustworthy as the repo.

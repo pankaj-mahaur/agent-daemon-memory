@@ -14,7 +14,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { STATE_FORMAT, getRunState, readableState, verifyDir, writePrivate } from "./state.mjs";
-import { verifySetting } from "./settings.mjs";
+import { envMayLoosen, verifySetting } from "./settings.mjs";
 
 export const GUARD_STEP = "verify-guard";
 export const EDIT_TOOLS = /^(?:Write|Edit|MultiEdit|NotebookEdit)$/;
@@ -255,8 +255,8 @@ export async function verifyGuard(input, { host = "claude", cwd = null, env = pr
     if (flags.length) hits.push({ file: c.file, flags });
   }
   if (!hits.length) return null;
-  // nonstop comes from the user's hook environment only: a run's own --mode can't loosen the guard.
-  const nonstop = String(env.AD_VERIFY_MODE ?? "").toLowerCase() === "nonstop";
+  // nonstop comes from the user's session mode only: a run's own --mode can't loosen the guard, and neither can an env var (it can only tighten).
+  const nonstop = envMayLoosen() && String(env.AD_VERIFY_MODE ?? "").toLowerCase() === "nonstop";
   const { HOSTS } = await import("../hooks/host-capabilities.mjs");
   const caps = HOSTS[host] ?? HOSTS.claude;
   const canAsk = !nonstop && caps.ask && caps.askModes.has(input?.permission_mode);

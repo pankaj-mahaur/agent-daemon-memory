@@ -72,7 +72,7 @@ export async function rulesChecks(ctx, { now = Date.now(), platform = ctx.platfo
   const sp = readSwitch({ root, now });
   if (sp.off) add("selfprotect.off", true, `self-protection off ${spanText(sp)}`);
   // A switch file the install didn't sign (an older one, or one written by anything but `protect off`): on, with a note.
-  else if (sp.why === "unsigned" || sp.why === "bad-seal") add("selfprotect.unsigned", true, "a self-protection switch file is here that this install didn't sign (from before the signed switch, or not written by `protect off`): it counts as on. `protect on` removes it; `protect off` in your own terminal writes a signed one");
+  else if (sp.why === "unsigned" || sp.why === "bad-seal" || sp.why === "stale") add("selfprotect.unsigned", true, "a self-protection switch file is here that this install didn't sign (from before the signed switch, or not written by `protect off`): it counts as on. `protect on` removes it; `protect off` in your own terminal writes a signed one");
   // What reaches the check: ad's tool.before entry matches the shell and file-edit tools only
   // (a hook for every MCP tool call would add the check's start-up to each one).
   add("selfprotect.scope", true, "self-protection judges shell commands and the Write and Edit file tools; a write to ad's state made by another tool (an MCP file server's write_file) isn't routed to it and isn't checked");

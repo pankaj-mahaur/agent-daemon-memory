@@ -1204,24 +1204,130 @@ export function sealCodeRule(code) {
   return SEAL_TEXT.test(String(code)) ? DENY("code that names ad's signing key, or the code that seals the user's own switches") : null;
 }
 
+const KEY_DENY = () => DENY("a read of ad's signing key");
+// Programs that read what is under a folder they are given (the recursion is the flag or the default), copy it, or archive it.
+const RECURSIVE_ALWAYS = new Set(["rg", "ag", "ack", "tar", "bsdtar", "zip", "7z", "7za", "rsync", "scp", "pax", "cpio"]);
+const RECURSIVE_FLAGGED = new Set(["grep", "egrep", "fgrep", "cp", "mv", "install", "zgrep"]);
+const FLAGS_RECURSE = /^(?:-[A-Za-z]*[rRaAd][A-Za-z]*|--recursive|--archive|--dereference-recursive|--directories=recurse)$/;
+const KEY_READERS = new Set(["cat", "tac", "head", "tail", "less", "more", "nl", "od", "xxd", "hexdump", "base64", "strings", "cp", "mv", "tee", "sort", "uniq", "cut", "paste", "grep", "egrep", "fgrep", "rg", "ag", "sed", "awk", "wc", "diff", "cmp", "dd", "rev", "fold", "fmt", "zcat", "bat", "jq", "python", "python3", "node", "perl", "ruby", "sha256sum", "md5sum", "sum", "cksum", "split", "install", "ln", "rsync", "scp", "tar", "zip"]);
+
+/** Does this path (a glob allowed) name <root>/memory/wrapup.key, for any root? */
+function namesSealKey(p, s) {
+  const segs = segsOf(p, s);
+  return s.roots.some((root) => {
+    const want = [...segsOf(root, s), "memory", SEAL_KEY];
+    return segs.length === want.length && want.every((seg, i) => segMayMatch(segs[i], seg, s));
+  });
+}
+/** Is this path ad's root itself, or its memory/ folder or something below it (what a search of the root reaches first)? */
+function inRootTree(p, s) {
+  return s.roots.some((r) => {
+    const rel = below(p, r, s);
+    return rel !== null && (rel.length === 0 || rel[0] === "memory");
+  });
+}
+/** Is this path ad's root, its memory folder, below the memory folder, or a folder above the root (everything under it is reachable)? */
+function reachesMemory(p, s) {
+  return s.roots.some((root) => {
+    const mem = s.pm.join(root, "memory");
+    return below(mem, p, s) !== null || below(p, mem, s) !== null;
+  });
+}
+
 /**
- * A command that names ad's signing key (<root>/memory/wrapup.key: it seals the user's switches), to read or write it:
- * the file by path, by a glob that can match it, or by its bare name when the folder is ad's memory/ or unknown.
- * Another file of that name elsewhere is none of ad's business. → a rule or null
+ * A command that names ad's signing key (<root>/memory/wrapup.key: it seals the user's switches), or reads the folder that
+ * holds it in bulk. The key by path, by a glob that can match it, or by its bare name when the folder is ad's memory/ or unknown;
+ * a recursive reader, copier or archiver (grep -r, rg, cp -r, rsync, tar, zip, find -exec) given the root, its memory/ folder or
+ * a folder above them; an expansion or a glob as an argument of a reader while the folder is ad's memory/; a path built at run time
+ * under memory/. Another file of that name elsewhere is none of ad's business. → a rule or null
  */
 export function sealKeyRule(f, s, cwd, cwdKnown) {
-  const words = [...fileWords((f.argv ?? []).slice(1).map(String)), ...(f.redirects ?? []).map((r) => r.target)].filter((x) => typeof x === "string" && x);
+  const argv = (f.argv ?? []).map(String);
+  const prog = lower(argv[0] ?? "").replace(/\.exe$/, "").split(/[\\/]/).pop();
+  const args = argv.slice(1);
+  const GREPS = new Set(["grep", "egrep", "fgrep", "zgrep", "rg", "ag", "ack"]);
+  let files = fileWords(args);
+  // grep, rg and the like: the first word is the pattern (unless -e, -f or --regexp gave it).
+  if (GREPS.has(prog) && !args.some((a) => /^(?:-[A-Za-z]*[ef]|--regexp|--file)/.test(a))) files = files.slice(1);
+  // Reading copiers: the sources, not the destination (the last word).
+  const copier = ["cp", "mv", "install", "rsync", "scp"].includes(prog);
+  const sources = copier ? files.slice(0, -1) : files;
+  // tar reads what it creates an archive of; an extraction reads only the archive.
+  const tarMake = ["tar", "bsdtar"].includes(prog) && args.some((a, i) => (i === 0 && /^-?[A-Za-z]*[cru]/.test(a)) || /^--(?:create|append|update)$/.test(a));
+  if (["tar", "bsdtar"].includes(prog) && !tarMake) sources.length = 0;
+  // find: a name filter that can't match the key's name leaves it alone.
+  const findNames = [...args.join(" ").matchAll(/-(i?name)\s+(?:'([^']*)'|"([^"]*)"|(\S+))/g)].map((m) => ({ ci: m[1] === "iname", pat: m[2] ?? m[3] ?? m[4] }));
+  const findFiltered = findNames.length > 0 && findNames.every((n) => !segMayMatch(n.ci ? n.pat.toLowerCase() : n.pat, SEAL_KEY, { ...s, windows: n.ci, os: n.ci ? "macos" : s.os }));
+  const words = [...sources, ...(f.redirects ?? []).map((r) => r.target)].filter((x) => typeof x === "string" && x);
+  // tar -C <dir> <names>: the names are under the dir.
+  const tarDir = tarMake ? args[args.findIndex((a) => a === "-C" || a === "--directory") + 1] : null;
+  if (tarDir) for (const x of files) if (!path.isAbsolute(x) && !/^[~$]/.test(x)) words.push(`${tarDir}/${x}`);
+  const inMemory = cwdKnown && cwd && s.roots.some((root) => below(cwd, s.pm.join(root, "memory"), s) !== null);
+  const reader = KEY_READERS.has(prog);
+  const recursive = RECURSIVE_ALWAYS.has(prog) || (RECURSIVE_FLAGGED.has(prog) && args.some((a) => FLAGS_RECURSE.test(a)));
+  // find: a path above the memory folder with something that reads what it finds.
+  const finds = prog === "find" && !findFiltered && (/(?:^|\s)-(?:exec|execdir|ok|okdir|fprint0?|fls|fprintf)\b/.test(s.line ?? "") || /\bxargs\b/.test(s.line ?? ""));
   for (const word0 of words) {
     for (const word of braces(word0)) {
       const w = pathOf(word, s, cwd, cwdKnown);
       if (!w) continue;
       if (w.path) {
-        const segs = segsOf(w.path, s);
-        for (const root of s.roots) {
-          const want = [...segsOf(root, s), "memory", SEAL_KEY];
-          if (segs.length === want.length && want.every((seg, i) => segMayMatch(segs[i], seg, s))) return DENY("a read of ad's signing key");
-        }
-      } else if (segsOf(w.text ?? "", s).at(-1) === SEAL_KEY) return DENY("a read of ad's signing key");
+        if (namesSealKey(w.path, s)) return KEY_DENY();
+        if ((recursive || finds) && reachesMemory(w.path, s)) return KEY_DENY();
+      } else if (w.unresolved) {
+        // memory/<something built at run time>: the key is one of the things it can be.
+        const t = s.fold(w.text ?? "");
+        if (s.roots.some((r) => t.startsWith(`${s.fold(r)}/memory/`)) || /\.agent-daemon[\\/]+memory[\\/]+[^\s]*[$`]/.test(t)) return KEY_DENY();
+        if (inMemory && reader) return KEY_DENY();
+      } else {
+        if (segsOf(w.text ?? "", s).at(-1) === SEAL_KEY) return KEY_DENY();
+        if (inMemory && reader && /[*?[]/.test(w.text ?? "")) return KEY_DENY();
+      }
+    }
+  }
+  // A reader run inside memory/ with a substitution or a glob it can't resolve (`cat $(ls)`, `cat *`).
+  if (inMemory && reader && args.some((a) => /[$`]/.test(a) || /[*?[]/.test(a))) return KEY_DENY();
+  // A recursive tool run from inside the root or its memory/ folder with no folder named (grep -r x ., rg x).
+  if ((recursive || finds) && cwdKnown && cwd && inRootTree(cwd, s) && !fileWords(args).some((x) => /[\\/]/.test(x) && !x.startsWith("."))) return KEY_DENY();
+  return null;
+}
+
+/** A `for x in <words>; do` list: a word that can be the signing key (the loop reads it). */
+export function sealKeyInLoops(text, s, cwd, cwdKnown) {
+  for (const m of String(text).matchAll(/\bfor\s+\w+\s+in\s+([^;\n]+?)\s*(?:;|\n)\s*do\b/g)) {
+    for (const word0 of m[1].split(/\s+/)) {
+      for (const word of braces(word0)) {
+        const w = word && pathOf(word, s, cwd, cwdKnown);
+        if (w?.path && namesSealKey(w.path, s)) return KEY_DENY();
+        if (w?.text && segsOf(w.text, s).at(-1) === SEAL_KEY) return KEY_DENY();
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Claude Code's Read, Grep and Glob (and an MCP file server's read and search tools) on the signing key. Read and the reading tools
+ * name the key; Grep, Glob and the searching tools name a folder, and the root and its memory/ folder hold it. → a rule or null
+ */
+export function judgeReadTool(tool, input, s, cwd) {
+  const t = String(tool).toLowerCase();
+  const tree = /grep|glob|search|list|tree|find/.test(t);
+  const paths = [];
+  const take = (v) => typeof v === "string" && v && paths.push(v);
+  for (const k of ["file_path", "path", "notebook_path", "directory", "dir", "root", "cwd"]) take(input?.[k]);
+  if (Array.isArray(input?.paths)) input.paths.forEach(take);
+  if (tree && !paths.length && cwd) paths.push(cwd);
+  // A Glob pattern or a Grep glob that is itself a path under the root.
+  for (const k of ["pattern", "glob", "include"]) if (t === "glob" || k === "glob") take(input?.[k]);
+  for (const p of paths) {
+    for (const word of braces(p)) {
+      const w = pathOf(word, s, cwd, true);
+      if (!w) continue;
+      const text = w.path ?? w.text ?? "";
+      if (w.path ? namesSealKey(w.path, s) : segsOf(text, s).at(-1) === SEAL_KEY) return KEY_DENY();
+      if (w.path && tree && inRootTree(w.path.replace(/[\\/][^\\/]*[*?[{].*$/, ""), s)) return KEY_DENY();
+      if (tree && /wrapup/i.test(text)) return KEY_DENY();
     }
   }
   return null;

@@ -16,7 +16,7 @@ import { adRoot } from "../ad-root.mjs";
 import { writePrivate } from "./state.mjs";
 import { SEAL_PURPOSE, sealRecord, verifySealed } from "../security/user-seal.mjs";
 import { seamsOn } from "../memory/gate-env.mjs";
-import { userOnlyRefusal, USER_ONLY_TEXTS } from "../security/user-only.mjs";
+import { isUserOnlyProof, userOnlyRefusal, USER_ONLY_TEXTS } from "../security/user-only.mjs";
 
 export const VERIFY_SETTINGS = Object.freeze({ guard: "on", recorder: "off" });
 const ENV = { guard: "AD_VERIFY_GUARD", recorder: "AD_VERIFY_RECORDER" };
@@ -87,6 +87,9 @@ export function verifySetting(key, { env = process.env } = {}) {
   return fromEnv ?? base;
 }
 
+/** Does setting `key` to `value` loosen it (the guard off, the Stop check warn or off)? The CLI asks for the dialog code first. */
+export const loosensSetting = (key, value) => (key === "guard" && onOff(value) === "off") || (key === "stopcheck" && ["warn", "off"].includes(stopValue(value)));
+
 /** The Stop check's mode: "block" (default), "warn" (tells the user only) or "off": the file (sealed), then the default; env may only tighten. */
 export function stopcheckSetting({ env = process.env } = {}) {
   const base = stopValue(readFile(env).stopcheck) ?? STOPCHECK_DEFAULT;
@@ -101,11 +104,13 @@ export function stopcheckSetting({ env = process.env } = {}) {
  * looks for an agent process above this one) and without a terminal (interactive false). Tightening and the
  * recorder stay free. The record is written sealed (security/user-seal.mjs); only values that already count
  * (sealed ones, or the default and tighter) are carried into it, so a write never launders a forged value.
+ * `proof`: what userOnlyConfirm (security/user-only.mjs) issued after the dialog code; a loosening takes one.
  * `ancestry`: a test stand-in for the process-chain probe (counts only under armed test seams).
  */
-export function setVerifySetting(key, value, { env = process.env, interactive = false, ancestry } = {}) {
+export function setVerifySetting(key, value, { env = process.env, interactive = false, ancestry, proof } = {}) {
   const gate = (what, why) => {
-    const text = !interactive ? USER_ONLY_TEXTS.noTty : userOnlyRefusal({ env, isTTY: () => interactive, ancestry });
+    // The refusals, and then the dialog code's proof (userOnlyConfirm): a loosening takes both, whatever the ancestry says.
+    const text = !interactive ? USER_ONLY_TEXTS.noTty : userOnlyRefusal({ env, isTTY: () => interactive, ancestry }) ?? (isUserOnlyProof(proof) ? null : "it needs the code from the dialog (run `verify config` in your own terminal)");
     if (text) throw new Error(`${what} is the user's decision: run \`verify config ${why}\` in your own terminal. (${text})`);
   };
   const root = adRoot({ env });

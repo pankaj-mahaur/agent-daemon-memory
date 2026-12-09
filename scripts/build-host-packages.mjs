@@ -328,7 +328,7 @@ function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code",
     hooks: {
       UserPromptSubmit: [{ hooks: [claudeHook_("prompt.submit")] }],
       SessionStart: [{ hooks: [claudeHook_("session.start")] }],
-      // The edit tools and the shell: self-protection (a plugin-only install has no other check on them) and the verify
+      // The edit tools and the shell (not Read, Grep or Glob: a node start on every read costs ~65 ms, and a same-user script reads the key anyway): self-protection (a plugin-only install has no other check on them) and the verify
       // trust guard (the test-path check is inside the hook; no run active → node start and one file read). Both pass
       // through when setup's tool.before entry runs them, so nothing runs twice.
       PreToolUse: [{ matcher: "^(Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell)$", hooks: [claudeHook_("tool.before", 5)] }],

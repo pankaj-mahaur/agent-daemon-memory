@@ -15,7 +15,7 @@ import path from "node:path";
 import { PRODUCT, command as pinned } from "../product.mjs";
 import { ownTerminalWhy } from "./dialog-code.mjs";
 import { parseFor } from "./rules-cli.mjs";
-import { readSwitch, spanText, switchPath } from "../hooks/self-protect-switch.mjs";
+import { epochPaths, readEpoch, readSwitch, spanText, switchPath } from "../hooks/self-protect-switch.mjs";
 import { SEAL_PURPOSE, sealRecord } from "../security/user-seal.mjs";
 
 async function askLine(q) {
@@ -41,7 +41,14 @@ export function writeOff({ root, until = null, now = new Date() } = {}) {
   const file = switchPath(root);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   // Sealed with the install's secret: readSwitch takes no other record as off (security/user-seal.mjs).
-  const rec = sealRecord({ v: 1, off: true, since: now.toISOString(), until: until ? until.toISOString() : null }, SEAL_PURPOSE.protectOff, { root });
+  // The epoch (self-protect-switch.mjs readEpoch) is part of the seal: `protect on` raises it, which retires every older record.
+  let epoch = readEpoch(root);
+  if (epoch === null) {
+    // An epoch file this install didn't seal: replaced by one it did.
+    bumpEpoch(root);
+    epoch = readEpoch(root);
+  }
+  const rec = sealRecord({ v: 1, off: true, since: now.toISOString(), until: until ? until.toISOString() : null, epoch }, SEAL_PURPOSE.protectOff, { root });
   const tmp = `${file}.${process.pid}.tmp`;
   fs.rmSync(tmp, { force: true });
   fs.writeFileSync(tmp, `${JSON.stringify(rec, null, 2)}\n`, { mode: 0o600, flag: "wx" });
@@ -54,16 +61,37 @@ export function writeOff({ root, until = null, now = new Date() } = {}) {
   return rec;
 }
 
-/** Switch self-protection on: remove the file. → true when there was one. */
+/** Raise the switch's epoch: two sealed records (memory/ and hooks/) that agree; every sealed "off" record made before this stops counting. */
+function bumpEpoch(root) {
+  const next = (readEpoch(root) ?? Date.now()) + 1;
+  const rec = `${JSON.stringify(sealRecord({ v: 1, epoch: next }, SEAL_PURPOSE.protectEpoch, { root }))}\n`;
+  // The folder that isn't the switch's first, so a half-finished bump leaves them disagreeing (on), never an old pair.
+  for (const file of [...epochPaths(root)].reverse()) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = `${file}.${process.pid}.tmp`;
+    fs.rmSync(tmp, { force: true });
+    fs.writeFileSync(tmp, rec, { mode: 0o600, flag: "wx" });
+    try {
+      fs.renameSync(tmp, file);
+    } catch (e) {
+      fs.rmSync(tmp, { force: true });
+      throw e;
+    }
+  }
+}
+
+/** Switch self-protection on: bump the epoch (retiring every older record) and remove the file. → true when there was one. */
 export function clearOff({ root } = {}) {
   const file = switchPath(root);
+  let had = true;
   try {
     fs.lstatSync(file);
   } catch {
-    return false;
+    had = false;
   }
-  fs.rmSync(file, { force: true });
-  return true;
+  bumpEpoch(root);
+  if (had) fs.rmSync(file, { force: true });
+  return had;
 }
 
 /** → { until: Date|null } | { error } */
@@ -116,7 +144,7 @@ export async function protectMain(argv = [], o = {}) {
       out(`${name} self-protection: off ${spanText(s)}. The rules and the starter safety policy are separate and unchanged.`);
       if (!fromAgent) out(`  Turn it on: \`${command("protect on")}\``);
     } else {
-      const note = s.why === "expired" ? " (an earlier pause ran out)" : s.why === "unsigned" || s.why === "bad-seal" ? " (a switch file is there, but this install didn't sign it: it counts as on; `protect on` removes it)" : "";
+      const note = s.why === "expired" ? " (an earlier pause ran out)" : s.why === "unsigned" || s.why === "bad-seal" || s.why === "stale" ? " (a switch file is there, but this install didn't sign it: it counts as on; `protect on` removes it)" : "";
       out(`${name} self-protection: on${note}.`);
       if (!fromAgent) out(`  Turn it off for a while: \`${command("protect off")} [--for 30m|1h|1d | --until-resume]\` (your own terminal).`);
     }
@@ -153,11 +181,20 @@ export async function protectMain(argv = [], o = {}) {
     out(`${name}: nothing changed: ${ownTerminalWhy(t?.refused)}`);
     return 1;
   }
-  const { confirmTypedCode } = await import("./typed-code.mjs");
   const span = parsed.until ? `until ${parsed.until.toISOString().slice(0, 16).replace("T", " ")} UTC` : "until you turn it on again";
-  const c = await confirmTypedCode({ what: `Turn off self-protection ${span} (the agent can then run ad's review commands and write its files)`, proven: t.dialogProven === true, tty: o.tty, code: o.code?.() });
+  // The dialog code, whatever the ancestry verdict said: an agent can start a terminal of its own and wait out the "fresh terminal"
+  // window, so a terminal verdict isn't a sufficient yes. (A token that already proved itself with the dialog needs no second one.)
+  let c = { ok: true };
+  if (t.dialogProven !== true) {
+    const { seam } = await import("./gate-env.mjs");
+    const { probeAncestry } = await import("./ancestry.mjs");
+    const { confirmByDialog } = await import("./dialog-code.mjs");
+    out(`Turn off self-protection ${span} (the agent can then run ad's review commands and write its files).`);
+    const found = seam(o.ancestry, probeAncestry)() ?? { verdict: "unknown", why: "probe-failed" };
+    c = await seam(o.dialog, confirmByDialog)({ ask: o.ask ?? askLine, out, found });
+  }
   if (!c.ok) {
-    out(`${name}: nothing changed (${c.text.replace(/; nothing changed$/, "")}).`);
+    out(`${name}: nothing changed (${String(c.text ?? "the code didn't match").replace(/; nothing changed$/, "").replace(/\.$/, "")}).`);
     return 1;
   }
   try {

@@ -35,7 +35,7 @@ import { getContext } from "../env/context.mjs";
 import { FAMILY_TEXT } from "../rules/policy.mjs";
 import { currentBranch, defaultBranches, upstreamMerge } from "./git-branch.mjs";
 import { ENFORCE_TOOLS, flowsVerdict } from "./flows-verdict.mjs";
-import { adRootOverrideAllowed } from "../ad-root.mjs";
+import { adRootOverrideAllowed, trustedHome } from "../ad-root.mjs";
 
 const OS = { win32: "windows", darwin: "macos" };
 const WRITE_TOOLS = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit", "apply_patch"]);
@@ -365,7 +365,7 @@ export const filePaths = (input) => {
 // ad's root as this machine spells it, for a payload cwd or a file path reached through a link.
 const adRootText = () => {
   const r = process.env.AD_ROOT;
-  return r && path.isAbsolute(r) && adRootOverrideAllowed(r) ? r : path.join(os.homedir(), ".agent-daemon");
+  return r && path.isAbsolute(r) && adRootOverrideAllowed(r) ? r : path.join(trustedHome(), ".agent-daemon");
 };
 const realDeepest = (p) => {
   let cur = p;
@@ -413,9 +413,16 @@ export const mcpPathStrings = (input) => {
 export const isMcpCall = (input) => /^mcp__/i.test(String(input?.tool_name ?? "")) && !String(input.tool_name).includes(PRODUCT.package);
 const MCP_STATE = /\.agent-d|agent-~|agent-\{|\{[^\s{}]*agent-/i;
 export const selfProtectTriggered = (input) => {
+  // A command too long to be parsed (64 KB, shell.mjs): what it names can't be judged by words, so the check judges it as incomplete.
+  if (callText(input).length > 64 * 1024) return true;
   if (isMcpCall(input)) {
     const root = adRootText();
     return mcpPathStrings(input).some((x) => MCP_STATE.test(x) || x.includes(root));
+  }
+  // Claude Code's reading tools: loaded for the signing key (a path in ad's state, its name, or a search from inside the root).
+  if (/^(?:read|grep|glob|notebookread)$/i.test(String(input?.tool_name ?? ""))) {
+    const vals = Object.values(input?.tool_input ?? {}).filter((x) => typeof x === "string");
+    return vals.some((x) => /agent-d|agent-~|wrapup|ad_root/i.test(x) || insideAdState(x)) || insideAdState(input?.cwd);
   }
   const files = filePaths(input);
   if (files) return files.some((p) => spTrigger().test(p) || STATE_TRIGGER.test(p) || insideAdState(p) || (input?.cwd && !path.isAbsolute(p) && insideAdState(input.cwd)));

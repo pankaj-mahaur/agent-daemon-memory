@@ -26,12 +26,11 @@ import { offerLessons } from "./lessons.mjs";
 import { trustReport, resolveCommit } from "./trust.mjs";
 import { mutate, mutationTrustItems } from "./mutate.mjs";
 import { fingerprintTrusted, grantFingerprints, refusalText, repoTrust } from "./repo-trust.mjs";
-import { confirmUser, userOnlyGate } from "./user-gate.mjs";
 import { command as productCommand } from "../product.mjs";
 import { adRoot } from "../ad-root.mjs";
 import { MODE_NAMES, combine, currentSession, modeRecordState, readMode, label as modeLabel } from "../hooks/work-mode.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
-import { envMayLoosen, setVerifySetting, stopcheckSetting, verifySetting } from "./settings.mjs";
+import { envMayLoosen, loosensSetting, setVerifySetting, stopcheckSetting, verifySetting } from "./settings.mjs";
 import { lastRunPath, verifyStatus } from "./status.mjs";
 import { treeOf } from "./fingerprint.mjs";
 import { worktreeOf } from "./worktree.mjs";
@@ -129,17 +128,18 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
   }
   if (o.cmd === "config") {
     try {
-      // `gate`: seams for tests (isTTY, ancestry, tty, code); the real CLI passes none.
-      const interactive = gate.interactive ?? Boolean(process.stdin.isTTY && process.stdout.isTTY);
-      for (const [k, v] of o.sets) {
-        // Loosening needs the shared user-only gate (setVerifySetting) and a typed code, like `protect off`.
-        const loosens = (k === "guard" && v === "off") || (k === "stopcheck" && (v === "warn" || v === "off"));
-        if (loosens && interactive && !userOnlyGate({ env, isTTY: () => true, ancestry: gate.ancestry }).ok === false) {
-          const c = await confirmUser({ what: k === "guard" ? "Turn the verify trust guard off (test edits are then not checked)" : `Set the verify Stop check to ${v} (a reply can then say done on unverified code)`, env, isTTY: () => true, ancestry: gate.ancestry, tty: gate.tty, code: gate.code });
-          if (!c.ok) throw new Error(`Loosening ${k} is the user's decision, in your own terminal with a typed code (${c.text.replace(/\s*Nothing changed\.$/, "").replace(/; nothing changed$/, "")}). Nothing changed.`);
+      // A loosening is the user's: the refusals and the dialog code first (security/user-only.mjs).
+      let proof;
+      if (o.sets.some(([k, v]) => loosensSetting(k, v))) {
+        const { userOnlyConfirm } = await import("../security/user-only.mjs");
+        const c = await userOnlyConfirm({ env, out: err });
+        if (!c.ok) {
+          err(`verify config: nothing changed: ${c.text}`);
+          return 2;
         }
-        setVerifySetting(k, v, { env, interactive, ancestry: gate.ancestry });
+        proof = c.proof;
       }
+      for (const [k, v] of o.sets) setVerifySetting(k, v, { env, interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY), proof });
     } catch (e) {
       err(e.message);
       return 2;
@@ -208,16 +208,16 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
  * terminal gets { ok: false, text } and nothing is recorded.
  */
 async function askRepoTrust(trust, { env, gate = {}, out = () => {}, extra = [] }) {
-  const g = userOnlyGate({ env, isTTY: gate.isTTY, ancestry: gate.ancestry });
   const items = [...trust.items, ...extra];
   const todo = items.filter((i) => !i.trusted);
-  if (!g.ok) return { ok: false, text: `verify: this repo's own commands have not been trusted yet, and ${g.text}.` };
   if (!todo.length) return { ok: true };
   out(`verify runs this repo's own commands under your account. ${todo.length} not trusted yet in ${trust.root} (hash ${trust.hash}):`);
   for (const i of todo) out(`  ${i.shown}`);
-  out("A pass from verify is only as trustworthy as the repo's own tests. A changed command asks again.");
-  const c = await confirmUser({ what: `Trust these ${todo.length} command${todo.length === 1 ? "" : "s"} in ${path.basename(trust.root)} to run`, env, isTTY: gate.isTTY, ancestry: gate.ancestry, tty: gate.tty, code: gate.code });
-  if (!c.ok) return { ok: false, text: `verify: ${c.text.replace(/; nothing changed$/, "")}.` };
+  out("Trusted once per repo, and asked again when how the repo runs changes. A pass from verify is only as trustworthy as the repo's own tests.");
+  // The shared user-only gate and the dialog code (security/user-only.mjs), as `protect off` and `verify config` take.
+  const { userOnlyConfirm } = await import("../security/user-only.mjs");
+  const c = await userOnlyConfirm({ env, isTTY: gate.isTTY, ancestry: gate.ancestry, dialog: gate.dialog, ask: gate.ask, out });
+  if (!c.ok) return { ok: false, text: `verify: this repo's own commands have not been trusted yet, and ${c.text}` };
   grantFingerprints(trust.root, items.map((i) => i.fp), { env });
   return { ok: true };
 }
