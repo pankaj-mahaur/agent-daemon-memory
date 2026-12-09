@@ -71,15 +71,31 @@ export function readPackEpoch({ env = process.env } = {}) {
 }
 
 /**
+ * The highest epoch any sealed settings record of this install has carried (its `hwm`, never below its own epoch), 0 when there is none.
+ * Read from the sealed settings record alone, whatever the epoch record says: a writer starts from max(epoch record, this) + 1, so
+ * deleting or rolling back the epoch record can never send the counter back to a number an old sealed copy already carries.
+ */
+export function readPackHwm({ env = process.env } = {}) {
+  const root = adRoot({ env });
+  const { rec } = readJson(root, "memory", PACK_SETTINGS_FILE);
+  if (!rec || !verifySealed(rec, SEAL_PURPOSE.packSettings, { root })) return 0;
+  const ok = (n) => (Number.isSafeInteger(n) && n >= 1 ? n : 0);
+  return Math.max(ok(rec.epoch), ok(rec.hwm));
+}
+
+/**
  * The raw file: { rec, signed, present } (rec is {} when missing or unreadable). Signed means: sealed by this install for pack-settings,
- * AND its epoch equals the sealed epoch counter, so a sealed copy of an older file (a loosening the user has since taken back) fails.
+ * its epoch equals the sealed epoch counter (so a sealed copy of an older file, a loosening the user has since taken back, fails), and
+ * its epoch is not below the high-water mark it carries (a record that says it was once higher is refused).
+ * Limit: putting back an older settings file AND an older epoch record is two writes into two folders self-protect guards against an agent
+ * (memory/ and hooks/); it is bounded by that protection, not by the seal.
  */
 function readRaw(env) {
   const root = adRoot({ env });
   const { rec, present } = readJson(root, "memory", PACK_SETTINGS_FILE);
   if (!rec) return { rec: {}, signed: false, present };
   const epoch = readPackEpoch({ env });
-  const signed = epoch > 0 && rec.epoch === epoch && verifySealed(rec, SEAL_PURPOSE.packSettings, { root });
+  const signed = epoch > 0 && rec.epoch === epoch && Number.isSafeInteger(rec.hwm) && rec.epoch >= rec.hwm && verifySealed(rec, SEAL_PURPOSE.packSettings, { root });
   return { rec, signed, present: true };
 }
 
