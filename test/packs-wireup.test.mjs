@@ -9,7 +9,9 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { LOG_STORES, RECORD_STORES, writeRecord } from "../src/packs/store.mjs";
-import { PACK_STORES, exportExcluded, forgetProjectKeys, isExportExcluded, purgeAll, uninstallLeftovers } from "../src/packs/stores.mjs";
+import { PACK_STORES, exportExcluded, forgetProject, forgetProjectKeys, isExportExcluded, purgeAll, storeIntegrity, uninstallLeftovers } from "../src/packs/stores.mjs";
+import { PACKS } from "../src/packs/registry.mjs";
+import { spawn } from "node:child_process";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad-pwire-")));
@@ -38,7 +40,37 @@ function fullRun() {
 }
 const rel = (root, p) => path.relative(root, p).split(path.sep).join("/");
 
-test("the list is the whole footprint: what a full run leaves under the root is exactly exportExcluded (and the uninstall report)", () => {
+/** Every first-level folder under memory/ that code in src/packs names in a path join or a path string: found in the source, not built from the lists. */
+function folderNamesInPackCode() {
+  const found = new Map();
+  const walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith(".mjs")) {
+        const text = fs.readFileSync(p, "utf8").replace(/^\s*\/\/.*$/gm, "");
+        for (const m of text.matchAll(/\[\s*"memory"\s*,\s*"([a-z][a-z0-9-]*)"|["'`]memory\/([a-z][a-z0-9-]*)\b/g)) found.set(m[1] ?? m[2], rel(REPO, p));
+      }
+    }
+  };
+  walk(path.join(REPO, "src", "packs"));
+  return found;
+}
+
+test("a store folder that pack code names is in the list: found by scanning src/packs, and from the packs' own `stores` fields", () => {
+  const listed = new Set(PACK_STORES.map((s) => s.id));
+  // Not stores: the settings file and the key live beside the stores (and are listed by their own names).
+  const NOT_STORES = new Set(["pack-settings", "pack-agent"]);
+  const unlisted = [...folderNamesInPackCode()].filter(([name]) => !listed.has(name) && !NOT_STORES.has(name));
+  assert.deepEqual(unlisted, [], "pack code names a folder under memory/ that packs/stores.mjs does not list");
+  assert.ok([...folderNamesInPackCode()].some(([name]) => listed.has(name)) || listed.size > 0);
+  // each pack declares its stores in its index; one that is not in the list fails here (empty until the packs land)
+  for (const p of PACKS) for (const id of p.stores ?? []) assert.ok(listed.has(typeof id === "string" ? id : id?.id), `${p.name} declares store ${JSON.stringify(id)}`);
+  // and the listed stores are exactly those store.mjs can write
+  assert.deepEqual([...listed].sort(), [...Object.keys(RECORD_STORES), ...LOG_STORES].sort());
+});
+
+test("footprint: what a full run of the real writer leaves under the root is exactly exportExcluded (and the uninstall report)", () => {
   const root = fullRun();
   const made = [];
   for (const dir of ["memory", "hooks"]) for (const e of fs.readdirSync(path.join(root, dir))) made.push(`${dir}/${e}`);
@@ -54,6 +86,9 @@ test("export: the destination of an export may not be a pack store, the key, the
     assert.equal(isExportExcluded(root, path.join(root, ...r.split("/"), "new.db")), true, `${r}/new.db`);
     assert.equal(isExportExcluded(root, r), true, `${r} (relative to the root)`);
   }
+  // a name that merely starts with two dots is a name inside the store
+  assert.equal(isExportExcluded(root, "memory/plans/..x.db"), true, "memory/plans/..x.db");
+  assert.equal(isExportExcluded(root, "memory/plans/..hidden/copy.db"), true);
   for (const ok of ["episodic.db", "memory/wrapup.key", "memory/activeContext.md", "hooks/log.txt", "memory/plansx", "../elsewhere/copy.db"]) assert.equal(isExportExcluded(root, ok), false, ok);
   assert.equal(isExportExcluded(root, path.join(TMP, "somewhere", "copy.db")), false);
   // a path that goes through `..` into a store
@@ -101,8 +136,8 @@ test("forget: one project, under each key it is known by, in every store; the ot
     assert.ok(fs.existsSync(path.join(root, s.rel, B)), `${s.id}: the other project stays`);
   }
   assert.ok(fs.existsSync(path.join(root, "memory", "pack-agent.key")) && fs.existsSync(path.join(root, "memory", "pack-settings.json")) && fs.existsSync(path.join(root, "hooks", "pack-settings-epoch.json")));
-  assert.deepEqual(forgetProjectKeys(root, []), { removed: [], failed: [] });
-  assert.deepEqual(forgetProjectKeys(root, "nope"), { removed: [], failed: [] });
+  assert.deepEqual(forgetProjectKeys(root, []), { removed: [], failed: [], reasons: {} });
+  assert.deepEqual(forgetProjectKeys(root, "nope"), { removed: [], failed: [], reasons: {} });
   // two keys, one project: both go
   const two = fullRun();
   fs.cpSync(path.join(two, "memory", "plans", A), path.join(two, "memory", "plans", "my-slug"), { recursive: true });
@@ -144,4 +179,72 @@ test("the real code paths use the list: install.mjs (uninstall report and --purg
   };
   walk(path.join(REPO, "src"));
   assert.deepEqual(hits.filter((f) => !["src/packs/stores.mjs", "src/packs/store.mjs", "src/security/agent-seal.mjs", "src/hooks/self-protect-state.mjs", "src/hooks/self-protect.mjs", "src/hooks/self-protect-words.mjs", "src/security/read-or-create.mjs"].includes(f)), [], "a path of the packs named outside the list");
+});
+
+test("export: a dangling link into a store is judged by where it points", () => {
+  if (process.platform === "win32") return;
+  const root = fullRun();
+  const link = path.join(TMP, `dangling-${n}.db`);
+  fs.symlinkSync(path.join(root, "memory", "plans", "not-yet", "copy.db"), link);
+  assert.equal(isExportExcluded(root, link), true, "a link to a file not made yet inside plans/");
+  const ok = path.join(TMP, `fine-${n}.db`);
+  fs.symlinkSync(path.join(TMP, "elsewhere", "copy.db"), ok);
+  assert.equal(isExportExcluded(root, ok), false);
+});
+
+test("export: exportStore never writes through a link, dangling or not", async () => {
+  if (process.platform === "win32") return;
+  const { open } = await import("../src/memory/sqlite.mjs");
+  const { exportStore } = await import("../src/memory/portability.mjs");
+  const root = fullRun();
+  const dbPath = path.join(root, "episodic.db");
+  (await open({ dbPath, prefer: "node:sqlite" })).close();
+  const target = path.join(TMP, `target-${n}.db`);
+  const link = path.join(TMP, `link-${n}.db`);
+  fs.symlinkSync(target, link);
+  await assert.rejects(exportStore(dbPath, { dest: link }), (e) => e.code === "EXPORT_BAD_DEST" || e.code === "EXPORT_DEST_EXISTS");
+  assert.ok(!fs.existsSync(target));
+});
+
+test("forget: only the exact folder name goes (a name that differs only in case is another project on a case-insensitive file system)", () => {
+  const root = fullRun();
+  const other = "PRJ_AAA";
+  assert.deepEqual(forgetProject(root, other).removed, [], "no folder is named exactly PRJ_AAA");
+  for (const s of PACK_STORES) assert.ok(fs.existsSync(path.join(root, s.rel, A)), s.id);
+});
+
+test("purge: a record written while the purge checks and deletes the key is not left without its key (the writers' key lock)", async () => {
+  const root = fullRun();
+  fs.rmSync(path.join(root, "memory", "plans"), { recursive: true });
+  for (const s of PACK_STORES) fs.rmSync(path.join(root, s.rel), { recursive: true, force: true });
+  assert.equal(storeIntegrity(root).status, "empty");
+  const script = `import { writeRecord } from ${JSON.stringify(new URL("../src/packs/store.mjs", import.meta.url).href)};
+    writeRecord(process.argv[1], "plans", "prj_late", "late", { id: "late" });`;
+  let child = null;
+  let exited = null;
+  const r = purgeAll(root, {
+    key: true,
+    beforeKeyDelete: () => {
+      // A writer starts while the purge holds the lock after its check; it must wait, not seal with the key that is about to go.
+      child = spawn(process.execPath, ["--input-type=module", "-e", script, root], { stdio: "ignore" });
+      exited = new Promise((res) => child.on("exit", res));
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500);
+    },
+  });
+  assert.equal(r.keyRemoved, true);
+  assert.equal(await exited, 0);
+  const i = storeIntegrity(root);
+  assert.deepEqual([i.status, i.total, i.failed], ["ok", 1, 0], "the late record verifies: it was sealed with a new key, not the deleted one");
+  assert.ok(!fs.existsSync(path.join(root, "state", "packs", "key.lock")), "the lock is released");
+});
+
+test("purge: with records still present the key stays; a held lock keeps the key and says so", () => {
+  const root = fullRun();
+  const r = purgeAll(root, { key: true, settings: false, rm: () => { throw Object.assign(new Error("busy"), { code: "EBUSY" }); } });
+  assert.deepEqual(r.removed, []);
+  assert.ok(r.failed.length > 0 && Object.values(r.reasons).every((c) => c === "EBUSY"), JSON.stringify(r.reasons));
+  assert.equal(r.keyKept, "records remain");
+  assert.ok(fs.existsSync(path.join(root, "memory", "pack-agent.key")));
+  const f = forgetProject(root, A, { rm: () => { throw Object.assign(new Error("perm"), { code: "EPERM" }); } });
+  assert.ok(f.failed.length && Object.values(f.reasons).every((c) => c === "EPERM"));
 });

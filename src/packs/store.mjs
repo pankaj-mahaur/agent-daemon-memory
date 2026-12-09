@@ -235,8 +235,55 @@ export function writeRecord(root, store, projectKey, name, record) {
   const clean = normalise(record);
   // Look at the folders before the seal: signing makes the key on first use, and that must not happen through a link.
   walkDirs(root, store, projectKey, { create: false });
-  const sealed = sealAgent({ ...clean, format: RECORD_FORMAT }, purpose, { root, bind: bindOf(rel) });
-  return writeTextInside(root, ["memory", store, projectKey], `${name}.json`, `${JSON.stringify(sealed)}\n`, { maxBytes });
+  // Seal and write under the key lock: a purge that checks "no record is left" and then deletes the key must not interleave with a record
+  // sealed in between (it would lose its key). Fails open: a lock that cannot be had in time does not stop a write.
+  return withKeyLock(root, () => {
+    const sealed = sealAgent({ ...clean, format: RECORD_FORMAT }, purpose, { root, bind: bindOf(rel) });
+    return writeTextInside(root, ["memory", store, projectKey], `${name}.json`, `${JSON.stringify(sealed)}\n`, { maxBytes });
+  }, { failOpen: true });
+}
+
+/**
+ * Run fn holding the packs' key lock (state/packs/key.lock, made with O_EXCL; a lock older than 10 s is a crashed holder's and is taken
+ * over). → fn's value; with failOpen, fn runs even when the lock could not be had in `waitMs`; otherwise → undefined and fn did not run.
+ */
+export function withKeyLock(root, fn, { waitMs = 3000, failOpen = false, staleMs = 10_000 } = {}) {
+  let file = null;
+  let fd = null;
+  try {
+    file = path.join(walkInside(root, ["state", "packs"], { create: true }), "key.lock");
+    const until = Date.now() + waitMs;
+    for (;;) {
+      try {
+        fd = fs.openSync(file, "wx", 0o600);
+        break;
+      } catch (e) {
+        if (e?.code !== "EEXIST") throw e;
+        try {
+          if (Date.now() - fs.lstatSync(file).mtimeMs > staleMs) fs.unlinkSync(file);
+        } catch {
+          // gone already
+        }
+        if (Date.now() >= until) break;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 15);
+      }
+    }
+  } catch {
+    fd = null;
+  }
+  if (fd === null && !failOpen) return undefined;
+  try {
+    return fn();
+  } finally {
+    if (fd !== null) {
+      try {
+        fs.closeSync(fd);
+        fs.unlinkSync(file);
+      } catch {
+        // already gone
+      }
+    }
+  }
 }
 
 /**

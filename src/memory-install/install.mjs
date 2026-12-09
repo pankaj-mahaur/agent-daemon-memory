@@ -1028,6 +1028,8 @@ function leftOnDisk(ctx, launcherRefs = []) {
   }
   for (const rel of uninstallLeftovers(ctx.root)) {
     const p = path.join(ctx.root, ...rel.split("/"));
+    // Already listed as part of a bigger entry above (hooks/ holds the settings' epoch): not twice.
+    if (LEFT.some(([l]) => p === path.join(ctx.root, l) || p.startsWith(path.join(ctx.root, l) + path.sep))) continue;
     out.push({ path: p, bytes: treeBytes(p), what: packLeftWhat(rel) });
   }
   if (fs.existsSync(launchDir(ctx.root))) {
@@ -1096,8 +1098,10 @@ async function purgeData(ctx, adOwned, opts) {
   // The packs' data: every store, then the key (only when no record is left), and the settings (packs/stores.mjs purgeAll).
   const packs = purgeAll(ctx.root, { key: true, settings: true });
   if (packs.removed.length) out(`The packs' records deleted (${packs.removed.join(", ")}).`);
-  if (packs.failed.length || packs.keyKept === "records remain") {
-    out(`Could not delete the packs' records in ${packs.failed.join(", ") || "one of their folders"}: they stay, with their key. Run uninstall --purge-data again.`);
+  if (packs.failed.length || packs.keyKept === "records remain" || packs.keyKept === "locked") {
+    const why = packs.failed.map((id) => `${id} (${packs.reasons?.[id] ?? "error"})`).join(", ") || (packs.keyKept === "locked" ? "the key was in use" : "a record was written meanwhile");
+    out("Memory notes and verification state deleted.");
+    out(`The packs' records remain, with their key: could not delete ${why}. Run uninstall --purge-data again.`);
     return 1;
   }
   out("Memory data and verification state deleted.");

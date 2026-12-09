@@ -16,7 +16,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { LOG_STORES, RECORD_STORES, StoreRefusal, listProjects, listRecords, readRecordChecked, walkInside } from "./store.mjs";
+import { LOG_STORES, RECORD_STORES, StoreRefusal, listProjects, listRecords, readRecordChecked, walkInside, withKeyLock } from "./store.mjs";
 import { readAgentKey, AGENT_KEY_FILE } from "../security/agent-seal.mjs";
 
 /** The pack each store belongs to (the list below is built from store.mjs's names, so a store cannot be left out of it). */
@@ -46,13 +46,26 @@ export const exportExcluded = () => Object.freeze([...PACK_STORES.map((s) => s.r
  * a place an export may write into or over.
  */
 export function isExportExcluded(root, file) {
+  // The real location of a path whose tail may not exist yet: the part that exists is resolved, and a dangling link on the way is
+  // followed by hand (a few hops), so a link to a not-yet-made file inside a store does not hide it.
   const real = (p) => {
     const rest = [];
     let cur = path.resolve(p);
+    let hops = 0;
     for (;;) {
       try {
         return path.join(fs.realpathSync.native(cur), ...rest.reverse());
       } catch {
+        let link = null;
+        try {
+          if (fs.lstatSync(cur).isSymbolicLink() && hops++ < 8) link = path.resolve(path.dirname(cur), fs.readlinkSync(cur));
+        } catch {
+          link = null;
+        }
+        if (link) {
+          cur = link;
+          continue;
+        }
         const up = path.dirname(cur);
         if (up === cur) return path.resolve(p);
         rest.push(path.basename(cur));
@@ -65,7 +78,8 @@ export function isExportExcluded(root, file) {
   return exportExcluded().some((rel) => {
     const ex = path.join(base, ...rel.split("/"));
     const r = path.relative(ex, target);
-    return r === "" || (!r.startsWith("..") && !path.isAbsolute(r));
+    // (`..x` is a name inside the store; only `..` itself, or `..` as the first segment, leaves it)
+    return r === "" || (r !== ".." && !r.startsWith(`..${path.sep}`) && !path.isAbsolute(r));
   });
 }
 
@@ -83,8 +97,11 @@ export function uninstallLeftovers(root) {
   return out;
 }
 
-/** Remove a path without following a link: a link is unlinked itself, a folder is removed whole. → true when gone */
-function removeTree(p, rm = fs.rmSync) {
+/**
+ * Remove a path without following a link: a link is unlinked itself, a folder is removed whole. → true when gone.
+ * `why`: filled with { code } (the system's reason: EBUSY, EPERM, ...) when it could not be removed.
+ */
+function removeTree(p, rm = fs.rmSync, why = {}) {
   let st;
   try {
     st = fs.lstatSync(p);
@@ -94,11 +111,13 @@ function removeTree(p, rm = fs.rmSync) {
   try {
     if (st.isSymbolicLink() || st.isFile()) fs.unlinkSync(p);
     else rm(p, { recursive: true, force: true, maxRetries: 3, retryDelay: 20 });
-  } catch {
+  } catch (e) {
+    why.code = e?.code ?? "error";
     return false;
   }
   try {
     fs.lstatSync(p);
+    why.code = "still there";
     return false;
   } catch {
     return true;
@@ -128,6 +147,15 @@ const exists = (p) => {
   }
 };
 
+/** Does this folder hold an entry with exactly this name (a link counts)? Unlike lstat, it does not match another case on a case-insensitive file system. */
+function hasEntry(dir, name) {
+  try {
+    return fs.readdirSync(dir).includes(name);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Forget one project: its folder in every store. The key and the settings are never touched. A store whose path runs through a link
  * (memory/ or the store folder itself) is refused and reported, never followed.
@@ -137,33 +165,39 @@ export function forgetProject(root, projectKey, { rm } = {}) {
   if (typeof projectKey !== "string" || !SEG.test(projectKey) || projectKey.includes("..")) throw new Error("forgetProject: bad project key");
   const removed = [];
   const failed = [];
+  const reasons = {};
   for (const s of storeDirs(root)) {
     const g = guarded(root, ["memory", s.id]);
     if (g.refused) {
-      if (exists(path.join(s.dir, projectKey))) failed.push(s.id);
+      if (hasEntry(s.dir, projectKey)) (failed.push(s.id), (reasons[s.id] = "a link on the path"));
       continue;
     }
     if (!g.dir) continue;
     const dir = path.join(g.dir, projectKey);
-    if (!exists(dir)) continue;
-    (removeTree(dir, rm) ? removed : failed).push(s.id);
+    // The folder's own name, exactly: on a case-insensitive file system `exists("Foo")` is also true for `foo`, another project's.
+    if (!hasEntry(g.dir, projectKey)) continue;
+    const why = {};
+    if (removeTree(dir, rm, why)) removed.push(s.id);
+    else (failed.push(s.id), (reasons[s.id] = why.code ?? "error"));
   }
-  return { removed, failed };
+  return { removed, failed, reasons };
 }
 
 /**
  * Forget a project under every key it is known by (its slug and its id: a pack may use either): its folder in every store.
- * Keys that cannot be a folder name are skipped. → { removed: [store ids], failed: [store ids] } (merged over the keys)
+ * Keys that cannot be a folder name are skipped. → { removed: [store ids], failed: [store ids], reasons: {store id: why} } (merged over the keys)
  */
 export function forgetProjectKeys(root, keys, opts = {}) {
   const removed = new Set();
   const failed = new Set();
+  const reasons = {};
   for (const key of new Set((Array.isArray(keys) ? keys : []).filter((k) => typeof k === "string" && SEG.test(k) && !k.includes("..")))) {
     const r = forgetProject(root, key, opts);
     r.removed.forEach((id) => removed.add(id));
     r.failed.forEach((id) => failed.add(id));
+    Object.assign(reasons, r.reasons);
   }
-  return { removed: [...removed], failed: [...failed] };
+  return { removed: [...removed], failed: [...failed], reasons };
 }
 
 /** Does any store still hold something (a project folder with an entry in it, a log, or a path that could not be checked)? */
@@ -193,34 +227,47 @@ export function recordsRemain(root) {
  * Purge everything the packs keep: every store; then the key only when no record remains. The settings and their epoch go too when
  * `settings` is set. The key is never deleted on its own and never while a record could not be removed. Nothing is removed through a
  * link: memory/ is walked first, and a store folder that is itself a link is unlinked, not followed.
- * → { removed: [ids], failed: [ids], keyRemoved: boolean, keyKept: null | "records remain" | "not asked" }
+ * → { removed: [ids], failed: [ids], keyRemoved: boolean, keyKept: null | "records remain" | "not asked" | "locked" }
  */
-export function purgeAll(root, { key = true, settings = false, rm } = {}) {
+export function purgeAll(root, { key = true, settings = false, rm, beforeKeyDelete } = {}) {
   const removed = [];
   const failed = [];
+  const reasons = {};
   const mem = guarded(root, ["memory"]);
   for (const s of storeDirs(root)) {
     if (mem.refused) {
-      if (exists(s.dir)) failed.push(s.id);
+      if (exists(s.dir)) (failed.push(s.id), (reasons[s.id] = "a link on the path"));
       continue;
     }
     if (!mem.dir) continue;
     const dir = path.join(mem.dir, s.id);
     if (!exists(dir)) continue;
-    (removeTree(dir, rm) ? removed : failed).push(s.id);
+    const why = {};
+    if (removeTree(dir, rm, why)) removed.push(s.id);
+    else (failed.push(s.id), (reasons[s.id] = why.code ?? "error"));
   }
   let keyRemoved = false;
   let keyKept = null;
   if (!key) keyKept = "not asked";
-  else if (failed.length || mem.refused || recordsRemain(root)) keyKept = "records remain";
-  else if (mem.dir) keyRemoved = removeTree(path.join(mem.dir, AGENT_KEY_FILE), rm);
+  else if (failed.length || mem.refused) keyKept = "records remain";
+  else if (mem.dir) {
+    // Check and delete under the writers' key lock (store.mjs withKeyLock): a record sealed between the two would lose its key. A
+    // writer that starts after the delete makes a new key and seals with it.
+    const done = withKeyLock(root, () => {
+      if (recordsRemain(root)) return "records remain";
+      beforeKeyDelete?.();
+      keyRemoved = removeTree(path.join(mem.dir, AGENT_KEY_FILE), rm);
+      return null;
+    });
+    keyKept = done === undefined ? "locked" : done;
+  }
   if (settings) {
     const set = guarded(root, ["memory"]);
     if (set.dir) removeTree(path.join(set.dir, PACK_SETTINGS_REL.split("/")[1]), rm);
     const hk = guarded(root, ["hooks"]);
     if (hk.dir) removeTree(path.join(hk.dir, PACK_EPOCH_REL.split("/")[1]), rm);
   }
-  return { removed, failed, keyRemoved, keyKept };
+  return { removed, failed, reasons, keyRemoved, keyKept };
 }
 
 /**

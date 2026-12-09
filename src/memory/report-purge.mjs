@@ -38,16 +38,16 @@ export async function purgeCommand(handle, { keys, out, token, ask, now, root })
   const r = purgeHistory(handle, keys);
   out(`Removed ${r.rows} history row${r.rows === 1 ? "" : "s"} and ${r.notes} note${r.notes === 1 ? "" : "s"} waiting for review.`);
   // The packs' records for this project, under each key it is known by (their key and settings stay: they belong to the install).
-  let packs = { removed: [], failed: [] };
+  let packs = { removed: [], failed: [], reasons: {} };
   try {
     const { adRoot } = await import("../ad-root.mjs");
     packs = (await import("../packs/stores.mjs")).forgetProjectKeys(root ?? adRoot(), keys);
-  } catch {
-    packs = { removed: [], failed: ["unreadable"] };
+  } catch (e) {
+    packs = { removed: [], failed: ["the packs' folders"], reasons: { "the packs' folders": e?.code ?? e?.message ?? "unreadable" } };
   }
   if (packs.removed.length) out(`Removed the packs' records for this project (${packs.removed.join(", ")}).`);
   if (packs.failed.length) {
-    out(`Could not remove the packs' records in ${packs.failed.join(", ")}: they stay, and nothing was followed through a link.`);
+    out(`Could not remove the packs' records in ${packs.failed.map((id) => `${id} (${packs.reasons?.[id] ?? "error"})`).join(", ")}: they stay (a file may be in use; nothing was followed through a link). Run the command again.`);
     return 1;
   }
   return 0;
