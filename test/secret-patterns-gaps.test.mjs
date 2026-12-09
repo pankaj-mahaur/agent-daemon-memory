@@ -84,3 +84,42 @@ test("a long hex or base64 value in a NAME=value line is a secret whatever the n
     assert.equal(caught(t), false, t);
   }
 });
+
+// review round ------------------------------------------------------------------------------------------------
+
+test("a word that looks like a placeholder does not exempt a real value", () => {
+  for (const t of ["PASSWORD=Hunter2EXAMPLE", "PASSWORD=<S3cr3tPass>", "PASSWORD=<Hunter2Hunter2>", "API_KEY=yourS3cr3tKey9here", "PASSWORD=AKIAIOSFODNN7EXAMPLEx", "PASSWORD=EXAMPLEHunter2pass"]) {
+    assert.ok(caught(t), t);
+  }
+  // the exact documented AWS examples, and lower-case or snake_case words in <...>, are placeholders
+  for (const t of ["AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE", "AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "PASSWORD=<your password>", "PASSWORD=<api_key>", "TOKEN=<token-here>", "PASSWORD=<password>"]) {
+    assert.equal(caught(t), false, t);
+  }
+});
+
+test("the entropy rule leaves paths, git SHAs and empty-input hashes alone", () => {
+  for (const t of [
+    "BIN_DIR=/usr/local/lib/node_modules/SomePackage2/Dist/index.js",
+    "SOCKET=./build/Cache/ab12CD34ef56GH78ij90KL12mn34OP56qr78.sock",
+    "TARGET=~/Projects/AppV2/Build/Output2024/Release/app.exe",
+    "TARGET=Users/Pankaj/projects/MyApp2/src/components/ThingFoo/Bar9",
+    "HEAD=9f86d081884c7d659a2feaa0c55ad015a3bf4f1b",
+    "EMPTY=da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "EMPTY256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "EMPTYMD5=d41d8cd98f00b204e9800998ecf8427e"
+  ]) {
+    assert.equal(caught(t), false, t);
+  }
+  // a 64-hex or base64 value that is no path is still a secret
+  assert.ok(caught("COOKIE_SIGNING=9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"));
+  assert.ok(caught("SIGNING=Zm9vYmFyQmF6UXV4MTIzNDU2Nzg5MEFiQ2RFZkdoSWpLbE1uT3A="));
+});
+
+test("-u user:group and --pass true are not secrets; curl -u user:pass and --pass <word> are", () => {
+  for (const t of ["docker run -u www-data:www-data nginx", "docker exec -u root:root app sh", "podman run --user nobody:nogroup img", "tool --pass true", "tool --password false", "tool --pass=yes run"]) {
+    assert.equal(caught(t), false, t);
+  }
+  for (const t of ["curl -u admin:hunter2hunter2 https://x", "curl -u admin:swordfish https://x", "wget --user admin --password swordfishsword", "docker run -u 1000:Hunter2pass nginx", "tool --pass swordfish1"]) {
+    assert.ok(caught(t), t);
+  }
+});

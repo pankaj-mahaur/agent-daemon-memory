@@ -26,22 +26,24 @@ const SECRET_SEGMENTS = new Set(["KEY", "TOKEN", "SECRET", "PASSWORD", "PASSWD",
 const NOT_SECRET_SUFFIX = /_(URL|URI|HOST|PATH|DIR|FILE|NAME|USER|TYPE|MODE|KIND|FORMAT|SCOPE|SCOPES|VERSION|LENGTH|TTL|EXPIRY)$/;
 
 // A placeholder is the WHOLE value (or a clear placeholder shape), never a value that merely starts with or holds a placeholder-looking
-// word: PASSWORD=xxxHunter2 and API_KEY=sk_live_example_9f8e7d are real secrets.
+// word: PASSWORD=xxxHunter2 and API_KEY=sk_live_example_9f8e7d are real secrets, and so are PASSWORD=Hunter2EXAMPLE and PASSWORD=<S3cr3tPass>.
+// The vendors' documented example values, written out exactly (AWS's docs): nothing else counts as "an example key".
+const DOCUMENTED_EXAMPLES = new Set(["AKIAIOSFODNN7EXAMPLE", "ASIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"]);
 function isPlaceholder(v) {
   const s = v.replace(/^["']|["']$/g, "");
   return (
-    /^<[^<>\n]*>$/.test(s) ||
+    // <your key>, <api_key>, <token-here>: a word or words in lower case or snake_case, no digits or capitals
+    /^<[a-z]+(?:[ _-][a-z]+)*>$/.test(s) ||
     /^\$\{[^}]*\}$/.test(s) ||
     /^\$[A-Za-z_]\w*$/.test(s) ||
     /^%[A-Za-z_]\w*%$/.test(s) ||
     /^(?=[x.\-_ ]*x[x.\-_ ]*x[x.\-_ ]*x)[x.\-_ ]+$/i.test(s) ||
     /^\*{3,}$/.test(s) ||
     /^changeme$/i.test(s) ||
-    /^your[-_ ]?[\w -]{0,30}here$/i.test(s) ||
+    /^your[-_ ]?[a-z_ -]{0,30}here$/i.test(s) ||
     // the word alone, or with the name of what it stands for: example, example-key, my_example_token, example_api_key_here
     /^(?:an?[-_ ]?|my[-_ ]?|your[-_ ]?|the[-_ ]?)?example(?:[-_ ]?(?:api|key|token|secret|password|value|here|string|only))*$/i.test(s) ||
-    // the vendors' own documented example values: AKIAIOSFODNN7EXAMPLE, wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
-    /^[A-Za-z0-9/+]*[A-Z0-9]EXAMPLE(?:KEY)?$/.test(s) ||
+    DOCUMENTED_EXAMPLES.has(s) ||
     /^\[redacted:[a-z-]+\]$/.test(s)
   );
 }
@@ -97,11 +99,34 @@ const keywordValue = (m) => {
 // A long hex or base64 value in any NAME=value line is a key or a token whatever the name says (SESSION=…, STORE_ID=…), unless the name
 // says it is a hash, a commit, a version or an id of something public.
 const PLAIN_NAME = /(?:^|_)(?:SHA\d*|HASH|COMMIT|CHECKSUM|DIGEST|REV|REVISION|VERSION|ETAG|UUID|GUID|BUILD|PATH|URL|URI|HOST|DIR|FILE|ID|REF|SUM|MD5|INTEGRITY|TAG|BRANCH)$/i;
+// Values that are not secrets however long and random they look: well-known empty-input hashes, a git SHA (40 hex), a path.
+const KNOWN_HASHES = new Set(["d41d8cd98f00b204e9800998ecf8427e", "da39a3ee5e6b4b0d3255bfef95601890afd80709", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"]);
+// A path: a root or relative prefix, a file extension at the end, or three or more segments of which two are plain words (users/projects/...).
+const looksLikePath = (v) => {
+  if (/^(?:~|\.{1,2})?\//.test(v) || /^[A-Za-z]:[\\/]/.test(v)) return true;
+  if (!v.includes("/")) return false;
+  if (/\.[A-Za-z0-9]{1,5}$/.test(v)) return true;
+  const segs = v.split("/");
+  return segs.length >= 3 && segs.filter((x) => /^[A-Za-z][A-Za-z._-]{2,}$/.test(x)).length >= 2;
+};
 const longOpaqueValue = (m) => {
   const v = m[2].replace(/^["']|["']$/g, "");
-  if (PLAIN_NAME.test(m[1]) || isPlaceholder(v) || dottedIdentifier(v)) return false;
+  if (PLAIN_NAME.test(m[1]) || isPlaceholder(v) || dottedIdentifier(v) || looksLikePath(v) || KNOWN_HASHES.has(v.toLowerCase())) return false;
+  if (/^[0-9a-fA-F]{40}$/.test(v)) return false; // a git SHA
   if (/^[0-9a-fA-F]{32,}$/.test(v)) return entropy(v) >= 3 && !/^(.)\1+$/.test(v);
   return /^[A-Za-z0-9+/_-]{40,}={0,2}$/.test(v) && /[a-z]/.test(v) && /[A-Z]/.test(v) && /\d/.test(v) && entropy(v) >= 4;
+};
+
+// -u user:x is a user:group (docker run -u www-data:www-data, chown-style) when both sides are plain lowercase identifiers and the command
+// isn't one that takes credentials with -u (curl, wget, http, psql, git...); there it is user:password whatever the password looks like.
+const CREDENTIAL_COMMAND = /\b(?:curl|wget|https?|httpie|xh|aria2c|psql|git|svn|rsync|sftp|ftp|smbclient|mongo(?:sh)?|redis-cli)\b/i;
+const userPassword = (m) => {
+  const pass = m[1];
+  if (isPlaceholder(pass) || /^\d+$/.test(pass)) return false;
+  const lineStart = m.input.lastIndexOf("\n", m.index) + 1;
+  if (CREDENTIAL_COMMAND.test(m.input.slice(lineStart, m.index))) return true;
+  const user = /^(?:-u|--user|--proxy-user)(?:\s+|=)["']?([^\s:"'@]*)/.exec(m[0])?.[1] ?? "";
+  return !(/^[a-z_][a-z0-9_-]*$/.test(pass) && /^[a-z_][a-z0-9_-]*$/.test(user));
 };
 
 const urlPassword = (m) => !isPlaceholder(m[2]);
@@ -110,7 +135,8 @@ const flagValue = (m) => !isPlaceholder(m[2]) && /\d/.test(m[2]) && /[A-Za-z]/.t
 
 // A flag's value written three ways: 'single quoted', "double quoted" or bare (a bare value may not start with "-": the next flag).
 function flagValuePatterns(kind, lead, min) {
-  const notPlaceholder = (m) => !isPlaceholder(m[1]);
+  // A boolean after --pass / --password (--pass true) is a switch, not a password.
+  const notPlaceholder = (m) => !isPlaceholder(m[1]) && !/^(?:true|false|yes|no|on|off|null|none|nil|y|n)$/i.test(m[1]);
   return [
     p(kind, "generic", new RegExp(`${lead}'([^'\\n]{${min},})'`, "dg"), { valueGroup: 1, test: notPlaceholder }),
     p(kind, "generic", new RegExp(`${lead}"([^"\\n]{${min},})"`, "dg"), { valueGroup: 1, test: notPlaceholder }),
@@ -160,7 +186,7 @@ export const SECRET_PATTERNS = Object.freeze([
   p("cli-password", "generic", /\b(?:mysql|mysqldump|mysqladmin|mysqlimport|mysqlcheck|mariadb|mariadb-dump)\b[^\n|;&]*?\s-p(?![\s=-])(["']?)([^\s"']{3,})\1/dg, { valueGroup: 2, test: (m) => !isPlaceholder(m[2]) }),
   ...flagValuePatterns("cli-password", String.raw`\b(?:mysql|mysqldump|mysqladmin|mysqlcheck|mariadb)\b[^\n|;&]*?\s-p\s+`, 3).slice(0, 2),
   ...flagValuePatterns("cli-password", String.raw`\bsshpass\b[^\n|;&]*?\s-p\s*`, 3),
-  p("user-password", "generic", /(?<![\w-])(?:-u|--user|--proxy-user)(?:\s+|=)["']?[^\s:"'@]{1,64}:([^\s"']{4,})["']?/dg, { valueGroup: 1, test: (m) => !isPlaceholder(m[1]) && !/^\d+$/.test(m[1]) }),
+  p("user-password", "generic", /(?<![\w-])(?:-u|--user|--proxy-user)(?:\s+|=)["']?[^\s:"'@]{1,64}:([^\s"']{4,})["']?/dg, { valueGroup: 1, test: userPassword }),
   ...flagValuePatterns("keyword-secret", String.raw`(?<![\w-])--(?:password|passwd|pass|pwd)(?:=|\s+)`, 4),
   // A secret-ish name ending an identifier (aws_secret_access_key, "api_key"),
   // an optional closing quote, a separator, an optional opening quote, a value.
