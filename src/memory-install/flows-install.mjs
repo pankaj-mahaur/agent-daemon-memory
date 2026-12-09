@@ -209,13 +209,13 @@ export const START_CAP = 8;
 /**
  * doctor's and install's "start here" list: at most 8 commands. The front door (`next`), then the
  * presets that exist (most used first), then doctor.
- * @param {{claude?: boolean, command: (verb: string) => string}} o  claude false: the Codex spelling ($flow-build)
+ * @param {{claude?: boolean, command: (verb: string) => string, presets?: string[]}} o  claude false: the Codex spelling ($flow-build)
  * @returns {{ command: string, what: string }[]}
  */
-export function startHere({ claude = true, command }) {
+export function startHere({ claude = true, command, presets = PRESETS }) {
   const spell = (n) => (claude ? `/${FLOWS_PLUGIN}:${n}` : `$${FLOWS_PLUGIN}-${n}`);
-  const order = Object.keys(DESCRIBE).filter((n) => n === "next" || PRESETS.includes(n));
-  const rest = PRESETS.filter((p) => !order.includes(p));
+  const order = Object.keys(DESCRIBE).filter((n) => n === "next" || presets.includes(n));
+  const rest = presets.filter((p) => !order.includes(p));
   const doctor = { command: command("doctor"), what: "is everything wired" };
   return [...[...order, ...rest].map((n) => ({ command: spell(n), what: DESCRIBE[n] ?? n })).slice(0, START_CAP - 1), doctor];
 }

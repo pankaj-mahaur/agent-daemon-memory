@@ -266,6 +266,17 @@ test("a flow plugin you installed yourself is left alone by a plain install: no 
   assert.doesNotMatch(t.text(), /flow/);
 });
 
+test("--host narrows install: flow goes to Claude Code only, Codex gets nothing", async () => {
+  const t = home({ claude: true, codex: true });
+  withMemoryPlugin(t);
+  await withCodexMemory(t);
+  await install({ ctx: t.ctx, hosts: ["claude-code"], flows: true, yes: true, noSetup: true });
+  assert.ok(t.installed()["flow@agent-daemon"]);
+  assert.deepEqual(flowSkills(t), []);
+  assert.deepEqual(flowAgents(t), []);
+  assert.ok(!t.ledger().some((i) => i.host === "codex"));
+});
+
 test("a plain install keeps flow current only on the hosts where it is ours", async () => {
   const t = home({ claude: true, codex: true });
   withMemoryPlugin(t);
@@ -753,6 +764,11 @@ test("startHere: at most 8 commands, every preset is described, the Codex spelli
   assert.ok(F.startHere({ claude: false, command }).every((s, i, all) => i === all.length - 1 || s.command.startsWith("$flow-")));
   for (const p of PRESETS) assert.ok(c.some((s) => s.command === `/flow:${p}`), `${p} is in the list (M2 adds presets: raise START_CAP's room or the list's order, not the cap)`);
   assert.equal(F.START_CAP, 8);
+  // M2 adds presets: the list stays at 8, the front door and doctor kept.
+  const many = F.startHere({ claude: true, command, presets: [...PRESETS, "adopt-repo", "bake-off", "session", "extra-1", "extra-2"] });
+  assert.equal(many.length, 8);
+  assert.equal(many[0].command, "/flow:next");
+  assert.equal(many.at(-1).command, "ad doctor");
 });
 
 test("parsePluginList reads the list, tolerates noise around it, and is null for a shape it doesn't know", () => {
