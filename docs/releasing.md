@@ -18,6 +18,19 @@ lockfile and a `## <version>` heading in `CHANGELOG.md` must match it
 `plugins/agent-daemon-memory` or `.claude-plugin/marketplace.json` by hand: the
 publish job rewrites them from the build.
 
+## Flows ships in the same release
+
+The release carries two Claude Code plugins from one build: `agent-daemon-memory` and `flow`
+(`plugins/flow/` in the marketplace tree, so the one marketplace and the one version serve both).
+`flow` declares `dependencies: [{name: "agent-daemon-memory", version: ">=<major>.<minor>.0-0 <<major+1>"}]`
+in its plugin.json and its marketplace entry, and its version equals `package/package.json`'s.
+The shell-form (legacy) marketplace for Claude Code before 2.1.314 carries memory only.
+`scripts/release-flows-check.mjs` (a step of the build job, covered by
+`test/release-flows-check.test.mjs`) fails the build when flows is partial (a missing plugin file, a
+version or range that disagrees, no flows source or CLI verb in the npm package) or sits where it does
+not belong (the legacy marketplace, another host's tree, the memory plugin, the packs).
+The four packs are not in this release: they build alone (`--target flows-packs`).
+
 ## Owner steps, in order
 
 These need the owner's accounts. Nothing in the repository can do them.

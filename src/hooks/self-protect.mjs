@@ -29,9 +29,10 @@ import path from "node:path";
 import { getContext } from "../env/context.mjs";
 import { commandsIn, programName } from "../rules/shell.mjs";
 import { dialectOf } from "../rules/match.mjs";
-import { callOf, strongTrigger } from "./tool-before.mjs";
+import { callOf, strongTrigger, isMcpCall, mcpPathStrings } from "./tool-before.mjs";
 import { isOwnTarget, recordNewSession, resolveTmuxCommand, subWords, tmuxGlobals } from "./tmux-sessions.mjs";
-import { stateContext, judgeState, readsState, isFilter, judgeFileTool, patchPaths, cdGlobRoot, startupDeny } from "./self-protect-state.mjs";
+import { stateContext, judgeState, readsState, isFilter, judgeFileTool, patchPaths, cdGlobRoot, inAdState, startupDeny } from "./self-protect-state.mjs";
+import { readSwitch } from "./self-protect-switch.mjs";
 import { ENTRY_NAMES, REPARENTING as REPARENTING_LIST, TERMINALS as TERMINAL_LIST, DESKTOP as DESKTOP_LIST } from "./self-protect-words.mjs";
 
 const lower = (s) => String(s ?? "").toLowerCase();
@@ -49,6 +50,7 @@ const WORDS = {
   desktop: "a program started in the user's desktop session or typed into a terminal",
   agent: "a nested agent started with its settings, config or hooks moved",
   agentAsk: "a nested agent or its settings changed",
+  mainThread: "a flows command only the main thread runs, not a run agent",
 };
 
 const deny = (cls, why) => ({ decision: "deny", class: cls, why });
@@ -98,8 +100,8 @@ function joinConcat(t) {
 const mentionText = (t) => flat(joinConcat(t).replace(/\\[ntr0]|\^M|\{ENTER\}/gi, " ")).replace(/[+,()[\]{};|&<>=]/g, " ");
 
 // D12h's verbs: a program built at run time with one of these as its first argument asks.
-const H_VERBS = "review|rules|uninstall|repair|held|consolidate|learnings";
-const VERB_RE = "review|rules|safety|learnings?|setup|install|repair|uninstall|config|consolidate|memory|remember|forget|restore|tui|init|hook|session-start|user-prompt-extract|query-retrieve";
+const H_VERBS = "review|rules|protect|uninstall|repair|held|consolidate|learnings";
+const VERB_RE = "review|rules|safety|protect|learnings?|setup|install|repair|uninstall|config|consolidate|memory|remember|forget|restore|tui|init|hook|session-start|user-prompt-extract|query-retrieve";
 const ENTRY_RE = [...ENTRIES].map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
 const MENTION = new RegExp(`(?<![\\w$-])(?:${ENTRY_RE})(?:@[^\\s@]*)?(?:\\.\\w+)?\\s+(?:-\\S+\\s+)*(?:${VERB_RE})(?![\\w-])`, "i");
 /** An ad entry point followed by one of its verbs anywhere in the text (as it may run). */
@@ -552,6 +554,8 @@ function resolveProgram(argv, literals) {
 const MEMORY_TOKEN = new Set(["held", "install", "setup", "uninstall", "repair", "promote", "redact", "assign", "migrate"]);
 const HOOK_VERBS = new Set(["hook", "session-start", "user-prompt-extract", "query-retrieve", "bash-pre", "bash-post", "edit-post", "mcp-pre", "session-end-digest", "skill-use", "capability-route-advice"]);
 const LEARNINGS_TOKEN = new Set(["edit", "forget", "export", "import"]);
+// F1j: `flows allow --write|--remove` writes the user's settings (`status --allow` is a flag, so stays a read).
+const FLOWS_WRITES = new Set(["set", "setup", "uninstall", "bind", "allow"]);
 const READS = new Set(["report", "doctor", "status", "serve", "help", "--help", "-h", "--version", "-v", "-V"]);
 const AD_VALUE_OPTIONS = new Set(["--cwd", "--profile", "--home", "--root", "--host", "--project", "--model"]);
 const SUB_VALUE_OPTIONS = new Set(["--days", "--project", "--limit", "--format", "--since", "--cwd", "--host", "--id", "--learning", "--table"]);
@@ -585,18 +589,21 @@ export function verbClass(kind, args, { ps = false } = {}) {
   const rest = a.slice(i + 1);
   if (verb === undefined) return { cls: kind === "ad" ? "variant" : "read", verb: "" };
   if (isExpansion(verb, ps)) return { cls: "nonliteral", verb };
+  // A verb with a glob or braces in it (`ad prot*ect off`): the shell picks its spelling at run time.
+  if (/[*?[{]/.test(verb)) return { cls: "nonliteral", verb };
   // PowerShell: a verb the parser kept with its quotes or a `+` was built from pieces.
   if (ps && /['"+]/.test(verb)) return { cls: "nonliteral", verb };
   const only = (...shape) => rest.length === shape.length && shape.every((s, k) => rest[k] === s);
   const words = positionals(rest);
-  if (words.some((w) => isExpansion(w, ps)) && ["memory", "learning", "learnings", "rules", "config", "safety", "consolidate"].includes(lower(verb))) return { cls: "nonliteral", verb: lower(verb) };
+  if (words.some((w) => isExpansion(w, ps) || (lower(verb) === "protect" && /[*?[{]/.test(w))) && ["memory", "learning", "learnings", "rules", "config", "safety", "protect", "consolidate", "flows", "skills"].includes(lower(verb))) return { cls: "nonliteral", verb: lower(verb) };
   const v = lower(verb);
   // report --purge removes what the history import found: the review token's (L8; it refuses itself too).
   if (v === "report" && rest.some((x) => /^--purge(=|$)/i.test(x))) return { cls: "token", verb: "report --purge" };
   if (READS.has(v)) return { cls: "read", verb: v };
   switch (v) {
     case "review":
-      return { cls: only("--list") || only("--help") || only("-h") ? "read" : "token", verb: v };
+      // --list only lists (the wrap-up queue too: --wrapup --kind docs --list); undo, restore and every accept path are the token's.
+      return { cls: only("--list") || only("--help") || only("-h") || (rest.includes("--list") && !rest.some((x) => /^(?:--accept|--proposals$|--global$|undo$|restore$)/i.test(x))) ? "read" : "token", verb: v };
     case "rules":
       return { cls: only("list") || only("list", "--json") || only("--help") || only("-h") ? "read" : "token", verb: v };
     case "learning":
@@ -609,7 +616,9 @@ export function verbClass(kind, args, { ps = false } = {}) {
     case "uninstall":
       return { cls: "token", verb: v };
     case "config":
-      return { cls: lower(words[0]) === "review" && lower(words[1]) === "auto" ? "token" : "variant", verb: v };
+      // review auto widens trust; wrapup auto/offer, +<kind> and include widen the session-end loop (src/wrapup/config.mjs):
+      // the user's own terminal. Narrowing (off, -<kind>, exclude) stays a variant.
+      return { cls: (lower(words[0]) === "review" && lower(words[1]) === "auto") || (lower(words[0]) === "wrapup" && words.slice(1).some((w) => /^(?:auto|offer|include|\+.+)$/i.test(w))) ? "token" : "variant", verb: v };
     case "consolidate":
       return { cls: rest.some((x) => /^--apply/i.test(x)) ? "token" : "read", verb: v };
     case "memory": {
@@ -628,15 +637,56 @@ export function verbClass(kind, args, { ps = false } = {}) {
     case "tui":
     case "init":
       return { cls: "variant", verb: v };
+    case "protect":
+      // The self-protection switch: turning it off is token-only (the check itself stops while it's off, so the CLI refuses too); on and status are reads.
+      return { cls: words.some((w) => lower(w) === "off") ? "token" : "read", verb: v };
     case "safety":
       // The starter safety policy (L7b): switching it is token-only; its status and help are reads.
       return { cls: words.some((w) => ["on", "off"].includes(lower(w))) ? "token" : "read", verb: v };
     case "mistakes":
       return { cls: rest.includes("--save") ? "variant" : "read", verb: v };
+    case "flows":
+      // F1s: profile set, caps set; F1-full's setup, uninstall, checks set, bind.
+      // prove is a typed alias with nothing to set : it is a read and needs no entry here.
+      // F3: `flows skills scan` (the subcommand only) writes the opt-in skills index; use|evidence|propose
+      // stay open to the presets, whatever the skill is called.
+      // F9: `flows overlay accept|forget` change the accepted overlay; bare, show and lint read.
+      if (lower(words[0] ?? "") === "overlay") return { cls: words.slice(1).some((w) => ["accept", "forget"].includes(lower(w))) ? "token" : "read", verb: v };
+      if (lower(words[0] ?? "") === "skills") return { cls: lower(words[1] ?? "") === "scan" ? "token" : "read", verb: v };
+      // `flows enforce on|off` (wires the Workflow|Agent matcher) and `flows second-opinion on|off` write the config.
+      if (["enforce", "second-opinion"].includes(lower(words[0] ?? ""))) return { cls: words.slice(1).some((w) => ["on", "off"].includes(lower(w))) ? "token" : "read", verb: v };
+      return { cls: words.some((w) => FLOWS_WRITES.has(lower(w))) ? "token" : "read", verb: v };
+    case "skills":
+      // F3's index: scan writes it.
+      return { cls: words.some((w) => lower(w) === "scan") ? "token" : "read", verb: v };
     default:
       if (HOOK_VERBS.has(v)) return { cls: "token", verb: v };
       return { cls: "read", verb: v };
   }
+}
+
+// The verbs only the main thread runs: Apply and undo write the user's files, `state` moves the run's own state.
+// (The pointer check stays open to run agents: it is their first step.)
+const FLOWS_MAIN_VERBS = new Set(["state", "apply", "undo"]);
+
+/**
+ * flows-apply (the plugin's script, however it is run: directly, by `sh`, `bash` or `node`), the plugin server's
+ * `state|apply` verbs, and the launcher or package form `… flows apply|state|undo`.
+ */
+function flowsMainThread(prog, argv) {
+  const base = (x) => lower(String(x)).split(/[\\/]/).pop();
+  if (prog === "flows-apply") return true;
+  const verbAfter = (k) => {
+    const v = argv.slice(k + 1).find((x) => !/^-/.test(String(x)));
+    return FLOWS_MAIN_VERBS.has(lower(v ?? ""));
+  };
+  for (let i = 1; i < argv.length; i++) {
+    const b = base(argv[i]);
+    if (/^flows-apply(?:\.\w+)?$/.test(b)) return true;
+    if (/^flows\.m?js$/.test(b) && verbAfter(i)) return true; // the plugin's server script
+    if (b === "flows" && verbAfter(i)) return true; // `flows apply`, `<package> flows apply`, `node <launcher> flows apply`
+  }
+  return prog === "flows" && verbAfter(0);
 }
 
 /** The ad entry point this word runs, if any: "ad" | "pkg" | null. */
@@ -1180,7 +1230,21 @@ function judgeText(text, ctx, via, depth, joined = false) {
     // can't follow makes it unknown.
     if (["cd", "pushd", "chdir", "set-location", "sl", "push-location"].includes(prog)) {
       const target = argv.slice(1).find((x) => !/^-/.test(x));
-      if (target !== undefined && ctx.state && /[*?[{]/.test(target)) {
+      if (target !== undefined && ctx.state && vars.set.has("CDPATH") && !/^(?:[/~.$%\\]|[A-Za-z]:)/.test(target)) {
+        // CDPATH: a relative target may resolve under any folder it lists. Ad's state among
+        // them, or a list the check can't read, makes the folder ad's (or unknown).
+        const list = stateLiterals?.get("CDPATH") ?? literals.get("CDPATH");
+        let hit = null;
+        for (const d of list === undefined ? [] : String(list).split(ctx.os === "windows" ? ";" : ":")) {
+          const word = `${d || "."}/${target}`;
+          const p = /[*?[{]/.test(word) ? cdGlobRoot(word, { ...ctx.state, literals }, cwd, cwdKnown) : (() => { const a = absolute(word, ctx, cwd ?? ctx.homeDir); return inAdState(a, { ...ctx.state, literals }) ? a : null; })();
+          if (p) { hit = p; break; }
+        }
+        if (hit) {
+          cwd = hit;
+          cwdKnown = true;
+        } else cwdKnown = false;
+      } else if (target !== undefined && ctx.state && /[*?[{]/.test(target)) {
         // A cd into a glob or braces: ad's root when it can be it; otherwise unknown.
         const r = cdGlobRoot(target, { ...ctx.state, literals }, cwd, cwdKnown);
         if (r) {
@@ -1208,6 +1272,13 @@ function judgeText(text, ctx, via, depth, joined = false) {
         else out = worst(out, deny("c", "ad's state read into a program that can write it"));
       }
     }
+    // F1s: flows' main-thread commands (flows-apply, `flows state`) never from a run agent.
+    if (ctx.agentCall && flowsMainThread(prog, argv)) {
+      out = worst(out, deny("a", WORDS.mainThread));
+      continue;
+    }
+    // An ad command's redirect writes a file too (`ad report > <state file>`).
+    if (ctx.state && kind && f.redirects?.some((r) => r.write)) out = worst(out, judgeState({ argv: [], redirects: f.redirects, heredocs: [], assigns: [] }, { ...ctx.state, literals: stateLiterals, line: decoded }, cwd, cwdKnown, { inlineCode }));
     // a: ad's commands.
     let entry = null;
     if (kind) entry = { kind, args: argv.slice(1) };
@@ -1625,19 +1696,31 @@ export function recordTmuxSessions(input, { host = "claude", platform = process.
   return n;
 }
 
+// MCP tools that only read (their last name part): not judged.
+const MCP_READ = /^(?:read|get|list|search|stat|info|view|show|find|query|fetch|tree|directory|check|exists|head|tail|cat|describe|resolve|ls)(?:_|$)/i;
+
 /**
  * @param {object} input  the hook payload ({tool_name, tool_input, cwd, …})
  * @param {{host?: string, platform?: string, home?: string, root?: string, folders?: string[]}} [opts]
  */
-export function selfProtect(input, { host = "claude", platform = process.platform, home = os.homedir(), root, folders, env = process.env, uid = process.getuid?.() ?? 0, realpath } = {}) {
+export function selfProtect(input, { host = "claude", platform = process.platform, home = os.homedir(), root, folders, env = process.env, uid = process.getuid?.() ?? 0, realpath, now = Date.now(), onOff } = {}) {
   const call = callOf(input, { host, platform });
   const fileTool = /^(?:write|edit|multiedit|apply_patch)$/i.test(call.tool);
-  if (!SHELL_TOOLS.test(call.tool) && !fileTool) return null;
-  const text = fileTool ? "" : commandText(call);
-  if (!text && !fileTool) return null;
+  // Any other tool that takes a path (an MCP file server's write_file): its path-like strings are judged as a file tool's.
+  const mcp = !fileTool && !SHELL_TOOLS.test(call.tool) && isMcpCall(input) && !MCP_READ.test(String(input.tool_name).split("__").pop());
+  if (!SHELL_TOOLS.test(call.tool) && !fileTool && !mcp) return null;
+  const text = fileTool || mcp ? "" : commandText(call);
+  if (!text && !fileTool && !mcp) return null;
   const windows = call.os === "windows";
   const pathMod = windows ? path.win32 : path.posix;
   const adRoot = root ?? (process.env.AD_ROOT && pathMod.isAbsolute(process.env.AD_ROOT) ? process.env.AD_ROOT : pathMod.join(home, ".agent-daemon"));
+  // The user switched self-protection off (`protect off`, their own terminal): no decision. A
+  // missing, malformed or expired record reads as on (self-protect-switch.mjs).
+  const off = readSwitch({ root: adRoot, now });
+  if (off.off) {
+    onOff?.(off);
+    return null;
+  }
   let cachedClones;
   let cached = folders ?? null;
   const ctx = {
@@ -1646,6 +1729,8 @@ export function selfProtect(input, { host = "claude", platform = process.platfor
     cwd: call.cwd,
     homeDir: home,
     pathMod,
+    // A run agent's call (Claude Code puts agent_id in a subagent's payload; agent_type alone is an --agent session).
+    agentCall: typeof input?.agent_id === "string" && input.agent_id !== "",
     protectedRoots: [adRoot, pathMod.join(home, ".agent-daemon")],
     folders: () => (cached ??= adFolders({ root: adRoot })),
     clones: () => (cachedClones ??= cloneTrees({ root: adRoot })),
@@ -1658,6 +1743,14 @@ export function selfProtect(input, { host = "claude", platform = process.platfor
     // D12c: what counts as ad's state here.
     state: stateContext({ os: call.os, homeDir: home, adRoot, env, pathMod, ...(realpath ? { realpath } : {}), installDir: getContext().packageRoot }),
   };
+  if (mcp) {
+    let out = null;
+    for (const p of mcpPathStrings(input)) {
+      const r = judgeFileTool([p], ctx.state, call.cwd, { tool: "mcp", input: {} });
+      if (r && (!out || (out.decision === "ask" && r.decision === "deny"))) out = r;
+    }
+    return out;
+  }
   if (fileTool) {
     ctx.state.mentions = mentionsVerb;
     const tin = call.input ?? {};

@@ -109,9 +109,10 @@ export function reviewReminder(handle, { keys, projectId = null, review, product
  * The session-start line while rules are paused (L7 D21), or null: once a day, for this
  * project's pause or a pause of every project. No command: a session-start message may reach
  * the model, and resuming is the user's to do in their own terminal.
- * @param {{projectId?:string|null, product?:string, now?:Date}} o
+ * selfProtectOff: the user switched self-protection off, so the line doesn't say it applies.
+ * @param {{projectId?:string|null, product?:string, now?:Date, selfProtectOff?:boolean}} o
  */
-export function pausedReminder(handle, { projectId = null, product, now = new Date() } = {}) {
+export function pausedReminder(handle, { projectId = null, product, now = new Date(), selfProtectOff = false } = {}) {
   let v = null;
   try {
     v = JSON.parse(getSetting(handle, "rules_paused") ?? "null");
@@ -131,5 +132,5 @@ export function pausedReminder(handle, { projectId = null, product, now = new Da
     // shown anyway; it may come again sooner
   }
   const until = p.until === null ? "until you resume them" : `until ${String(p.until).slice(0, 16).replace("T", " ")}`;
-  return `${product ? `${product}: ` : ""}your rules are paused ${p.where} ${until} (self-protection still applies)`;
+  return `${product ? `${product}: ` : ""}your rules are paused ${p.where} ${until}${selfProtectOff ? "" : " (self-protection still applies)"}`;
 }

@@ -5,7 +5,7 @@
 # and uploads every artifact with SHA256SUMS, and publishes nothing. The build is
 # one script (scripts/release-memory-build.mjs), so a local run of it is a
 # dry run of this job. Every run checks the release name (agent-daemon-memory is
-# final, owner 28 Nov 2026: no flag needed) and that nothing of flows ships (F1r).
+# final, owner 28 Nov 2026: no flag needed) and that flows ships complete and only where it belongs (release-flows-check).
 # A real run must be dispatched from main (refused otherwise). It has two jobs:
 #   publish (environment release-memory, id-token: write only): npm publish
 #     --provenance --tag <dist_tag> through npm's trusted publisher (OIDC: this repo,
@@ -81,8 +81,9 @@ jobs:
         id: build
         run: node scripts/release-memory-build.mjs --out "$RUNNER_TEMP/out"
 
-      # F1r (FINAL-PLAN A9): nothing of the flows layer in a beta, RC or launch release.
-      - name: Nothing of flows in a launch-line release (F1r)
+      # Flows complete (12 v16.2): the flow plugin and the flows CLI are whole, versions and the memory
+      # dependency agree, and no flows piece sits in the legacy marketplace or another host's tree.
+      - name: Flows is complete and in place
         run: node scripts/release-flows-check.mjs --out "$RUNNER_TEMP/out"
 
       - name: Upload the artifacts

@@ -19,7 +19,7 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { SyntaxKind, applyEdits, createScanner, findNodeAtLocation, modify, parse as parseJsonc, parseTree, printParseErrorCode } from "jsonc-parser";
 import { PRODUCT } from "../product.mjs";
-import { EXEC_FORM_MIN_VERSION, classifyHandler, entryAlive, ourHandlers, routesFor } from "../hooks/routes.mjs";
+import { EXEC_FORM_MIN_VERSION, WRAPUP_STEPS, classifyHandler, entryAlive, ourHandlers, routesFor } from "../hooks/routes.mjs";
 import { cmpVersion, distsFile, launchDir, launcherFile, setHostDisabled } from "../memory/launch/dists.mjs";
 import { backup, inspect, writeChecked } from "./fsx.mjs";
 import { claudePluginEnabled } from "./hosts.mjs";
@@ -27,9 +27,21 @@ import { canonicalSha256, itemId, openLedger2ForWrite, readLedger2, removalDecis
 import { CODEX_MARKER_PATH, UNSAFE_ROOT, codexConfigFile, codexHandler, codexHooksFile, inlineHooks, markerFiltered, safeToml, tomlAppendGroup, tomlGroupBlock, tomlMarkerAdd, tomlMarkerRemove, tomlRemoveGroup } from "./setup-codex.mjs";
 import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
 import { uniqueFiles } from "../env/same-file.mjs";
+import { verifySetting } from "../verify/settings.mjs";
 
 /** The memory steps setup routes through the launcher (with the always-installed ones: the plugin's routes + tool.before). */
 export const MEMORY_STEPS = Object.freeze(["session-start", "user-prompt-extract", "query-retrieve"]);
+
+/** The steps setup installs: the memory steps, plus the opt-in verify recorder (verify.recorder=on). */
+export function setupSteps({ env = process.env } = {}) {
+  let on = false;
+  try {
+    on = verifySetting("recorder", { env }) === "on";
+  } catch {}
+  return on ? [...MEMORY_STEPS, "verify-recorder"] : [...MEMORY_STEPS];
+}
+/** The environment verify's settings are read from: the install's own env, with the root this install uses (whatever AD_ROOT says), as doctor reads them. */
+const settingsEnv = (ctx) => ({ ...(ctx.env ?? process.env), AD_ROOT: ctx.root });
 export const MARKER_PATH = Object.freeze(["env", "AD_TOOL_SHELL"]);
 /** The hosts setup writes items for. */
 export const SETUP_HOSTS = Object.freeze(["claude-code", "codex"]);
@@ -50,9 +62,10 @@ export function launcherHandler(launcher, route, host = "claude-code", node = "n
 }
 
 /** The routes setup writes for Claude Code. */
-export function claudeRoutes({ plugin, noPlugin }) {
-  const all = routesFor(MEMORY_STEPS, "claude");
-  if (plugin) return all.filter((r) => r.event === "tool.before");
+export function claudeRoutes({ plugin, noPlugin, env = process.env }) {
+  // The session-end loop's steps (Stop, SessionEnd marker, PreCompact) come with the memory ones when the hooks are written here.
+  const all = routesFor([...setupSteps({ env }), ...WRAPUP_STEPS], "claude");
+  if (plugin) return all.filter((r) => r.event === "tool.before" || (r.event === "tool.after" && r.steps.includes("verify-recorder")));
   return noPlugin ? all : [];
 }
 
@@ -486,7 +499,14 @@ const ACTION_WORD = { add: "added", update: "updated", same: "already there", ad
 const what = (r) => (r.kind === "env" ? "the agent-shell marker (AD_TOOL_SHELL)" : `the ${r.event} hook`);
 
 /** One write in install's preview of setup (pendingSetup): a hook, the shell marker or a Codex command skill. */
-export const pendingWhat = (r) => (r.kind === "env" ? "the agent-shell marker" : r.kind === "skill-dir" ? `the skill ${r.skill ?? path.basename(String(r.file ?? ""))}` : `the ${r.event} hook`);
+// flows' ledger kinds (F1e, F1j) name their item too, so no preview line ever reads "the undefined hook".
+export const pendingWhat = (r) =>
+  r.kind === "env" ? "the agent-shell marker"
+  : r.kind === "skill-dir" ? `the skill ${r.skill ?? path.basename(String(r.file ?? ""))}`
+  : r.kind === "agent-file" ? `the agent file ${r.locator?.name ?? path.basename(String(r.file ?? ""))}`
+  : r.kind === "allow-rule" ? `the allow rule ${r.locator?.rule ?? ""}`.trimEnd()
+  : r.event ? `the ${r.event} hook`
+  : `the ${r.kind ?? "item"} entry`;
 
 /** The /plugin lines (Decision 13): Claude Code's memory route is the plugin. */
 export function pluginLines(command) {
@@ -519,7 +539,7 @@ export async function setupWork(ctx, hostId, { noPlugin = false } = {}) {
   // With ad init's hooks capturing, every route is offered and skipped step by step
   // (ad's own entries run them); the marker is still setup's to write.
   const adHooks = !plugin && !noPlugin && adCapturesHere(claudeSettingsFile(ctx), ctx.env);
-  let routes = claudeRoutes({ plugin, noPlugin: noPlugin || adHooks });
+  let routes = claudeRoutes({ plugin, noPlugin: noPlugin || adHooks, env: settingsEnv(ctx) });
   if (!plugin && !noPlugin && !adHooks) return { routes: [], marker: false, notes: pluginLines(ctx.command), none: true };
   const notes = [];
   const v = routes.length ? await ctx.claudeVersion() : null;
@@ -655,7 +675,7 @@ async function codexWork(ctx) {
   const { hostById } = await import("./hosts.mjs");
   if (!hostById("codex").detect(ctx).found) return null;
   const notes = [];
-  let routes = routesFor(MEMORY_STEPS, "codex");
+  let routes = routesFor(setupSteps({ env: settingsEnv(ctx) }), "codex");
   // C-L3-CODEXWIN: on Windows each hook starts a shell (1–4 s); tool.before does nothing
   // before the first rule, so it arrives with that rule (L7 D13) and then stays.
   if ((ctx.platform ?? process.platform) === "win32") {

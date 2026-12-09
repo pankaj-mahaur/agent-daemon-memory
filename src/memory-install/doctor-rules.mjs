@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { activeRuleCount, loadGuards, readActive } from "../hooks/guards.mjs";
 import { ruleEventsPath } from "../hooks/rule-events.mjs";
+import { readSwitch, spanText } from "../hooks/self-protect-switch.mjs";
 import { readGuard } from "../memory/launch/dists.mjs";
 import { RULES_LIMITS } from "../memory/rules-read.mjs";
 import { copyIntact, manifestSha } from "./guard-copy.mjs";
@@ -65,6 +66,14 @@ export async function rulesChecks(ctx, { now = Date.now(), platform = ctx.platfo
     const active = activeRuleCount(snapshot, now);
     add("rules.count", true, n ? `${n} rule${n === 1 ? "" : "s"}, ${active} in force${paused.length ? `; paused: ${paused.join("; ")}` : ""}` : "no rules");
   } else add("rules.count", true, sentinel ? "the rules file can't be read (see Rules file)" : "no rules");
+
+  // Self-protection switched off by the user (`protect off`). No row while it is on. No command:
+  // an agent's shell may run doctor (S4).
+  const sp = readSwitch({ root, now });
+  if (sp.off) add("selfprotect.off", true, `self-protection off ${spanText(sp)}`);
+  // What reaches the check: ad's tool.before entry matches the shell and file-edit tools only
+  // (a hook for every MCP tool call would add the check's start-up to each one).
+  add("selfprotect.scope", true, "self-protection judges shell commands and the Write and Edit file tools; a write to ad's state made by another tool (an MCP file server's write_file) isn't routed to it and isn't checked");
 
   // The snapshot against the store: the store's id and rules the snapshot holds but the store lacks.
   const store = await storeSide(root, openStore, readOnly);

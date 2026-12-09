@@ -47,6 +47,18 @@ Then one step in your own terminal, `npx -y agent-daemon-memory@<version> setup`
 - **The skill** `agent-daemon-memory` tells the agent when to search, what to record and that results are notes, not instructions.
 - **Three commands** you type (the model never starts them): `/agent-daemon-memory:remember <text>` saves a note for your review (the line "Saved for review: …" is the receipt), `/agent-daemon-memory:recall <topic>` searches this project's notes, and `/agent-daemon-memory:report` shows whether memory is working here.
 
+- **Work modes** (see the README): `/agent-daemon-memory:mode [name|off]` in Claude Code
+  (from the plugin's next release), `$agent-daemon-memory-mode [name|off]` in Codex (setup
+  writes the skill), the `memory_mode` tool on every host (it only tightens, so an agent can't loosen or clear your mode). The prompt hook sets and injects the
+  mode; read-only's ask before writes needs `tool.before` (setup), so hosts with the record
+  tools only get the mode as guidance through `memory_mode`.
+
+| Host | Choose a mode | Mode noticed in prompts | read-only asks before writes |
+|---|---|---|---|
+| Claude Code | `/agent-daemon-memory:mode`, `memory_mode` | yes (prompt hook) | yes, with setup's `tool.before` |
+| Codex | `$agent-daemon-memory-mode`, `memory_mode` | yes (prompt hook) | yes, with setup's `tool.before` |
+| Cursor, VS Code, Gemini CLI, others | `memory_mode` | no (no prompt hook) | no |
+
 ## Skills you accepted
 
 Skills are not part of these packages: a skill you accepted in `ad review` is yours and stays out of anything public. ad writes it to each host instead (see [Reviewing skill changes](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/workflow.md#reviewing-skill-changes)):
@@ -104,7 +116,7 @@ node scripts/build-host-packages.mjs --out <dir> --target claude-code
 - **The build is one script**, `scripts/release-memory-build.mjs --out <empty folder>`, so running it locally is a dry run of the job (it needs `npm`, `zip` and the npm registry for the SBOM; `--no-sbom` stays offline).
 - **A dry run** (the default) builds and checks everything and uploads the artifacts with `SHA256SUMS`: the npm tarball and its SBOM (CycloneDX, from a scratch install of that tarball), `tools-list.json` (the sha256 of each shipped server's `tools/list` per host and capture mode, which must match the reviewed `test/fixtures/tools-list.golden.json`: after changing a tool's text, review it and run `node scripts/tools-list.mjs --out runtime/test/fixtures/tools-list.golden.json`), and the ZIPs for Agent Plugins, Cursor, the Claude Code marketplace (exec-form hooks), the same marketplace with command-string hooks (for Claude Code before 2.1.314), the product repository and the Gemini extension. It publishes nothing.
 - **Inputs:** `dist_tag` (`beta`, the default, or `latest`). The launch publishes its new version straight to `latest` (a prerelease version is refused there); the workflow never moves a tag onto an already-published version, which trusted publishing doesn't cover.
-- **Two gates on every run:** the release name (`agent-daemon-memory` is final; a retired name or a half-done rename in `src/product.mjs` fails, `scripts/release-name-gate.mjs`) and the flows check (F1r, `scripts/release-flows-check.mjs`: a beta, RC or launch build whose artifacts hold anything of the flows layer fails).
+- **Two gates on every run:** the release name (`agent-daemon-memory` is final; a retired name or a half-done rename in `src/product.mjs` fails, `scripts/release-name-gate.mjs`) and the flows check (`scripts/release-flows-check.mjs`, "flows complete": the build must hold the flows source and CLI verb in the npm package and the `flow` plugin in both Claude Code marketplaces, with the plugin's version and its dependency on memory (`>=<major>.<minor>.0-0 <<major+1>`) agreeing with the release; flows pieces in the legacy marketplace, another host's tree, the memory plugin or the packs fail it).
 - **A real run** publishes from the `release-memory` environment (npm's trusted publisher is bound to it; it has no required reviewer, so the dispatch is the approval). Then it:
   - checks the downloads against `SHA256SUMS` and runs `npm publish --provenance --tag <dist_tag>` through npm's trusted publisher (this repository, `release-memory.yml`, environment `release-memory`; set on the package's npm settings page), so no npm token is stored;
   - pushes the product repository's tree (the marketplace and a README for every host) to `PRODUCT_REPO` (deploy key `PRODUCT_DEPLOY_KEY`), the command-string marketplace to `MEMORY_MARKETPLACE_REPO` (where 3.1.0's plugin users update from; `MARKETPLACE_DEPLOY_KEY`), and the Gemini extension to `MEMORY_GEMINI_REPO` (`GEMINI_DEPLOY_KEY`);

@@ -31,7 +31,7 @@ export const SCANNED = Object.freeze([".md", ".json", ".js"]);
 export const GENERIC_RULES = Object.freeze([
   ["third-person", /\b(?:he|his|him|himself|she|her|hers|herself)\b|\bthe (?:owner|maintainer|author)\b/i, "third-person wording about a person: write to \"you\" or \"the user\""],
   ["he-says", /\bHe says\b|\bhe usually\b|\bhis voice\b/i, "a quoted-prompt column or voice note about a person"],
-  ["drive-path", /\b[A-Za-z]:[\\/](?!\/)(?!Users[\\/](?:\.\.\.|<|\*|\{))/, "a drive path"],
+  ["drive-path", /\b[A-Za-z]:[\\/](?!\/)(?!Users[\\/](?:\.\.\.|<|\*|\{))(?!dir\/\.\.\.)/, "a drive path"],
   ["mnt-path", /\/mnt\/[a-z](?:\/|\b)/, "a mounted-drive path"],
   ["home-path", /(?:\/home\/(?!\.\.\.)[\w.-]+|\/Users\/(?!\.\.\.)[\w.-]+|\b[A-Za-z]:[\\/]Users\b(?![\\/](?:\.\.\.|<|\*|\{)))/, "a path in a user's home"],
   ["tilde-path", /~\/\.(?!(?:ssh|gitconfig|gitignore|npmrc|bashrc|zshrc|profile|config|cache|local)\b)[A-Za-z][\w-]*/, "a path inside a home folder (an agent or tool home is the user's own)"],

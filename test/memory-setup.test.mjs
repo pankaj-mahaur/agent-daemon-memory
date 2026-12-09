@@ -67,7 +67,7 @@ test("routes: a launcher entry is a dispatcher entry of its host; anchored on it
   assert.equal(exec.launcher, true);
   assert.equal(exec.event, "tool.before");
   assert.equal(exec.host, "claude-code");
-  assert.deepEqual(exec.steps, ["rules-check"]);
+  assert.deepEqual(exec.steps, ["rules-check", "verify-guard"]);
   const shell = R.classifyHandler({ type: "command", command: `node '${launcher.replace(/\\/g, "/")}' hook prompt.submit --host gemini` }, { hostEvent: "UserPromptSubmit" });
   assert.equal(shell.launcher, true);
   assert.equal(shell.host, "gemini");
@@ -94,7 +94,7 @@ test("setup with the plugin on: tool.before (exec form, onFailure continue) and 
   const after1 = t.settings();
   assert.deepEqual(after1.hooks.PreToolUse[0], USER_HOOK, "the user's group stays first, untouched");
   assert.deepEqual(after1.hooks.PreToolUse[1], {
-    matcher: "Bash|PowerShell|Write|Edit",
+    matcher: "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit",
     hooks: [{ type: "command", command: "node", args: [t.launcher, "hook", "tool.before", "--host", "claude-code"], timeout: 5, onFailure: "continue" }],
   });
   assert.deepEqual(after1.env, { FOO: "bar", AD_TOOL_SHELL: "1" });
@@ -154,9 +154,9 @@ test("setup --no-plugin routes every memory step through the launcher; neither p
   assert.match(t.text(), /setup --no-plugin/);
   assert.equal(await S.setup({ ctx: t.ctx, noPlugin: true }), 0, t.text());
   const routes = ours(t.settings()).map((o) => `${o.hostEvent}:${o.info.event}`).sort();
-  assert.deepEqual(routes, ["PostToolUse:tool.after", "PreToolUse:tool.before", "SessionStart:session.start", "SubagentStop:subagent.stop", "UserPromptSubmit:prompt.submit"]);
+  assert.deepEqual(routes, ["PostToolUse:tool.after", "PreCompact:pre.compact", "PreToolUse:tool.before", "SessionEnd:session.mark", "SessionStart:session.start", "Stop:stop", "SubagentStop:subagent.stop", "UserPromptSubmit:prompt.submit"]);
   assert.equal(t.settings().hooks.PostToolUse[0].matcher, "CronCreate|ScheduleWakeup", "the plugin's own matcher");
-  assert.equal(readLedger2(t.env.AD_ROOT).items.length, 6);
+  assert.equal(readLedger2(t.env.AD_ROOT).items.length, 9);
 });
 
 test("setup refuses a file it can't edit safely, and writes only over the bytes it planned from", async () => {
@@ -331,7 +331,7 @@ test("setup then uninstall gives the settings file back byte for byte, whatever 
   for (const [name, text] of Object.entries(variants)) {
     const t = home({ settings: text });
     assert.equal(await S.setup({ ctx: t.ctx, noPlugin: true }), 0, `${name}: ${t.text()}`);
-    assert.equal(ours(S.parseSettings(fs.readFileSync(t.file, "utf8")).root).length, 5, name);
+    assert.equal(ours(S.parseSettings(fs.readFileSync(t.file, "utf8")).root).length, 8, name);
     assert.equal(await uninstall({ ctx: t.ctx }), 0, `${name}: ${t.text()}`);
     assert.equal(fs.readFileSync(t.file, "utf8"), text, name);
   }

@@ -18,6 +18,7 @@
 import fs from "node:fs/promises";
 import { ensureL5Tables } from "./l5-tables.mjs";
 import { ensureRulesTables } from "./rules-tables.mjs";
+import { ensureFlowSkillTables } from "./flow-skill-tables.mjs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { existsSync, rmSync, statSync } from "node:fs";
@@ -501,6 +502,10 @@ export async function open(opts = {}) {
         ensureL5Tables(raw);
         // L7: the rules table and its triggers, idempotent, no version bump (rules-tables.mjs).
         ensureRulesTables(raw);
+        // F5: the skill.use ledger, idempotent, no version bump (flow-skill-tables.mjs).
+        ensureFlowSkillTables(raw);
+        // F2: the flows run ledger, the same way (no version bump).
+        ensureFlowRuns(raw);
       }).immediate();
       break;
     } catch (e) {
@@ -949,4 +954,47 @@ export async function checkDriver() {
   } catch (err) {
     return { installed: false, error: err.message };
   }
+}
+
+/**
+ * The flows run ledger (flows F2, D28), written only by memory/flow-runs.mjs:
+ *   flow_runs     one row per run: its preset, host, profile, the caps it started with,
+ *                 the counters the brakes read (rounds, spawns, parts, spawns this round),
+ *                 why it stopped, its report counters and a profile proposal (never applied
+ *                 here: the user sets a profile in their own terminal)
+ *   flow_lessons  the sha256 of every lesson a retro printed, so a pasted lesson is never
+ *                 taken as typed by the user
+ * Idempotent and with no schema version bump (the L5 and L7 pattern): memory's store keeps its
+ * version whether or not flows is installed, and an older memory ignores the tables.
+ * Machine-local, never exported.
+ *
+ * @param {any} raw
+ */
+export function ensureFlowRuns(raw) {
+  // Read first: a hook's open must not take the write lock when the tables are there already.
+  if (raw.prepare("SELECT 1 AS x FROM sqlite_schema WHERE type = 'table' AND name = 'flow_lessons'").get()) return;
+  raw.exec(`
+      CREATE TABLE IF NOT EXISTS flow_runs (
+        run_id        TEXT PRIMARY KEY,
+        preset        TEXT NOT NULL,
+        host          TEXT NOT NULL,
+        profile       TEXT NOT NULL,
+        caps          TEXT NOT NULL,
+        rounds        INTEGER NOT NULL DEFAULT 0,
+        spawns        INTEGER NOT NULL DEFAULT 0,
+        round_spawns  INTEGER NOT NULL DEFAULT 0,
+        parts         INTEGER NOT NULL DEFAULT 0,
+        braked        TEXT,
+        outcome       TEXT,
+        lessons       INTEGER NOT NULL DEFAULT 0,
+        proposal      TEXT,
+        started_at    TEXT NOT NULL,
+        finished_at   TEXT
+      );
+      CREATE INDEX IF NOT EXISTS flow_runs_started ON flow_runs(started_at);
+      CREATE TABLE IF NOT EXISTS flow_lessons (
+        hash       TEXT PRIMARY KEY,
+        run_id     TEXT NOT NULL,
+        printed_at TEXT NOT NULL
+      );`);
 }
