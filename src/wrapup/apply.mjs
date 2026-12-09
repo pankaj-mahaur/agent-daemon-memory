@@ -267,7 +267,7 @@ bindKind("undo", {
 
 /**
  * A pack's post-apply steps (augment rows, afterApply). The write is already done, so an augment can only add to the result:
- * it gets a frozen copy of the proposal and of the result, may return {ok:true, text} (the text is appended to the line the user
+ * it gets a frozen copy of the proposal and of the result (and the review token, in ctx.token), may return {ok:true, text} (the text is appended to the line the user
  * sees, at most 300 characters), and can change nothing else: not the ops the undo record is made from, not the status. An error
  * or a bad return is logged to stderr and dropped; it never fails an apply that was written.
  */
@@ -317,7 +317,8 @@ async function applyLocked(cwd, id, { token, scope, env, now }) {
   // The kind's own row does it (apply); a kind with none is not applied. A pack's augment rows add post-apply steps (they never refuse: the write is done).
   const run = slotOf(p.kind, "apply");
   let r = run ? await run(ctx, token) : { ok: false, why: "not applied in this version" };
-  if (r.ok) r = await runAfterApply(ctx, r);
+  // (the review token goes along for an augment that must prove a user-only step: the map's accepted seal, packs/map/seal.mjs)
+  if (r.ok) r = await runAfterApply({ ...ctx, token }, r);
   if (r.outdated) {
     updateProposal(cwd, id, { status: "outdated", outdated_at: now, updated_at: now });
     return r;
