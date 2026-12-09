@@ -3,7 +3,7 @@
 // returns {} fast when it isn't.
 //
 // One list, one rule: the first step that BLOCKS wins the turn and the later steps don't run.
-// Verification's Stop step (verify P7) goes first in STEPS, so a block it sends beats the
+// Verification's Stop step (src/verify/stop.mjs) goes first in STEPS, so a block it sends beats the
 // wrap-up's; the wrap-up then waits for the next Stop (it never blocks inside a block, and
 // its once-per-session budget isn't spent). Steps that only talk to the user (systemMessage)
 // all run and their lines are joined.
@@ -17,7 +17,7 @@
 import { clearStopBlock, markStopBlock } from "./stop-state.mjs";
 
 export const STEPS = Object.freeze([
-  // verify P7 adds its row here, first: { name: "verify-stop", run: (ctx) => <its stop step>(ctx) }
+  { name: "verify-stop", run: (ctx) => import("../verify/stop.mjs").then((m) => m.stopStep(ctx)) },
   { name: "wrapup-stop", run: (ctx) => import("../wrapup/hooks.mjs").then((m) => m.stopStep(ctx)) },
 ]);
 
