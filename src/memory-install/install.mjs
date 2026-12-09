@@ -39,6 +39,7 @@ import { planTomlAdd, planTomlRemove, tomlBlock } from "./edit-toml.mjs";
 import { claudeAdd, claudeGet, claudeRemove, claudeSnippet } from "./claude-cli.mjs";
 import { isVersionedNodePath, meetsMin, resolveNodeCommand } from "../install/node-path.mjs";
 import { workDir } from "../env/workdir.mjs";
+import { PACK_STATE_REL, PACK_STORES, purgeAll, uninstallLeftovers } from "../packs/stores.mjs";
 
 /** The folder holding this code's package.json: the npm package's root, or the clone's runtime/. */
 export { PACKAGE_ROOT };
@@ -1012,11 +1013,25 @@ function treeBytes(p, budget = { files: 20_000 }) {
   return n;
 }
 
+// What the packs left (packs/stores.mjs uninstallLeftovers: every store, the key, the settings): data, so it stays until --purge-data.
+const packLeftWhat = (rel) => {
+  const store = PACK_STORES.find((s) => s.rel === rel);
+  if (rel === PACK_STATE_REL) return "the packs' session-start markers (removed by uninstall --purge-data)";
+  if (store) return `the ${store.pack} pack's ${store.kind === "log" ? "log" : "records"} (remove with uninstall --purge-data)`;
+  return /\.key$/.test(rel) ? "the key that signs the packs' records (removed with them by uninstall --purge-data)" : "the packs' switches (remove with uninstall --purge-data)";
+};
+
 function leftOnDisk(ctx, launcherRefs = []) {
   const out = [];
   for (const [rel, what] of LEFT) {
     const p = path.join(ctx.root, rel);
     if (fs.existsSync(p)) out.push({ path: p, bytes: treeBytes(p), what });
+  }
+  for (const rel of uninstallLeftovers(ctx.root)) {
+    const p = path.join(ctx.root, ...rel.split("/"));
+    // Already listed as part of a bigger entry above (hooks/ holds the settings' epoch): not twice.
+    if (LEFT.some(([l]) => p === path.join(ctx.root, l) || p.startsWith(path.join(ctx.root, l) + path.sep))) continue;
+    out.push({ path: p, bytes: treeBytes(p), what: packLeftWhat(rel) });
   }
   if (fs.existsSync(launchDir(ctx.root))) {
     out.push({ path: launchDir(ctx.root), bytes: 0, what: `the launcher, still started by ${launcherRefs.map(ctx.display).join(", ") || "an entry"}` });
@@ -1072,7 +1087,7 @@ async function purgeData(ctx, adOwned, opts) {
     out("Memory data kept: ad itself uses the same memory. Uninstall ad first, or add --force.");
     return 1;
   }
-  const answer = String(await ctx.ask(`This deletes every memory note and everything verification kept (summaries, evidence, settings) in ${ctx.display(ctx.root)}. Type "${PURGE_WORD}" to confirm: `)).trim();
+  const answer = String(await ctx.ask(`This deletes every memory note and everything verification kept (summaries, evidence, settings), and the plan, handoff, map and skill records the packs kept (with their key and settings), in ${ctx.display(ctx.root)}. Type "${PURGE_WORD}" to confirm: `)).trim();
   if (answer !== PURGE_WORD) {
     out("Not confirmed: memory data kept.");
     return 1;
@@ -1081,6 +1096,20 @@ async function purgeData(ctx, adOwned, opts) {
   fs.rmSync(path.join(ctx.root, "projects"), { recursive: true, force: true });
   // Verification state and evidence are data too: only here, after the same confirmation.
   fs.rmSync(path.join(ctx.root, "verify"), { recursive: true, force: true });
+  // The packs' data: every store, then the key (only when no record is left), and the settings (packs/stores.mjs purgeAll).
+  const packs = purgeAll(ctx.root, { key: true, settings: true });
+  if (packs.removed.length) out(`The packs' records deleted (${packs.removed.join(", ")}).`);
+  if (packs.keyKept === "key gone, records remain") {
+    out("Memory notes and verification state deleted.");
+    out(`The packs' key is gone and ${packs.recordsLeft} record${packs.recordsLeft === 1 ? "" : "s"} remain (${packs.failed.map((id) => `${id}: ${packs.reasons?.[id] ?? "error"}`).join(", ")}); doctor shows them as integrity failed. Run uninstall --purge-data again.`);
+    return 1;
+  }
+  if (packs.failed.length || packs.keyKept === "records remain") {
+    const why = packs.failed.map((id) => `${id} (${packs.reasons?.[id] ?? "error"})`).join(", ") || "a record was written meanwhile";
+    out("Memory notes and verification state deleted.");
+    out(`The packs' records remain, with their key: could not delete ${why}. Run uninstall --purge-data again.`);
+    return 1;
+  }
   out("Memory data and verification state deleted.");
   return 0;
 }

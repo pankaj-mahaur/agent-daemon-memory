@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { LINE_MAX, GROUP_BUDGET, GROUP_HEADER, GROUP_HEADER_FORK, POINTER_MAX, claimPackGroup, compactPointer, fitGroup, renderPackGroup } from "../src/packs/session-group.mjs";
+import { claimPackGroupDetailed, LINE_MAX, GROUP_BUDGET, GROUP_HEADER, GROUP_HEADER_FORK, POINTER_MAX, claimPackGroup, compactPointer, fitGroup, renderPackGroup } from "../src/packs/session-group.mjs";
 import { untrustedInline } from "../src/packs/untrusted.mjs";
 import { runSessionStart } from "../src/session-start.mjs";
 import { closeDb, db } from "../src/memory/episodic.mjs";
@@ -301,19 +301,25 @@ test("an abort between two commits stops the rest: nothing is marked shown once 
   assert.deepEqual(went, ["handoff"], "the second commit did not run");
 });
 
-test("a cancelled render gives back only a marker it made: a marker it merely took over from an older start stays", async () => {
-  const o = { sessionId: "sess-took", source: "startup" };
+test("a cancelled render gives back a marker it took over from an older start too: the other renderer can still claim", async () => {
+  const o = { sessionId: "sess-took", source: "compact" };
   assert.ok(await render([handoff()], o));
   const dir = path.join(root, "state", "packs", "session-start");
   const [name] = fs.readdirSync(dir);
   const old = (Date.now() - 5 * 60_000) / 1000;
+  fs.utimesSync(path.join(dir, name), old, old); // a second compact in the same session: the earlier marker is stale
+  const taken = await claimPackGroupDetailed({ ...o, root });
+  assert.deepEqual([taken.ok, taken.created, taken.took], [true, false, true], "a stale marker is taken over, and said so");
   fs.utimesSync(path.join(dir, name), old, old);
-  const ctrl = new AbortController();
-  const slow = provider("handoff", { full: FULL_HANDOFF });
-  const first = render([slow], { ...o, signal: ctrl.signal });
-  ctrl.abort();
-  assert.equal(await first, null);
-  assert.ok(fs.existsSync(path.join(dir, name)), "the marker was not created by this render, so it is not unlinked");
+  // The cap passes between the claim and the commit: the first check (before the claim) is clear, the second (after it) is aborted.
+  let reads = 0;
+  const signal = { get aborted() { return ++reads > 1; } };
+  assert.equal(await render([handoff()], { ...o, signal }), null);
+  assert.equal(fs.existsSync(path.join(dir, name)), false, "the taken-over marker was given back (it was stale anyway)");
+  assert.ok(await render([handoff()], o), "the other renderer of this start is not refused for a minute");
+  // a fresh marker is never taken or released by a render that lost the claim
+  assert.equal(await render([handoff()], o), null);
+  assert.ok(fs.existsSync(path.join(dir, name)));
 });
 
 test("the settings are read once per render", async () => {

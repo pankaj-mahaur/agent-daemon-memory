@@ -45,7 +45,7 @@ const done = () => process.stdout.write("", () => process.exit(0));
 try {
   const { text, over } = await readAll();
   const { dispatchHook } = await import("../src/hooks/dispatch.mjs");
-  const r = await dispatchHook(event, text, { host: flag("--host"), plugin: args.includes("--plugin"), memoryOnly: args.includes("--memory-only"), over });
+  const r = await dispatchHook(event, text, { host: flag("--host"), plugin: args.includes("--plugin"), memoryOnly: args.includes("--memory-only"), over, processStart: true });
   process.stdout.write(r.text);
 } catch {
   // dispatchHook never throws; a module that fails to load still answers {}.

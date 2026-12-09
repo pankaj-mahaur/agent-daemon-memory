@@ -13,6 +13,7 @@ import { drainJournal } from "./hooks/journal-drain.mjs";
 import { profileNeutralizer, safeNoteText } from "./memory/render-safe.mjs";
 import { PRODUCT, command as pinned } from "./product.mjs";
 import { UNTRUSTED_LINE, estimateTokens, BRIEF_BUDGET } from "./memory/recall-render.mjs";
+import { SESSION_START_TAIL, TAIL_HOOK_MAX_MS } from "./hooks/step-table.mjs";
 
 // Plan L6 (01 §7): the whole session-start injection, in estimated tokens.
 const PRODUCT_BUDGET = BRIEF_BUDGET;
@@ -20,8 +21,11 @@ const PRODUCT_BUDGET = BRIEF_BUDGET;
 /**
  * @param {{ cwd: string, outputJson?: boolean, verbose?: boolean, sessionId?: string, source?: string|null,
  *           systemMessage?: string, host?: string|null, recall?: boolean, review?: string|null,
- *           now?: number, spawnContextJob?: Function, verifyEngine?: boolean }} opts
+ *           now?: number, spawnContextJob?: Function, verifyEngine?: boolean, tail?: {name: string, run: Function}[],
+ *           packLines?: {pack: string, item: object}[] }} opts
  *   verifyEngine: whether the verify engine ships (default: detected; tests set it)
+ *   tail: tail hooks (default SESSION_START_TAIL, hooks/step-table.mjs): see below
+ *   packLines: the pack group's providers (default: the packs registry; tests inject their own)
  */
 export async function runSessionStart(opts) {
   const sections = [];
@@ -71,13 +75,17 @@ export async function runSessionStart(opts) {
   let brief = null;
   // Recall off for this project, or not a host that honours it: none of it here.
   let deliver = false;
+  // Recall mode says off for this project (not just "no store"): the pack group stays out too (packs-2 D11).
+  let modeOff = false;
   if (memKeys.length && opts.recall !== false) {
     try {
       const { db } = await import("./memory/episodic.mjs");
       const { recallMode, briefAllowed } = await import("./memory/recall-mode.mjs");
       const { isProjectId } = await import("./memory/projects.mjs");
       const handle = await db();
-      deliver = Boolean(handle) && briefAllowed(recallMode(handle, memKeys.find(isProjectId) ?? null));
+      const allowed = briefAllowed(recallMode(handle, memKeys.find(isProjectId) ?? null));
+      deliver = Boolean(handle) && allowed;
+      modeOff = Boolean(handle) && !allowed;
     } catch {
       deliver = false;
     }
@@ -178,6 +186,25 @@ export async function runSessionStart(opts) {
     await recordSessionStartTelemetry(opts, budgetStats);
   } catch { /* telemetry must never block session start */ }
 
+  // Tail hooks (packs-2 3.5): lines appended after the token budget, so capTokens never sees them. Each is { name, run({opts, text}) }
+  // → a string, or null for nothing. One that throws or is slow adds nothing. The pack group is the first (src/packs/session-group.mjs; nothing while no pack has a line). (Not run when ad's own entry owns session start: see step-table.mjs.)
+  let out = combined;
+  for (const hook of opts.tail ?? SESSION_START_TAIL) {
+    let timer;
+    // Each hook has a time cap (TAIL_HOOK_MAX_MS): a slow one adds nothing. The cap also aborts `signal`, so a hook that is still
+    // running (the pack group claims a marker and marks its notice shown) does neither once its output has been dropped.
+    const ctrl = new AbortController();
+    try {
+      const cap = new Promise((resolve) => (timer = setTimeout(() => (ctrl.abort(), resolve(null)), TAIL_HOOK_MAX_MS)));
+      const more = await Promise.race([hook.run({ opts, text: out, recallOff: modeOff || opts.recall === false, signal: ctrl.signal }), cap]);
+      if (typeof more === "string" && more.trim()) out = out ? `${out}\n${more}` : more;
+    } catch {
+      // a tail hook never breaks session start
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   // opts.write: where the output goes (the in-process dispatcher collects it); else stdout.
   const write = typeof opts.write === "function" ? opts.write : (t) => process.stdout.write(t);
   if (opts.outputJson) {
@@ -185,11 +212,11 @@ export async function runSessionStart(opts) {
       ...(opts.systemMessage ? { systemMessage: opts.systemMessage } : {}),
       hookSpecificOutput: {
         hookEventName: "SessionStart",
-        additionalContext: combined
+        additionalContext: out
       }
     }));
   } else {
-    write(combined);
+    write(out);
     write("\n");
   }
 

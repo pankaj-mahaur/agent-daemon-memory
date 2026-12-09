@@ -65,3 +65,10 @@ handoff 2h: feat/billing-export-rewrite-v2, 3 files, verify red (2 failing), pla
 
 Codex has no Stop or PreCompact hook for the packs, so there is no Stop gate and no automatic handoff draft there, and the reviewer
 agents ship to Claude only.
+
+## Purge, forget and a write in flight
+
+`uninstall --purge-data` removes the packs' records, then their key, then looks again. There is no lock: a record written while a
+purge runs may be removed by it (the writer reads each record back against the key that is there and seals it again once if the key
+changed). If a hook is killed in the middle of a write during a purge, it can leave a record that `doctor` shows as "integrity
+failed"; a later purge, or `report --purge` (forget) for that project, removes it.
