@@ -70,15 +70,21 @@ jobs:
     timeout-minutes: 5
     outputs:
       os: ${{ steps.os.outputs.os }}
+      flows_run: ${{ steps.os.outputs.flows_run }}
     steps:
       - name: Pick the OS list
         id: os
         env:
           CHOICE: ${{ inputs.os }}
         run: |
+          # flows run: macOS in both modes, Windows plain only, Ubuntu not at all.
+          mac='{"os":"macos-latest","mode":"plain"},{"os":"macos-latest","mode":"sandboxed"}'
+          win='{"os":"windows-latest","mode":"plain"}'
           case "${CHOICE:-all}" in
-            ubuntu-latest|macos-latest|windows-latest) echo "os=[\"$CHOICE\"]" >> "$GITHUB_OUTPUT" ;;
-            *) echo 'os=["ubuntu-latest","macos-latest","windows-latest"]' >> "$GITHUB_OUTPUT" ;;
+            ubuntu-latest) echo 'os=["ubuntu-latest"]' >> "$GITHUB_OUTPUT"; echo 'flows_run=[]' >> "$GITHUB_OUTPUT" ;;
+            macos-latest) echo 'os=["macos-latest"]' >> "$GITHUB_OUTPUT"; echo "flows_run=[$mac]" >> "$GITHUB_OUTPUT" ;;
+            windows-latest) echo 'os=["windows-latest"]' >> "$GITHUB_OUTPUT"; echo "flows_run=[$win]" >> "$GITHUB_OUTPUT" ;;
+            *) echo 'os=["ubuntu-latest","macos-latest","windows-latest"]' >> "$GITHUB_OUTPUT"; echo "flows_run=[$mac,$win]" >> "$GITHUB_OUTPUT" ;;
           esac
 
   test:
@@ -196,17 +202,16 @@ jobs:
   flows-run:
     name: flows run / ${{ matrix.os }} ${{ matrix.mode }}
     needs: plan
-    # Ubuntu has no flows-run leg and Windows runs `plain` only. These pairs are skipped by this
-    # `if`, not removed with `exclude`: a matrix emptied by `exclude` (a single-OS dispatch on
-    # ubuntu-latest) fails the whole run with no failed job.
-    if: ${{ matrix.os != 'ubuntu-latest' && !(matrix.os == 'windows-latest' && matrix.mode == 'sandboxed') }}
+    # The legs come from the plan job. A matrix emptied by `exclude` (a single-OS dispatch on
+    # ubuntu-latest, which has no flows-run leg) fails the whole run with no failed job, so the job
+    # is skipped instead when the list is empty.
+    if: needs.plan.outputs.flows_run != '[]'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(needs.plan.outputs.os) }}
-        mode: [plain, sandboxed]
+        include: ${{ fromJSON(needs.plan.outputs.flows_run) }}
 
     steps:
       - name: Checkout
