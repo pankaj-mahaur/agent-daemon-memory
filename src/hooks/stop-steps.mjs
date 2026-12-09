@@ -15,19 +15,42 @@
 // and never throws (the runner catches anyway).
 
 import { clearStopBlock, markStopBlock } from "./stop-state.mjs";
+import { STEP_TABLE, STOP_DEADLINE_MS } from "./step-table.mjs";
 
-export const STEPS = Object.freeze([
-  { name: "verify-stop", run: (ctx) => import("../verify/stop.mjs").then((m) => m.stopStep(ctx)) },
-  { name: "wrapup-stop", run: (ctx) => import("../wrapup/hooks.mjs").then((m) => m.stopStep(ctx)) },
-]);
+/** The Stop steps, in order: the "stop" table of hooks/step-table.mjs. */
+export const STEPS = STEP_TABLE.stop;
 
 /**
- * Run the Stop steps → the hook's JSON answer.
+ * The deadline every Stop step shares, in epoch ms. In the hook process it counts from the process start (`performance.timeOrigin`),
+ * so loading the dispatcher is part of it (spike S5); a caller in a long-lived process counts from now, since its timeOrigin is old.
+ */
+export const stopDeadline = ({ fromProcessStart = false } = {}) => (fromProcessStart ? performance.timeOrigin : Date.now()) + STOP_DEADLINE_MS;
+
+// One tree fingerprint per Stop: a second step that needs the same folder's tree reads the first's (ctx.treeOf).
+const memoTreeOf = () => {
+  const seen = new Map();
+  return async (cwd, opts) => {
+    const key = `${cwd}\0${opts?.env?.HOME ?? ""}`;
+    if (!seen.has(key)) seen.set(key, (await import("../verify/fingerprint.mjs")).treeOf(cwd, opts));
+    return seen.get(key);
+  };
+};
+
+/**
+ * Run the Stop steps → the hook's JSON answer. Gives the steps ctx.deadline (the shared deadline: a step with `minLeftMs` is skipped when less
+ * remains; verify's own 2.5 s is capped by it) and ctx.treeOf (the per-Stop memo). A step flagged `after` runs after the chain even
+ * when an earlier step blocked; it cannot block and its message is dropped.
  * @returns {Promise<object>}
  */
-export async function runStopSteps(ctx, steps = STEPS) {
+export async function runStopSteps(given, steps = STEPS) {
+  // A copy: the caller's object is not changed, and each Stop gets its own deadline and memo.
+  const ctx = { ...given, deadline: given.deadline ?? stopDeadline(given), treeOf: given.treeOf ?? memoTreeOf() };
   const lines = [];
+  let answer = null;
+  const left = () => ctx.deadline - Date.now();
   for (const step of steps) {
+    if (step.after) continue;
+    if (step.minLeftMs && left() < step.minLeftMs) continue;
     let r = null;
     try {
       r = await step.run(ctx);
@@ -42,10 +65,20 @@ export async function runStopSteps(ctx, steps = STEPS) {
       markStopBlock(ctx.input?.session_id, step.name);
       // The block wins; the lines of the steps before it still reach the user.
       const joined = [...lines, r.systemMessage].filter(Boolean).join("\n");
-      return { ...r, ...(joined ? { systemMessage: joined } : {}) };
+      answer = { ...r, ...(joined ? { systemMessage: joined } : {}) };
+      break;
     }
     clearStopBlock(ctx.input?.session_id, step.name);
     if (r.systemMessage) lines.push(r.systemMessage);
   }
-  return lines.length ? { systemMessage: lines.join("\n") } : {};
+  // `after` steps: always, in order, even behind a block; they cannot change the answer.
+  for (const step of steps) {
+    if (!step.after || (step.minLeftMs && left() < step.minLeftMs)) continue;
+    try {
+      await step.run(ctx);
+    } catch {
+      // an after step never blocks and never breaks the answer
+    }
+  }
+  return answer ?? (lines.length ? { systemMessage: lines.join("\n") } : {});
 }

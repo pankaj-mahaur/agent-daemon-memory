@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
 import { onPath } from "../env/on-path.mjs";
 import { uniqueFiles } from "../env/same-file.mjs";
+import { ownOnlySteps } from "./step-table.mjs";
 
 export const HOOK_PATH = fileURLToPath(new URL("../../bin/hook.mjs", import.meta.url));
 
@@ -399,8 +400,11 @@ export function adStepInClaudeSettings(step, opts = {}) {
   return claudeSettingsFiles(opts).some((file) => ourHandlers(readHooks(file)).some((o) => !o.info.plugin && o.handler.if === undefined && !o.info.adOnly && own(o.info) && entryAlive(o.info, { env: { ...process.env, ...(opts.env ?? {}) } }) && o.info.steps.includes(step)));
 }
 
-/** Steps only this package's own entries run: the plugin credits no other dispatcher with them. */
-export const OWN_ONLY_STEPS = Object.freeze([...WRAPUP_STEPS, "verify-guard", "verify-recorder"]);
+/**
+ * Steps only this package's own entries run: the plugin credits no other dispatcher with them. Derived from the step tables
+ * (hooks/step-table.mjs, the rows with `own: true`); test/routes-set-equality.test.mjs holds the set to what it was.
+ */
+export const OWN_ONLY_STEPS = Object.freeze(ownOnlySteps());
 
 /**
  * Steps run by more than one of ad's entries across the given sources.

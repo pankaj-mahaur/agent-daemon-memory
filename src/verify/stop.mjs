@@ -207,9 +207,10 @@ export const DEADLINE_MS = 2500;
 const MIN_LEFT_MS = 150;
 const BIG_MS = 10 * 60 * 1000;
 
-export async function stopStep({ input, cwd, env = process.env, now = Date.now() }) {
+export async function stopStep({ input, cwd, env = process.env, now = Date.now(), deadline: shared = Infinity, treeOf: memoTreeOf = null }) {
   const t0 = Date.now(); // the real clock: `now` is the record's time and a test can fix it
-  const deadline = t0 + DEADLINE_MS;
+  // Its own 2.5 s, or what is left of the Stop's shared deadline (hooks/stop-steps.mjs), whichever ends first.
+  const deadline = Math.min(t0 + DEADLINE_MS, shared);
   try {
     if (input?.stop_hook_active === true) return null; // inside a block already: this turn's say was had
     if (input?.agent_id || input?.agent_type) return null;
@@ -230,7 +231,7 @@ export async function stopStep({ input, cwd, env = process.env, now = Date.now()
     // Only a session of reads alone is skipped: any Bash, MCP or unknown tool call, or no readable transcript, goes to the tree.
     if (seen && !seen.opaque && seen.files.size === 0) return null;
     const { treeOf, changedPaths } = await import("./fingerprint.mjs");
-    const tree = treeOf(cwd, { env, deadline });
+    const tree = await (memoTreeOf ?? treeOf)(cwd, { env, deadline });
     if (!tree) {
       // not a git folder, or git failed (no claim to check); out of time means too big: remember it
       if (deadline - Date.now() < MIN_LEFT_MS) remember(cwd, sid, env, { big: true, bigAt: now }, now);

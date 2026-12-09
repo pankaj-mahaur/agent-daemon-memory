@@ -1,0 +1,53 @@
+// packs-2 P0.1a: runSessionStart's tail hook list. The pack group is the first tail hook (a later part); today the list is empty
+// and the output is what it was. A tail hook's lines come after the token budget, so capTokens never sees them.
+
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { runSessionStart } from "../src/session-start.mjs";
+import { SESSION_START_TAIL } from "../src/hooks/step-table.mjs";
+import { assertFakeHome } from "../testkit/real-home-guard.mjs";
+
+const home = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ss-tail-")));
+after(() => fs.rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+Object.assign(process.env, { HOME: home, USERPROFILE: home, AD_ROOT: path.join(home, ".agent-daemon") });
+delete process.env.AD_TOOL_SHELL;
+const project = path.join(home, "work", "app");
+fs.mkdirSync(path.join(project, ".git"), { recursive: true });
+
+async function start(opts = {}) {
+  assertFakeHome("the session-start tail test");
+  const out = [];
+  await runSessionStart({ cwd: project, outputJson: true, sessionId: "s1", source: "startup", write: (t) => out.push(t), recall: false, ...opts });
+  return JSON.parse(out.join(""));
+}
+
+test("session-start-tail: no hook, no change; a hook's lines come last, after the budget; a throwing hook adds nothing", async () => {
+  assert.deepEqual(SESSION_START_TAIL, []);
+  const none = await start();
+  const seen = [];
+  const hook = (name, run) => ({ name, run });
+  const out = await start({
+    tail: [
+      hook("one", async ({ text }) => (seen.push(text), "tail line one")),
+      hook("boom", async () => { throw new Error("x"); }),
+      hook("empty", async () => "  "),
+      hook("two", async ({ text }) => (seen.push(text), "tail line two")),
+    ],
+  });
+  const base = none.hookSpecificOutput.additionalContext;
+  const text = out.hookSpecificOutput.additionalContext;
+  assert.ok(text.startsWith(base), "the budgeted output is untouched");
+  assert.equal(text.slice(base.length).replace(/^\n/, ""), "tail line one\ntail line two");
+  assert.equal(seen[0], base, "the first hook sees the budgeted text");
+  assert.equal(seen[1], `${base}\ntail line one`.replace(/^\n/, ""), "the second sees what the first added");
+  assert.equal(out.hookSpecificOutput.hookEventName, "SessionStart");
+});
+
+test("session-start-tail: lines far over the budget are not cut", async () => {
+  const long = `pack ${"x".repeat(6000)}`;
+  const out = await start({ tail: [{ name: "long", run: async () => long }] });
+  assert.ok(out.hookSpecificOutput.additionalContext.endsWith(long));
+});

@@ -1249,6 +1249,14 @@
         "A"
       ],
       "reason": "packs-2 P0.1a golden harness: the host id of the user's own Codex CLI (a state of the install matrix and a payload shape), not ad's engine"
+    },
+    {
+      "path": "docs/hosts.md",
+      "rules": [
+        "A"
+      ],
+      "match": "Codex runs the same routes with a limit",
+      "reason": "the hook time limits note: the limit on the user's own Codex CLI"
     }
   ]
 }
