@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { RESERVED } from "../scripts/check-flows-personal.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -245,7 +245,7 @@ test("names: none of the new items takes a name the flows port already holds", (
 test("when the flows port is present: the mirror renderer and the port's own pack checks agree", async (t) => {
   const mod = path.join(ROOT, "src", "flows", "packs.mjs");
   if (!fs.existsSync(mod)) return t.skip("src/flows/packs.mjs is not in this tree yet (lands with the port)");
-  const real = await import(mod);
+  const real = await import(pathToFileURL(mod).href);
   for (const name of Object.keys(EXPECT)) {
     const pack = real.loadPack(name);
     assert.deepEqual(real.renderPack(pack), TREES[name], `${name}: renderPack matches the mirror`);
