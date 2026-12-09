@@ -4,7 +4,8 @@
 // install's own secret, the key the wrap-up proposals are already signed with
 // (<root>/memory/wrapup.key, 0600, created once by exclusive create, never exported):
 //
-//   sealRecord(rec, purpose, { root })      → rec with a `mac`; only the user-only CLI paths call it
+//   ensureSealKey(root)                     → the key, made once; only setup and the user-only paths call it
+//   sealRecord(rec, purpose, { root })      → rec with a `mac`; reads the key, throws when there is none
 //   verifySealed(rec, purpose, { root })    → true only for a record this install's key sealed for that purpose
 //
 // The purpose is part of what is signed, so a wrap-up signature, or the seal of one switch,
@@ -63,9 +64,13 @@ export function ensureSealKey(root, { fsx = fs } = {}) {
 const canonical = (rec) => JSON.stringify(Object.keys(rec).filter((k) => k !== "mac").sort().map((k) => [k, rec[k]]));
 const macOf = (rec, purpose, key) => createHmac("sha256", key).update(`ad-seal-v1\0${purpose}\0${canonical(rec)}`).digest("hex");
 
-/** The record with its `mac`. Creates the key when there is none (user-only paths only). */
+/**
+ * The record with its `mac`. Reads the key and never makes one: it throws when there is none. Only setup and the user-only paths
+ * (`protect off`, `verify config` loosening, registering a root) call ensureSealKey, so code that merely seals can't mint a key.
+ */
 export function sealRecord(rec, purpose, { root } = {}) {
-  const key = ensureSealKey(root);
+  const key = readSealKey(root);
+  if (!key) throw new Error("no signing key in ad's folder: setup (or the user's own command) makes it");
   const body = { ...rec };
   delete body.mac;
   return { ...body, mac: macOf(body, purpose, key) };

@@ -21,7 +21,7 @@
 
 import { agentShell, realTTY, seam } from "../memory/gate-env.mjs";
 import { probeAncestry } from "../memory/ancestry.mjs";
-import { confirmByDialog } from "../memory/dialog-code.mjs";
+import { confirmByDialog, DIALOG_TEXTS } from "../memory/dialog-code.mjs";
 
 const VOUCHED = new Set(["terminal", "editor"]);
 
@@ -72,7 +72,7 @@ export async function userOnlyConfirm({ env = process.env, isTTY, ancestry, ask 
   const refused = userOnlyRefusal({ env, isTTY, ancestry });
   if (refused) return { ok: false, text: refused };
   const found = seam(ancestry, probeAncestry)() ?? { verdict: "unknown", why: "probe-failed" };
-  const proved = await seam(dialog, confirmByDialog)({ ask, out, found });
+  const proved = await seam(dialog, confirmByDialog)({ ask, out, found, warning: DIALOG_TEXTS.loosening });
   if (!proved?.ok) return { ok: false, text: proved?.text ?? "this needs the code from the dialog." };
   const proof = Object.freeze({});
   issued.add(proof);
