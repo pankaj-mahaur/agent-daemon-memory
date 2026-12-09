@@ -108,22 +108,6 @@ function listDir(dir) {
   }
 }
 
-/** Every conftest.py under `root` (what pytest loads), skipping dependency and build folders. */
-function conftests(root) {
-  const out = [];
-  let seen = 0;
-  const walk = (dir, depth) => {
-    if (depth > 8 || seen > 20000) return;
-    for (const e of listDir(dir)) {
-      seen++;
-      if (e.isDirectory() && !SKIP_DIR.has(e.name)) walk(path.join(dir, e.name), depth + 1);
-      else if (e.isFile() && e.name === "conftest.py") out.push(path.join(dir, e.name));
-    }
-  };
-  walk(root, 0);
-  return out;
-}
-
 /** The folders a package.json's scripts reach: `cd x`, `--prefix x`, `-C x`, `-w x` / `--workspace x`. */
 function reachedDirs(pkgFile, base) {
   let scripts = {};
@@ -141,29 +125,40 @@ function reachedDirs(pkgFile, base) {
 }
 
 /**
- * A digest of everything that configures how the repo's code runs (see the header). Test and source files are not in it.
+ * A digest of everything that configures how the repo's code runs (see the header), over the whole repository (the same
+ * whichever part of it a plan runs in): the run configuration files at any depth, every conftest.py, the lockfile names.
+ * Dependency and build folders are skipped. Test and source files are not in it.
  * @param {string} rootReal  the repo's real path
- * @param {string[]} cwds    the folders the plan runs in
  */
-export function howItRuns(rootReal, cwds = []) {
-  const dirs = new Set([rootReal, ...cwds.map(real)]);
-  const queue = [...dirs];
+export function howItRuns(rootReal) {
   const parts = {};
-  const doneDir = new Set();
-  while (queue.length) {
-    const d = queue.shift();
-    if (doneDir.has(d) || !inside(rootReal, d)) continue;
-    doneDir.add(d);
-    for (const e of listDir(d)) {
-      if (!e.isFile() && !e.isSymbolicLink()) continue;
-      const rel = path.relative(rootReal, path.join(d, e.name)).split(path.sep).join("/");
-      if (CONFIG_NAME.test(e.name)) {
-        parts[rel] = fileDigest(path.join(d, e.name));
-        if (e.name === "package.json") for (const x of reachedDirs(path.join(d, e.name), d)) queue.push(real(x));
-      } else if (LOCKFILE.test(e.name)) parts[rel] = "lockfile-present"; // the name only: a dependency bump is not a change in how it runs
+  let seen = 0;
+  const reached = new Set();
+  const walk = (dir, depth) => {
+    if (depth > 8 || seen > 30000) return;
+    for (const e of listDir(dir)) {
+      seen++;
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (!SKIP_DIR.has(e.name)) walk(full, depth + 1);
+      } else if (e.isFile() || e.isSymbolicLink()) {
+        const rel = path.relative(rootReal, full).split(path.sep).join("/");
+        if (CONFIG_NAME.test(e.name)) {
+          parts[rel] = fileDigest(full);
+          if (e.name === "package.json") for (const x of reachedDirs(full, dir)) reached.add(real(x));
+        } else if (LOCKFILE.test(e.name)) parts[rel] = "lockfile-present"; // the name only: a dependency bump is not a change in how it runs
+      }
+    }
+  };
+  walk(rootReal, 0);
+  // A package.json that a script reaches inside a folder the walk skipped (a workspace under a skipped name).
+  for (const d of reached) {
+    const f = path.join(d, "package.json");
+    if (inside(rootReal, d)) {
+      const rel = path.relative(rootReal, f).split(path.sep).join("/");
+      if (!(rel in parts) && fs.existsSync(f)) parts[rel] = fileDigest(f);
     }
   }
-  for (const f of conftests(rootReal)) parts[path.relative(rootReal, f).split(path.sep).join("/")] = fileDigest(f);
   return sha(JSON.stringify(Object.entries(parts).sort(([a], [b]) => (a < b ? -1 : 1))));
 }
 
@@ -208,7 +203,7 @@ function resolvedFiles(c, cwd, resolved, env) {
 export function commandFingerprint(c, { cwd, root, env = process.env, resolve = resolveTool, how } = {}) {
   const rootReal = real(root ?? cwd);
   const resolved = c.wrapper ? null : resolve(c.tool, { env });
-  const parts = { tool: c.tool, args: c.args, cwd: path.relative(rootReal, real(cwd)) || ".", scripts: scriptsUsed(c, cwd), how: how ?? howItRuns(rootReal, [cwd]) };
+  const parts = { tool: c.tool, args: c.args, cwd: path.relative(rootReal, real(cwd)) || ".", scripts: scriptsUsed(c, cwd), how: how ?? howItRuns(rootReal) };
   parts.files = {};
   for (const f of resolvedFiles(c, cwd, resolved, env)) {
     const [k, v] = identity(f, rootReal, env);
@@ -226,7 +221,7 @@ export function commandFingerprint(c, { cwd, root, env = process.env, resolve = 
 /** Fingerprint a repo-shipped file set (mutation tools): a name and the files whose content decides what runs. */
 export function filesFingerprint(name, files, { root, env = process.env }) {
   const rootReal = real(root);
-  const parts = { name, files: {}, how: howItRuns(rootReal, [rootReal]) };
+  const parts = { name, files: {}, how: howItRuns(rootReal) };
   for (const f of files) {
     const [k, v] = identity(f, rootReal, env);
     parts.files[k] = v;
@@ -262,7 +257,7 @@ export function repoTrust(plan, cwd, { env = process.env, resolve = resolveTool 
   const items = [];
   const seen = new Set();
   const techniques = plan?.techniques ?? [];
-  const how = techniques.some((t) => (t.commands ?? []).some((c) => !parseOnly(c))) ? howItRuns(real(root), techniques.map((t) => t.cwd ?? root)) : null;
+  const how = techniques.some((t) => (t.commands ?? []).some((c) => !parseOnly(c))) ? howItRuns(real(root)) : null;
   for (const t of techniques) {
     for (const c of t.commands ?? []) {
       if (parseOnly(c)) continue;
