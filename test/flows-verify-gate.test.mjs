@@ -150,3 +150,13 @@ test("the flows gate: a call that names its run works in that run's workspace on
   assert.ok(fs.existsSync(lastRunPath(r.project, { env: r.env })));
 });
 
+test("the project's own folder is never a flows workspace, even when a run record names it as one", async () => {
+  const r = runRepo(TAP);
+  setRunState(r, "running", { W: r.project });
+  for (const tool of [verifyRunTool, verifyTrustTool]) {
+    const out = await tool({ cwd: r.project, run: RUN_ID }, { projectDir: r.project, env: r.env });
+    assert.match(String(out), /not flows run r00001's workspace|cwd refused/);
+  }
+  assert.equal(fs.existsSync(lastRunPath(r.project, { env: r.env })), false, "nothing ran in the project's folder");
+  assert.match(verifyStatusTool({ cwd: r.project, run: RUN_ID }, { projectDir: r.project, env: r.env }), /cwd refused/);
+});

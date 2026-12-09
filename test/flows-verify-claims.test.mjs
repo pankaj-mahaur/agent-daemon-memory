@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { verifyRunTool, verifyStatusTool, verifyTrustTool } from "../src/verify/api.mjs";
 import { lastRunPath } from "../src/verify/status.mjs";
+import { treeOf } from "../src/verify/fingerprint.mjs";
 import * as gate from "../src/verify/flows-gate.mjs";
 import { cleanup } from "../testkit/verify-fixtures.mjs";
 import { ARGS, PLAIN, PRESETS, TAP, TAP_FAIL, faithfulTester, gated, other, reportOf, reviewInputs, runFlow, runRepo, sh, snaps, snapshot, verified } from "../testkit/flows-verify-fixtures.mjs";
@@ -218,4 +219,17 @@ test("the read of the run's workspace is the folder's own last record, not the r
   const text = verifyStatusTool({ cwd: r.wt, run: "r00001" }, as("sess-a"));
   assert.match(text, /^record-verdict: fail$/m);
   assert.match(text, /^record-session: sess-b$/m);
+});
+
+test("the tree fingerprint is the snapshot's tree: a new untracked file changes it, the run's metadata folder does not", () => {
+  const r = runRepo(TAP);
+  const before = treeOf(r.wt, { env: r.env });
+  assert.match(before, /^[0-9a-f]{40,64}$/);
+  fs.writeFileSync(path.join(r.wt, "brand-new.js"), "module.exports = 2;\n");
+  const after1 = treeOf(r.wt, { env: r.env });
+  assert.notEqual(after1, before, "an untracked file is part of the tree");
+  assert.equal(after1, sh(r.wt, ["rev-parse", `${snapshot(r, "end-9")}^{tree}`]), "the same tree the snapshot lines make");
+  fs.mkdirSync(path.join(r.wt, ".flows-meta"));
+  fs.writeFileSync(path.join(r.wt, ".flows-meta", "x"), "meta\n");
+  assert.equal(treeOf(r.wt, { env: r.env }), after1, "the run's own metadata folder is left out");
 });
