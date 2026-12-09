@@ -180,6 +180,20 @@ flows uninstall                     the same, and take back the allow rules flow
 flows allow --write [--mode acceptEdits] [--project <dir>]   write the allow rules into .claude/settings.local.json
 flows allow --remove [--project <dir>]                       take back exactly those rules`;
 
+/**
+ * What flows wrote on the Claude Code side, taken back (a bare `flows uninstall`, and memory's uninstall
+ * for claude-code): the allow rules `allow --write` wrote, the opt-in skills index and the
+ * Workflow|Agent matcher `flows enforce on` wired, each put back exactly. → { code, lines }
+ */
+export async function uninstallClaudeSide({ root, home, env, now }) {
+  const { removeAllowRules } = await import("./allow-write.mjs");
+  const b = await removeAllowRules({ root, now });
+  const { removeIndex } = await import("./user-skills.mjs");
+  const c = removeIndex(root) ? ["flows skills index: removed."] : [];
+  const d = await (await import("./enforce-hook.mjs")).unwireEnforce({ home, env, root, now });
+  return { code: Math.max(b.code, d.code), lines: [...b.lines, ...c, ...d.lines] };
+}
+
 /** setup | uninstall | allow: the user's verbs, gated like the other set verbs (F1s). → exit code */
 export async function hostVerbs(verb, rest, o) {
   const { out, env, home, root, cwd, now } = o;
@@ -190,16 +204,10 @@ export async function hostVerbs(verb, rest, o) {
   else if (verb === "uninstall" && (rest.length === 0 || (host === "codex" && rest.length === 2)))
     run = async () => {
       const a = await uninstallCodex(ctxOf(o), { now });
-      // --host codex removes only the Codex items; a bare uninstall also takes back the allow rules.
+      // --host codex removes only the Codex items; a bare uninstall also takes back the Claude Code side.
       if (host === "codex") return a;
-      const { removeAllowRules } = await import("./allow-write.mjs");
-      const b = await removeAllowRules({ root, now });
-      // F3: and the opt-in skills index.
-      const { removeIndex } = await import("./user-skills.mjs");
-      const c = removeIndex(root) ? ["flows skills index: removed."] : [];
-      // Enforcement: and the Workflow|Agent matcher `flows enforce on` wired, put back exactly.
-      const d = await (await import("./enforce-hook.mjs")).unwireEnforce({ home, env, root, now });
-      return { code: Math.max(a.code, b.code, d.code), lines: [...a.lines, ...b.lines, ...c, ...d.lines] };
+      const b = await uninstallClaudeSide({ root, home, env, now });
+      return { code: Math.max(a.code, b.code), lines: [...a.lines, ...b.lines] };
     };
   else if (verb === "allow" && (rest[0] === "--write" || rest[0] === "--remove")) {
     const mode = opt("--mode") ?? "default";
