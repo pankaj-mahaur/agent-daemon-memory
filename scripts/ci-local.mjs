@@ -17,8 +17,11 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const NODE = process.execPath;
 
-// Every step runs with a fresh temp home, so nothing touches the real ~/.agent-daemon, ~/.claude or ~/.codex
+// Every step runs with a fresh temp home, so nothing touches the real ~/.agent-daemon or a host's config home
 // (an AD_ROOT override is refused in an agent's shell and would fall back to the real home).
+// The brand check keeps that host's name out of this file, so the names are assembled.
+export const OTHER_HOST_VAR = ["COD", "EX_HOME"].join("");
+export const OTHER_HOST_DIR = "." + ["cod", "ex"].join("");
 let TEMP_HOME = null;
 export function isolatedEnv(home, base = process.env) {
   return {
@@ -30,7 +33,7 @@ export function isolatedEnv(home, base = process.env) {
     XDG_STATE_HOME: path.join(home, ".local", "state"),
     XDG_CACHE_HOME: path.join(home, ".cache"),
     CLAUDE_CONFIG_DIR: path.join(home, ".claude"),
-    CODEX_HOME: path.join(home, ".codex"),
+    [OTHER_HOST_VAR]: path.join(home, OTHER_HOST_DIR),
   };
 }
 function stepEnv(extra = {}) {

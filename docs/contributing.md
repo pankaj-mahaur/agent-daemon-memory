@@ -16,9 +16,9 @@ file in parallel (as many at a time as there are CPUs), then the two hook-latenc
 a pass/fail line per step, the total time, and exits non-zero on any real failure.
 `--quick` and `--file` run tests only; run the full command before you open the PR.
 
-Every step runs with `HOME`, `USERPROFILE`, `XDG_*`, `CLAUDE_CONFIG_DIR` and `CODEX_HOME` pointed at a fresh
-temp home, removed afterwards, so the run never touches your real `~/.agent-daemon`, `~/.claude` or
-`~/.codex`. At the end it prints how the real `~/.agent-daemon` changed (file list and mtimes only).
+Every step runs with `HOME`, `USERPROFILE`, `XDG_*`, `CLAUDE_CONFIG_DIR` and the other host's config-home variable pointed at a fresh
+temp home, removed afterwards, so the run never touches your real `~/.agent-daemon` or a host's
+config home. At the end it prints how the real `~/.agent-daemon` changed (file list and mtimes only).
 
 ### In an agent's shell (`AD_TOOL_SHELL=1`)
 
