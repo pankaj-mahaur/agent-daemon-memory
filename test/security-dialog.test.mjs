@@ -240,13 +240,16 @@ const refOnce = () => Math.min(...[0, 1, 2].map(() => { const t = performance.no
     "sh": (n) => rep("sh ", n), "git": (n) => rep("git ", n), "git -c": (n) => rep("git -c a=b ", n), "curl": (n) => rep("curl -x ", n), "wget": (n) => rep("wget a ", n), "tar": (n) => rep("tar ", n),
     "$(": (n) => rep("$(", n), "quotes": (n) => rep("'\"", n), "backslash-newline": (n) => rep("\\\n", n), "agent-": (n) => rep("agent-", n), ".agent-d": (n) => rep(".agent-d", n),
     "settings": (n) => rep("settings-json.", n), "settings (bare)": (n) => rep("settings", n), "wrapup.": (n) => rep("wrapup.", n), "$a": (n) => rep("$a", n), "> ": (n) => rep("> ", n), "cd ": (n) => rep("cd ", n), "heredoc": (n) => rep("<<EOF\n", n),
-    "assignments": (n) => rep("a=b ", n), "separators": (n) => rep(";", n), "groups": (n) => rep("(", n), "& (": (n) => rep("& (", n), "'a'+'b'": (n) => rep("'a'+'b' ", n), "~/": (n) => rep("~/", n), "{a,b}": (n) => rep("{a,b}", n),
+    "assignments": (n) => rep("a=b ", n), "separators": (n) => rep(";", n), "groups": (n) => rep("(", n), "& (": (n) => rep("& (", n), "'a'+'b'": (n) => rep("'a'+'b' ", n), "blank lines": (n) => "\n".repeat(n), "newline, blank, tab": (n) => rep("\n \t", n), "newline, space": (n) => rep("\n ", n), "; and blank lines": (n) => rep(";\n\n", n), "~/": (n) => rep("~/", n), "{a,b}": (n) => rep("{a,b}", n),
   };
   const best = (f) => Math.min(...[0, 1, 2].map(() => { const t = performance.now(); f(); return performance.now() - t; }));
   for (const [label, make] of Object.entries(shapes)) {
     const command = `git push --force origin ${make(1024 * 1024)}`;
     scale = Math.max(1, refOnce() / 30) * slack;
     const scan = best(() => oversizeScan(command, false));
+    // PowerShell has a test of its own (the call operator after a newline): a run of blank lines was quadratic in it
+    const psScan = best(() => oversizeScan(command, true));
+    assert.ok(psScan < 200 * scale, `${label}: the PowerShell scan took ${psScan.toFixed(0)} ms`);
     assert.ok(scan < 200 * scale, `${label}: the scan took ${scan.toFixed(0)} ms`);
     const trig = best(() => selfProtectTriggered(call(command)));
     assert.ok(trig < 200 * scale, `${label}: the fast path took ${trig.toFixed(0)} ms`);
@@ -313,12 +316,14 @@ test("the wrap-up signer and the seal's creator racing on one fresh root agree o
   const one = (code) => new Promise((resolve, reject) => {
     const p = spawn(process.execPath, ["--input-type=module", "-e", code], { env, stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
+    let err = "";
     p.stdout.on("data", (d) => (out += d));
+    p.stderr.on("data", (d) => (err += d));
     p.on("error", reject);
-    p.on("close", (status) => resolve({ status, out: out.trim() }));
+    p.on("close", (status) => resolve({ status, out: out.trim(), err }));
   });
   const all = await Promise.all([sign, ensure, sign, ensure, sign, ensure, sign, ensure].map(one));
-  for (const r of all) assert.equal(r.status, 0);
+  for (const r of all) assert.equal(r.status, 0, r.err);
   assert.equal(new Set(all.map((r) => r.out)).size, 1);
   assert.match(all[0].out, /^[0-9a-f]{64}$/);
 });

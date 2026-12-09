@@ -144,3 +144,21 @@ test("a long chain of concatenated pieces is joined whole: a 40-piece name still
   decide(`${pad(70_000)}& ('a'+${"'x'+".repeat(100_000)}'d') ${V}`, { tool: "PowerShell" });
   assert.ok(performance.now() - t < 3000, `${(performance.now() - t).toFixed(0)} ms`);
 });
+
+test("a run of blank lines is not quadratic anywhere a command start is looked for (PowerShell's call operator, sed's e, env prefixes, for lists)", () => {
+  const rep = (s, n) => s.repeat(Math.ceil(n / s.length)).slice(0, n);
+  const refMs = Math.min(...[0, 1, 2].map(() => { const t = performance.now(); "ab c".repeat(262144).replace(/b/g, ""); return performance.now() - t; }));
+  const scale = Math.max(1, refMs / 8) * (process.platform === "win32" ? 2.5 : 1);
+  const ms = (f) => Math.min(...[0, 1].map(() => { const t = performance.now(); f(); return performance.now() - t; }));
+  const shapes = { nl: (n) => "\n".repeat(n), "nl blank tab": (n) => rep("\n \t", n), "nl space": (n) => rep("\n ", n) };
+  for (const [label, make] of Object.entries(shapes)) {
+    // 64 KB through the whole check as PowerShell (it took 6 s), and the same doubled: growth must not be much more than linear
+    const at = (n, tool, c) => ms(() => decide(`${c}${make(n)}`, { tool }));
+    for (const [tool, c] of [["PowerShell", "Get-Date "], ["Bash", "echo hi "], ["Bash", "sed -n 'p"], ["Bash", "for x in a"], ["Bash", "claude "]]) {
+      const small = at(70_000, tool, c);
+      const big = at(140_000, tool, c);
+      assert.ok(big < Math.max(500, small * 4) * scale, `${label} / ${tool} ${c.trim()}: ${small.toFixed(0)} ms at 70 KB, ${big.toFixed(0)} ms at 140 KB`);
+      assert.ok(big < 2500 * scale, `${label} / ${tool} ${c.trim()}: ${big.toFixed(0)} ms at 140 KB`);
+    }
+  }
+});

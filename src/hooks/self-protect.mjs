@@ -114,8 +114,9 @@ const NOT_RUNNERS = new Set([...READERS, "cp", "mv", "rm", "ln", "mkdir", "touch
 
 /** Does a sed command line run a command (the `e` command, or the `e` flag of `s`)? */
 const SED_ADDR = String.raw`(?:[\d$~+]+|\/(?:\\.|[^/\n])*\/[IM]*)`;
-const SED_E = new RegExp(String.raw`(?:^|[;\n{}])\s*(?:${SED_ADDR}(?:\s*,\s*${SED_ADDR})?)?\s*!?\s*e(?:\s|$)`);
-const SED_S_E = new RegExp(String.raw`(?:^|[;\n{}])\s*(?:${SED_ADDR}(?:\s*,\s*${SED_ADDR})?)?\s*!?\s*s([^\\\n])(?:\\.|(?!\1).)*\1(?:\\.|(?!\1).)*\1[a-zA-Z0-9]*e`);
+// (Blanks, not \s, after a start that can itself be a newline: `\n\s*` rescans a run of blank lines from every newline, which is quadratic.)
+const SED_E = new RegExp(String.raw`(?:^|[;\n{}])[ \t]*(?:${SED_ADDR}(?:[ \t]*,[ \t]*${SED_ADDR})?)?[ \t]*!?[ \t]*e(?:\s|$)`);
+const SED_S_E = new RegExp(String.raw`(?:^|[;\n{}])[ \t]*(?:${SED_ADDR}(?:[ \t]*,[ \t]*${SED_ADDR})?)?[ \t]*!?[ \t]*s([^\\\n])(?:\\.|(?!\1).)*\1(?:\\.|(?!\1).)*\1[a-zA-Z0-9]*e`);
 const sedRuns = (argv) => argv.slice(1).map((a) => a.replace(/^--expression=/, "")).some((a) => SED_E.test(a) || SED_S_E.test(a));
 
 /**
@@ -501,7 +502,7 @@ const AGENT_WORD = String.raw`(?:npx\s+(?:-\S+\s+)*)?(?:claude|codex|@anthropic-
 function agentHomeMoved(stripped, vars) {
   const t = flat(stripped);
   if (vars.clears) return true;
-  if (new RegExp(String.raw`(?:^|[;&|\n(]\s*)(?:env\s+(?:-\S+\s+)*)?(?:[A-Za-z_]\w*=\S*\s+)*(?:${AGENT_HOME})=\S*\s+(?:[A-Za-z_]\w*=\S*\s+)*${AGENT_WORD}`, "i").test(t)) return true;
+  if (new RegExp(String.raw`(?:^|[;&|\n(][ \t]*)(?:env\s+(?:-\S+\s+)*)?(?:[A-Za-z_]\w*=\S*\s+)*(?:${AGENT_HOME})=\S*\s+(?:[A-Za-z_]\w*=\S*\s+)*${AGENT_WORD}`, "i").test(t)) return true;
   return new RegExp(String.raw`\b(?:export|declare\s+-x|typeset\s+-x|set|setx)\s+(?:${AGENT_HOME})\b|\$\{?env:(?:${AGENT_HOME})\}?\s*=`, "i").test(t);
 }
 
@@ -1222,7 +1223,7 @@ export function oversizeScan(text, ps) {
     if (late()) return ask1();
   }
   for (const v of views) {
-    if (strongTrigger(v) || PROTECTED_WORDS.test(v) || hasBuiltCommandWord(v) || (ps && /(?:^|[;&|\n])\s*&\s*[($]/.test(v))) return ask1();
+    if (strongTrigger(v) || PROTECTED_WORDS.test(v) || hasBuiltCommandWord(v) || (ps && /(?:^|[;&|\n])[ \t]*&\s*[($]/.test(v))) return ask1();
     if (late()) return ask1();
   }
   for (const v of views) {
