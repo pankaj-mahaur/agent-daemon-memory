@@ -10,7 +10,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { adRoot } from "../../ad-root.mjs";
 import { captureFacts } from "./capture.mjs";
-import { buildRecord, latestFor, projectKeyFor, readNamed, repoKeyOf, saveRecord, HANDOFF_STORE } from "./record.mjs";
+import { buildRecord, latestAcross, projectKeysFor, readNamed, repoKeyOf, saveRecord, HANDOFF_STORE } from "./record.mjs";
 import { writeRecord } from "../store.mjs";
 
 const hostOf = (h) => (h === "claude" || h === "codex" ? h : "other");
@@ -38,11 +38,12 @@ export async function writeDraft(o) {
     const got = await captureFacts({ cwd: o.cwd, session: o.session ?? null, env, deadline: o.deadline, changed: o.source !== "stop" });
     if (!got) return { ok: false, why: "not in a git repository, or git had no time left" };
     const root = o.root ?? adRoot({ env });
-    const projectKey = o.projectKey ?? (await projectKeyFor(o.cwd, { env }));
+    const keys = o.projectKey ? [o.projectKey] : await projectKeysFor(o.cwd, { env });
+    const projectKey = keys[0];
     const key = repoKeyOf({ commonDir: got.dirs.commonDir, worktree: got.dirs.worktree, branch: got.facts.branch });
-    const prev = latestFor(root, projectKey, key, { now });
+    const prev = latestAcross(root, keys, key, { now });
     if (!o.force && prev.ok && same(prev.rec.facts, got.facts)) {
-      leavePointer(root, o.session, projectKey, key, prev.name);
+      leavePointer(root, o.session, prev.projectKey, key, prev.name);
       return { ok: true, skipped: true, name: prev.name, rec: prev.rec };
     }
     const rec = buildRecord({ session: o.session ?? null, host: hostOf(o.host), source: o.source, facts: got.facts, now, pinned: false });
@@ -92,8 +93,8 @@ export async function setPinned({ cwd, pinned, env = process.env, now = Date.now
     const id = identityOf(cwd, { env, remainingMs: 2000 });
     if (!id) return { ok: false, why: "not in a git repository" };
     const root = givenRoot ?? adRoot({ env });
-    const projectKey = givenKey ?? (await projectKeyFor(cwd, { env }));
-    const latest = latestFor(root, projectKey, id.key, { now });
+    const latest = latestAcross(root, givenKey ? [givenKey] : await projectKeysFor(cwd, { env }), id.key, { now });
+    const projectKey = latest.projectKey;
     if (!latest.ok) return { ok: false, why: latest.reason === "absent" ? "no handoff is recorded for this worktree and branch" : latest.text };
     if (pinned) {
       const { listRecords } = await import("../store.mjs");

@@ -40,7 +40,8 @@ export async function handoffMain(argv, { out = (l) => console.log(l), err = (l)
     err("packs handoff: this folder is not in a git repository (a handoff is recorded per git worktree and branch)");
     return 1;
   }
-  const projectKey = givenKey ?? (await R.projectKeyFor(cwd, { env }));
+  const keys = givenKey ? [givenKey] : await R.projectKeysFor(cwd, { env });
+  const projectKey = keys[0];
   if (cmd === "save") {
     const { writeDraft } = await import("./draft.mjs");
     const r = await writeDraft({ cwd, session: null, host: "other", source: "typed", env, deadline: Date.now() + 5000, force: true, root, projectKey });
@@ -59,7 +60,7 @@ export async function handoffMain(argv, { out = (l) => console.log(l), err = (l)
     return 0;
   }
   if (cmd === "list") {
-    const rows = R.listKey(root, projectKey, id.key);
+    const rows = keys.flatMap((k) => R.listKey(root, k, id.key)).sort((a, b) => (b.rec?.capturedAt ?? 0) - (a.rec?.capturedAt ?? 0));
     const now = Date.now();
     if (!rows.length) out(`no handoff for this worktree and branch (${id.branch ?? "detached"})`);
     for (const r of rows) {
@@ -70,10 +71,10 @@ export async function handoffMain(argv, { out = (l) => console.log(l), err = (l)
     return 0;
   }
   // rm
-  const names = R.namesFor(root, projectKey, id.key);
-  const doomed = rest.includes("--all") ? names : names.slice(-1);
+  const found = keys.flatMap((k) => R.namesFor(root, k, id.key).map((name) => ({ k, name }))).sort((a, b) => (a.name.split("-")[1] < b.name.split("-")[1] ? -1 : 1));
+  const doomed = rest.includes("--all") ? found : found.slice(-1);
   let n = 0;
-  for (const name of doomed) if (R.removeRecord(root, projectKey, name)) n++;
+  for (const d of doomed) if (R.removeRecord(root, d.k, d.name)) n++;
   out(`removed ${n} handoff${n === 1 ? "" : "s"}`);
   return 0;
 }
