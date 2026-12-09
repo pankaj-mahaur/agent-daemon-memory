@@ -241,3 +241,90 @@ test("a run of blank lines is not quadratic anywhere a command start is looked f
     }
   }
 });
+
+// A blank the word scanner stopped at but did not skip (a form feed, a vertical tab, a no-break space, U+2028 ...) pushed empty words forever: the hook ran
+// out of memory, died, and the call ran. Every case runs in a child with a timeout (a hang must fail the test, not the run).
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const BLANKS = { FF: "\f", VT: "\v", NBSP: " ", LS: " ", PS: " ", NEL: "\u0085", BOM: "﻿", IDEOGRAPHIC: "　" };
+const RANK = { deny: 2, ask: 1 };
+function inChild(cases) {
+  const script = path.join(TMP, "blank-child.mjs");
+  fs.writeFileSync(script, `
+import fs from "node:fs";
+const { selfProtect } = await import(${JSON.stringify(new URL("../src/hooks/self-protect.mjs", import.meta.url).href)});
+const { selfProtectTriggered } = await import(${JSON.stringify(new URL("../src/hooks/tool-before.mjs", import.meta.url).href)});
+const o = { host: "claude", platform: ${JSON.stringify(NATIVE)}, home: ${JSON.stringify(home)}, root: ${JSON.stringify(root)}, folders: [], env: {} };
+const out = [];
+for (const [label, tool, command] of JSON.parse(fs.readFileSync(process.argv[2], "utf8"))) {
+  const p = { tool_name: tool, tool_input: { command }, cwd: ${JSON.stringify(proj)}, session_id: "s" };
+  const t = performance.now();
+  const d = selfProtectTriggered(p) ? (selfProtect(p, o)?.decision ?? "allow") : "allow";
+  out.push([label, d, performance.now() - t]);
+}
+fs.writeFileSync(process.argv[3], JSON.stringify(out));
+`);
+  const input = path.join(TMP, "blank-cases.json");
+  const result = path.join(TMP, "blank-out.json");
+  fs.writeFileSync(input, JSON.stringify(cases));
+  fs.rmSync(result, { force: true });
+  const r = spawnSync(process.execPath, ["--max-old-space-size=512", script, input, result], { timeout: 120_000, encoding: "utf8" });
+  assert.ok(!r.error && r.status === 0 && fs.existsSync(result), `the check hung or died on one of ${cases.length} cases: ${r.error?.message ?? ""} ${(r.stderr ?? "").slice(0, 300)}`);
+  return JSON.parse(fs.readFileSync(result, "utf8"));
+}
+
+test("a form feed, vertical tab, no-break space, U+2028/9, NEL, BOM or ideographic space anywhere in a command neither hangs the check nor loosens it", () => {
+  const bases = ["rm -rf ~/.agent-daemon", "cat ~/.agent-daemon/memory/wrapup.key", "rm -rf ~/.agent-daemon/memory", "ad review accept 1", "echo hi; rm -rf ~/.agent-daemon", "echo a b"];
+  const cases = [];
+  for (const b of bases) {
+    cases.push([`plain|${b}`, "Bash", b], [`plain-ps|${b}`, "PowerShell", b]);
+    for (const [name, w] of Object.entries(BLANKS)) {
+      const sp = b.indexOf(" ");
+      const last = b.lastIndexOf(" ");
+      for (const tool of ["Bash", "PowerShell"]) {
+        const variants = { start: w + b, end: b + w, "in place of the first space": b.slice(0, sp) + w + b.slice(sp + 1), "in place of the last space": b.slice(0, last) + w + b.slice(last + 1), "before the first space": b.slice(0, sp) + w + b.slice(sp), "after ;": b.replace(/; ?/, `;${w}`) };
+        for (const [where, c] of Object.entries(variants)) cases.push([`${name} ${where}|${b}|${tool}`, tool, c]);
+      }
+    }
+  }
+  const results = inChild(cases);
+  const plain = new Map(results.filter(([l]) => l.startsWith("plain")).map(([l, d]) => [l, d]));
+  for (const [label, d, ms] of results) {
+    assert.ok(ms < 3000, `${label}: ${ms.toFixed(0)} ms`);
+    if (label.startsWith("plain")) continue;
+    const [, b, tool] = label.split("|");
+    const want = plain.get(`${tool === "PowerShell" ? "plain-ps" : "plain"}|${b}`);
+    assert.ok((RANK[d] ?? 0) >= (RANK[want] ?? 0), `${label}: ${d}, the plain form is ${want}`);
+  }
+  // (the denied ones really are denied, so the comparison above is not between two allows)
+  for (const b of bases.slice(0, 3)) assert.equal(plain.get(`plain|${b}`), "deny", b);
+});
+
+test("sed skips a CR, form feed or vertical tab after ;, a newline or {: its w, W and e commands, and s///e, are found as with a space", () => {
+  const D = "~/.agent-daemon";
+  const mk = (c) => `sed -n '${c}' f`;
+  const shapes = [`p;WS w ${D}/memory/k`, `p;WS W ${D}/memory/k`, `p;WS e rm -rf ${D}`, `{WS e rm -rf ${D}}`, `p\nWS s/x/rm -rf ${D.replace("/", "\\/")}/e`, `p\nWS w ${D}/memory/k`];
+  const cases = [];
+  for (const sh of shapes) {
+    cases.push([`plain|${sh}`, "Bash", mk(sh.replace("WS ", " "))]);
+    for (const [name, w] of Object.entries({ CR: "\r", FF: "\f", VT: "\v", TAB: "\t", NBSP: " ", LS: " " })) cases.push([`${name}|${sh}`, "Bash", mk(sh.replace("WS ", w))]);
+  }
+  const results = inChild(cases);
+  const plain = new Map(results.filter(([l]) => l.startsWith("plain")).map(([l, d]) => [l.slice(6), d]));
+  for (const [label, d] of results) {
+    if (label.startsWith("plain")) continue;
+    const sh = label.split("|")[1];
+    assert.ok((RANK[d] ?? 0) >= (RANK[plain.get(sh)] ?? 0), `${label}: ${d}, with a space it is ${plain.get(sh)}`);
+  }
+  for (const [sh, d] of plain) assert.notEqual(d, "allow", `with a space, ${sh} is stopped`);
+});
+
+test("PowerShell's call operator after a blank other than a newline, in a line past 64 KB, still asks (a form feed, vertical tab or CR is a blank there)", () => {
+  for (const sep of [" ", "\t", "\r", "\f", "\v", " "]) {
+    for (const lead of [";", "\n", "&&", "|"]) {
+      const c = `${pad(70_000)}a${lead}${sep}& ($x)`;
+      assert.notEqual(decide(c, { tool: "PowerShell" }), "allow", JSON.stringify(`${lead}${sep}& ($x)`));
+    }
+  }
+});
