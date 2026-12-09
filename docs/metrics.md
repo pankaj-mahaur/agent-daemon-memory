@@ -79,8 +79,9 @@ asked or stopped. A `–` means the rule log no longer reaches back that far.
 - `report --share-link` prints a prefilled GitHub Discussions post with those counts and
   nothing else. Nothing is sent: you open it and decide.
 - `report --purge` removes what the history import found in this project (its sentences
-  and the learnings from it still waiting for review), in your own terminal after you
-  type `y`. Accepted learnings stay.
+  and the learnings from it still waiting for review) and the plan, handoff, map and skill
+  records the packs kept for it, in your own terminal after you type `y`.
+  Accepted learnings stay, and so do the packs' key and settings.
 - A week after you install, `doctor` points to the feedback thread.
 
 Your learnings themselves: [list, edit, forget, export](learnings.md).

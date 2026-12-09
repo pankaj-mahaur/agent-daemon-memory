@@ -135,9 +135,18 @@ function counts(db) {
  * facts travel only with globalMemory (default: when every project goes).
  * → { dest, schemaVersion, tables, bytes, sha256 }
  */
-export async function exportStore(dbPath, { dest, projectIds = null, slugs = [], globalMemory = projectIds == null } = {}) {
+export async function exportStore(dbPath, { dest, projectIds = null, slugs = [], globalMemory = projectIds == null, root } = {}) {
   if (typeof dest !== "string" || !dest) throw fail("EXPORT_BAD_DEST", "exportStore: dest is required");
   dest = path.resolve(dest);
+  // A destination that is itself a link (dangling or not) is never written through.
+  try {
+    if (fs.lstatSync(dest).isSymbolicLink()) throw fail("EXPORT_BAD_DEST", `exportStore: ${dest} is a link; name a file`);
+  } catch (e) {
+    if (e?.code === "EXPORT_BAD_DEST") throw e;
+  }
+  // Nothing the packs keep (plans, handoffs, the map, skill data, their key and settings) is a place an export writes into or over.
+  // `root`: the ad root the store sits in (default: the folder holding the store file).
+  if ((await import("../packs/stores.mjs")).isExportExcluded(root ?? path.dirname(path.resolve(dbPath)), dest)) throw fail("EXPORT_EXCLUDED", `exportStore: ${dest} is where the packs keep their data; choose another place`);
   if (fs.existsSync(dest)) throw fail("EXPORT_DEST_EXISTS", `exportStore: ${dest} already exists`);
   if (!fs.existsSync(dbPath)) throw fail("EXPORT_NO_STORE", "exportStore: this memory has no store yet");
   if (projectIds != null && !Array.isArray(projectIds)) throw fail("EXPORT_BAD_PROJECTS", "exportStore: projectIds must be an array");
