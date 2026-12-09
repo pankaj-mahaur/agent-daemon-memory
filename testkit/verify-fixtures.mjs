@@ -11,6 +11,7 @@ import { detectProject } from "../src/verify/detect.mjs";
 import { selectTechniques } from "../src/verify/select.mjs";
 import { grantFingerprints, repoTrust } from "../src/verify/repo-trust.mjs";
 import { mutationTrustItems } from "../src/verify/mutate.mjs";
+import { outsideRunnerEnv } from "./child-env.mjs";
 
 export const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "test", "fixtures", "verify");
 
@@ -59,10 +60,7 @@ export function touch(dir, rel, line = "// changed\n") {
 /** An env whose home and ad root are a fresh temp folder. */
 export function tempHomeEnv() {
   const home = tmpDir("ad-verify-home-");
-  const env = { ...process.env, HOME: home, USERPROFILE: home, AD_ROOT: path.join(home, ".agent-daemon") };
-  delete env.NODE_TEST_CONTEXT;
-  delete env.AD_SESSION_ID;
-  delete env.CLAUDE_CODE_SESSION_ID;
+  const env = outsideRunnerEnv({ home, extra: { AD_ROOT: path.join(home, ".agent-daemon") } });
   return { home, env };
 }
 

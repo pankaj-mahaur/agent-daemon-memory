@@ -178,7 +178,7 @@ async function failOpen(why) {
   await readPayload();
   try {
     const file = path.join(root, "hooks", "hook.log");
-    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
     fs.appendFileSync(file, `${new Date().toISOString()} tool.before couldn't check a call (it ran unchecked): ${why}\n`);
   } catch {
     // the log is best-effort

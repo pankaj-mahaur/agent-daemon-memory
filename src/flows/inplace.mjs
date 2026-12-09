@@ -12,6 +12,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { hasDotGit } from "./dotgit.mjs";
 
 const ID = /^ip-\d{8}T\d{6}-[0-9a-f]{6}$/;
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
@@ -28,7 +29,7 @@ function inside(project, rel) {
   const abs = path.resolve(project, rel);
   const r = path.relative(project, abs);
   if (!r || r.startsWith("..") || path.isAbsolute(r)) return null;
-  if (r.split(path.sep)[0].toLowerCase() === ".git") return null;
+  if (hasDotGit(r)) return null; // git's own state, at any depth: a hook or config written there runs code
   // No symlink on the way out of the project: the real parent must sit inside the real project.
   try {
     const realProject = fs.realpathSync(project);
@@ -98,7 +99,13 @@ export function undo({ root, id }) {
     }
     const now = shaOf(abs);
     if (now === f.before) continue;
-    if (rec.ended && now !== f.after) {
+    // Before `end` there is no recorded post-run state, so the file's current bytes can't be told from the
+    // user's own later edits: leave it, and say how to go on.
+    if (!rec.ended) {
+      kept.push({ path: f.path, why: "the run wasn't ended, so this can't tell your later edits from the run's; it was left as it is (run `flows inplace end --id " + id + "` to record the files as they are now, then undo)" });
+      continue;
+    }
+    if (now !== f.after) {
       kept.push({ path: f.path, why: "it changed after the run, so it was left as it is" });
       continue;
     }

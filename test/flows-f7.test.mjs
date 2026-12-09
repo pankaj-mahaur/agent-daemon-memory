@@ -29,10 +29,12 @@ function home({ on = false } = {}) {
   if (on) fs.writeFileSync(path.join(root, "flows", "config.json"), JSON.stringify({ secondOpinion: { value: "on", saved: "2026-12-06T00:00:00.000Z" } }));
   const bin = path.join(h, "bin");
   fs.mkdirSync(bin);
-  const diff = path.join(h, "run.diff");
+  const meta = path.join(h, "wt", ".flows-meta");
+  fs.mkdirSync(meta, { recursive: true });
+  const diff = path.join(meta, "run.diff");
   // A diff that carries a secret: it must never reach the other CLI.
   fs.writeFileSync(diff, "diff --git a/x.js b/x.js\n+const key = \"ghp_" + "a".repeat(36) + "\";\n+if (a = b) go();\n");
-  const lens = path.join(h, "lens.md");
+  const lens = path.join(meta, "lens.md");
   fs.writeFileSync(lens, "correctness: assignments in conditions\n");
   return { h, root, bin, diff, lens };
 }
@@ -145,10 +147,14 @@ test("fallbacks: missing, not signed in, failed, timed out, over budget, unknown
   assert.ok(Date.now() - t0 < 4000);
   r = await run(H, "claude", envFor(H), { limits2: { ...SO.SECOND_OPINION_LIMITS, diffBytes: 10 } });
   assert.match(r.text, /skipped, the diff file is \d+ bytes, over the 10-byte budget/);
-  const key = path.join(H.h, "id_key");
+  const key = path.join(path.dirname(H.diff), "id_key");
   fs.writeFileSync(key, "-----BEGIN KEY-----\nabc\n");
   r = await cli(H, ["second-opinion", "run", "--from", "claude", "--diff", key], { env: envFor(H) });
   assert.match(r.text, /skipped, the diff file doesn't read as a diff/);
+  const outside = path.join(H.h, "id_key"); // a key file outside any meta folder is refused before it is even read
+  fs.writeFileSync(outside, "-----BEGIN KEY-----\nabc\n");
+  r = await cli(H, ["second-opinion", "run", "--from", "claude", "--diff", outside], { env: envFor(H) });
+  assert.match(r.text, /skipped, the diff file isn't in the run's meta folder/);
   const link = path.join(H.h, "link.diff");
   fs.symlinkSync(H.diff, link);
   r = await cli(H, ["second-opinion", "run", "--from", "claude", "--diff", link], { env: envFor(H) });
@@ -187,8 +193,8 @@ test("the critique preset names the second opinion on each host, never as a memo
 
 test("flows status --allow carries one narrow rule for the second opinion: run meta files only", async () => {
   const { pasteBlock } = await import("../src/flows/paste-block.mjs");
-  const { rules } = pasteBlock({ T: "/p/repo" });
+  const { rules } = pasteBlock({ T: "/p/repo", pluginRoot: "/h/plug/flow" });
   const so = rules.filter((r) => r.includes("second-opinion"));
   assert.equal(so.length, 1);
-  assert.match(so[0], /^Bash\(node "\*\/server\/flows\.mjs" second-opinion run --from claude --diff "\/p\/repo\/\.claude\/worktrees\/flows-\*\/[^"]+\/\*" --lens "\/p\/repo\/\.claude\/worktrees\/flows-\*\/[^"]+\/\*"\)$/);
+  assert.match(so[0], /^Bash\(node "\/h\/plug\/flow\/server\/flows\.mjs" second-opinion run --from claude --diff "\/p\/repo\/\.claude\/worktrees\/flows-\*\/[^"]+\/\*" --lens "\/p\/repo\/\.claude\/worktrees\/flows-\*\/[^"]+\/\*"\)$/);
 });

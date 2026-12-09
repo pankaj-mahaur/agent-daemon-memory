@@ -43,7 +43,7 @@ test("the committed plugin's MCP server answers initialize", async () => {
   const { env, h } = tempHome();
   const entry = JSON.parse(fs.readFileSync(path.join(PLUGIN, ".mcp.json"), "utf8")).mcpServers[PRODUCT.mcpServerKey];
   const r = await new Promise((resolve) => {
-    const c = spawn(process.execPath, entry.args.map(expand), { env, cwd: h, stdio: ["pipe", "pipe", "pipe"] });
+    const c = spawn(process.execPath, entry.args.map(expand), { env, cwd: fs.mkdtempSync(path.join(os.tmpdir(), "ad-cwd-")), stdio: ["pipe", "pipe", "pipe"] });
     let out = "";
     let err = "";
     c.stdout.on("data", (d) => (out += d));
@@ -67,7 +67,7 @@ test("each committed plugin hook exits 0", () => {
     for (const hk of groups.flatMap((g) => g.hooks)) {
       assert.equal(hk.command, "node");
       const input = JSON.stringify({ hook_event_name: event, session_id: "s1", cwd: h, prompt: "hello", transcript_path: path.join(h, "t.jsonl") });
-      const r = spawnSync(process.execPath, hk.args.map(expand), { env, cwd: h, input, encoding: "utf8", timeout: 15000 });
+      const r = spawnSync(process.execPath, hk.args.map(expand), { env, cwd: fs.mkdtempSync(path.join(os.tmpdir(), "ad-cwd-")), input, encoding: "utf8", timeout: 15000 });
       assert.equal(r.status, 0, `${event}: ${r.stderr}`);
     }
   }
@@ -93,6 +93,7 @@ test("marketplace.json lists each plugin by a relative path or its release tag",
       assert.equal(p.source.url, `https://github.com/${PRODUCT.marketplaceRepo}.git`, p.name);
       assert.equal(p.source.path, `plugins/${p.name}`, p.name);
       assert.equal(p.source.ref, `${p.name}--v${p.version}`, p.name);
+      assert.match(p.source.sha, /^[0-9a-f]{40}$/, `${p.name}: a git source is pinned to a commit (sha next to ref)`);
       dir = p.source.path;
     }
     const manifest = JSON.parse(fs.readFileSync(path.join(REPO, dir, ".claude-plugin", "plugin.json"), "utf8"));

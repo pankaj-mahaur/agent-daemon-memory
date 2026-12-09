@@ -465,7 +465,7 @@ test("MCP: an unbound server runs and trusts nothing", async () => {
   const { env, home } = tempHomeEnv();
   const envNoProject = { ...env, AD_MEMORY_DB: undefined, AD_MEMORY_PROJECT: undefined, CLAUDE_PROJECT_DIR: undefined };
   const INIT = { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } };
-  const res = await driveServer(envNoProject, [INIT, { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "verify_run", arguments: {} } }, { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "verify_trust", arguments: {} } }], 20000, { cwd: home });
+  const res = await driveServer(envNoProject, [INIT, { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "verify_run", arguments: {} } }, { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "verify_trust", arguments: {} } }], 20000, { cwd: tmpDir("ad-vx-cwd-") });
   assert.match(text(res[2]), /isn't bound to a project/);
   assert.match(text(res[3]), /isn't bound to a project/);
 });

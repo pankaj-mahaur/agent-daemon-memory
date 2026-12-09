@@ -6,17 +6,15 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { outsideRunnerEnv } from "../testkit/child-env.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const EVALS = path.join(ROOT, "evals");
 const GRADER_TYPES = new Set(["regex", "tool_used", "tool_order", "file_exists", "llm", "baseline"]);
 const REQUIRED = { regex: ["pattern"], tool_used: ["tool"], tool_order: ["before", "after"], file_exists: ["path"], llm: [], baseline: ["baseline_file"] };
 // `node --test` inside a test run must not think it is a subtest of this one.
-const cleanEnv = (extra) => {
-  const e = { ...process.env, ...extra };
-  delete e.NODE_TEST_CONTEXT;
-  return e;
-};
+// It also gets a temp home (extra.HOME), never the real one.
+const cleanEnv = (extra) => outsideRunnerEnv({ home: extra.HOME, extra });
 const KNOWN_SKILLS = new Set(["verify-change", "verify-run", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"]);
 
 // A case is a folder with a case.yaml or prompt.md; groups are the folders above it.

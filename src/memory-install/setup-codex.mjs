@@ -30,9 +30,13 @@ export const codexHooksFile = (ctx) => path.join(codexHome(ctx), "hooks.json");
 /**
  * A root a shell would read something into: $ (pwsh, sh), ` (pwsh, sh), % and ! (cmd,
  * the latter with delayed expansion), " and the curly double quotes PowerShell takes for
- * it, and control characters (a line break ends the command).
+ * it, a backslash (an escape in sh: a\"b ends up as a"b), and control characters (a line
+ * break ends the command). On Windows the backslash is the path separator (the launcher's
+ * is written with slashes, the node word keeps them unquoted): unsafeRoot() leaves it out there.
  */
-export const UNSAFE_ROOT = /[$`%!"\u{201C}\u{201D}\u{201E}\u{0}-\u{1F}\u{7F}]/u;
+export const UNSAFE_ROOT = /[$`%!"\\\u{201C}\u{201D}\u{201E}\u{0}-\u{1F}\u{7F}]/u;
+const UNSAFE_ROOT_WIN = /[$`%!"\u{201C}\u{201D}\u{201E}\u{0}-\u{1F}\u{7F}]/u;
+export const unsafeRoot = (p, platform = process.platform) => (platform === "win32" ? UNSAFE_ROOT_WIN : UNSAFE_ROOT).test(String(p));
 
 const slash = (p, platform) => (platform === "win32" ? String(p).replace(/\\/g, "/") : String(p));
 /**
@@ -45,7 +49,7 @@ const slash = (p, platform) => (platform === "win32" ? String(p).replace(/\\/g, 
  */
 export const WIN_PLAIN_PATH = /^[A-Za-z0-9_.:\/\\-]+$/;
 export const codexNode = (node, platform = process.platform) => {
-  if (!node || node === "node" || UNSAFE_ROOT.test(String(node))) return "node";
+  if (!node || node === "node" || unsafeRoot(node, process.platform === "win32" ? "win32" : platform)) return "node";
   // Windows keeps the backslashes: `cmd /C` reads an unquoted C:/… as a switch.
   if (platform === "win32") return WIN_PLAIN_PATH.test(String(node)) ? String(node).replace(/\//g, "\\") : "node";
   return `"${slash(node, platform)}"`;

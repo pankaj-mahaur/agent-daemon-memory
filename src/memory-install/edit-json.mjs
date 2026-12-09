@@ -8,6 +8,7 @@
 //   jsonEntry(text) → {ok, entry?, error?}
 
 import { applyEdits, findNodeAtLocation, modify, parse, parseTree, printParseErrorCode } from "jsonc-parser";
+import { duplicateKeyError } from "./dup-keys.mjs";
 import { isDeepStrictEqual } from "node:util";
 import { PRODUCT } from "../product.mjs";
 
@@ -34,6 +35,8 @@ export function parseJson(text) {
   const root = parse(text, errors, { allowTrailingComma: true, disallowComments: false });
   if (errors.length) return { ok: false, error: `it isn't valid JSON (${printParseErrorCode(errors[0].error)} at offset ${errors[0].offset})` };
   if (!root || typeof root !== "object" || Array.isArray(root)) return { ok: false, error: "its top level isn't an object" };
+  const dup = duplicateKeyError(text);
+  if (dup) return { ok: false, error: dup };
   if (root.mcpServers !== undefined && (!root.mcpServers || typeof root.mcpServers !== "object" || Array.isArray(root.mcpServers))) return { ok: false, error: "its mcpServers isn't an object" };
   return { ok: true, root };
 }
