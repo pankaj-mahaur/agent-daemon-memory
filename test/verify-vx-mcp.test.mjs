@@ -463,9 +463,12 @@ test("MCP: the three tools are listed with closed schemas; verify_run is marked 
 
 test("MCP: an unbound server runs and trusts nothing", async () => {
   const { env, home } = tempHomeEnv();
+  // The folder sits INSIDE the temp home: the walk up for a project marker stops at the home. A temp folder beside it would walk on up
+  // (on Windows the temp folder is under the real profile, whose own .agent-daemon is a marker) and bind a project.
+  const cwd = fs.mkdtempSync(path.join(home, "cwd-"));
   const envNoProject = { ...env, AD_MEMORY_DB: undefined, AD_MEMORY_PROJECT: undefined, CLAUDE_PROJECT_DIR: undefined };
   const INIT = { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } };
-  const res = await driveServer(envNoProject, [INIT, { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "verify_run", arguments: {} } }, { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "verify_trust", arguments: {} } }], 20000, { cwd: tmpDir("ad-vx-cwd-") });
+  const res = await driveServer(envNoProject, [INIT, { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "verify_run", arguments: {} } }, { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "verify_trust", arguments: {} } }], 20000, { cwd });
   assert.match(text(res[2]), /isn't bound to a project/);
   assert.match(text(res[3]), /isn't bound to a project/);
 });
