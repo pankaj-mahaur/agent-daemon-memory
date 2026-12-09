@@ -1,23 +1,95 @@
 name: test
 
+# Pull requests and pushes to main run one quick job (about a minute): the static checks and the
+# package build. The tests are the author's job: `npm run ci:local` before every push or PR.
+# The full matrix (ubuntu, macOS, Windows; node 22 and 24; flows shards; install e2e; flows run)
+# runs nightly (03:00 IST) and on workflow_dispatch (the release workflow dispatches it), and a
+# failed nightly opens or updates one `nightly-ci` issue. It blocks nobody.
+
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "30 21 * * *"
   workflow_dispatch:
+    inputs:
+      os:
+        description: "Which OS to run the full matrix on"
+        type: choice
+        options: [all, ubuntu-latest, macos-latest, windows-latest]
+        default: all
 
 permissions:
   contents: read
 
+# A new push cancels the old run of the same branch or PR; main and the nightly run are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  quick:
+    name: quick / ubuntu
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Brand check
+        run: node scripts/check-brand.mjs --strict --tracked
+
+      - name: Claims check
+        run: node scripts/check-claims.mjs
+
+      - name: Flows personal, import and pack checks
+        run: |
+          node scripts/check-flows-personal.mjs
+          node scripts/check-flows-imports.mjs
+          node scripts/check-flows-pack.mjs
+
+      - name: Package build
+        run: npm run build
+
+  # Which OSes the nightly matrix covers: all of them, or the one chosen on dispatch.
+  plan:
+    name: plan
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      os: ${{ steps.os.outputs.os }}
+    steps:
+      - name: Pick the OS list
+        id: os
+        env:
+          CHOICE: ${{ inputs.os }}
+        run: |
+          case "${CHOICE:-all}" in
+            ubuntu-latest|macos-latest|windows-latest) echo "os=[\"$CHOICE\"]" >> "$GITHUB_OUTPUT" ;;
+            *) echo 'os=["ubuntu-latest","macos-latest","windows-latest"]' >> "$GITHUB_OUTPUT" ;;
+          esac
+
   test:
     name: ${{ matrix.os }} / node ${{ matrix.node }}
+    needs: plan
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON(needs.plan.outputs.os) }}
         node: ["22", "24"]
 
     steps:
@@ -66,17 +138,18 @@ jobs:
   # pair splits the run in two (node's --test-shard) so a slow runner never holds one 20-minute step.
   flows:
     name: flows ${{ matrix.os }} / node ${{ matrix.node }} / ${{ matrix.shard }}
+    needs: plan
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        node: ["22"]
+        os: ${{ fromJSON(needs.plan.outputs.os) }}
+        node: ["22", "24"]
         shard: ["1/2", "2/2"]
-        include:
-          - { os: ubuntu-latest, node: "24", shard: "1/2" }
-          - { os: ubuntu-latest, node: "24", shard: "2/2" }
+        exclude:
+          - { os: macos-latest, node: "24" }
+          - { os: windows-latest, node: "24" }
 
     steps:
       - name: Checkout
@@ -122,15 +195,18 @@ jobs:
   #   - Windows: core.filemode=false can't see a chmod; there the check is that run diffs carry no mode change.
   flows-run:
     name: flows run / ${{ matrix.os }} ${{ matrix.mode }}
+    needs: plan
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: macos-latest, mode: plain }
-          - { os: macos-latest, mode: sandboxed }
-          - { os: windows-latest, mode: plain }
+        os: ${{ fromJSON(needs.plan.outputs.os) }}
+        mode: [plain, sandboxed]
+        exclude:
+          - { os: ubuntu-latest, mode: plain }
+          - { os: ubuntu-latest, mode: sandboxed }
+          - { os: windows-latest, mode: sandboxed }
 
     steps:
       - name: Checkout
@@ -175,12 +251,13 @@ jobs:
 
   install-e2e:
     name: install e2e / ${{ matrix.os }}
+    needs: plan
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON(needs.plan.outputs.os) }}
 
     steps:
       - name: Checkout
@@ -208,3 +285,35 @@ jobs:
         env:
           AD_E2E: "1"
         run: node --test --test-concurrency=1 test/e2e/install-e2e.test.mjs
+
+  # One issue for a failed nightly, not one per night: open it, or comment on the open one.
+  nightly-issue:
+    name: nightly issue
+    needs: [plan, test, flows, flows-run, install-e2e]
+    if: always() && github.event_name == 'schedule' && contains(needs.*.result, 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      actions: read
+    steps:
+      - name: Open or update the nightly-ci issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          failing="$(gh run view "$RUN_ID" --repo "$REPO" --json jobs --jq '.jobs[] | select(.conclusion == "failure") | "- " + .name')"
+          body="Nightly run $(date -u +%F): $RUN_URL
+
+          Failing jobs:
+          $failing"
+          gh label create nightly-ci --repo "$REPO" --color B60205 --description "The nightly full matrix failed" 2>/dev/null || true
+          existing="$(gh issue list --repo "$REPO" --label nightly-ci --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$REPO" --body "$body"
+          else
+            gh issue create --repo "$REPO" --label nightly-ci --title "Nightly CI is failing" --body "$body"
+          fi

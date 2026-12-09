@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseArgs, filterByPattern, pickQuick, classify, isolatedEnv, diffMeta, OTHER_HOST_VAR, OTHER_HOST_DIR } from "../scripts/ci-local.mjs";
+
+const ALL = ["test/memory-scope.test.mjs", "test/flows-run.test.mjs", "test/flows-verify.test.mjs", "test/startup.test.mjs"];
+
+test("ci-local: arguments", () => {
+  assert.deepEqual(parseArgs(["--quick", "--file", "flows", "--file=scope"]), { quick: true, files: ["flows", "scope"], help: false });
+  assert.throws(() => parseArgs(["--file"]), /needs a pattern/);
+  assert.throws(() => parseArgs(["--nope"]), /unknown argument/);
+});
+
+test("ci-local: --file matches by path substring", () => {
+  assert.deepEqual(filterByPattern(ALL, ["FLOWS"]), ["test/flows-run.test.mjs", "test/flows-verify.test.mjs"]);
+});
+
+test("ci-local: --quick picks touched tests and dependents by name", () => {
+  const picked = pickQuick(["src/memory/scope.mjs", "test/startup.test.mjs", "docs/x.md", "src/flows/verify.mjs", "src/index.mjs"], ALL);
+  assert.deepEqual(picked, ["test/flows-verify.test.mjs", "test/memory-scope.test.mjs", "test/startup.test.mjs"]);
+});
+
+test("ci-local: a seam refusal is skipped only inside an agent's shell", () => {
+  const out = "Error: test seams need node --test";
+  assert.equal(classify({ ok: true, output: "", agentShell: true }), "pass");
+  assert.equal(classify({ ok: false, output: out, agentShell: true }), "seam");
+  assert.equal(classify({ ok: false, output: out, agentShell: false }), "fail");
+  assert.equal(classify({ ok: false, output: "AssertionError", agentShell: true }), "fail");
+  assert.equal(classify({ ok: false, output: "AssertionError", agentShell: true, file: "test/startup.test.mjs" }), "seam");
+  assert.equal(classify({ ok: false, output: "AssertionError", agentShell: false, file: "test/startup.test.mjs" }), "fail");
+});
+
+test("ci-local: steps get a temp home, and the metadata diff reports changes", () => {
+  const e = isolatedEnv("/tmp/h", { HOME: "/real", PATH: "/bin" });
+  assert.equal(e.HOME, "/tmp/h");
+  assert.equal(e.USERPROFILE, "/tmp/h");
+  assert.equal(e[OTHER_HOST_VAR], `/tmp/h/${OTHER_HOST_DIR}`);
+  assert.equal(e.CLAUDE_CONFIG_DIR, "/tmp/h/.claude");
+  assert.ok(e.XDG_CONFIG_HOME.startsWith("/tmp/h"));
+  assert.equal(e.PATH, "/bin");
+  assert.deepEqual(diffMeta(new Map([["a", 1], ["b", 1]]), new Map([["b", 2], ["c", 1]])), { added: ["c"], removed: ["a"], changed: ["b"] });
+});
