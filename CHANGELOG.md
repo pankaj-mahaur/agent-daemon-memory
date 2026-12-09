@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Security: the dialog of every loosening (`protect off`, `verify config` loosening, registering an `AD_ROOT`) now says "If you didn't just ask for this yourself, click Cancel: an agent may be trying to turn off a safety check." (macOS and Windows get a Cancel button). `sealRecord` reads the signing key and throws when there is none; only setup and the user-only commands make the key, and `protect on` or a tightening write makes none.
 - Security: self-protection's findings from the 9 Dec audit (docs/security.md, docs/rules.md).
   The switches the user alone may flip are tamper-evident: `protect off` and `verify config` seal their
   records with an HMAC made with this install's own secret (the wrap-up key, one purpose each), and a
