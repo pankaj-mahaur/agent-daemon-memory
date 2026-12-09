@@ -1154,7 +1154,7 @@ const GIT_VERB = /(?<![\w-])(?:checkout|restore|apply|am|reset|stash|clean|merge
 const execSignal = (x) => EXEC_SIGNAL.test(x) || (GIT_WORD.test(x) && GIT_VERB.test(x));
 // Past this a command is judged by what it names and can do, not parsed (the parse stops at 64 KB, rules/shell.mjs MAX_INPUT, and costs hundreds of ms by 30 KB).
 const OVERSIZE = 16 * 1024;
-const OVERSIZE_BUDGET_MS = 120;
+const OVERSIZE_BUDGET_MS = 400;
 // A write in the text of a command: a redirect, or a program that writes, moves, links or removes.
 const WRITE_OPERATOR = /(?<![<>=&\d-])>{1,2}(?![=>&(])|(?<![\w-])(?:tee|cp|mv|ln|dd|install|rm|rmdir|truncate|shred|unlink|touch|mkdir|rsync|chmod|chown|sed\s+-\w*i|set-content|add-content|out-file|new-item|remove-item|move-item|copy-item|writeFile\w*|appendFile\w*|write_text|write_bytes|file_put_contents)(?![\w-])/i;
 
