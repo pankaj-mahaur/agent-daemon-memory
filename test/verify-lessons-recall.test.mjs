@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { outsideRunnerEnv } from "../testkit/child-env.mjs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HOME = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "ad-lessons-recall-")));
@@ -44,7 +45,7 @@ function freshSession(project, query) {
     const svc = createMemoryService({ scope: { kind: "project", dir: project, keys, source: "arg" } });
     console.log(JSON.stringify({ recent: renderLearnings(await svc.recent()), search: renderLearnings(await svc.search({ query: ${JSON.stringify(query)} })) }));
   `;
-  const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], { env: { ...process.env, NODE_TEST_CONTEXT: "" }, encoding: "utf8", timeout: 60_000 });
+  const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], { env: outsideRunnerEnv({ home: HOME }), encoding: "utf8", timeout: 60_000 });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split("\n").pop());
 }

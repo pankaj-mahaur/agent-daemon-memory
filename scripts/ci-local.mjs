@@ -13,6 +13,7 @@ import crypto from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { NEEDS_REAL_UID, decideMode, makeSandbox } from "./real-home-sandbox.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const NODE = process.execPath;
@@ -23,6 +24,10 @@ const NODE = process.execPath;
 export const OTHER_HOST_VAR = ["COD", "EX_HOME"].join("");
 export const OTHER_HOST_DIR = "." + ["cod", "ex"].join("");
 let TEMP_HOME = null;
+// On Linux with bwrap every step also runs where the real ~/.agent-daemon, ~/.claude, ... are temp folders
+// (the product reads the passwd home on purpose, so a temp HOME alone does not shield them). See real-home-sandbox.mjs.
+let SANDBOX = null;
+const wrap = (args, file = "") => (SANDBOX && !NEEDS_REAL_UID.includes(file) ? [SANDBOX.prefix[0], [...SANDBOX.prefix.slice(1), NODE, ...args]] : [NODE, args]);
 export function isolatedEnv(home, base = process.env) {
   return {
     ...base,
@@ -36,8 +41,12 @@ export function isolatedEnv(home, base = process.env) {
     [OTHER_HOST_VAR]: path.join(home, OTHER_HOST_DIR),
   };
 }
-function stepEnv(extra = {}) {
-  return { ...isolatedEnv(TEMP_HOME), ...extra };
+function stepEnv(extra = {}, sandboxed = !!SANDBOX) {
+  if (SANDBOX && !sandboxed) return { ...process.env, ...extra }; // a NEEDS_REAL_UID file: your own environment
+  const e = isolatedEnv(TEMP_HOME);
+  // Inside the sandbox the real folders are already temp ones; HOME stays real (a temp HOME under /tmp changes the guard tests).
+  if (sandboxed) { e.HOME = process.env.HOME; e.USERPROFILE = process.env.USERPROFILE; if (e.USERPROFILE === undefined) delete e.USERPROFILE; }
+  return { ...e, ...extra };
 }
 
 // File list and mtimes only (no contents) of the real ~/.agent-daemon, to prove the run left it alone.
@@ -73,10 +82,11 @@ export const STATIC_STEPS = [
 ];
 
 export function parseArgs(argv) {
-  const o = { quick: false, files: [], help: false };
+  const o = { quick: false, files: [], help: false, allowRealHome: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--quick") o.quick = true;
+    else if (a === "--allow-real-home") o.allowRealHome = true;
     else if (a === "--help" || a === "-h") o.help = true;
     else if (a === "--file") {
       if (i + 1 >= argv.length) throw new Error("--file needs a pattern");
@@ -147,7 +157,8 @@ function hasClaude() {
 function run(name, args, extraEnv = {}) {
   const t0 = Date.now();
   console.log(`\n== ${name}`);
-  const r = spawnSync(NODE, args, { cwd: ROOT, stdio: "inherit", env: stepEnv(extraEnv) });
+  const [c, a] = wrap(args);
+  const r = spawnSync(c, a, { cwd: ROOT, stdio: "inherit", env: stepEnv(extraEnv) });
   return { name, ok: r.status === 0, secs: (Date.now() - t0) / 1000 };
 }
 
@@ -177,7 +188,8 @@ function runFile(file, extraEnv = {}) {
   return new Promise((resolve) => {
     const t0 = Date.now();
     const chunks = [];
-    const child = spawn(NODE, ["--test", "--test-timeout=180000", "--test-concurrency=1", file], { cwd: ROOT, env: stepEnv(extraEnv) });
+    const [c, a] = wrap(["--test", "--test-timeout=180000", "--test-concurrency=1", file], file);
+    const child = spawn(c, a, { cwd: ROOT, env: stepEnv(extraEnv, c !== NODE) });
     child.stdout.on("data", (d) => chunks.push(d));
     child.stderr.on("data", (d) => chunks.push(d));
     child.on("close", (code) => {
@@ -221,13 +233,18 @@ async function main() {
     process.exit(2);
   }
   if (opts.help) {
-    console.log("usage: npm run ci:local -- [--quick] [--file <pattern>]...");
+    console.log("usage: npm run ci:local -- [--quick] [--file <pattern>]... [--allow-real-home]");
     return;
   }
   const t0 = Date.now();
   TEMP_HOME = fs.mkdtempSync(path.join(os.tmpdir(), `ci-local-home-${crypto.randomBytes(3).toString("hex")}-`));
+  const partialRun = opts.quick || opts.files.length > 0;
+  const mode = decideMode({ partial: partialRun, allowRealHome: opts.allowRealHome });
+  if (mode.note) console.error(`ci:local: ${mode.note}`);
+  if (mode.mode === "refuse") { fs.rmSync(TEMP_HOME, { recursive: true, force: true }); process.exit(2); }
+  if (mode.mode === "sandbox") { SANDBOX = makeSandbox(); console.log(`sandbox: bwrap, ${SANDBOX.covered.length} real folder(s) replaced by temp folders`); }
   const before = homeMeta();
-  const cleanup = () => { try { fs.rmSync(TEMP_HOME, { recursive: true, force: true }); } catch {} };
+  const cleanup = () => { try { fs.rmSync(TEMP_HOME, { recursive: true, force: true }); SANDBOX?.cleanup(); } catch {} };
   process.on("SIGINT", () => { cleanup(); process.exit(130); });
   if (process.env.AD_TOOL_SHELL === "1") {
     console.log("note: AD_TOOL_SHELL=1 is set, so you are inside an agent's shell. Seam tests refuse to run here and are skipped (counted below):\n      run ci:local in your own terminal for them, or the nightly run covers them. AD_TOOL_SHELL is left set.");

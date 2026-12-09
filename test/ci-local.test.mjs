@@ -5,7 +5,8 @@ import { parseArgs, filterByPattern, pickQuick, classify, isolatedEnv, diffMeta,
 const ALL = ["test/memory-scope.test.mjs", "test/flows-run.test.mjs", "test/flows-verify.test.mjs", "test/startup.test.mjs"];
 
 test("ci-local: arguments", () => {
-  assert.deepEqual(parseArgs(["--quick", "--file", "flows", "--file=scope"]), { quick: true, files: ["flows", "scope"], help: false });
+  assert.deepEqual(parseArgs(["--quick", "--file", "flows", "--file=scope"]), { quick: true, files: ["flows", "scope"], help: false, allowRealHome: false });
+  assert.equal(parseArgs(["--allow-real-home"]).allowRealHome, true);
   assert.throws(() => parseArgs(["--file"]), /needs a pattern/);
   assert.throws(() => parseArgs(["--nope"]), /unknown argument/);
 });
@@ -38,4 +39,20 @@ test("ci-local: steps get a temp home, and the metadata diff reports changes", (
   assert.ok(e.XDG_CONFIG_HOME.startsWith("/tmp/h"));
   assert.equal(e.PATH, "/bin");
   assert.deepEqual(diffMeta(new Map([["a", 1], ["b", 1]]), new Map([["b", 2], ["c", 1]])), { added: ["c"], removed: ["a"], changed: ["b"] });
+});
+
+test("real-home sandbox: without bwrap a full run is refused unless allowed; scoped, CI and --allow-real-home runs go on with a warning", async () => {
+  const sb = await import("../scripts/real-home-sandbox.mjs");
+  if (sb.bwrapWorks()) {
+    assert.equal(sb.decideMode({}).mode, "sandbox");
+    const s = sb.makeSandbox();
+    try { assert.ok(s.prefix.includes("--dev-bind") && s.covered.every((c) => c.startsWith(sb.realHome()))); } finally { s.cleanup(); }
+    return;
+  }
+  assert.equal(sb.decideMode({ env: {} }).mode, "refuse");
+  for (const o of [{ partial: true }, { allowRealHome: true }, { env: { CI: "1" } }]) {
+    const d = sb.decideMode({ env: {}, ...o });
+    assert.equal(d.mode, "temp-home");
+    assert.match(d.note, /NOT shielded/);
+  }
 });

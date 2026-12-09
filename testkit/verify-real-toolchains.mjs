@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fixture, tmpDir } from "./verify-fixtures.mjs";
+import { outsideRunnerEnv } from "./child-env.mjs";
 import { detectProject } from "../src/verify/detect.mjs";
 import { selectTechniques } from "../src/verify/select.mjs";
 import { mavenViaJava, runPlan, resolveTool } from "../src/verify/run.mjs";
@@ -30,9 +31,9 @@ export function realToolchainTest(lang) {
   const present = have(...tc.tools);
   test(`real ${tc.lang}: the fixture passes with counts, then a broken change fails`, { skip: present ? false : `${tc.tools.join("+")} not installed here`, timeout: 175_000 }, async (t) => {
     t.diagnostic(`${tc.lang}: toolchain found, ran`);
-    // The tools keep their own caches in the real HOME; only the engine's state is temp.
-    const env = { ...process.env, AD_ROOT: path.join(tmpDir("ad-real-state-"), ".agent-daemon"), GOTOOLCHAIN: "local" };
-    delete env.NODE_TEST_CONTEXT;
+    // The tools keep their own caches in the real HOME (read through keepToolCaches); the engine's state and HOME are temp.
+    const home = tmpDir("ad-real-state-");
+    const env = outsideRunnerEnv({ home, keepToolCaches: true, extra: { AD_ROOT: path.join(home, ".agent-daemon"), GOTOOLCHAIN: "local" } });
     const dir = fixture(tc.fixture);
     const plan = selectTechniques(detectProject(dir), { budget: "full" });
     for (const x of plan.techniques) x.timeBox = Math.min(x.timeBox, 150);
@@ -69,9 +70,8 @@ export function realCliTest() {
       if (!have(tool)) continue;
       t.diagnostic(`${tool}: verify run through the CLI`);
       const dir = fixture(name);
-      const env = { ...process.env, AD_ROOT: path.join(tmpDir("ad-cli-state-"), ".agent-daemon"), GOTOOLCHAIN: "local" };
-      delete env.NODE_TEST_CONTEXT;
-      delete env.AD_SESSION_ID;
+      const home = tmpDir("ad-cli-state-");
+      const env = outsideRunnerEnv({ home, keepToolCaches: true, extra: { AD_ROOT: path.join(home, ".agent-daemon"), GOTOOLCHAIN: "local" } });
       const lines = [];
       const code = await verifyMain(["run", "--cwd", dir, "--budget", "full", "--json", "--session", "langs"], { out: (l) => lines.push(l), err: () => {}, env });
       const j = JSON.parse(lines.join("\n"));
