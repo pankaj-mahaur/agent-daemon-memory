@@ -36,19 +36,39 @@ export function skippedEntries(git) {
   return out;
 }
 
+/** A file whose only difference from the blob is CRLF line ends (core.autocrlf checkouts): hashed with the CRLFs folded, no filter run. */
+function sameButCrlf(git, abs, oid) {
+  try {
+    if (fs.statSync(abs).size > 64 * 1024 * 1024) return false;
+    const buf = fs.readFileSync(abs);
+    if (!buf.includes("\r\n")) return false;
+    return must(git, ["hash-object", "--no-filters", "--stdin"], { input: Buffer.from(buf.toString("latin1").replaceAll("\r\n", "\n"), "latin1") }) === oid;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Does `dir`'s working tree hold exactly `commit`'s files? Read-only: hash-object without -w.
- * → { ok, mismatches: [path], skipped: [path] } (gitlinks and skip/assume entries skipped).
+ * → { ok, mismatches: [path], skipped: [path], gitlinks: [path] } (gitlinks and skip/assume entries skipped).
+ *
+ * `filters: false` (the default) hashes the bytes on disk (`--no-filters`): a run agent can write in
+ * a workspace, and a clean filter is a command. A CRLF-only difference still counts as equal. A tree
+ * whose files only match through a clean filter (git-lfs) needs `filters: true`, which is for the
+ * user's own tree and is never passed for a workspace.
  */
-export function verifyTree(git, dir, commit) {
+export function verifyTree(git, dir, commit, { filters = false } = {}) {
   const entries = lsTree(git, commit);
   const skip = skippedEntries(git);
   const mismatches = [];
   const skipped = [];
+  const gitlinks = [];
   const regular = [];
+  const noFilters = filters ? [] : ["--no-filters"];
   for (const e of entries) {
     if (e.mode === "160000" || skip.has(e.path)) {
       skipped.push(e.path);
+      if (e.mode === "160000") gitlinks.push(e.path);
       continue;
     }
     const abs = path.join(dir, e.path);
@@ -61,18 +81,18 @@ export function verifyTree(git, dir, commit) {
     }
     if (e.mode === "120000") {
       const text = st.isSymbolicLink() ? fs.readlinkSync(abs) : fs.readFileSync(abs);
-      const oid = must(git, ["hash-object", "--stdin"], { input: Buffer.isBuffer(text) ? text : Buffer.from(text) });
+      const oid = must(git, ["hash-object", ...noFilters, "--stdin"], { input: Buffer.isBuffer(text) ? text : Buffer.from(text) });
       if (oid !== e.oid) mismatches.push(e.path);
     } else if (!st.isFile() || /[\n\r]/.test(e.path)) mismatches.push(e.path);
     else regular.push(e);
   }
   if (regular.length) {
-    const oids = must(git, ["hash-object", "--stdin-paths"], { input: regular.map((e) => e.path).join("\n") + "\n" }).split("\n");
+    const oids = must(git, ["hash-object", ...noFilters, "--stdin-paths"], { input: regular.map((e) => e.path).join("\n") + "\n" }).split("\n");
     regular.forEach((e, i) => {
-      if (oids[i] !== e.oid) mismatches.push(e.path);
+      if (oids[i] !== e.oid && (filters || !sameButCrlf(git, path.join(dir, e.path), e.oid))) mismatches.push(e.path);
     });
   }
-  return { ok: mismatches.length === 0, mismatches: mismatches.sort(), skipped };
+  return { ok: mismatches.length === 0, mismatches: mismatches.sort(), skipped, gitlinks };
 }
 
 // ------------------------------------------------------------------ the leak fingerprint

@@ -187,8 +187,8 @@ test("the critique preset names the second opinion on each host, never as a memo
 
 test("flows status --allow carries one narrow rule for the second opinion: run meta files only", async () => {
   const { pasteBlock } = await import("../src/flows/paste-block.mjs");
-  const { rules } = pasteBlock({ T: "/p/repo" });
+  const { rules } = pasteBlock({ T: "/p/repo", pluginRoot: "/h/plug/flow" });
   const so = rules.filter((r) => r.includes("second-opinion"));
   assert.equal(so.length, 1);
-  assert.match(so[0], /^Bash\(node "\*\/server\/flows\.mjs" second-opinion run --from claude --diff "\/p\/repo\/\.claude\/worktrees\/flows-\*\/[^"]+\/\*" --lens "\/p\/repo\/\.claude\/worktrees\/flows-\*\/[^"]+\/\*"\)$/);
+  assert.match(so[0], /^Bash\(node "\/h\/plug\/flow\/server\/flows\.mjs" second-opinion run --from claude --diff "\/p\/repo\/\.claude\/worktrees\/flows-\*\/[^"]+\/\*" --lens "\/p\/repo\/\.claude\/worktrees\/flows-\*\/[^"]+\/\*"\)$/);
 });

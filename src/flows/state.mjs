@@ -22,7 +22,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { adRoot } from "../ad-root.mjs";
-import { gitRunner, must, STATUS_ARGS } from "./git.mjs";
+import { gitRunner, must, STATUS_ARGS, workspaceGitDir, workspaceRunner } from "./git.mjs";
 import { canaryName, flowsDir, pointerFile, RUN_ID, SESSION_ID, checkPointer, realOf, workspaceOf } from "./guard.mjs";
 import { META_DIR, baseLines } from "./templates.mjs";
 import { diffFingerprints, fingerprint, verifyTree } from "./verify.mjs";
@@ -169,7 +169,7 @@ const verbs = {
     const ref = `refs/flows/${run.runId}/base`;
     if (git(["rev-parse", "-q", "--verify", ref]).out.toString("utf8").trim() !== sha) fail("refs/flows/<run>/base doesn't hold that SHA");
     if (git(["rev-parse", "-q", "--verify", `${ref}@{0}`]).status !== 0 || git(["rev-parse", "-q", "--verify", `${ref}@{1}`]).status === 0) fail("the base ref wasn't created once (@{0} present, @{1} absent)");
-    const v = verifyTree(git, run.T, sha);
+    const v = verifyTree(git, run.T, sha, { filters: true }); // the user's own tree, nobody else has written to it yet
     if (!v.ok) return { ok: false, mismatches: v.mismatches.slice(0, 50) };
     backupShared(run.common, run.runDir);
     const fp = fingerprint(git, { T: run.T, common: run.common, runId: run.runId, worktreeNames: [path.basename(run.W)] });
@@ -186,11 +186,20 @@ const verbs = {
     const parts = opts(args, "--part");
     for (const p of parts) if (!path.isAbsolute(p) || !path.basename(p).startsWith(`flows-${run.runId}-p`)) fail(`--part ${p} isn't this run's part worktree`);
     if (run.workspace !== "critique" && !fs.existsSync(run.W)) fail("the workspace doesn't exist yet");
+    // each workspace's own git folder, read now (no agent has run yet): the main thread pins git to it later
+    const wtGitDirs = {};
+    if (run.workspace !== "critique") {
+      try {
+        for (const d of [run.W, ...parts]) wtGitDirs[d] = workspaceGitDir(d, run.common);
+      } catch (e) {
+        fail(`${e.message}; recreate the workspace with the printed git worktree line`);
+      }
+    }
     const writeRoots = run.workspace === "critique" ? [] : [realOf(run.W), ...parts.map(realOf)];
     const ptr = checkPointer({ v: 1, runId: run.runId, session: run.session, workspace: run.workspace, T: run.T, common: run.common, runDir: run.runDir, meta: run.workspace === "critique" ? run.meta : realOf(run.meta), writeRoots, readRoots: run.workspace === "critique" ? [run.T] : [], nonce: run.nonce });
     if (run.workspace === "critique") fs.mkdirSync(run.meta, { recursive: true });
     writeJson(pf, ptr);
-    save({ ...run, state: "running", parts });
+    save({ ...run, state: "running", parts, wtGitDirs });
     return { ok: true, roots: writeRoots, meta: ptr.meta };
   },
 
@@ -272,10 +281,11 @@ const verbs = {
     const dir = opt(args, "--root") ?? (name === "base" ? run.T : run.W);
     const allowed = [run.T, run.W, ...run.parts].map((p) => realOf(p));
     if (!allowed.includes(realOf(dir))) fail("--root must be the run's tree, workspace or a part");
-    const git = gitRunner(dir, { env });
+    const isT = realOf(dir) === realOf(run.T);
+    const git = isT ? gitRunner(dir, { env }) : workspaceRunner(run, [run.W, ...run.parts].find((p) => realOf(p) === realOf(dir)) ?? dir, { env });
     const sha = git(["rev-parse", "-q", "--verify", `refs/flows/${run.runId}/${name}`]).out.toString("utf8").trim();
     if (!SHA.test(sha)) fail(`no ref ${name}`);
-    const v = verifyTree(git, dir, sha);
+    const v = verifyTree(git, dir, sha, { filters: isT });
     return { ok: v.ok, sha, mismatches: v.mismatches.slice(0, 50) };
   },
 };

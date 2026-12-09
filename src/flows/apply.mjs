@@ -13,7 +13,8 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { must } from "./git.mjs";
+import { configPathReason, hasDotGit, unsafeLinkTarget } from "./dotgit.mjs";
+import { must, workspaceRunner } from "./git.mjs";
 import { lsTree } from "./verify.mjs";
 
 const sha256 = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
@@ -164,24 +165,47 @@ function createRef(git, ref, sha) {
  * Plan and apply a run's change to the user's tree.
  * @param git a runner for T allowing GIT_APPLY_WRITES (git.dir = T)
  * @param run { runId, base, end0, endLast, runDir }
- * @param opts { merge: false, k }
+ * @param opts { merge: false, k, confirmConfig: false } — `confirmConfig`: the user said yes to writing
+ *   .gitmodules, .githooks and .husky paths; without it a run that holds one writes nothing and
+ *   throws an error whose `needsConfirm` lists them
  * → { k, pre, applied, written: [{path, hash, mode}], skipped: [{path, why}], setup: [path] }
+ *
+ * Never written, whatever the run holds: any path with a `.git` component (git's own state), a
+ * submodule entry (mode 160000, or a file that became one), a link whose target is absolute or
+ * leaves the tree.
  */
-export function applyRun(git, run, { merge = false, k = 1 } = {}) {
+export function applyRun(git, run, { merge = false, k = 1, confirmConfig = false } = {}) {
   for (const s of [run.base, run.end0, run.endLast]) if (!SHA.test(s ?? "")) throw new Error("the run's snapshot SHAs are missing");
   const T = git.dir;
   const scratch = path.join(run.runDir, `apply-${k}`);
   fs.mkdirSync(scratch, { recursive: true });
-  const names = must(git, ["diff", "--name-status", "-z", "--no-renames", "--no-ext-diff", run.end0, run.endLast]).split("\0").filter(Boolean);
+  const names = must(git, ["diff", "--name-status", "-z", "--no-renames", "--no-ext-diff", "--no-textconv", run.end0, run.endLast]).split("\0").filter(Boolean);
   const changes = [];
   for (let i = 0; i < names.length; i += 2) changes.push({ st: names[i], p: names[i + 1] });
   changes.sort((a, b) => (b.st === "D") - (a.st === "D")); // deletions first
   const endTree = new Map(lsTree(git, run.endLast, changes.map((c) => c.p)).map((e) => [e.path, e]));
+  // a submodule entry anywhere in the run's three trees (a file turned into one, or the reverse) is never applied
+  const gitlinks = new Set();
+  for (const c of [run.base, run.end0, run.endLast]) for (const e of lsTree(git, c, changes.map((x) => x.p))) if (e.mode === "160000") gitlinks.add(e.path);
   const plan = [];
   const skipped = [];
   const setup = [];
+  const needsConfirm = [];
   for (const { st, p } of changes) {
     const abs = path.join(T, p);
+    if (hasDotGit(p)) {
+      skipped.push({ path: p, why: "a .git path: git's own state is never applied" });
+      continue;
+    }
+    if ([...gitlinks].some((g) => p === g || p.startsWith(`${g}/`))) {
+      skipped.push({ path: p, why: "a submodule (gitlink) entry is never applied" });
+      continue;
+    }
+    const cfgWhy = configPathReason(p);
+    if (cfgWhy && !confirmConfig) {
+      needsConfirm.push({ path: p, why: cfgWhy });
+      continue;
+    }
     if (git(["check-ignore", "-q", "--", p]).status === 0) {
       skipped.push({ path: p, why: "ignored" });
       continue;
@@ -227,7 +251,19 @@ export function applyRun(git, run, { merge = false, k = 1 } = {}) {
       }
     }
     const e = endTree.get(p);
+    if (e?.mode === "120000" && next !== null) {
+      const bad = unsafeLinkTarget(p, next.toString("utf8"));
+      if (bad) {
+        skipped.push({ path: p, why: `a link is not applied: ${bad}` });
+        continue;
+      }
+    }
     plan.push({ p, abs, expect: cur.hash, next, mode: e?.mode ?? null, userMode: cur.kind === "file" ? cur.mode & 0o777 : null });
+  }
+  if (needsConfirm.length) {
+    const e = new Error(`the run changes files that set what git or a hook runner runs (${needsConfirm.map((c) => c.path).join(", ")}); nothing was applied`);
+    e.needsConfirm = needsConfirm;
+    throw e;
   }
   const pre = snapshotPaths(git, { index: path.join(scratch, "pre.index"), from: "HEAD", parent: "HEAD", paths: plan.map((x) => x.p), message: `pre-apply-${k}` });
   createRef(git, `refs/flows/${run.runId}/pre-apply-${k}`, pre);
@@ -276,13 +312,22 @@ export function undoApply(git, runId, record) {
   const preTree = new Map(lsTree(git, record.pre, record.written.map((w) => w.path)).map((e) => [e.path, e]));
   for (const w of record.written) {
     const abs = path.join(T, w.path);
-    if (!reaches(T, abs) || current(abs).hash !== w.hash) {
+    if (hasDotGit(w.path) || !reaches(T, abs) || current(abs).hash !== w.hash) {
       left.push(w.path);
       continue;
     }
     const e = preTree.get(w.path);
+    // the same rules as Apply: no submodule entry, no link out of the tree, comes back from the snapshot
+    if (e?.mode === "160000" || w.mode === "160000") {
+      left.push(w.path);
+      continue;
+    }
     let ok = false;
     try {
+      if (e?.mode === "120000" && unsafeLinkTarget(w.path, (wform(git, record.pre, w.path) ?? Buffer.alloc(0)).toString("utf8"))) {
+        left.push(w.path);
+        continue;
+      }
       if (!e) ok = removeChecked(abs, w.hash, T);
       else ok = writeChecked(abs, wform(git, record.pre, w.path), e.mode === "100755" ? 0o755 : e.mode === "100644" ? 0o644 : null, w.hash, { symlink: e.mode === "120000", T });
     } catch {
@@ -325,14 +370,15 @@ export async function applyMain(argv, { write = (s) => process.stdout.write(s), 
     if (!run.answer || !["apply", "apply-merge"].includes(run.answer.choice)) return out({ ok: false, error: "no recorded Apply answer for this run" }, 2);
     if (!run.end0 || !run.endLast) return out({ ok: false, error: "the run has no end snapshots" }, 2);
     if (run.workspace !== "critique" && fs.existsSync(run.W)) {
-      const v = verifyTree(gitRunner(run.W, { env }), run.W, run.endLast);
+      const v = verifyTree(workspaceRunner(run, run.W, { env }), run.W, run.endLast);
       if (!v.ok) return out({ ok: false, error: "the workspace no longer matches end-last", mismatches: v.mismatches.slice(0, 20) }, 2);
     }
     const k = run.applies.length + 1;
-    const r = applyRun(git, run, { merge: run.answer.choice === "apply-merge" || argv.includes("--merge"), k });
+    const r = applyRun(git, run, { merge: run.answer.choice === "apply-merge" || argv.includes("--merge"), k, confirmConfig: argv.includes("--confirm-config-paths") });
     save({ ...run, state: "applied", applies: [...run.applies, r] });
     return out({ ok: true, k, written: r.written.length, skipped: r.skipped, setup: r.setup });
   } catch (e) {
+    if (e?.needsConfirm) return out({ ok: false, error: String(e.message).slice(0, 300), needsConfirm: e.needsConfirm, hint: "show the user these paths; only if they say yes, run flows-apply again with --confirm-config-paths" }, 2);
     return out({ ok: false, error: String(e?.message ?? e).slice(0, 300) }, 2);
   }
 }

@@ -88,6 +88,23 @@ export function screenContext(ptr, { platform = process.platform, home = os.home
   };
 }
 
+/**
+ * The main thread's own Bash lines, screened whether or not a run is live. The allow rules `flows allow`
+ * writes hold a `*` where a run id or a SHA goes, and a host's `*` also matches `..` and extra flags; a
+ * run's lines never need either. So a line that holds a flows path (a workspace, the run state, a
+ * temp index) or git with a `..` folder step, or `git … --unsafe-paths`, is denied. → the reason or null.
+ */
+export function unsafeMainLine(cmd, { live = false } = {}) {
+  if (typeof cmd !== "string") return null;
+  if (!/\bgit\b|GIT_INDEX_FILE|flows-pointer-check|flows\.mjs/.test(cmd)) return null;
+  const dotdot = /(^|[\\/"'=\s])\.\.([\\/"'\s]|$)/;
+  if (dotdot.test(cmd) && /\.claude[\\/]worktrees[\\/]flows-|[\\/]flows[\\/]runs[\\/]|GIT_INDEX_FILE|flows-pointer-check|flows\.mjs/.test(cmd)) return "a `..` step in a flows path: flows lines name their folders in full";
+  if (!live) return null; // the rest only while a run is live: it would bar ordinary `git -C ../other` in every session
+  if (/--unsafe-paths\b/.test(cmd)) return "git apply --unsafe-paths is never part of a run's lines";
+  if (/(^|\s)-C\s+("[^"]*|'[^']*|\S*)\.\.([\\/"']|\s|$)/.test(cmd)) return "a `..` step in a `git -C` folder: a run's lines name their folders in full";
+  return null;
+}
+
 const deny = (reason) => JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } });
 
 /**
@@ -96,7 +113,11 @@ const deny = (reason) => JSON.stringify({ hookSpecificOutput: { hookEventName: "
  */
 export async function decide(payload, ptr, opts = {}) {
   const agent = typeof payload.agent_id === "string" && payload.agent_id !== "";
-  if (!agent && ptr.workspace !== "main-thread") return { d: "skip" };
+  if (!agent && ptr.workspace !== "main-thread") {
+    // the main thread of a run with its own workspace isn't screened, except for the `*` rules' escape hatches
+    const why = payload.tool_name === "Bash" ? unsafeMainLine(payload.tool_input?.command, { live: true }) : null;
+    return why ? { d: "deny", why } : { d: "skip" };
+  }
   const tool = payload.tool_name;
   if (!GUARDED_TOOLS.includes(tool)) return { d: "skip" };
   const input = payload.tool_input ?? {};
@@ -183,6 +204,10 @@ export async function guardMain(raw, { env = process.env, root = adRoot({ env })
   }
   const sid = payload?.session_id;
   if (typeof sid !== "string" || !SESSION_ID.test(sid)) return "";
+  if (payload.tool_name === "Bash" && !(typeof payload.agent_id === "string" && payload.agent_id !== "")) {
+    const why = unsafeMainLine(payload.tool_input?.command);
+    if (why) return deny(`flows guard: ${why}`);
+  }
   let ptr;
   try {
     ptr = readPointer(root, sid);

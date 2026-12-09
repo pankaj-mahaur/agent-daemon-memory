@@ -156,6 +156,39 @@ what looks like a key in one row, from your own terminal, after you type the row
 - **No telemetry.** `ad memory report --share` prints numbers for you to copy;
   it sends nothing.
 
+## Flows: workspaces, Apply and undo
+
+A flows run works in its own git worktree, and a run agent can write there. So git's own state and what
+git runs are kept out of its reach, and the main thread never trusts what the workspace says about itself.
+
+- **No `.git` writes.** The run guard denies a run agent's Edit, Write or Bash write to any path with a
+  `.git` component (any case; `git~1`, trailing dots or spaces and `:stream` suffixes count) and to any
+  `.gitattributes`. That closes the redirect (`W/.git` rewritten to point at a folder with its own config
+  and a clean filter) that would have run a command on the main thread.
+- **Pinned git on the main thread.** `flows state pointer` records each workspace's git folder
+  (`<common>/worktrees/<name>`) before any agent runs. Every later main-thread git call on a workspace
+  (`flows state verify`, `flows-apply`) passes `--git-dir` and `--work-tree` explicitly, takes no
+  attributes file or system attributes, and first checks that `W/.git` still holds that one `gitdir:`
+  line; if not, it refuses. Verify hashes with `--no-filters`, and diffs run with `--no-ext-diff
+  --no-textconv`. Limit: a workspace whose files match the commit only through a clean filter (git-lfs)
+  reports a mismatch and Apply refuses; line-ending-only differences (`core.autocrlf`) are tolerated.
+- **Apply and undo screen every path.** A path with a `.git` component (case-insensitive, on every host),
+  a submodule entry (mode 160000, or a file that became one, and anything under it), and a link whose
+  target is absolute or leaves the tree are never written, deleted or restored; they are listed as
+  skipped. `.gitmodules`, `.githooks` and `.husky` set what git or a hook runner runs: if a run
+  changes one, Apply writes nothing and prints them as `needsConfirm`; only the user's yes lets the main
+  thread run it again with `--confirm-config-paths`.
+- **In-place runs (Codex).** `flows inplace` refuses a `.git` component at any depth. `undo` before `end`
+  leaves each changed file as it is (there is no recorded post-run state to tell the run's bytes from your
+  later edits); run `flows inplace end --id <id>` first to record them, then undo. When Codex can't make
+  the workspace, it asks again, naming the files, before falling back to in place: the earlier yes to the
+  run does not carry over.
+- **Allow rules are not a boundary.** `flows allow` rules hold a `*` where a run id or SHA goes, and a
+  host's `*` also matches `..` and extra flags. The rules for the plugin's own files name its absolute
+  path (re-run `flows allow --write` after a plugin update), and the guard denies, for the main thread
+  too, a `..` step in a flows path and, while a run is live, in a `git -C` folder, and `git apply
+  --unsafe-paths`. Without a recorded plugin path those two rules are left out, not widened.
+
 ## Supply chain
 
 - **The npm package:**

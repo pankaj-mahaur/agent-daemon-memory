@@ -146,6 +146,12 @@ async function fullRun(name, { win = false } = {}) {
   const ptr = state(adr, "pointer", "--run", runId);
   assert.equal(ptr.ok, true, JSON.stringify(ptr));
   assert.ok(fs.existsSync(pointerFile(adr, sid)));
+  {
+    // H1: the pointer step records the workspace's git folder (read before any agent ran); later main-thread git is pinned to it
+    const { run: rj } = (await import("../src/flows/state.mjs")).findRun(adr, runId);
+    assert.deepEqual(Object.keys(rj.wtGitDirs), [W]);
+    assert.equal(path.dirname(rj.wtGitDirs[W]), path.join(fs.realpathSync(rj.common), "worktrees"));
+  }
 
   // ---- run agents: pointer check, end-0, edits, end-1, run.diff
   let pc = "";
@@ -191,6 +197,14 @@ async function fullRun(name, { win = false } = {}) {
   assert.equal(await applyMain([runId], { write: (s) => (ap = s), env: { ...ENV, AD_ROOT: adr } }), 2);
   assert.match(ap, /no recorded Apply answer/);
   assert.equal(state(adr, "answer", "--run", runId, "--choice", "apply").ok, true);
+  {
+    // H1: a workspace whose .git was rewritten to another folder is never handed to git: Apply refuses and writes nothing
+    const good = fs.readFileSync(path.join(W, ".git"), "utf8");
+    fs.writeFileSync(path.join(W, ".git"), `gitdir: ${path.join(W, "evil.git")}\n`);
+    assert.equal(await applyMain([runId], { write: (s) => (ap = s), env: { ...ENV, AD_ROOT: adr } }), 2);
+    assert.match(ap, /no longer points at the run's git folder/);
+    fs.writeFileSync(path.join(W, ".git"), good);
+  }
   fs.writeFileSync(path.join(T, ".git", "index.lock"), "");
   const before = { link: fs.lstatSync(path.join(T, "link.txt")).isSymbolicLink() };
   assert.equal(await applyMain([runId], { write: (s) => (ap = s), env: { ...ENV, AD_ROOT: adr } }), 0, ap);

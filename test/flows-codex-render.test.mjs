@@ -94,13 +94,14 @@ test("the server path is substituted where setup passes it", () => {
   assert.ok(Object.values(t).every((x) => !x.includes(SERVER_PLACEHOLDER)));
 });
 
-test("S-FB: on Codex a read-only .git falls back to in place with a note, and only parallel calls the part counter", () => {
+test("S-FB: on Codex a read-only .git asks again before falling back to in place, with a note, and only parallel calls the part counter", () => {
   for (const s of CODEX_PRESETS) {
     const t = TREE[`skills/flow-${s.name}/SKILL.md`];
     if (/### Snapshot and workspace/.test(t)) {
       assert.match(t, /default `workspace-write` sandbox keeps `\.git` read-only/, s.name);
-      assert.match(t, /fall back to the in-place workspace/, s.name);
-      assert.match(t, /in place: the sandbox keeps \.git read-only/, s.name);
+      assert.match(t, /don't fall back by yourself/, s.name);
+      assert.match(t, /Edit your tree in place instead\?/, s.name);
+      assert.match(t, /in place: you agreed after the sandbox kept \.git read-only/, s.name);
     }
     if (/step <run-id> spawn/.test(t)) {
       assert.match(t, /in `parallel` only \(the one preset with a part cap\)/, s.name);
