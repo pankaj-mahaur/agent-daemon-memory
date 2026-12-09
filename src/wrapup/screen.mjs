@@ -75,12 +75,17 @@ export function frontMatterFlags(p) {
   return flags;
 }
 
+/** → the injection reasons of a text (plain words): the prompt screen and the learning screen, nothing about characters or skills. */
+export function injectionFlags(text) {
+  const flags = [];
+  for (const f of screenPrompt(text, { userWords: false }).flags) if (f !== "secret") flags.push(FLAG_PHRASES[f] ?? f);
+  for (const r of screenLearning({ text }).reasons) flags.push(r);
+  return [...new Set(flags)];
+}
+
 /** → the reasons this proposal is flagged (plain words), empty when clean. */
 export function contentFlags(p) {
-  const flags = [];
-  const joined = texts(p).join("\n");
-  for (const f of screenPrompt(joined, { userWords: false }).flags) if (f !== "secret") flags.push(FLAG_PHRASES[f] ?? f);
-  for (const r of screenLearning({ text: joined }).reasons) flags.push(r);
+  const flags = [...injectionFlags(texts(p).join("\n"))];
   if (texts(p).some(hasHidden)) flags.push("invisible or control characters (they would be written to a file but not shown to you)");
   if (texts(p).some(hasLoneCR)) flags.push("a bare carriage return (it can overwrite what you read in a terminal)");
   for (const r of skillRisks(p)) flags.push(`a skill that adds ${r}`);

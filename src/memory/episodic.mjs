@@ -485,7 +485,7 @@ export async function searchLearnings(query, opts = {}) {
   // project's verdicts, so one project can't sink a lesson for every project.
   const fb = usefulnessFactor("l", keys);
   const rows = handle.all(
-    `SELECT l.id, l.text, l.evidence, l.category, l.confidence, l.project_slug, l.created_at, l.derivation, ${statusSql("l")} AS status,
+    `SELECT l.id, l.text, l.evidence, l.category, l.confidence, l.project_slug, l.created_at, l.derivation, l.origin, ${statusSql("l")} AS status,
             -bm25(learnings_fts) *
               pow(0.5, (julianday('now') - julianday(
                 MAX(COALESCE(l.last_verified_at, l.created_at), COALESCE(l.last_retrieved_at, l.created_at))
@@ -520,7 +520,7 @@ export async function listRecentLearnings(opts = {}) {
     params.push(opts.category);
   }
   return handle.all(
-    `SELECT id, category, text, evidence, confidence, project_slug, created_at
+    `SELECT id, category, text, evidence, confidence, project_slug, created_at, origin
        FROM learnings
       WHERE ${where}
       ORDER BY created_at DESC
@@ -558,7 +558,7 @@ export async function getLearningsByIds(ids, opts = {}) {
   return handle.all(
     `SELECT id, session_id, project_slug, category, text, evidence, confidence,
             observed_count, retrieval_count, usefulness, tags, applied_to, ${statusSql()} AS status,
-            created_at, last_verified_at, derivation
+            created_at, last_verified_at, derivation, origin
        FROM learnings
       WHERE id IN (${placeholders}) AND ${st.sql} AND ${vis.sql}
       ORDER BY id ASC`,
@@ -644,7 +644,7 @@ export async function searchLearningsByFile(file, opts = {}) {
   const params = [`%${lit(norm)}%`, `%"${lit(base)}"%`, ...(keys || status === "active" ? [] : [status]), ...vis.params];
 
   return handle.all(
-    `SELECT id, category, text, evidence, confidence, project_slug, created_at, tags
+    `SELECT id, category, text, evidence, confidence, project_slug, created_at, tags, origin
        FROM learnings
       WHERE ${where}
       ORDER BY confidence DESC, created_at DESC

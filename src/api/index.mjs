@@ -544,7 +544,7 @@ export function createMemory(opts = {}) {
             tags = Array.isArray(tags) ? tags : [];
             // Raw text only for ad; any other host gets what an agent would be shown.
             if (raw) return { ...r, tags };
-            return { ...r, text: safeNoteText(String(r.text ?? "")), evidence: r.evidence == null ? null : safeNoteText(String(r.evidence)), tags };
+            return { ...r, text: safeNoteText(String(r.text ?? ""), { origin: r.origin ?? null }), evidence: r.evidence == null ? null : safeNoteText(String(r.evidence), { origin: r.origin ?? null }), tags };
           });
         });
       },
