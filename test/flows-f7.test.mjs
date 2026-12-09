@@ -147,10 +147,14 @@ test("fallbacks: missing, not signed in, failed, timed out, over budget, unknown
   assert.ok(Date.now() - t0 < 4000);
   r = await run(H, "claude", envFor(H), { limits2: { ...SO.SECOND_OPINION_LIMITS, diffBytes: 10 } });
   assert.match(r.text, /skipped, the diff file is \d+ bytes, over the 10-byte budget/);
-  const key = path.join(H.h, "id_key");
+  const key = path.join(path.dirname(H.diff), "id_key");
   fs.writeFileSync(key, "-----BEGIN KEY-----\nabc\n");
   r = await cli(H, ["second-opinion", "run", "--from", "claude", "--diff", key], { env: envFor(H) });
   assert.match(r.text, /skipped, the diff file doesn't read as a diff/);
+  const outside = path.join(H.h, "id_key"); // a key file outside any meta folder is refused before it is even read
+  fs.writeFileSync(outside, "-----BEGIN KEY-----\nabc\n");
+  r = await cli(H, ["second-opinion", "run", "--from", "claude", "--diff", outside], { env: envFor(H) });
+  assert.match(r.text, /skipped, the diff file isn't in the run's meta folder/);
   const link = path.join(H.h, "link.diff");
   fs.symlinkSync(H.diff, link);
   r = await cli(H, ["second-opinion", "run", "--from", "claude", "--diff", link], { env: envFor(H) });
