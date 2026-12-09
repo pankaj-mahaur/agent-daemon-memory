@@ -143,5 +143,12 @@ export async function setExclude({ add = null, remove = null }, { token = null, 
 
 export const kindEnabled = (kind, cfg = readConfig()) => !cfg.off.includes(kind);
 // Compared after normalising both sides (separators, a leading ./, case): a target spelled `Docs\Internal\x.md` is the excluded path.
-const normPath = (s) => String(s).replace(/\\/g, "/").replace(/^\.?\//, "").toLowerCase();
-export const excluded = (target, cfg = readConfig()) => cfg.exclude.some((p) => normPath(target).startsWith(normPath(p)));
+const segments = (s) => String(s).replace(/\\/g, "/").split("/").filter((x) => x !== "." && x !== "").map((x) => x.toLowerCase());
+// Whole segments: `docs/internal` excludes docs/internal/x.md and not docs/internal-notes/x.md.
+export const excluded = (target, cfg = readConfig()) => {
+  const t = segments(target);
+  return cfg.exclude.some((p) => {
+    const e = segments(p);
+    return e.length > 0 && e.every((seg, i) => t[i] === seg);
+  });
+};

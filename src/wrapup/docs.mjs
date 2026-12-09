@@ -93,9 +93,13 @@ export function matchingDoc(cwd, target, title) {
  */
 export function resolveDocTarget(cwd, target, { create = false } = {}) {
   const root = realOrResolved(cwd);
-  let rel = String(target ?? "").replace(/\\/g, "/").replace(/^\.\//, "");
+  // The target is normalised fully first (separators, "." segments anywhere, doubled slashes); a ".." or an absolute
+  // path is refused. The normalised path is what is checked, excluded and stored: `docs/./internal/x.md` is `docs/internal/x.md`.
+  const given = String(target ?? "").replace(/\\/g, "/");
+  const segments = given.split("/").filter((x) => x !== "." && x !== "");
+  const rel = segments.join("/");
   // A colon is never part of a doc path here: on NTFS `name:stream` writes an alternate data stream.
-  if (!rel || rel.length > 200 || /[\0:]/.test(rel) || rel.startsWith("/") || /^[A-Za-z]:/.test(rel) || rel.split("/").some((s) => s === ".." || s === "")) return { ok: false, why: "not a path inside the project" };
+  if (!rel || rel.length > 200 || /[\0:]/.test(rel) || given.startsWith("/") || /^[A-Za-z]:/.test(rel) || segments.includes("..")) return { ok: false, why: "not a path inside the project" };
   if (refusedPath(rel)) return { ok: false, why: "that file is never edited by a proposal (hooks, settings, CI, secrets, agent instruction files)" };
   if (!DOC_EXT.test(rel)) return { ok: false, why: "not a documentation file (.md, .mdx, .txt, .rst)" };
   const segs = rel.split("/");

@@ -179,6 +179,17 @@ switch (scenario) {
     out.stored = stored() > 0;
     break;
   }
+  case "exclude-dots": {
+    // `docs/./internal/note.md` is the excluded docs/internal/note.md.
+    const { setExclude } = await load("wrapup/config.mjs");
+    await setExclude({ add: "docs/internal/" });
+    fs.mkdirSync(path.join(project, "docs", "internal"), { recursive: true });
+    fs.writeFileSync(path.join(project, "docs", "internal", "note.md"), "# Note\n");
+    const id = await open();
+    await submit(id, [{ kind: "doc-update", title: "n", target: "docs/./internal/note.md", evidence: [QUOTE], append: "x" }]);
+    out.stored = stored() > 0;
+    break;
+  }
   case "undo": {
     // An undo record that names a file outside the allowed folders must not remove it.
     const p = store.addProposal(project, { ...base, kind: "handoff", body: "state" });

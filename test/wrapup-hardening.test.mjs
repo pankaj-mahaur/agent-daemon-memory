@@ -243,3 +243,27 @@ test("the review summary shows one line per row: a note's text or a diffstat; ev
   assert.match(text, /These change what your agents do \(1\):\n  - s \[new file, \+\d+ -0 lines\]/);
   assert.match(text, /parse was renamed to parseText in this repo\]/);
 });
+
+test("exclude holds for every spelling of the path: dot segments, doubled slashes, a leading ./, other case; the stored target is the normalised one", async () => {
+  fs.mkdirSync(path.join(P, "docs", "internal"), { recursive: true });
+  fs.writeFileSync(path.join(P, "docs", "internal", "x.md"), "# Internal\n\nplan A\n");
+  fs.mkdirSync(path.join(P, "docs", "internal-notes"), { recursive: true });
+  fs.writeFileSync(path.join(P, "docs", "internal-notes", "y.md"), "# Notes\n");
+  const { setExclude, excluded } = await import("../src/wrapup/config.mjs");
+  assert.ok((await setExclude({ add: "docs/internal/" })).ok);
+  const spellings = ["docs/internal/x.md", "docs/./internal/x.md", "docs//internal/x.md", "docs/internal/./x.md", "./docs/./Internal/x.md", "docs\\.\\internal\\x.md"];
+  for (const t of spellings) assert.equal(excluded(t), true, t);
+  assert.equal(excluded("docs/internal-notes/y.md"), false, "whole segments: a sibling with the same prefix is not excluded");
+  const { line } = await submitVia(world, spellings.map((t, i) => ({ kind: "doc-update", title: `edit ${i}`, evidence: [EV], target: t, append: "pwned" })));
+  assert.match(line, /nothing stored/);
+  assert.equal(listProposals(P).length, 0);
+  // a spelling that is not excluded is stored normalised
+  const { records: [ok] } = await submitVia(world, [{ kind: "doc-update", title: "usage", evidence: [EV], target: "./docs//./usage.md", append: "ok" }]);
+  assert.equal(ok.target, "docs/usage.md");
+  // a record that reaches apply with a raw spelling (signed by this install) is refused by the exclusion there too
+  const raw = addProposal(P, { kind: "doc-update", title: "raw", why: "", evidence: [], flagged: false, flags: [], confidence: 0.5, session: "r", target: "docs/./internal/x.md", edits: [], append: "pwned", base_sha256: sha256("# Internal\n\nplan A\n") });
+  assert.match((await applyProposal(P, raw.id, { token: await realToken() })).why, /excluded/);
+  assert.equal(fs.readFileSync(path.join(P, "docs", "internal", "x.md"), "utf8"), "# Internal\n\nplan A\n");
+  // ".." is refused outright
+  assert.equal(resolveDocTarget(P, "docs/internal/../usage.md", { create: false }).ok, false);
+});

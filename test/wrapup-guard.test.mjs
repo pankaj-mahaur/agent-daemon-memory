@@ -95,13 +95,14 @@ function mutated(name, file, from, to) {
   fs.copyFileSync(path.join(ROOT, "package.json"), path.join(dir, "package.json"));
   if (fs.existsSync(path.join(ROOT, "node_modules"))) fs.symlinkSync(path.join(ROOT, "node_modules"), path.join(dir, "node_modules"));
   if (file) {
-    const f = path.join(dir, "src", file);
-    let text = fs.readFileSync(f, "utf8");
+    // `file`, `from` and `to` may be arrays, element by element (a guard with a second line of defence in another file).
+    const files = [].concat(file);
     [].concat(from).forEach((fr, i) => {
-      assert.equal(text.split(fr).length - 1, 1, `the mutation target occurs once in ${file}: ${fr.slice(0, 50)}`);
-      text = text.replace(fr, () => [].concat(to)[i]);
+      const f = path.join(dir, "src", files[i] ?? files[0]);
+      const text = fs.readFileSync(f, "utf8");
+      assert.equal(text.split(fr).length - 1, 1, `the mutation target occurs once in ${files[i] ?? files[0]}: ${fr.slice(0, 50)}`);
+      fs.writeFileSync(f, text.replace(fr, () => [].concat(to)[i]));
     });
-    fs.writeFileSync(f, text);
   }
   return path.join(dir, "src");
 }
