@@ -5,7 +5,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { verifyRunTool, verifyTrustTool } from "../src/verify/api.mjs";
+import { verifyRunTool, verifyStatusTool, verifyTrustTool } from "../src/verify/api.mjs";
 import { lastRunPath } from "../src/verify/status.mjs";
 import * as gate from "../src/verify/flows-gate.mjs";
 import { cleanup } from "../testkit/verify-fixtures.mjs";
@@ -195,3 +195,27 @@ test("the gate's reply is read strictly: two status blocks, or a doubled key, ar
   }
 });
 
+test("a record that is not a verdict word is a mismatch, whatever the tester typed", async () => {
+  const r = runRepo(PLAIN);
+  const real = gated(r);
+  const gate = (prompt, opts) => {
+    const out = real(prompt, opts);
+    return prompt.includes("VERIFY-STATUS-BEGIN") ? out.replace(/^record-verdict: .*$/m, "record-verdict: wibble") : out;
+  };
+  const { result } = await runFlow("build-run", ARGS["build-run"](r), { tester: faithfulTester(r), other: gate });
+  assert.equal(result.verification.passed, false);
+  assert.equal(result.verification.verdict, "mismatch");
+});
+
+test("the read of the run's workspace is the folder's own last record, not the reader's session: a later run by another session shows", async () => {
+  const r = runRepo(TAP);
+  const as = (id) => ({ env: { ...r.env, AD_SESSION_ID: id }, projectDir: r.project });
+  const call = { cwd: r.wt, budget: "agent", run: "r00001" };
+  assert.match(await verifyRunTool(call, as("sess-a")), /verdict: pass/);
+  fs.writeFileSync(path.join(r.wt, "test.js"), TAP_FAIL);
+  assert.match(await verifyRunTool(call, as("sess-b")), /verdict: fail/);
+  // sess-a's own session state still says pass; the bound read is the folder's record, written last by sess-b
+  const text = verifyStatusTool({ cwd: r.wt, run: "r00001" }, as("sess-a"));
+  assert.match(text, /^record-verdict: fail$/m);
+  assert.match(text, /^record-session: sess-b$/m);
+});
