@@ -44,6 +44,12 @@ export async function packsStatus({ env = process.env, home = os.homedir(), cwd 
   } catch {
     leftovers = [];
   }
+  let handoffDropped = { count: 0, last: null };
+  try {
+    handoffDropped = (await import("./handoff/draft.mjs")).droppedDrafts(root);
+  } catch {
+    // no counter: nothing to say
+  }
   const surface = await packGroupSurface({ env, home, cwd, ...(pluginEnabled !== undefined ? { pluginEnabled } : {}) });
   return {
     enabled: switches.find((s) => s.key === "packs.enabled")?.value !== "off",
@@ -52,6 +58,7 @@ export async function packsStatus({ env = process.env, home = os.homedir(), cwd 
     integrity,
     leftovers,
     surface,
+    handoffDropped,
     codexLimits: CODEX_LIMITS,
   };
 }
@@ -84,6 +91,7 @@ export function renderStatus(s) {
   const lines = [`${PRODUCT.displayName} packs: ${s.enabled ? "on" : "OFF (packs.enabled=off: no pack runs)"}`, "", ...renderSwitches(s)];
   lines.push("", `Data: ${integrityLine(s.integrity)}`);
   if (s.settingsNote) lines.push(`Settings: ${SETTINGS_NOTES[s.settingsNote] ?? s.settingsNote}`);
+  if (s.handoffDropped?.count) lines.push("", `Handoff: ${s.handoffDropped.count} draft${s.handoffDropped.count === 1 ? " was" : "s were"} not stored because a secret survived the scrubber (nothing was kept; the next draft is tried again).`);
   lines.push("", "Session-start lines:", `  Claude Code: ${s.surface.claude.note}`, `  Codex: ${s.surface.codex.note}`, `  ${LINE_CONDITIONS}`);
   lines.push("", "Codex limits:", ...s.codexLimits.map((l) => `  ${l}`));
   lines.push("", `Run these in your own terminal, e.g. \`${productCommand("packs off")}\`. A loosening asks for a code from a dialog; the agent's own shell cannot.`);

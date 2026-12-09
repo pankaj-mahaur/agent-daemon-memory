@@ -10,6 +10,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { adRoot } from "../../ad-root.mjs";
 import { captureFacts } from "./capture.mjs";
+import { sweepGoneBranches } from "./expiry.mjs";
 import { buildRecord, latestAcross, namesFor, parseName, projectKeysFor, readNamed, repoKeyOf, saveRecord, HANDOFF_STORE } from "./record.mjs";
 import { listRecords, writeRecord } from "../store.mjs";
 
@@ -52,9 +53,38 @@ export async function writeDraft(o) {
     const { name } = saveRecord(root, projectKey, key, rec, { now });
     if (carry) rewritePin(root, prev.projectKey, prev.name, false);
     leavePointer(root, o.session, projectKey, key, name);
+    // Cleanup of records whose branch is gone lives here, not at session start: only with time to spare (the draft is already written), and a
+    // git call that has no time left answers "cannot say", which keeps the record.
+    const spare = (Number.isFinite(o.deadline) ? o.deadline : Date.now() + 3000) - Date.now();
+    if (spare > 800) sweepGoneBranches(root, projectKey, o.cwd, { ownKey: key, deadline: Date.now() + Math.min(spare - 300, 1500), env });
     return { ok: true, name, rec, key, projectKey };
   } catch (e) {
-    return { ok: false, why: String(e?.reason ?? e?.message ?? e).slice(0, 160) };
+    const why = String(e?.reason ?? e?.message ?? e).slice(0, 160);
+    if (/a secret is in the record/.test(why)) noteDropped(o.root ?? adRoot({ env: o.env ?? process.env }), o.now ?? Date.now());
+    return { ok: false, why };
+  }
+}
+
+const droppedPath = (root) => path.join(root, "state", "packs", "handoff-dropped.json");
+
+/** A draft was not stored because a secret survived the scrubber: count it, so `packs status` can say so (the draft itself is never kept). */
+export function noteDropped(root, now) {
+  try {
+    const prev = droppedDrafts(root);
+    fs.mkdirSync(path.dirname(droppedPath(root)), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(droppedPath(root), JSON.stringify({ count: prev.count + 1, last: now }) + "\n", { mode: 0o600 });
+  } catch {
+    // a counter that cannot be written is not worth more than the dropped draft
+  }
+}
+
+/** → { count, last } of the drafts dropped for a secret (0 when none). */
+export function droppedDrafts(root) {
+  try {
+    const j = JSON.parse(fs.readFileSync(droppedPath(root), "utf8"));
+    return { count: Number.isInteger(j.count) && j.count > 0 ? j.count : 0, last: Number.isFinite(j.last) ? j.last : null };
+  } catch {
+    return { count: 0, last: null };
   }
 }
 

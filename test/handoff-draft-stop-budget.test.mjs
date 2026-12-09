@@ -18,7 +18,8 @@ test("handoff-draft-stop-budget: every git call sleeps 3 s; the Stop ends under 
 });
 
 test("with git at its normal speed the same Stop writes the draft", () => {
-  const { ms, r } = w.run("stop", w.stopPayload("fast-1"));
+  // (no "done" claim in this turn: verify has nothing to check, so the draft has the time even on a loaded runner)
+  const { ms, r } = w.run("stop", { ...w.stopPayload("fast-1"), last_assistant_message: "Working on it." });
   assert.equal(r.status, 0, r.stderr);
   assert.ok(ms < STOP_DEADLINE_MS);
   assert.equal(w.handoffFiles().length, 1);

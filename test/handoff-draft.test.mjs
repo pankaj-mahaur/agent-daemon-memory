@@ -223,3 +223,29 @@ test("verify facts: skipped when under 100 ms is left, and an oversize evidence 
   assert.equal(big.failCount, 0);
   assert.equal(big.verify.verdict, "red");
 });
+
+test("a draft dropped for a surviving secret is counted, for packs status", async () => {
+  const { noteDropped, droppedDrafts } = await import("../src/packs/handoff/draft.mjs");
+  const { root } = newRoot();
+  assert.deepEqual(droppedDrafts(root), { count: 0, last: null });
+  noteDropped(root, 1000);
+  noteDropped(root, 2000);
+  assert.deepEqual(droppedDrafts(root), { count: 2, last: 2000 });
+  const { renderStatus } = await import("../src/packs/cli.mjs");
+  const base = { enabled: true, switches: [{ key: "packs.enabled", value: "on", default: "on", source: "default", optOut: "packs off", what: "x" }], integrity: { status: "empty" }, surface: { claude: { note: "n" }, codex: { note: "n" } }, codexLimits: [] };
+  assert.match(renderStatus({ ...base, handoffDropped: { count: 2, last: 2000 } }), /2 drafts were not stored because a secret survived/);
+  assert.equal(/not stored because a secret/.test(renderStatus({ ...base, handoffDropped: { count: 0, last: null } })), false);
+});
+
+test("a draft write removes the records of a branch that is gone (cleanup lives here, not at session start)", async () => {
+  const dir = newRepo();
+  const { root, env } = newRoot();
+  git(dir, ["checkout", "-q", "-b", "feat/old"]);
+  await draft(dir, root, env);
+  const oldKey = identityOf(dir).key;
+  git(dir, ["checkout", "-q", "main"]);
+  git(dir, ["branch", "-q", "-D", "feat/old"]);
+  assert.equal(namesFor(root, P, oldKey).length, 1);
+  await draft(dir, root, env, { deadline: Date.now() + 4000 });
+  assert.equal(namesFor(root, P, oldKey).length, 0);
+});
