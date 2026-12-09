@@ -28,9 +28,21 @@ import { CODEX_MARKER_PATH, UNSAFE_ROOT, codexConfigFile, codexHandler, codexHoo
 import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
 import { uniqueFiles } from "../env/same-file.mjs";
 import { wrapupAllowRules } from "./allow-rules.mjs";
+import { verifySetting } from "../verify/settings.mjs";
 
 /** The memory steps setup routes through the launcher (with the always-installed ones: the plugin's routes + tool.before). */
 export const MEMORY_STEPS = Object.freeze(["session-start", "user-prompt-extract", "query-retrieve"]);
+
+/** The steps setup installs: the memory steps, plus the opt-in verify recorder (verify.recorder=on). */
+export function setupSteps({ env = process.env } = {}) {
+  let on = false;
+  try {
+    on = verifySetting("recorder", { env }) === "on";
+  } catch {}
+  return on ? [...MEMORY_STEPS, "verify-recorder"] : [...MEMORY_STEPS];
+}
+/** The environment verify's settings are read from: the install's own env, with the root this install uses (whatever AD_ROOT says), as doctor reads them. */
+const settingsEnv = (ctx) => ({ ...(ctx.env ?? process.env), AD_ROOT: ctx.root });
 export const MARKER_PATH = Object.freeze(["env", "AD_TOOL_SHELL"]);
 /** The hosts setup writes items for. */
 export const SETUP_HOSTS = Object.freeze(["claude-code", "codex"]);
@@ -51,10 +63,10 @@ export function launcherHandler(launcher, route, host = "claude-code", node = "n
 }
 
 /** The routes setup writes for Claude Code. */
-export function claudeRoutes({ plugin, noPlugin }) {
+export function claudeRoutes({ plugin, noPlugin, env = process.env }) {
   // The session-end loop's steps (Stop, SessionEnd marker, PreCompact) come with the memory ones when the hooks are written here.
-  const all = routesFor([...MEMORY_STEPS, ...WRAPUP_STEPS], "claude");
-  if (plugin) return all.filter((r) => r.event === "tool.before");
+  const all = routesFor([...setupSteps({ env }), ...WRAPUP_STEPS], "claude");
+  if (plugin) return all.filter((r) => r.event === "tool.before" || (r.event === "tool.after" && r.steps.includes("verify-recorder")));
   return noPlugin ? all : [];
 }
 
@@ -533,7 +545,7 @@ export async function setupWork(ctx, hostId, { noPlugin = false } = {}) {
   // With ad init's hooks capturing, every route is offered and skipped step by step
   // (ad's own entries run them); the marker is still setup's to write.
   const adHooks = !plugin && !noPlugin && adCapturesHere(claudeSettingsFile(ctx), ctx.env);
-  let routes = claudeRoutes({ plugin, noPlugin: noPlugin || adHooks });
+  let routes = claudeRoutes({ plugin, noPlugin: noPlugin || adHooks, env: settingsEnv(ctx) });
   if (!plugin && !noPlugin && !adHooks) return { routes: [], marker: false, notes: pluginLines(ctx.command), none: true };
   const notes = [];
   const v = routes.length ? await ctx.claudeVersion() : null;
@@ -671,8 +683,8 @@ async function codexWork(ctx) {
   const notes = [];
   // Not WRAPUP_STEPS: the session-end loop's Stop and SessionEnd hooks are not written for Codex. The W0 results of the design
   // (docs/session-end.md, Hosts) are no-go there (Stop not re-run on a live 0.174, SessionEnd never spiked); Codex wraps up through
-  // its typed skill. Adding them is this one line, after a live spike says go (test/wrapup-allow.test.mjs holds the decision).
-  let routes = routesFor(MEMORY_STEPS, "codex");
+  // its typed skill. Adding them is one change here, after a live spike says go (test/wrapup-allow.test.mjs holds the decision).
+  let routes = routesFor(setupSteps({ env: settingsEnv(ctx) }), "codex");
   // C-L3-CODEXWIN: on Windows each hook starts a shell (1–4 s); tool.before does nothing
   // before the first rule, so it arrives with that rule (L7 D13) and then stays.
   if ((ctx.platform ?? process.platform) === "win32") {

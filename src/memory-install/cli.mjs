@@ -38,6 +38,7 @@ Usage: ${name} <command>
   report [--days 30] [--weeks 4] [--all-projects] [--json] [--share] [--share-link] [--purge]   is memory working here
   mistakes [--all-projects] [--share | --json] [--yes]   the corrections you keep typing (read-only, offline)
   mistakes --save                                        save them and your instruction files' rules for review (asks first)
+  verify run|plan|report [--budget agent|full] [--cwd <dir>] [--json]   check this diff with the project's own tests and tools
 Hosts: claude-code, codex, cursor, vscode, gemini. Memory stays on this computer.`;
 
 /** --flag values: repeated --host collects; booleans are present or not. */
@@ -157,6 +158,7 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
   if (cmd === "view") return (await import("../memory/viewer-cli.mjs")).viewMain(rest, { out: log, env, command: named });
   if (cmd === "report" && rest.includes("--purge")) return (await import("../memory/report-purge.mjs")).reportPurgeMain(rest, { out: log });
   if (cmd === "report") return (await import("../memory/report.mjs")).reportMain(rest, { out: log });
+  if (cmd === "verify") return (await import("../verify/cli.mjs")).verifyMain(rest, { out: log, env });
   if (cmd === "mistakes") {
     // L4a's read-only report (npx agent-daemon-memory@beta mistakes): offline, stores nothing.
     return (await import("../mistakes/cli.mjs")).runMistakes(rest, { command: named("mistakes") });

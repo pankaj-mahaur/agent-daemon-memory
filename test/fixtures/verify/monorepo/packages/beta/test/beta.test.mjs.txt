@@ -1,0 +1,4 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { beta } from "../index.mjs";
+test("beta", () => assert.equal(beta(), "b"));

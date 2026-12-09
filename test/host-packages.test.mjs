@@ -61,7 +61,7 @@ test("the plugin's server/: no engine, harness, TUI or installer code; nothing t
   // The built tree is that closure plus the four wrappers, and nothing from engine/.
   const server = path.join(CC_PLUGIN, "server");
   const rel = walk(server).map((f) => path.relative(server, f).split(path.sep).join("/"));
-  assert.deepEqual(rel.sort(), [...c.files, "server.mjs", "hook.mjs", "report.mjs", "package.json"].sort());
+  assert.deepEqual(rel.sort(), [...c.files, "server.mjs", "hook.mjs", "report.mjs", "verify.mjs", "package.json"].sort());
 });
 
 test("the plugin's report runs offline from server/report.mjs", () => {
@@ -90,14 +90,16 @@ test("Claude Code: marketplace and plugin manifests, ./ paths, the hooks wrapper
   for (const h of handlers) {
     assert.equal(h.command, "node", JSON.stringify(h));
     assert.equal(h.args[0], "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs");
-    assert.match(h.args[1], /^(prompt\.submit|session\.start|tool\.after|subagent\.stop|stop|session\.mark|pre\.compact)$/);
+    assert.match(h.args[1], /^(prompt\.submit|session\.start|tool\.after|subagent\.stop|tool\.before|stop|session\.mark|pre\.compact)$/);
     assert.deepEqual(h.args.slice(2), ["--host", "claude-code", "--plugin"]);
   }
-  // No tool.before in the plugin: setup writes it (a plugin can't require a Claude Code version).
-  assert.equal(hooks.hooks.PreToolUse, undefined);
-  assert.ok(!handlers.some((h) => h.args.includes("tool.before")));
+  // The plugin's only tool.before is the verify guard's narrow entry (edit tools); the rules
+  // check stays setup's (a plugin can't require a Claude Code version).
+  assert.equal(hooks.hooks.PreToolUse.length, 1);
+  assert.equal(handlers.filter((h) => h.args.includes("tool.before")).length, 1);
   // The prompts the model scheduled and the subagents' reports are recorded, so they aren't captured as typed.
   assert.equal(hooks.hooks.PostToolUse[0].matcher, "CronCreate|ScheduleWakeup");
+  assert.equal(hooks.hooks.PreToolUse[0].matcher, "^(Write|Edit|MultiEdit|NotebookEdit)$");
   assert.ok(hooks.hooks.SubagentStop);
   assert.ok(fs.existsSync(path.join(CC_PLUGIN, "server", "bin", "hook.mjs")), "the dispatcher is in the plugin");
   const server = json(path.join(CC_PLUGIN, ".mcp.json")).mcpServers[NAME];
@@ -108,14 +110,23 @@ test("Claude Code: marketplace and plugin manifests, ./ paths, the hooks wrapper
 
 test("Claude Code: the command skills (typed only), the memory skill (model-invocable), README, LICENSE, author, icon", () => {
   const front = (f) => /^---\r?\n([\s\S]*?)\r?\n---/.exec(fs.readFileSync(f, "utf8"))[1];
-  for (const c of ["remember", "recall", "report", "forget", "restore", "wrap-up"]) {
+  for (const c of ["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust"]) {
     const f = path.join(CC_PLUGIN, "skills", c, "SKILL.md");
     assert.match(front(f), /^disable-model-invocation: true$/m, `${c}: only when the user types /${NAME}:${c}`);
     assert.match(front(f), new RegExp(`^name: ${c}$`, "m"));
     assert.ok(fs.readFileSync(f, "utf8").includes(`npx -y ${NAME}@${version} `), `${c}: commands pinned to this version`);
   }
   assert.doesNotMatch(front(path.join(CC_PLUGIN, "skills", NAME, "SKILL.md")), /disable-model-invocation/, "the memory skill stays model-invocable");
-  assert.deepEqual(fs.readdirSync(path.join(CC_PLUGIN, "skills")).sort(), [NAME, "forget", "recall", "remember", "report", "restore", "wrap-up"].sort(), "forget and restore since L5, wrap-up since M5");
+  // The verification pack's skills: the router model-invocable, the techniques not, all named for their folder.
+  const PACK = ["verify-change", "verify-quality", "verify-security", "verify-ship", "verify-tests", "verify-ui"];
+  for (const p of PACK) {
+    const fm = front(path.join(CC_PLUGIN, "skills", p, "SKILL.md"));
+    // The router is the pack's one model-invocable skill; the technique skills are read through it (plan v16.2).
+    if (p === "verify-change") assert.doesNotMatch(fm, /disable-model-invocation/, `${p}: the model picks it`);
+    else assert.match(fm, /^disable-model-invocation: true$/m, `${p}: reached through the router`);
+    assert.match(fm, new RegExp(`^name: ${p}$`, "m"));
+  }
+  assert.deepEqual(fs.readdirSync(path.join(CC_PLUGIN, "skills")).sort(), [NAME, "forget", "recall", "remember", "report", "restore", "mode", "wrap-up", "verify-report", "verify-run", "verify-plan", "verify-trust", ...PACK].sort(), "forget and restore since L5; mode since 3.3.0; the verify commands, the router and the pack entry skills with the verification pack");
   // The plugin directory refuses a plugin without a README (40+ words) and a licence; it warns without author and icon.
   const readme = fs.readFileSync(path.join(CC_PLUGIN, "README.md"), "utf8");
   assert.ok(readme.split(/\s+/).filter(Boolean).length >= 40);

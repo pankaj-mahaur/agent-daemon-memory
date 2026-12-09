@@ -158,9 +158,9 @@ test("--allow-wrapup without a Claude Code route here says so and adds nothing",
 test("Codex keeps the typed wrap-up only: the route exists for Claude Code, but setup writes no Stop, SessionEnd or PreCompact hook for Codex", async () => {
   // The routes exist for both hosts (hosts.mjs lists SessionEnd), but W0 of 13 is no-go for Codex: Stop was not re-run on a
   // live 0.174 and SessionEnd was never spiked. Nothing is written for them until a live spike says go.
-  const codexEvents = R.routesFor(S.MEMORY_STEPS, "codex").map((r) => r.hostEvent);
+  const codexEvents = R.routesFor(S.setupSteps(), "codex").map((r) => r.hostEvent);
   for (const e of ["Stop", "SessionEnd", "PreCompact"]) assert.ok(!codexEvents.includes(e), `${e} is not in Codex's setup routes`);
-  const claudeEvents = R.routesFor([...S.MEMORY_STEPS, ...R.WRAPUP_STEPS], "claude").map((r) => r.hostEvent);
+  const claudeEvents = R.routesFor([...S.setupSteps(), ...R.WRAPUP_STEPS], "claude").map((r) => r.hostEvent);
   for (const e of ["Stop", "SessionEnd", "PreCompact"]) assert.ok(claudeEvents.includes(e), `${e} is in Claude Code's`);
   const h = fs.mkdtempSync(path.join(os.tmpdir(), "ad-allow-codex-"));
   made.push(h);
