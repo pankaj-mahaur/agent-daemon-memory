@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { fixture, tmpDir } from "./verify-fixtures.mjs";
+import { fixture, tmpDir, trustRepo } from "./verify-fixtures.mjs";
 import { detectProject } from "../src/verify/detect.mjs";
 import { selectTechniques } from "../src/verify/select.mjs";
 import { mavenViaJava, runPlan, resolveTool } from "../src/verify/run.mjs";
@@ -72,6 +72,7 @@ export function realCliTest() {
       const env = { ...process.env, AD_ROOT: path.join(tmpDir("ad-cli-state-"), ".agent-daemon"), GOTOOLCHAIN: "local" };
       delete env.NODE_TEST_CONTEXT;
       delete env.AD_SESSION_ID;
+      trustRepo(dir, env);
       const lines = [];
       const code = await verifyMain(["run", "--cwd", dir, "--budget", "full", "--json", "--session", "langs"], { out: (l) => lines.push(l), err: () => {}, env });
       const j = JSON.parse(lines.join("\n"));
