@@ -229,7 +229,7 @@ export function recordsRemain(root) {
  * Purge everything the packs keep: every store; then the key only when no record remains. The settings and their epoch go too when
  * `settings` is set. The key is never deleted on its own and never while a record could not be removed. Nothing is removed through a
  * link: memory/ is walked first, and a store folder that is itself a link is unlinked, not followed.
- * → { removed: [ids], failed: [ids], keyRemoved: boolean, keyKept: null | "records remain" | "not asked" }
+ * → { removed: [ids], failed: [ids], keyRemoved: boolean, keyKept: null | "records remain" | "not asked" | "key gone, records remain", recordsLeft: number }
  */
 export function purgeAll(root, { key = true, settings = false, rm, beforeKeyDelete, afterKeyDelete } = {}) {
   const removed = [];
@@ -254,6 +254,7 @@ export function purgeAll(root, { key = true, settings = false, rm, beforeKeyDele
   removeStores();
   let keyRemoved = false;
   let keyKept = null;
+  let recordsLeft = 0;
   if (!key) keyKept = "not asked";
   else if (failed.length || mem.refused) keyKept = "records remain";
   else if (mem.dir) {
@@ -265,7 +266,15 @@ export function purgeAll(root, { key = true, settings = false, rm, beforeKeyDele
       beforeKeyDelete?.();
       keyRemoved = removeTree(path.join(mem.dir, AGENT_KEY_FILE), rm);
       afterKeyDelete?.();
-      if (keyRemoved && recordsRemain(root) && !storeIntegrity(root).ok) removeStores();
+      if (keyRemoved && recordsRemain(root) && !storeIntegrity(root).ok) {
+        removeStores();
+        // The key is gone; if a record that no longer verifies could not be removed, say so (a later purge or forget removes it).
+        const left = storeIntegrity(root);
+        if (!left.ok && left.total > 0) {
+          keyKept = "key gone, records remain";
+          recordsLeft = left.failed;
+        }
+      }
     }
   }
   if (settings) {
@@ -279,7 +288,7 @@ export function purgeAll(root, { key = true, settings = false, rm, beforeKeyDele
     const st = guarded(root, ["state"]);
     if (st.dir) removeTree(path.join(st.dir, "packs"), rm);
   }
-  return { removed, failed, reasons, keyRemoved, keyKept };
+  return { removed, failed, reasons, keyRemoved, keyKept, recordsLeft };
 }
 
 /**
