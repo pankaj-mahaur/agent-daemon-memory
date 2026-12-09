@@ -616,9 +616,10 @@ export function verbClass(kind, args, { ps = false } = {}) {
     case "uninstall":
       return { cls: "token", verb: v };
     case "config":
-      // review auto widens trust; wrapup auto/offer, +<kind> and include widen the session-end loop (src/wrapup/config.mjs):
+      // review auto widens trust; wrapup auto/offer, +<kind>, include and backlog <path> widen the session-end loop (src/wrapup/config.mjs):
       // the user's own terminal. Narrowing (off, -<kind>, exclude) stays a variant.
-      return { cls: (lower(words[0]) === "review" && lower(words[1]) === "auto") || (lower(words[0]) === "wrapup" && words.slice(1).some((w) => /^(?:auto|offer|include|\+.+)$/i.test(w))) ? "token" : "variant", verb: v };
+      // `backlog <path>` opens a file to writes (backlog-item); `backlog off` closes it.
+      return { cls: (lower(words[0]) === "review" && lower(words[1]) === "auto") || (lower(words[0]) === "wrapup" && (words.slice(1).some((w) => /^(?:auto|offer|include|\+.+)$/i.test(w)) || (lower(words[1]) === "backlog" && lower(words[2] ?? "") !== "off"))) ? "token" : "variant", verb: v };
     case "consolidate":
       return { cls: rest.some((x) => /^--apply/i.test(x)) ? "token" : "read", verb: v };
     case "memory": {

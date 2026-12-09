@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+- New: the rest of the session-end learning loop (M5 phase 2, [docs/session-end.md](docs/session-end.md)).
+  Eight more proposal kinds, each with a review word, an apply path, an undo and the same
+  signature, real-path, exclude and base-hash checks as phase 1:
+  - `skill-retire` (tier C): the skill's folder moves to an archive under the ad root, never
+    deleted; a tree hash of the whole folder is the base; undo checks the archived copy.
+  - `rule-suggest` (tier C, never batch): one rule line in `CLAUDE.md` and/or `AGENTS.md`, outside
+    ad's managed blocks (never in or across one, a block never closed refuses, every block must be
+    byte for byte what it was). Other kinds still refuse those files.
+  - `memory-file`, `recurring-mistake` (links to the mistakes report; the count is the store's),
+    `memory-stale` (tier A; `memory-file` is tier C: it steers agents), `backlog-item` (tier A, opt-in: `config wrapup backlog <path>`, needs your
+    own terminal), `eval-case` (tier B: data under an existing `evals/`), `setup-hint` (text only,
+    never applied, never batch-picked).
+  - Hardening after review: control and invisible characters are flagged in every kind (a rule refuses them) and shown as marks;
+    typed-turn evidence must be every quote; full rule text in the typed yes; the note a stale/recurring row names is shown;
+    only UTF-8 that writes back unchanged is edited; an undo of a rule or backlog line takes out only its own line; no append inside
+    an open code fence or comment; `both` skips a link to the other instruction file.
+  - `guard-rule` and `skill-merge` stay refused (not trivially safe / two files, one undo).
+  - `review --kind rules|retire|memory|stale|mistakes|backlog|evals|hints`. A rule and a backlog
+    line carry no base hash and no stored diff (other proposals add to the same file): the review
+    shows what would be added to the file as it is now.
+  - The brief gains a short section naming this project's notes by id and which places exist
+    (instruction files, the backlog, `evals/`), so the model is not asked to guess.
+- New: `setup --allow-wrapup` (opt-in) adds the two wrap-up tools to `permissions.allow` in your
+  Claude Code settings so the automatic path doesn't ask once per session; ledgered per rule,
+  removed by `uninstall` (only those two names, byte for byte). `setup` offers it in one line.
+- Codex keeps the typed `$agent-daemon-memory-wrap-up` only: no Stop, SessionEnd or PreCompact is
+  written for Codex (the W0 results are no-go; documented in docs/session-end.md).
+
 - Feature: work modes drive the flows presets. Every preset (the six `/flow:*` ones and the
   pack recipes) declares a default work mode, reads the session's mode and runs in the
   stricter of the two. It acts only on a mode the user set with their own command; a mode set

@@ -27,6 +27,7 @@ import { canonicalSha256, itemId, openLedger2ForWrite, readLedger2, removalDecis
 import { CODEX_MARKER_PATH, UNSAFE_ROOT, codexConfigFile, codexHandler, codexHooksFile, inlineHooks, markerFiltered, safeToml, tomlAppendGroup, tomlGroupBlock, tomlMarkerAdd, tomlMarkerRemove, tomlRemoveGroup } from "./setup-codex.mjs";
 import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
 import { uniqueFiles } from "../env/same-file.mjs";
+import { wrapupAllowRules } from "./allow-rules.mjs";
 import { verifySetting } from "../verify/settings.mjs";
 
 /** The memory steps setup routes through the launcher (with the always-installed ones: the plugin's routes + tool.before). */
@@ -336,7 +337,7 @@ export function locateHook(root, { hostEvent, event, script }) {
  *   owned: ledger v2 items of this host and file (ad's earlier writes)
  * @returns {{ok:false, error:string} | {ok:true, ops:object[], expected:object, root:object, results:object[]}}
  */
-export function planClaudeSetup(text, { env, launcher, routes, marker = true, owned = [], file, host = "claude-code", node = "node", handlerFor = (route) => launcherHandler(launcher, route, host, node), rewrite = true }) {
+export function planClaudeSetup(text, { env, launcher, routes, marker = true, allow = [], owned = [], file, host = "claude-code", node = "node", handlerFor = (route) => launcherHandler(launcher, route, host, node), rewrite = true }) {
   const p = parseSettings(text);
   if (!p.ok) return p;
   const { root } = p;
@@ -456,6 +457,18 @@ export function planClaudeSetup(text, { env, launcher, routes, marker = true, ow
       results.push({ kind: "env", action: "refuse", why: `env.AD_TOOL_SHELL is set to ${JSON.stringify(root.env.AD_TOOL_SHELL)}, which ad leaves as you set it` });
     }
   }
+  // `setup --allow-wrapup`: the two wrap-up tools in permissions.allow, each one item (opt-in; a rule already there is the user's).
+  for (const rule of allow) {
+    const item = { kind: "allow", locator: { path: ["permissions", "allow"], rule }, value: rule, preExisted: false };
+    const perms = root.permissions;
+    if (perms !== undefined && !isObj(perms)) results.push({ kind: "allow", rule, action: "refuse", why: "its permissions isn't an object" });
+    else if (perms?.allow !== undefined && !Array.isArray(perms.allow)) results.push({ kind: "allow", rule, action: "refuse", why: "its permissions.allow isn't a list" });
+    else if (Array.isArray(perms?.allow) && perms.allow.includes(rule)) results.push({ kind: "allow", rule, action: "same", item: ownedItem("allow", item.locator) ? item : { ...item, preExisted: true } });
+    else {
+      const created = push({ path: ["permissions", "allow", -1], value: rule, insert: true });
+      results.push({ kind: "allow", rule, action: "add", item: { ...item, created } });
+    }
+  }
   return { ok: true, ops, root, bom: p.bom, body: p.body, expected: running, results };
 }
 
@@ -496,7 +509,7 @@ export async function withLedgerLock(ctx, fn) {
 /* ------------------------------------------------------------------ */
 
 const ACTION_WORD = { add: "added", update: "updated", same: "already there", adopt: "now runs ad's own rules check (ad's separate entry for it was removed)" };
-const what = (r) => (r.kind === "env" ? "the agent-shell marker (AD_TOOL_SHELL)" : `the ${r.event} hook`);
+const what = (r) => (r.kind === "env" ? "the agent-shell marker (AD_TOOL_SHELL)" : r.kind === "allow" ? `the allow rule ${r.rule}` : `the ${r.event} hook`);
 
 /** One write in install's preview of setup (pendingSetup): a hook, the shell marker or a Codex command skill. */
 // flows' ledger kinds (F1e, F1j) name their item too, so no preview line ever reads "the undefined hook".
@@ -504,6 +517,7 @@ export const pendingWhat = (r) =>
   r.kind === "env" ? "the agent-shell marker"
   : r.kind === "skill-dir" ? `the skill ${r.skill ?? path.basename(String(r.file ?? ""))}`
   : r.kind === "agent-file" ? `the agent file ${r.locator?.name ?? path.basename(String(r.file ?? ""))}`
+  : r.kind === "allow" ? `the allow rule ${r.rule}`
   : r.kind === "allow-rule" ? `the allow rule ${r.locator?.rule ?? ""}`.trimEnd()
   : r.event ? `the ${r.event} hook`
   : `the ${r.kind ?? "item"} entry`;
@@ -574,7 +588,7 @@ async function setupClaude(ctx, work, { dryRun }) {
     }
     if (opened.note) out(`· ${opened.note}`);
     const owned = opened.ledger.items.filter((i) => i.host === "claude-code" && !i.source);
-    const plan = planClaudeSetup(t.text, { launcher, routes: work.routes, marker: work.marker, owned, file, node: ctx.node, env: ctx.env });
+    const plan = planClaudeSetup(t.text, { launcher, routes: work.routes, marker: work.marker, allow: work.allow ?? [], owned, file, node: ctx.node, env: ctx.env });
     if (!plan.ok) {
       out(`✗ Claude Code: ${ctx.display(file)}: ${plan.error}; nothing changed`);
       return { code: 1 };
@@ -675,6 +689,9 @@ async function codexWork(ctx) {
   const { hostById } = await import("./hosts.mjs");
   if (!hostById("codex").detect(ctx).found) return null;
   const notes = [];
+  // Not WRAPUP_STEPS: the session-end loop's Stop and SessionEnd hooks are not written for Codex. The W0 results of the design
+  // (docs/session-end.md, Hosts) are no-go there (Stop not re-run on a live 0.174, SessionEnd never spiked); Codex wraps up through
+  // its typed skill. Adding them is one change here, after a live spike says go (test/wrapup-allow.test.mjs holds the decision).
   let routes = routesFor(setupSteps({ env: settingsEnv(ctx) }), "codex");
   // C-L3-CODEXWIN: on Windows each hook starts a shell (1–4 s); tool.before does nothing
   // before the first rule, so it arrives with that rule (L7 D13) and then stays.
@@ -856,8 +873,11 @@ export async function setup(opts = {}) {
   out(`${ctx.viaLauncher ? PRODUCT.package : "ad memory"} — setup${opts.dryRun ? " (dry run: nothing written)" : ""}`);
   const works = [];
   for (const id of ids) works.push([id, await setupWork(ctx, id, { noPlugin: opts.noPlugin })]);
+  // Opt-in (--allow-wrapup): the two wrap-up tools in Claude Code's permissions.allow, for the route in use.
+  if (opts.allowWrapup) for (const [id, w] of works) if (id === "claude-code" && w && !w.none) w.allow = wrapupAllowRules({ plugin: Boolean(w.plugin) });
   if (works.every(([, w]) => !w || w.none)) {
     for (const [, w] of works) for (const n of w?.notes ?? []) out(n);
+    if (opts.allowWrapup) out("· --allow-wrapup: Claude Code isn't set up here (its route is the plugin, or --no-plugin), so no allow rule was added");
     return 0;
   }
   const codes = [];
@@ -917,6 +937,19 @@ export async function setup(opts = {}) {
   const claudeSetUp = works.some(([id, w]) => id === "claude-code" && w && !w.none);
   if (!opts.dryRun && claudeSetUp && (await switchClaudeToHooks(ctx, { noPlugin: opts.noPlugin })) === 1) codes.push(2);
   if (restartClaude) out("Restart Claude Code (or start a new session) to load the hooks.");
+  // The opt-in for the automatic wrap-up's two tools: said once, never done unasked.
+  if (opts.allowWrapup && !claudeSetUp) out("· --allow-wrapup: Claude Code isn't set up here (its route is the plugin, or --no-plugin), so no allow rule was added");
+  else if (!opts.dryRun && !opts.allowWrapup && claudeSetUp) {
+    try {
+      const w = works.find(([id]) => id === "claude-code")[1];
+      const have = parseSettings(inspect(claudeSettingsFile(ctx)).text).root?.permissions?.allow;
+      if (!wrapupAllowRules({ plugin: Boolean(w.plugin) }).every((r) => Array.isArray(have) && have.includes(r))) {
+        out(`· The automatic wrap-up (after a goodbye) asks you once per session to use its two tools. To let it call them without asking: ${ctx.command(`setup --allow-wrapup${opts.noPlugin ? " --no-plugin" : ""}`)} (two allow rules in ${ctx.display(claudeSettingsFile(ctx))}; uninstall takes them out).`);
+      }
+    } catch {
+      // the offer is a courtesy
+    }
+  }
   if (codes.length && codes.every((c) => c === 1)) return 1;
   return codes.some((c) => c !== 0) ? 2 : 0;
 }
@@ -985,6 +1018,7 @@ export function restoreOps(item, loc, { blockTimeout = 10 } = {}) {
 export function manualStep(item, display = (p) => p) {
   if (item.kind === "env" && item.host === "codex") return `delete the line AD_TOOL_SHELL = "1" under [shell_environment_policy.set] in ${display(item.file)}`;
   if (item.kind === "env") return `delete "AD_TOOL_SHELL" from "env" in ${display(item.file)}`;
+  if (item.kind === "allow") return `delete "${item.locator?.rule}" from "permissions.allow" in ${display(item.file)}`;
   if (item.kind === "hook") return `delete the ${item.locator.hostEvent} entry that runs memory/launch/run.mjs hook ${item.locator.event} from ${display(item.file)}${item.adopted?.length ? ", then run `ad init` in your own terminal (it took over ad's own rules check)" : ""}`;
   return null;
 }
@@ -1010,7 +1044,8 @@ export async function removeSettingsItems(ctx, file, items, gate) {
     const continues = [];
     for (const item of items) {
       const loc = item.kind === "hook" ? locateHook(p.root, item.locator)[0] : null;
-      const live = item.kind === "hook" ? loc?.handler : item.kind === "env" ? (isObj(p.root.env) ? p.root.env.AD_TOOL_SHELL : undefined) : undefined;
+      const allowList = isObj(p.root.permissions) && Array.isArray(p.root.permissions.allow) ? p.root.permissions.allow : [];
+      const live = item.kind === "hook" ? loc?.handler : item.kind === "env" ? (isObj(p.root.env) ? p.root.env.AD_TOOL_SHELL : undefined) : item.kind === "allow" ? (allowList.includes(item.locator?.rule) ? item.locator.rule : undefined) : undefined;
       const d = removalDecision(item, live);
       if (d.action === "gone") {
         results.push({ item, action: "gone" });
@@ -1083,6 +1118,9 @@ export async function removeSettingsItems(ctx, file, items, gate) {
       notes.push("ad's own hooks here no longer run a rules check: run `ad init` in your own terminal to add it back");
     }
     if (removals.some((r) => r.item.kind === "env")) ops.push({ path: [...MARKER_PATH], value: undefined });
+    // The allow rules ad wrote: each found by its text, from the end of the list so earlier places hold.
+    const listNow = Array.isArray(p.root.permissions?.allow) ? p.root.permissions.allow : [];
+    for (const idx of removals.filter((r) => r.item.kind === "allow").map((r) => listNow.indexOf(r.item.locator.rule)).filter((i) => i >= 0).sort((a, b) => b - a)) ops.push({ path: ["permissions", "allow", idx], value: undefined });
     if (!ops.length) return results;
     // Containers setup created and these removals emptied go too (deepest first); ones
     // the user had, empty or not, stay.

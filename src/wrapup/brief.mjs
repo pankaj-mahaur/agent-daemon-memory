@@ -14,10 +14,12 @@ import { docCandidates } from "./docs.mjs";
 import { inventory, tokens, topKeywords, overlapCoefficient } from "./skills.mjs";
 import { scrub } from "./scrub.mjs";
 import { SCHEMA_TEXT } from "./schema.mjs";
+import { INSTRUCTION_FILES } from "./instr.mjs";
+import { backlogFor, readConfig } from "./config.mjs";
 import { newId, sessionKey, sub, writeJson, readJson, listJson } from "./util.mjs";
 
 export const BRIEF_CHARS = 24_000;
-const SECTION = { facts: 2000, docs: 2400, skills: 3600, captured: 1800, transcript: 9500 };
+const SECTION = { facts: 2000, docs: 2400, skills: 3200, captured: 1600, places: 1700, transcript: 8200 };
 const clip = (s, n) => (s.length <= n ? s : `${s.slice(0, Math.max(0, n - 20))}\n[cut: over the cap]`);
 const rel = (cwd, f) => {
   const r = path.relative(path.resolve(cwd), f);
@@ -35,7 +37,7 @@ const quote = (s) => s.replace(/\r?\n/g, " ⏎ ");
  * @param {{entries:object[]}|null} [i.journal]  learnings already captured (the caller reads the journal)
  * @param {string} [i.lastAssistant]  the hook's last_assistant_message when there is no transcript
  */
-export function buildBrief({ cwd, session, scope = "full", journal = null, lastAssistant = "", env = process.env, now = Date.now() }) {
+export function buildBrief({ cwd, session, scope = "full", journal = null, notes = null, lastAssistant = "", env = process.env, now = Date.now() }) {
   const t = readTranscript(session.transcript);
   const git = changedSince(cwd, session.head);
   const touched = [...new Set(t.edits.map((f) => rel(cwd, f)))];
@@ -76,6 +78,33 @@ export function buildBrief({ cwd, session, scope = "full", journal = null, lastA
   const capt = (mine.length ? mine : (journal?.entries ?? []).slice(-6)).slice(-10).map((e) => `- [${e.type ?? e.category ?? "note"}] ${quote(String(e.text ?? "")).slice(0, 200)}`);
   const capturedText = capt.length ? capt.join("\n") : "(nothing captured yet)";
 
+  // 4b. the notes and places a proposal may name (phase 2 kinds): only what exists, so the model is not asked to guess
+  const exists = (f) => {
+    try {
+      return fs.lstatSync(path.join(path.resolve(cwd), f)).isFile();
+    } catch {
+      return false;
+    }
+  };
+  const hasEvals = (() => {
+    try {
+      return fs.lstatSync(path.join(path.resolve(cwd), "evals")).isDirectory();
+    } catch {
+      return false;
+    }
+  })();
+  const cfg = readConfig({ env });
+  const backlog = backlogFor(cwd, cfg);
+  const noteLine = (n) => `- #${n.id}${n.count > 1 ? ` (seen ${n.count}x)` : ""}: ${quote(n.text).slice(0, 110)}`;
+  const instr = INSTRUCTION_FILES.filter(exists);
+  const places = scope === "full" ? [
+    notes?.repeated?.length ? `notes seen again (recurring-mistake may name one by id):\n${notes.repeated.map(noteLine).join("\n")}` : "notes seen again: (none)",
+    notes?.recent?.length ? `recent accepted notes (memory-stale may name one by id):\n${notes.recent.map(noteLine).join("\n")}` : "recent accepted notes: (none)",
+    `instruction files for rule-suggest: ${instr.length ? instr.join(", ") : "none exist (no rule-suggest)"}`,
+    `backlog file the user chose: ${backlog ?? "none (no backlog-item)"}`,
+    `evals folder: ${hasEvals ? "evals/ exists" : "none (no eval-case)"}`,
+  ].join("\n") : "(not in this scope)";
+
   // 5. trimmed transcript
   const turns = typed.length > 24 ? [...typed.slice(0, 4), `[… ${typed.length - 24} turns left out …]`, ...typed.slice(-20)] : typed;
   const fails = t.failures.map((f) => `- ${f.tool}${f.exit !== null ? ` exit ${f.exit}` : ""}: ${quote(f.excerpt)}`);
@@ -99,6 +128,8 @@ export function buildBrief({ cwd, session, scope = "full", journal = null, lastA
     clip(skillsText, SECTION.skills),
     "## already captured this session",
     clip(capturedText, SECTION.captured),
+    "## notes and places proposals may name",
+    clip(places, SECTION.places),
     "## trimmed transcript",
     clip(transcript, SECTION.transcript),
     "=== END DATA ===",

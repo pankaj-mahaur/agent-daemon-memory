@@ -193,3 +193,17 @@ export function rootProjectDirs() {
     return [];
   }
 }
+
+/** The places the project's memory file may be, in the order they are preferred (the first is where it is created). */
+export function projectMemoryCandidates(cwd) {
+  const home = process.env.HOME || process.env.USERPROFILE || os.homedir();
+  return [
+    path.join(projectDataDir(cwd), "memory", "activeContext.md"),
+    path.join(cwd, ".claude", "memory", "MEMORY.md"),
+    path.join(home, ".claude", "projects", encodeProjectPath(cwd), "memory", "MEMORY.md")
+  ];
+}
+
+function encodeProjectPath(p) {
+  return p.replace(/[\\/:]/g, "-");
+}

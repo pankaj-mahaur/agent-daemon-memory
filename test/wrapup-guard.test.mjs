@@ -51,7 +51,7 @@ test("only the review command's module reaches the apply engines; hooks, tools, 
     }
     return [...seen].map(rel);
   };
-  for (const start of ["wrapup/hooks.mjs", "wrapup/tools.mjs", "wrapup/submit.mjs", "hooks/stop-steps.mjs", "wrapup/store.mjs", "wrapup/brief.mjs"]) {
+  for (const start of ["wrapup/hooks.mjs", "wrapup/tools.mjs", "wrapup/submit.mjs", "hooks/stop-steps.mjs", "wrapup/store.mjs", "wrapup/brief.mjs", "wrapup/instr.mjs", "wrapup/places.mjs", "wrapup/notes.mjs", "wrapup/targets.mjs"]) {
     const r = reach(start);
     assert.ok(!r.includes("wrapup/apply.mjs") && !r.includes("wrapup/review.mjs"), `${start} reaches apply code`);
   }
@@ -69,6 +69,18 @@ test("the loop makes no model call and no network call: no model client, no http
   assert.match(git, /trustedGit\(\)/);
 });
 
+test("phase 2: the modules that read the project's files and the store (rule inserts, places, notes, targets) write nothing; the review service is not theirs", () => {
+  for (const f of ["wrapup/instr.mjs", "wrapup/places.mjs", "wrapup/notes.mjs", "wrapup/targets.mjs"]) {
+    const text = fs.readFileSync(path.join(SRC, f), "utf8").replace(/\/\/.*$/gm, "");
+    assert.ok(!/\b(writeFileSync|appendFileSync|renameSync|rmSync|rmdirSync|unlinkSync|mkdirSync|copyFileSync|cpSync|symlinkSync|writeFile|appendFile|rename|rm|unlink)\s*\(/.test(text), `${f} writes`);
+    assert.ok(!/review-service/.test(text), `${f} reaches the review service`);
+  }
+  // the store's status changes (archive, revive) are made only through the review service, and only apply.mjs calls them
+  const callers = [];
+  for (const f of walk(SRC)) if (/\b(archiveStale|reviveArchived)\s*\(/.test(fs.readFileSync(f, "utf8").replace(/\/\/.*$/gm, ""))) callers.push(rel(f));
+  assert.deepEqual(callers.filter((c) => c.startsWith("wrapup/")), ["wrapup/apply.mjs"]);
+});
+
 test("every writer to the proposal store's applied state is apply.mjs", () => {
   const offenders = [];
   for (const f of walk(path.join(SRC, "wrapup"))) {
@@ -80,9 +92,9 @@ test("every writer to the proposal store's applied state is apply.mjs", () => {
 
 test("self-protect: review undo/restore/--wrapup and config wrapup widening are the token's; wrapup verbs and narrowing are not", () => {
   const cls = (...a) => verbClass("pkg", a).cls;
-  for (const a of [["review", "undo", "x"], ["review", "restore", "x"], ["review", "--wrapup"], ["review", "--wrapup", "--accept-all"], ["review", "--accept-all", "--kind", "docs"], ["config", "wrapup", "auto"], ["config", "wrapup", "offer"], ["config", "wrapup", "include", "docs/"], ["config", "wrapup", "kinds", "+skill"]]) assert.equal(cls(...a), "token", a.join(" "));
+  for (const a of [["review", "undo", "x"], ["review", "restore", "x"], ["review", "--wrapup"], ["review", "--wrapup", "--accept-all"], ["review", "--accept-all", "--kind", "docs"], ["config", "wrapup", "auto"], ["config", "wrapup", "offer"], ["config", "wrapup", "include", "docs/"], ["config", "wrapup", "kinds", "+skill"], ["config", "wrapup", "backlog", "BACKLOG.md"]]) assert.equal(cls(...a), "token", a.join(" "));
   for (const a of [["review", "--list"], ["review", "--wrapup", "--list"], ["wrapup", "status"], ["wrapup", "submit"], ["wrapup", "brief"]]) assert.equal(cls(...a), "read", a.join(" "));
-  for (const a of [["config", "wrapup", "off"], ["config", "wrapup", "kinds", "-skill"], ["config", "wrapup", "exclude", "docs/"]]) assert.equal(cls(...a), "variant", a.join(" "));
+  for (const a of [["config", "wrapup", "off"], ["config", "wrapup", "kinds", "-skill"], ["config", "wrapup", "exclude", "docs/"], ["config", "wrapup", "backlog", "off"]]) assert.equal(cls(...a), "variant", a.join(" "));
   assert.equal(verbClass("ad", ["memory", "review", "undo", "x"]).cls, "read", "unchanged: `ad memory` verbs keep their own rule");
 });
 
