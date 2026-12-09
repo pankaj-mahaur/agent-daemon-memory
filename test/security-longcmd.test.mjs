@@ -129,3 +129,18 @@ test("past 64 KB the quote-stripped text is judged too: \"ad\", a''d, $\"ad\" an
   }
   assert.equal(decide(pad(70_000) + "echo hi"), "allow");
 });
+
+test("a long chain of concatenated pieces is joined whole: a 40-piece name still stops, short and past 64 KB", () => {
+  const E = (n) => "''+".repeat(n);
+  const V = "review accept 1";
+  const cases = [`& ('a'+${E(40)}'d') ${V}`, `iex ('a'+${E(40)}'d ${V}')`, `Invoke-Expression ('a'+${E(40)}'d' + ' ${V}')`, `& ('a' + ${"'' + ".repeat(40)}'d') ${V}`, `& ("a"+${'""+'.repeat(40)}"d") ${V}`, `& ('a'+${E(30)}'gent-daemon-memory') ${V}`, `. ('a'+${E(40)}'d') ${V}`];
+  for (const c of cases) {
+    assert.notEqual(decide(c, { tool: "PowerShell" }), "allow", `${c.slice(0, 40)}… (short)`);
+    assert.notEqual(decide(`${pad(70_000)}${c}`, { tool: "PowerShell" }), "allow", `${c.slice(0, 40)}… (padded before)`);
+    assert.notEqual(decide(`${c}\n${pad(70_000)}`, { tool: "PowerShell" }), "allow", `${c.slice(0, 40)}… (padded after)`);
+  }
+  // Joining is one linear pass: a megabyte of pieces is not slow.
+  const t = performance.now();
+  decide(`${pad(70_000)}& ('a'+${"'x'+".repeat(100_000)}'d') ${V}`, { tool: "PowerShell" });
+  assert.ok(performance.now() - t < 3000, `${(performance.now() - t).toFixed(0)} ms`);
+});
