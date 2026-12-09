@@ -166,9 +166,21 @@ what looks like a key in one row, from your own terminal, after you type the row
   screen a wrap-up proposal faces at submit; a flagged note is withheld, and URLs and shell snippets in the
   notes that are served are defanged. Notes you wrote are shown as before.
 - **The memory server holds each tool's declared limits itself.** Type, enum, length, range and item
-  counts are checked in one place before a handler runs, a call may weigh at most 64 KiB, a line at most
-  1 MiB; a search keeps the first 500 characters and 32 distinct words; `memory_feedback` takes 20 verdicts
-  per note and project.
+  counts are checked in one place before a handler runs. A call may weigh at most 64 KiB (counted in bytes)
+  and a stdin line at most 1 MiB (a longer line is dropped while it arrives, never buffered whole, and answered
+  with a parse error); a search keeps the first 500 characters and 32 distinct words; `memory_feedback`
+  takes 20 verdicts per note and project. Compatibility, on purpose: `null` on an optional argument is
+  treated as absent; only `limit` still takes a numeric string (`"3"`), as before, and ids and other
+  integers given as strings are refused (they never worked); an argument a tool doesn't declare is dropped
+  before the handler, not refused (`additionalProperties:false` is applied that way).
+- **Placeholders are whole values.** A secret is not let through because it contains `example` or `xxx`;
+  `<...>` is a placeholder only for lower-case or snake_case words, and only the documented AWS example
+  strings count as examples. The entropy rule skips paths, git SHAs and empty-input hashes.
+- **What is left of the memory-file race.** Node has no `openat`/`renameat`, so a local process that can
+  already write the project's folders could swap a folder for a link in the few syscalls between the last
+  check and the open or rename. The append re-checks the file it opened (same file, same real place) and
+  the rewrite re-checks every parent and the folder's identity right before the rename, so such a swap fails
+  loudly instead of writing elsewhere; the window itself stays.
 - **The wrap-up record is signed to its project, ad root and status** (see
   [session-end.md](session-end.md#safety)); an older record needs a fresh review.
 
