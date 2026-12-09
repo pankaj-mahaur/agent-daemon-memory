@@ -1272,6 +1272,74 @@
         "A"
       ],
       "reason": "packs-2 P0.1a: the host id of the user's own Codex CLI as one state of the Stop chain"
+    },
+    {
+      "path": "src/packs/group-state.mjs",
+      "rules": [
+        "A",
+        "C"
+      ],
+      "reason": "packs-2 P0.3: names the user's own Codex CLI as a host (what `packs status` and doctor say it gets, and that its hooks need the /hooks trust step); not ad's engine"
+    },
+    {
+      "path": "src/packs/cli.mjs",
+      "rules": [
+        "A",
+        "C"
+      ],
+      "reason": "packs-2 P0.3: names the user's own Codex CLI as a host (what `packs status` and doctor say it gets, and that its hooks need the /hooks trust step); not ad's engine"
+    },
+    {
+      "path": "src/packs/session-group.mjs",
+      "rules": [
+        "A",
+        "C"
+      ],
+      "reason": "packs-2 P0.3: names the user's own Codex CLI as a host (what `packs status` and doctor say it gets, and that its hooks need the /hooks trust step); not ad's engine"
+    },
+    {
+      "path": "test/packs-status-doctor.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 P0.3: tests the packs' status and doctor text for the user's own Codex CLI host (the trust step, the limits); not ad's engine"
+    },
+    {
+      "path": "test/packs-cli.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 P0.3: tests the packs' status and doctor text for the user's own Codex CLI host (the trust step, the limits); not ad's engine"
+    },
+    {
+      "path": "test/session-start-mixed-install.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 P0.3: tests the packs' status and doctor text for the user's own Codex CLI host (the trust step, the limits); not ad's engine"
+    },
+    {
+      "path": "docs/packs.md",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 P0.3: the packs page says what the user's own Codex CLI host gets and its /hooks trust step"
+    },
+    {
+      "path": "docs/hosts.md",
+      "rules": [
+        "A"
+      ],
+      "match": "\\*\\*Codex shows the packs' session-start lines.*",
+      "reason": "packs-2 P0.3: the limits row for the user's own Codex CLI host (the packs' session-start lines need its /hooks trust)"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "rules": [
+        "A"
+      ],
+      "match": "New \\(packs foundation, P0\\.3, the session-start group.*",
+      "reason": "packs-2 P0.3: names the user's own Codex CLI host (the packs command text, doctor's trust row)"
     }
   ]
 }

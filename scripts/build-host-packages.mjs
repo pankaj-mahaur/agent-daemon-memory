@@ -59,7 +59,8 @@ export const TARGETS = ["claude-code", "product-repo", "agent-plugin", "cursor",
 // HOOK_ENTRIES) and the report (run offline by the plugin's report command). No
 // installer module: a plugin can't install the parsers they need.
 // bin/verify.mjs: the verify engine, run by the verify commands as server/verify.mjs.
-export const SERVER_ENTRIES = ["src/mcp/memory-server.mjs", ...HOOK_ENTRIES, "src/memory/report.mjs", "bin/verify.mjs"];
+// bin/packs.mjs: the packs' status and switches, run by the packs command as server/packs.mjs.
+export const SERVER_ENTRIES = ["src/mcp/memory-server.mjs", ...HOOK_ENTRIES, "src/memory/report.mjs", "bin/verify.mjs", "bin/packs.mjs"];
 const SKILL = path.join(REPO, "skills", "daemon", PRODUCT.skill, "SKILL.md");
 const DESCRIPTION = "Local memory for coding agents: lessons and corrections from past sessions in this project, recalled when they matter. Nothing leaves your computer.";
 const AUTHOR = { name: "Agent Daemon", url: "https://github.com/pankaj-mahaur/Agent-Daemon" };
@@ -87,6 +88,11 @@ const VERIFY_MAIN = `// ${PRODUCT.package}'s verify engine for host plugins (bui
 import "./bin/verify.mjs";
 `;
 
+// The packs' switches and status, offline: node "${CLAUDE_PLUGIN_ROOT}/server/packs.mjs" status.
+const PACKS_MAIN = `// ${PRODUCT.package}'s packs command for host plugins (built by scripts/build-host-packages.mjs).
+import "./bin/packs.mjs";
+`;
+
 export const packageVersion = () => JSON.parse(fs.readFileSync(path.join(REPO, "package", "package.json"), "utf8")).version;
 
 const writeJson = (file, value) => {
@@ -108,8 +114,9 @@ export function writeServer(dir, version) {
   fs.writeFileSync(path.join(dir, "hook.mjs"), HOOK_MAIN);
   fs.writeFileSync(path.join(dir, "report.mjs"), REPORT_MAIN);
   fs.writeFileSync(path.join(dir, "verify.mjs"), VERIFY_MAIN);
+  fs.writeFileSync(path.join(dir, "packs.mjs"), PACKS_MAIN);
   writeJson(path.join(dir, "package.json"), { name: PRODUCT.package, version, type: "module", private: true });
-  return c.files.length + 5;
+  return c.files.length + 6;
 }
 
 // The one public skill, from the repo's source only (never the user's skill library:
