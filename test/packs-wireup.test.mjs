@@ -65,8 +65,12 @@ export function unlistedRootFolders(source) {
   const text = source.replace(/^\s*\/\/.*$/gm, "");
   const ROOT = String.raw`(?:root|base|adRoot\([^()]*(?:\([^()]*\))?[^()]*\))`;
   const out = [];
-  for (const m of text.matchAll(new RegExp(String.raw`(?:join|resolve)\(\s*${ROOT}\s*,\s*["'\x60]([A-Za-z0-9][A-Za-z0-9._-]*)["'\x60]`, "g"))) out.push(m[1]);
-  for (const m of text.matchAll(new RegExp(String.raw`\(\s*root\s*,\s*\[\s*["'\x60]([A-Za-z0-9][A-Za-z0-9._-]*)["'\x60]`, "g"))) out.push(m[1]);
+  // a name, optionally followed by more path in the same string ("locks/foo")
+  const NAME = String.raw`["'\x60]([A-Za-z0-9][A-Za-z0-9._-]*)(?:[\/\\][^"'\x60]*)?["'\x60]`;
+  for (const m of text.matchAll(new RegExp(String.raw`(?:join|resolve)\(\s*${ROOT}\s*,\s*${NAME}`, "g"))) out.push(m[1]);
+  for (const m of text.matchAll(new RegExp(String.raw`\(\s*root\s*,\s*\[\s*${NAME}`, "g"))) out.push(m[1]);
+  // a template: `${root}/locks/foo`, `${adRoot()}/x`
+  for (const m of text.matchAll(new RegExp(String.raw`\$\{\s*${ROOT}\s*\}[\/\\]([A-Za-z0-9][A-Za-z0-9._-]*)`, "g"))) out.push(m[1]);
   return out.filter((n) => !["memory", "hooks", "state"].includes(n));
 }
 const packSources = () => {
@@ -339,7 +343,39 @@ test("scan: a new top-level folder joined onto the root in pack code is flagged 
   assert.deepEqual(flagged('const d = path.join(root, "plans-cache", "x");'), ["plans-cache"]);
   assert.deepEqual(flagged('const d = path.join(adRoot({ env }), "newstuff");'), ["newstuff"]);
   assert.deepEqual(flagged("const d = path.join(root, `cache`);"), ["cache"]);
+  assert.deepEqual(flagged("const f = `${root}/locks/foo`;"), ["locks"], "a template onto the root");
+  assert.deepEqual(flagged("const f = `${adRoot({ env })}/locks/foo`;"), ["locks"]);
+  assert.deepEqual(flagged('const f = path.join(root, "locks/foo");'), ["locks"], "a first segment inside one string");
+  assert.deepEqual(flagged("const f = `${root}/memory/plans`; const g = `${root}/state/packs/x`;"), []);
   assert.deepEqual(flagged('walkInside(root, ["cache", "x"]);'), ["cache"]);
   assert.deepEqual(flagged('const d = path.join(root, "memory", "plans"); walkInside(root, ["state", "packs"]); path.join(adRoot({ env }), "hooks", "x");'), []);
   assert.deepEqual(packSources().flatMap(([file, text]) => unlistedRootFolders(text).map((f) => `${file}: ${f}`)), [], "pack code joins a folder onto the root that is not memory, state or hooks");
+});
+
+test("purge: when the second removal fails, the key is gone and the result says how many records remain", () => {
+  const root = fullRun();
+  // a record sealed with the old key, kept aside; then every store is emptied (the first removal succeeded)
+  writeRecord(root, "plans", "prj_late", "late", { id: "late" });
+  const sealedOld = fs.readFileSync(path.join(root, "memory", "plans", "prj_late", "late.json"), "utf8");
+  for (const s of PACK_STORES) fs.rmSync(path.join(root, s.rel), { recursive: true, force: true });
+  let late = false;
+  const r = purgeAll(root, {
+    key: true,
+    // a writer that read the old key lands its record after the key is gone, and removing it then fails
+    afterKeyDelete: () => {
+      fs.mkdirSync(path.join(root, "memory", "plans", "prj_late"), { recursive: true });
+      fs.writeFileSync(path.join(root, "memory", "plans", "prj_late", "late.json"), sealedOld);
+      late = true;
+    },
+    rm: (p, o) => { if (late) throw Object.assign(new Error("busy"), { code: "EBUSY" }); return fs.rmSync(p, o); },
+  });
+  assert.equal(r.keyRemoved, true);
+  assert.equal(r.keyKept, "key gone, records remain");
+  assert.equal(r.recordsLeft, 1);
+  assert.ok(r.failed.includes("plans") && r.reasons.plans === "EBUSY");
+  assert.equal(storeIntegrity(root).status, "integrity-failed", "doctor shows it as integrity failed");
+  // a later purge removes it
+  const again = purgeAll(root, { key: true, settings: true });
+  assert.deepEqual(again.failed, []);
+  assert.deepEqual(uninstallLeftovers(root), []);
 });
