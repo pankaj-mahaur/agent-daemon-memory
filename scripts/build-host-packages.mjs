@@ -51,7 +51,8 @@ export const TARGETS = ["claude-code", "product-repo", "agent-plugin", "cursor",
 // The plugin's server/: the MCP server, the hook entries (memory-package's
 // HOOK_ENTRIES) and the report (run offline by the plugin's report command). No
 // installer module: a plugin can't install the parsers they need.
-export const SERVER_ENTRIES = ["src/mcp/memory-server.mjs", ...HOOK_ENTRIES, "src/memory/report.mjs"];
+// bin/verify.mjs: the verify engine, run by the verify commands as server/verify.mjs.
+export const SERVER_ENTRIES = ["src/mcp/memory-server.mjs", ...HOOK_ENTRIES, "src/memory/report.mjs", "bin/verify.mjs"];
 const SKILL = path.join(REPO, "skills", "daemon", PRODUCT.skill, "SKILL.md");
 const DESCRIPTION = "Local memory for coding agents: lessons and corrections from past sessions in this project, recalled when they matter. Nothing leaves your computer.";
 const AUTHOR = { name: "Agent Daemon", url: "https://github.com/pankaj-mahaur/Agent-Daemon" };
@@ -74,6 +75,11 @@ import { reportMain } from "./src/memory/report.mjs";
 process.exitCode = await reportMain(process.argv.slice(2));
 `;
 
+// The verify engine, offline: node "${CLAUDE_PLUGIN_ROOT}/server/verify.mjs" run --budget full.
+const VERIFY_MAIN = `// ${PRODUCT.package}'s verify engine for host plugins (built by scripts/build-host-packages.mjs).
+import "./bin/verify.mjs";
+`;
+
 export const packageVersion = () => JSON.parse(fs.readFileSync(path.join(REPO, "package", "package.json"), "utf8")).version;
 
 const writeJson = (file, value) => {
@@ -94,8 +100,9 @@ export function writeServer(dir, version) {
   fs.writeFileSync(path.join(dir, "server.mjs"), SERVER_MAIN);
   fs.writeFileSync(path.join(dir, "hook.mjs"), HOOK_MAIN);
   fs.writeFileSync(path.join(dir, "report.mjs"), REPORT_MAIN);
+  fs.writeFileSync(path.join(dir, "verify.mjs"), VERIFY_MAIN);
   writeJson(path.join(dir, "package.json"), { name: PRODUCT.package, version, type: "module", private: true });
-  return c.files.length + 4;
+  return c.files.length + 5;
 }
 
 // The one public skill, from the repo's source only (never the user's skill library:
@@ -107,6 +114,60 @@ function writeSkill(pluginDir) {
     fs.mkdirSync(path.dirname(path.join(dest, f.path)), { recursive: true });
     fs.writeFileSync(path.join(dest, f.path), f.bytes);
   }
+}
+
+// The verify pack's entry skills whose references/ ship (D17). Only these folders, only
+// references/*.md, only from the repo's source tree.
+export const VERIFY_PACK_SKILLS = ["verify-change", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"];
+const VERIFY_PACK_SRC = path.join(REPO, "skills", "verify");
+const AGENTS_SRC = path.join(REPO, "agents");
+const mdFiles = (dir) => {
+  try {
+    return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile() && /^[\w.-]+\.md$/.test(e.name)).map((e) => e.name).sort();
+  } catch {
+    return [];
+  }
+};
+
+/** Copy skills/verify/<skill>/references/*.md (allowlisted skills) into the plugin's skills/<skill>/references/. Returns the files written. */
+export function writeVerifyPackReferences(pluginDir, { src = VERIFY_PACK_SRC, skills = VERIFY_PACK_SKILLS } = {}) {
+  const written = [];
+  for (const skill of skills) {
+    const from = path.join(src, skill, "references");
+    for (const name of mdFiles(from)) {
+      const dest = path.join(pluginDir, "skills", skill, "references", name);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.copyFileSync(path.join(from, name), dest);
+      written.push(path.relative(pluginDir, dest).split(path.sep).join("/"));
+    }
+  }
+  return written;
+}
+
+/** Copy each allowlisted pack's entry SKILL.md into the plugin's skills/<skill>/SKILL.md (a pack without one is skipped). Returns the files written. */
+export function writeVerifyPackSkills(pluginDir, { src = VERIFY_PACK_SRC, skills = VERIFY_PACK_SKILLS } = {}) {
+  const written = [];
+  for (const skill of skills) {
+    const from = path.join(src, skill, "SKILL.md");
+    if (!fs.existsSync(from)) continue;
+    const dest = path.join(pluginDir, "skills", skill, "SKILL.md");
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(from, dest);
+    written.push(`skills/${skill}/SKILL.md`);
+  }
+  return written;
+}
+
+/** Copy the repo's agents/*.md into the plugin's agents/ (none: no folder). Returns the files written. */
+export function writeAgents(pluginDir, { src = AGENTS_SRC } = {}) {
+  const written = [];
+  for (const name of mdFiles(src)) {
+    const dest = path.join(pluginDir, "agents", name);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(path.join(src, name), dest);
+    written.push(`agents/${name}`);
+  }
+  return written;
 }
 
 function writeCommon(pluginDir, version) {
@@ -241,6 +302,9 @@ function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code",
     hooks: {
       UserPromptSubmit: [{ hooks: [claudeHook_("prompt.submit")] }],
       SessionStart: [{ hooks: [claudeHook_("session.start")] }],
+      // The verify trust guard: edit tools only (the test-path check is inside the hook; no
+      // run active → node start and one file read). Passes through when setup's entry runs it.
+      PreToolUse: [{ matcher: "^(Write|Edit|MultiEdit|NotebookEdit)$", hooks: [claudeHook_("tool.before", 5)] }],
       PostToolUse: [{ matcher: "CronCreate|ScheduleWakeup", hooks: [claudeHook_("tool.after", 5)] }],
       SubagentStop: [{ hooks: [claudeHook_("subagent.stop", 5)] }],
       // The session-end learning loop (docs/session-end.md): an end phrase then at most one Stop block per session,
@@ -252,6 +316,9 @@ function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code",
   });
   writeCommon(plugin, version);
   writeCommandSkills(plugin, version);
+  writeVerifyPackSkills(plugin);
+  writeVerifyPackReferences(plugin);
+  writeAgents(plugin);
   fs.writeFileSync(path.join(plugin, "README.md"), pluginReadme(version, hookForm));
   fs.writeFileSync(path.join(plugin, ".claude-plugin", "icon.png"), iconPng());
   fs.writeFileSync(
