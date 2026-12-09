@@ -16,7 +16,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { LOG_STORES, RECORD_STORES, StoreRefusal, listProjects, listRecords, readRecordChecked, walkInside, withKeyLock } from "./store.mjs";
+import { LOG_STORES, RECORD_STORES, StoreRefusal, listProjects, listRecords, readRecordChecked, walkInside, withKeyLockDetailed } from "./store.mjs";
 import { readAgentKey, AGENT_KEY_FILE } from "../security/agent-seal.mjs";
 
 /** The pack each store belongs to (the list below is built from store.mjs's names, so a store cannot be left out of it). */
@@ -32,12 +32,14 @@ export const PACK_STORES = Object.freeze(
 export const PACK_KEY_REL = `memory/${AGENT_KEY_FILE}`;
 export const PACK_SETTINGS_REL = "memory/pack-settings.json";
 export const PACK_EPOCH_REL = "hooks/pack-settings-epoch.json";
+/** Transient state the packs keep (the session-start markers, the key lock, later the current-plan pointers): listed like the rest. */
+export const PACK_STATE_REL = "state/packs";
 
 /** Every store folder (exists or not) as { id, pack, kind, dir }. */
 export const storeDirs = (root) => PACK_STORES.map((s) => ({ ...s, dir: path.join(root, ...s.rel.split("/")) }));
 
 /** What an export must leave out (relative to the ad root): the stores, the key and the settings. Nothing the packs hold travels. */
-export const exportExcluded = () => Object.freeze([...PACK_STORES.map((s) => s.rel), PACK_KEY_REL, PACK_SETTINGS_REL, PACK_EPOCH_REL]);
+export const exportExcluded = () => Object.freeze([...PACK_STORES.map((s) => s.rel), PACK_KEY_REL, PACK_SETTINGS_REL, PACK_EPOCH_REL, PACK_STATE_REL]);
 
 /**
  * Is this path (absolute or relative to the root) one an export must leave out: a pack store folder, the key, the settings or their
@@ -86,7 +88,7 @@ export function isExportExcluded(root, file) {
 /** What exists now of the packs' data, relative to the root: for the uninstall report ("left in place") and `packs status`. */
 export function uninstallLeftovers(root) {
   const out = [];
-  for (const rel of [...PACK_STORES.map((s) => s.rel), PACK_KEY_REL, PACK_SETTINGS_REL, PACK_EPOCH_REL]) {
+  for (const rel of exportExcluded()) {
     try {
       fs.lstatSync(path.join(root, ...rel.split("/")));
       out.push(rel);
@@ -227,7 +229,7 @@ export function recordsRemain(root) {
  * Purge everything the packs keep: every store; then the key only when no record remains. The settings and their epoch go too when
  * `settings` is set. The key is never deleted on its own and never while a record could not be removed. Nothing is removed through a
  * link: memory/ is walked first, and a store folder that is itself a link is unlinked, not followed.
- * → { removed: [ids], failed: [ids], keyRemoved: boolean, keyKept: null | "records remain" | "not asked" | "locked" }
+ * → { removed: [ids], failed: [ids], keyRemoved: boolean, keyKept: null | "records remain" | "not asked" | "locked", lockReason: string|null }
  */
 export function purgeAll(root, { key = true, settings = false, rm, beforeKeyDelete } = {}) {
   const removed = [];
@@ -248,18 +250,22 @@ export function purgeAll(root, { key = true, settings = false, rm, beforeKeyDele
   }
   let keyRemoved = false;
   let keyKept = null;
+  let lockReason = null;
   if (!key) keyKept = "not asked";
   else if (failed.length || mem.refused) keyKept = "records remain";
   else if (mem.dir) {
     // Check and delete under the writers' key lock (store.mjs withKeyLock): a record sealed between the two would lose its key. A
     // writer that starts after the delete makes a new key and seals with it.
-    const done = withKeyLock(root, () => {
+    const got = withKeyLockDetailed(root, () => {
       if (recordsRemain(root)) return "records remain";
       beforeKeyDelete?.();
       keyRemoved = removeTree(path.join(mem.dir, AGENT_KEY_FILE), rm);
       return null;
     });
-    keyKept = done === undefined ? "locked" : done;
+    if (!got.ran) {
+      keyKept = "locked"; // fails closed: the key stays, and the reason is named (a lock that is a folder is never cleared by itself)
+      lockReason = got.reason;
+    } else keyKept = got.value;
   }
   if (settings) {
     const set = guarded(root, ["memory"]);
@@ -267,7 +273,13 @@ export function purgeAll(root, { key = true, settings = false, rm, beforeKeyDele
     const hk = guarded(root, ["hooks"]);
     if (hk.dir) removeTree(path.join(hk.dir, PACK_EPOCH_REL.split("/")[1]), rm);
   }
-  return { removed, failed, reasons, keyRemoved, keyKept };
+  // The packs' transient state last (the key lock was released above): the markers and the lock file go with the rest. Left in place when
+  // the lock could not be taken (a lock that is not a file stays to be named).
+  if (key && !lockReason) {
+    const st = guarded(root, ["state"]);
+    if (st.dir) removeTree(path.join(st.dir, "packs"), rm);
+  }
+  return { removed, failed, reasons, keyRemoved, keyKept, lockReason };
 }
 
 /**

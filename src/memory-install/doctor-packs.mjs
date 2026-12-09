@@ -4,6 +4,7 @@
 //
 //   packs.switches   packs on or off, and every switch that is not at its default
 //   packs.settings   a settings file whose loosening values are being ignored (not sealed, or copied from another install)
+//   packs.lock       the key lock is a folder, or left by a process that is gone (purge keeps the key while it cannot take it)
 //   packs.integrity  the stored records verify with this install's key ("integrity failed, key changed")
 //   packs.lines      the session-start pack lines can show here (an older `ad session-start` entry owns session start: they cannot)
 //   packs.codex      Codex shows them only once the plugin's hooks are trusted in /hooks; what Codex does not get
@@ -12,6 +13,7 @@ import { claudePluginEnabled } from "./hosts.mjs";
 import { packSettingsFileNote, packSettingsView } from "../packs/settings.mjs";
 import { CODEX_LIMITS, CODEX_TRUST_NOTE, packGroupSurface } from "../packs/group-state.mjs";
 import { storeIntegrity } from "../packs/stores.mjs";
+import { keyLockProblem } from "../packs/store.mjs";
 
 /**
  * @param {object} ctx   the installer's context (root, home, env)
@@ -38,6 +40,9 @@ export async function packsChecks(ctx, { cwd = process.cwd(), codexTrust = [], c
   } catch (e) {
     add("packs.integrity", true, `not checked (${e.message})`);
   }
+
+  const lock = keyLockProblem(ctx.root);
+  if (lock) add("packs.lock", false, `${lock}`, undefined, true);
 
   if (enabled) {
     const s = await packGroupSurface({ env, home: ctx.home, cwd, pluginEnabled: Boolean(claudePluginEnabled(ctx.home, env)) });

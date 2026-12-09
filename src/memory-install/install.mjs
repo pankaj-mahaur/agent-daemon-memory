@@ -39,7 +39,7 @@ import { planTomlAdd, planTomlRemove, tomlBlock } from "./edit-toml.mjs";
 import { claudeAdd, claudeGet, claudeRemove, claudeSnippet } from "./claude-cli.mjs";
 import { isVersionedNodePath, meetsMin, resolveNodeCommand } from "../install/node-path.mjs";
 import { workDir } from "../env/workdir.mjs";
-import { PACK_STORES, purgeAll, uninstallLeftovers } from "../packs/stores.mjs";
+import { PACK_STATE_REL, PACK_STORES, purgeAll, uninstallLeftovers } from "../packs/stores.mjs";
 
 /** The folder holding this code's package.json: the npm package's root, or the clone's runtime/. */
 export { PACKAGE_ROOT };
@@ -1016,6 +1016,7 @@ function treeBytes(p, budget = { files: 20_000 }) {
 // What the packs left (packs/stores.mjs uninstallLeftovers: every store, the key, the settings): data, so it stays until --purge-data.
 const packLeftWhat = (rel) => {
   const store = PACK_STORES.find((s) => s.rel === rel);
+  if (rel === PACK_STATE_REL) return "the packs' session-start markers and key lock (removed by uninstall --purge-data)";
   if (store) return `the ${store.pack} pack's ${store.kind === "log" ? "log" : "records"} (remove with uninstall --purge-data)`;
   return /\.key$/.test(rel) ? "the key that signs the packs' records (removed with them by uninstall --purge-data)" : "the packs' switches (remove with uninstall --purge-data)";
 };
@@ -1099,7 +1100,7 @@ async function purgeData(ctx, adOwned, opts) {
   const packs = purgeAll(ctx.root, { key: true, settings: true });
   if (packs.removed.length) out(`The packs' records deleted (${packs.removed.join(", ")}).`);
   if (packs.failed.length || packs.keyKept === "records remain" || packs.keyKept === "locked") {
-    const why = packs.failed.map((id) => `${id} (${packs.reasons?.[id] ?? "error"})`).join(", ") || (packs.keyKept === "locked" ? "the key was in use" : "a record was written meanwhile");
+    const why = packs.failed.map((id) => `${id} (${packs.reasons?.[id] ?? "error"})`).join(", ") || (packs.keyKept === "locked" ? `the key could not be locked: ${packs.lockReason ?? "it was in use"}` : "a record was written meanwhile");
     out("Memory notes and verification state deleted.");
     out(`The packs' records remain, with their key: could not delete ${why}. Run uninstall --purge-data again.`);
     return 1;
