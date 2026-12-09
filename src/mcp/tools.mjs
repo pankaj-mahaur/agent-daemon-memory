@@ -194,6 +194,15 @@ export function toolsFor(capture = "auto") {
 }
 
 /** The packs' tools (packs-2 3.6), as listed: each pack's index.mjs `tools` rows without their `run` body. In pack order. */
-export const packToolDefs = () => fromPacks("tools").map(({ item: { run: _run, ...def } }) => def);
+export const packToolDefs = () => {
+  const core = new Set([...TOOLS, ...RECORD_TOOLS, ...WRAPUP_TOOLS].map((t) => t.name));
+  const seen = new Set();
+  return fromPacks("tools").map(({ pack, item: { run: _run, ...def } }) => {
+    // A pack's tool may not take a core tool's name (it would shadow it in the server's dispatch) or another pack tool's.
+    if (core.has(def.name) || seen.has(def.name)) throw new Error(`pack ${pack}: tool ${JSON.stringify(def.name)} collides with another tool`);
+    seen.add(def.name);
+    return def;
+  });
+};
 /** The pack tool of this name (its row, with `run`), or undefined. */
 export const packToolNamed = (name) => fromPacks("tools").find(({ item }) => item.name === name)?.item;

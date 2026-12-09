@@ -61,6 +61,8 @@ const strOrNull = (v, max) => {
   const t = oneLineText(v, max);
   return t || null;
 };
+/** A short hash of a value as it really is (before the scrubber changed a home folder or an e-mail address in it): what matching compares. */
+export const hashOf = (v) => (typeof v === "string" && v ? createHash("sha256").update(v).digest("hex").slice(0, 32) : null);
 const hexOrNull = (v) => (typeof v === "string" && HEX_RE.test(v) ? v : null);
 const pathList = (v) => (Array.isArray(v) ? [...new Set(v.map((p) => oneLineText(p, LIMITS.path)).filter(Boolean))].slice(0, LIMITS.files) : []);
 
@@ -83,6 +85,10 @@ export function cleanFacts(raw) {
   return {
     head: hexOrNull(f.head),
     branch: strOrNull(f.branch, LIMITS.path),
+    // The text fields are scrubbed (a repository under the home folder reads `~/proj/.git`, a branch with an address reads `[email]`), so
+    // matching never compares them: it compares these hashes of the real values.
+    branchHash: hashOf(f.branch),
+    commonDirHash: hashOf(f.commonDir),
     dirtyHash: hexOrNull(f.dirtyHash),
     fileCount: intOr(f.fileCount, 0, 99_999, 0),
     failCount: intOr(f.failCount, 0, 99_999, 0),
@@ -197,8 +203,9 @@ export function ageWord(ms) {
 export async function projectKeysFor(cwd, { env = process.env } = {}) {
   const keys = [];
   try {
-    const { projectIdOf } = await import("../../memory/projects.mjs");
-    const id = projectIdOf(path.resolve(cwd), { env });
+    // A read-only lookup: projectIdOf can write the registry (a moved folder's path), which a session start must not do.
+    const { findProject, readRegistry } = await import("../../memory/projects.mjs");
+    const id = findProject(readRegistry({ env }), path.resolve(cwd))?.entry?.id;
     if (id) keys.push(id);
   } catch {
     // no registry: the hash key below
@@ -218,8 +225,25 @@ export const projectKeyFor = async (cwd, o) => (await projectKeysFor(cwd, o))[0]
 
 /** The record names of one key in one project folder, oldest first. */
 export function namesFor(root, projectKey, key) {
-  return listRecords(root, HANDOFF_STORE, projectKey).filter((n) => parseName(n)?.key === key);
+  // (a large limit: the folder's file names are not trusted to be few, and the key filter runs after the listing)
+  return listRecords(root, HANDOFF_STORE, projectKey, { limit: 50_000 }).filter((n) => parseName(n)?.key === key);
 }
+
+/** How far ahead of now a record's name may be stamped: a clock that is a little off is fine, a name from the far future is not a draft. */
+export const SKEW_MS = 10 * 60_000;
+/** The time a record's name says it was made, or null. */
+export const stampOfName = (name) => {
+  const p = parseName(name);
+  const t = p ? parseInt(p.id.slice(0, 9), 36) : NaN;
+  return Number.isFinite(t) ? t : null;
+};
+/** Could this name be a draft made by now? (Names are free: a planted `<key>-zzzzzzzzzzzzzzz.json` would sort as the newest forever.) */
+export const plausibleName = (name, now = Date.now()) => {
+  const t = stampOfName(name);
+  return t !== null && t <= now + SKEW_MS;
+};
+/** An unverifiable file this old (days, by its modification time) is junk, not a record waiting for the user: sweep removes it. */
+export const JUNK_MS = 7 * DAY;
 
 /** Remove one record file (a plain file inside the store, never through a link). → true when it is gone. */
 export function removeRecord(root, projectKey, name) {
@@ -236,23 +260,36 @@ export function removeRecord(root, projectKey, name) {
   }
 }
 
+/** How old a record file is by its modification time (0 when it cannot be told). */
+function fileAgeMs(root, projectKey, name, now) {
+  try {
+    const dir = walkInside(root, ["memory", HANDOFF_STORE, projectKey]);
+    return dir ? now - fs.lstatSync(path.join(dir, `${name}.json`)).mtimeMs : 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** Read one record by name. → { ok: true, rec, name } | { ok: false, reason, name } (reason: the store's, "bad-seal" among them). */
 export function readNamed(root, projectKey, name) {
   const r = readRecordChecked(root, HANDOFF_STORE, projectKey, name);
   if (!r.ok) return { ok: false, reason: r.reason, name };
   if (!usable(r.record)) return { ok: false, reason: "bad-format", name };
+  // The name is part of the record's place: the id in the name is the record's own, so a copy under another name is no record.
+  if (r.record.id !== parseName(name)?.id) return { ok: false, reason: "bad-name", name };
   return { ok: true, rec: r.record, name };
 }
 
 /** Why a record was not shown, as one plain sentence. */
 export const refusalText = (reason) =>
-  reason === "bad-seal" ? "integrity check failed: the record was not made by this install (or was changed), so it is not shown"
+  reason === "bad-name" ? "the record's name does not match its id, so it is not shown"
+    : reason === "bad-seal" ? "integrity check failed: the record was not made by this install (or was changed), so it is not shown"
     : reason === "bad-format" ? "the record is not in a format this version reads, so it is not shown"
     : `the record could not be read (${reason}), so it is not shown`;
 
 /**
- * Lazy cleanup, on read and write: past 30 days goes (pinned stays), and only the newest MAX_PER_KEY unpinned records of a key stay.
- * Never throws. → the number removed.
+ * Cleanup, on a write (a read never changes the store): past 30 days goes (pinned stays), only the newest MAX_PER_KEY unpinned records of a
+ * key stay, and a file that does not verify and is older than JUNK_MS goes too. Never throws. → the number removed.
  */
 export function sweep(root, projectKey, key, { now = Date.now(), keep = MAX_PER_KEY } = {}) {
   let removed = 0;
@@ -261,7 +298,12 @@ export function sweep(root, projectKey, key, { now = Date.now(), keep = MAX_PER_
     const unpinned = [];
     for (const name of names) {
       const r = readNamed(root, projectKey, name);
-      if (!r.ok) continue; // a record that does not verify is left for the user (`packs status` counts it)
+      if (!r.ok) {
+        // A record that does not verify is left for a while (`packs status` counts it), then it is junk.
+        if (fileAgeMs(root, projectKey, name, now) >= JUNK_MS && removeRecord(root, projectKey, name)) removed++;
+        continue;
+      }
+      if (!plausibleName(name, now)) continue; // a verified record with a future-stamped name is never "latest" and never counts toward the cap
       if (r.rec.pinned === true) continue;
       if (now - r.rec.capturedAt >= DELETE_MS) {
         if (removeRecord(root, projectKey, name)) removed++;
@@ -294,16 +336,21 @@ export function saveRecord(root, projectKey, key, rec, { now = Date.now() } = {}
 }
 
 /**
- * The newest record of a key. → { ok: true, rec, name } | { ok: false, reason: "absent" } | { ok: false, reason, name, text } for a record that
- * is there and fails a check (refused, with the sentence to show). Cleans up lazily.
+ * The latest record of a key: the newest one that verifies (its seal, its place and its name's id), with a name stamped no later than now. A file
+ * that does not verify never hides a good one, so a planted name cannot shadow the real handoff. → { ok: true, rec, name } | { ok: false,
+ * reason: "absent" } | { ok: false, reason, name, text } when records are there and none verifies (the newest one's refusal, with the sentence to
+ * show). A read only: it never changes the store (sweep runs on a write).
  */
 export function latestFor(root, projectKey, key, { now = Date.now() } = {}) {
-  sweep(root, projectKey, key, { now });
-  const names = namesFor(root, projectKey, key);
-  const name = names.at(-1);
-  if (!name) return { ok: false, reason: "absent" };
-  const r = readNamed(root, projectKey, name);
-  return r.ok ? r : { ...r, text: refusalText(r.reason) };
+  const names = namesFor(root, projectKey, key).filter((n) => plausibleName(n, now));
+  let refusal = null;
+  for (let i = names.length - 1; i >= 0; i--) {
+    const r = readNamed(root, projectKey, names[i]);
+    if (r.ok) return r;
+    refusal ??= { ...r, text: refusalText(r.reason) };
+    if (names.length - i >= 200) break; // at most 200 reads: a folder of junk cannot make a read slow
+  }
+  return refusal ?? { ok: false, reason: "absent" };
 }
 
 /** latestFor across several project keys (see projectKeysFor): the newest record wins; with none, the first refusal, else "absent". Adds `projectKey`. */
@@ -345,7 +392,7 @@ export function siblingsOf(root, { projectKey, key, commonDir, now = Date.now(),
       }
       for (const name of newestPerKey.values()) {
         const r = readNamed(root, pk, name);
-        if (!r.ok || r.rec.facts.commonDir !== commonDir || !commonDir) continue;
+        if (!r.ok || !commonDir || r.rec.facts.commonDirHash !== hashOf(commonDir)) continue;
         if (ageState(r.rec, now) === "gone" || ageState(r.rec, now) === "expired") continue;
         out.push({ branch: r.rec.facts.branch, worktree: r.rec.facts.worktree ? path.basename(r.rec.facts.worktree) : null, ageMs: now - r.rec.capturedAt, name });
       }

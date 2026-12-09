@@ -12,6 +12,7 @@
 // of the same repository, so a record made with another fingerprint reads as `dirty changed` or `unknown`, never as `fresh` by accident.
 
 import { commitsBetween, isAncestor, snapshot } from "../git-facts.mjs";
+import { hashOf } from "./record.mjs";
 
 export const VERDICTS = Object.freeze(["fresh", "ahead", "diverged", "branch differs", "dirty changed", "unknown"]);
 
@@ -33,7 +34,9 @@ export function driftOf(rec, cwd, o = {}) {
     const nowBranch = snap.branch;
     if (!nowHead || !f.head) return { ...none, head: nowHead, branch: nowBranch };
     const base = { head: nowHead, branch: nowBranch };
-    if ((f.branch ?? null) !== nowBranch) return { verdict: "branch differs", label: "branch differs", ...base };
+    // (compared by hash of the real name: the stored text is scrubbed, so `feat/bob@example.com` is stored as `feat/bob@[email]`)
+    const sameBranch = f.branchHash ? f.branchHash === hashOf(nowBranch) : (f.branch ?? null) === nowBranch;
+    if (!sameBranch) return { verdict: "branch differs", label: "branch differs", ...base };
     if (nowHead !== f.head) {
       const anc = isAncestor(cwd, f.head, nowHead, opts);
       if (anc === true) {
@@ -50,5 +53,5 @@ export function driftOf(rec, cwd, o = {}) {
   }
 }
 
-/** Is this verdict one a `clear` start may still show a handoff under (it has not diverged and is on the same branch)? */
-export const keepsOnClear = (verdict) => verdict !== "diverged" && verdict !== "branch differs";
+/** Is this verdict one a `clear` start may still show a handoff under? Only when git said the history is the same: `unknown` is not "fresh". */
+export const keepsOnClear = (verdict) => verdict === "fresh" || verdict === "ahead" || verdict === "dirty changed";
