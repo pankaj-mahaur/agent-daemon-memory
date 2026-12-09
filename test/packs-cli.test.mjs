@@ -191,3 +191,47 @@ test("the typed /agent-daemon-memory:packs command: one help command, explicit-o
   assert.ok(codex.some((f) => f.path === "agents/openai.yaml"));
   assert.throws(() => renderCommandSkill("codex", "packs", { version: "9.9.9" }), /launcher/);
 });
+
+test("status says 'wired' while no pack has a line, drops it once one does, and names what else a line needs", async () => {
+  const f = fixture();
+  // the plugin is on, so Claude Code's side is "shows" (the wiring is there)
+  fs.mkdirSync(path.join(f.home, ".claude"), { recursive: true });
+  fs.writeFileSync(path.join(f.home, ".claude", "settings.json"), JSON.stringify({ enabledPlugins: { "agent-daemon-memory@agent-daemon": true } }));
+  const handoffPack = await import("../src/packs/handoff/index.mjs");
+  const none = await run(["status"], f);
+  assert.match(none.out, /Claude Code: [^\n]*wired, no pack has a line yet/);
+  assert.match(none.out, /A line shows only when recall is on for the project and its switch is on \(handoff\.inject, map\.inject\)/);
+  const line = { slot: "handoff", run: async () => null };
+  handoffPack.sessionLines.push(line);
+  try {
+    const some = await run(["status"], f);
+    assert.ok(!/wired, no pack has a line yet/.test(some.out), some.out);
+  } finally {
+    handoffPack.sessionLines.splice(handoffPack.sessionLines.indexOf(line), 1);
+  }
+});
+
+test("status: Codex with no hooks file is 'not set up', not 'shows'; with one it shows once trusted", async () => {
+  const f = fixture();
+  const none = JSON.parse((await run(["status", "--json"], f)).out);
+  assert.equal(none.surface.codex.state, "not-set-up");
+  assert.match(none.surface.codex.note, /no Codex hooks here/);
+  const dir = path.join(f.home, ["." + "cod", "ex"].join(""));
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "hooks.json"), "{}");
+  const some = JSON.parse((await run(["status", "--json"], f)).out);
+  assert.equal(some.surface.codex.state, "shows");
+});
+
+test("config with several keys is one sealed write: one epoch step, all applied; a bad key anywhere applies none", async () => {
+  const f = fixture();
+  const r = await run(["config", "handoff.inject=off", "plan.gate=block", "evolve.log=off"], f);
+  assert.equal(r.code, 0, r.err);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(f.root, "hooks", "pack-settings-epoch.json"), "utf8")).epoch, 1, "one epoch step for the whole call");
+  const { setPackSettings } = await import("../src/packs/settings-write.mjs");
+  const before = fs.readFileSync(path.join(f.root, "memory", "pack-settings.json"), "utf8");
+  assert.throws(() => setPackSettings([["plan.gate", "warn"], ["nope", "x"]], { env: f.env }), /unknown pack setting nope/);
+  assert.throws(() => setPackSettings([["map.inject", "off"], ["plan.gate", "sometimes"]], { env: f.env }), /plan\.gate takes/);
+  assert.equal(fs.readFileSync(path.join(f.root, "memory", "pack-settings.json"), "utf8"), before, "nothing applied");
+  assert.throws(() => setPackSettings([], { env: f.env }), /no switch/);
+});
