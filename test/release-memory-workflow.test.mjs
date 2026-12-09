@@ -273,8 +273,13 @@ test("test.yml: one quick job on PRs and main, the full matrix nightly and on di
   }
   for (const id of ["test", "flows", "flows-run", "install-e2e"]) {
     assert.match(jobBlock(id), /needs: plan/, `${id} waits for the plan (nightly and dispatch only)`);
-    assert.match(jobBlock(id), /fromJSON\(needs\.plan\.outputs\.os\)/, `${id} follows the OS choice`);
+    const out = id === "flows-run" ? "flows_run" : "os";
+    assert.match(jobBlock(id), new RegExp(`fromJSON\\(needs\\.plan\\.outputs\\.${out}\\)`), `${id} follows the OS choice`);
   }
+  // A matrix emptied by `exclude` fails the run with no failed job (a dispatch on ubuntu-latest alone):
+  // flows-run takes its legs from the plan and is skipped when there are none.
+  assert.doesNotMatch(jobBlock("flows-run"), /exclude:/, "flows-run has no exclude");
+  assert.match(jobBlock("flows-run"), /if: needs\.plan\.outputs\.flows_run != '\[\]'/, "flows-run is skipped on an empty list");
   assert.match(jobBlock("plan"), /if: github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch'/);
   const issue = jobBlock("nightly-issue");
   assert.match(issue, /github\.event_name == 'schedule'/);
