@@ -101,6 +101,8 @@ export function gitRunner(dir, { env = process.env, resolve = resolveGit, allow 
     if (args[0] === "config" && !(args.length === 3 && args[1] === "--get") && !(args.length === 4 && args[1] === "--bool" && args[2] === "--get")) throw new Error("flows reads git config with --get only");
     if (args[0] === "hash-object" && args.includes("-w") && !allow.includes("hash-object-w")) throw new Error("flows runs no git hash-object -w here");
     resolved ??= resolve({ env });
+    // in a workspace a diff never runs an external program or a text conversion, whatever the caller passed
+    if (workspace && ["diff", "log", "show"].includes(args[0])) args = [args[0], "--no-ext-diff", "--no-textconv", ...args.slice(1)];
     const cfg = config.flatMap((c) => ["-c", c]);
     const pin = workspace ? ["-c", "core.attributesFile=/dev/null", "-C", dir, `--git-dir=${workspace.gitDir}`, `--work-tree=${dir}`] : ["-C", dir];
     const full = [...HARDENED, ...cfg, ...pin, ...args];
@@ -130,31 +132,35 @@ function listFilterNames(resolved, pin, env) {
   } catch {
     return [];
   }
-  const names = new Set();
+  const filters = new Set();
+  const drivers = new Set();
   for (const rec of out.split("\0")) {
     const key = rec.split("\n")[0];
     const m = /^filter\.(.+)\.(clean|smudge|process|required)$/i.exec(key);
-    if (m) names.add(m[1]);
+    if (m) filters.add(m[1]);
+    const d = /^diff\.(.+)\.(textconv|command|cachetextconv)$/i.exec(key);
+    if (d) drivers.add(d[1]);
   }
-  return [...names];
+  return { filters: [...filters], drivers: [...drivers] };
 }
 
 /**
  * Environment that blanks every named filter's commands (`filter.<name>.clean`, `smudge`, `process`) and
- * its `required` flag, through GIT_CONFIG_COUNT/KEY_n/VALUE_n: an empty command runs nothing. A workspace's
- * `.gitattributes` can come from a patch an agent wrote, and may name a filter the user configured for
- * their own files; this keeps git from running it on the main thread.
+ * its `required` flag, and every diff driver's `textconv` and `command`, through GIT_CONFIG_COUNT/KEY_n/VALUE_n:
+ * an empty command runs nothing. A workspace's `.gitattributes` can come from a patch an agent wrote, and may
+ * name a filter or diff driver the user configured for their own files; this keeps git from running it on the
+ * main thread.
  */
-export function filterEnv(names) {
+export function filterEnv({ filters = [], drivers = [] } = {}) {
   const env = {};
   let n = 0;
-  for (const name of names) {
-    for (const [k, v] of [["clean", ""], ["smudge", ""], ["process", ""], ["required", "false"]]) {
-      env[`GIT_CONFIG_KEY_${n}`] = `filter.${name}.${k}`;
-      env[`GIT_CONFIG_VALUE_${n}`] = v;
-      n++;
-    }
-  }
+  const set = (key, v) => {
+    env[`GIT_CONFIG_KEY_${n}`] = key;
+    env[`GIT_CONFIG_VALUE_${n}`] = v;
+    n++;
+  };
+  for (const name of filters) for (const [k, v] of [["clean", ""], ["smudge", ""], ["process", ""], ["required", "false"]]) set(`filter.${name}.${k}`, v);
+  for (const name of drivers) for (const k of ["textconv", "command"]) set(`diff.${name}.${k}`, "");
   if (n) env.GIT_CONFIG_COUNT = String(n);
   return env;
 }

@@ -276,8 +276,9 @@ git runs are kept out of its reach, and the main thread never trusts what the wo
   line; if not, it refuses. Verify hashes with `--no-filters`, and diffs run with `--no-ext-diff
   --no-textconv`. The runner also blanks `clean`, `smudge`, `process` and `required` of every
   `filter.<name>` the configuration defines (read with `config --list`, which runs no filter), and has no
-  `status`: a `.gitattributes` that arrived in a patch can name a filter the user configured for their own
-  files. What remains: the user's own tree is read with their configuration as it is, and a run agent's
+  `status`, adds `--no-ext-diff --no-textconv` to every diff, log and show itself, and blanks every configured
+  diff driver's `textconv` and `command`: a `.gitattributes` that arrived in a patch can name a filter or diff
+  driver the user configured for their own files. What remains: the user's own tree is read with their configuration as it is, and a run agent's
   own `git` calls in its workspace are the agent's. Limits: a workspace whose files match the commit only
   through a clean filter (git-lfs) reports a mismatch and Apply refuses; a CRLF-only difference counts as
   the same file only where `core.autocrlf=true` or an `eol=crlf` attribute says the checkout writes CRLF.
@@ -295,6 +296,11 @@ git runs are kept out of its reach, and the main thread never trusts what the wo
   list and its hash, written by `flows state answer --choice apply --confirm-path <p>`, main thread only);
   Apply honours it only when it equals the current list exactly, and no command-line flag counts. Anything
   outside this list (a build file, a CI workflow, a package script) is ordinary diff the user reads.
+  Limit: the record is *main-thread-attested*, not bound to the user. `flows state` is denied to run agents,
+  but the model on the main thread runs it and could record a yes the user never gave (for example after
+  reading a prompt-injected file). What closes that is a host ask rule: make the host ask for `flows state
+  answer` (and `flows-apply`) so the user's own approval of that command is the yes. The code does not
+  enforce this.
 - **In-place runs (the second host).** `flows inplace` refuses a `.git` component at any depth. `undo` before `end`
   leaves each changed file as it is (there is no recorded post-run state to tell the run's bytes from your
   later edits); run `flows inplace end --id <id>` first to record them, then undo. When that host can't make
