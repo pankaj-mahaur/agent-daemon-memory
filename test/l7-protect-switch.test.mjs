@@ -74,7 +74,7 @@ test("readSwitch: only a well-formed, unexpired off record is off; everything el
   const at = (rec) => {
     fs.rmSync(c.file, { force: true });
     // A record object is written sealed (as `protect off` writes it); a string is written as it is (a corrupt or forged file).
-    sealEpoch(c.root, 0);
+    sealEpoch(c.root, 0); // (makes the key too)
     if (rec !== undefined) fs.writeFileSync(c.file, typeof rec === "string" ? rec : JSON.stringify(SEAL.sealRecord(rec, SEAL.SEAL_PURPOSE.protectOff, { root: c.root })));
     return SW.readSwitch({ root: c.root, now: T0.getTime() });
   };

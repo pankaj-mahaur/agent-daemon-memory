@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { detectProject } from "../src/verify/detect.mjs";
 import { selectTechniques } from "../src/verify/select.mjs";
 import { grantFingerprints, repoTrust } from "../src/verify/repo-trust.mjs";
+import { issueProof } from "../src/security/user-proof.mjs";
 import { mutationTrustItems } from "../src/verify/mutate.mjs";
 import { outsideRunnerEnv } from "./child-env.mjs";
 
@@ -79,6 +80,6 @@ export const hasPython = () => {
 export function trustRepo(dir, env) {
   const detection = detectProject(dir, { changed: [] });
   const trust = repoTrust(selectTechniques(detection, { budget: "full" }), detection.root, { env });
-  grantFingerprints(detection.root, [...trust.items.map((i) => i.fp), ...mutationTrustItems({ repo: detection.root, env }).map((i) => i.fp)], { env });
+  grantFingerprints(detection.root, [...trust.items.map((i) => i.fp), ...mutationTrustItems({ repo: detection.root, env }).map((i) => i.fp)], { env, proof: issueProof() });
   return dir;
 }

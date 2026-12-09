@@ -10,7 +10,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { sealRecord, verifySealed, SEAL_PURPOSE, keyPath as userKeyPath } from "../src/security/user-seal.mjs";
+import { sealRecord as sealWithKey, ensureSealKey, verifySealed, SEAL_PURPOSE, keyPath as userKeyPath } from "../src/security/user-seal.mjs";
+// (sealRecord never makes a key: a test that plays the user makes it first.)
+const sealRecord = (rec, purpose, o) => (ensureSealKey(o.root), sealWithKey(rec, purpose, o));
 import { sealAgent, verifyAgent, readAgentKey, ensureAgentKey, agentKeyPath, AGENT_SEAL_PURPOSE, AGENT_KEY_FILE } from "../src/security/agent-seal.mjs";
 
 const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad-agseal-")));

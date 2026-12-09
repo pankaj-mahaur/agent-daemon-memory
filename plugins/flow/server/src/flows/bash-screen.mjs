@@ -18,6 +18,7 @@
 //   - flows' own main-thread verbs (`flows state`, `flows-apply`) are never a run agent's.
 
 import path from "node:path";
+import { hasDotGit, isGitattributes } from "./dotgit.mjs";
 
 /** Thrown by tokenize for constructs the screen never accepts. */
 class Refuse extends Error {}
@@ -208,6 +209,14 @@ const within = (abs, list, ctx) => list.some((r) => r && inside(abs, r, ctx.plat
 
 export function judgeAbsolute(abs, { write }, ctx) {
   if (DEVICES.includes(abs)) return write && !["/dev/null", "/dev/stdout", "/dev/stderr"].includes(abs) ? `a write to ${abs}` : null;
+  // Git's own state and the attributes file are never a run's to write, inside its roots too: a `.git`
+  // file that points elsewhere, a config with a clean filter, or a .gitattributes that selects one runs
+  // code on the main thread the next time git looks at the workspace.
+  if (write) {
+    const realPath = ctx.real(abs);
+    if (hasDotGit(abs) || hasDotGit(realPath)) return `a write to ${JSON.stringify(abs)} touches a .git path (git's own state is never a run's to write)`;
+    if (isGitattributes(abs) || isGitattributes(realPath)) return `a write to ${JSON.stringify(abs)} (.gitattributes picks git filters, which are commands)`;
+  }
   if (ctx.platform === "win32" && abs.startsWith("/")) return write ? `a write to ${JSON.stringify(abs)} (a Git Bash system path) is outside the run's roots` : null;
   const real = ctx.real(abs);
   const own = [...ctx.writeRoots, ctx.meta].filter(Boolean);
@@ -224,6 +233,9 @@ export function judgeAbsolute(abs, { write }, ctx) {
   if (!write && within(abs, ctx.toolchain, ctx)) return null;
   return `${write ? "a write to" : "the path"} ${JSON.stringify(abs)} is outside the run's roots`;
 }
+
+/** Commands whose operands are write targets: any operand naming git's state or `.gitattributes` is refused. */
+const WRITERS = /^(cp|mv|ln|mkdir|touch|rm|rmdir|tee|dd|install|rsync|truncate|chmod|chown|patch|tar|unzip)$/;
 
 const climbs = (word) => word.split(/[\\/,{}=:]/).includes("..");
 
@@ -461,6 +473,15 @@ export function screenBash(command, ctx) {
       }
     }
     const args = isGit(c) ? c.argv.slice(3) : c.argv;
+    if (!isGit(c) && argv0 !== undefined) {
+      const name = path.basename(argv0);
+      if (WRITERS.test(name) || (name === "sed" && args.some((a) => /^-[a-zA-Z]*i/.test(a) || a === "--in-place"))) {
+        for (const a of args) {
+          const piece = a.includes("=") ? a.slice(a.indexOf("=") + 1) : a; // of=<path>
+          if (hasDotGit(piece) || isGitattributes(piece)) return `\`${name}\` names ${JSON.stringify(a)}: a .git path or .gitattributes is never a run's to write`;
+        }
+      }
+    }
     for (const a of args) {
       const why = judgeWord(a, { cwd: cwd ?? (isGit(c) ? absoluteOf(c.argv[2], ctx) : null) }, ctx);
       if (why) return why;

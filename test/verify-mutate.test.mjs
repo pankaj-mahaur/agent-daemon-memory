@@ -7,6 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { grantFingerprints } from "../src/verify/repo-trust.mjs";
+import { issueProof } from "../src/security/user-proof.mjs";
 import { mutate, mutationTrustItems, probeMutationTool, parseChangedLines, parseStrykerReport, parseCargoMutants, parsePitXml, parseMutmutResults, parseGremlins, MUTATION_TOOLS } from "../src/verify/mutate.mjs";
 
 const STUB = `import fs from "node:fs";
@@ -48,7 +49,7 @@ const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "ad-mutate-root-"));
 const cleanEnv = (extra = {}) => { const e = { ...process.env, AD_ROOT: ROOT }; delete e.AD_VERIFY_STRYKER; return { ...e, STUB_ARGS: ARGS, ...extra }; };
 // The user ran `verify trust-repo` once for this repo: its mutation tool may run (repo-trust.mjs).
 process.on("exit", () => fs.rmSync(ROOT, { recursive: true, force: true }));
-const trusted = (s, extra = {}) => { const env = cleanEnv(extra); grantFingerprints(s.dir, mutationTrustItems({ repo: s.dir, env }).map((i) => i.fp), { env }); return env; };
+const trusted = (s, extra = {}) => { const env = cleanEnv(extra); grantFingerprints(s.dir, mutationTrustItems({ repo: s.dir, env }).map((i) => i.fp), { env, proof: issueProof() }); return env; };
 // PATH holding only git (so no stryker can be found)
 const gitOnlyPath = () => { const g = execFileSync(process.platform === "win32" ? "where" : "which", ["git"], { encoding: "utf8" }).trim().split(/\r?\n/)[0]; return path.dirname(g); };
 

@@ -16,7 +16,7 @@ import { PRODUCT, command as pinned } from "../product.mjs";
 import { ownTerminalWhy } from "./dialog-code.mjs";
 import { parseFor } from "./rules-cli.mjs";
 import { epochPaths, readEpoch, readSwitch, spanText, switchPath } from "../hooks/self-protect-switch.mjs";
-import { SEAL_PURPOSE, sealRecord } from "../security/user-seal.mjs";
+import { SEAL_PURPOSE, ensureSealKey, readSealKey, sealRecord } from "../security/user-seal.mjs";
 
 async function askLine(q) {
   const readline = await import("node:readline/promises");
@@ -42,6 +42,8 @@ export function writeOff({ root, until = null, now = new Date() } = {}) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   // Sealed with the install's secret: readSwitch takes no other record as off (security/user-seal.mjs).
   // The epoch (self-protect-switch.mjs readEpoch) is part of the seal: `protect on` raises it, which retires every older record.
+  // (`protect off` is the user-only path: it may make the signing key.)
+  ensureSealKey(root);
   let epoch = readEpoch(root);
   if (epoch === null) {
     // An epoch file this install didn't seal: replaced by one it did.
@@ -89,7 +91,8 @@ export function clearOff({ root } = {}) {
   } catch {
     had = false;
   }
-  bumpEpoch(root);
+  // With no signing key nothing sealed can verify (every switch reads as on): there is nothing to retire, and `protect on` makes no key.
+  if (readSealKey(root)) bumpEpoch(root);
   if (had) fs.rmSync(file, { force: true });
   return had;
 }
@@ -188,10 +191,10 @@ export async function protectMain(argv = [], o = {}) {
   if (t.dialogProven !== true) {
     const { seam } = await import("./gate-env.mjs");
     const { probeAncestry } = await import("./ancestry.mjs");
-    const { confirmByDialog } = await import("./dialog-code.mjs");
+    const { confirmByDialog, DIALOG_TEXTS } = await import("./dialog-code.mjs");
     out(`Turn off self-protection ${span} (the agent can then run ad's review commands and write its files).`);
     const found = seam(o.ancestry, probeAncestry)() ?? { verdict: "unknown", why: "probe-failed" };
-    c = await seam(o.dialog, confirmByDialog)({ ask: o.ask ?? askLine, out, found });
+    c = await seam(o.dialog, confirmByDialog)({ ask: o.ask ?? askLine, out, found, warning: DIALOG_TEXTS.loosening });
   }
   if (!c.ok) {
     out(`${name}: nothing changed (${String(c.text ?? "the code didn't match").replace(/; nothing changed$/, "").replace(/\.$/, "")}).`);

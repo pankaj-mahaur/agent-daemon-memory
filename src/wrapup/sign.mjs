@@ -18,6 +18,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { adRoot } from "../ad-root.mjs";
+// One creator for the key and the root id, shared with security/user-seal.mjs (temp file, link, re-read: no empty file is ever read).
+// This signer can MINT wrapup.key on first use (a wrap-up submit or review in a hook or MCP process the agent triggers), unlike the seals of
+// the user's switches, whose writers never make a key except past the user-only gate. That is acceptable: setup (the user's own terminal) makes
+// the key at install, so on an installed copy it already exists; and a seal's worth never rested on who created the key but on its not being
+// readable or forgeable by what a seal guards against (the stated limit: same-user code can read it). The format is hex, as the seals read it.
+import { newKey, readOrCreate } from "../security/read-or-create.mjs";
 
 /** The fields a signature covers. */
 export const SIGNED = Object.freeze(["id", "kind", "title", "target", "scope", "body", "text", "type", "edits", "append", "base_sha256", "diff", "session", "created", "evidence"]);
@@ -30,46 +36,7 @@ export const SIGNED_MORE = Object.freeze(["input", "expected", "count", "note_te
 
 const keyFile = () => path.join(adRoot(), "memory", "wrapup.key");
 
-/**
- * The file's text, made once when it is missing. The file appears whole or not at all: the value is written to a temp file and
- * linked into place (a link fails if the file exists, so two processes agree on one winner), and a reader that meets an empty
- * file (another process's older, non-atomic create) reads again until it isn't.
- */
-function readOrCreate(file, make) {
-  const read = () => {
-    for (let i = 0; i < 50; i++) {
-      try {
-        const v = fs.readFileSync(file, "utf8").trim();
-        if (v) return v;
-      } catch (e) {
-        if (e.code === "ENOENT") return null;
-        throw e;
-      }
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10); // 10 ms
-    }
-    return null;
-  };
-  const have = read();
-  if (have) return have;
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
-  fs.writeFileSync(tmp, make(), { flag: "wx", mode: 0o600 });
-  try {
-    fs.linkSync(tmp, file);
-  } catch (e) {
-    if (e.code !== "EEXIST") {
-      // no hard links here (some file systems): rename, which can't leave a half-written file either
-      if (!fs.existsSync(file)) fs.renameSync(tmp, file);
-    }
-  } finally {
-    fs.rmSync(tmp, { force: true });
-  }
-  const v = read();
-  if (!v) throw new Error(`${file} could not be created`);
-  return v;
-}
-
-const key = () => readOrCreate(keyFile(), () => randomBytes(32).toString("hex"));
+const key = () => readOrCreate(keyFile(), newKey);
 
 const rootIdFile = () => path.join(adRoot(), "memory", "wrapup.rootid");
 

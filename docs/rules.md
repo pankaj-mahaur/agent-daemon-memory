@@ -176,6 +176,9 @@ back from the console. From the agent's shell, from a script with no terminal an
 from piped input it refuses and changes nothing. `--for 30m|1h|1d` (up to 30 days;
 one hour by default) ends by itself; `--until-resume` stays off until `protect on`.
 
+- The dialog that shows the code says: "If you didn't just ask for this yourself, don't type the code:
+  an agent may be trying to turn off a safety check." (The same goes for `verify config`
+  loosening and registering an `AD_ROOT`; see [security](security.md).)
 - `protect on` and `protect status` run anywhere: raising protection is never
   refused.
 - The state is one file, `~/.agent-daemon/memory/self-protect-off.json`, in the

@@ -20,6 +20,8 @@ import { CORE_PRESETS, MODE_ROW_PATTERNS, contextRows } from "./modes.mjs";
 import { readSessionMode } from "../work-mode-core.mjs";
 
 export const SAFE_BRANCH = /^[\w./-]{1,80}$/;
+/** A name the context never prints (a branch or a skill is repository content, so it is untrusted text): a short hash says "which" without carrying words. */
+export const shortHash = (name) => crypto.createHash("sha256").update(String(name)).digest("hex").slice(0, 8);
 const SAFE_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const PROFILES = ["default", "quality", "budget", "inherit"];
 const PRESETS = ["build", "iterate", "critique", "parallel", "fix", "project"];
@@ -329,7 +331,7 @@ export function formatContext({ host, g, r, table = TIERS, section = null, measu
   lines.push(`git: ${g.git}`);
   if (g.git !== "none") {
     lines.push(`head: ${g.head}`);
-    lines.push(`branch: ${g.branch === null ? "none" : SAFE_BRANCH.test(g.branch) ? g.branch : "hidden"}`);
+    lines.push(`branch: ${g.branch === null ? "none" : SAFE_BRANCH.test(g.branch) ? "ok" : "hidden"}`);
     lines.push(`linked-worktree: ${g.linked ? "yes" : "no"}`);
     lines.push(`state: ${g.state}`);
     lines.push(`tree: ${g.changed ? `dirty:${g.changed}` : "clean"}`);
@@ -351,10 +353,10 @@ export function formatContext({ host, g, r, table = TIERS, section = null, measu
     const v = r[k];
     lines.push(v.count ? `${k}: count=${v.count} sha=${v.sha} saved=${v.saved}` : `${k}: count=0`);
   }
-  // Bound skills by name (validated when saved, again here); a name that is also a skill of this repo is flagged,
-  // never re-ticked.
-  if (r.bound.length) lines.push(`bound: ${r.bound.map((b) => `${b.slot}=${b.name}${b.repo ? "(repo)" : ""}`).join(",")}`);
-  lines.push(`repo-skills: count=${r.skillCount}${r.skills.length ? ` names=${r.skills.join(",")}` : ""} unsafe=${r.unsafeSkills}`);
+  // Bound skills by a short hash of the name, never the name (a bound name can come from a repo's team overlay);
+  // one that is also a skill of this repo is flagged, never re-ticked. Repo skill names are counted, never printed.
+  if (r.bound.length) lines.push(`bound: ${r.bound.map((b) => `${b.slot}=${shortHash(b.name)}${b.repo ? "(repo)" : ""}`).join(",")}`);
+  lines.push(`repo-skills: count=${r.skillCount} unsafe=${r.unsafeSkills}`);
   lines.push(`versions: ${r.versions}`);
   if (r.overlay) lines.push(overlayLine(r.overlay));
   const profiles = ["default", "quality", ...(["budget", "inherit"].includes(r.profile.name) ? [r.profile.name] : [])];
@@ -400,7 +402,6 @@ export function readMeasuredFor(serverDir) {
   return null;
 }
 
-const TOKEN = "[a-z0-9-]+";
 const DATE = "\\d{4}-\\d{2}-\\d{2}";
 /** Every line `flows context` may print. A line matching none of these is a bug. */
 export const LINE_PATTERNS = Object.freeze([
@@ -408,7 +409,7 @@ export const LINE_PATTERNS = Object.freeze([
   /^host: [a-z][a-z-]{1,20}$/,
   /^git: (?:ok|none|unborn)$/,
   /^head: (?:branch|detached|unborn)$/,
-  /^branch: [\w./-]{1,80}$/,
+  /^branch: (?:none|ok|hidden)$/,
   /^linked-worktree: (?:yes|no)$/,
   /^state: (?:ok|merge|rebase|cherry-pick|revert|unmerged|sparse)$/,
   /^tree: (?:clean|dirty:\d+)$/,
@@ -425,8 +426,8 @@ export const LINE_PATTERNS = Object.freeze([
   new RegExp(`^profile: (?:default|quality|budget|inherit) saved=(?:none|invalid|${DATE})$`),
   new RegExp(`^caps: wave=[1-3] saved=(?:none|invalid|${DATE})$`),
   new RegExp(`^(?:checks|bindings): (?:count=0|count=\\d+ sha=[0-9a-f]{12} saved=(?:invalid|${DATE}))$`),
-  /^bound: [a-z]+=[a-z0-9_.:-]{1,64}(?:\(repo\))?(?:,[a-z]+=[a-z0-9_.:-]{1,64}(?:\(repo\))?){0,7}$/,
-  new RegExp(`^repo-skills: count=\\d+(?: names=${TOKEN}(?:,${TOKEN}){0,19})? unsafe=\\d+$`),
+  /^bound: [a-z]+=[0-9a-f]{8}(?:\(repo\))?(?:,[a-z]+=[0-9a-f]{8}(?:\(repo\))?){0,7}$/,
+  /^repo-skills: count=\d+ unsafe=\d+$/,
   /^versions: (?:match|differ|unknown)$/,
   OVERLAY_LINE,
   ...MODE_ROW_PATTERNS,

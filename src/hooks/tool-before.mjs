@@ -412,9 +412,11 @@ export const mcpPathStrings = (input) => {
 /** Is this an MCP tool call (not ad's own server, whose writes go through the review gate)? */
 export const isMcpCall = (input) => /^mcp__/i.test(String(input?.tool_name ?? "")) && !String(input.tool_name).includes(PRODUCT.package);
 const MCP_STATE = /\.agent-d|agent-~|agent-\{|\{[^\s{}]*agent-/i;
+const TRIGGER_GATE = 4 * 1024;
 export const selfProtectTriggered = (input) => {
-  // A command too long to be parsed (64 KB, shell.mjs): what it names can't be judged by words, so the check judges it as incomplete.
-  if (callText(input).length > 64 * 1024) return true;
+  // A command past 4 KB runs the check without the trigger regexes: they are linear for a command of ordinary length but not for a
+  // hostile long one (an `agent-` run of 64 KB took 4 s), and the check itself parses up to 64 KB and judges the rest by what it names.
+  if (callText(input).length > TRIGGER_GATE) return true;
   if (isMcpCall(input)) {
     const root = adRootText();
     return mcpPathStrings(input).some((x) => MCP_STATE.test(x) || x.includes(root));
