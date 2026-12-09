@@ -67,6 +67,7 @@ Restart your agents after install. Details: [install](install.md),
 | [capture, review and forget](review.md) | What a correction becomes, the review checklist, forget and restore, review mode |
 | [your learnings](learnings.md) | `learnings list`, `show`, `edit`, `forget`, `export`, `import` |
 | [recall](recall.md) | What your agents get back: the session brief, prompt-time learnings, `/recall`, turning it off, other memory on the machine |
+| [skill evolution](skill-evolution.md) | The skill usage log (hashes and skill names only, local), the skill index, misses, corrections and votes |
 | [session-end learning](session-end.md) | What a session leaves as proposals, the triggers, review, undo, safety, modes and opt-outs |
 | [tools](tools.md) | Every memory tool, which project the server serves, protocol versions |
 | [rules](rules.md) | When a correction asks or stops a command or a file edit: review's rule step, `rules` commands, allow once, pause, self-protection, what happens when the check fails, the typed code |

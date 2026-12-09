@@ -21,7 +21,8 @@ test("step-table: every row has the documented shape, a core id and a unique nam
     assert.equal(new Set(rows.map((r) => r.name)).size, rows.length, `${event}: names are unique`);
     for (const r of rows) {
       assert.deepEqual(Object.keys(r).sort(), ROW_KEYS, `${event}/${r.name}`);
-      assert.equal(r.id, `core.${r.name}`);
+      // A core row's id is core.<name>; a pack's row carries the pack's name (packs/<pack>/): the evolve pack's skill-log.
+      assert.equal(r.id, r.id.startsWith("evolve.") ? `evolve.${r.name}` : `core.${r.name}`);
       assert.equal(typeof r.run, "function");
       assert.ok(r.hosts === null || Array.isArray(r.hosts));
       assert.ok(r.matcher === null || Array.isArray(r.matcher));
@@ -31,9 +32,9 @@ test("step-table: every row has the documented shape, a core id and a unique nam
   for (const [event, phase] of Object.entries(PHASES)) assert.equal(phase.core.id, `core.${event === "prompt.submit" ? "prompt-submit" : "session-start"}`);
 });
 
-test("step-table: the typed handlers are empty until a pack registers; the session-start tail holds the pack group", () => {
-  assert.deepEqual(TYPED_HANDLERS, []);
-  assert.deepEqual(SESSION_START_TAIL.map((h) => h.name), ["packs-group"]);
+test("step-table: the typed handlers are the packs' (the skill log's observer, which never claims a prompt); the session-start tail holds the pack group and the skill index builder", () => {
+  assert.deepEqual(TYPED_HANDLERS.map((h) => h.name), ["skill-log-prompt"]);
+  assert.deepEqual(SESSION_START_TAIL.map((h) => h.name), ["packs-group", "skill-index-refresh"]);
   assert.ok(SESSION_START_TAIL.every((h) => typeof h.run === "function"));
   assert.equal(PHASES["prompt.submit"].typedHandlers, TYPED_HANDLERS);
   assert.equal(PHASES["session.start"].tail, SESSION_START_TAIL);
@@ -52,7 +53,7 @@ test("step-table: OWN_ONLY_STEPS comes from the own rows", () => {
       .filter((r) => r.own)
       .map((r) => `${r.name}`)
       .sort(),
-    ["verify-guard", "verify-recorder", "wrapup-mark", "wrapup-snapshot", "wrapup-stop"],
+    ["skill-log", "verify-guard", "verify-recorder", "wrapup-mark", "wrapup-snapshot", "wrapup-stop"],
   );
 });
 
@@ -60,7 +61,9 @@ test("step-table: each row is a step its route serves (ROUTES and the tables agr
   const routeSteps = (event) => ROUTES.filter((r) => !r.ad && r.event === event).flatMap((r) => [...r.steps, ...Object.keys(r.stepMatchers ?? {})]);
   // verify-stop is the Stop chain's first step: ROUTES names the chain by its wrap-up step, which also carries the verify check.
   // work-mode-ask is the plugin entry's copy of the ask ad's rules-check step makes: it is no route of its own.
-  const notRouted = new Set(["verify-stop", "work-mode-ask"]);
+  // skill-log (the evolve pack) is served by the plugin's own hooks.json entries (a Skill matcher, UserPromptExpansion and a Read with the host's `if` filter),
+  // which ROUTES cannot express: test/skill-log-install.test.mjs holds that file to the row.
+  const notRouted = new Set(["verify-stop", "work-mode-ask", "skill-log"]);
   for (const [event, rows] of Object.entries(STEP_TABLE)) {
     for (const r of rows) {
       if (notRouted.has(r.name)) continue;

@@ -13,6 +13,7 @@ Run it as `npx -y agent-daemon-memory@<version> packs <command>` (or `/agent-dae
 | `packs status [--json]` | every switch with its value, its default and the command that turns it off; whether the stored records verify; whether the session-start lines can show on this machine; what Codex does not get |
 | `packs off` | the master switch (`packs.enabled=off`): no pack runs, and the plan guard goes with them. Your own terminal, and it asks for the code from a dialog |
 | `packs config [<key>=<value> …]` | set a switch. A value looser than the default asks for the same code; tightening never does. With no argument, the current values |
+| `packs skills stats [--days N] [<skill>]` | how this project's skills are used, from the local usage log: fires, misses, corrections, verify pass rate, votes ([skill evolution](skill-evolution.md)). Read-only |
 
 | Switch | Default | Turns off with |
 |---|---|---|

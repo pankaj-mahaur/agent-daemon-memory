@@ -202,8 +202,8 @@ async function start(opts = {}) {
   return JSON.parse(out.join("")).hookSpecificOutput.additionalContext;
 }
 
-test("the default tail's only hook is the pack group; with no pack line the output is what it was", async () => {
-  assert.deepEqual(SESSION_START_TAIL.map((h) => h.name), ["packs-group"]);
+test("the default tail is the pack group and the skill index's builder (which adds no text); with no pack line the output is what it was", async () => {
+  assert.deepEqual(SESSION_START_TAIL.map((h) => h.name), ["packs-group", "skill-index-refresh"]);
   const none = await start({ tail: [] });
   assert.equal(await start({ sessionId: "s-none" }), none);
 });

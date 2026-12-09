@@ -29,7 +29,7 @@ async function start(opts = {}) {
 }
 
 test("session-start-tail: no hook, no change; a hook's lines come last, after the budget; a throwing hook adds nothing", async () => {
-  assert.deepEqual(SESSION_START_TAIL.map((h) => h.name), ["packs-group"], "the pack group is the only default tail hook (test/session-start-groups.test.mjs)");
+  assert.deepEqual(SESSION_START_TAIL.map((h) => h.name), ["packs-group", "skill-index-refresh"], "the pack group, then the skill index's builder (it adds no text): the only default tail hooks (test/session-start-groups.test.mjs)");
   const none = await start();
   const seen = [];
   const hook = (name, run) => ({ name, run });

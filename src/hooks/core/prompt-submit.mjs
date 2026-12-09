@@ -19,7 +19,7 @@ export async function runPromptSubmit(ctx) {
     if (await ctx.pluginSkips(h.name, ctx.host)) continue;
     let claims = false;
     try {
-      claims = Boolean(await h.match(prompt, ctx.host, ctx.source));
+      claims = Boolean(await h.match(prompt, ctx.host, ctx.source, ctx));
     } catch {
       claims = false;
     }

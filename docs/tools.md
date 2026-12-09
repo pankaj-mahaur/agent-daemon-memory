@@ -228,3 +228,18 @@ Annotations: writes, not idempotent, local only.
 |---|---|---|---|
 | `brief_id` | string (≤ 160 chars) | no | the brief_id from the brief |
 | `proposals` | object[] | yes | the proposals, as the brief's schema says |
+
+## Pack tools
+
+Listed with every capture mode. Each reads what a pack recorded about an earlier session: a record is data, shown under a fixed header, and never an instruction (docs/packs.md, docs/handoff.md). They read only; nothing here changes a record.
+
+### `skills_insights` — Skill usage insights
+
+How this project's skills are being used, from the plugin's local usage log: fires (Skill tool, typed /skill, SKILL.md reads), misses (a prompt that scored high against a skill that did not fire), corrections, verify pass rate and votes. Read-only; hashes and skill names only; nothing leaves the machine.
+
+Annotations: read-only, idempotent, local only.
+
+| Argument | Type | Required | Meaning |
+|---|---|---|---|
+| `skill` | string (≤ 64 chars) | no | one skill's name (default: every skill) |
+| `days` | integer 1–365 | no | how far back to look (default 90) |

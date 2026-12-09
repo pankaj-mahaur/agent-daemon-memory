@@ -182,6 +182,14 @@ export function forgetProject(root, projectKey, { rm } = {}) {
     if (removeTree(dir, rm, why)) removed.push(s.id);
     else (failed.push(s.id), (reasons[s.id] = why.code ?? "error"));
   }
+  // The skill index for this project (state/packs/skill-index/<key>.json: skill names and trigger words; the usage log's scratch is keyed by
+  // session, hashed, and goes at purge or after two days).
+  const idx = guarded(root, ["state", "packs", "skill-index"]);
+  if (idx.dir && hasEntry(idx.dir, `${projectKey}.json`)) {
+    const why = {};
+    if (removeTree(path.join(idx.dir, `${projectKey}.json`), rm, why)) removed.push("skill-index");
+    else (failed.push("skill-index"), (reasons["skill-index"] = why.code ?? "error"));
+  }
   return { removed, failed, reasons };
 }
 

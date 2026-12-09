@@ -22,6 +22,7 @@ export const PACKS_USAGE = [
   "  status [--json]          every switch with its default and how to turn it off, whether the data verifies, whether the session-start lines can show",
   "  off                      turn every pack off (your own terminal; asks for the code from a dialog)",
   "  config [<key>=<value>…]  set a switch; loosening one asks for the same code, tightening is free; no argument shows the values",
+  "  skills stats [--days N] [<skill>]  how this project's skills are used (local usage log; read-only)",
 ].join("\n");
 
 /** The command that turns one switch off, as a user types it in their own terminal. */
@@ -159,6 +160,7 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
     }
     return setSwitches(sets, { env, gate, out, err });
   }
+  if (cmd === "skills") return (await import("./evolve/cli.mjs")).skillsMain(rest, { out, err, env, cwd });
   err(`packs: unknown command ${JSON.stringify(String(cmd).slice(0, 40))}\n${PACKS_USAGE}`);
   return 2;
 }

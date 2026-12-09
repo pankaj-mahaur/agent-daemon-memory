@@ -14,6 +14,7 @@
   "tool.before"
  ],
  "OWN_ONLY_STEPS": [
+  "skill-log",
   "verify-guard",
   "verify-recorder",
   "wrapup-mark",

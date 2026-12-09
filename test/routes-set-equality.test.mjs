@@ -23,5 +23,5 @@ test("routes-set-equality: ROUTES, EVENTS, OWN_ONLY_STEPS and adEventOf are what
 
 test("routes-set-equality: the sets are frozen and OWN_ONLY_STEPS keeps every step only this package's own entries run", () => {
   assert.ok(Object.isFrozen(ROUTES) && Object.isFrozen(EVENTS) && Object.isFrozen(OWN_ONLY_STEPS));
-  assert.deepEqual(sorted(OWN_ONLY_STEPS), sorted(["wrapup-stop", "wrapup-mark", "wrapup-snapshot", "verify-guard", "verify-recorder"]));
+  assert.deepEqual(sorted(OWN_ONLY_STEPS), sorted(["wrapup-stop", "wrapup-mark", "wrapup-snapshot", "verify-guard", "verify-recorder", "skill-log"]));
 });

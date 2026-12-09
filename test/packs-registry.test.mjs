@@ -6,11 +6,14 @@ import assert from "node:assert/strict";
 import { PACKS, PACK_FIELDS, fromPacks } from "../src/packs/registry.mjs";
 import { KIND_NAMES, registerKindsForTest } from "../src/wrapup/kinds.mjs";
 
-test("four packs, each exporting every field as an empty list", () => {
+test("four packs, each exporting every field as a list (the evolve pack's registrations are named in test/skill-log-install.test.mjs)", () => {
   assert.deepEqual(PACKS.map((p) => p.name), ["plan", "handoff", "map", "evolve"]);
   assert.deepEqual([...PACK_FIELDS], ["steps", "typedHandlers", "typed", "tools", "kinds", "briefBlocks", "sessionLines", "skills", "stores"]);
-  for (const p of PACKS) for (const f of PACK_FIELDS) assert.deepEqual(p[f], [], `${p.name}.${f}`);
-  for (const f of PACK_FIELDS) assert.deepEqual(fromPacks(f), []);
+  for (const p of PACKS) for (const f of PACK_FIELDS) assert.ok(Array.isArray(p[f]), `${p.name}.${f}`);
+  // The packs that have not landed yet are still empty; evolve (E1) registers its steps, its tool and its notice line.
+  for (const p of PACKS.filter((x) => ["plan", "handoff", "map"].includes(x.name))) for (const f of PACK_FIELDS) assert.deepEqual(p[f], [], `${p.name}.${f}`);
+  assert.deepEqual(fromPacks("steps").map((x) => x.item), ["skill-log", "skill-log-prompt", "skill-index-refresh"]);
+  assert.deepEqual(fromPacks("tools").map((x) => x.item.name), ["skills_insights"]);
   assert.throws(() => fromPacks("nope"), /unknown field/);
   assert.equal(Object.isFrozen(PACKS), true);
 });

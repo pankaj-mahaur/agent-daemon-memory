@@ -54,6 +54,41 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "matcher": "^Skill$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs",
+              "skill.use",
+              "--host",
+              "claude-code",
+              "--plugin"
+            ],
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "^Read$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs",
+              "skill.use",
+              "--host",
+              "claude-code",
+              "--plugin"
+            ],
+            "timeout": 5,
+            "if": "Read(**/SKILL.md)"
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -84,6 +119,24 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs",
               "subagent.stop",
+              "--host",
+              "claude-code",
+              "--plugin"
+            ],
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptExpansion": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs",
+              "skill.use",
               "--host",
               "claude-code",
               "--plugin"

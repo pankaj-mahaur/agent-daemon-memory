@@ -1016,7 +1016,7 @@ function treeBytes(p, budget = { files: 20_000 }) {
 // What the packs left (packs/stores.mjs uninstallLeftovers: every store, the key, the settings): data, so it stays until --purge-data.
 const packLeftWhat = (rel) => {
   const store = PACK_STORES.find((s) => s.rel === rel);
-  if (rel === PACK_STATE_REL) return "the packs' session-start markers (removed by uninstall --purge-data)";
+  if (rel === PACK_STATE_REL) return "the packs' transient state: session-start markers, the skill index, the usage log's scratch (removed by uninstall --purge-data)";
   if (store) return `the ${store.pack} pack's ${store.kind === "log" ? "log" : "records"} (remove with uninstall --purge-data)`;
   return /\.key$/.test(rel) ? "the key that signs the packs' records (removed with them by uninstall --purge-data)" : "the packs' switches (remove with uninstall --purge-data)";
 };

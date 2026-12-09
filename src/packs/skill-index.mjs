@@ -1,0 +1,194 @@
+// The skill-description index (packs-2 plan 4.4, finding 6): which skills this project can see, as trigger words, so the prompt hook can
+// score a prompt against them WITHOUT parsing a skill file.
+//
+//   <ad root>/state/packs/skill-index/<projectKey>.json   { format: 1, sig, built, skills: [{ name, scope, ver?, tokens: [...] }] }
+//
+// Only session start builds it (`refreshIndex`, the tail hook in evolve/hooks.mjs): it stats the skill folders, and rebuilds only when
+// the stat signature (the file count and the newest mtime of every skill folder) changed. The prompt hook only READS it (`readIndex`):
+// one small file, no skill parsing, no git, no SQLite. A skill added mid-session is therefore invisible to miss detection until the next
+// session start; `packs skills stats` prints the index age.
+//
+// Folders read: the project's .claude/skills, the user's skills, the plugin's own skills (CLAUDE_PLUGIN_ROOT) and the newest version of
+// every installed plugin's skills, Codex's skills. A skill's name is its front matter `name` (else the folder). Only names, scopes,
+// versions and trigger words are kept: no skill body.
+
+import fs from "node:fs";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
+import { skillTokens } from "./trigger-score.mjs";
+import { readTextInside, writeTextInside } from "./store.mjs";
+
+export const INDEX_FORMAT = 1;
+export const INDEX_MAX_BYTES = 768 * 1024;
+export const MAX_SKILLS = 400;
+const HEAD_BYTES = 12 * 1024;
+const REL = ["state", "packs", "skill-index"];
+
+const isDir = (p) => {
+  try {
+    return fs.statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+};
+
+/** The skill folders to scan: [{ scope, dir }]. Pure about the environment it is given. */
+export function skillRoots({ cwd, env = process.env } = {}) {
+  const roots = [];
+  if (cwd) roots.push({ scope: "project", dir: path.join(path.resolve(cwd), ".claude", "skills") });
+  roots.push({ scope: "user", dir: path.join(claudeConfigDir({ env }), "skills") });
+  const pluginRoot = typeof env.CLAUDE_PLUGIN_ROOT === "string" && path.isAbsolute(env.CLAUDE_PLUGIN_ROOT) ? env.CLAUDE_PLUGIN_ROOT : null;
+  if (pluginRoot) roots.push({ scope: "plugin", dir: path.join(pluginRoot, "skills") });
+  // Installed plugins: <config>/plugins/cache/<marketplace>/<plugin>/<version>/skills, the newest version of each plugin.
+  const cache = path.join(claudeConfigDir({ env }), "plugins", "cache");
+  try {
+    for (const m of fs.readdirSync(cache)) {
+      for (const p of fs.readdirSync(path.join(cache, m))) {
+        let best = null;
+        for (const v of fs.readdirSync(path.join(cache, m, p))) {
+          const d = path.join(cache, m, p, v);
+          const sk = path.join(d, "skills");
+          if (!isDir(sk)) continue;
+          const t = fs.statSync(d).mtimeMs;
+          if (!best || t > best.t) best = { t, dir: sk };
+        }
+        if (best) roots.push({ scope: "plugin", dir: best.dir });
+      }
+    }
+  } catch {
+    // no plugin cache
+  }
+  roots.push({ scope: "codex", dir: path.join(codexHomeDir({ env }), "skills") });
+  // The same folder through two names counts once.
+  const seen = new Set();
+  return roots.filter((r) => {
+    let real = r.dir;
+    try {
+      real = fs.realpathSync(r.dir);
+    } catch {}
+    if (seen.has(real)) return false;
+    seen.add(real);
+    return true;
+  });
+}
+
+/** [{ scope, dir, name, file, mtimeMs }] for every `<root>/<name>/SKILL.md` that exists (one stat each). */
+function listSkillFiles(roots) {
+  const out = [];
+  for (const { scope, dir } of roots) {
+    let names = [];
+    try {
+      names = fs.readdirSync(dir).sort();
+    } catch {
+      continue;
+    }
+    for (const name of names) {
+      if (name.startsWith(".")) continue;
+      const file = path.join(dir, name, "SKILL.md");
+      try {
+        const st = fs.statSync(file);
+        if (st.isFile()) out.push({ scope, dir, name, file, mtimeMs: st.mtimeMs });
+      } catch {
+        // not a skill folder
+      }
+      if (out.length >= MAX_SKILLS) return out;
+    }
+  }
+  return out;
+}
+
+/** The stat signature of the skill folders: the file count and the newest mtime of each, hashed. */
+export function indexSignature(roots) {
+  const files = listSkillFiles(roots);
+  const h = createHash("sha256");
+  for (const r of roots) {
+    const mine = files.filter((f) => f.dir === r.dir);
+    h.update(`${r.scope}:${r.dir}:${mine.length}:${mine.reduce((m, f) => Math.max(m, f.mtimeMs), 0)}\n`);
+  }
+  return { sig: h.digest("hex").slice(0, 16), files };
+}
+
+function frontMatter(text) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(String(text).replace(/^﻿/, ""));
+  return m ? m[1].replace(/\r/g, "") : "";
+}
+function field(fm, key) {
+  const hit = new RegExp(`^${key}:[ \\t]*(.*)$`, "m").exec(fm);
+  if (!hit) return "";
+  let v = hit[1].trim();
+  if (/^[|>][+-]?$/.test(v)) {
+    const lines = [];
+    for (const l of fm.slice(hit.index + hit[0].length + 1).split("\n")) {
+      if (/^\s+\S/.test(l)) lines.push(l.trim());
+      else break;
+    }
+    v = lines.join(" ");
+  }
+  return v.replace(/^["']|["']$/g, "");
+}
+
+/** One skill file → { name, scope, ver?, tokens } (reads the head of the file only). */
+function entryOf(f) {
+  let head = "";
+  try {
+    const fd = fs.openSync(f.file, "r");
+    try {
+      const buf = Buffer.alloc(HEAD_BYTES);
+      head = buf.toString("utf8", 0, fs.readSync(fd, buf, 0, HEAD_BYTES, 0));
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return null;
+  }
+  const fm = frontMatter(head);
+  const name = field(fm, "name").trim() || f.name;
+  const description = field(fm, "description");
+  const whenToUse = field(fm, "when_to_use");
+  const triggers = [...`${description} ${whenToUse}`.matchAll(/["“']([^"”']{3,60})["”']/g)].map((x) => x[1]);
+  const ver = field(fm, "version").trim();
+  const e = { name: name.slice(0, 64), scope: f.scope, tokens: skillTokens({ name, description, whenToUse, triggers }) };
+  if (/^[A-Za-z0-9._-]{1,16}$/.test(ver)) e.ver = ver;
+  return e;
+}
+
+/** Read the index: → { format, sig, built, skills } or null (absent, unreadable, a format this code does not know). Hook-safe. */
+export function readIndex({ root, projectKey }) {
+  try {
+    const r = readTextInside(root, REL, `${projectKey}.json`, { maxBytes: INDEX_MAX_BYTES });
+    if (!r.ok) return null;
+    const j = JSON.parse(r.text);
+    if (j?.format !== INDEX_FORMAT || !Array.isArray(j.skills)) return null;
+    return j;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Build the index when its signature changed. → { built: boolean, count, sig } and never throws.
+ * Session start is the only caller (a stat of each skill file and, on a change, a read of each head).
+ */
+export function refreshIndex({ root, projectKey, cwd, env = process.env, now = Date.now() }) {
+  try {
+    const roots = skillRoots({ cwd, env });
+    const { sig, files } = indexSignature(roots);
+    const cur = readIndex({ root, projectKey });
+    if (cur && cur.sig === sig) return { built: false, count: cur.skills.length, sig };
+    const skills = files.map(entryOf).filter(Boolean);
+    // No skill and no index yet: nothing to keep (a home with no skills is left exactly as it was).
+    if (!skills.length && !cur) return { built: false, count: 0, sig };
+    const text = JSON.stringify({ format: INDEX_FORMAT, sig, built: now, skills });
+    if (Buffer.byteLength(text) > INDEX_MAX_BYTES) return { built: false, count: 0, sig, why: "too large" };
+    writeTextInside(root, REL, `${projectKey}.json`, text, { maxBytes: INDEX_MAX_BYTES });
+    return { built: true, count: skills.length, sig };
+  } catch (e) {
+    return { built: false, count: 0, sig: null, why: String(e?.message ?? e).slice(0, 80) };
+  }
+}
+
+/** Age of the index in whole minutes, or null with no index. */
+export const indexAgeMinutes = (idx, now = Date.now()) => (idx && Number.isFinite(idx.built) ? Math.max(0, Math.round((now - idx.built) / 60_000)) : null);
+
+export const INDEX_REL = REL;

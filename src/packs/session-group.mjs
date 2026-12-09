@@ -176,6 +176,20 @@ export async function releasePackGroup({ sessionId, source = null, cwd = null, e
 }
 
 /**
+ * A pack's line may carry `available()`: a cheap synchronous check that the pack has anything to say here at all (its store folder exists).
+ * While it answers false the pack costs a start nothing: no settings read, no recall lookup, no git. A throw reads as "not available".
+ */
+function isAvailable(h) {
+  const f = h?.item?.available;
+  if (typeof f !== "function") return true;
+  try {
+    return f() === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The group's text for this start, or null. See the header of this file for the rules.
  * @param {{ cwd: string, source?: string|null, sessionId?: string|null, host?: string|null, env?: object, now?: number,
  *           recallOff?: boolean, providers?: {pack: string, item: object}[], claim?: boolean, root?: string, signal?: AbortSignal, early?: boolean }} o
@@ -184,7 +198,7 @@ export async function releasePackGroup({ sessionId, source = null, cwd = null, e
  */
 export async function renderPackGroup({ cwd, source = null, sessionId = null, host = null, env = process.env, now = Date.now(), recallOff = false, providers, claim = true, root, signal, early = false } = {}) {
   try {
-    const hooks = providers ?? fromPacks("sessionLines");
+    const hooks = (providers ?? fromPacks("sessionLines")).filter(isAvailable);
     if (!hooks.length || recallOff) return null;
     // The settings are read once for the whole render (the file is checked and verified each read).
     const { packSettingsView } = await import("./settings.mjs");
@@ -235,7 +249,7 @@ export async function renderPackGroup({ cwd, source = null, sessionId = null, ho
 }
 
 /** Does any pack have a session line at all? (Today none: the group then costs nothing, not even a settings read.) */
-export const hasPackLines = () => fromPacks("sessionLines").length > 0;
+export const hasPackLines = () => fromPacks("sessionLines").some(isAvailable);
 
 /** The tail hook for runSessionStart (hooks/step-table.mjs SESSION_START_TAIL): `{ opts, text, recallOff }` → the group, or null. */
 export async function packGroupTail({ opts, recallOff = false, signal }) {
