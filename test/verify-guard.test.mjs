@@ -17,6 +17,7 @@ import { verifyStatus } from "../src/verify/status.mjs";
 import { HOOK_PATH, routesFor, ALWAYS_STEPS } from "../src/hooks/routes.mjs";
 import { verifyCommand } from "../src/memory-install/command-skills.mjs";
 import { fixture, touch, tempHomeEnv } from "../testkit/verify-fixtures.mjs";
+import { userProof } from "../testkit/sealed-settings.mjs";
 
 // The other hook host (no asks; a patch tool), by its key in the route table.
 const OTHER_HOST = Object.keys(ALWAYS_STEPS).find((h) => h !== "claude");
@@ -185,7 +186,7 @@ test("opt-out: the user turns it off (terminal, env); the agent can't; off durin
     assert.equal(r.status, 2, r.stdout + r.stderr);
     assert.equal(verifySetting("guard", { env }), "on");
     // The user's terminal.
-    setVerifySetting("guard", "off", { env, interactive: true, ancestry: () => ({ verdict: "terminal" }) });
+    setVerifySetting("guard", "off", { env, interactive: true, ancestry: () => ({ verdict: "terminal" }), proof: await userProof() });
     assert.equal(verifySetting("guard", { env }), "off");
     const first = await verifyGuard(input, { env });
     assert.equal(first.hookSpecificOutput, undefined);

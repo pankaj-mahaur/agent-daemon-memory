@@ -876,7 +876,7 @@ export async function setup(opts = {}) {
   if (!opts.dryRun && ctx.env?.AD_ROOT && path.isAbsolute(ctx.env.AD_ROOT)) {
     try {
       const { registerAdRoot } = await import("../security/ad-roots.mjs");
-      const r = registerAdRoot(ctx.env.AD_ROOT, { env: ctx.env });
+      const r = await registerAdRoot(ctx.env.AD_ROOT, { env: ctx.env, out });
       if (!r.ok) out(`· AD_ROOT=${ctx.env.AD_ROOT} isn't registered (${r.why}): ad ignores it until you run setup in your own terminal with it set`);
     } catch (e) {
       out(`· couldn't register AD_ROOT: ${e.message}`);

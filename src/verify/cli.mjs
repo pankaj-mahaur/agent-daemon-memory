@@ -26,7 +26,7 @@ import { mutate } from "./mutate.mjs";
 import { adRoot } from "../ad-root.mjs";
 import { MODE_NAMES, combine, currentSession, modeRecordState, readMode, label as modeLabel } from "../hooks/work-mode.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
-import { envMayLoosen, setVerifySetting, stopcheckSetting, verifySetting } from "./settings.mjs";
+import { envMayLoosen, loosensSetting, setVerifySetting, stopcheckSetting, verifySetting } from "./settings.mjs";
 import { lastRunPath, verifyStatus } from "./status.mjs";
 import { treeOf } from "./fingerprint.mjs";
 import { worktreeOf } from "./worktree.mjs";
@@ -123,7 +123,18 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
   }
   if (o.cmd === "config") {
     try {
-      for (const [k, v] of o.sets) setVerifySetting(k, v, { env, interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY) });
+      // A loosening is the user's: the refusals and the dialog code first (security/user-only.mjs).
+      let proof;
+      if (o.sets.some(([k, v]) => loosensSetting(k, v))) {
+        const { userOnlyConfirm } = await import("../security/user-only.mjs");
+        const c = await userOnlyConfirm({ env, out: err });
+        if (!c.ok) {
+          err(`verify config: nothing changed: ${c.text}`);
+          return 2;
+        }
+        proof = c.proof;
+      }
+      for (const [k, v] of o.sets) setVerifySetting(k, v, { env, interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY), proof });
     } catch (e) {
       err(e.message);
       return 2;

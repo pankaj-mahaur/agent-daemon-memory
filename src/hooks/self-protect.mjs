@@ -1346,6 +1346,8 @@ function judgeText(text, ctx, via, depth, joined = false) {
     }
     out = worst(out, otherRoutes(prog, argv, ctx, via, depth, facts));
   }
+  // The substitutions were judged where the line starts; a `cd` on the line moved (or lost) the folder their relative names mean.
+  if (ctx.state && (cwd !== ctx.cwd || !cwdKnown)) for (const body of subs) out = worst(out, judgeText(body, { ...ctx, cwd: cwdKnown ? cwd : undefined, top: body }, via, depth + 1));
   return out;
 }
 

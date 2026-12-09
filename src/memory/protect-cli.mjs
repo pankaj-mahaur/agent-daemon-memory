@@ -15,7 +15,7 @@ import path from "node:path";
 import { PRODUCT, command as pinned } from "../product.mjs";
 import { ownTerminalWhy } from "./dialog-code.mjs";
 import { parseFor } from "./rules-cli.mjs";
-import { epochPath, readEpoch, readSwitch, spanText, switchPath } from "../hooks/self-protect-switch.mjs";
+import { epochPaths, readEpoch, readSwitch, spanText, switchPath } from "../hooks/self-protect-switch.mjs";
 import { SEAL_PURPOSE, sealRecord } from "../security/user-seal.mjs";
 
 async function askLine(q) {
@@ -61,19 +61,22 @@ export function writeOff({ root, until = null, now = new Date() } = {}) {
   return rec;
 }
 
-/** Raise the switch's epoch (a sealed counter file): every sealed "off" record made before this stops counting. */
+/** Raise the switch's epoch: two sealed records (memory/ and hooks/) that agree; every sealed "off" record made before this stops counting. */
 function bumpEpoch(root) {
-  const file = epochPath(root);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
   const next = (readEpoch(root) ?? Date.now()) + 1;
-  const tmp = `${file}.${process.pid}.tmp`;
-  fs.rmSync(tmp, { force: true });
-  fs.writeFileSync(tmp, `${JSON.stringify(sealRecord({ v: 1, epoch: next }, SEAL_PURPOSE.protectEpoch, { root }))}\n`, { mode: 0o600, flag: "wx" });
-  try {
-    fs.renameSync(tmp, file);
-  } catch (e) {
+  const rec = `${JSON.stringify(sealRecord({ v: 1, epoch: next }, SEAL_PURPOSE.protectEpoch, { root }))}\n`;
+  // The folder that isn't the switch's first, so a half-finished bump leaves them disagreeing (on), never an old pair.
+  for (const file of [...epochPaths(root)].reverse()) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = `${file}.${process.pid}.tmp`;
     fs.rmSync(tmp, { force: true });
-    throw e;
+    fs.writeFileSync(tmp, rec, { mode: 0o600, flag: "wx" });
+    try {
+      fs.renameSync(tmp, file);
+    } catch (e) {
+      fs.rmSync(tmp, { force: true });
+      throw e;
+    }
   }
 }
 
@@ -178,11 +181,20 @@ export async function protectMain(argv = [], o = {}) {
     out(`${name}: nothing changed: ${ownTerminalWhy(t?.refused)}`);
     return 1;
   }
-  const { confirmTypedCode } = await import("./typed-code.mjs");
   const span = parsed.until ? `until ${parsed.until.toISOString().slice(0, 16).replace("T", " ")} UTC` : "until you turn it on again";
-  const c = await confirmTypedCode({ what: `Turn off self-protection ${span} (the agent can then run ad's review commands and write its files)`, proven: t.dialogProven === true, tty: o.tty, code: o.code?.() });
+  // The dialog code, whatever the ancestry verdict said: an agent can start a terminal of its own and wait out the "fresh terminal"
+  // window, so a terminal verdict isn't a sufficient yes. (A token that already proved itself with the dialog needs no second one.)
+  let c = { ok: true };
+  if (t.dialogProven !== true) {
+    const { seam } = await import("./gate-env.mjs");
+    const { probeAncestry } = await import("./ancestry.mjs");
+    const { confirmByDialog } = await import("./dialog-code.mjs");
+    out(`Turn off self-protection ${span} (the agent can then run ad's review commands and write its files).`);
+    const found = seam(o.ancestry, probeAncestry)() ?? { verdict: "unknown", why: "probe-failed" };
+    c = await seam(o.dialog, confirmByDialog)({ ask: o.ask ?? askLine, out, found });
+  }
   if (!c.ok) {
-    out(`${name}: nothing changed (${c.text.replace(/; nothing changed$/, "")}).`);
+    out(`${name}: nothing changed (${String(c.text ?? "the code didn't match").replace(/; nothing changed$/, "").replace(/\.$/, "")}).`);
     return 1;
   }
   try {

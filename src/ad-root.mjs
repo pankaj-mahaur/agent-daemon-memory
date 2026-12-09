@@ -70,10 +70,10 @@ function gitTreeOf(dir) {
  * The home folder to trust: what the caller's `homedir()` says, unless that differs from the account's own home (passwd)
  * and sits inside the cwd, the project or a git work tree that isn't an ancestor of the real home: then the real one.
  */
-export function trustedHome({ env = process.env, homedir = os.homedir, cwd = process.cwd() } = {}) {
+export function trustedHome({ env = process.env, homedir = os.homedir, cwd = process.cwd(), testEscape = testRunner() } = {}) {
   const claimed = homedir();
   const real = passwdHome();
-  if (!real || testRunner()) return claimed;
+  if (!real || testEscape) return claimed;
   const c = realAbove(claimed);
   const r = realAbove(real);
   if (c === r) return claimed;
@@ -121,17 +121,36 @@ export function adRootOverrideAllowed(override, { env = process.env, homedir = o
   return known;
 }
 
-// One stderr line per refused AD_ROOT, at most once an hour (a stamp file in the temp folder): hooks are one process per call.
+// One stderr line per refused AD_ROOT, at most once an hour. The stamp that remembers it lives in the default root's own hooks/
+// folder (never in a shared temp folder, where a planted link could make this write truncate someone's file): a link or anything
+// but a plain file at the stamp's place, or a link for the folder, says nothing; the stamp is made by exclusive create of a
+// temporary file and a rename, which replaces a link instead of following it.
 function sayRefused(override, fallback) {
+  const line = `agent-daemon: ignoring AD_ROOT=${override} (it isn't the default root or one registered from your own terminal, or the home folder is not the account's own); using ${fallback}\n`;
+  let stamp = null;
   try {
-    const stamp = path.join(os.tmpdir(), `ad-root-refused-${process.getuid?.() ?? 0}-${Buffer.from(override).toString("base64url").slice(0, 40)}`);
-    try {
-      if (Date.now() - fs.statSync(stamp).mtimeMs < 3_600_000) return;
-    } catch {
-      // never said
+    const dir = path.join(fallback, "hooks");
+    if (fs.lstatSync(dir).isDirectory()) {
+      stamp = path.join(dir, `ad-root-refused-${Buffer.from(override).toString("base64url").slice(0, 40)}`);
+      try {
+        const st = fs.lstatSync(stamp);
+        // A fresh plain file: said within the hour. A link or anything else: not trusted (said, not written).
+        if (st.isFile() && Date.now() - st.mtimeMs < 3_600_000) return;
+        if (!st.isFile()) stamp = null;
+      } catch {
+        // never said
+      }
     }
-    fs.writeFileSync(stamp, "");
-    process.stderr.write(`agent-daemon: ignoring AD_ROOT=${override} (it isn't the default root or one registered from your own terminal, or the home folder is not the account's own); using ${fallback}\n`);
+  } catch {
+    // no hooks folder (or a link in its place): nothing to remember it in
+  }
+  try {
+    process.stderr.write(line);
+    if (stamp) {
+      const tmp = `${stamp}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, "", { flag: "wx", mode: 0o600 });
+      fs.renameSync(tmp, stamp);
+    }
   } catch {
     // saying so is best effort
   }
