@@ -16,6 +16,7 @@ import { configWrapupMain } from "../src/wrapup/cli.mjs";
 import { resolveRetire, archiveRoot, memoryTarget } from "../src/wrapup/places.mjs";
 import { projectMemoryCandidates } from "../src/memory/project-dir.mjs";
 import { managedTexts } from "../src/wrapup/instr.mjs";
+import { wrapupDir } from "../src/wrapup/util.mjs";
 
 const world = makeWorld({ prefix: "ad-wrapup-kinds-apply-" });
 after(async () => {
@@ -28,12 +29,14 @@ const BLOCK = "<!-- agent-daemon:start -->\nmanaged by ad\n<!-- agent-daemon:end
 const CLAUDE = path.join(P, "CLAUDE.md");
 const AGENTS = path.join(P, "AGENTS.md");
 const BACKLOG = path.join(P, "BACKLOG.md");
+const README = path.join(P, "README.md");
 const read = (f) => fs.readFileSync(f, "utf8");
 const status = (id) => getProposal(P, id).status;
 
 beforeEach(async () => {
   await world.reset();
   for (const f of ["CLAUDE.md", "AGENTS.md", "BACKLOG.md", "TODO.md", "settings.json"]) fs.rmSync(path.join(P, f), { force: true });
+  fs.writeFileSync(path.join(P, "README.md"), "# App\n\nRun `app serve` to start. The parser lives in src/parser.js.\n");
   for (const d of ["evals", ".claude"]) fs.rmSync(path.join(P, d), { recursive: true, force: true });
   fs.rmSync(world.claudeDir, { recursive: true, force: true });
   for (const c of projectMemoryCandidates(P)) fs.rmSync(c, { force: true });
@@ -182,7 +185,7 @@ test("skill-retire: a skill that became a link, or gone, is not moved; the queue
 
 // rule-suggest -----------------------------------------------------------------------------------------------
 
-test("rule-suggest: both files, under one heading, ad's block untouched; the next rule joins it; undo in reverse order restores both byte for byte", async () => {
+test("rule-suggest: both files, under one heading, ad's block untouched; the next rule joins it; undo in any order takes out only its own line and restores both byte for byte", async () => {
   const claude = `# C\n\nMine.\n\n${BLOCK}`;
   const agents = "# A\n\nMine too.\n";
   fs.writeFileSync(CLAUDE, claude);
@@ -202,12 +205,14 @@ test("rule-suggest: both files, under one heading, ad's block untouched; the nex
   assert.equal((read(CLAUDE).match(/## Rules from sessions/g) ?? []).length, 1);
   assert.ok(read(CLAUDE).endsWith("- Always use pnpm, never npm.\n- Never commit dist/ to the repository.\n"));
   assert.equal(fs.readFileSync(path.join(P, ".git", "HEAD"), "utf8"), head, "nothing staged or committed");
-  // the first rule can't be undone while the second sits on top of it: nothing is touched
-  const bad = await undoProposal(P, r1.id, { token });
-  assert.equal(bad.ok, false);
-  assert.match(bad.why, /changed since: nothing was undone/);
+  // The first rule is undone with the second still on top of it: only its own line comes out (the exact line, once, outside ad's block).
+  const mid = await undoProposal(P, r1.id, { token });
+  assert.equal(mid.ok, true, mid.why);
+  assert.ok(!read(CLAUDE).includes("Always use pnpm"));
+  assert.ok(read(CLAUDE).includes("Never commit dist/ to the repository."));
+  assert.deepEqual(managedTexts(read(CLAUDE)), managedTexts(claude));
+  // the last one out takes the heading with it, and the files are as they were
   assert.equal((await undoProposal(P, r2.id, { token })).ok, true);
-  assert.equal((await undoProposal(P, r1.id, { token })).ok, true);
   assert.equal(read(CLAUDE), claude);
   assert.equal(read(AGENTS), agents);
 });
@@ -580,7 +585,7 @@ test("review: --kind words pick the new kinds; rows sort handoff, notes, memory,
   const list = session([]);
   assert.equal(await review(list, { list: true }), 0);
   const order = list.out.filter((l) => /^\[ \]/.test(l)).map((l) => /\d+\. (\S) (.{12})/.exec(l).slice(1, 3).join(" ").trim());
-  assert.deepEqual(order, ["A handoff", "A memory file", "A stale note", "A test gap", "A backlog item", "- setup hint", "B eval case", "C skill retire", "C rule"]);
+  assert.deepEqual(order, ["A handoff", "C memory file", "A stale note", "A test gap", "A backlog item", "- setup hint", "B eval case", "C skill retire", "C rule"]);
   assert.match(list.text(), /TEXT ONLY/);
   for (const [word, kinds] of [["rules", ["rule-suggest"]], ["retire", ["skill-retire"]], ["evals", ["eval-case"]], ["hints", ["setup-hint"]], ["backlog", ["backlog-item"]], ["memory", ["memory-file", "memory-stale"]], ["skills", ["skill-retire"]]]) {
     const s = session([]);
@@ -592,11 +597,11 @@ test("review: --kind words pick the new kinds; rows sort handoff, notes, memory,
   // the first key: tier A and B rows only, including the eval case; then y applies them with one token
   const s = session(["a", "y"]);
   await review(s);
-  assert.match(s.text(), /Picked 6 \(tier A and B; skills and rules stay unpicked/);
+  assert.match(s.text(), /Picked 5 \(tier A and B; skills and rules stay unpicked/);
   assert.ok(!s.asked.some((p) => /Type yes/.test(p)), "no tier C row, no typed yes");
   const done = Object.fromEntries(listProposals(P).map((p) => [p.kind, p.status]));
-  for (const k of ["handoff", "test-gap", "memory-file", "memory-stale", "backlog-item", "eval-case"]) assert.equal(done[k], "applied", k);
-  for (const k of ["rule-suggest", "skill-retire", "setup-hint"]) assert.equal(done[k], "pending", k);
+  for (const k of ["handoff", "test-gap", "memory-stale", "backlog-item", "eval-case"]) assert.equal(done[k], "applied", k);
+  for (const k of ["rule-suggest", "skill-retire", "setup-hint", "memory-file"]) assert.equal(done[k], "pending", k);
   assert.equal(read(CLAUDE), "# C\n", "the rule was not applied by the batch key");
   assert.ok(fs.existsSync(path.join(P, ".claude", "skills", "old-skill")));
 });
@@ -651,4 +656,143 @@ test("the queue marks an eval case outdated when its file appears, and a retire 
   assert.equal(rows.pending.length, 0);
   assert.deepEqual(rows.outdated.map((p) => p.kind).sort(), ["eval-case", "skill-retire"]);
   assert.ok(records.every((r) => status(r.id) === "outdated"));
+});
+
+// phase 2 review fixes -----------------------------------------------------------------------------------------
+
+test("a record with an invisible or control character is never applied, and the review shows a mark where it would write one", async () => {
+  await chooseBacklog("BACKLOG.md");
+  fs.writeFileSync(CLAUDE, "# C\n");
+  const { addProposal } = await import("../src/wrapup/store.mjs");
+  const base = { title: "t\u001b[31m", why: "", evidence: [], flagged: false, flags: [], confidence: 0.5, session: "forged" };
+  const bl = addProposal(P, { ...base, kind: "backlog-item", target: "BACKLOG.md", text: "Add a test\u001b[2K for empty input", base_sha256: null });
+  const rule = addProposal(P, { ...base, kind: "rule-suggest", target: "CLAUDE.md", text: "Always use pnpm\u001b[2J here", base_sha256: null });
+  const mem = addProposal(P, { ...base, kind: "memory-file", text: "The parser\u0007 lives in src/parser.js", type: "decision", base_sha256: null });
+  const token = await realToken();
+  for (const r of [bl, rule, mem]) {
+    const a = await applyProposal(P, r.id, { token });
+    assert.equal(a.ok, false, r.kind);
+    assert.match(a.why, /malformed|invisible or control/, r.kind);
+    const v = viewText(getProposal(P, r.id), { cwd: P });
+    assert.doesNotMatch(v, /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/, "nothing is printed raw");
+  }
+  assert.match(viewText(getProposal(P, bl.id), { cwd: P }), /\u27e6U\+001B\u27e7/);
+  assert.match(viewText(getProposal(P, mem.id), { cwd: P }), /\u27e6U\+0007\u27e7/);
+  assert.ok(!fs.existsSync(BACKLOG));
+  assert.equal(read(CLAUDE), "# C\n");
+});
+
+test("the typed yes lists a rule and a memory line in full (never cut), with the file it goes to", async () => {
+  fs.writeFileSync(CLAUDE, "# C\n");
+  const long = `Always run the whole test suite with pnpm test before you say a change is done, and never mark a task finished while any test is failing or skipped silently`;
+  assert.ok(long.length > 120 && long.length <= 300);
+  await submitVia(world, [rule(long, { target: "CLAUDE.md" }), { kind: "memory-file", title: "m", evidence: ev, text: "Releases are cut from main only, never from a feature branch, and always after the full suite is green on all three systems" }]);
+  const s = session(["1", "2", "y", "no"]);
+  await review(s);
+  assert.ok(s.text().includes(`CLAUDE.md: ${long}`), "the whole rule is in the summary");
+  assert.ok(s.text().includes("Releases are cut from main only, never from a feature branch, and always after the full suite is green on all three systems"));
+  assert.match(s.text(), /These change what your agents do \(2\)/);
+});
+
+test("a stale or recurring-mistake row shows the note it names, in the list and in the view", async () => {
+  const n = await notes();
+  const id = await n.mk("The release script is scripts/release.sh for apply-test one", 3);
+  const id2 = await n.mk("Builds run with ninja in this repository for apply-test two", 1);
+  const { records } = await submitVia(world, [
+    { kind: "recurring-mistake", title: "rm", evidence: ev, target: String(id), text: "Ran the wrong release script again" },
+    { kind: "memory-stale", title: "ms", evidence: ev, target: String(id2), text: "Builds run with make now" },
+  ]);
+  const list = session([]);
+  await review(list, { list: true });
+  assert.ok(list.text().includes(`note #${id} "The release script is scripts/release.sh for apply-test one"`));
+  assert.ok(list.text().includes(`note #${id2} "Builds run with ninja in this repository for apply-test two"`));
+  for (const r of records) assert.match(viewText(getProposal(P, r.id), { cwd: P }), /the note it names \(#\d+\): "/);
+});
+
+test("a file that isn't valid UTF-8 is left alone at apply: a backlog, a doc edit, a rule", async () => {
+  const token = await realToken();
+  await chooseBacklog("BACKLOG.md");
+  fs.writeFileSync(BACKLOG, "# Backlog\n");
+  fs.writeFileSync(CLAUDE, "# C\n");
+  const { records: [bl, rl, doc] } = await submitVia(world, [
+    { kind: "backlog-item", title: "b", evidence: ev, text: "Add a test for empty input to parseText" },
+    rule("Always use pnpm, never npm.", { target: "CLAUDE.md" }),
+    { kind: "doc-update", title: "d", evidence: ev, target: "README.md", append: "The parser was renamed." },
+  ]);
+  const bad = Buffer.from([0x23, 0x20, 0xe9, 0xff, 0x0a]);
+  for (const f of [BACKLOG, CLAUDE, README]) fs.writeFileSync(f, bad);
+  for (const r of [bl, rl, doc]) {
+    const a = await applyProposal(P, r.id, { token });
+    assert.equal(a.ok, false, r.kind);
+    assert.match(a.why, /valid UTF-8|gone|can't be read/, r.kind);
+  }
+  for (const f of [BACKLOG, CLAUDE, README]) assert.ok(fs.readFileSync(f).equals(bad), `${path.basename(f)} is byte for byte as it was`);
+});
+
+test("rule-suggest with both and AGENTS.md linked to CLAUDE.md: the file is written once; an open code fence or comment refuses at apply", async () => {
+  fs.writeFileSync(CLAUDE, "# C\n");
+  fs.symlinkSync(CLAUDE, AGENTS);
+  const { records: [r] } = await submitVia(world, [rule("Always use pnpm, never npm.")]);
+  assert.equal((await applyProposal(P, r.id, { token: await realToken() })).ok, true);
+  assert.equal((read(CLAUDE).match(/Always use pnpm/g) ?? []).length, 1);
+  assert.ok(fs.lstatSync(AGENTS).isSymbolicLink(), "the link is as it was");
+  // a fence opened after the proposal
+  const { records: [r2] } = await submitVia(world, [rule("Never commit dist/.", { target: "CLAUDE.md", title: "n" })]);
+  fs.appendFileSync(CLAUDE, "\n```sh\npnpm install\n");
+  const open = await applyProposal(P, r2.id, { token: await realToken() });
+  assert.equal(open.ok, false);
+  assert.match(open.why, /code fence is still open/);
+  assert.ok(!read(CLAUDE).includes("Never commit dist"));
+});
+
+test("backlog undo in any order takes out only its own line; an open comment refuses an item; rule undo removes the exact line", async () => {
+  await chooseBacklog("BACKLOG.md");
+  fs.writeFileSync(BACKLOG, "# Backlog\n\n- [ ] Older\n");
+  const { records: [b1, b2] } = await submitVia(world, [
+    { kind: "backlog-item", title: "one", evidence: ev, text: "Add a test for empty input to parseText" },
+    { kind: "backlog-item", title: "two", evidence: ev, text: "Document the parseText rename in the guide" },
+  ]);
+  const token = await realToken();
+  assert.equal((await applyProposal(P, b1.id, { token })).ok, true);
+  assert.equal((await applyProposal(P, b2.id, { token })).ok, true);
+  assert.equal((await undoProposal(P, b1.id, { token })).ok, true, "the first item out, the second stays");
+  assert.ok(!read(BACKLOG).includes("Add a test for empty input"));
+  assert.ok(read(BACKLOG).includes("Document the parseText rename"));
+  assert.equal((await undoProposal(P, b2.id, { token })).ok, true);
+  assert.equal(read(BACKLOG), "# Backlog\n\n- [ ] Older\n");
+  // an item whose line was edited by hand isn't found exactly: nothing is touched
+  const { records: [b3] } = await submitVia(world, [{ kind: "backlog-item", title: "three", evidence: ev, text: "Look at the parser error messages later" }]);
+  assert.equal((await applyProposal(P, b3.id, { token })).ok, true);
+  fs.writeFileSync(BACKLOG, read(BACKLOG).replace("Look at the parser error messages later", "Look at the parser messages (edited)"));
+  const edited = await undoProposal(P, b3.id, { token });
+  assert.equal(edited.ok, false);
+  assert.match(edited.why, /isn't there exactly once/);
+  // a comment left open
+  fs.writeFileSync(BACKLOG, "# Backlog\n\n<!-- later\n");
+  const { records: [b4] } = await submitVia(world, [{ kind: "backlog-item", title: "four", evidence: ev, text: "Add a test for the empty comment case" }]).catch(() => ({ records: [] }));
+  assert.equal(b4, undefined, "submit already refuses it");
+});
+
+test("an undo record whose kind was changed is refused; the stale mark is made only on a note of this project", async () => {
+  fs.writeFileSync(CLAUDE, "# C\n");
+  const { records: [r] } = await submitVia(world, [rule("Always use pnpm, never npm.", { target: "CLAUDE.md" })]);
+  const token = await realToken();
+  assert.equal((await applyProposal(P, r.id, { token })).ok, true);
+  const f = path.join(wrapupDir(P), "undo", `${r.id}.json`);
+  const rec = JSON.parse(read(f));
+  fs.writeFileSync(f, JSON.stringify({ ...rec, kind: "doc-update" }));
+  const bad = await undoProposal(P, r.id, { token });
+  assert.equal(bad.ok, false);
+  assert.match(bad.why, /wasn't made by this install/);
+  fs.writeFileSync(f, JSON.stringify(rec));
+  assert.equal((await undoProposal(P, r.id, { token })).ok, true);
+  // archiveStale with a project: another project's note is not touched, whatever id is named
+  const n = await notes();
+  const handle = await n.ep.db();
+  const rs = await import("../src/memory/review-service.mjs");
+  const mine = await n.mk("A note of this project about the archive slug check", 1);
+  handle.run("UPDATE learnings SET project_slug = 'some-other-project' WHERE id = ?", [mine]);
+  assert.equal(rs.archiveStale(handle, token, [mine], { projectSlug: n.ep.projectSlug(P) }), 0);
+  assert.equal((await n.row(mine)).status, "active");
+  assert.equal(rs.archiveStale(handle, token, [mine], { projectSlug: "some-other-project" }), 1);
 });

@@ -35,7 +35,7 @@ import path from "node:path";
 import { isReviewToken } from "../memory/review-service.mjs";
 import { projectDataDir } from "../memory/project-dir.mjs";
 import { KINDS, SKILL_NAME, refusedPath } from "./kinds.mjs";
-import { INSTRUCTION_FILES, planRule } from "./instr.mjs";
+import { INSTRUCTION_FILES, openContext, planRule, removeRule, ruleLine } from "./instr.mjs";
 import { archiveRoot, backlogLine, evalText, memoryTarget, resolveBacklog, resolveEval, resolveRetire, skillTree } from "./places.mjs";
 import { notesById } from "./notes.mjs";
 import { planMemoryAppend } from "../digest/proposals.mjs";
@@ -49,7 +49,7 @@ import { contentFlags } from "./screen.mjs";
 import { verifyRecord, signJson, verifyJson } from "./sign.mjs";
 import { expectedDiff, currentBase } from "./targets.mjs";
 import { excluded, readConfig, backlogFor } from "./config.mjs";
-import { inside, readJson, realOrResolved, sha256, sub, writeJson } from "./util.mjs";
+import { inside, readExact, readJson, realOrResolved, sha256, sub, writeJson } from "./util.mjs";
 
 class Refused extends Error {
   constructor(message, code = "REVIEW_REFUSED") {
@@ -65,13 +65,11 @@ function must(token) {
 
 const undoFile = (cwd, id) => path.join(sub(cwd, "undo"), `${String(id).replace(/[^A-Za-z0-9._-]/g, "_")}.json`);
 const lockFile = (cwd, id) => path.join(sub(cwd, "locks"), `${String(id).replace(/[^A-Za-z0-9._-]/g, "_")}.lock`);
-const readText = (f) => {
-  try {
-    return fs.readFileSync(f, "utf8");
-  } catch {
-    return null;
-  }
-};
+// Text only when the file is valid UTF-8 that writes back byte for byte; null when it is missing or not (see lossy()).
+const readText = (f) => readExact(f).text ?? null;
+/** A file that is there but isn't text we could write back unchanged: it is left alone. */
+const lossy = (f) => readExact(f).lossy === true;
+const LOSSY_WHY = "that file isn't valid UTF-8 text, so it is left alone (writing it back would change other bytes)";
 
 /** The folders that don't exist yet on the way to a file, deepest first: what an undo may remove again. */
 function newDirs(file) {
@@ -120,7 +118,17 @@ function writeInside(root, abs, text, { create = false, expectSha } = {}) {
 
 function recordUndo(cwd, p, ops, now) {
   const rec = { id: p.id, kind: p.kind, title: p.title, session: p.session, at: now, ops };
-  writeJson(undoFile(cwd, p.id), { ...rec, sig: signJson({ id: rec.id, ops }) });
+  // The kind is signed too: an undo record's paths are judged by its kind (a rule's may restore CLAUDE.md, a memory note's the memory file).
+  writeJson(undoFile(cwd, p.id), { ...rec, sig: signJson({ id: rec.id, kind: rec.kind, ops }) });
+}
+
+/** The text without one exact line (and its line break); null when the line isn't there exactly once. */
+function removeLineOnce(text, line) {
+  const parts = String(text).split(/(?<=\n)/);
+  const hits = parts.map((l, i) => (l.replace(/\r?\n$/, "") === line ? i : -1)).filter((i) => i >= 0);
+  if (hits.length !== 1) return null;
+  parts.splice(hits[0], 1);
+  return parts.join("");
 }
 
 /** Move a folder: a rename, or (another file system) a copy checked by its tree hash, then the old one removed. */
@@ -138,7 +146,21 @@ function moveDir(from, to) {
     fs.rmSync(to, { recursive: true, force: true });
     throw new Refused("the copy didn't match the folder it was made from");
   }
-  fs.rmSync(from, { recursive: true, force: true });
+  // The original leaves in one step (a rename aside, on its own file system), so it is never half-deleted: either it is still
+  // whole where it was, or it is gone and the archive holds all of it. What is left aside is then removed; a failure there only
+  // leaves a stray folder with the retired name.
+  const aside = `${from}.retiring-${process.pid}-${Date.now().toString(36)}`;
+  try {
+    fs.renameSync(from, aside);
+  } catch (e) {
+    fs.rmSync(to, { recursive: true, force: true });
+    throw e;
+  }
+  try {
+    fs.rmSync(aside, { recursive: true, force: true });
+  } catch {
+    // the skill is retired (the archive is whole); the stray folder can be deleted by hand
+  }
 }
 
 const skillFile = (scope, name, cwd, env) => path.join(skillsDir(scope, cwd, env), name, "SKILL.md");
@@ -304,6 +326,7 @@ function applySkillEdit({ cwd, p, env }) {
   if (!SKILL_NAME.test(p.target) || !["project", "user"].includes(p.scope)) return { ok: false, why: "no skill to edit" };
   if (!skillsInside(p.scope, cwd, env)) return { ok: false, why: "the project's skills folder leads outside the project" };
   const file = skillFile(p.scope, p.target, cwd, env);
+  if (lossy(file)) return { ok: false, why: LOSSY_WHY };
   const before = readText(file);
   if (before === null) return { ok: false, why: "the skill is gone", outdated: true };
   if (sha256(before) !== p.base_sha256) return { ok: false, why: "the skill changed since the proposal", outdated: true };
@@ -358,7 +381,7 @@ function applyRule({ cwd, p }) {
     }
     return refuseWith(e);
   }
-  return { ok: true, text: `Added the rule to ${changed.map((i) => i.name).join(" and ")} (left uncommitted).`, ops: changed.map((it) => ({ type: "modify", path: it.abs, before: it.before, after: sha256(it.next), display: it.name })) };
+  return { ok: true, text: `Added the rule to ${changed.map((i) => i.name).join(" and ")} (left uncommitted).`, ops: changed.map((it) => ({ type: "modify", path: it.abs, before: it.before, after: sha256(it.next), display: it.name, rule: ruleLine(p.text) })) };
 }
 
 // memory file, backlog, eval ----------------------------------------------------------------
@@ -366,6 +389,7 @@ function applyRule({ cwd, p }) {
 function applyMemoryFile({ cwd, p, env, now }) {
   const t = memoryTarget(cwd, env);
   if (!t.ok) return { ok: false, why: t.why };
+  if (lossy(t.file)) return { ok: false, why: LOSSY_WHY };
   const before = readText(t.file);
   const add = planMemoryAppend(before ?? "", [{ learning: { type: p.type ?? "decision", text: p.text, confidence: p.confidence ?? 0.6, evidence_quote: null, tags: [] } }], p.session ?? null, new Date(now).toISOString());
   if (!add || !/^- \*\*/m.test(add)) return { ok: true, text: "That is already in the memory file.", ops: [{ type: "none", display: "memory file (already there)" }] };
@@ -384,8 +408,11 @@ function applyBacklog({ cwd, p, env }) {
   if (backlogFor(cwd, readConfig({ env })) !== p.target) return { ok: false, why: "the backlog file chosen for this project changed (or was switched off)" };
   const r = resolveBacklog(cwd, p.target);
   if (!r.ok) return { ok: false, why: r.why };
+  if (r.exists && lossy(r.abs)) return { ok: false, why: LOSSY_WHY };
   const before = r.exists ? readText(r.abs) : null;
   const line = backlogLine(p);
+  const ctxProblem = before === null ? null : openContext(before);
+  if (ctxProblem) return { ok: false, why: `${ctxProblem}: refused` };
   if (before !== null && before.split(/\r?\n/).some((l) => l.trim() === line.trim())) return { ok: true, text: "That item is already in the backlog.", ops: [{ type: "none", display: "backlog (already there)" }] };
   const eol = before?.includes("\r\n") ? "\r\n" : "\n";
   const next = before === null ? `# Backlog${eol}${eol}${line}${eol}` : `${before}${before === "" || before.endsWith("\n") ? "" : eol}${line}${eol}`;
@@ -394,7 +421,7 @@ function applyBacklog({ cwd, p, env }) {
   } catch (e) {
     return refuseWith(e);
   }
-  return { ok: true, text: `Added the item to ${r.rel} (left uncommitted).`, ops: [{ type: before === null ? "create" : "modify", path: r.abs, ...(before === null ? {} : { before }), after: sha256(next), display: r.rel, dirs: [] }] };
+  return { ok: true, text: `Added the item to ${r.rel} (left uncommitted).`, ops: [{ type: before === null ? "create" : "modify", path: r.abs, ...(before === null ? {} : { before }), after: sha256(next), display: r.rel, dirs: [], line }] };
 }
 
 function applyEval({ cwd, p }) {
@@ -417,6 +444,7 @@ function applyEval({ cwd, p }) {
 function applyDocEdit({ cwd, p }) {
   const t = resolveDocTarget(cwd, p.target, { create: false });
   if (!t.ok) return { ok: false, why: t.why };
+  if (lossy(t.abs)) return { ok: false, why: LOSSY_WHY };
   const before = readText(t.abs);
   if (before === null) return { ok: false, why: "the file is gone", outdated: true };
   if (sha256(before) !== p.base_sha256) return { ok: false, why: "you edited this file since the proposal", outdated: true };
@@ -463,6 +491,7 @@ function applyHandoff({ cwd, p, now }) {
 function applyTestGap({ cwd, p }) {
   const dir = path.join(projectDataDir(cwd), "handoffs");
   const file = path.join(dir, "test-gaps.md");
+  if (lossy(file)) return { ok: false, why: LOSSY_WHY };
   const before = readText(file);
   const line = `- [ ] ${p.text.replace(/\s+/g, " ").trim()}${p.session ? ` _(session ${String(p.session).slice(0, 8)})_` : ""}`;
   const next = before === null ? `# Test gaps\n\nWhat sessions showed untested. Never test code: lines to pick up.\n\n${line}\n` : `${before.replace(/\s*$/, "")}\n${line}\n`;
@@ -517,7 +546,7 @@ async function applyStale(ctx, token) {
   const rs = await import("../memory/review-service.mjs");
   const handle = await ep.db();
   if (!handle) return { ok: false, why: "the memory store can't be opened" };
-  if (!rs.archiveStale(handle, token, [n.id])) return { ok: false, why: "that note is in use by a rule, or isn't active: it is left alone" };
+  if (!rs.archiveStale(handle, token, [n.id], { projectSlug: ep.projectSlug(path.resolve(cwd)) })) return { ok: false, why: "that note is in use by a rule, or isn't active: it is left alone" };
   return { ok: true, text: `Marked note #${n.id} stale: it is no longer served in sessions (its line in a memory file, if any, stays until you edit it).`, ops: [{ type: "stale", id: n.id, display: `note #${n.id}` }] };
 }
 
@@ -567,9 +596,14 @@ export async function undoProposal(cwd, id, { token, env = process.env, now = Da
   const rec = readJson(undoFile(cwd, id));
   const p = getProposal(cwd, id);
   if (!rec || !p || p.status !== "applied") return { ok: false, why: "that proposal isn't applied (or has no undo record)" };
-  if (!Array.isArray(rec.ops) || !verifyJson({ id: rec.id, ops: rec.ops }, rec.sig)) return { ok: false, why: "the undo record wasn't made by this install: nothing was undone" };
+  // Signed with its kind; a record from before the kind was signed is honoured only for kinds whose paths don't depend on it.
+  const legacyOk = !["rule-suggest", "memory-file"].includes(rec.kind) && verifyJson({ id: rec.id, ops: rec.ops }, rec.sig);
+  if (!Array.isArray(rec.ops) || !(verifyJson({ id: rec.id, kind: rec.kind, ops: rec.ops }, rec.sig) || legacyOk)) return { ok: false, why: "the undo record wasn't made by this install: nothing was undone" };
   // Check first, change after: any file that moved on, or a path outside the allowed folders, blocks the whole undo.
   const roots = new Map();
+  // What each modified file is written back as, and the hash it must still have just before: the exact text it was before this
+  // proposal, or, when a later change sits on top of ours, the file with only our own line taken out.
+  const back = new Map();
   for (const op of rec.ops) {
     if (op.type === "move") {
       // A retired skill: the archived copy is still the tree that was moved, and its old place is free and is a skills folder's child.
@@ -587,7 +621,19 @@ export async function undoProposal(cwd, id, { token, env = process.env, now = Da
     roots.set(op, root);
     const cur = readText(op.path);
     if (cur === null) return { ok: false, why: `${op.display ?? op.path} is gone` };
-    if (sha256(cur) !== op.after) return { ok: false, why: `${op.display ?? op.path} changed since: nothing was undone` };
+    if (sha256(cur) === op.after) {
+      back.set(op, { text: op.before, expect: op.after });
+      continue;
+    }
+    // Changed since (another rule or item was added after, a line of yours): our own line comes out if it is still there exactly once.
+    let text = null;
+    if (op.type === "modify" && typeof op.rule === "string" && rec.kind === "rule-suggest") text = removeRule(cur, op.rule);
+    else if (op.type === "modify" && typeof op.line === "string" && rec.kind === "backlog-item") text = removeLineOnce(cur, op.line);
+    if (text === null) {
+      const ours = typeof op.rule === "string" || typeof op.line === "string";
+      return { ok: false, why: ours ? `${op.display ?? op.path} changed since, and the line this added isn't there exactly once any more (outside ad's blocks): nothing was undone. If a later rule sits on it, undo that one first, or take the line out by hand.` : `${op.display ?? op.path} changed since: nothing was undone` };
+    }
+    back.set(op, { text, expect: sha256(cur) });
   }
   const done = [];
   for (const op of rec.ops) {
@@ -602,7 +648,7 @@ export async function undoProposal(cwd, id, { token, env = process.env, now = Da
       if (handle) rs.reviveArchived(handle, token, op.id, ep.projectSlug(path.resolve(cwd)));
       done.push(op.display);
     } else if (op.type === "modify") {
-      writeInside(roots.get(op), op.path, op.before, { expectSha: op.after });
+      writeInside(roots.get(op), op.path, back.get(op).text, { expectSha: back.get(op).expect });
       done.push(op.display);
     } else if (op.type === "create") {
       fs.rmSync(op.path, { force: true });

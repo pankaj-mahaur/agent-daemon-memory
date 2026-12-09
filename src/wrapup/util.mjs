@@ -120,3 +120,20 @@ export function inside(root, child) {
 }
 
 export const normText = (s) => String(s ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/**
+ * A file's text, only when it is valid UTF-8 that writes back byte for byte (what we read, decoded and encoded again, is the
+ * file). Anything else (a Latin-1 file, a lone surrogate, a binary) is not text to edit: null. → { text, raw } | { missing:true } | { lossy:true }
+ */
+export function readExact(file) {
+  let raw;
+  try {
+    raw = fs.readFileSync(file);
+  } catch {
+    return { missing: true };
+  }
+  const text = raw.toString("utf8");
+  return Buffer.from(text, "utf8").equals(raw) ? { text, raw } : { lossy: true };
+}
+/** The hash of a file's raw bytes (the same as the hash of its text when it round-trips). */
+export const sha256Bytes = (buf) => createHash("sha256").update(buf).digest("hex");

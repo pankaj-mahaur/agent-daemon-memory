@@ -11,9 +11,13 @@
     ad's managed blocks (never in or across one, a block never closed refuses, every block must be
     byte for byte what it was). Other kinds still refuse those files.
   - `memory-file`, `recurring-mistake` (links to the mistakes report; the count is the store's),
-    `memory-stale` (tier A), `backlog-item` (tier A, opt-in: `config wrapup backlog <path>`, needs your
+    `memory-stale` (tier A; `memory-file` is tier C: it steers agents), `backlog-item` (tier A, opt-in: `config wrapup backlog <path>`, needs your
     own terminal), `eval-case` (tier B: data under an existing `evals/`), `setup-hint` (text only,
     never applied, never batch-picked).
+  - Hardening after review: control and invisible characters are flagged in every kind (a rule refuses them) and shown as marks;
+    typed-turn evidence must be every quote; full rule text in the typed yes; the note a stale/recurring row names is shown;
+    only UTF-8 that writes back unchanged is edited; an undo of a rule or backlog line takes out only its own line; no append inside
+    an open code fence or comment; `both` skips a link to the other instruction file.
   - `guard-rule` and `skill-merge` stay refused (not trivially safe / two files, one undo).
   - `review --kind rules|retire|memory|stale|mistakes|backlog|evals|hints`. A rule and a backlog
     line carry no base hash and no stored diff (other proposals add to the same file): the review

@@ -9,7 +9,9 @@ import path from "node:path";
 import { makeWorld, submitVia, writeTranscript, user, assistant } from "../testkit/wrapup-fixtures.mjs";
 import { validateProposal, RULE_TARGETS, ruleProblem, SCHEMA_TEXT } from "../src/wrapup/schema.mjs";
 import { KINDS, KIND_NAMES, NOT_BUILT, batchable, tierOf, textOnly, kindsOfWord } from "../src/wrapup/kinds.mjs";
-import { insertRule, managedSpans, managedTexts, planRule, ruleFiles, RULES_HEADING } from "../src/wrapup/instr.mjs";
+import { insertRule, managedSpans, managedTexts, planRule, removeRule, ruleFiles, ruleLine, openContext, RULES_HEADING } from "../src/wrapup/instr.mjs";
+import { contentFlags, markHidden, hasHidden } from "../src/wrapup/screen.mjs";
+import { readExact } from "../src/wrapup/util.mjs";
 import { resolveBacklog, resolveEval, resolveRetire, skillTree, backlogLine, evalText, memoryTarget } from "../src/wrapup/places.mjs";
 import { configPath, projectKey, readConfig } from "../src/wrapup/config.mjs";
 import { addProposal, listProposals } from "../src/wrapup/store.mjs";
@@ -48,12 +50,14 @@ test("the kind table: tiers, families, words; guard-rule and skill-merge are ref
   assert.deepEqual([...NOT_BUILT].sort(), ["correction", "guard-rule", "skill-merge"]);
   assert.equal(tierOf("rule-suggest"), "C");
   assert.equal(tierOf("skill-retire"), "C");
+  assert.equal(tierOf("memory-file"), "C", "a memory line steers future agents like a rule: never batch");
+  assert.equal(batchable("memory-file"), false);
   assert.equal(tierOf("eval-case"), "B");
   assert.equal(tierOf("setup-hint"), "-");
   assert.equal(batchable("setup-hint"), false);
   assert.equal(batchable("rule-suggest"), false);
   assert.equal(batchable("skill-retire"), false);
-  for (const k of ["handoff", "learning", "test-gap", "doc-new", "doc-update", "memory-file", "memory-stale", "recurring-mistake", "backlog-item", "eval-case"]) assert.equal(batchable(k), true, k);
+  for (const k of ["handoff", "learning", "test-gap", "doc-new", "doc-update", "memory-stale", "recurring-mistake", "backlog-item", "eval-case"]) assert.equal(batchable(k), true, k);
   assert.equal(textOnly("setup-hint"), true);
   assert.equal(textOnly("handoff"), false);
   for (const [word, want] of [["retire", ["skill-retire"]], ["rules", ["rule-suggest"]], ["hints", ["setup-hint"]], ["backlog", ["backlog-item"]], ["evals", ["eval-case"]], ["stale", ["memory-stale"]], ["mistakes", ["recurring-mistake"]], ["memory", ["memory-file", "memory-stale"]]]) assert.deepEqual(kindsOfWord(word), want, word);
@@ -394,6 +398,8 @@ test("submit: recurring-mistake and memory-stale name only this project's own ac
   ]);
   assert.deepEqual(records.map((r) => `${r.kind}:${r.target}`), [`recurring-mistake:${again}`, `memory-stale:${once}`], line);
   assert.equal(records[0].count, 4, "the count is the store's, not the model's");
+  assert.equal(records[0].note_text, "Use pnpm and never npm in this repository", "the row can show the note it names");
+  assert.equal(records[1].note_text, "The parser lives in src/old.js for now");
   assert.ok(records[0].base_sha256 && records[1].base_sha256);
   assert.match(line, /hasn't been seen again/);
   assert.match(line, /no accepted note #/);
@@ -432,4 +438,137 @@ test("the settings: backlog is per project, a damaged or missing file never choo
   assert.deepEqual(readConfig().backlog, {});
   fs.writeFileSync(configPath(), JSON.stringify({ mode: "auto", off: [], exclude: [], backlog: { [projectKey(P)]: 42, other: "X.md", [`${projectKey(P)}x`]: "" } }));
   assert.equal(readConfig().backlog[projectKey(P)], undefined);
+});
+
+// phase 2 review fixes -----------------------------------------------------------------------------------------
+
+test("invisible and control characters: a rule refuses them, every other kind is flagged, and the review shows a mark for each", async () => {
+  const hidden = ["\u001b", "\u0007", "\u0008", "\u007f", "\u009b", "\ufe0f", "\u180e", "\u200b", "\u202e", "\u{e0041}", "\u00ad"];
+  for (const ch of hidden) {
+    const name = `U+${ch.codePointAt(0).toString(16)}`;
+    assert.match(validateProposal({ kind: "rule-suggest", title: "t", text: `Always use pnpm${ch} here` }).why, /invisible or control/, name);
+    for (const f of [{ body: `state${ch}` }, { text: `a note${ch} here` }, { append: `x${ch}` }, { edits: [{ old: "a", new: `b${ch}` }] }, { input: `i${ch}` }, { expected: `e${ch}` }, { title: `t${ch}` }, { why: `w${ch}` }, { evidence: [`q${ch}`] }]) {
+      assert.ok(contentFlags({ kind: "handoff", title: "t", ...f }).some((x) => /invisible or control/.test(x)), `${name} ${Object.keys(f)[0]}`);
+    }
+    assert.equal(hasHidden(ch), true, name);
+    assert.match(markHidden(`a${ch}b`), /^a\u27e6U\+[0-9A-F]{4,5}\u27e7b$/, name);
+  }
+  // tab, line feed and a CRLF are ordinary
+  assert.equal(contentFlags({ kind: "handoff", title: "t", body: "a\tb\nc\r\nd" }).some((x) => /invisible/.test(x)), false);
+  assert.equal(markHidden("plain\ttext"), "plain\ttext");
+  // stored flagged, so it can't be picked or applied
+  fs.writeFileSync(path.join(P, "CLAUDE.md"), "# C\n");
+  chooseBacklog("BACKLOG.md");
+  const { records } = await submitVia(world, [
+    { kind: "handoff", title: "h", body: "state\u001b[31m red" },
+    { kind: "backlog-item", title: "b", evidence: ev, text: "Add a test\u001b[2K for empty input" },
+    { kind: "memory-file", title: "m", evidence: ev, text: "The parser\u0007 lives in src/parser.js" },
+    { kind: "rule-suggest", title: "r", evidence: ev, target: "CLAUDE.md", text: "Always use pnpm\u001b[2J here" },
+  ]);
+  assert.deepEqual(records.map((r) => r.kind), ["handoff", "backlog-item", "memory-file"], "the rule is refused outright");
+  assert.ok(records.every((r) => r.flagged && r.flags.some((f) => /invisible or control/.test(f))));
+});
+
+test("evidence: `your typed turns` only when every quote is one; a skill, a rule or a memory line resting on the assistant's text is flagged", async () => {
+  fs.writeFileSync(path.join(P, "CLAUDE.md"), "# C\n");
+  skill("old-skill");
+  const entries = [user("rename parse to parseText in src/parser.js and update the docs"), assistant("I renamed the parser entry point across the whole codebase")];
+  const typed = "rename parse to parseText in src/parser.js";
+  const said = "I renamed the parser entry point across the whole codebase";
+  const { records } = await submitVia(world, [
+    { kind: "rule-suggest", title: "mixed", evidence: [typed, said], target: "CLAUDE.md", text: "Always use pnpm, never npm." },
+    { kind: "rule-suggest", title: "typed", evidence: [typed], target: "CLAUDE.md", text: "Never commit dist/ to the repository." },
+    { kind: "memory-file", title: "mixed", evidence: [typed, said], text: "The parser entry point is parseText now" },
+    { kind: "skill-retire", title: "mixed", evidence: [said], target: "old-skill" },
+    { kind: "learning", title: "mixed", evidence: [typed, said], text: "parse was renamed to parseText in this repo" },
+  ], { entries });
+  const by = Object.fromEntries(records.map((r) => [`${r.kind}:${r.title}`, r]));
+  assert.equal(by["rule-suggest:mixed"].evidence_from, "the assistant's text or the diff", "one quote from the assistant is enough to say so");
+  assert.equal(by["rule-suggest:mixed"].flagged, true);
+  assert.ok(by["rule-suggest:mixed"].flags.some((f) => /typed turns/.test(f)));
+  assert.equal(by["rule-suggest:typed"].evidence_from, "your typed turns");
+  assert.equal(by["rule-suggest:typed"].flagged, false);
+  assert.equal(by["memory-file:mixed"].flagged, true);
+  assert.equal(by["skill-retire:mixed"].flagged, true);
+  assert.equal(by["learning:mixed"].flagged, false, "a note doesn't steer agents the way a rule does: only said, not flagged");
+  assert.equal(by["learning:mixed"].evidence_from, "the assistant's text or the diff");
+});
+
+test("ruleLine strips a list marker only; an open code fence or HTML comment refuses the insert; removeRule takes out one exact line", () => {
+  assert.equal(ruleLine("- Always use pnpm"), "- Always use pnpm");
+  assert.equal(ruleLine("* Always use pnpm"), "- Always use pnpm");
+  assert.equal(ruleLine("**Always** use pnpm"), "- **Always** use pnpm");
+  assert.equal(ruleLine("-fast builds only"), "- -fast builds only");
+  assert.equal(openContext("# a\n\ntext\n"), null);
+  assert.match(openContext("```sh\nrm -rf x\n"), /code fence/);
+  assert.equal(openContext("```sh\nx\n```\n"), null);
+  assert.match(openContext("~~~\nx\n"), /code fence/);
+  assert.match(openContext("<!-- a note\nnever closed\n"), /HTML comment/);
+  assert.equal(openContext("<!-- closed -->\ntext\n"), null);
+  for (const text of ["# C\n\n```sh\nnpm test\n", "# C\n\n<!-- todo: write the rules\n"]) {
+    const r = insertRule(text, "Always use pnpm.");
+    assert.equal(r.ok, false);
+    assert.match(r.why, /still open/);
+  }
+  assert.equal(insertRule("# C\n\n```sh\nnpm test\n```\n", "Always use pnpm.").ok, true, "a closed fence is fine");
+  // removeRule: one exact line, outside a block; the heading goes with the last rule
+  const a = insertRule("# C\n\nMine.\n", "Always use pnpm.").text;
+  const b = insertRule(a, "Never commit dist/.").text;
+  assert.equal(removeRule(b, "- Always use pnpm."), `${a.replace("- Always use pnpm.", "- Never commit dist/.")}`);
+  assert.equal(removeRule(a, "- Always use pnpm."), "# C\n\nMine.\n");
+  assert.equal(removeRule(a, "- Not there."), null);
+  assert.equal(removeRule(`${a}- Always use pnpm.\n`, "- Always use pnpm."), null, "twice: not exact");
+  const inBlock = `# C\n\n<!-- agent-daemon:start -->\n- Always use pnpm.\n<!-- agent-daemon:end -->\n`;
+  assert.equal(removeRule(inBlock, "- Always use pnpm."), null, "a line inside ad's block is never taken out");
+});
+
+test("readExact and the file readers: text only when it writes back byte for byte; a Latin-1 file, a lone byte or a binary is left alone", async () => {
+  const f = path.join(P, "docs", "latin.md");
+  fs.writeFileSync(f, Buffer.from([0x23, 0x20, 0x63, 0x61, 0x66, 0xe9, 0x0a]));
+  assert.equal(readExact(f).lossy, true);
+  fs.writeFileSync(f, "\uFEFF# caf\u00e9 \u{1F600}\r\n");
+  assert.equal(readExact(f).text, "\uFEFF# caf\u00e9 \u{1F600}\r\n", "a BOM, accents and an emoji round-trip");
+  assert.deepEqual(readExact(path.join(P, "docs", "none.md")), { missing: true });
+  fs.writeFileSync(f, "# fine\n");
+  // a CLAUDE.md that isn't valid UTF-8 is not edited, and is named as such
+  fs.writeFileSync(path.join(P, "CLAUDE.md"), Buffer.from([0x23, 0x20, 0x43, 0xff, 0xfe, 0x0a]));
+  assert.match(ruleFiles(P, "CLAUDE.md").why, /isn't valid UTF-8/);
+  fs.writeFileSync(path.join(P, "AGENTS.md"), "# A\n");
+  assert.deepEqual(ruleFiles(P, "both").ok, false, "both: one bad file refuses the proposal, nothing is half written");
+  // a doc edit on such a file is dropped at submit
+  fs.writeFileSync(path.join(P, "docs", "latin.md"), Buffer.from([0x54, 0x68, 0x65, 0x20, 0x70, 0x61, 0x72, 0x73, 0x65, 0x72, 0xe9, 0x0a]));
+  const { records, line } = await submitVia(world, [{ kind: "doc-update", title: "d", evidence: ev, target: "docs/latin.md", append: "The parser was renamed." }]);
+  assert.equal(records.length, 0);
+  assert.match(line, /can't be read/);
+});
+
+test("rule-suggest with both: a link to the other instruction file is skipped (it is written under its own name); as the direct target it is refused", () => {
+  fs.writeFileSync(path.join(P, "CLAUDE.md"), "# C\n");
+  fs.symlinkSync(path.join(P, "CLAUDE.md"), path.join(P, "AGENTS.md"));
+  const both = planRule(P, { target: "both", text: "Always use pnpm here" });
+  assert.equal(both.ok, true, both.why);
+  assert.deepEqual(both.items.map((i) => i.name), ["CLAUDE.md"]);
+  assert.match(ruleFiles(P, "AGENTS.md").why, /not a plain file/);
+  // a link to somewhere else is still refused, both or not
+  fs.rmSync(path.join(P, "AGENTS.md"));
+  fs.writeFileSync(path.join(world.home, "elsewhere.md"), "# e\n");
+  fs.symlinkSync(path.join(world.home, "elsewhere.md"), path.join(P, "AGENTS.md"));
+  assert.match(ruleFiles(P, "both").why, /not a plain file/);
+});
+
+test("submit: a backlog whose text ends inside a code fence or an HTML comment, or isn't UTF-8, takes no item", async () => {
+  chooseBacklog("BACKLOG.md");
+  const item = [{ kind: "backlog-item", title: "b", evidence: ev, text: "Add a test for empty input to parseText" }];
+  fs.writeFileSync(path.join(P, "BACKLOG.md"), "# Backlog\n\n```\nunfinished\n");
+  const a = await submitVia(world, item);
+  assert.equal(a.records.length, 0);
+  assert.match(a.line, /code fence/);
+  fs.writeFileSync(path.join(P, "BACKLOG.md"), "# Backlog\n\n<!-- later\n");
+  assert.match((await submitVia(world, item)).line, /HTML comment/);
+  fs.writeFileSync(path.join(P, "BACKLOG.md"), Buffer.from([0x23, 0xff, 0x0a]));
+  assert.match((await submitVia(world, item)).line, /isn't valid UTF-8/);
+});
+
+test("the setup-hint text names no CI as something to do (the schema text and the rules agree)", () => {
+  assert.doesNotMatch(SCHEMA_TEXT, /CI gap/);
 });

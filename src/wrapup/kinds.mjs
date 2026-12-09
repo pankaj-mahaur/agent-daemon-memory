@@ -27,7 +27,8 @@ export const KINDS = Object.freeze({
   "test-gap": { tier: "A", family: "test-gap", needs: "text", label: "test gap" },
   "skill-retire": { tier: "C", family: "skill", needs: "retire", label: "skill retire" },
   "rule-suggest": { tier: "C", family: "rule", needs: "rule", label: "rule", appendOnly: true, noSupersede: true },
-  "memory-file": { tier: "A", family: "memory", needs: "text", label: "memory file", noSupersede: true },
+  // A memory file is read by future agents at session start: it steers them like a rule does, so it is tier C (never batch).
+  "memory-file": { tier: "C", family: "memory", needs: "text", label: "memory file", noSupersede: true },
   "recurring-mistake": { tier: "A", family: "learning", needs: "ref", label: "recurring mistake", refTarget: true },
   "memory-stale": { tier: "A", family: "memory", needs: "ref", label: "stale note", refTarget: true },
   "backlog-item": { tier: "A", family: "backlog", needs: "text", label: "backlog item", appendOnly: true, noSupersede: true },

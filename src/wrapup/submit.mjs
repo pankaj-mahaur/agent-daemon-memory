@@ -20,14 +20,14 @@ import { closestSkill, inventory, parseSkill, NEAR_AT } from "./skills.mjs";
 import { matchingDoc, resolveDocTarget } from "./docs.mjs";
 import { addProposal, duplicateOfPending, isRejected, pendingCount, supersedeOlder } from "./store.mjs";
 import { readConfig, kindEnabled, excluded, effectiveMode, backlogFor } from "./config.mjs";
-import { planRule } from "./instr.mjs";
+import { openContext, planRule } from "./instr.mjs";
 import { backlogLine, evalText, memoryTarget, resolveBacklog, resolveEval, resolveRetire, retireDiff } from "./places.mjs";
 import { notesById } from "./notes.mjs";
 import { planMemoryAppend } from "../digest/proposals.mjs";
 import { PRODUCT } from "../product.mjs";
 import { newestBrief, readBrief } from "./brief.mjs";
 import { readSession, recordPass, updateSession } from "./state.mjs";
-import { MAX_PENDING, MAX_PER_SESSION, MAX_BODY, normText, sha256 } from "./util.mjs";
+import { MAX_PENDING, MAX_PER_SESSION, MAX_BODY, normText, readExact, sha256 } from "./util.mjs";
 
 const norm = (s) => String(s ?? "").replace(/⏎/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -66,13 +66,8 @@ function scrubFields(p) {
   return { p: out, secrets: [...kinds], personal };
 }
 
-const read = (file) => {
-  try {
-    return fs.readFileSync(file, "utf8");
-  } catch {
-    return null;
-  }
-};
+// Text only when the file is valid UTF-8 that writes back unchanged; null otherwise (it is then "can't be read": left alone).
+const read = (file) => readExact(file).text ?? null;
 
 /**
  * Store what is valid. `answer`: the model's JSON (object or text).
@@ -149,7 +144,10 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
       else if (missing.length) flags.push("evidence not found in the session");
       else if (quotes.length < p.evidence.length) flags.push("an evidence quote is too short to count");
     }
-    p.evidence_from = quotes.length && !missing.length ? (quotes.some((q) => userCorpus.includes(norm(q))) ? "your typed turns" : "the assistant's text or the diff") : null;
+    // "Your typed turns" only when EVERY quote is one: a quote from the assistant's text or the diff proves nothing about what you asked for.
+    p.evidence_from = quotes.length && !missing.length ? (quotes.every((q) => userCorpus.includes(norm(q))) ? "your typed turns" : "the assistant's text or the diff") : null;
+    // What steers future agents (a skill, a rule, a memory line) must rest on what the user typed.
+    if (needsEvidence && (KINDS[p.kind].family === "skill" || ["rule-suggest", "memory-file"].includes(p.kind)) && p.evidence_from && p.evidence_from !== "your typed turns") flags.push("not all its evidence is from your own typed turns (it steers future agents)");
 
     const resolved = resolveTarget({ cwd, p, inv, env, cfg, notes });
     if (!resolved.ok) {
@@ -230,15 +228,17 @@ export function resolveTarget({ cwd, p, inv, env, cfg, notes = new Map() }) {
     if (!n) return { ok: false, why: `no accepted note #${p.target} in this project` };
     if (kind === "recurring-mistake") {
       if (n.count < 2) return { ok: false, why: `note #${n.id} hasn't been seen again: it is no recurring mistake` };
-      return { ok: true, p: { ...p, count: n.count, base_sha256: n.sha } };
+      return { ok: true, p: { ...p, count: n.count, note_text: n.text.slice(0, 300), base_sha256: n.sha } };
     }
-    return { ok: true, p: { ...p, base_sha256: n.sha } };
+    return { ok: true, p: { ...p, note_text: n.text.slice(0, 300), base_sha256: n.sha } };
   }
   if (kind === "backlog-item") {
     const chosen = backlogFor(cwd, cfg);
     if (!chosen) return { ok: false, why: "no backlog file is chosen for this project (the user chooses one with config wrapup backlog <path>)" };
     const r = resolveBacklog(cwd, chosen);
     if (!r.ok) return { ok: false, why: `the chosen backlog can't be used: ${r.why}` };
+    if (r.exists && read(r.abs) === null) return { ok: false, why: "the chosen backlog isn't valid UTF-8 text: left alone" };
+    if (r.exists && openContext(read(r.abs))) return { ok: false, why: `the backlog ends ${openContext(read(r.abs)).replace(" at that place", "")}: a line added there would not be an item` };
     if (r.exists && (read(r.abs) ?? "").split(/\r?\n/).some((l) => l.trim() === backlogLine({ text: p.text }).trim())) return { ok: false, why: "already in the backlog" };
     return { ok: true, p: { ...p, target: r.rel, base_sha256: null } };
   }

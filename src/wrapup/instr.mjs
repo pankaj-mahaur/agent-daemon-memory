@@ -7,7 +7,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { inside, realOrResolved, sha256 } from "./util.mjs";
+import { inside, readExact, realOrResolved, sha256Bytes } from "./util.mjs";
 import { unifiedDiff } from "./diff.mjs";
 import { excluded } from "./config.mjs";
 
@@ -49,7 +49,49 @@ const insideBlock = (spans, offset) => spans.some((sp) => offset > sp.start && o
 export const managedTexts = (text) => managedSpans(text).map((sp) => String(text).slice(sp.start, sp.end === Infinity ? undefined : sp.end));
 
 /** The rule as the bullet that is written. */
-export const ruleLine = (rule) => `- ${String(rule).replace(/^[-*]\s*/, "").replace(/\s+/g, " ").trim()}`;
+// Only a list marker (`-` or `*` followed by a space) is stripped: `**bold**` keeps its stars.
+export const ruleLine = (rule) => `- ${String(rule).replace(/^[-*]\s+/, "").replace(/\s+/g, " ").trim()}`;
+
+/**
+ * Is the end of this text inside a code fence (an odd number of ``` or ~~~ lines) or an HTML comment never closed? A line added
+ * there would be part of the code or the comment, not a rule or an item.
+ */
+export function openContext(text) {
+  const s = String(text);
+  let fence = null;
+  for (const l of s.split(/\r?\n/)) {
+    const m = /^\s{0,3}(`{3,}|~{3,})/.exec(l);
+    if (!m) continue;
+    if (!fence) fence = m[1][0];
+    else if (m[1][0] === fence) fence = null;
+  }
+  if (fence) return "a code fence is still open at that place";
+  if (s.lastIndexOf("<!--") > s.lastIndexOf("-->")) return "an HTML comment is still open at that place";
+  return null;
+}
+
+/** The text without one exact rule line (and the section heading if that leaves it empty); null when the line isn't there exactly once outside a block. */
+export function removeRule(text, line) {
+  const src = String(text);
+  const spans = managedSpans(src);
+  if (spans.some((sp) => sp.end === Infinity)) return null;
+  const hits = [];
+  let off = 0;
+  for (const l of src.split(/(?<=\n)/)) {
+    if (l.replace(/\r?\n$/, "") === line && !insideBlock(spans, off)) hits.push([off, l.length]);
+    off += l.length;
+  }
+  if (hits.length !== 1) return null;
+  let next = src.slice(0, hits[0][0]) + src.slice(hits[0][0] + hits[0][1]);
+  // Our heading with nothing left under it goes too, with the blank line that set it apart.
+  const headRe = new RegExp(`(\\r?\\n)?${RULES_HEADING.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[ \\t]*\\r?\\n(\\s*)(?=(#{1,6}[ \\t])|$)`);
+  const hm = headRe.exec(next);
+  if (hm && !insideBlock(managedSpans(next), hm.index + (hm[1] ?? "").length)) next = next.slice(0, hm.index) + (next.slice(hm.index + hm[0].length).length ? "\n" : "") + next.slice(hm.index + hm[0].length);
+  const before = managedTexts(src);
+  const now = managedTexts(next);
+  if (before.length !== now.length || before.some((b, i) => b !== now[i])) return null;
+  return next;
+}
 
 /**
  * Where and how the rule goes into one file's text. → { ok:true, text, same } (same: the rule is already there) or { ok:false, why }.
@@ -74,6 +116,7 @@ export function insertRule(text, rule) {
   const headRe = new RegExp(`^${RULES_HEADING.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[ \\t]*\\r?$`, "gm");
   for (const m of src.matchAll(headRe)) if (outside(m.index)) headAt = m.index;
   let next;
+  let placeAt = src.length;
   if (headAt >= 0) {
     // The end of its section: the next heading outside a block, or the end of the file; after the last text line.
     const after = headAt + RULES_HEADING.length;
@@ -91,6 +134,7 @@ export function insertRule(text, rule) {
     const lineEnd = src.indexOf("\n", at);
     const insertAt = lineEnd < 0 || lineEnd >= end ? at : lineEnd + 1;
     if (!outside(insertAt) || !outside(at)) return { ok: false, why: "the place for the rule is inside a managed block" };
+    placeAt = insertAt;
     next = insertAt === at ? `${src.slice(0, at)}${eol}${line}${src.slice(at)}` : `${src.slice(0, insertAt)}${line}${eol}${src.slice(insertAt)}`;
   } else {
     // At the end of the file, after a blank line. The end of the file is outside every closed block.
@@ -98,6 +142,9 @@ export function insertRule(text, rule) {
     const body = src.replace(/\s*$/, "");
     next = `${body}${body ? `${eol}${eol}` : ""}${RULES_HEADING}${eol}${eol}${line}${eol}`;
   }
+  // Not into code or a comment still open before the place the line goes.
+  const open = openContext(src.slice(0, placeAt));
+  if (open) return { ok: false, why: `${open}: refused` };
   // Every managed block must be what it was, and none may have been made or lost.
   const before = managedTexts(src);
   const now = managedTexts(next);
@@ -129,11 +176,18 @@ export function ruleFiles(cwd, target) {
       if (target !== "both") return { ok: false, why: `${name} doesn't exist in this project: create it yourself first` };
       continue;
     }
+    // With `both`, a link to the other instruction file (AGENTS.md -> CLAUDE.md) is that file, which is written under its own name:
+    // skipped. As the direct target, any link is refused.
+    if (st.isSymbolicLink() && target === "both") {
+      const other = INSTRUCTION_FILES.filter((n) => n !== name).map((n) => realOrResolved(path.join(root, n)));
+      if (other.includes(realOrResolved(abs))) continue;
+    }
     if (st.isSymbolicLink() || !st.isFile()) return { ok: false, why: `${name} is not a plain file (a link, or a folder)` };
     if (!inside(root, realOrResolved(abs))) return { ok: false, why: `${name} is outside the project` };
     if (st.size > 400_000) return { ok: false, why: `${name} is too large to edit here` };
-    const text = fs.readFileSync(abs, "utf8");
-    files.push({ name, abs, text, sha: sha256(text) });
+    const got = readExact(abs);
+    if (!got.text && got.text !== "") return { ok: false, why: `${name} isn't valid UTF-8 text, so it is left alone (writing it back would change other bytes)` };
+    files.push({ name, abs, text: got.text, sha: sha256Bytes(got.raw) });
   }
   if (!files.length) return { ok: false, why: "neither CLAUDE.md nor AGENTS.md exists in this project: create one yourself first" };
   return { ok: true, files };

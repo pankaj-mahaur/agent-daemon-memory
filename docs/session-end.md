@@ -47,14 +47,14 @@ never captured as something you said.
 | `learning` | A note, accepted into this project's memory | A |
 | `handoff` | A file in the project's data folder (`handoffs/`) | A |
 | `test-gap` | One line in `handoffs/test-gaps.md`. Never test code. | A |
-| `memory-file` | One note in the project's memory file, in the digest's own format and dedup. | A |
+| `memory-file` | One note in the project's memory file, in the digest's own format and dedup. It steers future agents like a rule: tier C, never batch. | C |
 | `recurring-mistake` | A note naming a mistake that came back, with the count the store holds for the note it points at; it links to the mistakes report. | A |
 | `memory-stale` | A note the session contradicted is marked stale: not served in sessions any more (a note a rule is built on is left alone). | A |
 | `backlog-item` | One line in the backlog file **you chose** for this project (`config wrapup backlog <path>`). No chosen file, no backlog items. | A |
 | `eval-case` | A data file `evals/<name>.draft.json` (input, expected), in an `evals/` folder that exists already. Never code. | B |
-| `skill-retire` | The skill's folder moves to an archive under the ad root. Not deleted; `review undo` moves it back. | C |
+| `skill-retire` | The skill's folder moves to an archive under the ad root. Not deleted; `review undo` moves it back (across file systems the copy is checked before the original is set aside in one rename, so it is never half deleted). | C |
 | `rule-suggest` | One rule line in `CLAUDE.md` and/or `AGENTS.md`, outside ad's managed blocks. | C |
-| `setup-hint` | Text for you to act on by hand (a repeated prompt, a missing ignore entry, a CI gap). **Never applied**; reject it to clear it. | none |
+| `setup-hint` | Text for you to act on by hand (a repeated prompt, a missing ignore entry). **Never applied**; reject it to clear it. | none |
 
 Not built, and refused by the validator with a plain reason: `guard-rule` (it would reach the rules
 service, and a command-blocking rule written by a drafted proposal is not trivially safe) and
@@ -85,14 +85,13 @@ them. Rows are sorted handoff, notes, test gaps, docs, skills. Keys:
 | `y` | apply what is picked; asks for the review token first. Tier C rows need their own typed `yes`; a new skill asks where it goes. |
 
 Words for `--kind`: `skills`, `docs`, `notes`, plus `rules`, `retire`, `memory`, `stale`, `mistakes`,
-`backlog`, `evals` and `hints`. `a` never picks a rule, a retired skill (tier C) or a setup hint.
+`backlog`, `evals` and `hints`. `a` never picks a rule, a memory line, a retired skill (tier C) or a setup hint. The typed `yes` lists every tier C proposal with its whole text (a rule, a memory line): nothing is cut.
 A rule or a skill retire needs its own typed `yes`, which lists what it changes. A setup hint can't
 be picked: do it by hand, then reject it (`x N`).
 
 A rule, or a line for the backlog, is added to a file that other proposals add to as well, so it
 has no stored diff and no base hash: `v N` shows what it would add to the file *as it is now*, and
-apply writes that same thing. A rule's undo can't be run while a later rule sits on top of it (the
-file changed since: nothing is touched), so undo them last to first.
+apply writes that same thing. `review undo` of a rule or a backlog line puts the file back exactly when nothing changed since; when a later rule or item sits on top, only that proposal's own exact line comes out (once, outside ad's blocks; the heading goes with the last rule). If the line was edited or is there twice, nothing is touched and it says so: undo the later one first, or take the line out by hand.
 
 `review --list` prints and changes nothing. `review --wrapup --kind docs --accept-all` applies
 the ready docs after you type the count; skills and rules are never accepted in a batch.
@@ -124,6 +123,9 @@ loop never stages, commits or pushes.
   that carries a real secret is dropped, not stored.
 - **Write scope.** Apply writes only under the project root, the skills folder you chose, and the project's data folder, judged by the real path (a link out is refused, and a `docs` folder that is really `.claude/commands` is not docs). The refused list applies to the real path too, a doc path never holds a colon (NTFS streams), and an undo record's paths are checked against the same folders again. A file you edited since the proposal is never merged: the hash is checked, and checked again just before the rename, and a per-proposal lock keeps two reviews from applying one proposal twice. Undoing a new doc removes only the folders it made.
 - **A rule never touches ad's blocks.** `rule-suggest` writes only `CLAUDE.md` and `AGENTS.md` at the project's root (real files, no link; an excluded file is left out; with `both`, whichever exists). The rule goes under its own heading at the end of the file, or at the end of that heading's section, never in or across a `<!-- agent-daemon:start|end -->` or `<!-- agent-daemon:learnings:start|end -->` block. A block never closed (it runs to the end of the file), a place inside a block, or any change to a block's text refuses the apply. A rule is one plain line: no HTML comment, no heading, no block marker. Undo may restore these two files only for a rule's own record.
+- **Nothing is written that isn't shown.** A control character (ESC, BEL, backspace, DEL, C1), a variation selector (U+FE0F), U+180E, a zero-width, bidirectional or tag character, a soft hyphen: a proposal that carries one is flagged in every kind (never applied), a rule is refused outright, and the review prints each as a visible mark (`⟦U+001B⟧`) instead of stripping it.
+- **Steering text rests on what you typed.** `your typed turns` is printed only when every evidence quote is one. A skill, a rule or a memory line whose evidence isn't all from your typed turns is flagged.
+- **Only text that writes back byte for byte.** A file that isn't valid UTF-8 (Latin-1, a lone byte, a binary) is left alone by every apply and refused at submit; hashes are of the raw bytes. A rule or a backlog line is not added where a code fence or an HTML comment is still open. With `both`, a link to the other instruction file is skipped (it is written under its own name); a link as the direct target is refused. An undo record signs its kind.
 - **A retired skill is moved, never deleted.** Only a plain folder directly under the project's or your user skills folder (no link in it or as it, at most 200 files and 2 MB). A hash of the whole tree is checked at apply, so a change since the proposal makes it outdated. The archive is under `<ad root>/memory/wrapup/<project>/archive/`, out of the repository and out of an agent's reach; undo checks the archived copy is still what was moved and that the name is free. This product's own skills are never retired.
 - **The backlog is opt-in.** `config wrapup backlog <path>` needs your own terminal, is judged by the same path rules as a doc (no protected file, no `.claude`, no link, a text file) and is checked again at apply: switching it off or moving it blocks a waiting item.
 - **Eval cases are data.** The file is made from the case's name, input and expected result, nothing else; the folder must be a plain `evals/` of the project; an existing file is never overwritten.

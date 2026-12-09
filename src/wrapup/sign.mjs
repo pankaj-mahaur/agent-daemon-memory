@@ -21,7 +21,7 @@ export const SIGNED = Object.freeze(["id", "kind", "title", "target", "scope", "
  * Fields phase 2 added. A record signed before them has none of them: they join the signed text only when
  * the record has them, so an earlier pending proposal still verifies.
  */
-export const SIGNED_MORE = Object.freeze(["input", "expected", "count"]);
+export const SIGNED_MORE = Object.freeze(["input", "expected", "count", "note_text"]);
 
 const keyFile = () => path.join(adRoot(), "memory", "wrapup.key");
 

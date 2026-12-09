@@ -8,16 +8,14 @@ import { skillsDir } from "./skills.mjs";
 import { planRule } from "./instr.mjs";
 import { backlogLine, evalText, resolveBacklog, resolveEval, resolveRetire, retireDiff } from "./places.mjs";
 import { resolveDocTarget } from "./docs.mjs";
-import { sha256 } from "./util.mjs";
+import { readExact, sha256Bytes } from "./util.mjs";
 import { applyEdits, unifiedDiff } from "./diff.mjs";
 import path from "node:path";
 
+// The hash of the raw bytes, and only of a file that is valid UTF-8 text writing back unchanged (any other is null: left alone).
 const shaOf = (file) => {
-  try {
-    return sha256(fs.readFileSync(file, "utf8"));
-  } catch {
-    return null;
-  }
+  const g = readExact(file);
+  return g.raw ? sha256Bytes(g.raw) : null;
 };
 
 /**
@@ -51,10 +49,10 @@ export function currentBase(cwd, p, env = process.env) {
 export function targetText(cwd, p, env = process.env) {
   const fam = KINDS[p.kind]?.family;
   try {
-    if (fam === "skill" && p.kind !== "skill-new") return fs.readFileSync(path.join(skillsDir(p.scope ?? "project", cwd, env), p.target, "SKILL.md"), "utf8");
+    if (fam === "skill" && p.kind !== "skill-new") return readExact(path.join(skillsDir(p.scope ?? "project", cwd, env), p.target, "SKILL.md")).text ?? null;
     if (fam === "doc" && p.kind === "doc-update") {
       const t = resolveDocTarget(cwd, p.target, { create: false });
-      return t.ok ? fs.readFileSync(t.abs, "utf8") : null;
+      return t.ok ? readExact(t.abs).text ?? null : null;
     }
   } catch {
     // unreadable

@@ -210,7 +210,7 @@ export function supersedeLearnings(handle, token, clusters) {
 }
 
 /** Stale notes archived (not served, still listed). → rows archived. */
-export function archiveStale(handle, token, ids) {
+export function archiveStale(handle, token, ids, { projectSlug = null } = {}) {
   must(token);
   let archived = 0;
   handle.transaction(() => {
@@ -221,7 +221,8 @@ export function archiveStale(handle, token, ids) {
     } catch {
       // an older store with no rules table
     }
-    for (const id of ids) if (!ruled.has(Number(id))) archived += handle.run("UPDATE learnings SET status = 'archived', status_at = ? WHERE id = ? AND status = 'active'", [iso(), id]).changes;
+    // projectSlug (the wrap-up's stale mark): only a note of that project, whatever id the caller names.
+    for (const id of ids) if (!ruled.has(Number(id))) archived += handle.run(`UPDATE learnings SET status = 'archived', status_at = ? WHERE id = ? AND status = 'active'${projectSlug ? " AND project_slug = ?" : ""}`, projectSlug ? [iso(), id, projectSlug] : [iso(), id]).changes;
   });
   return archived;
 }

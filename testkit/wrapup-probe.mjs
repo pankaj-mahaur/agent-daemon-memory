@@ -442,11 +442,12 @@ switch (scenario) {
   }
   case "batch":
   case "batch-tierc": {
-    // The first batch key picks tier A and B rows: never a rule, a retired skill (tier C) or a setup hint (text only).
+    // The first batch key picks tier A and B rows: never a rule, a memory line, a retired skill (tier C) or a setup hint (text only).
     const { runWrapupReview } = await load("wrapup/review.mjs");
     const mk = (extra) => store.addProposal(project, { ...base, ...extra, base_sha256: null });
     mk({ kind: "handoff", body: "state of things" });
     mk({ kind: "memory-file", text: "A lasting fact about the parser" });
+    mk({ kind: "backlog-item", text: "Add a test for empty input", target: "BACKLOG.md" });
     mk({ kind: "rule-suggest", target: "both", text: "Always use pnpm here" });
     mk({ kind: "setup-hint", text: "Add dist/ to .gitignore by hand" });
     mk({ kind: "skill-retire", target: "old-skill", scope: "project" });
@@ -468,8 +469,71 @@ switch (scenario) {
     out.cls = sp.verbClass("pkg", ["config", "wrapup", "backlog", "TODO.md"]).cls;
     break;
   }
+  case "hidden": {
+    // A control character in a proposal's text is stored flagged (written but not shown otherwise).
+    const id = await open();
+    await submit(id, [{ kind: "handoff", title: "h", body: "state of the work\u001b[31m red" }]);
+    out.flagged = store.listProposals(project).every((p) => p.flagged);
+    break;
+  }
+  case "hidden-rule": {
+    // A forged rule record holding an escape sequence is not written to CLAUDE.md.
+    fs.writeFileSync(path.join(project, "CLAUDE.md"), "# P\n");
+    const p = store.addProposal(project, { ...base, kind: "rule-suggest", target: "CLAUDE.md", text: "Always use pnpm\u001b[2J here", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.written = /pnpm/.test(read(path.join(project, "CLAUDE.md")));
+    break;
+  }
+  case "view-marks": {
+    // The review shows a visible mark for a character it would otherwise strip.
+    const { viewText } = await load("wrapup/review.mjs");
+    const p = store.addProposal(project, { ...base, kind: "handoff", body: "state\u001b[31m red", base_sha256: null });
+    out.marked = /U\+001B/.test(viewText(store.getProposal(project, p.id)));
+    break;
+  }
+  case "evidence-every": {
+    // A rule resting on a quote from the assistant's text, not only the user's own, is flagged.
+    fs.writeFileSync(path.join(project, "CLAUDE.md"), "# P\n");
+    const said = "I renamed the parser entry point everywhere";
+    const transcript = path.join(home, "t-ev.jsonl");
+    fs.writeFileSync(transcript, `${JSON.stringify({ type: "user", message: { role: "user", content: QUOTE } })}\n${JSON.stringify({ type: "assistant", message: { role: "assistant", content: [{ type: "text", text: said }] } })}\n`);
+    updateSession(project, "ev", (x) => ({ ...x, cwd: project, transcript, typed: 2, corrections: 1, status: "blocked" }));
+    const id = /^brief_id: (\S+)/m.exec(await briefTool({ cwd: project, session: "ev" }))?.[1];
+    await submit(id, [{ kind: "rule-suggest", title: "r", target: "CLAUDE.md", text: "Always use pnpm here", evidence: [QUOTE, said] }]);
+    out.flagged = store.listProposals(project).every((p) => p.flagged);
+    break;
+  }
+  case "lossy": {
+    // A file that isn't valid UTF-8 would be changed by a read and write back: it is left alone.
+    const f = path.join(project, "CLAUDE.md");
+    const bad = Buffer.from([0x23, 0x20, 0xe9, 0xff, 0x0a]);
+    fs.writeFileSync(f, bad);
+    const p = store.addProposal(project, { ...base, kind: "rule-suggest", target: "CLAUDE.md", text: "Always use pnpm here", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.changed = !fs.readFileSync(f).equals(bad);
+    break;
+  }
+  case "rule-both-link": {
+    // With both, AGENTS.md linked to CLAUDE.md is skipped, so CLAUDE.md is written (once) instead of the whole proposal refusing.
+    fs.writeFileSync(path.join(project, "CLAUDE.md"), "# P\n");
+    fs.symlinkSync(path.join(project, "CLAUDE.md"), path.join(project, "AGENTS.md"));
+    const p = store.addProposal(project, { ...base, kind: "rule-suggest", target: "both", text: "APPLIED rule for the probe", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.applied = /APPLIED/.test(read(path.join(project, "CLAUDE.md")));
+    break;
+  }
+  case "rule-fence": {
+    // A rule is not added inside a code fence that is still open.
+    const CL = path.join(project, "CLAUDE.md");
+    fs.writeFileSync(CL, "# P\n\n```sh\npnpm install\n");
+    const p = store.addProposal(project, { ...base, kind: "rule-suggest", target: "CLAUDE.md", text: "APPLIED rule for the probe", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.written = /APPLIED/.test(read(CL));
+    break;
+  }
   case "stale-scope":
   case "recurring-count":
+  case "stale-other-apply":
   case "stale-outdated": {
     // Notes the store holds: this project's own, one seen once, one of another project.
     const ep = await load("memory/episodic.mjs");
@@ -490,6 +554,13 @@ switch (scenario) {
       const id = await open();
       await submit(id, [{ kind: "recurring-mistake", title: "again", target: String(once), text: "This mistake keeps coming back", evidence: [QUOTE] }]);
       out.stored = stored() > 0;
+    } else if (scenario === "stale-other-apply") {
+      // A forged stale mark naming another project's note (its hash is right): it is not archived.
+      const other = await mk("Another project's note for the apply probe", { slug: "other-proj", path: path.join(home, "other"), count: 1 });
+      const sha = sha256("Another project's note for the apply probe");
+      const p = store.addProposal(project, { ...base, kind: "memory-stale", target: String(other), text: "This note is contradicted by the session", base_sha256: sha });
+      await applyProposal(project, p.id, { token: await realToken() });
+      out.archived = (await ep.db()).get("SELECT status FROM learnings WHERE id = ?", [other]).status === "archived";
     } else {
       // The note was reworded after the proposal: it is not marked stale.
       const n = await mk("Parser lives in src/old.js", { count: 1 });

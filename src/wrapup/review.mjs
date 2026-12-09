@@ -17,7 +17,7 @@ import { getProposal, listProposals, restore, sweep, updateProposal } from "./st
 import { currentBase, targetText, expectedDiff, previewAppend } from "./targets.mjs";
 import { resetReminder } from "./hooks.mjs";
 import { validateProposal } from "./schema.mjs";
-import { contentFlags, skillRisks } from "./screen.mjs";
+import { contentFlags, skillRisks, markHidden } from "./screen.mjs";
 import { scrub } from "./scrub.mjs";
 import { withinDiffCap } from "./diff.mjs";
 import { sha256 } from "./util.mjs";
@@ -25,7 +25,8 @@ import { sha256 } from "./util.mjs";
 const PAGE = 10;
 const ORDER = ["handoff", "learning", "memory", "test-gap", "backlog", "hint", "doc", "eval", "skill", "rule"];
 const rank = (p) => ORDER.indexOf(KINDS[p.kind]?.family ?? "skill");
-const clean = (t, n = 200) => neutralizeText(String(t ?? ""), { maxChars: n }).replace(/\s+/g, " ").trim();
+// A character that is written but would not be shown is made a visible mark first (⟦U+001B⟧), then the text is neutralised.
+const clean = (t, n = 200) => neutralizeText(markHidden(t), { maxChars: n }).replace(/\s+/g, " ").trim();
 
 /** The queue's rows for display: pending first (sorted), then outdated ones dimmed. */
 export function queueRows(cwd, { kinds = null, env = process.env, now = Date.now() } = {}) {
@@ -38,9 +39,11 @@ export function queueRows(cwd, { kinds = null, env = process.env, now = Date.now
 /** One line of what a proposal does, for a summary: the note's text, a handoff's first line, a diffstat. */
 export function detail(p) {
   if (p.kind === "skill-retire") return `moved to an archive, not deleted (${p.scope ?? "project"} skill)`;
-  if (p.kind === "rule-suggest") return `${p.target}: ${clean(p.text, 90)}`;
-  if (p.kind === "recurring-mistake") return `note #${p.target}, seen ${p.count ?? "?"} times: ${clean(p.text, 70)}`;
-  if (p.kind === "memory-stale") return `note #${p.target}: ${clean(p.text, 80)}`;
+  // A rule or a memory line steers future agents: the whole text (at most 300 characters) is printed, never cut.
+  if (p.kind === "rule-suggest") return `${p.target}: ${clean(p.text, 400)}`;
+  if (p.kind === "memory-file") return `memory file: ${clean(p.text, 400)}`;
+  if (p.kind === "recurring-mistake") return `note #${p.target} "${clean(p.note_text ?? "", 120)}", seen ${p.count ?? "?"} times: ${clean(p.text, 120)}`;
+  if (p.kind === "memory-stale") return `note #${p.target} "${clean(p.note_text ?? "", 120)}": ${clean(p.text, 120)}`;
   if (p.text) return clean(p.text, 100);
   const d = String(p.diff ?? "");
   if (d) {
@@ -66,7 +69,7 @@ const rowLine = (p, n, picked) => {
 /** The text `v <n>` shows: neutralised, the diff or draft, why, evidence, flags. */
 export function viewText(p, { cwd = null, env = process.env } = {}) {
   // A bare carriage return would let the text redraw over itself in a terminal: it is shown as a visible mark.
-  const full = (t, n = 1_000_000) => neutralizeText(String(t).replace(/\r(?!\n)/g, "\u240d"), { maxChars: n }).trimEnd();
+  const full = (t, n = 1_000_000) => neutralizeText(markHidden(String(t)).replace(/\r(?!\n)/g, "\u240d"), { maxChars: n }).trimEnd();
   const lines = [`${KINDS[p.kind]?.label ?? p.kind}: ${clean(p.title, 160)}`];
   if (p.why) lines.push(`why: ${clean(p.why, 400)}`);
   if (p.flagged) lines.push(`FLAGGED: ${p.flags.map((f) => clean(f, 100)).join("; ")} (it can't be applied: edit it until it is clean, or reject it)`);
@@ -93,6 +96,7 @@ export function viewText(p, { cwd = null, env = process.env } = {}) {
     if (!a.ok) lines.push(`WARNING: ${clean(a.why, 160)}: it can't be applied now`);
     else diff = a.text;
   }
+  if (p.note_text !== undefined) lines.push(`the note it names (#${p.target}): "${clean(p.note_text, 300)}"`);
   if (p.kind === "recurring-mistake") lines.push(`links to the mistakes report: it counts how often a correction came back (note #${p.target} was seen ${p.count ?? "?"} times)`);
   if (textOnly(p.kind)) lines.push("this is advice: nothing here is ever applied. Do it by hand, then reject it (x) to clear it.");
   if (diff) lines.push("", full(diff));
