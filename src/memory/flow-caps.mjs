@@ -4,16 +4,16 @@
 export default Object.freeze({
   "build": {
     "wave": 3,
-    "perRun": 12,
+    "perRun": 14,
     "rounds": 2,
     "perRound": null,
     "parts": null
   },
   "iterate": {
     "wave": 3,
-    "perRun": 26,
+    "perRun": 31,
     "rounds": 5,
-    "perRound": 5,
+    "perRound": 6,
     "parts": null
   },
   "critique": {
@@ -32,7 +32,7 @@ export default Object.freeze({
   },
   "fix": {
     "wave": 3,
-    "perRun": 8,
+    "perRun": 9,
     "rounds": 1,
     "perRound": null,
     "parts": null
