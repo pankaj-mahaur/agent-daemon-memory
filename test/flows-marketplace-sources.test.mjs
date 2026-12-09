@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { build, flowsDependencyRange, pluginSource, pluginTag, resolveTagSha } from "../scripts/build-host-packages.mjs";
 import { satisfies } from "../src/memory-install/doctor-flows.mjs";
 
@@ -32,7 +32,7 @@ function tagged(version) {
   g("tag", `agent-daemon-memory--v${version}`);
   g("tag", "-a", "-m", "flow", `flow--v${version}`);
   const rev = (r) => g("rev-parse", r).stdout.trim();
-  return { url: `file://${dir}`, memory: rev(`agent-daemon-memory--v${version}^{commit}`), flow: rev(`flow--v${version}^{commit}`) };
+  return { url: pathToFileURL(dir).href, memory: rev(`agent-daemon-memory--v${version}^{commit}`), flow: rev(`flow--v${version}^{commit}`) };
 }
 
 test("the default build keeps relative-path entries", () => {

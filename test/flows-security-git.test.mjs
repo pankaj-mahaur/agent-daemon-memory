@@ -19,6 +19,12 @@ import { gitRunner, GIT_APPLY_WRITES, GIT_READ_ONLY, workspaceGitDir, workspaceR
 import { decide, guardMain, unsafeMainLine } from "../src/flows/guard.mjs";
 import { begin, end, undo } from "../src/flows/inplace.mjs";
 import { pasteBlock, pluginRootOf } from "../src/flows/paste-block.mjs";
+
+/** Windows keeps a worktree's `.git` file hidden: writing over it is EPERM, so replace it. */
+function rewriteDotGit(file, text) {
+  fs.rmSync(file, { force: true });
+  fs.writeFileSync(file, text);
+}
 import { verifyTree } from "../src/flows/verify.mjs";
 
 const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "flows-sec-git-")));
@@ -209,7 +215,7 @@ test("H1: the audit's PoC (W/.git redirected to a folder with a clean filter) ru
   verifyTree(gitRunner(w.W, { env: ENV }), w.W, sha);
   assert.equal(fs.existsSync(mark), false, "no filter ran in verify");
   // and the pinned runner refuses once .git was rewritten
-  fs.writeFileSync(path.join(w.W, ".git"), `gitdir: ${evil}\n`);
+  rewriteDotGit(path.join(w.W, ".git"), `gitdir: ${evil}\n`);
   const git = workspaceRunner(run0(w), w.W, { env: ENV });
   assert.throws(() => verifyTree(git, w.W, sha), /no longer points at the run's git folder/);
   assert.equal(fs.existsSync(mark), false);
@@ -234,11 +240,11 @@ test("H1: a pinned runner reads the workspace through the recorded git folder an
 
 test("H1: workspaceGitDir takes only a direct child of the repository's worktrees folder", () => {
   const w = withWorktree();
-  fs.writeFileSync(path.join(w.W, ".git"), `gitdir: ${w.T}/.git\n`);
+  rewriteDotGit(path.join(w.W, ".git"), `gitdir: ${w.T}/.git\n`);
   assert.throws(() => workspaceGitDir(w.W, w.common), /outside the repository's worktrees folder/);
-  fs.writeFileSync(path.join(w.W, ".git"), "gitdir: /nonexistent/x\n");
+  rewriteDotGit(path.join(w.W, ".git"), "gitdir: /nonexistent/x\n");
   assert.throws(() => workspaceGitDir(w.W, w.common), /doesn't exist/);
-  fs.writeFileSync(path.join(w.W, ".git"), "gitdir: a\nextra\n");
+  rewriteDotGit(path.join(w.W, ".git"), "gitdir: a\nextra\n");
   assert.throws(() => workspaceGitDir(w.W, w.common), /plain/);
 });
 

@@ -17,6 +17,12 @@ import path from "node:path";
 import { stateMain } from "../src/flows/state.mjs";
 import { guardMain, pointerFile } from "../src/flows/guard.mjs";
 import { snapshotLines, runDiffLine, integrateLines } from "../src/flows/templates.mjs";
+
+/** Windows keeps a worktree's `.git` file hidden: writing over it is EPERM, so replace it. */
+function rewriteDotGit(file, text) {
+  fs.rmSync(file, { force: true });
+  fs.writeFileSync(file, text);
+}
 import { applyMain } from "../src/flows/apply.mjs";
 
 const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "flows-run-")));
@@ -200,10 +206,10 @@ async function fullRun(name, { win = false } = {}) {
   {
     // H1: a workspace whose .git was rewritten to another folder is never handed to git: Apply refuses and writes nothing
     const good = fs.readFileSync(path.join(W, ".git"), "utf8");
-    fs.writeFileSync(path.join(W, ".git"), `gitdir: ${path.join(W, "evil.git")}\n`);
+    rewriteDotGit(path.join(W, ".git"), `gitdir: ${path.join(W, "evil.git")}\n`);
     assert.equal(await applyMain([runId], { write: (s) => (ap = s), env: { ...ENV, AD_ROOT: adr } }), 2);
     assert.match(ap, /no longer points at the run's git folder/);
-    fs.writeFileSync(path.join(W, ".git"), good);
+    rewriteDotGit(path.join(W, ".git"), good);
   }
   fs.writeFileSync(path.join(T, ".git", "index.lock"), "");
   const before = { link: fs.lstatSync(path.join(T, "link.txt")).isSymbolicLink() };
