@@ -284,3 +284,27 @@ test("every version source agrees: package template, root package, lockfile, CHA
   for (const p of market.plugins) assert.equal(p.version, plugin, `marketplace entry ${p.name}`);
   assert.ok(num(plugin) <= num(v), `the plugin tree (${plugin}) is ahead of the package (${v})`);
 });
+
+test("the build job installs with --ignore-scripts, and the package builds and tests without a native module", () => {
+  const install = steps("build").find((s) => /^Install deps/.test(s.name));
+  assert.ok(install, "the build job has an install step");
+  assert.match(install.body, /run: npm ci --ignore-scripts\n/, "no dependency install script runs in the release build");
+  for (const s of steps("build")) assert.doesNotMatch(s.body, /npm (ci|install)(?! --ignore-scripts)/, `${s.name}: no other npm install in the build job`);
+  // better-sqlite3 is optional and its native build is what --ignore-scripts skips: the tests run on node:sqlite
+  const tests = steps("build").find((s) => /^Package, host-package and release tests/.test(s.name));
+  assert.match(tests.body, /AD_SQLITE_DRIVER: node:sqlite/);
+});
+
+test("every action in every workflow is pinned to a full commit SHA, with its version in a comment", () => {
+  const dir = path.join(RUNTIME, ".github", "workflows");
+  let n = 0;
+  for (const f of fs.readdirSync(dir).filter((x) => /\.ya?ml$/.test(x))) {
+    for (const m of fs.readFileSync(path.join(dir, f), "utf8").matchAll(/^\s*(?:- )?uses:\s*(\S+)(.*)$/gm)) {
+      n++;
+      if (m[1].startsWith("./")) continue;
+      assert.match(m[1], /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/, `${f}: ${m[1]} must be pinned to a 40-hex SHA`);
+      assert.match(m[2], /^\s+#\s*v\d+(\.\d+){0,2}\s*$/, `${f}: ${m[1]} needs a "# vX.Y.Z" comment`);
+    }
+  }
+  assert.ok(n >= 10, "the scan saw the workflows' actions");
+});

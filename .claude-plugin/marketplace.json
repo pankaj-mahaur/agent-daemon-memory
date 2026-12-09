@@ -15,7 +15,8 @@
         "source": "git-subdir",
         "url": "https://github.com/pankaj-mahaur/agent-daemon-memory.git",
         "path": "plugins/agent-daemon-memory",
-        "ref": "agent-daemon-memory--v3.4.0"
+        "ref": "agent-daemon-memory--v3.4.0",
+        "sha": "40b99d7a8c35d55a1ca1674727a2a4cad3c4e794"
       },
       "description": "Local memory for coding agents: lessons and corrections from past sessions in this project, recalled when they matter. Nothing leaves your computer.",
       "version": "3.4.0"
@@ -26,7 +27,8 @@
         "source": "git-subdir",
         "url": "https://github.com/pankaj-mahaur/agent-daemon-memory.git",
         "path": "plugins/flow",
-        "ref": "flow--v3.4.0"
+        "ref": "flow--v3.4.0",
+        "sha": "40b99d7a8c35d55a1ca1674727a2a4cad3c4e794"
       },
       "description": "Typed presets for Claude Code (build, iterate, critique, parallel, fix, project) that run in a guarded git workspace and apply back per file, with undo.",
       "version": "3.4.0",
