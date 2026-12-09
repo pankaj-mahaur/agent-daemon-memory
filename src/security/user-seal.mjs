@@ -29,7 +29,19 @@ export const KEY_FILE = "wrapup.key";
 const KEY_RE = /^[0-9a-f]{64}$/;
 
 /** The purposes a seal is made for. */
-export const SEAL_PURPOSE = Object.freeze({ protectOff: "self-protect-off", protectEpoch: "self-protect-epoch", verifySettings: "verify-settings", adRoots: "ad-roots", repoTrust: "verify-repo-trust" });
+export const SEAL_PURPOSE = Object.freeze({
+  protectOff: "self-protect-off",
+  protectEpoch: "self-protect-epoch",
+  verifySettings: "verify-settings",
+  adRoots: "ad-roots",
+  repoTrust: "verify-repo-trust",
+  // The packs' user-only records (packs/settings*.mjs and the user-only commands). The agent side has its own signer, security/agent-seal.mjs.
+  packSettings: "pack-settings",
+  packSettingsEpoch: "pack-settings-epoch",
+  planApprove: "plan-approve",
+  mapAccepted: "map-accepted",
+  handoffReviewed: "handoff-reviewed",
+});
 
 /** Where the install's secret is kept: inside ad's protected `memory/` folder. */
 export const keyPath = (root) => path.join(root, "memory", KEY_FILE);

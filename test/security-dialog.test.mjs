@@ -230,8 +230,9 @@ test("an adversarial 1 MB line is scanned in under 200 ms and judged in a few se
   const rep = (s, n) => s.repeat(Math.ceil(n / s.length)).slice(0, n);
   // The limits are for a machine as fast as the one this was written on; a slower one (a shared CI runner) gets them scaled by how much slower
   // a plain linear pass over a megabyte runs there (about 27 ms here).
-  const refMs = Math.min(...[0, 1, 2].map(() => { const t = performance.now(); const s = "ab c".repeat(262144); s.replace(/[b'"]/g, ""); /(?<![\w-])zzz(?![\w-])/i.test(s); return performance.now() - t; }));
-  const scale = Math.max(1, refMs / 30);
+const refOnce = () => Math.min(...[0, 1, 2].map(() => { const t = performance.now(); const s = "ab c".repeat(262144); s.replace(/[b'"]/g, ""); /(?<![\w-])zzz(?![\w-])/i.test(s); return performance.now() - t; }));
+  // (Measured again for each shape: a parallel test run's load comes and goes.)
+  let scale = 1;
   const shapes = {
     "one run": (n) => "x".repeat(n), "spaces": (n) => " ".repeat(n), "a b": (n) => rep("a ", n), "a line, repeated": (n) => rep("echo hi; ls -la /tmp/some/where && cat file | grep foo\n", n),
     "sh": (n) => rep("sh ", n), "git": (n) => rep("git ", n), "git -c": (n) => rep("git -c a=b ", n), "curl": (n) => rep("curl -x ", n), "wget": (n) => rep("wget a ", n), "tar": (n) => rep("tar ", n),
@@ -242,6 +243,7 @@ test("an adversarial 1 MB line is scanned in under 200 ms and judged in a few se
   const best = (f) => Math.min(...[0, 1, 2].map(() => { const t = performance.now(); f(); return performance.now() - t; }));
   for (const [label, make] of Object.entries(shapes)) {
     const command = `git push --force origin ${make(1024 * 1024)}`;
+    scale = Math.max(1, refOnce() / 30);
     const scan = best(() => oversizeScan(command, false));
     assert.ok(scan < 200 * scale, `${label}: the scan took ${scan.toFixed(0)} ms`);
     const trig = best(() => selfProtectTriggered(call(command)));

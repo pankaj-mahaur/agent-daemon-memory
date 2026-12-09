@@ -1158,7 +1158,7 @@ const OVERSIZE_BUDGET_MS = 400;
 // MENTION (ad's entry point and one of its verbs) with every repeat bounded, for a text of any length.
 const OVERSIZE_VERB = new RegExp(`(?<![\\w$-])(?:${ENTRY_RE})(?:@[^\\s@]{0,64})?(?:\\.\\w{1,4})?\\s+(?:-\\S{1,64}\\s+){0,3}(?:${VERB_RE})(?![\\w-])`, "i");
 // What a command past 64 KB can name that stops it: ad's own state and the switches (a path, not a bare word).
-const OVERSIZE_DENY = /\.agent-daemon|agent-~|agent-\{|AD_ROOT|AD_TOOL_SHELL|AD_MEMORY_DB|CLAUDE_ENV_FILE|session-env|disableAllHooks|wrapup\.key|self-protect-off|ad-roots\.json|(?<![\w-])(?:run|hook)\.mjs(?![\w-])|\.claude[\\/]+settings(?:\.local)?\.json|\.codex[\\/]|hooks\.json/i;
+const OVERSIZE_DENY = /\.agent-daemon|agent-~|agent-\{|AD_ROOT|AD_TOOL_SHELL|AD_MEMORY_DB|CLAUDE_ENV_FILE|session-env|disableAllHooks|wrapup\.key|pack-agent\.key|self-protect-off|ad-roots\.json|(?<![\w-])(?:run|hook)\.mjs(?![\w-])|\.claude[\\/]+settings(?:\.local)?\.json|\.codex[\\/]|hooks\.json/i;
 // The first word of a command (after a separator, `(`, `$(` or `NAME=value`) when it is built at run time: an expansion, a substitution, a brace, a glob, a group.
 const COMMAND_START = /(?:^|[;&|\n({]|\$\()[ \t]*(?:[A-Za-z_]\w*=\S*[ \t]+)*([^\s;&|()<>]*)/g;
 const BUILT = /[$`{*?[]/;
