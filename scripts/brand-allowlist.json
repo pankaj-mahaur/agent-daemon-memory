@@ -1193,6 +1193,62 @@
         "A"
       ],
       "reason": "the verify run's child env drops the agent hosts' own variables (CLAUDE_*, CODEX_*): the host's name is the variable's"
+    },
+    {
+      "path": "test/golden/dispatch-table-*.json",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 P0.1a golden harness: the host id of the user's own Codex CLI (a state of the install matrix and a payload shape), not ad's engine"
+    },
+    {
+      "path": "test/golden/adopt.json",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 P0.1a golden harness: the host id of the user's own Codex CLI (a state of the install matrix and a payload shape), not ad's engine"
+    },
+    {
+      "path": "test/golden/adopt-routes.json",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 P0.1a golden harness: the host id of the user's own Codex CLI (a state of the install matrix and a payload shape), not ad's engine"
+    },
+    {
+      "path": "test/golden/routes-sets.json",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 P0.1a golden harness: the host id of the user's own Codex CLI (a state of the install matrix and a payload shape), not ad's engine"
+    },
+    {
+      "path": "testkit/dispatch-golden.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 P0.1a golden harness: the host id of the user's own Codex CLI (a state of the install matrix and a payload shape), not ad's engine"
+    },
+    {
+      "path": "test/adopt-golden.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 P0.1a golden harness: the host id of the user's own Codex CLI (a state of the install matrix and a payload shape), not ad's engine"
+    },
+    {
+      "path": "test/routes-set-equality.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 P0.1a golden harness: the host id of the user's own Codex CLI (a state of the install matrix and a payload shape), not ad's engine"
+    },
+    {
+      "path": "test/dispatch-table-golden-*-codex.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 P0.1a golden harness: the host id of the user's own Codex CLI (a state of the install matrix and a payload shape), not ad's engine"
     }
   ]
 }
