@@ -16,7 +16,7 @@ import { adRoot } from "../ad-root.mjs";
 import { writePrivate } from "./state.mjs";
 import { SEAL_PURPOSE, ensureSealKey, readSealKey, sealRecord, verifySealed } from "../security/user-seal.mjs";
 import { seamsOn } from "../memory/gate-env.mjs";
-import { isUserOnlyProof, userOnlyRefusal, USER_ONLY_TEXTS } from "../security/user-only.mjs";
+import { isUserOnlyProof } from "../security/user-proof.mjs";
 
 export const VERIFY_SETTINGS = Object.freeze({ guard: "on", recorder: "off" });
 const ENV = { guard: "AD_VERIFY_GUARD", recorder: "AD_VERIFY_RECORDER" };
@@ -105,12 +105,12 @@ export function stopcheckSetting({ env = process.env } = {}) {
  * recorder stay free. The record is written sealed (security/user-seal.mjs); only values that already count
  * (sealed ones, or the default and tighter) are carried into it, so a write never launders a forged value.
  * `proof`: what userOnlyConfirm (security/user-only.mjs) issued after the dialog code; a loosening takes one.
- * `ancestry`: a test stand-in for the process-chain probe (counts only under armed test seams).
  */
-export function setVerifySetting(key, value, { env = process.env, interactive = false, ancestry, proof } = {}) {
+export function setVerifySetting(key, value, { env = process.env, interactive = false, proof } = {}) {
   const gate = (what, why) => {
-    // The refusals, and then the dialog code's proof (userOnlyConfirm): a loosening takes both, whatever the ancestry says.
-    const text = !interactive ? USER_ONLY_TEXTS.noTty : userOnlyRefusal({ env, isTTY: () => interactive, ancestry }) ?? (isUserOnlyProof(proof) ? null : "it needs the code from the dialog (run `verify config` in your own terminal)");
+    // A loosening takes the proof userOnlyConfirm issues once every refusal (agent shell, no terminal, an agent above) is past and the dialog
+    // code is typed: this hook-path module checks the proof and the cheap signs only; the parent-chain probe stays in security/user-only.mjs.
+    const text = !interactive ? "this needs an interactive terminal (your own, not a script or a pipe)." : env.AD_TOOL_SHELL === "1" ? "it can't run from the agent's own shell." : isUserOnlyProof(proof) ? null : "it needs the code from the dialog (run `verify config` in your own terminal)";
     if (text) throw new Error(`${what} is the user's decision: run \`verify config ${why}\` in your own terminal. (${text})`);
   };
   const root = adRoot({ env });

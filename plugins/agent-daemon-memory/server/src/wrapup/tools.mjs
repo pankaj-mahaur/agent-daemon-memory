@@ -10,7 +10,7 @@ import { effectiveMode } from "./config.mjs";
 import { buildBrief, saveBrief } from "./brief.mjs";
 import { clearPending, listPending, listSessions, readSession, updateSession } from "./state.mjs";
 import { notesForBrief } from "./notes.mjs";
-import { pendingCount } from "./store.mjs";
+import { unflaggedPendingCount } from "./store.mjs";
 import { submit } from "./submit.mjs";
 import { MAX_PENDING } from "./util.mjs";
 
@@ -43,7 +43,7 @@ export async function briefTool({ cwd, scope = "full", last = false, session: ho
     if (cur.status === "skipped") return "wrapup_brief: wrap-up was skipped for this session.";
     session = cur;
   }
-  if (pendingCount(cwd) >= MAX_PENDING) return `wrapup_brief: ${MAX_PENDING} proposals already wait for the user's review; nothing more is drafted until some are decided.`;
+  if (unflaggedPendingCount(cwd) >= MAX_PENDING) return `wrapup_brief: ${MAX_PENDING} proposals already wait for the user's review; nothing more is drafted until some are decided.`;
   if (!last && !["typed", "blocked"].includes(cur.status ?? "")) updateSession(cwd, cur.session, (s) => ({ ...s, status: "typed", typed_at: now }));
   const journal = await readJournal({ cwd }).catch(() => null);
   const notes = scope === "lessons" ? null : await notesForBrief(cwd).catch(() => null);

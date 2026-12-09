@@ -7,6 +7,7 @@
 import { reviewQueue } from "./review-queue.mjs";
 import { projectClause } from "./projects.mjs";
 import { screenPrompt, FLAG_PHRASES } from "./prompt-screen.mjs";
+import { withheldReason } from "./render-safe.mjs";
 import { HIDDEN_DAYS, PROVISIONAL_DAYS } from "./purge.mjs";
 import { latestEvent } from "./l5-tables.mjs";
 
@@ -89,6 +90,9 @@ export function checklistRows(handle, keys, { now = Date.now() } = {}) {
     const own = OWN.has(m.provenance);
     const status = m.status === "provisional" ? provisionalStatus(m.status_at, now) : "waiting";
     const row = { ...base, kind: item.kind === "repeat" ? "repeat" : "note", status, count: item.count, provisional: m.status === "provisional" };
+    // What an agent would be shown of it: a note the recall screen would withhold says why, here, before it is accepted.
+    const why = withheldReason(item.text, { origin: own ? "user" : "agent" });
+    if (why) row.withheld = why;
     row.source = item.kind === "repeat" ? sourceWord("transcript", { count: item.count }) : sourceWord(m.provenance);
     if (item.kind === "repeat") row.group = "history";
     else if (marked.has(id)) {

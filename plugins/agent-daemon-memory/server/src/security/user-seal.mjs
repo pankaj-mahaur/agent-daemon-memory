@@ -20,8 +20,10 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { newKey, readOrCreate } from "./read-or-create.mjs";
+
+// node:crypto is loaded on first use: the hook path imports this module on every tool call and only some calls verify a seal.
+const crypto = () => process.getBuiltinModule("node:crypto");
 
 export const KEY_FILE = "wrapup.key";
 const KEY_RE = /^[0-9a-f]{64}$/;
@@ -57,7 +59,7 @@ export function ensureSealKey(root, { fsx = fs } = {}) {
 
 // Key order never changes a signature: the fields are signed sorted by name.
 const canonical = (rec) => JSON.stringify(Object.keys(rec).filter((k) => k !== "mac").sort().map((k) => [k, rec[k]]));
-const macOf = (rec, purpose, key) => createHmac("sha256", key).update(`ad-seal-v1\0${purpose}\0${canonical(rec)}`).digest("hex");
+const macOf = (rec, purpose, key) => crypto().createHmac("sha256", key).update(`ad-seal-v1\0${purpose}\0${canonical(rec)}`).digest("hex");
 
 /**
  * The record with its `mac`. Reads the key and never makes one: it throws when there is none. Only setup and the user-only paths
@@ -79,7 +81,7 @@ export function verifySealed(rec, purpose, { root } = {}) {
     if (!key) return false;
     const want = Buffer.from(macOf(rec, purpose, key), "hex");
     const got = Buffer.from(rec.mac, "hex");
-    return want.length === got.length && timingSafeEqual(want, got);
+    return want.length === got.length && crypto().timingSafeEqual(want, got);
   } catch {
     return false;
   }

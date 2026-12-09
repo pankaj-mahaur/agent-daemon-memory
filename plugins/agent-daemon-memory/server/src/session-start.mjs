@@ -10,7 +10,7 @@
 import { buildUserRepresentation, representationToMarkdown } from "./memory/episodic.mjs";
 import { hookProjectKeys } from "./memory/scope.mjs";
 import { drainJournal } from "./hooks/journal-drain.mjs";
-import { safeNoteText } from "./memory/render-safe.mjs";
+import { profileNeutralizer, safeNoteText } from "./memory/render-safe.mjs";
 import { PRODUCT, command as pinned } from "./product.mjs";
 import { UNTRUSTED_LINE, estimateTokens, BRIEF_BUDGET } from "./memory/recall-render.mjs";
 
@@ -110,7 +110,7 @@ export async function runSessionStart(opts) {
     try {
       // Global facts and notes only: this project's learnings come through the brief, tagged.
       const profile = await buildUserRepresentation({ projectKeys: memKeys, scope: "global" });
-      const md = representationToMarkdown(profile, { compact: true, neutralize: (t) => safeNoteText(t) });
+      const md = representationToMarkdown(profile, { compact: true, neutralize: profileNeutralizer(profile) });
       if (md) {
         profileText = `## How this user works\n\n${UNTRUSTED_LINE}\n\n${md}`;
         profileItems = profile.items ?? [];
@@ -156,7 +156,7 @@ export async function runSessionStart(opts) {
   {
     const sent = new Set();
     for (const id of shownIds) if (combined.includes(`- #${id} `)) sent.add(id);
-    for (const it of profileItems) if (combined.includes(safeNoteText(it.text).replace(/\s+/g, " ").trim().slice(0, 40))) sent.add(it.id);
+    for (const it of profileItems) if (combined.includes(safeNoteText(it.text, { origin: it.origin }).replace(/\s+/g, " ").trim().slice(0, 40))) sent.add(it.id);
     shownIds.length = 0;
     shownIds.push(...sent);
   }

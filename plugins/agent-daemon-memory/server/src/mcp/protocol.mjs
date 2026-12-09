@@ -37,12 +37,86 @@ export function createSession() {
 const ok = (id, result) => ({ jsonrpc: "2.0", id, result });
 const fail = (id, code, message, data) => ({ jsonrpc: "2.0", id, error: { code, message, ...(data === undefined ? {} : { data }) } });
 
+/** The most a tool's arguments may weigh as JSON, in bytes: no tool needs more, and a handler never sees a megabyte of it. */
+export const MAX_ARGS_BYTES = 64 * 1024;
+
+/**
+ * Integer properties that also took a numeric string before the server held the schemas (clampLimit in memory/service.mjs read
+ * `limit` that way). Every other integer (an id, an item of ids, n) was never read from a string and stays refused as one.
+ */
+export const NUMERIC_STRING_PROPS = Object.freeze(new Set(["limit"]));
+
+const kindOf = (v) => (v === null ? "null" : Array.isArray(v) ? "array" : Number.isInteger(v) ? "integer" : typeof v);
+const typeOk = (want, v) => (want === "number" ? typeof v === "number" && Number.isFinite(v) : want === "integer" ? Number.isInteger(v) : want === "array" ? Array.isArray(v) : want === "object" ? v !== null && typeof v === "object" && !Array.isArray(v) : typeof v === want);
+
+/**
+ * One place that holds a call to the schema the tool declares: type, enum, minLength/maxLength, pattern, minimum/maximum,
+ * minItems/maxItems, required properties, and the same for what is inside an array. A property the schema doesn't name is not refused (a
+ * client may send extras; the schemas say additionalProperties:false and every host's tests send some): dropWhereClosed() removes it. A null (or missing) optional property is absent; a null required one is missing. → the first problem as text, or null.
+ * `lenient`: property names whose integer may be a numeric string ("3"), as before.
+ */
+export function checkArguments(schema, value, at = "arguments", lenient = NUMERIC_STRING_PROPS, prop = null) {
+  if (!schema || typeof schema !== "object") return null;
+  if (schema.type === "integer" && typeof value === "string" && prop !== null && lenient.has(prop) && /^\s*\d{1,15}\s*$/.test(value)) value = Number(value);
+  if (schema.type && !typeOk(schema.type, value)) return `${at} must be ${schema.type === "integer" ? "an integer" : `a ${schema.type}`} (got ${kindOf(value)})`;
+  if (schema.enum && !schema.enum.includes(value)) return `${at} must be one of ${schema.enum.join(", ")}`;
+  if (typeof value === "string") {
+    if (schema.maxLength !== undefined && value.length > schema.maxLength) return `${at} is too long (at most ${schema.maxLength} characters, got ${value.length})`;
+    if (schema.minLength !== undefined && value.length < schema.minLength) return `${at} is too short (at least ${schema.minLength} characters)`;
+    if (schema.pattern && !new RegExp(schema.pattern).test(value)) return `${at} has the wrong shape`;
+  }
+  if (typeof value === "number") {
+    if (schema.minimum !== undefined && value < schema.minimum) return `${at} must be at least ${schema.minimum}`;
+    if (schema.maximum !== undefined && value > schema.maximum) return `${at} must be at most ${schema.maximum}`;
+  }
+  if (Array.isArray(value)) {
+    if (schema.maxItems !== undefined && value.length > schema.maxItems) return `${at} has too many items (at most ${schema.maxItems})`;
+    if (schema.minItems !== undefined && value.length < schema.minItems) return `${at} needs at least ${schema.minItems} item${schema.minItems === 1 ? "" : "s"}`;
+    if (schema.items) for (let i = 0; i < value.length; i++) {
+      const bad = checkArguments(schema.items, value[i], `${at}[${i}]`, lenient, null);
+      if (bad) return bad;
+    }
+  }
+  if (value && typeof value === "object" && !Array.isArray(value) && schema.type === "object") {
+    for (const k of schema.required ?? []) if (value[k] === undefined || value[k] === null) return `${at}.${k} is required`;
+    for (const [k, sub] of Object.entries(schema.properties ?? {})) {
+      if (value[k] === undefined || value[k] === null) continue;
+      const bad = checkArguments(sub, value[k], `${at}.${k}`, lenient, k);
+      if (bad) return bad;
+    }
+  }
+  return null;
+}
+
+/** The arguments without the properties a closed schema (additionalProperties:false) doesn't name, so no handler ever sees one; nulls of optional properties go too. */
+export function dropWhereClosed(schema, args) {
+  const named = schema?.properties ?? {};
+  const out = {};
+  for (const [k, v] of Object.entries(args)) {
+    if (v === null || v === undefined) continue;
+    if (schema?.additionalProperties === false && !(k in named)) continue;
+    out[k] = v;
+  }
+  return out;
+}
+
 async function runTool(session, id, params, { listTools, callTool }) {
   const name = params?.name;
-  if (typeof name !== "string" || !listTools().some((t) => t.name === name)) return { error: [-32602, `Unknown tool: ${name}`] };
+  const tool = typeof name === "string" ? listTools().find((t) => t.name === name) : undefined;
+  if (!tool) return { error: [-32602, `Unknown tool: ${name}`] };
+  const given = params?.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments) ? params.arguments : {};
+  // The declared limits are held here, once, before any handler runs: a handler never sees an argument its schema refuses.
+  let bad = null;
+  try {
+    bad = Buffer.byteLength(JSON.stringify(given), "utf8") > MAX_ARGS_BYTES ? `arguments are too large (at most ${MAX_ARGS_BYTES} bytes)` : checkArguments(tool.inputSchema, given);
+  } catch {
+    bad = "arguments can't be read";
+  }
+  if (bad) return { result: { content: [{ type: "text", text: `${name}: ${bad}` }], isError: true } };
+  const args = dropWhereClosed(tool.inputSchema, given);
   session.inFlight.set(id, true);
   try {
-    const text = await callTool(name, params?.arguments && typeof params.arguments === "object" ? params.arguments : {});
+    const text = await callTool(name, args);
     return { result: { content: [{ type: "text", text: String(text) }] } };
   } catch (err) {
     // A tool's failure is the tool's answer (MCP: isError), never a protocol error.

@@ -123,7 +123,7 @@ export async function reviewChecklist(o) {
   const projectMemory = where ? await memoryPath(where) : null;
   const memoryFile = [projectMemory, path.join(o.home ?? os.homedir(), ".agent-daemon", "user.md")].filter(Boolean);
 
-  if (o.acceptAll) return finish(acceptAll({ ...o, rows, keys, slug, projectId, token: g.token, memoryFile, projectMemory }), { ...o, token: g.token });
+  if (o.acceptAll) return finish(acceptAll({ ...o, rows, keys, slug, projectId, token: g.token, memoryFile, projectMemory, projectCwd: where }), { ...o, token: g.token });
 
   // L7: the rule step's history read starts now when the user agreed to it (D18), and the
   // rules each learning has are noted before anything changes ("also removes rule 7", D2).
@@ -144,12 +144,12 @@ export async function reviewChecklist(o) {
   const plain = o.plain || !raw || env.TERM === "dumb" || (Number(stdout.rows) || 24) < 12;
   try {
     if (plain) {
-      const pm = await plainMode({ ...o, rows, keys, slug, projectId, token: g.token, header, memoryFile, projectMemory, onApply });
+      const pm = await plainMode({ ...o, rows, keys, slug, projectId, token: g.token, header, memoryFile, projectMemory, projectCwd: where, onApply });
       return await after(pm.code, pm.applied);
     }
     // The line reader lets go of stdin first: the checklist reads raw keys.
     o.release?.();
-    const r = await openChecklist({ handle, keys, token: g.token, stdin, stdout, rows, header, slug, projectId, memoryFile, projectMemory, onApply });
+    const r = await openChecklist({ handle, keys, token: g.token, stdin, stdout, rows, header, slug, projectId, memoryFile, projectMemory, projectCwd: where, onApply });
     const code = report(out, r);
     if (r.ended === "signal") return code;
     if (r.ended === "error") return (await finish(null, { ...o, keys, token: g.token }), code); // the snapshot still follows the store
@@ -268,7 +268,7 @@ async function acceptAll(o) {
   }
   const s = createChecklist(take, { pageSize: take.length });
   const choice = Object.fromEntries(take.map((r) => [r.key, "yes"]));
-  const res = await applyPlan(o.handle, o.token, plan({ ...s, choice }), { keys: o.keys, slug: o.slug, projectId: o.projectId, rows: take, memoryFile: o.memoryFile, projectMemory: o.projectMemory, onApply: o.onApply });
+  const res = await applyPlan(o.handle, o.token, plan({ ...s, choice }), { keys: o.keys, slug: o.slug, projectId: o.projectId, rows: take, memoryFile: o.memoryFile, projectMemory: o.projectMemory, projectCwd: o.projectCwd, onApply: o.onApply });
   o.out(`Accepted ${res.accepted.length}. Agents use these from your next session.`);
   return 0;
 }
@@ -313,6 +313,6 @@ async function plainMode(o) {
     o.out("Nothing saved.");
     return { code: 0, applied: null };
   }
-  const res = await applyPlan(o.handle, o.token, p, { keys: o.keys, slug: o.slug, projectId: o.projectId, rows: o.rows, shownHidden: o.rows.filter((r) => r.kind === "hidden" && r.statusAtNull).flatMap((r) => r.ids), memoryFile: o.memoryFile, projectMemory: o.projectMemory, onApply: o.onApply });
+  const res = await applyPlan(o.handle, o.token, p, { keys: o.keys, slug: o.slug, projectId: o.projectId, rows: o.rows, shownHidden: o.rows.filter((r) => r.kind === "hidden" && r.statusAtNull).flatMap((r) => r.ids), memoryFile: o.memoryFile, projectMemory: o.projectMemory, projectCwd: o.projectCwd, onApply: o.onApply });
   return { code: report(o.out, { ended: "applied", applied: res }), applied: res };
 }

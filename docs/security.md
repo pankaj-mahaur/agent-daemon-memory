@@ -214,10 +214,47 @@ journal, memory or memory files see them:
 - provider keys and tokens;
 - private keys and JWTs;
 - `user:pass@` URLs, Bearer and Basic headers;
-- passwords assigned to a secret-looking name.
+- passwords assigned to a secret-looking name;
+- command-line forms: `mysql -p<x>` and `-p '<x>'`, `sshpass -p`, `-u user:pass`, `--password`;
+- more provider shapes (Twilio, Discord and Telegram bots, Shopify, Vercel, Supabase, Doppler, Sentry);
+- a long hex or base64 value in any `NAME=value` line, unless the name says it is a hash, a commit, a version or an id.
+
+Redaction reads the text without invisible and format characters (a soft hyphen or U+3164 inside a key
+no longer hides it), and a placeholder exemption (`xxx`, `example`, `your_key_here`) applies only to the
+whole value, never to a real value that contains the word.
 
 `ad memory scan` checks older notes once. `ad memory redact <table>:<id>` replaces
 what looks like a key in one row, from your own terminal, after you type the row.
+
+## Memory files and recall
+
+- **A memory file is written through one checked writer.** A repository can ship `.claude/memory/MEMORY.md`
+  as a link to a file of yours. Approving a learning, a note or a forget writes the project's memory file only
+  after every folder down to it is checked for links (and the file for hard links), its real place is
+  inside the project, its data folder or its own `~/.claude/projects/<encoded path>` folder, and the open
+  uses `O_NOFOLLOW`. A link is skipped, never followed. See [session-end.md](session-end.md#safety).
+- **Notes that did not come from you face the full screen when they are shown.** A note from an agent, a
+  wrap-up or an import (anything whose origin is not yours) is checked at recall time with the same injection
+  screen a wrap-up proposal faces at submit; a flagged note is withheld, and URLs and shell snippets in the
+  notes that are served are defanged. Notes you wrote are shown as before.
+- **The memory server holds each tool's declared limits itself.** Type, enum, length, range and item
+  counts are checked in one place before a handler runs. A call may weigh at most 64 KiB (counted in bytes)
+  and a stdin line at most 1 MiB (a longer line is dropped while it arrives, never buffered whole, and answered
+  with a parse error); a search keeps the first 500 characters and 32 distinct words; `memory_feedback`
+  takes 20 verdicts per note and project. Compatibility, on purpose: `null` on an optional argument is
+  treated as absent; only `limit` still takes a numeric string (`"3"`), as before, and ids and other
+  integers given as strings are refused (they never worked); an argument a tool doesn't declare is dropped
+  before the handler, not refused (`additionalProperties:false` is applied that way).
+- **Placeholders are whole values.** A secret is not let through because it contains `example` or `xxx`;
+  `<...>` is a placeholder only for lower-case or snake_case words, and only the documented AWS example
+  strings count as examples. The entropy rule skips paths, git SHAs and empty-input hashes.
+- **What is left of the memory-file race.** Node has no `openat`/`renameat`, so a local process that can
+  already write the project's folders could swap a folder for a link in the few syscalls between the last
+  check and the open or rename. The append re-checks the file it opened (same file, same real place) and
+  the rewrite re-checks every parent and the folder's identity right before the rename, so such a swap fails
+  loudly instead of writing elsewhere; the window itself stays.
+- **The wrap-up record is signed to its project, ad root and status** (see
+  [session-end.md](session-end.md#safety)); an older record needs a fresh review.
 
 ## No network, no telemetry
 

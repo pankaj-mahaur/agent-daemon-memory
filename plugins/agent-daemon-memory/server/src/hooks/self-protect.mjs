@@ -1148,6 +1148,8 @@ function substitutions(text, ps) {
  */
 // A command that runs, decodes or applies what it is fed, or writes by another route than an operator.
 const EXEC_SIGNAL = /(?<![\w-])(?:sh|bash|zsh|dash|ksh|fish|eval|source|exec|base64|xxd|xargs|awk|gawk|patch|sponge|ed|ex|vi|vim|nvim|node|nodejs|python3?|perl|ruby|php|unzip|openssl|tar\s+-?\w*x\w*|curl\b[^\n]*\s-\w*[oO]\b|wget\b[^\n]*\s-\w*[Oo]\b|git\s+(?:-\S+\s+)*(?:checkout|restore|apply|am|reset|stash|clean|merge|pull|cherry-pick|rebase|switch))(?![\w-])|(?:^|[;&|(]\s*)\.\s+[\w/~$"'.]|printf\s+['"]?[^\n]{0,80}\\x/i;
+// The longest text commandsIn (rules/shell.mjs MAX_INPUT) parses.
+const OVERSIZE = 64 * 1024;
 // A write in the text of a command: a redirect, or a program that writes, moves, links or removes.
 const WRITE_OPERATOR = /(?<![<>=&\d-])>{1,2}(?![=>&(])|(?<![\w-])(?:tee|cp|mv|ln|dd|install|rm|rmdir|truncate|shred|unlink|touch|mkdir|rsync|chmod|chown|sed\s+-\w*i|set-content|add-content|out-file|new-item|remove-item|move-item|copy-item|writeFile\w*|appendFile\w*|write_text|write_bytes|file_put_contents)(?![\w-])/i;
 
@@ -1162,6 +1164,15 @@ function judgeText(text, ctx, via, depth, joined = false) {
     // (Once: the texts nested in either form are judged in that form.)
     const once = { ...ctx, joinedOnce: true };
     return worst(judgeText(text, once, via, depth, true), judgeText(text.replace(cont, ""), { ...once, top: ctx.top ? ctx.top.replace(cont, "") : undefined }, via, depth, true));
+  }
+  // A command past 64 KB can't be parsed whole (rules/shell.mjs reads 64 KB): it is judged by what it names and what it can do, without the parse
+  // (which costs hundreds of milliseconds on a text this long, on every tool call): a protected name or a strong trigger denies; a write or exec
+  // signal asks; a long command that only reads passes.
+  if (text.length > OVERSIZE) {
+    const t = decodeAnsiCQuotes(text);
+    if (strongTrigger(t) || PROTECTED_WORDS.test(t) || strongTrigger(text) || PROTECTED_WORDS.test(text)) return deny("a", WORDS.nonliteral);
+    if (WRITE_OPERATOR.test(t) || EXEC_SIGNAL.test(t) || WRITE_OPERATOR.test(text) || EXEC_SIGNAL.test(text)) return ask("a", WORDS.nonliteral);
+    return null;
   }
   const decoded = decodeAnsiCQuotes(text);
   // (PowerShell's `${env:X}` reads as a script block to the parser: it is `$env:X`.)

@@ -39,14 +39,15 @@ import { INSTRUCTION_FILES, openContext, planRule, removeRule, ruleLine } from "
 import { archiveRoot, backlogLine, evalText, memoryTarget, resolveBacklog, resolveEval, resolveRetire, skillTree } from "./places.mjs";
 import { notesById } from "./notes.mjs";
 import { planMemoryAppend } from "../digest/proposals.mjs";
+import { appendMemoryFile, MemoryFileRefused, replaceMemoryFile } from "../memory/memory-file.mjs";
 import { validateProposal } from "./schema.mjs";
 import { applyEdits, withinDiffCap } from "./diff.mjs";
 import { parseSkill, skillsDir, userSkillsDir } from "./skills.mjs";
 import { resolveDocTarget } from "./docs.mjs";
-import { getProposal, updateProposal, recordRejected } from "./store.mjs";
+import { getProposal, updateProposal, recordRejected, proposalScope } from "./store.mjs";
 import { recordAccepted } from "./state.mjs";
 import { contentFlags } from "./screen.mjs";
-import { verifyRecord, signJson, verifyJson } from "./sign.mjs";
+import { verifyRecord, isLegacyRecord, signJson, verifyJson } from "./sign.mjs";
 import { expectedDiff, currentBase } from "./targets.mjs";
 import { excluded, readConfig, backlogFor } from "./config.mjs";
 import { inside, readExact, readJson, realOrResolved, sha256, sub, writeJson } from "./util.mjs";
@@ -209,6 +210,25 @@ export async function applyProposal(cwd, id, { token, scope = null, env = proces
   }
 }
 
+/** Why a record whose signature doesn't verify is refused: stored by an older version (needs a fresh review), or not this install's. */
+function refuseRecord(p) {
+  if (isLegacyRecord(p)) return { ok: false, legacy: true, why: "it was stored by an older version of this wrap-up (its project and status were not signed): it needs a fresh review, look at it again and accept it once more" };
+  return { ok: false, why: "the record wasn't made by this install's wrap-up (its signature doesn't match): reject it" };
+}
+
+/**
+ * A record from before version 2 signatures, still genuine under the old scheme: signed anew, as pending, so the user can look at
+ * it again. Never an apply: the review calls it when an accept meets such a record. Needs the token.
+ */
+export function rereviewProposal(cwd, id, { token, now = Date.now() } = {}) {
+  must(token);
+  const p = getProposal(cwd, id);
+  if (!p || !isLegacyRecord(p)) return { ok: false, why: "that isn't a record from before version 2 signatures" };
+  if (p.status !== "pending") return { ok: false, why: `it isn't waiting (${p.status})` };
+  updateProposal(cwd, id, { sv: 2, status: "pending", rereviewed_at: now });
+  return { ok: true };
+}
+
 async function applyLocked(cwd, id, { token, scope, env, now }) {
   const p = getProposal(cwd, id);
   if (!p) return { ok: false, why: "no such proposal" };
@@ -218,7 +238,7 @@ async function applyLocked(cwd, id, { token, scope, env, now }) {
   if (!kind) return { ok: false, why: "an unknown kind" };
   // The stored record is checked as if it came from outside. Its signature first: a record this
   // install's submit or review didn't write is refused, whatever it says.
-  if (!verifyRecord(p)) return { ok: false, why: "the record wasn't made by this install's wrap-up (its signature doesn't match): reject it" };
+  if (!verifyRecord(p, proposalScope(cwd))) return refuseRecord(p);
   const v = validateProposal({ ...p, evidence: p.evidence });
   if (!v.ok) return { ok: false, why: `the record is malformed (${v.why})` };
   const flags = contentFlags(p);
@@ -301,7 +321,7 @@ async function applyLocked(cwd, id, { token, scope, env, now }) {
   return { ok: true, text: r.text, ops: r.ops };
 }
 
-const refuseWith = (e) => ({ ok: false, why: e instanceof Refused ? e.message : `couldn't write it (${e.code ?? e.message})`, ...(e.code === "CHANGED" ? { outdated: true } : {}) });
+const refuseWith = (e) => ({ ok: false, why: e instanceof Refused || e instanceof MemoryFileRefused ? e.message : `couldn't write it (${e.code ?? e.message})`, ...(e.code === "CHANGED" ? { outdated: true } : {}) });
 
 // skills -----------------------------------------------------------------------------------
 
@@ -396,11 +416,13 @@ function applyMemoryFile({ cwd, p, env, now }) {
   const next = (before ?? "") + add;
   const dirs = before === null ? newDirs(t.file) : [];
   try {
-    writeInside(t.root, t.file, next, before === null ? { create: true } : { expectSha: sha256(before) });
+    // The one checked writer: no link on the way, a real place inside the project's own folders.
+    if (before === null) appendMemoryFile(t.file, next, { cwd, env });
+    else replaceMemoryFile(t.file, next, { cwd, env, expectSha: sha256(before) });
   } catch (e) {
     return refuseWith(e);
   }
-  return { ok: true, text: "Added the note to the project's memory file.", ops: [{ type: before === null ? "create" : "modify", path: t.file, ...(before === null ? {} : { before }), after: sha256(next), display: "memory file", dirs }] };
+  return { ok: true, text: `Added the note to the project's memory file (${t.destination}).`, ops: [{ type: before === null ? "create" : "modify", path: t.file, ...(before === null ? {} : { before }), after: sha256(next), display: "memory file", dirs }] };
 }
 
 function applyBacklog({ cwd, p, env }) {
@@ -506,7 +528,7 @@ function applyTestGap({ cwd, p }) {
 
 // learning ----------------------------------------------------------------------------------
 
-async function applyLearning({ cwd, p, now }, token) {
+async function applyLearning({ cwd, p, now, env = process.env }, token) {
   const ep = await import("../memory/episodic.mjs");
   const rs = await import("../memory/review-service.mjs");
   const { projectIdOf } = await import("../memory/projects.mjs");
@@ -517,15 +539,26 @@ async function applyLearning({ cwd, p, now }, token) {
   const id = await ep.insertLearning({ sessionId: null, projectSlug: slug, projectPath: root, projectId: projectIdOf(root), category: p.type ?? "pattern", text: p.text, evidence: p.evidence?.[0] ?? null, confidence: p.confidence ?? 0.6, tags: p.tags ?? ["wrapup"], origin: "agent", captureRef: `wrapup:${p.id}` });
   if (id == null) return { ok: true, text: "That note is already in your memory.", ops: [{ type: "none", display: "note (already known)" }] };
   rs.acceptLearning(handle, token, id, { appliedTo: "memory:project", now: new Date(now) });
+  // The markdown mirror goes through the checked writer; what it did is recorded so that undo takes it out again.
+  const op = { type: "learning", id, slug, display: `note #${id}` };
+  let where = "";
   try {
-    const { resolveProjectMemoryPath } = await import("../digest/apply.mjs");
-    const { appendToMemory } = await import("../digest/proposals.mjs");
-    const memoryFile = await resolveProjectMemoryPath(root);
-    await appendToMemory(memoryFile, [{ learning: { type: p.type ?? "pattern", text: p.text, evidence_quote: p.evidence?.[0] ?? null, confidence: p.confidence ?? 0.6, tags: ["wrapup"] } }], null, new Date(now).toISOString());
-  } catch {
-    // the note is accepted; the markdown mirror is best effort
+    const t = memoryTarget(cwd, env);
+    if (!t.ok) throw new Refused(t.why, "OUTSIDE");
+    const before = lossy(t.file) ? null : readText(t.file);
+    if (lossy(t.file)) throw new Refused(LOSSY_WHY);
+    const add = planMemoryAppend(before ?? "", [{ learning: { type: p.type ?? "pattern", text: p.text, evidence_quote: p.evidence?.[0] ?? null, confidence: p.confidence ?? 0.6, tags: ["wrapup"] } }], null, new Date(now).toISOString());
+    if (add) {
+      const dirs = before === null ? newDirs(t.file) : [];
+      appendMemoryFile(t.file, add, { cwd, env });
+      Object.assign(op, { file: t.file, created: before === null, added: sha256(add), dirs });
+      where = ` (memory file: ${t.destination})`;
+    }
+  } catch (e) {
+    // the note is accepted; the markdown mirror is best effort (a link or a place outside the project is refused here, and said)
+    where = ` (the memory file was not written: ${e instanceof Refused || e instanceof MemoryFileRefused ? e.message : "it couldn't be written"})`;
   }
-  return { ok: true, text: `Accepted the note #${id}: it reaches your sessions in this project.`, ops: [{ type: "learning", id, slug, display: `note #${id}` }] };
+  return { ok: true, text: `Accepted the note #${id}: it reaches your sessions in this project${where}.`, ops: [op] };
 }
 
 /** A mistake that came back: a note naming it and the count, tagged so the mistakes report can find it. */
@@ -648,7 +681,8 @@ export async function undoProposal(cwd, id, { token, env = process.env, now = Da
       if (handle) rs.reviveArchived(handle, token, op.id, ep.projectSlug(path.resolve(cwd)));
       done.push(op.display);
     } else if (op.type === "modify") {
-      writeInside(roots.get(op), op.path, back.get(op).text, { expectSha: back.get(op).expect });
+      if (rec.kind === "memory-file") replaceMemoryFile(op.path, back.get(op).text, { cwd, env, expectSha: back.get(op).expect });
+      else writeInside(roots.get(op), op.path, back.get(op).text, { expectSha: back.get(op).expect });
       done.push(op.display);
     } else if (op.type === "create") {
       fs.rmSync(op.path, { force: true });
@@ -667,14 +701,22 @@ export async function undoProposal(cwd, id, { token, env = process.env, now = Da
       const rs = await import("../memory/review-service.mjs");
       const handle = await ep.db();
       if (handle) {
-        // The memory file is found again here, never taken from the record.
-        let memoryFile;
-        try {
-          memoryFile = await (await import("../digest/apply.mjs")).resolveProjectMemoryPath(path.resolve(cwd));
-        } catch {
-          memoryFile = undefined;
+        // The memory file is found again here, never taken from the record; the checked writer judges it.
+        const t = memoryTarget(cwd, env);
+        // A file this apply made, still holding only what it added, goes again (before the note's line is taken out of it).
+        const cur = t.ok && op.created === true && typeof op.added === "string" ? readText(t.file) : null;
+        const madeHere = cur !== null && sha256(cur) === op.added;
+        rs.archiveLearning(handle, token, op.id, op.slug, { memoryFile: t.ok && !madeHere ? t.file : undefined, cwd: path.resolve(cwd) });
+        if (madeHere) {
+          fs.rmSync(t.file, { force: true });
+          for (const d of Array.isArray(op.dirs) ? op.dirs : []) {
+            try {
+              if (inside(realOrResolved(path.dirname(t.file)), realOrResolved(d)) || realOrResolved(d) === realOrResolved(path.dirname(t.file))) fs.rmdirSync(d);
+            } catch {
+              // not empty, or not ours
+            }
+          }
         }
-        rs.archiveLearning(handle, token, op.id, op.slug, { memoryFile });
       }
       done.push(op.display);
     }

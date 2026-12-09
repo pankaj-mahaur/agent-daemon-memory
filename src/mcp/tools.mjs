@@ -7,12 +7,14 @@
 export const MAX_RESULTS = 5;
 export const MAX_TIMELINE = 50;
 export const MAX_IDS = 20;
+export const MAX_QUERY = 500;
+export const MAX_QUERY_TOKENS = 32;
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const WRITES = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
 const SCOPE = { type: "string", enum: ["project", "global", "any"], description: "default any (this project's notes and notes accepted as global)" };
 const LIMIT = (max) => ({ type: "integer", minimum: 1, maximum: max, description: `max results (1–${max})` });
-const ID = { type: "integer", minimum: 1, description: "learning id (shown as [id N] in index results)" };
+const ID = { type: "integer", minimum: 1, maximum: Number.MAX_SAFE_INTEGER, description: "learning id (shown as [id N] in index results)" };
 const CWD = { type: "string", maxLength: 1024, description: "this project's folder (default) or a linked git worktree of its repository; any other folder is refused" };
 const SESSION = { type: "string", maxLength: 128, description: "the session id the run or status is keyed to; default the host's own session" };
 const RUN = { type: "string", maxLength: 64, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{5,63}$", description: "a flows run's id, from its brief: then cwd is required and must be that run's own workspace (the project's folder is refused)" };
@@ -25,7 +27,7 @@ export const TOOLS = Object.freeze([
     name: "memory_search",
     title: "Search memory",
     description: "Search this project's memory (BM25 + freshness ranking) for past learnings, corrections, gotchas and decisions. Returns compact [id …] lines, the index layer: drill in with memory_timeline(id), then memory_get(ids). Use when you need project history the current context doesn't show.",
-    inputSchema: closed({ query: { type: "string", description: "free-text search query" }, scope: SCOPE, limit: LIMIT(MAX_RESULTS) }, ["query"]),
+    inputSchema: closed({ query: { type: "string", minLength: 1, maxLength: MAX_QUERY, description: `free-text search query (at most ${MAX_QUERY} characters; only the first ${MAX_QUERY_TOKENS} distinct words count)` }, scope: SCOPE, limit: LIMIT(MAX_RESULTS) }, ["query"]),
     annotations: { title: "Search memory", ...READ_ONLY },
   },
   {
@@ -39,7 +41,7 @@ export const TOOLS = Object.freeze([
     name: "memory_files",
     title: "Learnings about a file",
     description: "Learnings that mention a file (by path or basename): what was learned while working on it. Index layer; drill in with memory_get(ids).",
-    inputSchema: closed({ path: { type: "string", description: "file path or basename, e.g. 'src/auth.ts' or 'auth.ts'" }, scope: SCOPE, limit: LIMIT(MAX_RESULTS) }, ["path"]),
+    inputSchema: closed({ path: { type: "string", minLength: 1, maxLength: 512, description: "file path or basename, e.g. 'src/auth.ts' or 'auth.ts'" }, scope: SCOPE, limit: LIMIT(MAX_RESULTS) }, ["path"]),
     annotations: { title: "Learnings about a file", ...READ_ONLY },
   },
   {

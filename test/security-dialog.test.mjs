@@ -181,10 +181,13 @@ test("the shared creator waits for a file that is there but still empty (a write
   const { readOrCreate } = await import("../src/security/read-or-create.mjs");
   const c = fresh();
   const file = path.join(c.root, "memory", "late.key");
+  const ready = path.join(c.root, "memory", "late.ready");
   fs.writeFileSync(file, "");
   const want = "ab".repeat(32);
-  // Another process fills it in after a moment; this call blocks until it has.
-  const child = spawn(process.execPath, ["-e", `setTimeout(() => require("node:fs").writeFileSync(${JSON.stringify(file)}, ${JSON.stringify(want)}), 150)`], { stdio: "ignore" });
+  // Another process fills it in a moment after it says it is up (so a slow start can't make this flaky); this call blocks until it has.
+  const child = spawn(process.execPath, ["-e", `const fs = require("node:fs"); fs.writeFileSync(${JSON.stringify(ready)}, ""); setTimeout(() => fs.writeFileSync(${JSON.stringify(file)}, ${JSON.stringify(want)}), 120)`], { stdio: "ignore" });
+  for (let i = 0; i < 400 && !fs.existsSync(ready); i++) await new Promise((r) => setTimeout(r, 25));
+  assert.ok(fs.existsSync(ready), "the writer started");
   const got = readOrCreate(file, () => { throw new Error("must not make a second value"); });
   assert.equal(got, want);
   await new Promise((r) => child.on("close", r));

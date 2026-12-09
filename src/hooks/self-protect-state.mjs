@@ -1204,6 +1204,7 @@ export function sealCodeRule(code) {
   return SEAL_TEXT.test(String(code)) ? DENY("code that names ad's signing key, or the code that seals the user's own switches") : null;
 }
 
+const MAYBE_KEY = /wrapup|[*?[{$`~]/i;
 const KEY_DENY = () => DENY("a read of ad's signing key");
 // Programs that read what is under a folder they are given (the recursion is the flag or the default), copy it, or archive it.
 const RECURSIVE_ALWAYS = new Set(["rg", "ag", "ack", "tar", "bsdtar", "zip", "7z", "7za", "rsync", "scp", "pax", "cpio"]);
@@ -1267,7 +1268,11 @@ export function sealKeyRule(f, s, cwd, cwdKnown) {
   const recursive = RECURSIVE_ALWAYS.has(prog) || (RECURSIVE_FLAGGED.has(prog) && args.some((a) => FLAGS_RECURSE.test(a)));
   // find: a path above the memory folder with something that reads what it finds.
   const finds = prog === "find" && !findFiltered && (/(?:^|\s)-(?:exec|execdir|ok|okdir|fprint0?|fls|fprintf)\b/.test(s.line ?? "") || /\bxargs\b/.test(s.line ?? ""));
+  // A word can name the key only by spelling "wrapup" or by a glob, brace, expansion or home that builds it; the recursive tools and the readers
+  // inside memory/ take any folder word. Anything else (most words of most commands) isn't resolved here at all: the line is long enough already.
+  const anyWord = recursive || finds || tarMake || (inMemory && reader);
   for (const word0 of words) {
+    if (!anyWord && !MAYBE_KEY.test(word0)) continue;
     for (const word of braces(word0)) {
       const w = pathOf(word, s, cwd, cwdKnown);
       if (!w) continue;
@@ -1294,6 +1299,7 @@ export function sealKeyRule(f, s, cwd, cwdKnown) {
 
 /** A `for x in <words>; do` list: a word that can be the signing key (the loop reads it). */
 export function sealKeyInLoops(text, s, cwd, cwdKnown) {
+  if (!/\bfor\s/.test(text) || !MAYBE_KEY.test(text)) return null;
   for (const m of String(text).matchAll(/\bfor\s+\w+\s+in\s+([^;\n]+?)\s*(?:;|\n)\s*do\b/g)) {
     for (const word0 of m[1].split(/\s+/)) {
       for (const word of braces(word0)) {

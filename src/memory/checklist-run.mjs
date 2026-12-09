@@ -83,6 +83,7 @@ export async function openChecklist(o) {
     shownHidden,
     memoryFile: o.memoryFile,
     projectMemory: o.projectMemory ?? null,
+    projectCwd: o.projectCwd ?? null,
     seconds: Math.round((now().getTime() - started) / 1000),
     now: now(),
     onApply: o.onApply,
