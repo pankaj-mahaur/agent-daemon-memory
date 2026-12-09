@@ -33,9 +33,10 @@ const OS = process.platform === "win32" ? "windows" : process.platform === "darw
 const BUDGET_MS = { linux: 150, macos: 200, windows: 400 };
 const FLOOR_REF_MS = { linux: 45, macos: 60, windows: 220 };
 // The 64 KB case is judged against the same hook on a small command a rule stops, timed alternately in the same loop (so a slow runner
-// slows both): its p50 may cost this much more than the small one's, scaled like the limit, and stay under this multiple of the budget.
-// A linear scan of 64 KB costs about 40-60 ms more than the small call on a CI runner; the old quadratic parse cost seconds.
-const EXTRA_64K_MS = 90;
+// slows both): its p50 may cost this much more than the small one's (scaled with the runner's floor), and stay under this multiple of the budget (not scaled).
+// A linear scan of 64 KB costs about 30-60 ms more than the small call on a CI runner (6 ubuntu runs: at most 57 ms in the strict step), so 75 ms
+// catches an extra of about 1.7x the typical 45 ms (about 1.3x the worst seen); the old quadratic parse cost seconds.
+const EXTRA_64K_MS = 75;
 const ABS_64K_FACTOR = 1.5;
 const STRICT = process.env.AD_HOOK_LATENCY === "strict";
 const RUNS = STRICT ? 41 : 11;
@@ -94,6 +95,10 @@ test("tool.before through the launcher and the guard copy stays within 02 §3's 
     const first = time(hookArgs, input, s.env);
     const got = first.out.trim() ? JSON.parse(first.out).hookSpecificOutput?.permissionDecision ?? null : null;
     assert.equal(got, want, `${label}: ${first.out.slice(0, 300)}`);
+    if (ref) {
+      const r = time(hookArgs, ref, s.env);
+      assert.equal(r.out.trim() ? JSON.parse(r.out).hookSpecificOutput?.permissionDecision ?? null : null, want, `${label} (the small reference call): ${r.out.slice(0, 300)}`);
+    }
     const measure = () => {
       const h = [];
       const f = [];
@@ -108,15 +113,18 @@ test("tool.before through the launcher and the guard copy stays within 02 §3's 
       const q = ref ? 0.5 : STRICT ? 0.95 : 0.5;
       const hook = pick(h, q);
       const floor = pick(f, q);
-      const scale = Math.max(1, pick(f, 0.5) / FLOOR_REF_MS[OS]) * (STRICT ? 1 : 2);
+      const mode = STRICT ? 1 : 2;
+      const scale = Math.max(1, pick(f, 0.5) / FLOOR_REF_MS[OS]) * mode;
       const limit = (BUDGET_MS[OS] - FLOOR_REF_MS[OS]) * scale;
       const work = hook - floor;
       let line = `${label}: p${q * 100} ${hook.toFixed(0)} ms, floor ${floor.toFixed(0)} ms, work ${work.toFixed(0)} ms, limit ${limit.toFixed(0)} ms`;
       if (!ref) return { over: work > limit, line };
       const extra = work - (pick(r, q) - floor);
+      // Only the extra limit follows the runner's floor; the absolute cap does not (a slow runner must not loosen both).
+      const cap = (BUDGET_MS[OS] - FLOOR_REF_MS[OS]) * mode * ABS_64K_FACTOR;
       const extraLimit = EXTRA_64K_MS * scale;
-      line = `${label}: p50 ${hook.toFixed(0)} ms, floor ${floor.toFixed(0)} ms, work ${work.toFixed(0)} ms (limit ${(limit * ABS_64K_FACTOR).toFixed(0)}), ${extra.toFixed(0)} ms more than the small call (limit ${extraLimit.toFixed(0)})`;
-      return { over: work > limit * ABS_64K_FACTOR || extra > extraLimit, line };
+      line = `${label}: p50 ${hook.toFixed(0)} ms, floor ${floor.toFixed(0)} ms, work ${work.toFixed(0)} ms (cap ${cap.toFixed(0)}), ${extra.toFixed(0)} ms more than the small call (limit ${extraLimit.toFixed(0)})`;
+      return { over: work > cap || extra > extraLimit, line };
     };
     // Over the limit twice in a row, not once: a shared CI runner has bursts (macOS once
     // put three of 41 runs of one case over, p95 work 150 ms against a typical 40-60 ms),
