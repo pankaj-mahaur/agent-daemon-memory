@@ -235,11 +235,11 @@ the result of each leg into the release notes.
     Run the three as one batch in a fresh HOME.
 17. **Rollback rehearsal.** **[owner]** (needs an npm login with 2FA). Rehearse the Rollback section above before
     you need it:
-    - `npm whoami` works and `npm view agent-daemon-memory@3.3.0` still resolves, so there is a version to
-      point `beta` back at; write the exact `npm dist-tag add` and `npm deprecate` commands for 3.4.0 into
+    - `npm whoami` works and `npm view agent-daemon-memory@3.2.0` still resolves, so there is a version to
+      point `beta` back at (3.3.0 was never published: 3.2.0 was the `beta` before 3.4.0); write the exact `npm dist-tag add` and `npm deprecate` commands for 3.4.0 into
       the release notes.
     - On a scratch branch, `git revert` the plugin-tree commit and the marketplace commit, install from that
-      branch in a fresh HOME and confirm 3.3.0 loads with an empty `errors[]`.
+      branch in a fresh HOME and confirm the previous plugin tree loads with an empty `errors[]`.
     - Confirm `gh release delete memory-v3.4.0 --cleanup-tag` is the command you would run (do not run it).
 18. **Live smoke on three real repositories.** **[owner]** One JavaScript, one Python, one other. In each: a
     fix with the verify router firing before "done", a `/flow:critique` run (read-only, edits nothing), a
