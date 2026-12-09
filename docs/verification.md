@@ -227,13 +227,13 @@ Settings: `verify config stopcheck=block|warn|off` (default `block`), or `AD_VER
 ## Opt-outs and settings
 
 - `verify.guard=off`: no question when a test file is loosened or a skip is added.
-  Your decision: `verify config guard=off` in your own terminal with a typed code (refused from the agent's
+  Your decision: `verify config guard=off` in your own terminal with the dialog code (refused from the agent's
   shell, without a terminal, and with an agent process above the terminal), (`AD_VERIFY_GUARD=on` in the environment can only tighten; `off` there is ignored). While
   it is off, a verify run shows one notice that test edits aren't checked.
 - `verify.recorder=on`: record test runs (above). `verify config recorder=on`, or
   `AD_VERIFY_RECORDER=on`.
 - `verify.stopcheck=warn|off`: the Stop check only warns you, or does nothing (above).
-  Your decision: `verify config stopcheck=warn` in your own terminal with a typed code (the environment can't loosen it). `block` is the default and stays free to set.
+  Your decision: `verify config stopcheck=warn` in your own terminal with the dialog code (the environment can't loosen it). `block` is the default and stays free to set.
 
 Settings live in `~/.agent-daemon/verify/settings.json`, sealed by `verify config` with this install's own secret; a file that isn't (forged, or from before the seal) can only say the defaults or tighter, and `doctor` says when it ignores one. The environment can only tighten: `AD_VERIFY_GUARD=on`, `AD_VERIFY_STOPCHECK=block|warn`. `verify config` loosening also needs the user-only gate: no agent shell marker, a real terminal, and no agent process above it.
 
