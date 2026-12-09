@@ -997,6 +997,20 @@
       "reason": "flows F4 tests check the Codex CLI's name and advice are swapped out of the beta hosts' rendering"
     },
     {
+      "path": "test/flows-skill-commands.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "runs every command the rendered flows skills carry, for each host including the user's own Codex CLI"
+    },
+    {
+      "path": "test/flows-build-inplace.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "checks the build preset's rendered text for each host including the user's own Codex CLI"
+    },
+    {
       "path": "test/flows-codex*.test.mjs",
       "rules": [
         "A"

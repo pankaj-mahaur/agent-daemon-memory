@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Fixed: two flows bugs found by the 3.4.0 evals.
+  - Every preset's context block failed with `flows-context: error bad-args`: the plugin's server took
+    only `--host`, `--project` and `--section`, while the skills pass `--session`, `--preset` and
+    (for `mode:<name>`) `--override`. The server now takes all three with the CLI's own checks, so the
+    work-mode row, the preset's mode and the one-word override reach the model. A new test renders every
+    host's skills, runs each `context` and `second-opinion` command it finds against the real server, and
+    fails on a flag or verb it does not know.
+  - `/flow:build` (and fix, iterate, parallel, through size-up) could size a task as "chat", say it would edit
+    the tree directly and do it, with no workspace and no Apply. Chat depth now edits nothing until the user
+    picks, in one question, **Run in a workspace** (recommended; light depth, then Apply) or **Edit my tree
+    directly** (said plainly: now, no workspace, no Apply, no undo point beyond `git diff`). With nobody to
+    answer (a headless `-p` run) it stops. The hard rule names that pick as its one exception, and a static
+    test on every host's rendered text rejects any in-place instruction not tied to the user's own pick.
+
 - Fix: verification no longer relies on the model choosing to read a skill. The 3.4.0 evals found the
   `verify-change` router never fired before "done" (0 of 6 runs): the model edited, ran `npm test` and said
   done. A new Stop step (`src/verify/stop.mjs`, the first row of the shared Stop list) now blocks once when the
