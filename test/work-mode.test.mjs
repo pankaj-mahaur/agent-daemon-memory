@@ -133,10 +133,19 @@ test("memory_mode tool: an agent can only tighten; the user's modes stay and its
   for (const m of ["nonstop", "loop", "parallel", "commit-each", "ship"]) assert.match(tool(m), /would loosen it/, m);
   assert.match(tool("off"), /stays plan-only/);
   assert.match(tool("nonstop plan-only"), /would loosen/, "a loosening name in a list refuses the whole call");
-  assert.deepEqual(WM.readMode("s1", { root }), { modes: ["plan-only"], source: "user", at: WM.readMode("s1", { root }).at, corrupt: false });
+  assert.deepEqual(WM.readMode("s1", { root }), { modes: ["plan-only"], source: "user", at: WM.readMode("s1", { root }).at, corrupt: false, toolModes: [] });
   // Adding a tightening mode keeps the user's mode, and the record stays the user's.
   assert.match(tool("part-by-part"), /plan-only \+ part-by-part/);
   assert.deepEqual([WM.readMode("s1", { root }).modes, WM.readMode("s1", { root }).source], [["plan-only", "part-by-part"], "user"]);
+  // ...but what the tool added is named as the tool's: not "(set by you)", and the record keeps who added it.
+  assert.deepEqual(WM.readMode("s1", { root }).toolModes, ["part-by-part"]);
+  const said = WM.modeTool({ action: "get" }, { cwd, root });
+  assert.match(said, /\(set by you; the agent added part-by-part\)/);
+  assert.doesNotMatch(WM.modeTool({ action: "set", mode: "step-through" }, { cwd, root }), /set by you\)/, "the line after an add never reads as all the user's");
+  const tm = WM.readMode("s1", { root }).toolModes;
+  assert.ok(tm.includes("step-through") && !tm.includes("plan-only"), `the tool's own modes are named, the user's are not (${tm})`);
+  cmd(`/${PRODUCT.plugin}:mode plan-only`);
+  assert.deepEqual(WM.readMode("s1", { root }).toolModes, [], "the user's own command replaces the record: nothing in it is the tool's");
   // read-only the user set is not lifted, replaced or cleared.
   cmd(`/${PRODUCT.plugin}:mode read-only`);
   assert.match(tool("plan-only"), /work mode plan-only \+ read-only/, "only adds");
