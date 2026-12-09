@@ -192,7 +192,9 @@ test("null options are the same as no options, for every call", () => {
 const gitState = (dir) => {
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
   const idx = path.join(dir, ".git", "index");
-  return { index: `${fs.statSync(idx).mtimeMs}:${fs.statSync(idx).size}`, objects: walk(path.join(dir, ".git", "objects")).sort() };
+  return { index: `${fs.statSync(idx).mtimeMs}:${fs.statSync(idx).size}`,
+    // Loose objects only: git may leave and remove its own housekeeping files (maintenance.lock, packs) in the background.
+  objects: walk(path.join(dir, ".git", "objects")).filter((f) => /objects[\\/][0-9a-f]{2}[\\/]/.test(f)).sort() };
 };
 
 test("quickHash is read-only and moves with the working tree", () => {
