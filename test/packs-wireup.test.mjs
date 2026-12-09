@@ -331,6 +331,7 @@ test("the writer's re-seal runs at most once; a record that still fails is left,
   writeRecord(root, "plans", "prj_two", "r2", { id: "two" }, { afterWrite: (n) => { again.push(n); fs.rmSync(key, { force: true }); } });
   assert.deepEqual(again, [1, 2], "never a third seal");
   assert.equal(readRecordChecked(root, "plans", "prj_two", "r2").ok, false, "left as it is: integrity failed");
+  assert.match(fs.readFileSync(path.join(root, "hooks", "hook.log"), "utf8"), /packs a plans record did not verify after it was sealed again/, "and logged");
 });
 
 test("scan: a new top-level folder joined onto the root in pack code is flagged unless it is memory, state or hooks", () => {

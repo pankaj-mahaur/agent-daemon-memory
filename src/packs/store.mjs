@@ -247,15 +247,23 @@ export function writeRecord(root, store, projectKey, name, record, { afterWrite 
   if (!readRecordChecked(root, store, projectKey, name).ok) {
     const again = put();
     afterWrite?.(2);
-    if (!readRecordChecked(root, store, projectKey, name).ok) logSealFailure(store);
+    if (!readRecordChecked(root, store, projectKey, name).ok) logSealFailure(root, store);
     return again;
   }
   return out;
 }
 
-/** A record that would not verify after a second seal: said once in the hook log, never thrown (a hook path must not break). */
-function logSealFailure(store) {
-  import("../hooks/hook-log.mjs").then((m) => m.hookLog("packs", `a ${store} record did not verify after it was sealed again (the key changed under it): it reads as integrity failed`)).catch(() => {});
+/**
+ * A record that would not verify after a second seal: one line in the hook log (hooks/hook.log, the format hooks/hook-log.mjs writes;
+ * not imported from there, it reaches the user's signer), never thrown (a hook path must not break).
+ */
+function logSealFailure(root, store) {
+  try {
+    const dir = walkInside(root, ["hooks"], { create: true });
+    fs.appendFileSync(path.join(dir, "hook.log"), `${new Date().toISOString()} packs a ${store} record did not verify after it was sealed again (the key changed under it): it reads as integrity failed\n`);
+  } catch {
+    // the log is a convenience
+  }
 }
 
 /**
