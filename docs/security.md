@@ -178,9 +178,9 @@ git runs are kept out of its reach, and the main thread never trusts what the wo
   skipped. `.gitmodules`, `.githooks` and `.husky` set what git or a hook runner runs: if a run
   changes one, Apply writes nothing and prints them as `needsConfirm`; only the user's yes lets the main
   thread run it again with `--confirm-config-paths`.
-- **In-place runs (Codex).** `flows inplace` refuses a `.git` component at any depth. `undo` before `end`
+- **In-place runs (the second host).** `flows inplace` refuses a `.git` component at any depth. `undo` before `end`
   leaves each changed file as it is (there is no recorded post-run state to tell the run's bytes from your
-  later edits); run `flows inplace end --id <id>` first to record them, then undo. When Codex can't make
+  later edits); run `flows inplace end --id <id>` first to record them, then undo. When that host can't make
   the workspace, it asks again, naming the files, before falling back to in place: the earlier yes to the
   run does not carry over.
 - **Allow rules are not a boundary.** `flows allow` rules hold a `*` where a run id or SHA goes, and a
@@ -197,6 +197,9 @@ git runs are kept out of its reach, and the main thread never trusts what the wo
     release workflow.
 - **Plugins** carry their server with no dependencies to install.
 - **Release artifacts** come with `SHA256SUMS`.
+- **The release build** installs with `npm ci --ignore-scripts` (no dependency install script runs while
+  the tarball is built), and every GitHub Action in the workflows is pinned to a full commit SHA.
+- **Marketplace git sources** carry `sha` next to `ref`, so a moved tag can't change what users install.
 
 ## Backups and removal
 

@@ -32,7 +32,7 @@ not belong (the legacy marketplace, another host's tree, the memory plugin, the 
 The four packs are not in this release: they build alone (`--target flows-packs`).
 `node scripts/build-host-packages.mjs --out <dir> --git-sources <repo url>` writes the marketplace entries as
 git sources (`git-subdir`, `path: plugins/<name>`, `ref: <name>--v<version>`) instead of relative paths: only a git
-source makes Claude Code enforce flow's dependency range at install (`--git-sources-sha flow=<40 hex>` pins an entry's sha). The release does not use it yet; it
+source makes Claude Code enforce flow's dependency range at install. Each entry also carries `sha: <40 hex>` next to `ref`: the build resolves it from the `{name}--v{version}` tag with `git ls-remote` (an annotated tag is peeled to its commit), `--git-sources-sha <plugin>=<40 hex>` overrides it, and a missing tag fails the build. A pinned entry installs that exact commit, so a moved or re-created tag cannot change what users get. The release does not use it yet; it
 needs the `{name}--v{version}` tags (`claude plugin tag`) on the commit that holds the trees first
 (`test/flows-marketplace-sources.test.mjs`).
 
@@ -218,8 +218,8 @@ repository checked out.
     (`git ls-remote --tags origin '*--v3.4.0'` lists both). Then:
     `node scripts/build-host-packages.mjs --out <dir> --target claude-code --git-sources https://github.com/pankaj-mahaur/agent-daemon-memory.git`.
     Every entry becomes a git source (`git-subdir`, `path: plugins/<name>`, `ref: <name>--v3.4.0`); only a git
-    source makes Claude Code enforce the `flow` dependency range at install. `--git-sources-sha flow=<40 hex>`
-    pins an entry to a commit. Run `claude plugin validate --strict` on the written marketplace, then
+    source makes Claude Code enforce the `flow` dependency range at install. Each entry also gets `sha: <40 hex>`,
+    resolved from its tag (`--git-sources-sha <plugin>=<40 hex>` overrides it). Run `claude plugin validate --strict` on the written marketplace, then
     **[owner]** commit it as `.claude-plugin/marketplace.json` on `main` (a pull request is fine). Until that
     commit lands, marketplace users still resolve the relative paths of step 10.
 13. **Check what is out.** `npm view agent-daemon-memory dist-tags` shows `beta: 3.4.0` and `latest` unchanged;

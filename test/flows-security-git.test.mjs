@@ -5,7 +5,7 @@
 //   H2  Apply, undo and in-place refuse `.git` paths at any depth, unsafe links, and (M4) gitlinks;
 //       .gitmodules / .githooks / .husky wait for the user's yes; in-place undo before `end` keeps edits;
 //   M1  the paste block names the plugin by its absolute path; the main thread's `..` / --unsafe-paths lines are denied;
-//   M5  Codex asks again before falling back to in place.
+//   (M5, the second host asking again before editing in place, is in flows-codex-render.test.mjs.)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -348,17 +348,6 @@ test("H2: in-place undo before `end` keeps what is there; after `end` it restore
   assert.deepEqual(r.restored, ["a.txt"]);
   assert.deepEqual(r.kept.map((k) => k.path), ["new.txt"]);
   assert.equal(fs.readFileSync(path.join(p, "a.txt"), "utf8"), "one\n");
-});
-
-// ------------------------------------------------------------------ M5: Codex's fallback
-
-test("M5: Codex asks again before going in place, names the files, and the earlier yes doesn't carry over", async () => {
-  const { default: data } = await import("../src/flows/codex-sources-data.mjs");
-  const text = data.codexParts.workspace;
-  assert.match(text, /don.t fall back by yourself/);
-  assert.match(text, /Edit your tree in place instead\?.*These files would change: <the plan's files>/s);
-  assert.match(text, /earlier yes to the run does not carry over/);
-  assert.doesNotMatch(text, /The user's yes to the run is then the yes to in place/);
 });
 
 test("M1: a saved check with a shell operator, quote, glob or `..` never becomes an allow rule", () => {

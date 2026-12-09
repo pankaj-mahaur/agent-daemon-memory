@@ -115,3 +115,12 @@ test("S-FB: no rendered Codex file points at the Claude plugin's server, and the
   const t = renderCodex(SRC, { server: `node "/x/run.mjs" flows` });
   for (const s of CODEX_PRESETS) assert.ok(t[`skills/flow-${s.name}/SKILL.md`].includes('node "/x/run.mjs" flows context --host codex --project "$PWD"'), s.name);
 });
+
+test("M5: Codex asks again before going in place, names the files, and the earlier yes doesn't carry over", async () => {
+  const { default: data } = await import("../src/flows/codex-sources-data.mjs");
+  const text = data.codexParts.workspace;
+  assert.match(text, /don't fall back by yourself/);
+  assert.match(text, /Edit your tree in place instead\?.*These files would change: <the plan's files>/s);
+  assert.match(text, /earlier yes to the run does not carry over/);
+  assert.doesNotMatch(text, /The user's yes to the run is then the yes to in place/);
+});
