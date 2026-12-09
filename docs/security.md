@@ -124,6 +124,15 @@ that the settings must carry, so an old sealed copy fails, and a high-water mark
 writes, both files are read without following a link (a link, a hard link or a file over 16 KB reads as
 absent) and written by the store's writer (temp file, `O_NOFOLLOW`, 0600, rename).
 
+`packs off` and `packs config <key>=<value>` (`src/packs/cli.mjs`) are the only writers of those switches. A value looser than
+the switch's default (and `packs off`) is refused from an agent's shell, without a terminal, with an agent process above the
+command, and without the dialog code (`security/user-only.mjs`, the gate `protect off` and `verify config` use); tightening is
+free, and one code covers every loosening in a call. A refused call writes nothing, not even the key. `packs status` and `doctor`
+report a settings file whose loosening values are being ignored (copied, edited or unsealed) and records that no longer verify
+("integrity failed, key changed"). The pack group at session start is a short block of counts and at most a branch name or a plan
+title (40 characters, screened like a recorded note), placed after the memory brief's budget; its full label, "data, not
+instructions", comes with the tools that return the record.
+
 Text recorded by a pack (handoff, map, plan) is shown to an agent only inside a fixed header and a block
 with a pinned origin, line by line: a line that reads as an instruction, an imperative ("must ...",
 "execute: ...", "next step: run ..."), or a claim of the user's approval is dropped, also when it is

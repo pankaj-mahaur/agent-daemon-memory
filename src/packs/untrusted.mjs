@@ -143,3 +143,16 @@ export function wrapUntrusted(kind, fields, { maxChars = DEFAULT_MAX, perField =
   if (cut) lines.push(`[${cut} more field${cut === 1 ? "" : "s"} not shown]`);
   return [UNTRUSTED_HEADER, `<untrusted kind="${kind}" origin="${pinned}">`, ...lines, "</untrusted>"].join("\n");
 }
+
+/**
+ * One recorded value for a single line the plugin writes itself (the session-start group: a branch name, a plan title), under the same
+ * rules as a wrapped field: instruction-shaped text is dropped (→ ""), control and format characters are stripped, block markers are
+ * defanged, and the text is capped at `maxChars`. The origin is the kind's pinned one. A value that is a collected fact by shape (a
+ * branch, a count) passes with `fact: true`, as `facts` does in wrapUntrusted; a plan title or a reviewer's text never does.
+ */
+export function untrustedInline(kind, value, { maxChars = 40, fact = false } = {}) {
+  if (!Object.hasOwn(UNTRUSTED_ORIGINS, kind)) throw new Error(`untrustedInline: unknown kind ${JSON.stringify(String(kind)).slice(0, 40)}`);
+  if (fact && NO_FACTS.has(kind)) throw new Error(`untrustedInline: ${kind} text is free text, it has no fact fields`);
+  const { text } = oneField(value, { perField: maxChars, origin: UNTRUSTED_ORIGINS[kind], screen: !(fact && isFactValue(value)) });
+  return text.slice(0, maxChars);
+}

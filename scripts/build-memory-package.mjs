@@ -31,7 +31,7 @@ const TEMPLATE = path.join(REPO, "package");
 export const HOOK_ENTRIES = ["bin/hook.mjs", "src/memory/migrate-job.mjs", "src/memory/recall-context-job.mjs", "src/memory/guards-refresh-job.mjs"];
 // The stable launcher is copied out of the dist by install (memory/launch/), not imported.
 export const API_ENTRIES = ["src/api/index.mjs", "src/api/hooks.mjs", "src/api/cli.mjs", "src/api/mcp.mjs", "src/api/text.mjs"];
-export const ENTRIES = ["src/memory-install/cli.mjs", "src/mcp/memory-server.mjs", ...HOOK_ENTRIES, "src/memory/launch/run.mjs", "bin/verify.mjs", ...API_ENTRIES];
+export const ENTRIES = ["src/memory-install/cli.mjs", "src/mcp/memory-server.mjs", ...HOOK_ENTRIES, "src/memory/launch/run.mjs", "bin/verify.mjs", "bin/packs.mjs", ...API_ENTRIES];
 export const ALLOWED_BARE = new Set(["jsonc-parser", "smol-toml", "better-sqlite3"]);
 // The brand zone (all of engine/, attribution.mjs included), the harness and the
 // terminal UI never ship in the memory product (MCP launch plan, invariant 7).

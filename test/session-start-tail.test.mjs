@@ -1,5 +1,5 @@
-// packs-2 P0.1a: runSessionStart's tail hook list. The pack group is the first tail hook (a later part); today the list is empty
-// and the output is what it was. A tail hook's lines come after the token budget, so capTokens never sees them.
+// packs-2 P0.1a: runSessionStart's tail hook list. The pack group (P0.3) is its only default hook and says nothing while no pack has
+// a line, so the output is what it was; these tests pass their own `tail`. A tail hook's lines come after the token budget, so capTokens never sees them.
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -29,7 +29,7 @@ async function start(opts = {}) {
 }
 
 test("session-start-tail: no hook, no change; a hook's lines come last, after the budget; a throwing hook adds nothing", async () => {
-  assert.deepEqual(SESSION_START_TAIL, []);
+  assert.deepEqual(SESSION_START_TAIL.map((h) => h.name), ["packs-group"], "the pack group is the only default tail hook (test/session-start-groups.test.mjs)");
   const none = await start();
   const seen = [];
   const hook = (name, run) => ({ name, run });

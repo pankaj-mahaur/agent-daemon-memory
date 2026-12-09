@@ -22,7 +22,7 @@ after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 const PACK = ["verify-change", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"];
-const COMMANDS = ["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust"].map((c) => `${PRODUCT.package}-${c}`);
+const COMMANDS = ["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust", "packs"].map((c) => `${PRODUCT.package}-${c}`);
 
 function home(answer = "") {
   const h = fs.mkdtempSync(path.join(os.tmpdir(), "ad-vp-flow-"));

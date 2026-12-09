@@ -239,6 +239,12 @@ export async function doctor(opts = {}) {
   for (const c of await (await import("./doctor-product.mjs")).productChecks(ctx, opts)) add(c.code, c.ok, c.note, c.host);
   // The verification pack (P8): the engine, its skills per host, the guard and recorder entries, its state folder.
   for (const c of (await import("./doctor-verify.mjs")).verifyChecks(ctx)) add(c.code, c.ok, c.note, c.host, c.advice);
+  // The packs (packs-2 3.6): switches, data integrity, and whether the session-start pack lines can show (an older ad entry, untrusted Codex hooks).
+  try {
+    for (const c of await (await import("./doctor-packs.mjs")).packsChecks(ctx, { cwd: opts.cwd ?? workDir(), codexTrust: trust, codexSet: Boolean(readLedger(ctx.root).hosts?.codex) || trust.length > 0 })) add(c.code, c.ok, redactHome(ctx, c.note), c.host, c.advice);
+  } catch (e) {
+    add("packs.switches", true, `packs not checked (${e.message})`);
+  }
   const command = (v) => pinned(v, ctx.version || undefined);
   // The flow plugin (M6): rows and a "start here" list only when it is installed.
   let flowsStart = null;

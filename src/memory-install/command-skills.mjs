@@ -14,7 +14,7 @@
 
 import { PRODUCT, pinnedCommand } from "../product.mjs";
 
-export const COMMANDS = Object.freeze(["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust"]);
+export const COMMANDS = Object.freeze(["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust", "packs"]);
 // The verification commands (verification plan D3): typed names distinct from the
 // model-invocable verify-change entry skill. Each runs the verify engine once.
 export const VERIFY_COMMANDS = Object.freeze({ "verify-run": "run --budget full", "verify-report": "report", "verify-plan": "plan", "verify-trust": "trust" });
@@ -51,6 +51,15 @@ export function verifyProgram(host, { launcher } = {}) {
   return `node "\${CLAUDE_PLUGIN_ROOT}/server/verify.mjs"`;
 }
 
+/** The packs command's program on a host, without its arguments: the plugin's own copy, or the launcher's `packs` verb. */
+export function packsProgram(host, { launcher } = {}) {
+  if (host === "codex") {
+    if (!launcher) throw new Error("a launcher-run packs skill needs the launcher's path");
+    return `node "${String(launcher).replace(/\\/g, "/")}" packs`;
+  }
+  return `node "\${CLAUDE_PLUGIN_ROOT}/server/packs.mjs"`;
+}
+
 /** The full command line a verify command runs on a host. */
 // The run carries the session, so the trust guard finds this session's run: Claude Code
 // fills ${CLAUDE_SESSION_ID} in a skill's text. Elsewhere (and when it stays empty) the
@@ -72,10 +81,11 @@ const DESCRIPTIONS = {
   "verify-report": (host) => `Shows the summary of the last verification run in this project. Use when the user types ${invocation(host, "verify-report")}.`,
   "verify-plan": (host) => `Shows which test techniques fit the current diff and why, without running anything. Use when the user types ${invocation(host, "verify-plan")}.`,
   "verify-trust": (host) => `Checks whether the current diff's tests can be trusted: flags weakened, skipped or deleted tests and mutation-tests changed lines where a tool is installed. Use when the user types ${invocation(host, "verify-trust")}.`,
+  packs: (host) => `Shows the plan, handoff, map and skills packs: every switch with its default and how to turn it off, whether the data verifies, whether the session-start lines can show. Use when the user types ${invocation(host, "packs")} [status].`,
   mode: (host) => `Shows or sets the work mode for this session (auto, plan-only, read-only, guided, part-by-part, step-through, nonstop, loop, parallel, commit-each, ship). Use when the user types ${invocation(host, "mode")} [name|off].`,
 };
 
-const HINTS = { remember: "<what to remember>", recall: "[topic]", report: "", forget: "<#number or last>", restore: "<#number>", mode: "[name|off]", "wrap-up": "[skip | --last]", "verify-run": "", "verify-report": "", "verify-plan": "", "verify-trust": "" };
+const HINTS = { remember: "<what to remember>", recall: "[topic]", report: "", forget: "<#number or last>", restore: "<#number>", mode: "[name|off]", "wrap-up": "[skip | --last]", "verify-run": "", "verify-report": "", "verify-plan": "", "verify-trust": "", packs: "[status]" };
 
 function body(host, command, { launcher, cmd }) {
   const typed = invocation(host, command);
@@ -192,6 +202,25 @@ function body(host, command, { launcher, cmd }) {
       "",
     ].join("\n");
   }
+  if (command === "packs") {
+    return [
+      `# ${PRODUCT.displayName}: packs`,
+      "",
+      `The user typed ${typed}, maybe followed by status, off or config.`,
+      "",
+      "Run this command once from the project folder and show its output to the user as it is:",
+      "",
+      "```",
+      `${packsProgram(host, { launcher })} status`,
+      "```",
+      "",
+      "- It reads this computer's pack settings and data only: it changes nothing and sends nothing.",
+      `- \`off\` and \`config <key>=<value>\` are the user's own decision. They ask for a code from a dialog in the user's own terminal and refuse to run from here: don't run them. If the user typed one, tell them to run \`${cmd("packs off")}\` or \`${cmd("packs config <key>=<value>")}\` in their own terminal (the table above lists the keys and the command that turns each off).`,
+      "- Say plainly what the output says about the session-start lines (can they show here?) and about the data (does it verify?). Don't guess.",
+      `- If it fails, show the error and suggest \`${doctor}\` in the user's own terminal.`,
+      "",
+    ].join("\n");
+  }
   if (command === "mode") {
     return [
       `# ${PRODUCT.displayName}: mode`,
@@ -247,6 +276,7 @@ export function renderCommandSkill(host, command, { version, launcher, command: 
   if (host === "claude-code" && command === "wrap-up") front.push(`allowed-tools: ${wrapupToolNames().join(", ")}`);
   if (host === "claude-code" && command === "report") front.push(`allowed-tools: Bash(${reportCommand(host)}:*)`);
   if (host === "claude-code" && command in VERIFY_COMMANDS) front.push(`allowed-tools: Bash(${verifyProgram(host)}:*)`);
+  if (host === "claude-code" && command === "packs") front.push(`allowed-tools: Bash(${packsProgram(host)} status:*)`);
   front.push("---", "");
   const files = [{ path: "SKILL.md", text: front.join("\n") + body(host, command, { launcher, cmd: cmd ?? ((verb) => pinnedCommand(verb, version)) }) }];
   // Codex: typed only ($name), never picked by the model on its own.
