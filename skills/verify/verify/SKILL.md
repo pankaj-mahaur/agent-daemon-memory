@@ -16,7 +16,7 @@ Run the engine's plan from the project folder, once:
 node "${CLAUDE_PLUGIN_ROOT}/server/verify.mjs" plan
 ```
 
-(Without the plugin: `npx -y agent-daemon-memory verify plan`. The user can type the `verify-plan` command for the same output.)
+(Without the plugin: `npx -y agent-daemon-memory verify plan`. The user can type the `verify-plan` command for the same output; where the memory MCP server is connected, the read-only `verify_plan` tool prints it too.)
 
 Read the plan: the techniques that fit the diff, the ones skipped and why, the budget and the work mode. If the plan says "No applicable technique", say so: that is not a pass.
 

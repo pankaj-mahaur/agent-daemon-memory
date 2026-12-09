@@ -20,6 +20,7 @@ import { renderSummary, verdict } from "./summary.mjs";
 import fs from "node:fs";
 import { STATE_FORMAT, takeBoundSession, getRunState, readSummary, sessionSummaryPath, setRunState, summaryPath, writeSummary, writePrivate } from "./state.mjs";
 import { writeEvidence } from "./evidence.mjs";
+import { offerLessons } from "./lessons.mjs";
 import { trustReport, resolveCommit } from "./trust.mjs";
 import { mutate } from "./mutate.mjs";
 import { adRoot } from "../ad-root.mjs";
@@ -162,7 +163,8 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
   // Taken before the run (the binding lasts 2 min), and always: a leftover never reaches a later run.
   const bound = takeBoundSession(o.cwd, { env });
   const session = given(o.session) ?? given(env.AD_SESSION_ID) ?? bound ?? "cli";
-  const tools = probeTools(["node", ...(detection.stacks.some((s) => s.kind === "js") ? ["npm"] : []), ...(detection.stacks.some((s) => s.kind === "python") ? ["python"] : [])], { env });
+  const kinds = new Set(detection.stacks.map((s) => s.kind));
+  const tools = probeTools(["node", ...(kinds.has("js") ? ["npm"] : []), ...(kinds.has("python") ? ["python"] : []), ...(kinds.has("go") ? ["go"] : []), ...(kinds.has("rust") ? ["cargo"] : []), ...(kinds.has("maven") ? ["java", "mvn"] : []), ...(kinds.has("gradle") ? ["java", "gradle"] : [])], { env });
   const results = plan.nothing ? [] : await runPlan(plan, { env, onProgress: (m) => (o.json ? null : err(m)) });
   const at = Date.now();
   const file = summaryPath(o.cwd, { env });
@@ -171,11 +173,18 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
   const sessionSummary = writePrivate(sessionSummaryPath(o.cwd, session, { env }), text);
   writeEvidence(o.cwd, results, { env, now: at, budget: o.budget, sessionId: session });
   const v = verdict(plan, results);
+  // The same check failing for the same reason in two runs: offered as a lesson, for the user's review.
+  let lessons = { offered: [] };
+  try {
+    lessons = await offerLessons({ cwd: o.cwd, env, now: at });
+  } catch {
+    // a lesson is a bonus: never part of the verdict
+  }
   const ranMode = mode.modes.length ? mode.modes.join("+") : "auto";
   setRunState(o.cwd, session, { budget: o.budget, mode: ranMode, verdict: v, summary: file, sessionSummary }, { env, now: at });
   writePrivate(lastRunPath(o.cwd, { env }), JSON.stringify({ format: STATE_FORMAT, at, budget: o.budget, mode: ranMode, verdict: v, summary: file }) + "\n");
-  if (o.json) out(JSON.stringify({ verdict: v, mode: mode.label, file, plan: planJson(plan), results: results.map((r) => ({ id: r.id, stack: r.stack, status: r.status, reason: r.reason, exitCode: r.exitCode, durationMs: r.durationMs, counts: r.counts })) }, null, 2));
-  else out(text);
+  if (o.json) out(JSON.stringify({ verdict: v, mode: mode.label, file, lessonsOffered: lessons.offered.length, plan: planJson(plan), results: results.map((r) => ({ id: r.id, stack: r.stack, status: r.status, reason: r.reason, setup: r.setup, cause: r.cause, exitCode: r.exitCode, durationMs: r.durationMs, counts: r.counts })) }, null, 2));
+  else out(lessons.offered.length ? `${text}\n${lessons.offered.length} lesson${lessons.offered.length === 1 ? "" : "s"} from repeated failures waiting for your review (nothing is saved until you accept it).\n` : text);
   return v === "fail" ? 1 : 0;
 }
 

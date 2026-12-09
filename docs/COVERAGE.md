@@ -8,7 +8,7 @@ Who runs it:
 - **agent-scaffold**: the agent writes the script, config or manifest and validates it locally or as a dry run; running it for real needs a human or shared infrastructure.
 - **human-infra**: a person or a shared environment does it; the agent hands over a checklist and never claims a pass.
 
-Status: every row has its reference file. **done (P1)**: verify-tests; **done (P2)**: the engine's trust checks (regression red to green, tamper detection) and mutation on changed lines; **done (P4)**: the quality, UI and security packs; **done (P5)**: verify-ship (deploy, release, post-release); **done (P6)**: the router. Production-side techniques never deploy, shift traffic, or run load or chaos against production; the agent writes and dry-runs, a human applies.
+Status: every row has its reference file. **done (P1)**: verify-tests; **done (P2)**: the engine's trust checks (regression red to green, tamper detection) and mutation on changed lines; **done (P4)**: the quality, UI and security packs; **done (P5)**: verify-ship (deploy, release, post-release); **done (P6)**: the router; **done (P3)**: the engine runs Go, Rust and Java/Kotlin (Maven, Gradle) beside JavaScript/TypeScript and Python, the `verify_plan` tool, and lessons from repeated failures (the statuses of the rows below are unchanged: P3 widens what the engine runs, not what the chart covers). Production-side techniques never deploy, shift traffic, or run load or chaos against production; the agent writes and dry-runs, a human applies.
 
 ## Router
 

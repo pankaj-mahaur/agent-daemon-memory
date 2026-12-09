@@ -94,6 +94,13 @@ export const TOOLS = Object.freeze([
     inputSchema: closed({}),
     annotations: { title: "Verify status", ...READ_ONLY },
   },
+  {
+    name: "verify_plan",
+    title: "Verify plan",
+    description: "What verify would run for this project's current diff: the techniques, the exact commands and why. Read-only: it runs nothing and writes nothing. Look at it before running verify.",
+    inputSchema: closed({}),
+    annotations: { title: "Verify plan", ...READ_ONLY },
+  },
 ]);
 
 // P5.2: the record tools, for hosts whose hooks don't run. What they save waits
