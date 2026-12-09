@@ -120,14 +120,14 @@ replayed (the plan gate, an approval) carries a sealed counter of its own, plann
 
 The pack switches (`plan.gate`, `packs.enabled`, `handoff.*`, `map.inject`, `evolve.*`) are sealed by the
 user's signer in `memory/pack-settings.json`, with a sealed counter in `hooks/pack-settings-epoch.json`
-that the settings must carry, so an old sealed copy fails; both folders are guarded against an agent's
+that the settings must carry, so an old sealed copy fails, and a high-water mark inside the settings record (`hwm`, never below its epoch) so a writer's counter never falls back to a number an old copy carries, even with the epoch record deleted or rolled back. Putting back an older settings file and an older epoch record together is two writes into two folders self-protect denies an agent, so that case is bounded by the write protection on `hooks/` and `memory/`, not by the seal. Both folders are guarded against an agent's
 writes, both files are read without following a link (a link, a hard link or a file over 16 KB reads as
 absent) and written by the store's writer (temp file, `O_NOFOLLOW`, 0600, rename).
 
 Text recorded by a pack (handoff, map, plan) is shown to an agent only inside a fixed header and a block
 with a pinned origin, line by line: a line that reads as an instruction, an imperative ("must ...",
 "execute: ...", "next step: run ..."), or a claim of the user's approval is dropped, also when it is
-hidden by invisible characters or spaced-out letters. This is a heuristic: it lowers the odds that
+hidden by invisible characters or spaced-out letters, and the field shows "[N line(s) withheld]". The patterns apply to free-text fields only, never to facts the plugin collected itself (a branch, a count, a file or test name), and only when the value has the shape of a fact (words, numbers, paths; no quotes or shell characters, at most 120 characters), otherwise it gets the full screen; plan and reviewer text has no fact fields. This is a heuristic: it lowers the odds that
 recorded text steers an agent and cannot make free text safe. The header, the origin and the user-only
 approval records are what hold; the patterns only remove the obvious lines.
 
