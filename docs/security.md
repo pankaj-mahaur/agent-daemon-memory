@@ -85,18 +85,44 @@ config`; an unsigned file can only say what is the default or tighter, an enviro
 variable can only tighten (`AD_VERIFY_GUARD=on`, `AD_VERIFY_STOPCHECK=block|warn`), and
 `doctor` says when it ignores an old file. The limit is the key: code that runs as you
 can read it, so the seal stops a forged or copied file, not a process with your file
-permissions. self-protect denies the agent's shell reading or writing the key, and inline
-code that names it or its sealing code; the Read tool and a host that doesn't route a call
-to the check still see it.
+permissions. self-protect denies reading or writing the key: from the shell (the path, a
+glob, a path built at run time under `memory/`, a loop over `memory/*`, a recursive reader or
+copier of the root or its `memory/` folder such as `grep -r`, `rg`, `cp -r`, `rsync`, `tar`,
+`find -exec`, a `cat $(ls)` run inside `memory/`), from inline code that names it or its
+sealing code, and with Claude Code's Read, Grep and Glob and an MCP file server's read and
+search tools (the key; Grep and Glob on the root or `memory/`). The plugin's PreToolUse entry
+routes Read, Grep and Glob to the check; setup's entry matches the shell and the write tools
+only, so on a setup-only install those three tools aren't routed.
+
+The switch is also bound to an epoch: a counter in its own sealed file
+(`memory/self-protect-epoch.json`) that `protect on` raises and every `protect off` record
+carries in its seal, so an old sealed "off" record, copied back, reads as on.
+
+An `AD_ROOT` other than the default root is used only when you registered it: setup, run in
+your own terminal with `AD_ROOT` set, writes it to a sealed file under the default root
+(`memory/ad-roots.json`). Any other `AD_ROOT` is ignored, with one stderr line (at most one
+an hour), so a root a repository points ad at can't bring its own key, switch or verify
+settings. The home folder is the account's own (the passwd entry); an environment `HOME`
+inside the cwd, the project or a git work tree that doesn't hold the real home is not trusted.
+
+**What this is, and isn't.** self-protect is a guard against accidents and casual prompt
+injection, not a boundary against a process that runs as you. It judges what a command or
+tool call says; a program the agent writes to a file and then runs can still read the key,
+write ad's files or call the sealing code, and name-matching can't be complete. If an agent
+may run code you don't trust, run it in its host's sandbox (a container, the host's own
+sandbox or permission mode); ad does not build an OS-level boundary.
 
 The commands that loosen those switches (`protect off`, `verify config guard=off`,
 `stopcheck=warn|off`) share one gate: no agent-shell marker, a real terminal, and no agent
-process anywhere above (the parent chain is read from `/proc` on Linux, `ps` on macOS and
-one PowerShell on Windows; a coding agent's process (claude, gemini, copilot, cursor-agent, opencode and the
-other hosts ad knows), or a node host running one, refuses, and a chain that can't be read refuses
-too). `env -i` strips the marker and a pseudo-terminal supplies a terminal; the chain is
-what neither hides. `AD_ROOT` inside a git work tree or the session's project is
-ignored.
+process anywhere above, and a parent chain that ends in a terminal or an editor's terminal
+(the chain is read from `/proc` on Linux, `ps` on macOS and one PowerShell on Windows). A
+coding agent's process (claude, gemini, copilot, cursor-agent, opencode and the other hosts
+ad knows), or a node host running one, refuses; so does every other verdict: a pseudo-terminal
+wrapper (`script`, `tmux`, `ssh`, `setsid`, `nohup`), a session manager, a reused pid, a
+terminal the desktop started a moment ago, an unknown host, and a chain that can't be read.
+`env -i` strips the marker and a pseudo-terminal supplies a terminal; the chain is what
+neither hides. (`protect off` takes the dialog code for a host the chain doesn't vouch for;
+`verify config` has no dialog and refuses.)
 While it is off, the hook log says `self-protect: off`, `doctor` shows a row and
 each session start says so.
 

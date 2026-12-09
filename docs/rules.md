@@ -153,9 +153,10 @@ plugin-only install (no `setup`) has the check too: the plugin's PreToolUse entr
 shell and the file tools, and passes through when setup's own entry is installed, so
 nothing runs twice.
 
-`AD_ROOT` is ignored when it points inside a git work tree or the project the session
-works in: a repository can carry its own environment, and ad would then read state that
-the repository made. The tests of this repository keep theirs.
+`AD_ROOT` is ignored unless it is the default root or one you registered (setup, run in
+your own terminal with it set, registers it in a sealed file): a repository can carry its
+own environment, and ad would then read a key, a switch and settings that the repository
+made. An ignored `AD_ROOT` says so once an hour on stderr. The tests of this repository keep theirs.
 
 Claude Code asks or stops as for a rule; bypass and don't-ask modes and Codex
 stop. To make such a change yourself, run the command or edit the file in your own
