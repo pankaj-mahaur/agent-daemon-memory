@@ -204,7 +204,10 @@ test("run: Python fixture (py_compile + pytest when installed, else a named skip
   const { env } = tempHomeEnv();
   const dir = fixture("python-pytest");
   touch(dir, "calc.py", "# changed\n");
-  const r = await run(["run", "--cwd", dir, "--json"], env);
+  // The full budget gives pytest a 240 s time box instead of the agent budget's 45 s. A cold
+  // pytest start on a slow Windows runner took 37 s of that once and timed out; the time-box
+  // behaviour itself is pinned by the test below, and the default budget is unchanged.
+  const r = await run(["run", "--cwd", dir, "--budget", "full", "--json"], env);
   const j = JSON.parse(r.out);
   const syn = j.results.find((x) => x.id === "syntax");
   assert.equal(syn.status, "pass");
