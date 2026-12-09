@@ -7,7 +7,7 @@ import { PACKS, PACK_FIELDS, fromPacks } from "../src/packs/registry.mjs";
 import { KIND_NAMES, registerKindsForTest } from "../src/wrapup/kinds.mjs";
 
 // What each pack has registered so far (a part adds its own here, in review): the handoff pack's reader (H1) is the first.
-const REGISTERED = { handoff: { tools: 1, kinds: 1, sessionLines: 1 } };
+const REGISTERED = { handoff: { tools: 2, kinds: 1, sessionLines: 1 } };
 
 test("four packs, each exporting every field as a list; only what a landed part registered is non-empty", () => {
   assert.deepEqual(PACKS.map((p) => p.name), ["plan", "handoff", "map", "evolve"]);

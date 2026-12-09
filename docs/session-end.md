@@ -30,7 +30,7 @@ text, code and questions are no end signal.
 
 The Stop block's reason names the session (`Call wrapup_brief with session "<id>"`), and `/wrap-up` passes the host's session id, so a brief is always the session you mean. Without a name, `wrapup_brief` works only when exactly one session is active in the project (touched in the last 20 minutes and not yet wrapped up); with two it refuses rather than guess. Cost line: about 4-8k tokens.
 
-The Stop step is one entry in a shared list (`src/hooks/stop-steps.mjs`). The first step that
+The handoff pack adds one more Stop step, last: it writes the facts-only handoff draft even when an earlier step blocked the turn, and never blocks ([handoff](handoff.md)). The Stop step is one entry in a shared list (`src/hooks/stop-steps.mjs`). The first step that
 blocks wins the turn: verification's Stop step goes first ([the Stop check](verification.md#the-stop-check)), so a block from it beats this one,
 and the wrap-up waits for the next Stop without spending its once-per-session block. A Stop step running in another process (verification on its own) writes its block to a shared state file (`<ad root>/state/stop-blocks/`, `src/hooks/stop-state.mjs`); the wrap-up skips its turn while another step's block is pending there (stale after ten minutes). The
 block's reason is short, names no command, and is registered as a generated prompt, so it is

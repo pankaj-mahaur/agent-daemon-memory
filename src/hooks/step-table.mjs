@@ -1,5 +1,5 @@
 // The hook dispatcher's step tables (packs-2 P0.1a): one table per event, so a part adds a row instead of editing the
-// dispatcher. This module imports nothing: rows hold lazy `() => import()` bodies, so reading the table costs no more than
+// dispatcher. This module imports only the packs' data-only row manifest (packs/step-rows.mjs: the product's names and nothing else): rows hold lazy `() => import()` bodies, so reading the table costs no more than
 // the dispatcher's own start (the tool.before path stays near node's own start-up).
 //
 // A row: { id, name, own, hosts, matcher, plugin, selfSkip, minLeftMs, after, run }
@@ -20,6 +20,8 @@
 // The tables are the source of OWN_ONLY_STEPS (hooks/routes.mjs). ROUTES and EVENTS stay literal there: they carry the host
 // config (host events, matchers, timeouts) and ad's own rows, which no table can derive; test/routes-set-equality.test.mjs
 // holds them to what they were and test/step-table.test.mjs checks the two agree.
+
+import { PACK_ROWS, PACK_TYPED_HANDLERS } from "../packs/step-rows.mjs";
 
 /** Stop's shared deadline: this long after the hook process started (the host's limit is 5 s; spike S5, docs/plans). */
 export const STOP_DEADLINE_MS = 4200;
@@ -45,9 +47,11 @@ export const STEP_TABLE = Object.freeze({
   stop: Object.freeze([
     core("verify-stop", { run: (ctx) => import("../verify/stop.mjs").then((m) => m.stopStep(ctx)) }),
     core("wrapup-stop", { own: true, run: (ctx) => import("../wrapup/hooks.mjs").then((m) => m.stopStep(ctx)) }),
+    // The packs' rows (packs/step-rows.mjs): the handoff draft is an `after` row, last, so it runs even behind a block.
+    ...PACK_ROWS.stop,
   ]),
-  "pre.compact": Object.freeze([core("wrapup-snapshot", { own: true, run: (ctx) => import("./core/wrapup.mjs").then((m) => m.preCompact(ctx)) })]),
-  "session.mark": Object.freeze([core("wrapup-mark", { own: true, run: (ctx) => import("./core/wrapup.mjs").then((m) => m.sessionMark(ctx)) })]),
+  "pre.compact": Object.freeze([core("wrapup-snapshot", { own: true, run: (ctx) => import("./core/wrapup.mjs").then((m) => m.preCompact(ctx)) }), ...PACK_ROWS["pre.compact"]]),
+  "session.mark": Object.freeze([core("wrapup-mark", { own: true, run: (ctx) => import("./core/wrapup.mjs").then((m) => m.sessionMark(ctx)) }), ...PACK_ROWS["session.mark"]]),
   // ad's own dispatcher serves it today; reserved here so a pack's skill-use row has a table to join.
   "skill.use": Object.freeze([]),
 });
@@ -58,7 +62,7 @@ export const STEP_TABLE = Object.freeze({
  * for the extractor. `run` answers { systemMessage?, context? }, which joins the output. Empty until a pack registers one.
  * (Mutable on purpose: a pack's index fills it, a test injects a dummy and takes it out.)
  */
-export const TYPED_HANDLERS = [];
+export const TYPED_HANDLERS = [...PACK_TYPED_HANDLERS];
 
 /** The most one tail hook may take; a slower one adds nothing (session start must stay inside its host limit). */
 export const TAIL_HOOK_MAX_MS = 800;

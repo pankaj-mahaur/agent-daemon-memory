@@ -21,7 +21,7 @@ export const CODEX_TRUST_NOTE = "on Codex the pack lines show only after you tru
 /** What Codex gets and does not (plan 3.7, decision D10): printed by `packs status` and doctor. */
 export const CODEX_LIMITS = Object.freeze([
   "Codex gets the typed skills, the MCP tools, the session-start pack lines (once the hook is trusted in /hooks) and the plan-only write guard.",
-  "Codex has no Stop or PreCompact hook for the packs: no automatic handoff draft and no Stop gate (type the save command to write the draft), no reviewer agents, no skill usage log.",
+  `Codex has no Stop or PreCompact hook for the packs: no automatic handoff draft and no Stop gate (type ${"$"}${PRODUCT.package}-handoff save to write the draft by hand), no reviewer agents, no skill usage log.`,
 ]);
 
 /** The plugin's name@market key under enabledPlugins in Claude Code's user settings, read as plain JSON (null when unknown, e.g. a settings file with comments). */

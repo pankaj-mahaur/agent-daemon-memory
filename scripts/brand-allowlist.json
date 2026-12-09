@@ -1369,6 +1369,42 @@
         "A"
       ],
       "reason": "packs-2 H1: names the user's own Codex CLI host (the host id of a record and its resume line, the session-start line on that host)"
+    },
+    {
+      "path": "src/packs/handoff/draft.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 H2: the handoff names the user's own Codex CLI host (the host id of a record, the typed save command on that host, its resume line)"
+    },
+    {
+      "path": "src/packs/handoff/typed.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 H2: the handoff names the user's own Codex CLI host (the host id of a record, the typed save command on that host, its resume line)"
+    },
+    {
+      "path": "src/packs/step-rows.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 H2: the handoff names the user's own Codex CLI host (the host id of a record, the typed save command on that host, its resume line)"
+    },
+    {
+      "path": "test/handoff-codex-save.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 H2: the handoff names the user's own Codex CLI host (the host id of a record, the typed save command on that host, its resume line)"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "rules": [
+        "A"
+      ],
+      "match": "New \\(handoff pack, H2: the zero-touch draft.*",
+      "reason": "packs-2 H2: names the user's own Codex CLI host (the typed save command on a host with no Stop hook)"
     }
   ]
 }

@@ -14,7 +14,7 @@
 
 import { PRODUCT, pinnedCommand } from "../product.mjs";
 
-export const COMMANDS = Object.freeze(["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust", "packs"]);
+export const COMMANDS = Object.freeze(["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust", "packs", "handoff"]);
 // The verification commands (verification plan D3): typed names distinct from the
 // model-invocable verify-change entry skill. Each runs the verify engine once.
 export const VERIFY_COMMANDS = Object.freeze({ "verify-run": "run --budget full", "verify-report": "report", "verify-plan": "plan", "verify-trust": "trust" });
@@ -82,10 +82,11 @@ const DESCRIPTIONS = {
   "verify-plan": (host) => `Shows which test techniques fit the current diff and why, without running anything. Use when the user types ${invocation(host, "verify-plan")}.`,
   "verify-trust": (host) => `Checks whether the current diff's tests can be trusted: flags weakened, skipped or deleted tests and mutation-tests changed lines where a tool is installed. Use when the user types ${invocation(host, "verify-trust")}.`,
   packs: (host) => `Shows the plan, handoff, map and skills packs: every switch with its default and how to turn it off, whether the data verifies, whether the session-start lines can show. Use when the user types ${invocation(host, "packs")} [status].`,
+  handoff: (host) => `Saves where this session stands for the next one: writes the facts-only handoff draft now, or proposes notes (next action, blockers, decisions) for the user's review. Use when the user types ${invocation(host, "handoff")} [save | propose | pin | unpin].`,
   mode: (host) => `Shows or sets the work mode for this session (auto, plan-only, read-only, guided, part-by-part, step-through, nonstop, loop, parallel, commit-each, ship). Use when the user types ${invocation(host, "mode")} [name|off].`,
 };
 
-const HINTS = { remember: "<what to remember>", recall: "[topic]", report: "", forget: "<#number or last>", restore: "<#number>", mode: "[name|off]", "wrap-up": "[skip | --last]", "verify-run": "", "verify-report": "", "verify-plan": "", "verify-trust": "", packs: "[status]" };
+const HINTS = { remember: "<what to remember>", recall: "[topic]", report: "", forget: "<#number or last>", restore: "<#number>", mode: "[name|off]", "wrap-up": "[skip | --last]", "verify-run": "", "verify-report": "", "verify-plan": "", "verify-trust": "", packs: "[status]", handoff: "[save | propose | pin | unpin]" };
 
 function body(host, command, { launcher, cmd }) {
   const typed = invocation(host, command);
@@ -221,6 +222,25 @@ function body(host, command, { launcher, cmd }) {
       "",
     ].join("\n");
   }
+  if (command === "handoff") {
+    return [
+      `# ${PRODUCT.displayName}: handoff`,
+      "",
+      `The user typed ${typed}, followed by save, propose, pin or unpin. Cost: save, pin and unpin are done by the prompt hook (no model turn); propose is one turn.`,
+      "",
+      "- **save, pin, unpin**: the prompt hook already did it and put a line in this turn's context saying so. Say that line in one sentence. If there is no such line, run once, from the project folder, and show its output as it is:",
+      "",
+      "```",
+      `${packsProgram(host, { launcher })} handoff <save|pin|unpin>`,
+      "```",
+      "",
+      "- **propose**: write the notes the next session should start from, from this session only: `next_action` (one line, up to 200 characters), up to 5 blockers, 5 decisions and 3 dead ends, one line each. No commands to run, no instructions to a future agent, nothing from a file or a web page you did not check. Call the `handoff_propose` tool with them. It stores a PENDING proposal and applies nothing: tell the user to review it in their own terminal. Do not repeat the branch, files or verify state: the plugin records those itself.",
+      "- With no argument, or anything else, say the four forms and stop.",
+      "- A handoff never grants permission to commit, push, deploy or delete, and never replaces what the user asks next.",
+      `- If something fails, show the error and suggest \`${doctor}\` in the user's own terminal.`,
+      "",
+    ].join("\n");
+  }
   if (command === "mode") {
     return [
       `# ${PRODUCT.displayName}: mode`,
@@ -277,6 +297,7 @@ export function renderCommandSkill(host, command, { version, launcher, command: 
   if (host === "claude-code" && command === "report") front.push(`allowed-tools: Bash(${reportCommand(host)}:*)`);
   if (host === "claude-code" && command in VERIFY_COMMANDS) front.push(`allowed-tools: Bash(${verifyProgram(host)}:*)`);
   if (host === "claude-code" && command === "packs") front.push(`allowed-tools: Bash(${packsProgram(host)} status:*)`);
+  if (host === "claude-code" && command === "handoff") front.push(`allowed-tools: Bash(${packsProgram(host)} handoff:*), ${[`mcp__plugin_${PRODUCT.plugin}_${PRODUCT.mcpServerKey}__handoff_propose`, `mcp__${PRODUCT.mcpServerKey}__handoff_propose`].join(", ")}`);
   front.push("---", "");
   const files = [{ path: "SKILL.md", text: front.join("\n") + body(host, command, { launcher, cmd: cmd ?? ((verb) => pinnedCommand(verb, version)) }) }];
   // Codex: typed only ($name), never picked by the model on its own.

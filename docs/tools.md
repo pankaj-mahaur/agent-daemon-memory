@@ -240,3 +240,14 @@ What the last session in this worktree and branch left: the repository drift sin
 Annotations: read-only, idempotent, local only.
 
 No arguments.
+
+### `handoff_propose` — Propose handoff notes
+
+Only when the user asked for a handoff: propose the notes the next session should start from (the next action, blockers, decisions, dead ends), for the user's review. It stores a PENDING wrap-up proposal and applies nothing; the user accepts it in their own terminal. The plugin records the branch, files and verify state itself: do not repeat them. Notes are one line each, no commands, no instructions to a future agent.
+
+Annotations: writes, not idempotent, local only.
+
+| Argument | Type | Required | Meaning |
+|---|---|---|---|
+| `notes` | object | yes |  |
+| `brief_id` | string (≤ 160 chars) | no | the brief_id of an open wrap-up brief, if you have one; otherwise one is made |

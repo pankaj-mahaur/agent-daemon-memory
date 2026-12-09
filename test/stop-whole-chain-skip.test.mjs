@@ -33,12 +33,12 @@ test("stop-whole-chain-skip: plugin, ad's own entry runs the Stop step: no Stop 
 
 test("stop-whole-chain-skip: plugin alone, or beside an older dispatcher or older `ad …` entries: the chain runs in order", async () => {
   await buildTemplate(root);
-  for (const ad of ["none", "foreign", "legacy"]) assert.deepEqual(await chainRuns({ plugin: true, ad }), ["verify-stop", "wrapup-stop"], `ad=${ad}`);
+  for (const ad of ["none", "foreign", "legacy"]) assert.deepEqual(await chainRuns({ plugin: true, ad }), ["verify-stop", "wrapup-stop", "handoff-draft"], `ad=${ad}`);
 });
 
 test("stop-whole-chain-skip: not the plugin's copy: the chain runs whatever else is installed", async () => {
   await buildTemplate(root);
-  for (const ad of ["none", "own", "foreign", "legacy"]) assert.deepEqual(await chainRuns({ plugin: false, ad }), ["verify-stop", "wrapup-stop"], `ad=${ad}`);
-  assert.deepEqual(await chainRuns({ plugin: false, ad: "legacy", launched: true }), ["verify-stop", "wrapup-stop"], "the launcher's copy: an older entry has no Stop step");
-  assert.deepEqual(await chainRuns({ plugin: false, ad: "none", host: "codex" }), ["verify-stop", "wrapup-stop"]);
+  for (const ad of ["none", "own", "foreign", "legacy"]) assert.deepEqual(await chainRuns({ plugin: false, ad }), ["verify-stop", "wrapup-stop", "handoff-draft"], `ad=${ad}`);
+  assert.deepEqual(await chainRuns({ plugin: false, ad: "legacy", launched: true }), ["verify-stop", "wrapup-stop", "handoff-draft"], "the launcher's copy: an older entry has no Stop step");
+  assert.deepEqual(await chainRuns({ plugin: false, ad: "none", host: "codex" }), ["verify-stop", "wrapup-stop", "handoff-draft"]);
 });
