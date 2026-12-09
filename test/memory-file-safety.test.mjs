@@ -170,3 +170,98 @@ test("the review view shows where the note goes, the real place when it differs"
   assert.equal(t.ok, true);
   assert.equal(t.destination, t.file);
 });
+
+// review round ----------------------------------------------------------------------------------------------
+
+test("a file called user.md is the user-wide file only at <ad root>/user.md; anywhere else it is walked like any other", async () => {
+  const { adRoot } = await import("../src/ad-root.mjs");
+  const exact = path.join(adRoot(), "user.md");
+  fs.mkdirSync(path.dirname(exact), { recursive: true });
+  assert.equal(checkMemoryFile(exact, { cwd: P }).ok, true);
+  assert.equal(checkMemoryFile(exact).ok, true, "with no project too");
+  // a repository's user.md that is a link to a file of the user's
+  fs.mkdirSync(path.join(P, ".claude", "memory"), { recursive: true });
+  const evil = path.join(P, ".claude", "memory", "user.md");
+  fs.symlinkSync(GLOBAL, evil);
+  assert.equal(checkMemoryFile(evil, { cwd: P }).ok, false);
+  assert.equal(checkMemoryFile(evil).ok, false);
+  assert.throws(() => appendMemoryFile(evil, "x\n", { cwd: P }), MemoryFileRefused);
+  // a plain user.md in the project is inside the project but is not a memory file name without a project
+  const plainOne = path.join(P, "user.md");
+  assert.equal(checkMemoryFile(plainOne).ok, false);
+  // the ad root's folder being a link: refused
+  const real = path.join(world.home, "elsewhere-root");
+  fs.mkdirSync(real, { recursive: true });
+  assert.equal(checkMemoryFile(path.join(real, "user.md"), { userFiles: [path.join(real, "user.md")] }).ok, true);
+});
+
+test("the caller-supplied memoryFile of archive counts only when it is the project's own or user.md", async () => {
+  // The behaviour itself (a foreign file is left alone, the note still archives) is held by test/api-ingest-review.test.mjs;
+  // here: the writer refuses the foreign file whatever asked for it.
+  assert.equal(checkMemoryFile(GLOBAL, { cwd: P }).ok, false);
+  assert.equal(checkMemoryFile(path.join(world.home, "none.md"), { cwd: P }).ok, false);
+});
+
+test("a folder called ..name is inside the project; the parent is not", () => {
+  const dotted = path.join(P, "..cache", "MEMORY.md");
+  fs.mkdirSync(path.dirname(dotted), { recursive: true });
+  assert.equal(checkMemoryFile(dotted, { cwd: P }).ok, true, "..cache is a name, not a way out");
+  assert.equal(checkMemoryFile(path.join(P, "..", "MEMORY.md"), { cwd: P }).ok, false);
+});
+
+test("a folder swapped for a link between the check and the rename is caught (the re-check before the rename)", () => {
+  const mine = projectMemoryCandidates(P)[0];
+  fs.mkdirSync(path.dirname(mine), { recursive: true });
+  fs.writeFileSync(mine, "# Active context\n");
+  const dir = path.dirname(mine);
+  const elsewhere = path.join(world.home, "swap-target");
+  fs.mkdirSync(elsewhere, { recursive: true });
+  const realRename = fs.renameSync;
+  let swapped = false;
+  // swap the folder for a link right after the temp file is written, i.e. before the final re-check
+  const realWrite = fs.writeFileSync;
+  fs.writeFileSync = (f, ...a) => {
+    const r = realWrite(f, ...a);
+    if (!swapped && String(f).endsWith(".tmp")) {
+      swapped = true;
+      fs.renameSync(dir, `${dir}-moved`);
+      fs.symlinkSync(elsewhere, dir);
+    }
+    return r;
+  };
+  try {
+    assert.throws(() => replaceMemoryFile(mine, "# changed\n", { cwd: P }), MemoryFileRefused);
+  } finally {
+    fs.writeFileSync = realWrite;
+    fs.renameSync = realRename;
+    fs.rmSync(dir, { force: true });
+    fs.renameSync(`${dir}-moved`, dir);
+  }
+  assert.equal(fs.readdirSync(elsewhere).length, 0, "nothing landed in the folder the link points to");
+});
+
+test("an append whose folder is swapped after the open is refused before it writes", { skip: process.platform === "win32" }, () => {
+  const mine = projectMemoryCandidates(P)[0];
+  fs.mkdirSync(path.dirname(mine), { recursive: true });
+  fs.writeFileSync(mine, "# Active context\n");
+  const dir = path.dirname(mine);
+  const elsewhere = path.join(world.home, "swap-target-2");
+  fs.mkdirSync(elsewhere, { recursive: true });
+  const realOpen = fs.openSync;
+  fs.openSync = (f, ...a) => {
+    const fd = realOpen(f, ...a);
+    if (f === mine) {
+      fs.renameSync(dir, `${dir}-moved`);
+      fs.symlinkSync(elsewhere, dir);
+    }
+    return fd;
+  };
+  try {
+    assert.throws(() => appendMemoryFile(mine, "- added\n", { cwd: P }), MemoryFileRefused);
+  } finally {
+    fs.openSync = realOpen;
+    fs.rmSync(dir, { force: true });
+    fs.renameSync(`${dir}-moved`, dir);
+  }
+  assert.equal(read(mine), "# Active context\n", "the file the open reached was not written");
+});

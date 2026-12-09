@@ -39,11 +39,11 @@ const skillText = (p) => (p.kind === "skill-new" ? String(p.body ?? "") : [...(p
 const POWER_ORDER = ["allowed-tools", "hooks", "context", "agent", "shell"];
 // Edits and appended text are fragments of a file, with no front matter of their own to parse: a line that names a power.
 const FRAGMENT_POWERS = [
-  ["allowed-tools", /^\s*["']?allowed[-_]tools["']?\s*:/im],
-  ["hooks", /^\s*["']?hooks["']?\s*:/im],
-  ["context", /^["']?context["']?[ \t]*:/m],
-  ["agent", /^["']?agent["']?[ \t]*:/m],
-  ["shell", /^["']?shell["']?[ \t]*:/m]
+  ["allowed-tools", /^[ \t]*["']?allowed[-_]tools["']?[ \t]*:/im],
+  ["hooks", /^[ \t]*["']?hooks["']?[ \t]*:/im],
+  ["context", /^[ \t]*["']?context["']?[ \t]*:/m],
+  ["agent", /^[ \t]*["']?agent["']?[ \t]*:/m],
+  ["shell", /^[ \t]*["']?shell["']?[ \t]*:/m]
 ];
 
 /** The front matter of a new skill, read strictly (frontmatter.mjs); null for anything else. */
@@ -55,10 +55,10 @@ export function skillRisks(p) {
   const t = skillText(p);
   const found = new Set();
   const fm = frontMatterOf(p);
-  // The keys as parsed (quoted, escaped, in any case), plus the line scan over everything the file would gain (a second block in the body).
+  // The keys as parsed (quoted, escaped, in any case), plus the line scan over everything the file would gain, front matter included:
+  // whatever a parser reads differently from this one is still a line that names a power.
   for (const r of fm?.powers ?? []) found.add(r);
   for (const [name, re] of FRAGMENT_POWERS) {
-    if (fm && !["allowed-tools", "hooks"].includes(name)) continue; // prose in a new skill's body may start a line with "context:"
     if (re.test(t)) found.add(name);
   }
   const out = POWER_ORDER.filter((n) => found.has(n));

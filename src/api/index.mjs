@@ -325,8 +325,12 @@ export function createMemory(opts = {}) {
       async archive(token, id, { cwd = process.cwd(), memoryFile } = {}) {
         guarded();
         const dir = path.resolve(cwd);
-        const files = memoryFile ?? [await run(() => resolveProjectMemoryPath(dir)).catch(() => null), path.join(ctx.root, "user.md")];
-        return archiveLearning(await h(), token, Number(id), projectSlug(dir), { memoryFile: files });
+        const own = [await run(() => resolveProjectMemoryPath(dir)).catch(() => null), path.join(ctx.root, "user.md")];
+        // A caller-supplied memoryFile counts only when it is the project's memory file or user.md (any other is left alone); the checked writer judges those again.
+        const asked = memoryFile == null ? null : [].concat(memoryFile).filter((f) => f != null).map((f) => path.resolve(String(f)));
+        const ownSet = own.filter(Boolean).map((f) => path.resolve(f));
+        const files = asked ? asked.filter((f) => ownSet.includes(f)) : own;
+        return archiveLearning(await h(), token, Number(id), projectSlug(dir), { memoryFile: files, cwd: dir });
       },
       /** Make a user fact (ref "fact:<id>") apply in every project; asks the user to type "accept". The exit code. */
       promote: async ({ ref, io, out } = {}) =>

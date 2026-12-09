@@ -68,44 +68,67 @@ export function parseFrontMatter(text) {
   if (!open) return out;
   out.present = true;
   const rest = t.slice(open[0].length);
-  const close = /^(?:---|\.\.\.)[ \t]*$/m.exec(rest);
+  // The block closes at a `---` line only. A `...` is a document end marker some parsers honour and others don't: it is flagged, never a boundary.
+  const close = /^---[ \t]*$/m.exec(rest);
   const fm = close ? rest.slice(0, close.index) : rest;
   if (!close) out.problems.push("the front matter never closes");
   const seen = new Set();
   const problem = (m) => {
     if (!out.problems.includes(m)) out.problems.push(m);
   };
-  for (const raw of fm.split("\n")) {
-    const line = raw.replace(/[ \t]+$/, "");
+  const lines = fm.split("\n").map((l) => l.replace(/[ \t]+$/, ""));
+  // The keys sit at the indent of the first key line: a root mapping indented as a whole is valid YAML, and every line at that
+  // indent is a key, not a continuation.
+  const first = lines.find((l) => !/^\s*(#.*)?$/.test(l));
+  const base = first === undefined ? 0 : /^[ ]*/.exec(first)[0].length;
+  let blockAt = null; // the indent of the line that opened a block scalar (| or >): deeper lines are its text, not syntax
+  for (const raw of lines) {
+    const line = raw;
     if (/^\s*(#.*)?$/.test(line)) continue;
     if (/^[ \t]*\t/.test(line)) problem("a tab in the front matter's indentation");
-    if (/^[ ]/.test(line)) {
+    const indent = /^[ ]*/.exec(line)[0].length;
+    if (blockAt !== null) {
+      if (indent > blockAt) continue; // text of a block scalar: any character is data
+      blockAt = null;
+    }
+    if (/^\.\.\.(?:[ \t]|$)/.test(line.trimStart())) {
+      problem("a YAML document end marker (...)");
+      continue;
+    }
+    const opensBlock = /(?:^|[:\s-])[|>][+-]?\d?[+-]?[ \t]*(?:#.*)?$/.test(line);
+    if (indent < base) {
+      problem("front matter lines indented less than its first key");
+      continue;
+    }
+    if (indent > base) {
       // A continuation (an indented value, a list item, a nested key).
       const body = line.trim();
       if (SYNTAX_START.test(body) || /^[^\s:]+[ \t]*:[ \t]+[&*!]/.test(body)) problem("a YAML anchor, alias or tag");
       if (/^["']?<<["']?[ \t]*:/.test(body)) problem("a YAML merge key (<<)");
       if (/^\?(?:[ \t]|$)/.test(body)) problem("a YAML complex key (?)");
+      if (opensBlock) blockAt = indent;
       continue;
     }
-    if (/^[{[]/.test(line)) {
+    const kl = line.slice(base);
+    if (/^[{[]/.test(kl)) {
       problem("a flow mapping or list at the top of the front matter");
       continue;
     }
-    if (/^\?(?:[ \t]|$)/.test(line)) {
+    if (/^\?(?:[ \t]|$)/.test(kl)) {
       problem("a YAML complex key (?)");
       continue;
     }
-    if (/^<<[ \t]*:/.test(line) || /^["']<<["'][ \t]*:/.test(line)) {
+    if (/^<<[ \t]*:/.test(kl) || /^["']<<["'][ \t]*:/.test(kl)) {
       problem("a YAML merge key (<<)");
       continue;
     }
     let key;
     let value;
-    let m = PLAIN_KEY.exec(line);
+    let m = PLAIN_KEY.exec(kl);
     if (m) {
       key = m[1];
       value = m[2] ?? "";
-    } else if ((m = QUOTED_KEY.exec(line))) {
+    } else if ((m = QUOTED_KEY.exec(kl))) {
       const q = m[1];
       key = q[0] === '"' ? unescapeDouble(q.slice(1, -1)) : q.slice(1, -1).replace(/''/g, "'");
       value = m[2] ?? "";
@@ -118,6 +141,7 @@ export function parseFrontMatter(text) {
       continue;
     }
     if (SYNTAX_START.test(value.trim()) || (/^[[{]/.test(value.trim()) && FLOW_SYNTAX.test(value))) problem("a YAML anchor, alias or tag");
+    if (/^[|>][+-]?\d?[+-]?[ \t]*(?:#.*)?$/.test(value.trim())) blockAt = indent;
     const k = normKey(key);
     if (k === "<<") {
       problem("a YAML merge key (<<)");

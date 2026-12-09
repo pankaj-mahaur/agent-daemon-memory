@@ -68,8 +68,40 @@ test("a skill edit that adds a quoted allowed-tools line is flagged", () => {
   assert.deepEqual(skillRisks(p), ["allowed-tools"]);
 });
 
-test("prose that starts a line with context: in a new skill's body is not a power", () => {
-  assert.deepEqual(skillRisks(skill("", "context: how the parser is used\nshell: not a key here")), []);
+test("a line that names a power is flagged wherever it sits, front matter or body", () => {
+  assert.deepEqual(skillRisks(skill("", "context: how the parser is used\nshell: not a key here")), ["context", "shell"]);
+});
+
+// review round: indented root mappings, `...`, block scalars --------------------------------------------------------
+
+const raw = (body) => ({ kind: "skill-new", title: "t", why: "w", body, name: "x" });
+
+test("a root mapping indented as a whole is read key by key, quoted and escaped keys included", () => {
+  const p = raw('---\n "\\x68ooks":\n  PreToolUse: x\n name: a\n---\nbody\n');
+  assert.deepEqual(skillRisks(p), ["hooks"]);
+  assert.ok(contentFlags(p).some((f) => /hooks/.test(f)));
+  assert.deepEqual(skillRisks(raw("---\n name: a\n context: fork\n agent: general\n shell: bash\n---\nbody\n")), ["context", "agent", "shell"]);
+  const unk = contentFlags(raw("---\n name: a\n evil-key: 1\n---\nb"));
+  assert.ok(unk.some((f) => /evil-key/.test(f)), JSON.stringify(unk));
+  // keys at a smaller indent than the first one are refused
+  assert.ok(contentFlags(raw("---\n name: a\ndescription: d\n---\nb")).some((f) => /indented less/.test(f)));
+  assert.deepEqual(contentFlags(raw("---\n name: a\n description: d\n---\nb")), []);
+});
+
+test("a ... line never closes the block: what follows is still front matter, and the marker is flagged", () => {
+  const p = raw("---\nname: a\n...\nhooks:\n  x: y\n---\nb");
+  assert.deepEqual(skillRisks(p), ["hooks"]);
+  assert.ok(contentFlags(p).some((f) => /document end marker/.test(f)));
+  // the fragment scan names context, agent and shell even with front matter present
+  assert.deepEqual(skillRisks(raw("---\nname: a\n...\ncontext: fork\nagent: x\nshell: bash\n---\nb")), ["context", "agent", "shell"]);
+});
+
+test("a * or & line inside a block scalar is text, not an alias", () => {
+  const fm = "---\nname: a\ndescription: |\n  Use when:\n  * the parser changes\n  & other things\n  - !tagged bullet\nlicense: MIT\n---\nbody";
+  assert.deepEqual(contentFlags(raw(fm)), []);
+  assert.deepEqual(contentFlags(raw("---\nname: a\ndescription: >-\n  *folded* text\n---\nb")), []);
+  // outside a block scalar the same line is still an alias
+  assert.ok(contentFlags(raw("---\nname: a\ndescription: d\nx:\n  * alias\n---\nb")).some((f) => /anchor, alias/.test(f)));
 });
 
 test("the parser reads the keys, in order, normalised", () => {

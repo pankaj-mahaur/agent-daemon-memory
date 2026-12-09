@@ -252,7 +252,10 @@ test("forgetting drops the note's evidence lines too, and its line in the global
   try {
     const dir = path.dirname(h.path);
     const project = path.join(dir, "activeContext.md");
-    const global = path.join(dir, "user.md");
+    // The user-wide file is exactly <ad root>/user.md (a user.md anywhere else is no memory file).
+    const { adRoot } = await import("../src/ad-root.mjs");
+    const global = path.join(adRoot(), "user.md");
+    (await import("node:fs")).mkdirSync(path.dirname(global), { recursive: true });
     const id = note(h, "never commit the .env file", { accepted: true });
     write(project, "# Active\n\n- **correction** (conf 0.80): never commit the .env file  _tags: git_\n  > the user said: don't commit .env\n- **gotcha** (conf 0.70): keep this one\n  > its own evidence\n");
     write(global, "# You\n\n- **correction** (conf 0.80): never commit the .env file\n");
