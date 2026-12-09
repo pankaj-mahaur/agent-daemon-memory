@@ -109,10 +109,12 @@ const looksLikePath = (v) => {
   const segs = v.split("/");
   return segs.length >= 3 && segs.filter((x) => /^[A-Za-z][A-Za-z._-]{2,}$/.test(x)).length >= 2;
 };
+// A 40-hex value is a git SHA only under a name that reads like a commit or a ref; under SESSION, COOKIE, SECRET, TOKEN, AUTH or KEY it is a secret.
+const COMMIT_LIKE_NAME = /(?:^|[_-])(?:sha\d*|commit|rev|ref|head|base|from|to|hash)(?:$|[_-])/i;
 const longOpaqueValue = (m) => {
   const v = m[2].replace(/^["']|["']$/g, "");
   if (PLAIN_NAME.test(m[1]) || isPlaceholder(v) || dottedIdentifier(v) || looksLikePath(v) || KNOWN_HASHES.has(v.toLowerCase())) return false;
-  if (/^[0-9a-fA-F]{40}$/.test(v)) return false; // a git SHA
+  if (/^[0-9a-fA-F]{40}$/.test(v) && COMMIT_LIKE_NAME.test(m[1].replace(/([a-z])([A-Z])/g, "$1_$2"))) return false; // a git SHA, when the name says commit or ref
   if (/^[0-9a-fA-F]{32,}$/.test(v)) return entropy(v) >= 3 && !/^(.)\1+$/.test(v);
   return /^[A-Za-z0-9+/_-]{40,}={0,2}$/.test(v) && /[a-z]/.test(v) && /[A-Z]/.test(v) && /\d/.test(v) && entropy(v) >= 4;
 };

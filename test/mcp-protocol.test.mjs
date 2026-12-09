@@ -130,3 +130,14 @@ test("a cancel for a request that already finished is forgotten: a later request
   await handle(s, { jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: 9 } }, ctx());
   assert.ok((await handle(s, req(9, "tools/call", { name: "memory_search", arguments: {} }), ctx())).result, "id 9 reused after the late cancel");
 });
+
+test("dropWhereClosed never lets __proto__, constructor or prototype through", async () => {
+  const { dropWhereClosed } = await import("../src/mcp/protocol.mjs");
+  const args = JSON.parse('{"a":1,"__proto__":{"x":1},"constructor":{"y":1},"prototype":2}');
+  for (const schema of [{ properties: { a: {} }, additionalProperties: false }, { properties: { a: {} } }]) {
+    const out = dropWhereClosed(schema, args);
+    assert.deepEqual(Object.keys(out), ["a"]);
+    assert.equal(Object.getPrototypeOf(out), Object.prototype);
+    assert.equal(out.x, undefined);
+  }
+});
