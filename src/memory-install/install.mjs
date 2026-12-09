@@ -451,15 +451,29 @@ function planLine(ctx, p) {
  */
 export async function install(opts = {}) {
   const ctx = opts.ctx ?? makeContext(opts);
+  // M6: an explicit --flows that Claude Code can't honour (memory uses its MCP entry) is said before anything
+  // changes, with the way out. With Codex also asked for, memory runs and flow goes to Codex only (exit 2).
+  const FI = await import("./flows-install.mjs");
+  let flowsOpts = opts;
+  let unhonoured = false;
+  const blocked = FI.flowsRouteBlocked(ctx, opts);
+  if (blocked) {
+    ctx.out(blocked);
+    if (!FI.flowsHostsPresent(ctx, opts.hosts).codex) {
+      ctx.out("--flows wasn't honoured and nothing was changed.");
+      return 1;
+    }
+    flowsOpts = { ...opts, hosts: ["codex"] };
+    unhonoured = true;
+  }
   const code = await installMemory({ ...opts, ctx });
-  // M6: the flow plugin is offered after memory's own steps (a repair never offers it).
+  // The flow plugin is offered after memory's own steps (a repair never offers it).
   if (code === 1 || (opts.verb === "repair" && !opts.flows)) return code;
-  const { flowsStep } = await import("./flows-install.mjs");
-  const f = await flowsStep(ctx, opts).catch((e) => {
+  const f = await FI.flowsStep(ctx, flowsOpts).catch((e) => {
     ctx.out(`✗ flow: ${e.message}`);
     return 2;
   });
-  return f === 0 ? code : 2;
+  return f === 0 && !unhonoured ? code : 2;
 }
 
 async function installMemory(opts) {
@@ -756,6 +770,8 @@ async function applyCli(ctx, p) {
 export async function uninstall(opts = {}) {
   const ctx = opts.ctx ?? makeContext(opts);
   let code;
+  // Before memory's own uninstall takes its records: does ad itself share this folder? (the same test as memory's purge)
+  const adShared = Object.values(readLedger(ctx.root).hosts).some((h) => h.installedBy === "ad") || fs.existsSync(path.join(ctx.root, "engine")) || Boolean(ctx.resolve("ad"));
   try {
     code = await withLedgerLock(ctx, () => uninstallLocked(ctx, opts));
   } catch (e) {
@@ -765,7 +781,7 @@ export async function uninstall(opts = {}) {
   // M6: what flow added goes too (its own ledger, outside memory's lock): ours only, a changed file kept.
   try {
     const { flowsUninstall } = await import("./flows-install.mjs");
-    const f = await flowsUninstall(ctx, { hosts: opts.hosts, purgeData: opts.purgeData, now: opts.now });
+    const f = await flowsUninstall(ctx, { hosts: opts.hosts, purgeData: opts.purgeData, force: opts.force, adShared, now: opts.now });
     return f === 0 ? code : code === 1 ? 1 : 2;
   } catch (e) {
     ctx.out(`✗ flow: ${e.message}`);

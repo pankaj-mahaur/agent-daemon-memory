@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Build the host packages of agent-daemon-memory (P5.4) from one source.
-//   node scripts/build-host-packages.mjs --out <dir> [--target claude-code,agent-plugin] [--git-sources <repo url>]
+//   node scripts/build-host-packages.mjs --out <dir> [--target claude-code,agent-plugin] [--git-sources <repo url> [--git-sources-sha <plugin>=<sha>]]
 //
 //   (both claude-code and product-repo also carry plugins/flow: the flow plugin, M-D2)
 // Targets (P5.4a):
@@ -620,8 +620,23 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     return i > 0 ? process.argv[i + 1] : undefined;
   };
   try {
-    // --git-sources <repo url>: marketplace entries as git sources at `{name}--v{ver}` tags (the release, M7, turns it on).
-    const r = build({ out: arg("--out") && path.resolve(arg("--out")), targets: arg("--target")?.split(",") ?? TARGETS, gitSources: arg("--git-sources") ? { url: arg("--git-sources") } : undefined });
+    // --git-sources <repo url> [--git-sources-sha <plugin>=<40 hex> …]: marketplace entries as git sources at
+    // `{name}--v{ver}` tags (the release, M7, turns it on).
+    const gs = process.argv.indexOf("--git-sources");
+    let gitSources;
+    if (gs > 0) {
+      const url = process.argv[gs + 1];
+      if (!url || url.startsWith("--")) throw new Error("--git-sources needs the repository URL: --git-sources https://github.com/<owner>/<repo>");
+      const shas = {};
+      process.argv.forEach((a, i) => {
+        if (a !== "--git-sources-sha") return;
+        const m = /^([\w.-]+)=([0-9a-f]{40})$/.exec(process.argv[i + 1] ?? "");
+        if (!m) throw new Error("--git-sources-sha needs <plugin>=<40 hex characters>");
+        shas[m[1]] = m[2];
+      });
+      gitSources = { url, shas };
+    } else if (process.argv.includes("--git-sources-sha")) throw new Error("--git-sources-sha needs --git-sources <repo url>");
+    const r = build({ out: arg("--out") && path.resolve(arg("--out")), targets: arg("--target")?.split(",") ?? TARGETS, gitSources });
     for (const [t, d] of Object.entries(r.built)) console.log(`${t}: ${d}`);
     console.log(`${PRODUCT.package} ${r.version}`);
   } catch (e) {

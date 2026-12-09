@@ -10,6 +10,7 @@
 //   FAKE_CLAUDE_MEMORY_VERSION (3.4.0)        the version a pulled-in memory dependency gets
 //   FAKE_CLAUDE_FAIL=<subcommand>             that plugin subcommand exits 1
 //   FAKE_CLAUDE_NOOP=<subcommand>             that plugin subcommand exits 0 and changes nothing
+//   FAKE_CLAUDE_HANG=<subcommand>             that plugin subcommand ignores SIGTERM and never exits
 import fs from "node:fs";
 import path from "node:path";
 
@@ -95,6 +96,10 @@ function plugin(args) {
   if (process.env.FAKE_CLAUDE_FAIL === sub) {
     console.error(`Error: ${sub} failed`);
     process.exit(1);
+  }
+  if (process.env.FAKE_CLAUDE_HANG === sub) {
+    // Blocks the thread for good: SIGTERM is never handled, only SIGKILL ends it.
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0);
   }
   if (process.env.FAKE_CLAUDE_NOOP === sub) {
     console.log(`(${sub}: nothing done)`);

@@ -32,7 +32,7 @@ not belong (the legacy marketplace, another host's tree, the memory plugin, the 
 The four packs are not in this release: they build alone (`--target flows-packs`).
 `node scripts/build-host-packages.mjs --out <dir> --git-sources <repo url>` writes the marketplace entries as
 git sources (`git-subdir`, `path: plugins/<name>`, `ref: <name>--v<version>`) instead of relative paths: only a git
-source makes Claude Code enforce flow's dependency range at install. The release does not use it yet; it
+source makes Claude Code enforce flow's dependency range at install (`--git-sources-sha flow=<40 hex>` pins an entry's sha). The release does not use it yet; it
 needs the `{name}--v{version}` tags (`claude plugin tag`) on the commit that holds the trees first
 (`test/flows-marketplace-sources.test.mjs`).
 

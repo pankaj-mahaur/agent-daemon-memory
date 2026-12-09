@@ -185,8 +185,11 @@ not part of memory and nothing changes without it. `install` offers it after mem
   The default is no, and `--yes` never answers it.
 - In a script, a pipe or CI: no question. One line says how (`install --flows`). `--flows` opts in; `--no-flows`
   skips the offer and the line. A repair never offers it.
-- Once flow is installed, every later `install` keeps it current without asking (an older plugin is
-  updated, Codex files are re-rendered), unless you pass `--no-flows`.
+- Once flow is installed by us (recorded, and still there: a plugin you removed in `/plugin` is not put back),
+  every later `install` keeps it current without asking (an older plugin is updated, Codex files are
+  re-rendered), unless you pass `--no-flows`.
+- `--flows` that can't be honoured (memory uses its MCP entry on Claude Code) is said before anything changes, with the
+  way out (install memory's plugin from `/plugin`, then `install --flows`), and exits 1 (2 when Codex was done).
 
 **Claude Code.** The plugin comes through Claude Code's own commands, the same plugin route memory has:
 `claude plugin marketplace add pankaj-mahaur/agent-daemon-memory` (only when the `agent-daemon` marketplace
@@ -227,7 +230,7 @@ marketplace, is kept), the marketplace only if install added it and no plugin of
 counts), the Codex skill folders and agent files that are still unchanged, the allow rules `flows allow --write`
 wrote, the skills index and the enforcement matcher. A file you changed or that isn't flows' stays, with a
 line saying so. `--purge-data` also deletes flows' run data (`runs/`, `sessions/`, `inplace/` under
-`~/.agent-daemon/flows/`) after you type `delete flows data`; settings and accepted overlays stay, and so
+`~/.agent-daemon/flows/`) after you type `delete flows data` (it takes `--force` while ad itself uses the same folder, and `--host` does not narrow it); settings and accepted overlays stay, and so
 do undo points in your repos (`refs/flows`) and workspaces under `.claude/worktrees/flows-*`
 (`flows status` lists them with the clean-up commands).
 
@@ -243,7 +246,7 @@ npx agent-daemon-memory@beta uninstall     # --host <id> for one host
 After its checks, `doctor` prints a Readiness section: one block per host that
 is set up, with a line for each feature the installed version has (recall,
 rules, the starter safety policy, the hooks), and each gap ends with the one
-command that fixes it. It only reads. In `doctor --json` these rows carry
+command that fixes it. It changes nothing (with the flow plugin installed it runs `claude plugin list --json`, a read-only listing, unless `AD_SKIP_CLAUDE_CLI=1`). In `doctor --json` these rows carry
 `section: "readiness"`: they are advice, not failures, so a script that scores
 `ok` should skip them.
 

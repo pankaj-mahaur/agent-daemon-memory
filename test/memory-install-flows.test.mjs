@@ -40,18 +40,22 @@ function home({ claude = true, codex = false, noSetup = !claude } = {}) {
   };
   const lines = [];
   const answers = [];
+  const questions = [];
   const tty = { on: false };
   const ctx = makeContext({
     env, home: h, root: env.AD_ROOT,
     resolve: (name) => (name === "claude" && claude ? { cmd: process.execPath, prefix: [SHIM], via: "env", file: SHIM } : null),
     out: (l) => lines.push(String(l)),
-    ask: async () => answers.shift() ?? "",
+    ask: async (q) => {
+      questions.push(String(q));
+      return answers.shift() ?? "";
+    },
     isTTY: () => tty.on,
     claudeVersion: async () => "2.1.337",
     noSetup,
   });
   const t = {
-    h, env, ctx, lines, answers, tty,
+    h, env, ctx, lines, answers, questions, tty,
     text: () => lines.join("\n"),
     clear: () => (lines.length = 0),
     log: () => (fs.existsSync(env.FAKE_CLAUDE_LOG) ? fs.readFileSync(env.FAKE_CLAUDE_LOG, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []),
@@ -200,6 +204,15 @@ test("Claude Code round trip: install adds the marketplace and the plugin, upgra
   assert.ok(t.known()["agent-daemon"], "the marketplace stays: memory still uses it");
   assert.match(t.text(), /Claude Code: flow@agent-daemon removed/);
   assert.match(t.text(), /marketplace agent-daemon kept: agent-daemon-memory@agent-daemon still uses it/);
+  assert.deepEqual(t.ledger().map((i) => i.kind), ["marketplace"], "the marketplace record stays until the marketplace is really gone");
+  // Memory leaves the marketplace (the user removes it): the next uninstall takes the marketplace and the record.
+  const f = path.join(t.h, ".claude", "plugins", "installed_plugins.json");
+  const rec = read(f);
+  delete rec.plugins["agent-daemon-memory@agent-daemon"];
+  fs.writeFileSync(f, JSON.stringify(rec));
+  t.clear();
+  await uninstall({ ctx: t.ctx, hosts: ["claude-code"], yes: true });
+  assert.deepEqual(Object.keys(t.known()), []);
   assert.equal(t.ledger().length, 0, "nothing left in flows' ledger");
 });
 
@@ -256,6 +269,153 @@ test("a flow plugin you had before is yours: recorded as such, kept on uninstall
   assert.match(t.text(), /flow@agent-daemon kept: you had it before/);
   assert.ok(t.installed()["flow@agent-daemon"], "still installed");
   assert.deepEqual(t.pluginCalls().filter((c) => /^uninstall/.test(c)), []);
+});
+
+test("a plugin you removed in /plugin is not put back by a later install: stale record dropped, offer only", async () => {
+  const t = home({ noSetup: true });
+  withMemoryPlugin(t);
+  await install({ ctx: t.ctx, hosts: ["claude-code"], flows: true, yes: true, noSetup: true });
+  assert.ok(t.installed()["flow@agent-daemon"]);
+  const f = path.join(t.h, ".claude", "plugins", "installed_plugins.json");
+  const rec = read(f);
+  delete rec.plugins["flow@agent-daemon"]; // /plugin uninstall flow
+  fs.writeFileSync(f, JSON.stringify(rec));
+  fs.rmSync(t.env.FAKE_CLAUDE_LOG);
+  t.clear();
+  const code = await install({ ctx: t.ctx, hosts: ["claude-code"], yes: true });
+  assert.equal(code, 0, t.text());
+  assert.deepEqual(t.pluginCalls(), [], "nothing was reinstalled");
+  assert.equal(t.installed()["flow@agent-daemon"], undefined);
+  assert.match(t.text(), /flow adds the \/flow:build/, "an offer line, not an install");
+  assert.ok(!t.ledger().some((i) => i.kind === "plugin"), "the stale plugin record is dropped");
+  // The same for a Codex folder you deleted.
+  const c = home({ claude: false, codex: true });
+  await withCodexMemory(c);
+  await F.flowsInstall(c.ctx, { hosts: ["codex"] });
+  fs.rmSync(c.codexDir("skills"), { recursive: true });
+  fs.rmSync(c.codexDir("agents"), { recursive: true, force: true });
+  c.clear();
+  await install({ ctx: c.ctx, hosts: ["codex"], yes: true, noSetup: true });
+  assert.deepEqual(flowSkills(c), [], "Codex files you deleted are not rewritten");
+  assert.match(c.text(), /flow adds the \/flow:build/);
+});
+
+test("piped input without --yes never answers the flow question, and a repair never asks or installs", async () => {
+  const t = home({ noSetup: true });
+  withMemoryPlugin(t);
+  t.answers.push("y");
+  // not a terminal, no --yes: the "y" waiting on the input must not install anything
+  await install({ ctx: t.ctx, hosts: ["claude-code"], noSetup: true });
+  assert.deepEqual(t.pluginCalls(), []);
+  assert.deepEqual(t.questions, []);
+  assert.deepEqual(t.answers, ["y"]);
+  // a repair in a terminal: no question, no plugin command
+  t.tty.on = true;
+  t.clear();
+  await install({ ctx: t.ctx, hosts: ["claude-code"], noSetup: true, verb: "repair" });
+  assert.deepEqual(t.pluginCalls(), []);
+  assert.ok(!t.questions.some((q) => /flow/.test(q)), "no flow question");
+  assert.deepEqual(t.answers, ["y"]);
+  assert.doesNotMatch(t.text(), /flow adds/);
+});
+
+test("a plugin the list doesn't show is a failure, whatever the exit code said (install exited 0 and did nothing)", async () => {
+  const t = home();
+  withMemoryPlugin(t);
+  t.env.FAKE_CLAUDE_NOOP = "install";
+  const code = await install({ ctx: t.ctx, hosts: ["claude-code"], flows: true, yes: true, noSetup: true });
+  assert.equal(code, 2, t.text());
+  assert.match(t.text(), /✗ Claude Code: installing flow@agent-daemon failed \(claude plugin list --json doesn't show it\)/);
+  assert.doesNotMatch(t.text(), /✓ Claude Code: flow@agent-daemon installed/);
+  assert.doesNotMatch(t.text(), /Start here/);
+  assert.ok(!t.ledger().some((i) => i.kind === "plugin"), "no plugin record for something that isn't there");
+});
+
+test("a list that can't be read after an install is a soft state, not 'installed'", async () => {
+  const t = home();
+  withMemoryPlugin(t);
+  t.env.FAKE_CLAUDE_FAIL = "list";
+  const code = await install({ ctx: t.ctx, hosts: ["claude-code"], flows: true, yes: true, noSetup: true });
+  assert.equal(code, 0, t.text());
+  assert.match(t.text(), /was installed, but couldn't confirm that it loads \(claude plugin list exited 1\)/);
+  assert.doesNotMatch(t.text(), /✓ Claude Code: flow@agent-daemon installed/);
+  assert.doesNotMatch(t.text(), /Start here/);
+  assert.ok(t.installed()["flow@agent-daemon"]);
+});
+
+test("a claude that hangs and ignores SIGTERM is cut off: the call resolves timedOut and the process is killed", async () => {
+  const { runClaude } = await import("../src/memory-install/claude-cli.mjs");
+  const code = 'process.on("SIGTERM", () => {}); console.log(process.pid); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0);';
+  const t0 = Date.now();
+  const r = await runClaude({ cmd: process.execPath, prefix: ["-e", code] }, [], { timeoutMs: 600, killGraceMs: 200 });
+  assert.equal(r.timedOut, true);
+  assert.ok(Date.now() - t0 < 5000, "resolved at the timeout");
+  const pid = Number(r.out.trim().split("\n")[0]);
+  assert.ok(pid > 0);
+  let alive = true;
+  for (let i = 0; i < 40 && alive; i++) {
+    try {
+      process.kill(pid, 0);
+      await new Promise((r2) => setTimeout(r2, 100));
+    } catch {
+      alive = false;
+    }
+  }
+  assert.equal(alive, false, "SIGKILL ended it");
+});
+
+test("a list or an install that times out says so: 'timed out'", async () => {
+  const t = home();
+  withMemoryPlugin(t);
+  t.ctx.cliTimeoutMs = 700;
+  t.ctx.listTimeoutMs = 700;
+  t.env.FAKE_CLAUDE_HANG = "install";
+  let code = await install({ ctx: t.ctx, hosts: ["claude-code"], flows: true, yes: true, noSetup: true });
+  assert.equal(code, 2, t.text());
+  assert.match(t.text(), /installing flow@agent-daemon timed out \(timed out after 0\.7 s\)/);
+  assert.ok(!t.ledger().some((i) => i.kind === "plugin"));
+  delete t.env.FAKE_CLAUDE_HANG;
+  await install({ ctx: t.ctx, hosts: ["claude-code"], flows: true, yes: true, noSetup: true });
+  assert.ok(t.installed()["flow@agent-daemon"]);
+  t.env.FAKE_CLAUDE_HANG = "list";
+  t.clear();
+  const rs = await rows(t, {});
+  assert.match(rs.find((r) => r.code === "flows.dependency").note, /claude plugin list timed out after 0\.7 s/);
+});
+
+test("--purge-data on flows' run data takes --force while ad shares the folder, and says --host doesn't narrow it", async () => {
+  const t = home();
+  await install({ ctx: t.ctx, hosts: ["claude-code"], flows: true, yes: true });
+  const flows = seedRunData(t);
+  fs.mkdirSync(path.join(t.env.AD_ROOT, "engine"), { recursive: true }); // ad itself uses this folder
+  t.clear();
+  t.answers.push("delete flows data");
+  await uninstall({ ctx: t.ctx, hosts: ["claude-code"], purgeData: true, yes: true });
+  assert.match(t.text(), /Flows run data kept: ad itself uses the same folder/);
+  assert.ok(fs.existsSync(path.join(flows, "runs")));
+  assert.deepEqual(t.answers, ["delete flows data"], "no question was asked");
+  t.clear();
+  t.answers.length = 0;
+  t.answers.push("delete my memory", "delete flows data");
+  await uninstall({ ctx: t.ctx, hosts: ["claude-code"], purgeData: true, force: true, yes: true });
+  assert.ok(t.questions.some((q) => /not narrowed by --host/.test(q)), t.questions.join("|"));
+  assert.ok(!fs.existsSync(path.join(flows, "runs")), t.text() + t.questions.join("|"));
+});
+
+test("a project-scope install of flow is the user's: uninstall doesn't try to remove it or loop on it", async () => {
+  const t = home();
+  await install({ ctx: t.ctx, hosts: ["claude-code"], flows: true, yes: true });
+  const f = path.join(t.h, ".claude", "plugins", "installed_plugins.json");
+  const rec = read(f);
+  rec.plugins["flow@agent-daemon"][0].scope = "project"; // the user-scope install is gone; a project one stands
+  fs.writeFileSync(f, JSON.stringify(rec));
+  fs.rmSync(t.env.FAKE_CLAUDE_LOG);
+  t.clear();
+  const code = await uninstall({ ctx: t.ctx, hosts: ["claude-code"], yes: true });
+  assert.equal(code, 0, t.text());
+  assert.deepEqual(t.pluginCalls().filter((c) => /^uninstall/.test(c)), []);
+  assert.ok(!t.ledger().some((i) => i.kind === "plugin"), "the record is dropped, no retry loop");
+  assert.ok(t.installed()["flow@agent-daemon"], "the project install is untouched");
 });
 
 test("a flow plugin you installed yourself is left alone by a plain install: no update, no record, no offer", async () => {
@@ -346,6 +506,8 @@ test("a failed plugin install records nothing and prints the /plugin lines", asy
   assert.match(t.text(), /✗ Claude Code: installing flow@agent-daemon failed/);
   assert.match(t.text(), /\/plugin install flow@agent-daemon/);
   assert.equal(t.ledger().filter((i) => i.kind === "plugin").length, 0, "the plugin item was taken back");
+  assert.deepEqual(t.ledger().map((i) => i.kind), ["marketplace"], "the marketplace really was added, so its record stays");
+  assert.ok(t.known()["agent-daemon"]);
 });
 
 test("AD_SKIP_CLAUDE_CLI=1: no claude command runs; the /plugin lines are printed", async () => {
@@ -374,8 +536,38 @@ test("memory without its plugin (one route per host) rules out the flow plugin: 
   assert.ok(t.log().some((a) => a[0] === "mcp" && a[1] === "add"), "memory took the MCP route");
   t.clear();
   const { code } = await F.flowsInstall(t.ctx, { hosts: ["claude-code"] });
-  assert.equal(code, 0);
-  assert.match(t.text(), /flow needs memory as a plugin, and memory here uses its MCP entry/);
+  assert.equal(code, 2, "flow was asked for and not done");
+  assert.match(t.text(), /flow's plugin needs memory as a plugin, and memory here uses its MCP entry/);
+  assert.deepEqual(t.pluginCalls(), []);
+});
+
+test("a fresh Claude Code machine: --flows that the MCP route would block is refused first, with the way out, exit 1, nothing changed", async () => {
+  const t = home({ noSetup: true }); // no plugin route: this run would add memory's MCP entry
+  const code = await install({ ctx: t.ctx, hosts: ["claude-code"], yes: true, flows: true });
+  assert.equal(code, 1, t.text());
+  assert.match(t.text(), /flow's plugin needs memory as a plugin/);
+  assert.match(t.text(), /\/plugin install agent-daemon-memory@agent-daemon/);
+  assert.match(t.text(), /install --host claude-code --flows/);
+  assert.match(t.text(), /--flows wasn't honoured and nothing was changed/);
+  assert.deepEqual(t.log(), [], "no claude command ran, not even memory's mcp add");
+  assert.ok(!fs.existsSync(path.join(t.env.AD_ROOT, "memory", "launch")), "memory wasn't installed either");
+  // --no-plugin says the same.
+  const u = home();
+  assert.equal(await install({ ctx: u.ctx, hosts: ["claude-code"], yes: true, flows: true, noPlugin: true }), 1);
+  assert.deepEqual(u.log(), []);
+  // The advice works: with memory's plugin in place the same command installs flow.
+  const v = home();
+  withMemoryPlugin(v);
+  assert.equal(await install({ ctx: v.ctx, hosts: ["claude-code"], yes: true, flows: true, noSetup: true }), 0, v.text());
+  assert.ok(v.installed()["flow@agent-daemon"]);
+});
+
+test("--flows for Claude Code and Codex with Claude Code blocked: memory runs, flow goes to Codex, exit 2", async () => {
+  const t = home({ claude: true, codex: true, noSetup: true });
+  const code = await install({ ctx: t.ctx, yes: true, flows: true, hosts: ["claude-code", "codex"] });
+  assert.equal(code, 2, t.text());
+  assert.match(t.text(), /flow's plugin needs memory as a plugin/);
+  assert.ok(flowSkills(t).length > 0, "Codex got flow");
   assert.deepEqual(t.pluginCalls(), []);
 });
 

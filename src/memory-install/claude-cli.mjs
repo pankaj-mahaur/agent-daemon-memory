@@ -16,7 +16,7 @@ import { spawnResolved } from "../safe-spawn.mjs";
 import { SERVER_NAME } from "./hosts.mjs";
 
 /** `claude <args>` without a shell, from a neutral folder → {code, out} (stdout and stderr together). */
-export function runClaude(resolved, args, { env = process.env, timeoutMs = 60_000 } = {}) {
+export function runClaude(resolved, args, { env = process.env, timeoutMs = 60_000, killGraceMs = 3000 } = {}) {
   return new Promise((resolve) => {
     let out = "";
     let child;
@@ -26,16 +26,34 @@ export function runClaude(resolved, args, { env = process.env, timeoutMs = 60_00
       resolve({ code: -1, out: e.message });
       return;
     }
-    const timer = setTimeout(() => child.kill(), timeoutMs);
+    let done = false;
+    const finish = (r) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve(r);
+    };
+    let killer;
+    // A claude that ignores SIGTERM (or a grandchild holding the pipes open) must not hang the installer:
+    // SIGTERM, then SIGKILL after a grace period, and the call resolves at the timeout either way.
+    const timer = setTimeout(() => {
+      try {
+        child.kill("SIGTERM");
+      } catch {}
+      killer = setTimeout(() => {
+        try {
+          child.kill("SIGKILL");
+        } catch {}
+      }, killGraceMs);
+      killer.unref?.();
+      finish({ code: -1, out, timedOut: true });
+    }, timeoutMs);
     child.stdout.on("data", (c) => (out += c));
     child.stderr.on("data", (c) => (out += c));
-    child.on("error", (e) => {
-      clearTimeout(timer);
-      resolve({ code: -1, out: out + e.message });
-    });
+    child.on("error", (e) => finish({ code: -1, out: out + e.message }));
     child.on("close", (code) => {
-      clearTimeout(timer);
-      resolve({ code: code ?? -1, out });
+      clearTimeout(killer); // it exited: no SIGKILL needed
+      finish({ code: code ?? -1, out });
     });
   });
 }

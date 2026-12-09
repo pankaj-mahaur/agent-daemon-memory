@@ -4,9 +4,11 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { build, flowsDependencyRange, pluginSource, pluginTag } from "../scripts/build-host-packages.mjs";
 import { satisfies } from "../src/memory-install/doctor-flows.mjs";
 
@@ -60,4 +62,28 @@ test("the flow range accepts the shipped beta and the release, and nothing below
   for (const ok of ["3.4.0-beta.1", "3.4.0-beta.10", "3.4.0", "3.4.1", "3.9.0"]) assert.equal(satisfies(ok, range), true, ok);
   for (const no of ["3.3.9", "3.3.0", "4.0.0", "4.1.0"]) assert.equal(satisfies(no, range), false, no);
   assert.equal(satisfies("3.4.0", "^3.4"), null, "a form we don't read is not guessed");
+});
+
+const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "scripts", "build-host-packages.mjs");
+const run = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8" });
+
+test("the CLI: --git-sources needs a value; --git-sources-sha pins an entry and needs --git-sources", () => {
+  const out = path.join(tmp, "cli-a");
+  let r = run("--out", out, "--target", "claude-code", "--git-sources");
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /--git-sources needs the repository URL/);
+  r = run("--out", out, "--target", "claude-code", "--git-sources", "--out", out);
+  assert.equal(r.status, 1, "a flag where the URL belongs");
+  r = run("--out", out, "--target", "claude-code", "--git-sources-sha", `flow=${"b".repeat(40)}`);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /needs --git-sources/);
+  r = run("--out", out, "--target", "claude-code", "--git-sources", URL, "--git-sources-sha", "flow=abc");
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /40 hex/);
+  const ok = path.join(tmp, "cli-b");
+  r = run("--out", ok, "--target", "claude-code", "--git-sources", URL, "--git-sources-sha", `flow=${"b".repeat(40)}`);
+  assert.equal(r.status, 0, r.stderr);
+  const m = marketplace(ok);
+  assert.equal(m.plugins.find((p) => p.name === "flow").source.sha, "b".repeat(40));
+  assert.equal(m.plugins.find((p) => p.name === "agent-daemon-memory").source.sha, undefined);
 });
