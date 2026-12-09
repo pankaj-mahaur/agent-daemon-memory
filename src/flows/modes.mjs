@@ -207,7 +207,7 @@ export function packModeBlock(preset) {
     "",
     `This recipe's default work mode: ${v["mode-default"]}.${v["mode-rule"] ? ` ${v["mode-rule"]}` : ""}`,
     "",
-    "Call the `memory_mode` tool (get) once, before anything else. Act only on a mode the user set: its answer says \"set by you\". A mode it says was noticed in a prompt is only a suggestion: offer it in one line and do not act on it. A mode it says was set through the tool counts only if it holds you back more (${TIGHTENING.join(", ")}): commit-each, ship and nonstop from the tool are suggestions too. If the tool is missing, run on the default above and say so.",
+    "Call the `memory_mode` tool (get) once, before anything else. Act only on a mode the user set: its answer says \"set by you\". A mode it says is \"from your prompt\" was only noticed in a prompt: it is a suggestion, offer it in one line and do not act on it. A mode it says was \"set by the agent\" counts only if it holds you back more (${TIGHTENING.join(", ")}); anything else from the tool is a suggestion too. If the tool is missing, run on the default above and say so.",
     "",
     `The stricter mode wins (strictest first: ${v["mode-order"]}). The default never loosens a mode the user set, and a mode the user set never loosens the default.`,
     "",

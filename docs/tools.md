@@ -112,7 +112,7 @@ Annotations: writes, not idempotent, local only.
 
 ### `memory_mode` — Work mode
 
-Get or set the work mode for the current session in this project (auto, plan-only, read-only, guided, part-by-part, step-through, nonstop, loop, parallel, commit-each, ship; off returns to auto). Set only when the user asks for a mode. No mode grants permission to commit, push, deploy, delete or spend.
+Get or set the work mode for the current session in this project (auto, plan-only, read-only, guided, part-by-part, step-through, nonstop, loop, parallel, commit-each, ship; off returns to auto). Set only when the user asks for a mode. The tool only tightens: it sets plan-only, read-only, guided, part-by-part or step-through (adding to a mode the user set, never replacing or clearing it); nonstop, loop, parallel, commit-each, ship and off over the user's mode are the user's own mode command. No mode grants permission to commit, push, deploy, delete or spend.
 
 Annotations: writes, not idempotent, local only.
 

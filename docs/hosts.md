@@ -49,7 +49,7 @@ Then one step in your own terminal, `npx -y agent-daemon-memory@<version> setup`
 
 - **Work modes** (see the README): `/agent-daemon-memory:mode [name|off]` in Claude Code
   (from the plugin's next release), `$agent-daemon-memory-mode [name|off]` in Codex (setup
-  writes the skill), the `memory_mode` tool on every host. The prompt hook sets and injects the
+  writes the skill), the `memory_mode` tool on every host (it only tightens, so an agent can't loosen or clear your mode). The prompt hook sets and injects the
   mode; read-only's ask before writes needs `tool.before` (setup), so hosts with the record
   tools only get the mode as guidance through `memory_mode`.
 

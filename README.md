@@ -113,8 +113,9 @@ say "continue".
 | `ship` | notes that you asked to push (deploy only if you said deploy or live) in this task |
 
 - **Choose one:** `/agent-daemon-memory:mode <name>` (or `/mode <name>` when nothing else
-  owns that name) in Claude Code, `$agent-daemon-memory-mode <name>` in Codex, or the
-  `memory_mode` tool. Several at once: `/agent-daemon-memory:mode part-by-part commit-each`.
+  owns that name) in Claude Code, `$agent-daemon-memory-mode <name>` in Codex. The
+  `memory_mode` tool (an agent's call) can only tighten: it adds `plan-only`, `read-only`, `guided`,
+  `part-by-part` or `step-through`, and never replaces or clears a mode you set. Several at once: `/agent-daemon-memory:mode part-by-part commit-each`.
   No name shows the current mode; `off` goes back to `auto`.
 - **Or just say it:** the prompt hook notices phrases in your own typed words ("plan first",
   "just check", "one by one", "keep going", "use sub agents", "commit after each") and sets

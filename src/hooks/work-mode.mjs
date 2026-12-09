@@ -17,11 +17,11 @@ import path from "node:path";
 import { adRoot } from "../ad-root.mjs";
 import { PRODUCT } from "../product.mjs";
 import {
-  COMBINED, CURRENT, HARD_RULE, KEEP_MS, MODES, MODE_NAMES, STRICTNESS, combinedMeaning, combine, currentSession, dirOf, fileOf, label, meaning,
+  COMBINED, CURRENT, HARD_RULE, KEEP_MS, MODES, MODE_NAMES, SOURCES, STRICTNESS, TIGHTENING, combinedMeaning, combine, currentSession, dirOf, fileOf, isTightening, label, meaning,
   modeRecordState, projectKey, readJson, readMode, readSessionMode, strictest,
 } from "../work-mode-core.mjs";
 
-export { COMBINED, HARD_RULE, MODES, MODE_NAMES, STRICTNESS, combinedMeaning, combine, currentSession, label, meaning, modeRecordState, readMode, readSessionMode, strictest };
+export { COMBINED, HARD_RULE, MODES, MODE_NAMES, SOURCES, STRICTNESS, TIGHTENING, combinedMeaning, combine, currentSession, isTightening, label, meaning, modeRecordState, readMode, readSessionMode, strictest };
 
 
 // The built-in phrase table: lower-case, matched on word boundaries, generic English trigger
@@ -188,8 +188,7 @@ export function contextLines(modes, { changed = false } = {}) {
 
 /** The line the user sees after the command. */
 export function statusLine(modes, { source = null, note = null } = {}) {
-  const from = source === "detected" ? " (noticed in your prompt: a suggestion until you set it)" : source === "tool" ? " (set through the memory_mode tool, not by your command: it can only tighten a preset)" : source === "user" ? " (set by you)" : "";
-  return `${PRODUCT.displayName}: work mode ${label(modes)}${from}: ${meaning(modes)}${note ? ` (${note})` : ""}.`;
+  return `${PRODUCT.displayName}: work mode ${label(modes)}${source === "detected" ? " (from your prompt)" : source === "tool" ? " (set by the agent)" : source === "user" ? " (set by you)" : ""}: ${meaning(modes)}${note ? ` (${note})` : ""}.`;
 }
 
 /**
@@ -251,9 +250,11 @@ export function readOnlyReason(input, commandText, { root = adRoot(), host = "cl
   const session = input?.session_id;
   if (!session) return null;
   // Cheap: one small file, only when it exists.
-  const { modes } = readMode(session, { root });
-  if (!modes.includes("read-only")) return null;
+  const { modes, corrupt } = readMode(session, { root });
+  // A record this version can't read fails safe, as verify does: asks before writes.
+  if (!corrupt && !modes.includes("read-only")) return null;
   const what = isWriteCall(input, commandText);
+  if (what && corrupt && !modes.includes("read-only")) return `The work mode record for this session can't be read, so it is treated as read-only: this is ${what}. Allow it only if the user wants it; ${host === "codex" ? `$${PRODUCT.package}-mode off` : `/${PRODUCT.plugin}:mode off`} resets it.`;
   return what ? `Work mode read-only is on for this session: this is ${what}. Allow it only if the user wants it; ${host === "codex" ? `$${PRODUCT.package}-mode off` : `/${PRODUCT.plugin}:mode off`} ends read-only.` : null;
 }
 
@@ -267,9 +268,11 @@ export function readOnlyReason(input, commandText, { root = adRoot(), host = "cl
  * hook saw in this project folder, which with two sessions open in one folder may be the other
  * one (a known limit). A set from a session that isn't the folder's current one is refused:
  * the tool has no way to know which of two sessions its caller is without the id.
- * A set is stamped "tool", not "user": presets act on a mode the user set and take a tool's
- * only as tighten-only. A set never lifts a read-only the user set with the command: only the
- * user's own /mode off (or a new session) does.
+ * The tool is an agent's call, so it may only tighten (plan-only, read-only, guided,
+ * part-by-part, step-through) and its record says source "tool". It never relaxes, replaces or
+ * clears a mode the user set (source "user", the typed command) or one noticed in the user's own
+ * words (source "detected"): it can only add tightening modes to those. nonstop, loop, parallel,
+ * commit-each and ship, and `off` over a user's mode, are the user's own mode command.
  */
 export function modeTool(args, { cwd, session: caller = null, root = adRoot(), now = Date.now() } = {}) {
   const current = currentSession(cwd, { root });
@@ -280,10 +283,18 @@ export function modeTool(args, { cwd, session: caller = null, root = adRoot(), n
   if (caller && current && caller !== current) return "Work mode unchanged: another session is the current one in this folder, so this session's tool call can't set it. Set it with the mode command in the session you mean.";
   const p = parseModeArgs(args.mode);
   if (p.action === "set" && !p.modes.length) return `Unknown work mode ${p.bad.join(", ")}. Modes: ${MODE_NAMES.join(", ")}, or off.`;
-  const next = p.action === "off" ? [] : combine(p.modes).modes;
-  if (before.source === "user" && before.modes.includes("read-only") && !next.includes("read-only")) {
-    return `Work mode stays ${label(before.modes)}: the user set read-only; only the user's own mode command can end it.`;
+  const own = `only the user's own mode command can do that (${PRODUCT.displayName}: ${label(before.modes)} stays)`;
+  const theirs = before.modes.length > 0 && (before.source !== "tool" || before.corrupt);
+  if (before.corrupt) return `The session's mode record can't be read, so the tool changes nothing: ${own}.`;
+  if (p.action === "off") {
+    if (theirs) return `Work mode stays ${label(before.modes)}: it was set by ${before.source === "detected" ? "your own words" : "the user"}; ${own}.`;
+    writeMode(session, [], "tool", { root, now });
+    return statusLine([]);
   }
-  writeMode(session, next, "tool", { root, now });
-  return statusLine(next, { source: next.length ? "tool" : null, note: p.action === "set" ? combine(p.modes).note : null });
+  const loosening = p.modes.filter((m) => !TIGHTENING.includes(m));
+  if (loosening.length) return `Work mode stays ${label(before.modes)}: ${loosening.join(", ")} would loosen it; ${own}. The tool may set ${TIGHTENING.join(", ")}.`;
+  const c = combine(theirs ? [...before.modes, ...p.modes] : p.modes);
+  // Adding to the user's mode keeps their source: a tool call never turns it into the agent's.
+  writeMode(session, c.modes, theirs ? before.source : "tool", { root, now });
+  return statusLine(c.modes, { source: theirs ? before.source : "tool", note: c.note });
 }

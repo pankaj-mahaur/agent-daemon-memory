@@ -41,8 +41,8 @@ test("the verification router is named verify-change and the pack lists it first
   assert.ok(!VERIFY_PACK_SKILLS.includes("verify"), "the old router name is gone");
 });
 
-test("only the memory skill and the verify router are model-invocable; the five technique skills are not", () => {
-  assert.deepEqual(listed.map((s) => s.dir).sort(), [NAME, ROUTER].sort());
+test("only the memory skill, the verify router and next are model-invocable; the five technique skills are not", () => {
+  assert.deepEqual(listed.map((s) => s.dir).sort(), [NAME, ROUTER, "next"].sort());
   for (const t of VERIFY_PACK_SKILLS.filter((s) => s !== ROUTER)) {
     const s = skills.find((x) => x.dir === t);
     assert.ok(s?.typed, `${t}: disable-model-invocation: true (reached through the router)`);

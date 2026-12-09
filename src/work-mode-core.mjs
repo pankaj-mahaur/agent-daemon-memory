@@ -130,16 +130,26 @@ export const SOURCES = Object.freeze(["user", "tool", "detected"]);
  * a tool call or an override names counts only if it is one of these; commit-each, ship and
  * nonstop are the user's own words and are never taken from anything else.
  */
-export const TIGHTENING = Object.freeze(["plan-only", "read-only", "guided", "part-by-part", "step-through", "loop", "parallel"]);
+export const TIGHTENING = Object.freeze(["plan-only", "read-only", "guided", "part-by-part", "step-through"]);
 export const isTightening = (m) => TIGHTENING.includes(m);
 
-/** This session's mode record → { modes, source: "user"|"tool"|"detected"|null, at }. A name this version doesn't know is dropped. */
+/** A record that exists but can't be trusted: not a list of modes, or a mode name this version doesn't know. */
+const unreadable = (r) => !r || !Array.isArray(r.modes) || r.modes.some((m) => !MODE_NAMES.includes(m));
+
+/**
+ * This session's mode record → { modes, source: "user"|"tool"|"detected"|null, at, corrupt }.
+ * One rule for an unknown mode name, here, in modeRecordState and in readSessionMode: the record
+ * is corrupt (the known names are still returned, so the user sees them; callers that enforce a
+ * mode fail safe on corrupt, and a preset doesn't read it).
+ */
 export function readMode(session, { root = adRoot() } = {}) {
-  const empty = { modes: [], source: null, at: null };
+  const empty = { modes: [], source: null, at: null, corrupt: false };
   if (!session) return empty;
-  const r = readJson(fileOf(session, root));
-  if (!r || !Array.isArray(r.modes)) return empty;
-  return { modes: combine(r.modes).modes, source: SOURCES.includes(r.source) ? r.source : null, at: r.at ?? null };
+  const f = fileOf(session, root);
+  if (!fs.existsSync(f)) return empty;
+  const r = readJson(f);
+  if (!r || !Array.isArray(r.modes)) return { ...empty, corrupt: true };
+  return { modes: combine(r.modes).modes, source: SOURCES.includes(r.source) ? r.source : null, at: r.at ?? null, corrupt: unreadable(r) };
 }
 
 /**
@@ -149,20 +159,17 @@ export function readMode(session, { root = adRoot() } = {}) {
  * `session`: the real session id when the caller has it, read exactly (a session with no
  * record is auto). Without it, the newest session the prompt hook saw in this folder: with
  * two sessions open in one folder that can be the other one (scope "folder"). No session
- * recorded, or a record that isn't JSON, is readable: false with no modes (a preset then runs
- * on its own default). A mode name this version doesn't know is dropped, as readMode does.
+ * recorded, or a record that is corrupt (not JSON, or holding a mode name this version doesn't know, the one
+ * rule readMode and modeRecordState use), is readable: false with no modes (a preset then runs
+ * on its own default).
  */
 export function readSessionMode(cwd, { root = adRoot(), session = null } = {}) {
   const exact = typeof session === "string" && session !== "";
   const id = exact ? session : currentSession(cwd, { root });
   const scope = exact ? "session" : "folder";
   if (!id) return { session: null, modes: [], source: "none", readable: false, scope };
-  const f = fileOf(id, root);
-  if (fs.existsSync(f)) {
-    const r = readJson(f);
-    if (!r || !Array.isArray(r.modes)) return { session: id, modes: [], source: "none", readable: false, scope };
-  }
   const r = readMode(id, { root });
+  if (r.corrupt) return { session: id, modes: [], source: "none", readable: false, scope };
   return { session: id, modes: r.modes, source: r.modes.length ? r.source ?? "none" : "none", readable: true, scope };
 }
 
@@ -171,9 +178,7 @@ export function modeRecordState(session, { root = adRoot() } = {}) {
   if (!session) return "missing";
   const f = fileOf(session, root);
   if (!fs.existsSync(f)) return "missing";
-  const r = readJson(f);
-  if (!r || !Array.isArray(r.modes) || r.modes.some((m) => !MODE_NAMES.includes(m))) return "corrupt";
-  return "ok";
+  return unreadable(readJson(f)) ? "corrupt" : "ok";
 }
 
 export function currentSession(dir, { root = adRoot() } = {}) {

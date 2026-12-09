@@ -423,14 +423,19 @@ test("memory_mode says where the mode came from: set by you, or noticed in a pro
   const cwd = path.join(root, "proj");
   fs.mkdirSync(cwd, { recursive: true });
   say("plan first", root, cwd, "t1");
-  assert.match(WM.modeTool({}, { cwd, root }), /work mode plan-only \(noticed in your prompt: a suggestion until you set it\)/);
+  assert.match(WM.modeTool({}, { cwd, root }), /work mode plan-only \(from your prompt\)/);
   say(`/${PRODUCT.plugin}:mode loop`, root, cwd, "t1");
   assert.match(WM.modeTool({}, { cwd, root }), /work mode loop \(set by you\)/);
   assert.deepEqual({ ...WM.readSessionMode(cwd, { root }), session: undefined }, { session: undefined, modes: ["loop"], source: "user", readable: true, scope: "folder" });
+  // the tool adds a tightening mode to the user's and keeps the user's source; it can't add a loosening one
   WM.modeTool({ action: "set", mode: "guided" }, { cwd, root });
-  assert.match(WM.modeTool({}, { cwd, root }), /work mode guided \(set through the memory_mode tool, not by your command: it can only tighten a preset\)/);
+  assert.match(WM.modeTool({}, { cwd, root }), /work mode guided \+ loop \(set by you\)/);
+  assert.match(WM.modeTool({ action: "set", mode: "nonstop" }, { cwd, root }), /nonstop would loosen it/);
   say("hello", root, cwd, "t2");
-  assert.deepEqual(WM.readSessionMode(cwd, { root }), { session: "t2", modes: [], source: "none", readable: true, scope: "folder" });
+  WM.modeTool({ action: "set", mode: "guided" }, { cwd, root });
+  assert.match(WM.modeTool({}, { cwd, root }), /work mode guided \(set by the agent\)/);
+  say("hello", root, cwd, "t3");
+  assert.deepEqual(WM.readSessionMode(cwd, { root }), { session: "t3", modes: [], source: "none", readable: true, scope: "folder" });
   fs.rmSync(root, { recursive: true, force: true });
 });
 
@@ -541,12 +546,12 @@ test("the command sets the user source, the memory_mode tool sets tool, a notice
   fs.mkdirSync(cwd, { recursive: true });
   say("hello", root, cwd, "src1");
   assert.equal(WM.readSessionMode(cwd, { root }).source, "none");
-  say("just check please", root, cwd, "src1");
-  assert.equal(WM.readSessionMode(cwd, { root }).source, "detected");
   WM.modeTool({ action: "set", mode: "plan-only" }, { cwd, root });
   assert.deepEqual([WM.readSessionMode(cwd, { root }).modes, WM.readSessionMode(cwd, { root }).source], [["plan-only"], "tool"], "the tool is an agent's step, not the user's");
   say("just check please", root, cwd, "src1");
   assert.equal(WM.readSessionMode(cwd, { root }).source, "detected", "a noticed phrase may replace a tool call's mode");
+  WM.modeTool({ action: "set", mode: "guided" }, { cwd, root });
+  assert.equal(WM.readSessionMode(cwd, { root }).source, "detected", "a tool call adding to a noticed mode keeps the noticed source");
   say(`/${PRODUCT.plugin}:mode plan-only`, root, cwd, "src1");
   say("just check please", root, cwd, "src1");
   assert.equal(WM.readSessionMode(cwd, { root }).source, "user", "a noticed phrase never replaces a user's mode");
@@ -584,7 +589,7 @@ test("an override word applies only if it tightens: an agent can't claim a commi
 test("the facts block applies the override: `flows context --override <word>` gives the line, and refuses what doesn't tighten", () => {
   const base = ctx("build");
   fs.rmSync(base.root, { recursive: true, force: true });
-  for (const [word, row, line] of [["plan-only", "work-mode-override: plan-only", /^work-mode-line: Mode: plan-only \(from this run's override\)$/], ["loop", "work-mode-override: loop", /Mode: loop \(from this run's override\)/], ["ship", "work-mode-override: refused", /^work-mode-line: Mode: auto \(no preset default and no mode set by you; the override word was not applied/], ["commit-each", "work-mode-override: refused", /Mode: auto/], ["nonstop", "work-mode-override: refused", /Mode: auto/], ["turbo", "work-mode-override: refused", /an unknown override word was ignored/], ["invalid", "work-mode-override: refused", /unknown override/]]) {
+  for (const [word, row, line] of [["plan-only", "work-mode-override: plan-only", /^work-mode-line: Mode: plan-only \(from this run's override\)$/], ["step-through", "work-mode-override: step-through", /Mode: step-through \(from this run's override\)/], ["loop", "work-mode-override: refused", /Mode: auto/], ["ship", "work-mode-override: refused", /^work-mode-line: Mode: auto \(no preset default and no mode set by you; the override word was not applied/], ["commit-each", "work-mode-override: refused", /Mode: auto/], ["nonstop", "work-mode-override: refused", /Mode: auto/], ["turbo", "work-mode-override: refused", /an unknown override word was ignored/], ["invalid", "work-mode-override: refused", /unknown override/]]) {
     const c = ctx("build", { override: word, setup: ({ root, cwd }) => say("hello", root, cwd) });
     assert.equal(offGrammar(c.lines).length, 0, word);
     assert.ok(c.rows.includes(row), `${word}: ${c.rows.join(" | ")}`);
@@ -652,15 +657,15 @@ test("memory_mode: a write from a session that isn't the folder's current one is
   fs.mkdirSync(cwd, { recursive: true });
   say(`/${PRODUCT.plugin}:mode plan-only`, root, cwd, "A");
   say("hello", root, cwd, "B");
-  const set = (session, mode = "loop") => WM.modeTool({ action: "set", mode }, { cwd, root, session });
+  const set = (session, mode = "guided") => WM.modeTool({ action: "set", mode }, { cwd, root, session });
   assert.match(set("A"), /another session is the current one in this folder/);
   assert.deepEqual(WM.readMode("A", { root }).modes, ["plan-only"], "A's mode was not touched, and B's neither");
   assert.deepEqual(WM.readMode("B", { root }).modes, []);
   assert.match(WM.modeTool({}, { cwd, root, session: "A" }), /work mode plan-only \(set by you\)/, "A reads its own");
   assert.match(WM.modeTool({}, { cwd, root, session: "B" }), /work mode auto/);
-  assert.match(set("B"), /work mode loop/);
+  assert.match(set("B"), /work mode guided/);
   assert.equal(WM.readMode("B", { root }).source, "tool");
-  assert.match(set(null, "guided"), /work mode guided/, "with no session id the tool writes to the folder's current one (a known limit)");
+  assert.match(set(null, "part-by-part"), /work mode guided \+ part-by-part|part-by-part/, "with no session id the tool writes to the folder's current one (a known limit)");
   fs.rmSync(root, { recursive: true, force: true });
 });
 
@@ -717,7 +722,7 @@ test("the workflow prelude merges its mode arg with the same rules as the work-m
 
 // ---- one reading of an unknown mode name --------------------------------------------------------------------
 
-test("an unknown mode name in a record is dropped the same way by readMode and readSessionMode; a record that isn't JSON is unreadable", () => {
+test("an unknown mode name in a record is one rule everywhere: corrupt, the known names still shown, unreadable to a preset", () => {
   const root = tmp();
   const cwd = path.join(root, "proj");
   fs.mkdirSync(cwd, { recursive: true });
@@ -725,19 +730,22 @@ test("an unknown mode name in a record is dropped the same way by readMode and r
   const dir = path.join(root, "state", "work-modes");
   const file = path.join(dir, fs.readdirSync(dir).find((f) => f !== "current.json"));
   const write = (modes, source = "user") => fs.writeFileSync(file, JSON.stringify({ modes, source, at: 1 }));
-  for (const modes of [["read-only", "turbo"], ["turbo"], ["loop", "turbo", "x"], []]) {
+  for (const modes of [["read-only", "turbo"], ["turbo"], ["loop", "turbo", "x"]]) {
     write(modes);
     const a = WM.readMode("u1", { root });
     const b = WM.readSessionMode(cwd, { root });
-    assert.deepEqual(b.modes, a.modes, JSON.stringify(modes));
-    assert.equal(b.readable, true, JSON.stringify(modes));
+    assert.equal(a.corrupt, true, JSON.stringify(modes));
+    assert.equal(WM.modeRecordState("u1", { root }), "corrupt", JSON.stringify(modes));
+    assert.deepEqual([b.modes, b.readable, b.source], [[], false, "none"], `${JSON.stringify(modes)}: a preset doesn't read it`);
+    assert.deepEqual(a.modes, modes.filter((m) => MODE_NAMES.includes(m)), "the known names are still shown");
   }
-  write(["read-only", "turbo"]);
-  assert.deepEqual(WM.readSessionMode(cwd, { root }).modes, ["read-only"], "the known name survives");
+  write(["read-only"]);
+  assert.deepEqual([WM.readMode("u1", { root }).corrupt, WM.readSessionMode(cwd, { root }).readable], [false, true]);
   for (const bad of ["{not json", "null", '{"modes":"read-only"}', "[]"]) {
     fs.writeFileSync(file, bad);
     const s = WM.readSessionMode(cwd, { root });
     assert.deepEqual([s.modes, s.readable, s.source], [[], false, "none"], bad);
+    assert.equal(WM.readMode("u1", { root }).corrupt, true, bad);
   }
   fs.rmSync(root, { recursive: true, force: true });
 });
