@@ -15,7 +15,8 @@ import { readExact } from "../src/wrapup/util.mjs";
 import { resolveBacklog, resolveEval, resolveRetire, skillTree, backlogLine, evalText, memoryTarget } from "../src/wrapup/places.mjs";
 import { configPath, projectKey, readConfig } from "../src/wrapup/config.mjs";
 import { addProposal, listProposals } from "../src/wrapup/store.mjs";
-import { verifyRecord, signRecord } from "../src/wrapup/sign.mjs";
+import { verifyRecord } from "../src/wrapup/sign.mjs";
+import { proposalScope } from "../src/wrapup/store.mjs";
 import { briefTool } from "../src/wrapup/tools.mjs";
 import { updateSession } from "../src/wrapup/state.mjs";
 import { PRODUCT } from "../src/product.mjs";
@@ -417,17 +418,16 @@ test("submit: recurring-mistake and memory-stale name only this project's own ac
   assert.ok(brief.length <= 24_000, `the brief stays inside its cap (${brief.length})`);
 });
 
-test("signatures: a record signed before phase 2 still verifies; the new fields are signed when present", () => {
+test("signatures: the new fields are signed when present", () => {
+  const scope = proposalScope(P);
   const rec = addProposal(P, { kind: "handoff", title: "h", body: "state", why: "", evidence: [], flagged: false, flags: [], session: "s" });
-  assert.equal(verifyRecord(rec), true);
+  assert.equal(verifyRecord(rec, scope), true);
   // phase 2's fields are part of the signature only when the record has them
-  const legacy = { ...rec };
-  assert.equal(verifyRecord({ ...legacy, sig: signRecord(legacy) }), true);
   const withInput = addProposal(P, { kind: "eval-case", title: "e", target: "x-case", input: "a", expected: "b", why: "", evidence: [], flagged: false, flags: [], session: "s" });
-  assert.equal(verifyRecord(withInput), true);
-  for (const f of ["input", "expected"]) assert.equal(verifyRecord({ ...withInput, [f]: "tampered" }), false, f);
+  assert.equal(verifyRecord(withInput, scope), true);
+  for (const f of ["input", "expected"]) assert.equal(verifyRecord({ ...withInput, [f]: "tampered" }, scope), false, f);
   const counted = addProposal(P, { kind: "recurring-mistake", title: "r", target: "3", text: "a mistake keeps returning", count: 3, why: "", evidence: [], flagged: false, flags: [], session: "s" });
-  assert.equal(verifyRecord({ ...counted, count: 30 }), false);
+  assert.equal(verifyRecord({ ...counted, count: 30 }, scope), false);
 });
 
 test("the settings: backlog is per project, a damaged or missing file never chooses one, the default is none", () => {

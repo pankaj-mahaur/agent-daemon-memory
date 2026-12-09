@@ -8,6 +8,7 @@
 
 import fs from "node:fs/promises";
 import path from "node:path";
+import { appendMemoryFile, checkMemoryFile, MemoryFileRefused, readMemoryFile } from "../memory/memory-file.mjs";
 import { neutralizeText } from "./sanitize.mjs";
 import { isSkillName, renderSkillProposal } from "./skill-lesson.mjs";
 
@@ -139,21 +140,22 @@ function renderProposalMd(item, sessionId, kind, quarantineReasons) {
   return lines.join("\n");
 }
 
-export async function appendToMemory(memPath, items, sessionId, stamp) {
-  await fs.mkdir(path.dirname(memPath), { recursive: true });
-
+/**
+ * Append learnings to a memory file, deduplicated. The write goes through the one checked writer
+ * (memory/memory-file.mjs): a link anywhere on the way, or a real place outside the project, its data
+ * folder and its own Claude folder, refuses it (throws). `opts`: { cwd, env } or { roots } to judge by.
+ */
+export async function appendToMemory(memPath, items, sessionId, stamp, opts = {}) {
   // Read existing content (if any) — used both to seed a fresh file AND to
   // dedup against entries already present from previous sessions. Without
   // this, real-world dogfood runs accumulate the same "pattern: X" /
   // "decision: Y" line 4-5 times across a week's sessions because SQLite's
   // content-hash uniqueness only gates the episodic store, not this markdown.
-  let existing = "";
-  try {
-    existing = await fs.readFile(memPath, "utf8");
-  } catch { /* file doesn't exist yet */ }
-
+  const check = checkMemoryFile(memPath, opts);
+  if (!check.ok) throw new MemoryFileRefused(check.why, "OUTSIDE");
+  const existing = readMemoryFile(memPath, opts) ?? "";
   const add = planMemoryAppend(existing, items, sessionId, stamp);
-  if (add) await fs.appendFile(memPath, add, "utf8");
+  if (add) appendMemoryFile(memPath, add, opts);
 }
 
 /**

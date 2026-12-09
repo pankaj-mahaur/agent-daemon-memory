@@ -1,0 +1,133 @@
+// A strict reader of a SKILL.md front matter, for the skill-powers screen (screen.mjs). Not a YAML parser: the repository
+// has none, and a heavy one would parse more than the screen may trust. It reads only the top-level KEYS of the block and
+// refuses every YAML form that can make a key mean something other than what it looks like:
+//
+//   quoted keys           "hooks": and 'allowed-tools': (decoded, escapes included: "\x68ooks" is hooks)
+//   merge keys            <<: pulls the keys of another mapping in
+//   anchors and aliases   &a / *a / tags (!!x), at the start of a value or a list item or inside a flow collection
+//   flow mappings         { ... } or [ ... ] as the whole block, or a line that isn't `key: value`
+//   complex keys          `? key`
+//   tabs, duplicate keys  a repeated key is read differently by different parsers
+//
+// What is left is judged by name: the powers a skill may not gain without the user seeing it (hooks, allowed-tools, context,
+// agent, shell), a short list of keys that change nothing (name, description, ...), and everything else, which is flagged.
+
+/** Keys that add a power. The value is the name the review prints. */
+export const POWER_KEYS = new Map([
+  ["allowed-tools", "allowed-tools"],
+  ["hooks", "hooks"],
+  ["context", "context"],
+  ["agent", "agent"],
+  ["shell", "shell"]
+]);
+/** Keys a proposal may carry: they name or describe the skill, or say how it is offered. */
+export const SAFE_KEYS = new Set(["name", "description", "license", "metadata", "version", "compatibility", "when-to-use", "argument-hint", "disable-model-invocation", "user-invocable"]);
+
+const normKey = (k) => String(k).trim().toLowerCase().replace(/_/g, "-");
+
+const ESC = { 0: "\0", a: "\x07", b: "\b", t: "\t", n: "\n", v: "\v", f: "\f", r: "\r", e: "\x1b", " ": " ", '"': '"', "/": "/", "\\": "\\", N: "\u0085", _: "\u00a0", L: "\u2028", P: "\u2029" };
+
+/** The text of a double-quoted YAML scalar's inside, escapes decoded; null when it has an escape this reader doesn't know. */
+function unescapeDouble(s) {
+  let out = "";
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c !== "\\") {
+      out += c;
+      continue;
+    }
+    const n = s[++i];
+    if (n in ESC) out += ESC[n];
+    else if (n === "x" || n === "u" || n === "U") {
+      const len = n === "x" ? 2 : n === "u" ? 4 : 8;
+      const hex = s.slice(i + 1, i + 1 + len);
+      if (!new RegExp(`^[0-9A-Fa-f]{${len}}$`).test(hex)) return null;
+      const cp = parseInt(hex, 16);
+      if (cp > 0x10ffff) return null;
+      out += String.fromCodePoint(cp);
+      i += len;
+    } else return null;
+  }
+  return out;
+}
+
+const PLAIN_KEY = /^([A-Za-z0-9_][A-Za-z0-9_.-]*)[ \t]*:(?:[ \t]+(.*)|$)/;
+const QUOTED_KEY = /^("(?:[^"\\]|\\.)*"|'(?:[^']|'')*')[ \t]*:(?:[ \t]+(.*)|$)/;
+// A value or list item may not start with an anchor, an alias or a tag (a plain scalar can't start with one: it is YAML's own syntax).
+const SYNTAX_START = /^(?:-[ \t]+)*[&*!]/;
+const FLOW_SYNTAX = /[[{,][ \t]*[&*!]/;
+
+/**
+ * The front matter of a SKILL.md text, read strictly.
+ * → { present, keys: string[] (normalised, in order), powers: string[], unknown: string[], problems: string[] }
+ */
+export function parseFrontMatter(text) {
+  const t = String(text ?? "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const out = { present: false, keys: [], powers: [], unknown: [], problems: [] };
+  const open = /^[ \t\n]*---[ \t]*\n/.exec(t);
+  if (!open) return out;
+  out.present = true;
+  const rest = t.slice(open[0].length);
+  const close = /^(?:---|\.\.\.)[ \t]*$/m.exec(rest);
+  const fm = close ? rest.slice(0, close.index) : rest;
+  if (!close) out.problems.push("the front matter never closes");
+  const seen = new Set();
+  const problem = (m) => {
+    if (!out.problems.includes(m)) out.problems.push(m);
+  };
+  for (const raw of fm.split("\n")) {
+    const line = raw.replace(/[ \t]+$/, "");
+    if (/^\s*(#.*)?$/.test(line)) continue;
+    if (/^[ \t]*\t/.test(line)) problem("a tab in the front matter's indentation");
+    if (/^[ ]/.test(line)) {
+      // A continuation (an indented value, a list item, a nested key).
+      const body = line.trim();
+      if (SYNTAX_START.test(body) || /^[^\s:]+[ \t]*:[ \t]+[&*!]/.test(body)) problem("a YAML anchor, alias or tag");
+      if (/^["']?<<["']?[ \t]*:/.test(body)) problem("a YAML merge key (<<)");
+      if (/^\?(?:[ \t]|$)/.test(body)) problem("a YAML complex key (?)");
+      continue;
+    }
+    if (/^[{[]/.test(line)) {
+      problem("a flow mapping or list at the top of the front matter");
+      continue;
+    }
+    if (/^\?(?:[ \t]|$)/.test(line)) {
+      problem("a YAML complex key (?)");
+      continue;
+    }
+    if (/^<<[ \t]*:/.test(line) || /^["']<<["'][ \t]*:/.test(line)) {
+      problem("a YAML merge key (<<)");
+      continue;
+    }
+    let key;
+    let value;
+    let m = PLAIN_KEY.exec(line);
+    if (m) {
+      key = m[1];
+      value = m[2] ?? "";
+    } else if ((m = QUOTED_KEY.exec(line))) {
+      const q = m[1];
+      key = q[0] === '"' ? unescapeDouble(q.slice(1, -1)) : q.slice(1, -1).replace(/''/g, "'");
+      value = m[2] ?? "";
+      if (key === null) {
+        problem("a quoted key with an escape this screen can't read");
+        continue;
+      }
+    } else {
+      problem("a front matter line this screen can't read as `key: value`");
+      continue;
+    }
+    if (SYNTAX_START.test(value.trim()) || (/^[[{]/.test(value.trim()) && FLOW_SYNTAX.test(value))) problem("a YAML anchor, alias or tag");
+    const k = normKey(key);
+    if (k === "<<") {
+      problem("a YAML merge key (<<)");
+      continue;
+    }
+    if (seen.has(k)) problem(`the key ${k} twice`);
+    seen.add(k);
+    out.keys.push(k);
+    if (POWER_KEYS.has(k)) out.powers.push(POWER_KEYS.get(k));
+    else if (!SAFE_KEYS.has(k)) out.unknown.push(k);
+  }
+  return out;
+}

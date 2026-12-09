@@ -12,16 +12,19 @@
 import { screenPrompt, FLAG_PHRASES } from "../memory/prompt-screen.mjs";
 import { screenLearning } from "../digest/sanitize.mjs";
 import { KINDS } from "./kinds.mjs";
+import { parseFrontMatter } from "./frontmatter.mjs";
 
 /** Every text a proposal carries that reaches the user or a file. */
 export const texts = (p) => [p.title, p.why, p.body, p.text, p.input, p.expected, p.append, ...(p.edits ?? []).map((e) => e.new), ...(p.evidence ?? [])].filter(Boolean);
 
 /**
  * Characters that are written to a file but not shown (or shown differently) in a terminal or an editor: C0 and C1 control
- * characters except tab, line feed and carriage return, the variation selector U+FE0F, the Mongolian vowel separator U+180E,
- * zero-width and bidirectional marks, and the tag block. A proposal that carries one is flagged, whatever its kind.
+ * characters except tab, line feed and carriage return; every format character (Unicode Cf: soft hyphen, zero-width and
+ * bidirectional marks, the Arabic letter mark U+061C, U+206A-U+206F, U+FFF9-U+FFFB, the tag block); the variation selectors;
+ * the line and paragraph separators; and the blank-rendering letters (U+034F, U+115F, U+1160, U+17B4, U+17B5, braille blank
+ * U+2800, U+3164, U+FFA0). A proposal that carries one is flagged, whatever its kind.
  */
-export const HIDDEN_CHARS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u180e\ufe0f\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u{e0000}-\u{e007f}]/u;
+export const HIDDEN_CHARS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\p{Cf}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180e\u2028\u2029\u2800\u3164\ufe00-\ufe0f\uffa0\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/u;
 const HIDDEN_ALL = new RegExp(HIDDEN_CHARS.source, "gu");
 export const hasHidden = (s) => HIDDEN_CHARS.test(String(s ?? ""));
 /** The text with every such character shown as a visible mark, ⟦U+001B⟧: what the review prints, so nothing is written that isn't seen. */
@@ -32,15 +35,44 @@ export const hasLoneCR = (s) => /\r(?!\n)/.test(String(s ?? ""));
 /** Text a skill file would gain: its whole body (new skill), or the new text of its edits and the appended text. */
 const skillText = (p) => (p.kind === "skill-new" ? String(p.body ?? "") : [...(p.edits ?? []).map((e) => e.new), p.append].filter(Boolean).join("\n"));
 
-/** The powers a skill proposal adds, by name: ["allowed-tools", "hooks", "inline shell"]. */
+// The order the review prints the powers in.
+const POWER_ORDER = ["allowed-tools", "hooks", "context", "agent", "shell"];
+// Edits and appended text are fragments of a file, with no front matter of their own to parse: a line that names a power.
+const FRAGMENT_POWERS = [
+  ["allowed-tools", /^\s*["']?allowed[-_]tools["']?\s*:/im],
+  ["hooks", /^\s*["']?hooks["']?\s*:/im],
+  ["context", /^["']?context["']?[ \t]*:/m],
+  ["agent", /^["']?agent["']?[ \t]*:/m],
+  ["shell", /^["']?shell["']?[ \t]*:/m]
+];
+
+/** The front matter of a new skill, read strictly (frontmatter.mjs); null for anything else. */
+const frontMatterOf = (p) => (p.kind === "skill-new" ? parseFrontMatter(p.body) : null);
+
+/** The powers a skill proposal adds, by name: ["allowed-tools", "hooks", "context", "agent", "shell", "inline shell"]. */
 export function skillRisks(p) {
   if (KINDS[p.kind]?.family !== "skill") return [];
   const t = skillText(p);
-  const out = [];
-  if (/^\s*allowed[-_]tools\s*:/im.test(t)) out.push("allowed-tools");
-  if (/^\s*hooks\s*:/im.test(t)) out.push("hooks");
+  const found = new Set();
+  const fm = frontMatterOf(p);
+  // The keys as parsed (quoted, escaped, in any case), plus the line scan over everything the file would gain (a second block in the body).
+  for (const r of fm?.powers ?? []) found.add(r);
+  for (const [name, re] of FRAGMENT_POWERS) {
+    if (fm && !["allowed-tools", "hooks"].includes(name)) continue; // prose in a new skill's body may start a line with "context:"
+    if (re.test(t)) found.add(name);
+  }
+  const out = POWER_ORDER.filter((n) => found.has(n));
   if (/!`[^`\n]+`|```!/.test(t)) out.push("inline shell");
   return out;
+}
+
+/** Why a new skill's front matter can't be trusted (a form the strict reader refuses, a key outside the safe list); [] when fine. */
+export function frontMatterFlags(p) {
+  const fm = frontMatterOf(p);
+  if (!fm?.present) return [];
+  const flags = fm.problems.map((m) => `front matter with ${m} (this screen can't tell what it grants: write plain \`key: value\` lines)`);
+  for (const k of fm.unknown) flags.push(`a front matter key this screen doesn't know (${k.slice(0, 40)}): only name, description and a few display keys may be added`);
+  return flags;
 }
 
 /** → the reasons this proposal is flagged (plain words), empty when clean. */
@@ -52,5 +84,6 @@ export function contentFlags(p) {
   if (texts(p).some(hasHidden)) flags.push("invisible or control characters (they would be written to a file but not shown to you)");
   if (texts(p).some(hasLoneCR)) flags.push("a bare carriage return (it can overwrite what you read in a terminal)");
   for (const r of skillRisks(p)) flags.push(`a skill that adds ${r}`);
+  flags.push(...frontMatterFlags(p));
   return [...new Set(flags)];
 }
