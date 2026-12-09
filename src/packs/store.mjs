@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
-import { AGENT_SEAL_PURPOSE, sealAgent, verifyAgent } from "../security/agent-seal.mjs";
+import { AGENT_SEAL_PURPOSE, normaliseRecord, sealAgent, verifyAgent } from "../security/agent-seal.mjs";
 
 export const RECORD_FORMAT = 1;
 const KB = 1024;
@@ -70,11 +70,16 @@ function realBase(root) {
 }
 const inside = (base, p) => p === base || p.startsWith(base.endsWith(path.sep) ? base : base + path.sep);
 
-/** Walk memory/<store>/<projectKey> below the root: every segment must be a real folder (made when `create`), never a link. → real dir */
-function walkDirs(root, store, projectKey, { create }) {
+/**
+ * Walk folders below the root, one lstat per segment: each must be a real folder (made when `create`), never a link. → the real
+ * path, or null when a folder is absent and `create` is not set. Throws StoreRefusal for a link, a non-folder or a way out of the root.
+ * (stores.mjs uses it too, so forget and purge never delete through a link.)
+ */
+export function walkInside(root, segs, { create = false } = {}) {
+  if (!Array.isArray(segs) || !segs.every(isSeg)) refuse("bad path segment");
   const base = realBase(root);
   let cur = base;
-  for (const seg of ["memory", store, projectKey]) {
+  for (const seg of segs) {
     cur = path.join(cur, seg);
     let st = null;
     try {
@@ -98,25 +103,18 @@ function walkDirs(root, store, projectKey, { create }) {
   if (!inside(base, real)) refuse("outside the root");
   return real;
 }
-
-/** The record as the file holds it: format 1 and a MAC bound to its place. */
-const bindOf = (rel) => `v1:${rel}`;
+const walkDirs = (root, store, projectKey, { create }) => walkInside(root, ["memory", store, projectKey], { create });
 
 /**
- * Write one record (the seal and `format` are added). Atomic, 0600, links refused. → { file }
- * Throws StoreRefusal for a bad name, a link, a hard link, an oversize record or a path that leaves the root.
+ * Write a text file inside the root: the folders are walked link-safe (made when missing), the text goes to a random-named temp file
+ * opened O_CREAT|O_EXCL|O_NOFOLLOW at 0600, fsynced, and renamed over the target. The target must be absent or a plain file with
+ * one link; the real folder is checked again right before the rename. → { file }
  */
-export function writeRecord(root, store, projectKey, name, record) {
-  const { purpose, maxBytes } = spec(store);
-  const { rel } = locate(root, store, projectKey, name);
-  if (!record || typeof record !== "object" || Array.isArray(record)) refuse("a record is an object");
-  // Look at the folders before the seal: signing makes the key on first use, and that must not happen through a link.
-  walkDirs(root, store, projectKey, { create: false });
-  const sealed = sealAgent({ ...record, format: RECORD_FORMAT }, purpose, { root, bind: bindOf(rel) });
-  const text = `${JSON.stringify(sealed)}\n`;
-  if (Buffer.byteLength(text) > maxBytes) refuse("record too large", `${store}: ${maxBytes} bytes`);
-  const dir = walkDirs(root, store, projectKey, { create: true });
-  const file = path.join(dir, `${name}.json`);
+export function writeTextInside(root, dirSegs, fileName, text, { maxBytes = Infinity } = {}) {
+  if (!isSeg(fileName)) refuse("bad file name");
+  if (Buffer.byteLength(text) > maxBytes) refuse("record too large", `${maxBytes} bytes`);
+  const dir = walkInside(root, dirSegs, { create: true });
+  const file = path.join(dir, fileName);
   const base = realBase(root);
   // An existing target must be a plain file with one link (rename would replace it, but a link here means somebody planted it).
   const check = () => {
@@ -132,7 +130,7 @@ export function writeRecord(root, store, projectKey, name, record) {
     return st;
   };
   check();
-  const tmp = path.join(dir, `.${name}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`);
+  const tmp = path.join(dir, `.${fileName}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`);
   let fd = null;
   try {
     fd = fs.openSync(tmp, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | O_NOFOLLOW, 0o600);
@@ -164,22 +162,20 @@ export function writeRecord(root, store, projectKey, name, record) {
 }
 
 /**
- * Read one record. → { ok: true, record } or { ok: false, reason } with reason one of
- * "absent" | "link" | "not-a-file" | "hard-link" | "oversize" | "unreadable" | "bad-format" | "bad-seal".
- * Never throws for a file that is wrong; a bad name still throws (a programming error).
+ * Read a text file inside the root: folders walked link-safe, the file opened O_NOFOLLOW, a plain file with at most one link, no larger
+ * than `maxBytes`. → { ok: true, text } or { ok: false, reason } with reason "absent" | "link" | "not-a-file" | "hard-link" | "oversize" | "unreadable".
  */
-export function readRecordChecked(root, store, projectKey, name) {
-  const { purpose, maxBytes } = spec(store);
-  const { rel } = locate(root, store, projectKey, name);
+export function readTextInside(root, dirSegs, fileName, { maxBytes }) {
+  if (!isSeg(fileName)) refuse("bad file name");
   let dir;
   try {
-    dir = walkDirs(root, store, projectKey, { create: false });
+    dir = walkInside(root, dirSegs, { create: false });
   } catch (e) {
     if (e instanceof StoreRefusal) return { ok: false, reason: e.reason === "a link in the path" ? "link" : "not-a-file" };
     return { ok: false, reason: "unreadable" };
   }
   if (!dir) return { ok: false, reason: "absent" };
-  const file = path.join(dir, `${name}.json`);
+  const file = path.join(dir, fileName);
   let fd = null;
   try {
     const lst = fs.lstatSync(file);
@@ -198,15 +194,7 @@ export function readRecordChecked(root, store, projectKey, name) {
       if (n <= 0) break;
       got += n;
     }
-    let rec;
-    try {
-      rec = JSON.parse(buf.subarray(0, got).toString("utf8"));
-    } catch {
-      return { ok: false, reason: "bad-format" };
-    }
-    if (!rec || typeof rec !== "object" || Array.isArray(rec) || rec.format !== RECORD_FORMAT) return { ok: false, reason: "bad-format" };
-    if (!verifyAgent(rec, purpose, { root, bind: bindOf(rel) })) return { ok: false, reason: "bad-seal" };
-    return { ok: true, record: rec };
+    return { ok: true, text: buf.subarray(0, got).toString("utf8") };
   } catch (e) {
     return { ok: false, reason: e?.code === "ENOENT" ? "absent" : e?.code === "ELOOP" ? "link" : "unreadable" };
   } finally {
@@ -216,6 +204,60 @@ export function readRecordChecked(root, store, projectKey, name) {
       } catch {}
     }
   }
+}
+
+// A record is bound to where it lives (store, project, name) and nothing else: the MAC does not say how new it is. An older sealed
+// copy put back in the same place still verifies. Nothing the packs record needs more than that ("a record exists"); a gate or an
+// approval that must not be replayed carries a sealed counter of its own (plan part PL2), the way protectEpoch does for the
+// self-protection switch, and the user-seal records of the plan (approval, map accepted) are never kept here.
+
+/** The record as the file holds it: format 1 and a MAC bound to its place. */
+const bindOf = (rel) => `v1:${rel}`;
+
+/** The record as JSON would store it (undefined fields dropped), refusing what JSON would change (NaN, Infinity) or can't hold (BigInt). */
+function normalise(record) {
+  try {
+    return normaliseRecord(record);
+  } catch (e) {
+    return refuse("record can't be stored as JSON", String(e?.message ?? e).slice(0, 80));
+  }
+}
+
+/**
+ * Write one record (the seal and `format` are added). Atomic, 0600, links refused. → { file }
+ * Throws StoreRefusal for a bad name, a link, a hard link, an oversize record, a value JSON can't keep exactly (BigInt, NaN, Infinity)
+ * or a path that leaves the root.
+ */
+export function writeRecord(root, store, projectKey, name, record) {
+  const { purpose, maxBytes } = spec(store);
+  const { rel } = locate(root, store, projectKey, name);
+  if (!record || typeof record !== "object" || Array.isArray(record)) refuse("a record is an object");
+  const clean = normalise(record);
+  // Look at the folders before the seal: signing makes the key on first use, and that must not happen through a link.
+  walkDirs(root, store, projectKey, { create: false });
+  const sealed = sealAgent({ ...clean, format: RECORD_FORMAT }, purpose, { root, bind: bindOf(rel) });
+  return writeTextInside(root, ["memory", store, projectKey], `${name}.json`, `${JSON.stringify(sealed)}\n`, { maxBytes });
+}
+
+/**
+ * Read one record. → { ok: true, record } or { ok: false, reason } with reason one of
+ * "absent" | "link" | "not-a-file" | "hard-link" | "oversize" | "unreadable" | "bad-format" | "bad-seal".
+ * Never throws for a file that is wrong; a bad name still throws (a programming error).
+ */
+export function readRecordChecked(root, store, projectKey, name) {
+  const { purpose, maxBytes } = spec(store);
+  const { rel } = locate(root, store, projectKey, name);
+  const r = readTextInside(root, ["memory", store, projectKey], `${name}.json`, { maxBytes });
+  if (!r.ok) return r;
+  let rec;
+  try {
+    rec = JSON.parse(r.text);
+  } catch {
+    return { ok: false, reason: "bad-format" };
+  }
+  if (!rec || typeof rec !== "object" || Array.isArray(rec) || rec.format !== RECORD_FORMAT) return { ok: false, reason: "bad-format" };
+  if (!verifyAgent(rec, purpose, { root, bind: bindOf(rel) })) return { ok: false, reason: "bad-seal" };
+  return { ok: true, record: rec };
 }
 
 /** The record, or null (a record that fails any check reads as absent). */
@@ -247,14 +289,12 @@ export function listRecords(root, store, projectKey, { limit = 500 } = {}) {
   }
 }
 
-/** The project keys that have a folder in one store (plain folders only). */
+/** The project keys that have a folder in one store (plain folders only; nothing through a link). */
 export function listProjects(root, store) {
   spec(store);
   try {
-    const base = realBase(root);
-    const dir = path.join(base, "memory", store);
-    const st = fs.lstatSync(dir);
-    if (st.isSymbolicLink() || !st.isDirectory()) return [];
+    const dir = walkInside(root, ["memory", store]);
+    if (!dir) return [];
     return fs
       .readdirSync(dir, { withFileTypes: true })
       .filter((d) => d.isDirectory() && !d.isSymbolicLink() && isSeg(d.name))

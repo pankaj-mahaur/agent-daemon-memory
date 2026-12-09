@@ -107,7 +107,24 @@ PreToolUse matcher (`Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell`), so a R
 never reaches the check; the check judges it only where a host routes it. The seal stops a forged,
 copied or moved record, not a process with your file permissions. Records that stop verifying under
 the key now in place (a swapped or missing key) read as absent, and `storeIntegrity` reports
-"integrity failed, key changed"; forget and purge never delete the key while its records remain.
+"integrity failed, key changed"; forget and purge never delete the key while its records remain, and
+they never delete through a link (`memory/` and the store folder are walked first). A record is bound to
+its place (store, project, name) and to nothing else, so an older sealed copy put back in the same place
+still verifies: it says "this install wrote a record here", not how new it is. Anything that must not be
+replayed (the plan gate, an approval) carries a sealed counter of its own, planned for PL2.
+
+The pack switches (`plan.gate`, `packs.enabled`, `handoff.*`, `map.inject`, `evolve.*`) are sealed by the
+user's signer in `memory/pack-settings.json`, with a sealed counter in `hooks/pack-settings-epoch.json`
+that the settings must carry, so an old sealed copy fails; both folders are guarded against an agent's
+writes, both files are read without following a link (a link, a hard link or a file over 16 KB reads as
+absent) and written by the store's writer (temp file, `O_NOFOLLOW`, 0600, rename).
+
+Text recorded by a pack (handoff, map, plan) is shown to an agent only inside a fixed header and a block
+with a pinned origin, line by line: a line that reads as an instruction, an imperative ("must ...",
+"execute: ...", "next step: run ..."), or a claim of the user's approval is dropped, also when it is
+hidden by invisible characters or spaced-out letters. This is a heuristic: it lowers the odds that
+recorded text steers an agent and cannot make free text safe. The header, the origin and the user-only
+approval records are what hold; the patterns only remove the obvious lines.
 
 The switch is also bound to an epoch: a counter that `protect on` raises and every `protect
 off` record carries in its seal, so an old sealed "off" record, copied back, reads as on. The

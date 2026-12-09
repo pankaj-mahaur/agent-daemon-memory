@@ -123,5 +123,41 @@ test("the module imports nothing from user-seal and names no user-seal purpose",
   const code = text.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
   assert.doesNotMatch(code, /user-seal|user-only|user-proof/);
   for (const v of Object.values(SEAL_PURPOSE)) assert.equal(text.includes(`"${v}"`), false, `names ${v}`);
-  for (const v of ["verify-settings", "pack-settings", "plan-approve", "map-accepted", "handoff-reviewed"]) assert.equal(text.includes(v), false, `mentions ${v}`);
+  for (const v of ["verify-settings", "pack-settings", "pack-settings-epoch", "plan-approve", "map-accepted", "handoff-reviewed"]) assert.equal(text.includes(v), false, `mentions ${v}`);
+});
+
+test("F3: sealing is over the record as JSON keeps it: undefined dropped, NaN, Infinity and BigInt refused", () => {
+  const root = fresh();
+  const a = sealAgent({ x: 1, gone: undefined }, AGENT_SEAL_PURPOSE.planRecord, { root });
+  assert.equal("gone" in a, false);
+  assert.equal(verifyAgent(JSON.parse(JSON.stringify(a)), AGENT_SEAL_PURPOSE.planRecord, { root }), true, "what is read back verifies");
+  for (const bad of [NaN, Infinity, -Infinity, 1n]) assert.throws(() => sealAgent({ x: bad }, AGENT_SEAL_PURPOSE.planRecord, { root }), TypeError, String(bad));
+  assert.throws(() => sealAgent([1], AGENT_SEAL_PURPOSE.planRecord, { root }), /is an object/);
+});
+
+test("F5: the key is never made through a memory/ link", POSIX, () => {
+  const root = fresh();
+  const out = path.join(TMP, "key-out");
+  fs.mkdirSync(out);
+  fs.rmSync(path.join(root, "memory"), { recursive: true });
+  fs.symlinkSync(out, path.join(root, "memory"));
+  assert.throws(() => ensureAgentKey(root), /plain folder/);
+  assert.throws(() => sealAgent({}, AGENT_SEAL_PURPOSE.mapIndex, { root }), /plain folder/);
+  assert.deepEqual(fs.readdirSync(out), [], "no key landed behind the link");
+  assert.equal(readAgentKey(root), null);
+});
+
+test("F6: a key file with a second name (a hard link) is no key", POSIX, () => {
+  const root = fresh();
+  const k = ensureAgentKey(root);
+  const rec = sealAgent({ a: 1 }, AGENT_SEAL_PURPOSE.mapIndex, { root });
+  assert.equal(readAgentKey(root), k);
+  const copy = path.join(TMP, "key-hardlink");
+  fs.linkSync(agentKeyPath(root), copy);
+  assert.equal(readAgentKey(root), null);
+  assert.equal(verifyAgent(rec, AGENT_SEAL_PURPOSE.mapIndex, { root }), false, "nothing verifies while the key has another name");
+  assert.throws(() => ensureAgentKey(root), /isn't readable/);
+  fs.rmSync(copy);
+  assert.equal(readAgentKey(root), k);
+  assert.equal(verifyAgent(rec, AGENT_SEAL_PURPOSE.mapIndex, { root }), true);
 });

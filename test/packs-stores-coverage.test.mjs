@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { LOG_STORES, RECORD_STORES, listProjects, listRecords, readRecord, readRecordChecked, writeRecord } from "../src/packs/store.mjs";
-import { PACK_KEY_REL, PACK_SETTINGS_REL, PACK_STORES, exportExcluded, forgetProject, purgeAll, recordsRemain, storeDirs, storeIntegrity, uninstallLeftovers } from "../src/packs/stores.mjs";
+import { PACK_EPOCH_REL, PACK_KEY_REL, PACK_SETTINGS_REL, PACK_STORES, exportExcluded, forgetProject, purgeAll, recordsRemain, storeDirs, storeIntegrity, uninstallLeftovers } from "../src/packs/stores.mjs";
 import { agentKeyPath, readAgentKey } from "../src/security/agent-seal.mjs";
 
 const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad-pstores-")));
@@ -21,6 +21,12 @@ const fresh = () => {
   return root;
 };
 const POSIX = { skip: process.platform === "win32" };
+/** The user's switches and their epoch, as a settings write leaves them (content does not matter here). */
+function putSettings(root) {
+  fs.mkdirSync(path.join(root, "hooks"), { recursive: true });
+  fs.writeFileSync(path.join(root, "memory", "pack-settings.json"), "{}");
+  fs.writeFileSync(path.join(root, "hooks", "pack-settings-epoch.json"), "{}");
+}
 const A = "prj_aaa";
 const B = "prj_bbb";
 
@@ -48,7 +54,7 @@ test("every folder a full run creates under memory/ is in the list, and every li
 });
 
 test("no source file under src/packs names a memory/ folder that is not in the list", () => {
-  const known = new Set([...PACK_STORES.map((s) => s.id), "pack-agent"]);
+  const known = new Set([...PACK_STORES.map((s) => s.id), "pack-agent", "pack-settings"]); // (the last two are files)
   const base = fileURLToPath(new URL("../src/packs", import.meta.url));
   const files = [];
   const walk = (d) => {
@@ -68,9 +74,10 @@ test("no source file under src/packs names a memory/ folder that is not in the l
 test("export leaves out every store, the key and the settings", () => {
   const ex = exportExcluded();
   for (const s of PACK_STORES) assert.ok(ex.includes(`memory/${s.id}`), s.id);
-  assert.ok(ex.includes(PACK_KEY_REL) && ex.includes(PACK_SETTINGS_REL));
+  assert.ok(ex.includes(PACK_KEY_REL) && ex.includes(PACK_SETTINGS_REL) && ex.includes(PACK_EPOCH_REL));
   assert.equal(PACK_KEY_REL, "memory/pack-agent.key");
-  assert.equal(PACK_SETTINGS_REL, "packs/settings.json");
+  assert.equal(PACK_SETTINGS_REL, "memory/pack-settings.json");
+  assert.equal(PACK_EPOCH_REL, "hooks/pack-settings-epoch.json");
   assert.ok(Object.isFrozen(ex));
 });
 
@@ -78,17 +85,15 @@ test("the uninstall report names what exists (stores, key, settings) and nothing
   const root = fresh();
   assert.deepEqual(uninstallLeftovers(root), []);
   fullRun(root);
-  fs.mkdirSync(path.join(root, "packs"));
-  fs.writeFileSync(path.join(root, "packs", "settings.json"), "{}");
+  putSettings(root);
   fs.writeFileSync(path.join(root, "memory", "unrelated.json"), "{}");
-  assert.deepEqual(uninstallLeftovers(root).sort(), [...PACK_STORES.map((s) => s.rel), PACK_KEY_REL, PACK_SETTINGS_REL].sort());
+  assert.deepEqual(uninstallLeftovers(root).sort(), [...PACK_STORES.map((s) => s.rel), PACK_KEY_REL, PACK_SETTINGS_REL, PACK_EPOCH_REL].sort());
 });
 
 test("forget removes one project from every store; the other project, the key and the settings stay", () => {
   const root = fresh();
   fullRun(root);
-  fs.mkdirSync(path.join(root, "packs"));
-  fs.writeFileSync(path.join(root, "packs", "settings.json"), "{}");
+  putSettings(root);
   const key = readAgentKey(root);
   const r = forgetProject(root, A);
   assert.deepEqual(r.removed.sort(), PACK_STORES.map((s) => s.id).sort());
@@ -99,7 +104,7 @@ test("forget removes one project from every store; the other project, the key an
   }
   assert.equal(readAgentKey(root), key);
   assert.equal(readRecord(root, "plans", B, "r1").p, B, "the other project's record still verifies");
-  assert.ok(fs.existsSync(path.join(root, "packs", "settings.json")));
+  assert.ok(fs.existsSync(path.join(root, "memory", "pack-settings.json")));
   assert.deepEqual(forgetProject(root, A), { removed: [], failed: [] }, "again: nothing to do");
   // The last project: the key still stays.
   forgetProject(root, B);
@@ -129,15 +134,15 @@ test("forget never follows a link: a store folder that is a link is reported, an
 test("purge removes every store and then the key; the settings only when asked", () => {
   const root = fresh();
   fullRun(root);
-  fs.mkdirSync(path.join(root, "packs"));
-  fs.writeFileSync(path.join(root, "packs", "settings.json"), "{}");
+  putSettings(root);
   const r = purgeAll(root);
   assert.deepEqual(r.removed.sort(), PACK_STORES.map((s) => s.id).sort());
   assert.deepEqual([r.failed, r.keyRemoved, r.keyKept], [[], true, null]);
-  assert.deepEqual(fs.readdirSync(path.join(root, "memory")), []);
-  assert.ok(fs.existsSync(path.join(root, "packs", "settings.json")), "settings are the user's switches: a purge keeps them by default");
+  assert.deepEqual(fs.readdirSync(path.join(root, "memory")), ["pack-settings.json"], "only the settings are left in memory/");
+  assert.ok(fs.existsSync(path.join(root, "memory", "pack-settings.json")), "settings are the user's switches: a purge keeps them by default");
   purgeAll(root, { settings: true });
-  assert.equal(fs.existsSync(path.join(root, "packs", "settings.json")), false);
+  assert.equal(fs.existsSync(path.join(root, "memory", "pack-settings.json")), false);
+  assert.equal(fs.existsSync(path.join(root, "hooks", "pack-settings-epoch.json")), false);
   assert.equal(recordsRemain(root), false);
   // key: false keeps the key even when nothing is left.
   const r2 = fresh();
@@ -234,4 +239,38 @@ test("key lifecycle: after a key change, forget keeps the key; only a purge of e
   assert.notEqual(readAgentKey(root), "e".repeat(64));
   assert.equal(storeIntegrity(root).ok, true);
   assert.deepEqual(listRecords(root, "plans", A), ["new"]);
+});
+
+test("F4: with memory/ a link, forget and purge delete nothing outside the root and report the stores as failed", POSIX, () => {
+  const out = path.join(TMP, "f4-out");
+  for (const store of Object.keys(RECORD_STORES)) fs.mkdirSync(path.join(out, store, A), { recursive: true });
+  for (const store of Object.keys(RECORD_STORES)) fs.writeFileSync(path.join(out, store, A, "keep.json"), "keep");
+  fs.writeFileSync(path.join(out, "pack-agent.key"), "k".repeat(64));
+  const root = fresh();
+  fs.rmSync(path.join(root, "memory"), { recursive: true });
+  fs.symlinkSync(out, path.join(root, "memory"));
+  const f = forgetProject(root, A);
+  assert.deepEqual([f.removed, f.failed.sort()], [[], Object.keys(RECORD_STORES).sort()]);
+  const p = purgeAll(root, { settings: true });
+  assert.deepEqual(p.removed, []);
+  assert.deepEqual([p.failed.sort(), p.keyRemoved, p.keyKept], [Object.keys(RECORD_STORES).sort(), false, "records remain"]);
+  for (const store of Object.keys(RECORD_STORES)) assert.equal(fs.readFileSync(path.join(out, store, A, "keep.json"), "utf8"), "keep", store);
+  assert.equal(fs.readFileSync(path.join(out, "pack-agent.key"), "utf8"), "k".repeat(64));
+  assert.equal(recordsRemain(root), true);
+});
+
+test("F4: a link above one store (the store folder, or hooks/ for the epoch) is not followed either", POSIX, () => {
+  const out = path.join(TMP, "f4-out2");
+  fs.mkdirSync(path.join(out, A), { recursive: true });
+  fs.writeFileSync(path.join(out, A, "keep.json"), "keep");
+  const root = fresh();
+  fs.symlinkSync(out, path.join(root, "memory", "plans"));
+  assert.deepEqual(forgetProject(root, A).failed, ["plans"]);
+  assert.equal(fs.readFileSync(path.join(out, A, "keep.json"), "utf8"), "keep");
+  const hooksOut = path.join(TMP, "f4-hooks");
+  fs.mkdirSync(hooksOut);
+  fs.writeFileSync(path.join(hooksOut, "pack-settings-epoch.json"), "keep");
+  fs.symlinkSync(hooksOut, path.join(root, "hooks"));
+  purgeAll(root, { settings: true });
+  assert.equal(fs.readFileSync(path.join(hooksOut, "pack-settings-epoch.json"), "utf8"), "keep", "hooks/ is walked too before the epoch is removed");
 });

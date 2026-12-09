@@ -1,5 +1,6 @@
-// One creator for the files ad makes once and reads forever (the signing key <root>/memory/wrapup.key, the wrap-up root id): shared by
-// wrapup/sign.mjs and security/user-seal.mjs so both agree on how it is made. A plain exclusive-create write lets a concurrent reader see
+// One creator for the files ad makes once and reads forever: the pack signing key <root>/memory/pack-agent.key (security/agent-seal.mjs) today,
+// and the user's key <root>/memory/wrapup.key and the wrap-up root id once wrapup/sign.mjs and security/user-seal.mjs adopt it (PR 72;
+// on main they still make those with their own exclusive create). A plain exclusive-create write lets a concurrent reader see
 // an empty file (created, not yet written), and a reader that trims it to "" would sign with an empty key. So the value is written to a
 // private temp file first and then linked (or renamed) into place, which can't show a half-written file, and what is read back is what won.
 // Node built-ins only: hooks load it.

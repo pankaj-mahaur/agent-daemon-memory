@@ -48,7 +48,7 @@ export function readAgentKey(root, { fsx = fs } = {}) {
   try {
     const file = agentKeyPath(root);
     const st = fsx.lstatSync(file);
-    if (!st.isFile() || st.size > 256) return null;
+    if (!st.isFile() || st.nlink !== 1 || st.size > 256) return null; // (a second name for the key file is no key)
     const k = fsx.readFileSync(file, "utf8").trim();
     return KEY_RE.test(k) ? k : null;
   } catch {
@@ -59,6 +59,13 @@ export function readAgentKey(root, { fsx = fs } = {}) {
 /** The key, made once when there is none. Refuses a link or anything that isn't a well-formed key file (never trusts one). */
 export function ensureAgentKey(root) {
   const file = agentKeyPath(root);
+  // The key goes into <root>/memory: that folder must be a real folder, never a link that would take the key somewhere else.
+  try {
+    const mem = fs.lstatSync(path.dirname(file));
+    if (mem.isSymbolicLink() || !mem.isDirectory()) throw new Error("memory/ in ad's folder isn't a plain folder; the agent key is not made there");
+  } catch (e) {
+    if (e.code !== "ENOENT") throw e;
+  }
   let st = null;
   try {
     st = fs.lstatSync(file);
@@ -78,11 +85,26 @@ export function ensureAgentKey(root) {
 const canonical = (rec) => JSON.stringify(Object.keys(rec).filter((k) => k !== "mac").sort().map((k) => [k, rec[k]]));
 const macOf = (rec, purpose, bind, key) => createHmac("sha256", key).update(`${DOMAIN}\0${purpose}\0${String(bind ?? "")}\0${canonical(rec)}`).digest("hex");
 
+/**
+ * The record exactly as JSON will keep it: a field that is undefined is dropped before it is signed (it would otherwise be signed as null
+ * and read back missing), and a value JSON would change (NaN, Infinity: null) or cannot hold (BigInt) throws.
+ */
+export function normaliseRecord(rec) {
+  return JSON.parse(
+    JSON.stringify(rec, (_k, v) => {
+      if (typeof v === "bigint") throw new TypeError("a BigInt can't be sealed");
+      if (typeof v === "number" && !Number.isFinite(v)) throw new TypeError("a number that is not finite can't be sealed");
+      return v;
+    })
+  );
+}
+
 /** The record with its `mac`. Creates the key on first use. */
 export function sealAgent(rec, purpose, { root, bind = "" } = {}) {
   need(purpose);
+  const body = normaliseRecord(rec);
+  if (!body || typeof body !== "object" || Array.isArray(body)) throw new TypeError("agent-seal: a record is an object");
   const key = ensureAgentKey(root);
-  const body = { ...rec };
   delete body.mac;
   return { ...body, mac: macOf(body, purpose, bind, key) };
 }

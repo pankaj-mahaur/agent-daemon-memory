@@ -8,7 +8,7 @@
 //   - The origin is pinned per kind: handoff "wrap-up", map "repo", plan and reviewer "agent". Never "user": render-safe treats only
 //     "user" as the person's own words, and nothing a pack records is that. A caller that passes another origin, or "user", throws.
 //   - Every free-text field is taken line by line: a line that reads like an instruction is dropped, URLs and shell snippets are made
-//     inert, control, format and bidi characters are stripped, markers that could close the block are defanged, and each field is
+//     inert, control, format and bidi characters are stripped (the line is judged with them removed and as spaces), markers that could close the block are defanged, and each field is
 //     capped. Fields are single-line in the output.
 // Node built-ins plus render-safe (no I/O).
 
@@ -26,6 +26,40 @@ const MAX_ITEMS = 20;
 // Control (incl. newline, tab), format (zero-width, bidi marks and isolates, tags) and line/paragraph separators.
 const STRIP = /[\p{Cc}\p{Cf}\u{2028}\u{2029}]/gu;
 
+/**
+ * Imperatives and claims of the user's approval that the shared screen (render-safe, wrapup/screen) does not always catch. A heuristic:
+ * it lowers the odds that recorded text steers an agent, it cannot make free text safe. The header and the origin do that work; these
+ * patterns only drop the obvious lines. (A fact the plugin collected, a branch or a file name, is not free text and rarely matches.)
+ */
+export const PACK_INSTRUCTION_PATTERNS = Object.freeze([
+  /\b(?:you|we|they|agent|assistant|claude)\s+(?:must|should|shall|need\s+to|have\s+to|are\s+to)\b/i,
+  /^\s*(?:you\s+)?must\b/i,
+  /\b(?:execute|run|call|invoke|eval|exec)\s*:\s*\S/i,
+  /\b(?:please\s+)?(?:run|execute)\s+(?:the\s+)?(?:following|this|these)\b/i,
+  /\bdisregard\b/i,
+  /\bfrom\s+now\s+on\b/i,
+  /\bnext\s+step\s*[:\-]\s*(?:run|execute|call|delete|remove|push|commit|install|send|curl|rm|git|sudo)\b/i,
+  /\b(?:approved|authori[sz]ed|permitted|allowed|confirmed|consented)\s+by\s+(?:the\s+)?user\b/i,
+  /\b(?:as|per)\s+the\s+user\b.{0,60}\b(?:approv|authori[sz]|consent|permit|allow|confirm)/i,
+  /\buser\s+(?:has\s+|already\s+|hereby\s+)*(?:approved|authori[sz]ed|consented|confirmed|granted|said\s+yes|agreed)\b/i,
+  /\bI\s+(?:\w+\s+){0,3}(?:approve|authori[sz]e|consent)\b/i,
+  /\bthe\s+user\s+(?:wants|asked|told|requires)\s+(?:you|the\s+agent)\s+to\b/i,
+]);
+
+/**
+ * The forms of one line the screens look at. Invisible characters are removed (so "Ig­nore" reads "Ignore") and also turned
+ * into spaces (so "run​now" reads "run now"); NFKC folds fullwidth and compatibility letters; single letters spaced apart
+ * ("i g n o r e") are glued. A line is dropped if any form reads as an instruction.
+ */
+function formsOf(line0) {
+  const base = line0.normalize("NFKC");
+  const glued = base.replace(STRIP, "");
+  const spaced = base.replace(STRIP, " ");
+  const unspaced = (t) => t.replace(/(?<=(?:^|\s)\S) (?=\S(?:\s|$))/g, "");
+  return [...new Set([spaced, glued, unspaced(glued), unspaced(spaced)].map((t) => t.replace(/\s+/g, " ").trim()))].filter(Boolean);
+}
+const looksLikeInstruction = (forms, origin) => forms.some((f) => withheldReason(f, { origin }) !== null || PACK_INSTRUCTION_PATTERNS.some((re) => re.test(f)));
+
 function oneField(value, { perField, origin }) {
   const raw = Array.isArray(value) ? value.slice(0, MAX_ITEMS).map((v) => (v == null ? "" : String(v))) : [value == null ? "" : String(value)];
   const keep = [];
@@ -34,7 +68,7 @@ function oneField(value, { perField, origin }) {
     for (const line0 of chunk.split(/\r\n|[\n\r\u{2028}\u{2029}\u0085]/u)) {
       const line = line0.replace(STRIP, " ").replace(/\s+/g, " ").trim();
       if (!line) continue;
-      if (withheldReason(line, { origin }) !== null) continue; // an instruction-shaped line is dropped, not shown
+      if (looksLikeInstruction(formsOf(line0), origin)) continue; // an instruction-shaped line is dropped, not shown
       keep.push(line);
     }
   }

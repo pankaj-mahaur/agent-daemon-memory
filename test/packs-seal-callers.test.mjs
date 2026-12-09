@@ -99,7 +99,7 @@ test("nothing agent-side reaches a user-only pack module", () => {
 });
 
 test("only a user-only module (or a reader of the seal) names a pack purpose of the user's signer", () => {
-  const names = /SEAL_PURPOSE\s*\.\s*(?:packSettings|planApprove|mapAccepted|handoffReviewed)\b|["'`](?:pack-settings|plan-approve|map-accepted|handoff-reviewed)["'`]/;
+  const names = /SEAL_PURPOSE\s*\.\s*(?:packSettings|packSettingsEpoch|planApprove|mapAccepted|handoffReviewed)\b|["'`](?:pack-settings|pack-settings-epoch|plan-approve|map-accepted|handoff-reviewed)["'`]/;
   const bad = [];
   for (const f of FILES) {
     const r = rel(f);

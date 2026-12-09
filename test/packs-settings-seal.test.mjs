@@ -19,13 +19,21 @@ let n = 0;
 function fresh() {
   const root = path.join(TMP, `h-${++n}`, ".agent-daemon");
   fs.mkdirSync(path.join(root, "memory"), { recursive: true });
-  return { root, env: { AD_ROOT: root }, file: path.join(root, "packs", "settings.json") };
+  return { root, env: { AD_ROOT: root }, file: path.join(root, "memory", "pack-settings.json"), epochFile: path.join(root, "hooks", "pack-settings-epoch.json") };
 }
 const put = (c, rec) => {
   fs.mkdirSync(path.dirname(c.file), { recursive: true });
   fs.writeFileSync(c.file, JSON.stringify(rec));
 };
-const sealed = (c, rec) => put(c, sealRecord(rec, SEAL_PURPOSE.packSettings, { root: c.root }));
+const putEpoch = (c, epoch) => {
+  fs.mkdirSync(path.dirname(c.epochFile), { recursive: true });
+  fs.writeFileSync(c.epochFile, JSON.stringify(sealRecord({ v: 1, epoch }, SEAL_PURPOSE.packSettingsEpoch, { root: c.root })));
+};
+/** The file as a good write leaves it: sealed, carrying the epoch the sealed counter holds. */
+const sealed = (c, rec, epoch = 1) => {
+  putEpoch(c, epoch);
+  put(c, sealRecord({ ...rec, epoch }, SEAL_PURPOSE.packSettings, { root: c.root }));
+};
 const LOOSE = { "packs.enabled": "off", "plan.gate": "off", "evolve.log": "snippets", "evolve.research": "web" };
 
 test("defaults: packs on, plan gate auto, handoff and map on, log on, research local (D3, D4, D8)", () => {
@@ -160,5 +168,108 @@ test("a loosening is refused without a terminal and the dialog code, and a refus
     assert.throws(() => setPackSetting(k, v, { env: { ...c.env, AD_TOOL_SHELL: "1" }, interactive: true }), /user's decision/, `${k} from the agent's shell`);
   }
   assert.equal(fs.existsSync(c.file), false);
+  assert.equal(fs.existsSync(c.epochFile), false);
   assert.equal(fs.existsSync(path.join(c.root, "memory", "wrapup.key")), false, "a refusal makes no key");
+});
+
+test("F1: the settings live in the guarded memory/ folder, with their epoch in hooks/ (both folders self-protect denies an agent's writes)", () => {
+  const c = fresh();
+  assert.equal(packSettingsPath(c), path.join(c.root, "memory", "pack-settings.json"));
+  assert.equal(setPackSetting("handoff.draft", "off", c), "off");
+  assert.ok(fs.existsSync(c.file) && fs.existsSync(c.epochFile));
+  assert.equal(fs.existsSync(path.join(c.root, "packs")), false, "nothing under a packs/ folder");
+  if (process.platform !== "win32") for (const f of [c.file, c.epochFile]) assert.equal(fs.statSync(f).mode & 0o777, 0o600, f);
+  assert.deepEqual(fs.readdirSync(path.dirname(c.file)).filter((f) => f.endsWith(".tmp")), []);
+});
+
+test("F1: a link, a hard link or an oversize file in the settings' place reads as absent (the defaults), and the note says so", { skip: process.platform === "win32" }, () => {
+  const c = fresh();
+  sealed(c, { "plan.gate": "warn" });
+  assert.equal(packSetting("plan.gate", c), "warn");
+  const good = fs.readFileSync(c.file, "utf8");
+  // a symlink to the (validly sealed) file elsewhere
+  const elsewhere = path.join(TMP, `elsewhere-${n}.json`);
+  fs.writeFileSync(elsewhere, good);
+  fs.rmSync(c.file);
+  fs.symlinkSync(elsewhere, c.file);
+  assert.equal(packSetting("plan.gate", c), "auto", "a link is never followed");
+  assert.equal(readPackSettingsFile(c)["plan.gate"], undefined);
+  fs.rmSync(c.file);
+  // a hard link to it
+  fs.linkSync(elsewhere, c.file);
+  assert.equal(packSetting("plan.gate", c), "auto", "a hard link is refused");
+  fs.rmSync(c.file);
+  // oversize: a valid-looking sealed record padded past 16 KB
+  const rec = JSON.parse(good);
+  fs.writeFileSync(c.file, JSON.stringify({ ...rec, pad: "x".repeat(17 * 1024) }));
+  assert.equal(packSetting("plan.gate", c), "auto");
+  fs.writeFileSync(c.file, good);
+  assert.equal(packSetting("plan.gate", c), "warn", "the plain file counts again");
+  // the epoch record as a link
+  fs.rmSync(c.epochFile);
+  fs.symlinkSync(path.join(TMP, "nowhere"), c.epochFile);
+  assert.equal(packSetting("plan.gate", c), "auto");
+});
+
+test("F1: a sealed older copy of the file fails (the epoch counter), whether the copy is of the settings, of the epoch, or of both halves taken apart", () => {
+  const c = fresh();
+  sealed(c, { "plan.gate": "warn", "evolve.research": "web" }, 1);
+  const old = fs.readFileSync(c.file, "utf8");
+  const oldEpoch = fs.readFileSync(c.epochFile, "utf8");
+  assert.equal(packSetting("plan.gate", c), "warn");
+  // the user takes the loosening back: a newer sealed file, epoch 2
+  sealed(c, { "plan.gate": "block" }, 2);
+  assert.equal(packSetting("plan.gate", c), "block");
+  // replay the old, validly sealed file
+  fs.writeFileSync(c.file, old);
+  assert.equal(packSetting("plan.gate", c), "auto", "old settings, current epoch: no loosening, and no stale value either");
+  assert.equal(packSetting("evolve.research", c), "local");
+  assert.equal(packSettingsFileNote(c), "bad-seal");
+  // replay the old epoch record too (both halves of the old pair, in the two folders)
+  fs.writeFileSync(c.epochFile, oldEpoch);
+  assert.equal(packSetting("plan.gate", c), "warn", "both halves put back: that is two writes into two guarded folders, which self-protect stops");
+  // the new settings with the old epoch
+  sealed(c, { "plan.gate": "warn" }, 3);
+  fs.writeFileSync(c.epochFile, oldEpoch);
+  assert.equal(packSetting("plan.gate", c), "auto");
+  // no epoch record at all: nothing loosens
+  fs.rmSync(c.epochFile);
+  assert.equal(packSetting("plan.gate", c), "auto");
+  // an epoch of another purpose, another install or a non-integer is no epoch
+  for (const e of [0, -1, 1.5, "2", null]) {
+    fs.writeFileSync(c.epochFile, JSON.stringify(sealRecord({ v: 1, epoch: e }, SEAL_PURPOSE.packSettingsEpoch, { root: c.root })));
+    assert.equal(packSetting("plan.gate", c), "auto", String(e));
+  }
+  fs.writeFileSync(c.epochFile, JSON.stringify(sealRecord({ v: 1, epoch: 3 }, SEAL_PURPOSE.packSettings, { root: c.root })));
+  assert.equal(packSetting("plan.gate", c), "auto", "the epoch is sealed under its own purpose");
+});
+
+test("F1: every write raises the epoch; the writer refuses a link in the path and leaves no temp file", { skip: process.platform === "win32" }, () => {
+  const c = fresh();
+  const epochOf = () => JSON.parse(fs.readFileSync(c.epochFile, "utf8")).epoch;
+  setPackSetting("handoff.draft", "off", c);
+  assert.equal(epochOf(), 1);
+  const first = fs.readFileSync(c.file, "utf8");
+  setPackSetting("plan.gate", "block", c);
+  assert.equal(epochOf(), 2);
+  assert.equal(JSON.parse(fs.readFileSync(c.file, "utf8")).epoch, 2);
+  assert.equal(packSetting("plan.gate", c), "block");
+  fs.writeFileSync(c.file, first);
+  assert.equal(packSetting("plan.gate", c), "auto", "an earlier sealed write put back is not the current settings (its epoch is old)");
+  assert.equal(packSetting("handoff.draft", c), "off", "what it says that is tighter than the default still counts");
+  // memory/ replaced by a link: the write refuses and nothing lands outside
+  const d = fresh();
+  const out = path.join(TMP, `out-${n}`);
+  fs.mkdirSync(out);
+  fs.rmSync(path.join(d.root, "memory"), { recursive: true });
+  fs.symlinkSync(out, path.join(d.root, "memory"));
+  assert.throws(() => setPackSetting("handoff.draft", "off", d), /link in the path/);
+  assert.deepEqual(fs.readdirSync(out), []);
+  assert.equal(fs.existsSync(path.join(d.root, "hooks", "pack-settings-epoch.json")) && fs.existsSync(path.join(d.root, "memory", "pack-settings.json")), false);
+  // a planted link where the settings file goes
+  const e = fresh();
+  fs.symlinkSync(path.join(TMP, "victim.txt"), e.file);
+  fs.writeFileSync(path.join(TMP, "victim.txt"), "keep");
+  assert.throws(() => setPackSetting("handoff.draft", "off", e), /not a plain file/);
+  assert.equal(fs.readFileSync(path.join(TMP, "victim.txt"), "utf8"), "keep");
 });

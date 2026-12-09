@@ -1,5 +1,8 @@
 // The packs' switches, read on the hook path: node only (no SQLite, no git).
-//   <adRoot>/packs/settings.json   {"packs.enabled": "on", "plan.gate": "auto", ..., "mac": "<hex>"}   sealed with security/user-seal.mjs
+//   <adRoot>/memory/pack-settings.json   {"packs.enabled": "on", "plan.gate": "auto", ..., "epoch": 3, "mac": "<hex>"}   sealed with security/user-seal.mjs
+//   <adRoot>/hooks/pack-settings-epoch.json   {"v": 1, "epoch": 3, "mac": "<hex>"}   the counter the settings must carry (an old copy fails)
+// Both sit in folders self-protect guards against an agent's writes (memory/ and hooks/); both are read link-safe (a link, a hard link
+// or a file over 16 KB reads as absent).
 //   env AD_PACKS_<NAME>            may only TIGHTEN a switch (never loosen it)
 // Defaults (decisions D3, D4, D8): packs on; plan gate "auto" (a one-line nudge, a block only in plan-only mode, once per session);
 // handoff draft and inject on; map inject on; usage log "on" (hashes, skill names and outcome codes only); research "local".
@@ -12,10 +15,10 @@
 // This module only READS (verifySealed): it never seals and never makes the key. The sealing half is settings-write.mjs, which only
 // user-only commands import (a test keeps it out of the MCP server, the store and the hook steps).
 
-import fs from "node:fs";
 import path from "node:path";
 import { adRoot } from "../ad-root.mjs";
 import { SEAL_PURPOSE, verifySealed } from "../security/user-seal.mjs";
+import { readTextInside } from "./store.mjs";
 
 /**
  * key → { values: tightest first, default, env, what }. "Tighter" means less reach: the guard stricter, less data kept or shown,
@@ -43,17 +46,41 @@ export const loosensPackSetting = (key, value) => {
   return v !== null && rankOf(key, v) > rankOf(key, PACK_SETTING_DEFS[key].default);
 };
 
-export const packSettingsPath = ({ env = process.env } = {}) => path.join(adRoot({ env }), "packs", "settings.json");
+export const PACK_SETTINGS_FILE = "pack-settings.json";
+export const PACK_EPOCH_FILE = "pack-settings-epoch.json";
+export const PACK_SETTINGS_MAX_BYTES = 16 * 1024;
+export const packSettingsPath = ({ env = process.env } = {}) => path.join(adRoot({ env }), "memory", PACK_SETTINGS_FILE);
+export const packEpochPath = ({ env = process.env } = {}) => path.join(adRoot({ env }), "hooks", PACK_EPOCH_FILE);
 
-/** The raw file: { rec, signed, present } (rec is {} when missing or unreadable). */
-function readRaw(env) {
+const readJson = (root, dir, name) => {
+  const r = readTextInside(root, [dir], name, { maxBytes: PACK_SETTINGS_MAX_BYTES });
+  if (!r.ok) return { rec: null, present: r.reason !== "absent" };
   try {
-    const v = JSON.parse(fs.readFileSync(packSettingsPath({ env }), "utf8"));
-    if (!v || typeof v !== "object" || Array.isArray(v)) return { rec: {}, signed: false, present: true };
-    return { rec: v, signed: verifySealed(v, SEAL_PURPOSE.packSettings, { root: adRoot({ env }) }), present: true };
-  } catch (e) {
-    return { rec: {}, signed: false, present: e?.code !== "ENOENT" };
+    const v = JSON.parse(r.text);
+    return { rec: v && typeof v === "object" && !Array.isArray(v) ? v : null, present: true };
+  } catch {
+    return { rec: null, present: true };
   }
+};
+
+/** The sealed epoch (a positive integer), or 0 when there is none that verifies. */
+export function readPackEpoch({ env = process.env } = {}) {
+  const root = adRoot({ env });
+  const { rec } = readJson(root, "hooks", PACK_EPOCH_FILE);
+  return rec && Number.isSafeInteger(rec.epoch) && rec.epoch >= 1 && verifySealed(rec, SEAL_PURPOSE.packSettingsEpoch, { root }) ? rec.epoch : 0;
+}
+
+/**
+ * The raw file: { rec, signed, present } (rec is {} when missing or unreadable). Signed means: sealed by this install for pack-settings,
+ * AND its epoch equals the sealed epoch counter, so a sealed copy of an older file (a loosening the user has since taken back) fails.
+ */
+function readRaw(env) {
+  const root = adRoot({ env });
+  const { rec, present } = readJson(root, "memory", PACK_SETTINGS_FILE);
+  if (!rec) return { rec: {}, signed: false, present };
+  const epoch = readPackEpoch({ env });
+  const signed = epoch > 0 && rec.epoch === epoch && verifySealed(rec, SEAL_PURPOSE.packSettings, { root });
+  return { rec, signed, present: true };
 }
 
 /** The file's values that count: all valid ones when it is sealed, otherwise only the default or tighter. */

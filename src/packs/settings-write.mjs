@@ -1,4 +1,4 @@
-// The user-only half of the packs' switches: writes <adRoot>/packs/settings.json sealed with the user's signer
+// The user-only half of the packs' switches: writes <adRoot>/memory/pack-settings.json sealed with the user's signer
 // (security/user-seal.mjs, purpose pack-settings). Only user-only commands import this (`packs config` and `packs off`, P0.3): the MCP
 // server, the record store and every hook step read through settings.mjs and never seal. A test (packs-seal-callers) keeps it so.
 //
@@ -10,8 +10,8 @@
 import { adRoot } from "../ad-root.mjs";
 import { SEAL_PURPOSE, sealRecord } from "../security/user-seal.mjs";
 import { isUserOnlyProof, userOnlyRefusal, USER_ONLY_TEXTS } from "../security/user-only.mjs";
-import { writePrivate } from "../verify/state.mjs";
-import { PACK_SETTING_DEFS, loosensPackSetting, packSettingsPath, readPackSettingsFile, validValue } from "./settings.mjs";
+import { walkInside, writeTextInside } from "./store.mjs";
+import { PACK_EPOCH_FILE, PACK_SETTINGS_FILE, PACK_SETTING_DEFS, loosensPackSetting, readPackEpoch, readPackSettingsFile, validValue } from "./settings.mjs";
 
 /**
  * Set one switch. → the new value. `proof`: what userOnlyConfirm issued after the dialog code; a loosening takes one.
@@ -28,7 +28,16 @@ export function setPackSetting(key, value, { env = process.env, interactive = fa
     if (text) throw new Error(`Loosening ${key} is the user's decision: run \`packs config ${key}=${v}\` in your own terminal. (${text})`);
   }
   const root = adRoot({ env });
-  const next = sealRecord({ ...readPackSettingsFile(env), [key]: v }, SEAL_PURPOSE.packSettings, { root });
-  writePrivate(packSettingsPath({ env }), JSON.stringify(next, null, 2) + "\n");
+  // A sealed counter goes up with every write: the epoch record (hooks/) first, then the settings (memory/) carrying it. An old sealed
+  // copy of the settings carries an old epoch and is no settings; a crash between the two leaves the settings behind, which reads as
+  // the defaults (tighter), never looser. Both are written by the store's own writer (temp file, O_NOFOLLOW, 0600, rename).
+  // Walk both folders before anything is sealed: signing makes the user key on first use, and it must not do that through a link.
+  walkInside(root, ["memory"]);
+  walkInside(root, ["hooks"]);
+  const epoch = readPackEpoch({ env }) + 1;
+  const epochRec = sealRecord({ v: 1, epoch }, SEAL_PURPOSE.packSettingsEpoch, { root });
+  writeTextInside(root, ["hooks"], PACK_EPOCH_FILE, `${JSON.stringify(epochRec)}\n`, { maxBytes: 1024 });
+  const next = sealRecord({ ...readPackSettingsFile(env), [key]: v, epoch }, SEAL_PURPOSE.packSettings, { root });
+  writeTextInside(root, ["memory"], PACK_SETTINGS_FILE, `${JSON.stringify(next, null, 2)}\n`, { maxBytes: 16 * 1024 });
   return v;
 }

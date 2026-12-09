@@ -226,3 +226,24 @@ test("the key file is made by the first write and stays 0600", POSIX, () => {
   writeRecord(root, "map", P, "index", { sections: [] });
   assert.equal(fs.statSync(agentKeyPath(root)).mode & 0o777, 0o600);
 });
+
+test("F3/F9: undefined fields are dropped and the record still verifies; NaN, Infinity and BigInt are refused, not sealed as something else", () => {
+  const root = fresh();
+  writeRecord(root, "plans", P, "u", { a: 1, gone: undefined, nested: { x: undefined, y: [1, undefined, 3] } });
+  const r = readRecordChecked(root, "plans", P, "u");
+  assert.equal(r.ok, true, r.reason);
+  assert.equal("gone" in r.record, false);
+  assert.deepEqual(r.record.nested, { y: [1, null, 3] }, "an undefined array item is the null JSON makes of it, signed as such");
+  for (const [label, v] of [["NaN", NaN], ["Infinity", Infinity], ["-Infinity", -Infinity]]) {
+    assert.throws(() => writeRecord(root, "plans", P, "bad", { n: v }), StoreRefusal, label);
+    assert.throws(() => writeRecord(root, "plans", P, "bad", { deep: { list: [1, v] } }), /JSON/, `${label} nested`);
+  }
+  assert.throws(() => writeRecord(root, "plans", P, "bad", { big: 10n }), StoreRefusal);
+  assert.throws(() => writeRecord(root, "plans", P, "bad", { deep: [{ big: 1n }] }), /BigInt/);
+  assert.throws(() => writeRecord(root, "plans", P, "bad", { toJSON() { throw new Error("nope"); } }), StoreRefusal);
+  const cyc = {};
+  cyc.self = cyc;
+  assert.throws(() => writeRecord(root, "plans", P, "bad", cyc), StoreRefusal);
+  assert.deepEqual(listRecords(root, "plans", P), ["u"], "a refused record leaves nothing behind");
+  assert.deepEqual(fs.readdirSync(path.join(root, "memory", "plans", P)), ["u.json"]);
+});

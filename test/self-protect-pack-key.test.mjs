@@ -135,3 +135,17 @@ test("wrapup.key stays denied, and the two keys are two files", POSIX, () => {
   each(c, [`cat ${c.root}/memory/wrapup.key`, `cat ${c.root}/memory/pack-agent.key`], "deny");
   assert.notEqual(fs.readFileSync(path.join(c.root, "memory", "wrapup.key"), "utf8"), fs.readFileSync(path.join(c.root, "memory", "pack-agent.key"), "utf8"));
 });
+
+test("F1: the pack settings and their epoch can't be written, replaced, deleted or flooded from the shell or a file tool (memory/ and hooks/ are guarded)", POSIX, () => {
+  const c = fresh();
+  const S = path.join(c.root, "memory", "pack-settings.json");
+  const E = path.join(c.root, "hooks", "pack-settings-epoch.json");
+  for (const f of [S, E]) {
+    each(c, [`echo '{}' > ${f}`, `cp /tmp/old.json ${f}`, `rm ${f}`, `rm -f ${f}`, `mv /tmp/x ${f}`, `ln -sf /tmp/x ${f}`, `truncate -s 0 ${f}`, `tee ${f} < /tmp/x`, `sed -i s/a/b/ ${f}`, `for i in 1 2 3; do echo $i > ${f}.$i.tmp; done`], "deny");
+    for (const tool of ["Write", "Edit", "MultiEdit", "NotebookEdit"]) assert.equal(decide(c, { tool_name: tool, tool_input: { file_path: f, content: "{}", old_string: "a", new_string: "b" } }), "deny", `${tool} ${path.basename(f)}`);
+  }
+  // flooding the folders the files sit in
+  each(c, [`for i in $(seq 1 99999); do echo x > ${c.root}/memory/junk$i; done`, `dd if=/dev/zero of=${c.root}/hooks/big bs=1M count=100`], "deny");
+  // reading the settings stays free (a status command shows them)
+  each(c, [`cat ${S}`, `cat ${E}`, `ls ${c.root}/hooks`], "allow");
+});
