@@ -119,11 +119,10 @@ test("the root id and key are made whole or not at all: many processes at once a
   const os = await import("node:os");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ad-sign-race-"));
   const script = `
-    process.env.AD_ROOT = ${JSON.stringify(path.join(dir, "root"))};
     const { signRecord } = await import(${JSON.stringify(new URL("../src/wrapup/sign.mjs", import.meta.url).href)});
     process.stdout.write(signRecord({ id: "x", status: "pending" }, "proj"));`;
   const run = () => new Promise((resolve) => {
-    const c = spawn(process.execPath, ["--input-type=module", "-e", script], { env: { ...process.env, AD_ROOT: path.join(dir, "root"), NODE_TEST_CONTEXT: "" } });
+    const c = spawn(process.execPath, ["--input-type=module", "-e", script], { env: (({ AD_ROOT, ...rest }) => ({ ...rest, HOME: dir, USERPROFILE: dir, NODE_TEST_CONTEXT: "" }))(process.env) });
     let out = "";
     c.stdout.on("data", (d) => (out += d));
     c.on("close", () => resolve(out));
@@ -131,8 +130,8 @@ test("the root id and key are made whole or not at all: many processes at once a
   const outs = await Promise.all(Array.from({ length: 12 }, run));
   assert.equal(new Set(outs).size, 1, "every process signed with the same key and root id");
   assert.match(outs[0], /^[0-9a-f]{64}$/);
-  assert.equal(fs.readFileSync(path.join(dir, "root", "memory", "wrapup.rootid"), "utf8").length, 32);
-  assert.deepEqual(fs.readdirSync(path.join(dir, "root", "memory")).filter((f) => f.endsWith(".tmp")), [], "no temp file is left behind");
+  assert.equal(fs.readFileSync(path.join(dir, ".agent-daemon", "memory", "wrapup.rootid"), "utf8").length, 32);
+  assert.deepEqual(fs.readdirSync(path.join(dir, ".agent-daemon", "memory")).filter((f) => f.endsWith(".tmp")), [], "no temp file is left behind");
   fs.rmSync(dir, { recursive: true, force: true });
   void spawnSync;
 });
