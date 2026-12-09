@@ -36,6 +36,12 @@ export async function runPromptSubmit(ctx) {
       const out = await h.run(ctx);
       ctx.suppress = true;
       ctx.typedOut = out ?? null;
+      // A handler that answers for the user alone (the plan's status shows the approve code) blocks the prompt: `reason` goes to the user and the
+      // model never sees the prompt or the text (nothing of it is captured, extracted or recalled either).
+      if (typeof out?.block === "string" && out.block) {
+        ctx.print({ decision: "block", reason: out.block });
+        return 0;
+      }
     } catch {
       // a failed handler leaves the prompt to the old path
     }

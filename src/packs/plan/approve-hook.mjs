@@ -9,7 +9,7 @@
 //   - the line is exactly `approve <code>`: 10 or more hex digits of the plan's KEYED code (an HMAC of the plan's full hash under the agent key,
 //     shown as abcde-12345), so the code cannot be ground offline the way a 32-bit hash prefix can; it is recomputed from THIS session's current
 //     plan as it is now (a stale code, an old version's or another plan's is refused, and the current one is named),
-//   - no second agent runs above this session (an agent that started it in a pty: plan/ancestry.mjs),
+//   - (not a refusal) a second agent above this session only adds a warning line to the user's reply (plan/ancestry.mjs),
 //   - the packs are on.
 // The reply the user sees echoes the title and the counts of steps, files and acceptance items, so a plan swapped after they read it shows.
 // Then it signs {plan, project, hash, session, by: "user", at} with the user's key (purpose plan-approve) and stores it in the plan.
@@ -28,6 +28,8 @@ import { CODE_RE, approveCode, parsePlanCommand } from "./command.mjs";
 import { approvalState, planCode } from "./approval.mjs";
 import { agentAbove } from "./ancestry.mjs";
 import { cleanLine, formatCode, hashOf, progress } from "./model.mjs";
+import { lintPlan } from "./lint.mjs";
+import { statusScreen } from "./render.mjs";
 import { currentPlan, readPlan, writePlan } from "./store.mjs";
 import { snoozeSession, validSession, writePlanPointer } from "./session.mjs";
 
@@ -66,56 +68,77 @@ export function approvePlan({ root, project, session, prefix, now = Date.now() }
   return { ok: false, why: "changed" };
 }
 
-const say = (line, context = line) => ({ systemMessage: `${NAME}: ${line}`, context });
+/** A reply: `systemMessage` is for the user alone; `context` (what the model is told) never carries the approve code or plan text. */
+const say = (line, context) => ({ systemMessage: `${NAME}: ${line}`, ...(context ? { context } : {}) });
+const REFUSED = "The user's plan command was refused or changed nothing (the user was told why).";
 
 /**
  * The prompt hook's typed handler for the plan command (hooks/core/pack-typed.mjs). `ctx` is the dispatcher's: { input, host, source, projectDir }.
- * → { systemMessage, context } for approve and snooze; null for the other verbs (claimed, nothing to say).
+ * → { systemMessage, context } for approve and snooze; { block } for status (the prompt is blocked and the text goes to the user alone); null for
+ * the other verbs (claimed, nothing to say).
  */
 export async function typedPlan(ctx, { chain } = {}) {
   const input = ctx.input ?? {};
   const cmd = parsePlanCommand(String(input.prompt ?? ""), ctx.host);
-  if (!cmd || (cmd.verb !== "approve" && cmd.verb !== "snooze")) return null;
+  if (!cmd || !["approve", "snooze", "status", ""].includes(cmd.verb)) return null;
   const env = process.env;
   // First, before anything is read: an agent's shell never approves.
-  if (cmd.verb === "approve" && agentShell(env)) return say("plan approve refused: this came from an agent's shell. Only a line you type yourself approves a plan.");
-  if (packSetting("packs.enabled", { env }) === "off") return say("the packs are off (packs.enabled=off), so nothing was changed.");
-  if (ctx.source?.typed !== true) return say(`plan ${cmd.verb} refused: it was not typed by you (a scheduled, background or headless prompt can't ${cmd.verb} a plan).`);
+  if (cmd.verb === "approve" && agentShell(env)) return say("plan approve refused: this came from an agent's shell. Only a line you type yourself approves a plan.", REFUSED);
+  const status = cmd.verb === "status" || cmd.verb === "";
+  // (status is read-only: a prompt it cannot answer for the user goes on to the model, whose skill says to point at `packs plan`)
+  if (packSetting("packs.enabled", { env }) === "off") return status ? null : say("the packs are off (packs.enabled=off), so nothing was changed.", REFUSED);
+  if (ctx.source?.typed !== true) return status ? null : say(`plan ${cmd.verb} refused: it was not typed by you (a scheduled, background or headless prompt can't ${cmd.verb} a plan).`, REFUSED);
   const session = input.session_id;
-  if (!validSession(session)) return say(`plan ${cmd.verb} refused: this prompt carries no session id.`);
+  if (!validSession(session)) return status ? null : say(`plan ${cmd.verb} refused: this prompt carries no session id.`, REFUSED);
   const root = adRoot({ env });
+  if (status) return statusReply({ root, session, input, ctx, env });
   if (cmd.verb === "snooze") {
     snoozeSession(root, session);
     return say("plan nudges are snoozed for this session.", "plan nudges are snoozed for this session (the user typed it).");
   }
   const prefix = approveCode(cmd);
   if (!prefix) return say(`plan approve takes the plan's approve code, as one line: ${typedForm(ctx.host)} approve <the code the plan shows, like abcde-12345>.`);
-  // A second agent above this one (an agent that started this session in a pty) is not you typing.
-  if (agentAbove({ chain })) return say("plan approve refused: another agent is running above this session, so this line may not be yours. Type it in a terminal you opened yourself.");
+  // A warning, never a refusal: another agent process above this session may be driving this terminal (a pty an agent types into reads like you).
+  // The chain check can be dodged (a detached multiplexer drops the outer agent from it) and can flag a real user whose multiplexer server was first
+  // started inside an agent session, so it only adds a line to the user-only reply.
+  const warn = agentAbove({ chain }) ? " Note: an agent process runs above this session and may be driving this terminal; if that was not you typing, void it by amending the plan or run `packs plan` to check." : "";
   const cwd = String(input.cwd || ctx.projectDir?.(input, ctx.host) || process.cwd());
   const project = packProjectKey(cwd, { create: false, env });
-  if (!project) return say("plan approve: this folder has no plan.");
+  if (!project) return say("plan approve: this folder has no plan.", REFUSED);
   let r;
   try {
     r = approvePlan({ root, project, session, prefix });
   } catch (e) {
-    return say(`plan approve could not store the approval (${cleanLine(e?.message).slice(0, 100)}). Nothing was approved.`);
+    return say(`plan approve could not store the approval (${cleanLine(e?.message).slice(0, 100)}). Nothing was approved.`, REFUSED);
   }
   if (!r.ok) {
-    if (r.why === "mismatch" && !r.current) return say("plan approve: that is not a plan hash.");
-    if (r.why === "no-plan") return say("plan approve: this session has no open plan. Nothing was approved.");
-    if (r.why === "mismatch") return say(`plan approve: that code is not this session's current plan${r.current ? ` (its code is ${r.current})` : ""}. Nothing was approved. Plans change as they are amended: check the plan and type the current code.`);
-    return say("plan approve: the plan changed while it was being approved. Nothing was approved; check the plan and approve again.");
+    if (r.why === "mismatch" && !r.current) return say("plan approve: that is not a plan code.", REFUSED);
+    if (r.why === "no-plan") return say("plan approve: this session has no open plan. Nothing was approved.", REFUSED);
+    // (the current code is in the user-only message: the model is never told it)
+    if (r.why === "mismatch") return say(`plan approve: that code is not this session's current plan${r.current ? ` (its code is ${r.current})` : ""}. Nothing was approved. Plans change as they are amended: check the plan with the status command and type the current code.`, REFUSED);
+    return say("plan approve: the plan changed while it was being approved. Nothing was approved; check the plan and approve again.", REFUSED);
   }
   const h = formatCode(r.code);
   if (r.already) {
     if (Math.abs(Date.now() - Number(r.approvedAt)) < DUPLICATE_MS) return null;
-    return say(`plan ${h} is already approved.`);
+    return say(`plan ${h} is already approved.`, "The user's plan is already approved.");
   }
   // What was approved, in the user's own terminal line: the title and the counts, so a plan swapped after the user read it is visible.
   const title = cleanLine(r.record.title).slice(0, 60);
   const counts = `${progress(r.record).total} steps, ${(r.record.files ?? []).length} files, ${(r.record.acceptance ?? []).length} acceptance items`;
-  return say(`plan ${h} approved: "${title}" (${counts}). The approval holds until its title, goal, files, checklist or acceptance change.`, `The user approved plan ${h} by typing the approve line (the plan's text is not repeated here). The approval is void if the plan's title, goal, files, checklist or acceptance are amended.`);
+  return say(`plan ${h} approved: "${title}" (${counts}). The approval holds until its title, goal, files, checklist or acceptance change.${warn}`, `The user approved the plan by typing the approve line (the plan's text and code are not repeated here). The approval is void if the plan's title, goal, files, checklist or acceptance are amended.`);
 }
 
 const typedForm = (host) => (host === "codex" ? `$${PRODUCT.package}-plan` : `/${PRODUCT.plugin}:plan`);
+
+/** `plan status`: the plan for the user alone. The prompt is blocked and the text is the block's reason, so it never reaches the model. */
+function statusReply({ root, session, input, ctx, env }) {
+  const cwd = String(input.cwd || ctx.projectDir?.(input, ctx.host) || process.cwd());
+  const project = packProjectKey(cwd, { create: false, env });
+  const cur = project ? currentPlan(root, project, session, { adopt: true }) : null;
+  if (!cur) return { block: `${NAME}: plan: this session and project have no open plan yet. The agent writes one before a big change.` };
+  const state = approvalState(cur.record, { root, project });
+  const lint = lintPlan(cur.record, { cwd });
+  const from = cur.via === "adopted" ? "\n(a plan from an earlier session in this project)" : "";
+  return { block: `${statusScreen(cur.record, state, lint)}${from}` };
+}

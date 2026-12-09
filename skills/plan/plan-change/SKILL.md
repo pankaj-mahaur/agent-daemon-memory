@@ -20,7 +20,7 @@ Call `plan_get`. A plan for this session (or an earlier one in this project) may
 
 ## 3. Write, show, wait
 
-No plan yet: read `../plan-write/SKILL.md`, then call `plan_write` (action submit). Show the user the plan and the approve line the tool returns. Then stop and wait for them. Do not start the work as if it were approved.
+No plan yet: read `../plan-write/SKILL.md`, then call `plan_write` (action submit). Tell the user the plan is written and that they can read it, with its approve code, by typing the plan `status` command (the prompt hook answers it for them alone: you never see the code, so never look for it, guess it or repeat any code). Then stop and wait for them. Do not start the work as if it were approved.
 
 ## 4. Work, tracking
 

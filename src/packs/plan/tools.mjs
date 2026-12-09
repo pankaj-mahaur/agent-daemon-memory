@@ -55,7 +55,7 @@ export async function planWriteTool(args = {}, ctx = {}) {
     if (args.action === "submit") {
       const r = submitPlan(base);
       const state = approvalState(r.record, { root: s.root, project: s.project });
-      return ["Plan recorded.", planView(r.record, state, r.lint.findings.length ? r.lint : null), "Show the user the plan and the approve line above, then wait for them; do not tell them it is approved."].join("\n");
+      return ["Plan recorded.", planView(r.record, state, r.lint.findings.length ? r.lint : null), "Tell the user the plan is written and that they can read it and approve it with the plan status command; then wait for them. Do not tell them it is approved, and do not repeat any code."].join("\n");
     }
     if (args.action === "amend") {
       const r = amendPlan(base);

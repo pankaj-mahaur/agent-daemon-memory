@@ -18,7 +18,7 @@ Cost: a tick or a note is a small tool call with no extra turn. An amend that ch
 
 ## When the plan has to change
 
-If the work needs a file the plan does not list, a different step or a different goal, `amend` the plan: that changes what the user approved, so the approval is void. Say so plainly, show the changed plan and the new approve line, and wait for the user before going on with the part that changed.
+If the work needs a file the plan does not list, a different step or a different goal, `amend` the plan: that changes what the user approved, so the approval is void. Say so plainly, tell them the plan changed and that the plan `status` command shows them the new version and its new code (you never see it), and wait for the user before going on with the part that changed.
 
 ## At the end
 
