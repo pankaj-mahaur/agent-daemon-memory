@@ -1,12 +1,14 @@
 ---
 name: verify-change
-description: "Routes verification: picks which checks fit the change and how to prove it works. Use before saying done, fixed or passing; after changing code; when asked which checks to run, to verify this change, test it or prove it works. Runs the verify engine's plan, reads it, then reads the technique skill (verify-tests, verify-quality, verify-security, verify-ui, verify-ship) and reference that carries each technique."
+description: "Use before saying done, fixed, passing or ready on a change that touched code: proves it works. Also use after changing code, and when asked which checks to run, to verify this change, test it or prove it works. Picks which checks fit the change, runs the verify engine's plan, reads it, then reads the technique skill (verify-tests, verify-quality, verify-security, verify-ui, verify-ship) and reference that carries each technique."
 when_to_use: "Code changed this session and nothing has verified it since; about to claim done, fixed, passing or ready; the user asks which checks to run, what to test, verify this change, check it, prove it, is it safe to ship; unsure which technique fits."
 ---
 
 # Verify change (router)
 
 The entry point for verification, and the only model-invocable skill of the pack (so the skill list stays short). Plan first, then route each technique to the technique skill that carries it. The technique skills hold the how; this skill holds the order and the honesty rules.
+
+Run it BEFORE the final "done". Running the project's own `npm test` is not the same as this: the engine records the run against the tree, and a Stop hook asks for it once when a reply says done on changed code with no verify run on that tree.
 
 ## 1. Plan (runs nothing)
 

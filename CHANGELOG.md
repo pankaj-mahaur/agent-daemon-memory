@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Fix: verification no longer relies on the model choosing to read a skill. The 3.4.0 evals found the
+  `verify-change` router never fired before "done" (0 of 6 runs): the model edited, ran `npm test` and said
+  done. A new Stop step (`src/verify/stop.mjs`, the first row of the shared Stop list) now blocks once when the
+  last reply claims completion (English, plus Hinglish such as "ho gaya"), code files changed since the last
+  verify run's tree fingerprint, and the session isn't `read-only` or `plan-only`: the model is asked to run
+  the `verify-change` skill (or `verify_run`) and report its result. Once per tree, never inside a Stop block,
+  and a verify block wins a same-turn wrap-up block. `verify config stopcheck=block|warn|off` (or
+  `AD_VERIFY_STOPCHECK`; loosening it is the user's, like the guard) turns it down. A reply that claims
+  nothing reads no file and runs no git; two new hook-latency rows measure the no-match and the match path.
+  Only the last two sentences count, and a hedge (but, still, fails, next, plan, should, might, once, if) is no claim;
+  css/html and generated output aren't code; the whole step has one ~2.5 s deadline and a repository too big to
+  fingerprint is remembered and skipped. Self-protection now protects the whole `<ad root>/verify/` folder (settings: guard, recorder,
+  stopcheck; last-run, run state, evidence, summaries, Stop-check state) from an agent's Write, Edit and shell, so a
+  forged `last-run.json` can't silence the check or fake `verify_status`; reading stays free.
+  The `verify-change` description now leads with "before saying done", and `docs/verification.md` no longer says
+  you don't have to type anything: it describes the Stop check as what it is.
 - Fix: the eval suites after their first run (`evals/`). Two graders read the session's tool list and
   passed whenever the plugin was loaded; they now check what the model did. The two `/wrap-up` cases
   send the command as the whole prompt (a command inside a sentence is plain text). The `critique`

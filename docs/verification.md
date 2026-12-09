@@ -21,7 +21,7 @@ It is part of the next release and is being built in parts; this page says what 
 | `/agent-daemon-memory:verify-plan` · `$agent-daemon-memory-verify-plan` | both | shows which techniques fit the diff, which are skipped and why, and the work mode; runs nothing |
 | `/agent-daemon-memory:verify-trust` · `$agent-daemon-memory-verify-trust` | both | the trust gate on the diff: flags weakened, skipped or deleted tests, and mutation-tests changed lines where a mutation tool is already installed (time-boxed, no downloads) |
 
-You don't have to type anything for the everyday case: the `verify-change` router skill tells the agent to verify after it changes code and before it says it is done. It runs the engine's plan (`verify.mjs plan`), reads it, and reads the technique skill and reference that carries each technique (`verify-tests`, `verify-quality`, `verify-security`, `verify-ui`, `verify-ship`; a table of all 41 techniques). It also holds the honesty rules: no completion claim without fresh evidence, never a faked pass, your OK for each run against a shared environment and for any download.
+The everyday case has two parts, and only the second is automatic. The `verify-change` router skill tells the agent to verify after it changes code and before it says it is done, but whether the model reads a skill is its own call: in the 3.4.0 evals it did not, in 0 of 6 runs, even with the plugin loaded (it edited, ran `npm test` and said "done"). So the plugin also checks at the end of the turn, see [the Stop check](#the-stop-check). You can always type the commands above. When the router does run, it runs the engine's plan (`verify.mjs plan`), reads it, and reads the technique skill and reference that carries each technique (`verify-tests`, `verify-quality`, `verify-security`, `verify-ui`, `verify-ship`; a table of all 41 techniques). It also holds the honesty rules: no completion claim without fresh evidence, never a faked pass, your OK for each run against a shared environment and for any download.
 
 On Claude Code the router may hand each technique's results to the plugin's `verifier` agent (read-only: Read, Grep, Glob), several in parallel, and merge their findings into one summary. On the other command host the agent analyses them one after another. Running the checks themselves is always the engine's job: parallel child processes on both hosts.
 
@@ -174,6 +174,22 @@ the next session starts knowing it.
   three are offered per run, and the same one is not offered again for 30 days. Offering
   needs the memory store; without it verify runs as before and offers nothing.
 
+## The Stop check
+
+A Stop hook (the first step of the shared Stop list, see [session-end](session-end.md)) looks at the end of each turn. It acts only when all of these hold, checked cheapest first:
+
+1. the turn isn't already a continuation after a Stop block (`stop_hook_active`), and isn't a subagent's;
+2. one of the last two sentences of the reply claims completion: done, fixed, works, "all tests pass", "the build is green", "I implemented/finished ...", or a common Hinglish phrase such as "ho gaya" or "fix kar diya". A sentence that is a question, or has a hedge or a plan word (but, still, fail..., next, plan, should, might, once, if), is no claim; neither is a negation ("not done yet", "abhi tak nahi"), "done reading the file", "the module is finished loading", a bare "checks", or a quoted word in code;
+3. the session's work mode isn't `read-only` or `plan-only`, and `stopcheck` isn't `off`;
+4. code files changed since the last verify evidence: the folder's tree fingerprint now, against the tree the last verify run recorded (this session's, or the folder's last), or with no run against the commit the session started at, and an edit tool touched a code file this session. Documentation, data and config changes alone don't count, and neither do css and html or generated output (`dist/`, `build/`, minified files, `node_modules/`);
+5. it hasn't fired for this tree already.
+
+Then it blocks once with a short reason: "You changed code and are about to say done without verify evidence, run the verify-change skill (or verify_run) first, then report its result. If there is nothing to run or it fails, say that plainly; do not claim it works." The model continues, runs verify and reports. The check is a safety net for the case above, not a verdict: it doesn't judge your tests, and a verify run of any verdict counts as evidence (the reply then has to report it honestly). A claim like "I haven't run the tests" is no claim, and an agent that edits files through a shell command rather than an edit tool is not seen.
+
+It is cheap. A reply that claims nothing costs one string check and reads no file. Only a claim reads settings, the mode record and the transcript's tail, then runs git three times for the fingerprint (a few tens of milliseconds on a small repository). The whole step has one deadline of about 2.5 seconds, and every git call gets what is left of it: a repository too big to fingerprint in that time is skipped, and the session remembers that, so its later Stops skip straight away without running git. It never touches the memory store. It blocks at most once per tree: say done again on the same unverified tree and it stays quiet; change code and it can fire again. If wrap-up would block on the same Stop, this check wins and wrap-up waits for the next one, with its own once-per-session block unspent.
+
+Settings: `verify config stopcheck=block|warn|off` (default `block`), or `AD_VERIFY_STOPCHECK` in the hook's environment (it wins). `warn` only tells you, in a line under the reply (the model sees nothing); `off` is silent. Loosening it (`warn`, `off`) is your decision, in your own terminal: it is refused from the agent's shell and without a terminal, and self-protection denies an agent's Write, Edit or shell command any write into the engine's folder (`~/.agent-daemon/verify/`: the settings file with `guard`, `recorder` and `stopcheck`, and the last run, run state, evidence, summaries and this check's own state), so the switches can't be set and the evidence can't be forged. The engine writes those files from its own process (the CLI, the MCP server, a hook); reading them stays free. With the plugin and setup's entry both installed, only setup's runs the check.
+
 ## Opt-outs and settings
 
 - `verify.guard=off`: no question when a test file is loosened or a skip is added.
@@ -182,8 +198,9 @@ the next session starts knowing it.
   it is off, a verify run shows one notice that test edits aren't checked.
 - `verify.recorder=on`: record test runs (above). `verify config recorder=on`, or
   `AD_VERIFY_RECORDER=on`.
-- `verify.doneWarning=off` (planned): no warning when the agent says it is done without
-  running a test. Until then, the agent checks `verify_status` itself.
+- `verify.stopcheck=warn|off`: the Stop check only warns you, or does nothing (above).
+  Your decision: `verify config stopcheck=warn` in your own terminal, or
+  `AD_VERIFY_STOPCHECK=warn|off` in the hook's environment. `block` is the default and stays free to set.
 
 Settings live in `~/.agent-daemon/verify/settings.json`; the environment wins.
 
