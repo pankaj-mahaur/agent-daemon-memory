@@ -167,14 +167,15 @@ test("hint latency: a 500-skill index adds little to prompt.submit", () => {
   for (let i = 0; i < U.MAX_SKILLS; i++) skill(user, `skill-${i}`, `name: skill-${i}\ndescription: helper number ${i} for deploys, migrations, reviews and release notes of service ${i}`);
   skill(user, "my-debugger", "name: my-debugger\ndescription: Debug a crash, triage the error and diagnose the root cause");
   U.writeIndex(t.root, U.scanSkills({ home: t.home, env: t.env, project: t.project, now: NOW }));
-  const bare = path.join(t.dir, "bare-root");
-  fs.mkdirSync(bare);
+  // (A root other than the default one is ignored outside node's test runner: each root is the default of its own home.)
+  const bare = path.join(t.dir, "bare-home", ".agent-daemon");
+  fs.mkdirSync(bare, { recursive: true });
   const env = { ...t.env, AD_HOOK_HOST: "claude" };
   for (const k of ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "CLAUDE_PROJECT_DIR", "AD_MEMORY_DB"]) delete env[k];
   const payload = JSON.stringify({ session_id: "s", cwd: t.project, hook_event_name: "UserPromptSubmit", prompt: "the build crashes, please debug and diagnose the error" });
   const time = (root) => {
     const t0 = process.hrtime.bigint();
-    const r = spawnSync(process.execPath, [HOOK_PATH, "prompt.submit"], { input: payload, env: { ...env, AD_ROOT: root }, encoding: "utf8", timeout: 60_000, windowsHide: true });
+    const r = spawnSync(process.execPath, [HOOK_PATH, "prompt.submit"], { input: payload, env: { ...env, AD_ROOT: root, HOME: path.dirname(root), USERPROFILE: path.dirname(root) }, encoding: "utf8", timeout: 60_000, windowsHide: true });
     assert.equal(r.status, 0, r.stderr);
     return { ms: Number(process.hrtime.bigint() - t0) / 1e6, out: r.stdout };
   };

@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+- Security: self-protection's findings from the 9 Dec audit (docs/security.md, docs/rules.md).
+  The switches the user alone may flip are tamper-evident: `protect off` and `verify config` seal their
+  records with an HMAC made with this install's own secret (the wrap-up key, one purpose each), and a
+  forged, copied or older unsigned `self-protect-off.json` or `verify/settings.json` is no switch (on, with
+  a note in `doctor` and `protect status`); an environment variable can now only tighten a verify setting
+  (`AD_VERIFY_GUARD=on`, `AD_VERIFY_STOPCHECK=block|warn`; `AD_VERIFY_MODE=nonstop` grants nothing).
+  The check also stops: a `cd` glob into `verify`, `flows`, `engine` or `projects`; a relative write after
+  `cd -`, `popd` or `pushd` (judged by name alone); inline code (`node -e`, `python -c`, `perl -e`,
+  `ruby -e`, `bash -c`) that writes to a path it builds at run time (asked, stopped when aimed at ad's
+  state); a command over 64 KB that names a protected thing or writes; `verify config guard=off|stopcheck=warn|off`
+  as a protected verb; reading or writing the signing key from the shell; NotebookEdit's `notebook_path`.
+  `protect off`, `verify config` loosening and registering an `AD_ROOT` share one user-only gate: no agent-shell
+  marker, a real terminal, no agent in the parent chain (`/proc`, `ps`; an unreadable chain refuses), and then the
+  dialog code whatever the ancestry says, since an agent can open a terminal of its own (`env -i`, a pty or a
+  `setsid -f` terminal no longer pass). `protect on` raises a sealed epoch, kept as two records (memory/ and hooks/) that
+  must agree and never default to 0, so an old `protect off` record can't be replayed. A bare `cd` goes home;
+  recursive readers of the root, `$(<wrapup.key)` and `read x < key` are stopped. Read, Grep and Glob are not routed
+  to the check (the plugin matcher stays Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell: a node start on every read
+  costs ~65 ms and a same-user script reads the key anyway). docs/security.md states what the seal and the rules do
+  and don't cover. A command over 64 KB that hides a write or exec asks (a protected name still denies).
+  `AD_ROOT` is used only when it is the default root or one the user registered (setup, in their own
+  terminal; sealed), else ignored with a stderr line; the home folder is the account's own (passwd); the stamp
+  that rate-limits the message is written inside the default root, never through a link. The plugin's PreToolUse entry now
+  names Bash and PowerShell and runs self-protection for a plugin-only install (it passes through when setup's
+  entry runs it).
 - Fixed (security, memory and session-end learning): approving a learning, a memory-file proposal, a forget or a reword could write through a repository's symlink (`.claude/memory/MEMORY.md` pointing at `~/.claude/CLAUDE.md`, or a linked `.claude/memory` folder). Every memory-file write now goes through one checked writer (`src/memory/memory-file.mjs`): no link or hard link on the way, a real place inside the project, its data folder or its own `~/.claude/projects/<encoded path>` folder (no longer all of `projects/`), `O_NOFOLLOW` on the open; a link candidate is skipped; the review shows the destination; a learning's undo takes its file write back.
 - Fixed (security): the skill-powers screen was bypassed by YAML forms (quoted keys, merge keys, anchors and aliases). A strict front-matter reader now refuses those forms, names `allowed-tools`, `hooks`, `context`, `agent` and `shell` by their parsed keys and flags any key outside `name`, `description` and a short display list. The hidden-character screen covers every Unicode format character and the blank-rendering letters (U+061C, U+3164, U+2800, U+034F, U+206A-206F, U+FFF9-FFFB, ...).
 - Fixed (security): an unbounded search query could freeze the memory server. The query keeps 500 characters and 32 distinct words; the server holds each tool's declared type, enum, length, range and item limits in one place (schemas without limits gained them), refuses a call over 64 KiB or a line over 1 MiB, and `memory_feedback` takes 20 verdicts per note and project. The 30-proposal cap counts only unflagged proposals; flagged ones are capped at 20 apart.

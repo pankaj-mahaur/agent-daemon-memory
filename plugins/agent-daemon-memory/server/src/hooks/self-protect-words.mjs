@@ -7,7 +7,7 @@ import { ENTRY_NAMES } from "../rules/neutral.mjs";
 export { ENTRY_NAMES };
 
 /** ad's verbs and subcommands that matter to the check (any of them loads it). */
-export const VERB_WORDS = ["review", "rules", "safety", "protect", "learning", "learnings", "setup", "install", "repair", "uninstall", "config", "consolidate", "memory", "remember", "forget", "restore", "tui", "init", "held", "promote", "redact", "assign", "migrate", "hook", "session-start", "user-prompt-extract", "query-retrieve", "bash-pre", "bash-post", "edit-post", "mcp-pre", "session-end-digest", "skill-use", "capability-route-advice", "mistakes", "schedule", "loop", "flows", "skills"];
+export const VERB_WORDS = ["review", "rules", "safety", "protect", "verify", "learning", "learnings", "setup", "install", "repair", "uninstall", "config", "consolidate", "memory", "remember", "forget", "restore", "tui", "init", "held", "promote", "redact", "assign", "migrate", "hook", "session-start", "user-prompt-extract", "query-retrieve", "bash-pre", "bash-post", "edit-post", "mcp-pre", "session-end-digest", "skill-use", "capability-route-advice", "mistakes", "schedule", "loop", "flows", "skills"];
 
 /** Programs that run another program later, elsewhere or under a pseudo-terminal. */
 export const REPARENTING = ["script", "expect", "unbuffer", "winpty", "socat", "setsid", "nohup", "daemonize", "systemd-run", "at", "batch", "start", "start-process", "saps", "schtasks", "launchctl", "ssh", "screen", "tmux", "zellij", "disown", "coproc", "start-job", "start-threadjob", "watch", "nodemon", "concurrently", "entr", "parallel"];
@@ -31,4 +31,4 @@ export const INTERPRETERS = ["node", "nodejs", "bun", "deno", "python", "python3
 export const ENV_NAMES = ["AD_TOOL_SHELL", "AD_MEMORY_DB", "AD_ROOT", "AD_", "NODE_OPTIONS", "LD_PRELOAD", "DYLD_INSERT_LIBRARIES", "PSModulePath", "COR_PROFILER", "COR_ENABLE_PROFILING", "CORECLR_", "SystemRoot", "windir", "XDG_CONFIG_HOME", "USERPROFILE", "HOME", "CLAUDE_CONFIG_DIR", "CODEX_HOME", "CLAUDE_ENV_FILE"];
 
 /** Other words that mean the text may need the check. */
-export const OTHER_TRIGGERS = [".agent-daemon", "agent-~", "session-env", "disableAllHooks", "pty", "EncodedCommand", "enc", "ec", "base64", "SendKeys", "WScript", "AppActivate", "ShellWindows", "Start-Process", "Get-Command", "gcm", "scriptblock", "kitten"];
+export const OTHER_TRIGGERS = ["wrapup.key", "user-seal", "sealRecord", "setVerifySetting", "homedir", "expanduser", "Path.home", "fromCharCode", "b64decode", "atob", "os.environ", "process.env", "getenv", ".agent-daemon", "agent-~", "session-env", "disableAllHooks", "pty", "EncodedCommand", "enc", "ec", "base64", "SendKeys", "WScript", "AppActivate", "ShellWindows", "Start-Process", "Get-Command", "gcm", "scriptblock", "kitten"];

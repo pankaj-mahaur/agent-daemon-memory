@@ -28,6 +28,8 @@ after(() => fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 30, retry
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLI = path.join(RUNTIME, "src", "memory-install", "cli.mjs");
 const SW = await import("../src/hooks/self-protect-switch.mjs");
+const SEAL = await import("../src/security/user-seal.mjs");
+const { sealEpoch } = await import("../testkit/sealed-settings.mjs");
 const { protectMain, writeOff, clearOff } = await import("../src/memory/protect-cli.mjs");
 const SP = await import("../src/hooks/self-protect.mjs");
 const TB = await import("../src/hooks/tool-before.mjs");
@@ -49,6 +51,17 @@ const iso = (ms) => new Date(T0.getTime() + ms).toISOString();
 async function run(argv, { root }, extra = {}) {
   const lines = [];
   const o = { out: (l) => lines.push(l), env: {}, isTTY: () => true, root, token: async () => ({ token: testReviewToken() }), tty: { ask: async () => "abcd" }, code: () => "abcd", command: (v) => `ad ${v}`, now: T0, ...extra };
+  // The dialog code (memory/dialog-code.mjs) stands in as the terminal's typed code: the seams `tty` and `code` play the user.
+  o.dialog ??= async () => {
+    if (!o.tty) return { ok: false, text: "this needs a code typed in your terminal, and this run has none" };
+    let typed;
+    try {
+      typed = await o.tty.ask("code");
+    } catch (e) {
+      return { ok: false, text: `couldn't read the code from your terminal (${e?.message ?? e})` };
+    }
+    return String(typed ?? "").trim().toLowerCase() === "abcd" ? { ok: true } : { ok: false, text: "the code didn't match" };
+  };
   const code = await protectMain(argv, o);
   return { code, text: lines.join("\n") };
 }
@@ -60,10 +73,12 @@ test("readSwitch: only a well-formed, unexpired off record is off; everything el
   const c = fresh();
   const at = (rec) => {
     fs.rmSync(c.file, { force: true });
-    if (rec !== undefined) fs.writeFileSync(c.file, typeof rec === "string" ? rec : JSON.stringify(rec));
+    // A record object is written sealed (as `protect off` writes it); a string is written as it is (a corrupt or forged file).
+    sealEpoch(c.root, 0);
+    if (rec !== undefined) fs.writeFileSync(c.file, typeof rec === "string" ? rec : JSON.stringify(SEAL.sealRecord(rec, SEAL.SEAL_PURPOSE.protectOff, { root: c.root })));
     return SW.readSwitch({ root: c.root, now: T0.getTime() });
   };
-  const good = { v: 1, off: true, since: iso(-60_000), until: iso(3_600_000) };
+  const good = { v: 1, off: true, since: iso(-60_000), until: iso(3_600_000), epoch: 0 };
   assert.deepEqual(at(good), { off: true, since: good.since, until: good.until });
   assert.deepEqual(at({ ...good, until: null }), { off: true, since: good.since, until: null });
   // On: no file, a corrupt file, and each way a record can be wrong.
@@ -103,10 +118,13 @@ test("off: with the token and the typed code it writes the file; the default is 
   assert.equal(r.code, 0, r.text);
   assert.match(r.text, /self-protection: off since 2026-12-09 10:00 UTC \(until 2026-12-09 11:00 UTC\)/);
   assert.match(r.text, /rules and the starter safety policy still run/);
-  assert.deepEqual(JSON.parse(fs.readFileSync(c.file, "utf8")), { v: 1, off: true, since: iso(0), until: iso(3_600_000) });
+  const { mac, ...written } = JSON.parse(fs.readFileSync(c.file, "utf8"));
+  assert.ok(written.epoch > 0, "the epoch is part of the record");
+  assert.deepEqual({ ...written, epoch: 0 }, { v: 1, off: true, since: iso(0), until: iso(3_600_000), epoch: 0 });
+  assert.match(mac, /^[0-9a-f]{64}$/, "sealed with the install's key");
   assert.equal(SW.readSwitch({ root: c.root, now: T0.getTime() }).off, true);
   assert.equal((fs.statSync(c.file).mode & 0o077) === 0 || process.platform === "win32", true, "private to the user");
-  assert.deepEqual(fs.readdirSync(path.dirname(c.file)), ["self-protect-off.json"], "no temp file left");
+  assert.deepEqual(fs.readdirSync(path.dirname(c.file)).sort(), ["self-protect-epoch.json", "self-protect-off.json", "wrapup.key"], "no temp file left (the signing key is made with the first seal)");
   const back = await run(["on"], c);
   assert.equal(back.code, 0);
   assert.match(back.text, /self-protection: on\./);
@@ -244,9 +262,11 @@ test("the rules and the safety policy are not touched by protect off", async () 
   fs.writeFileSync(path.join(c.root, "guards.active"), '{"keep":true}');
   const before = fs.readdirSync(c.root).sort();
   await run(["off", "--until-resume"], c);
-  assert.deepEqual(fs.readdirSync(c.root).sort(), before, "no other file in ad's root appeared or went");
+  // (The switch's epoch is kept in hooks/ as well as memory/: that folder is the one new thing.)
+  assert.deepEqual(fs.readdirSync(c.root).sort(), [...before, "hooks"].sort(), "no other file in ad's root appeared or went");
+  assert.deepEqual(fs.readdirSync(path.join(c.root, "hooks")), ["self-protect-epoch.json"]);
   assert.equal(fs.readFileSync(path.join(c.root, "guards.json"), "utf8"), '{"keep":true}');
-  assert.deepEqual(fs.readdirSync(path.join(c.root, "memory")), ["self-protect-off.json"]);
+  assert.deepEqual(fs.readdirSync(path.join(c.root, "memory")).sort(), ["self-protect-epoch.json", "self-protect-off.json", "wrapup.key"]);
   // Pausing rules doesn't touch it either (rules-cli writes the store and guards only).
   const src = fs.readFileSync(path.join(RUNTIME, "src", "memory", "rules-cli.mjs"), "utf8");
   assert.ok(!/self-protect-switch|protect-cli/.test(src), "rules-cli doesn't know the switch");
@@ -560,7 +580,7 @@ test("unlisted writers: a program not known to only read, that names ad's state 
   const fine = ["docker run alpine sh", "lua -e 'print(1)'", "cpio -id < /tmp/a.cpio", "scp /tmp/o.json host:/tmp/x", "ad report > /tmp/r.txt", "ad report", "curl -o /tmp/o.json http://x", "ln -s /tmp/x ~/link", "ln -s a b", "7z x a.7z"];
   assert.deepEqual(stops(c, fine, ["allow"]), []);
   // Reads are still reads.
-  assert.deepEqual(stops(c, [`cat ${f}`, `ls ${c.root}/memory`, `grep -r x ${c.root}/memory`, `cd ${c.root}/memory && ls`, `cd ${c.root}/memory && cat self-protect-off.json`], ["allow"]), []);
+  assert.deepEqual(stops(c, [`cat ${f}`, `ls ${c.root}/memory`, `cd ${c.root}/memory && ls`, `cd ${c.root}/memory && cat self-protect-off.json`], ["allow"]), []);
 });
 
 test("links and moves that put something where ad's root (or a folder above it) is replace it: denied", POSIX, () => {
@@ -603,7 +623,7 @@ test("MCP tools: path-like strings that name ad's state are judged as a file too
     ["mcp__plugin_fs_fs__write_file", { path: `${c.root}/guards.json`, content: "x" }], ["mcp__fs__write_file", { path: `${c.root}/episodic.db`, content: "x" }], ["mcp__fs__copy", { src: "/tmp/x", dst: [f] }],
   ]) assert.equal(mcp(tool, input)?.decision, "deny", `${tool} ${JSON.stringify(input).slice(0, 50)}`);
   for (const [tool, input] of [
-    ["mcp__filesystem__read_text_file", { path: f }], ["mcp__filesystem__list_directory", { path: c.root }], ["mcp__fs__get_file_info", { path: f }], ["mcp__fs__search_files", { path: c.root, pattern: "x" }],
+    ["mcp__filesystem__read_text_file", { path: f }], ["mcp__fs__get_file_info", { path: f }],
     ["mcp__fs__write_file", { path: "/tmp/ok.txt", content: "x" }], ["mcp__fs__write_file", { path: `${c.root}/notes.txt`, content: "x" }], ["mcp__notes__add", { text: `remember to never edit ${f}` }],
     ["mcp__agent-daemon-memory__memory_search", { query: f }], ["mcp__plugin_agent-daemon-memory_agent-daemon-memory__memory_search", { query: f }],
   ]) assert.equal(mcp(tool, input)?.decision ?? "allow", "allow", `${tool} ${JSON.stringify(input).slice(0, 50)}`);

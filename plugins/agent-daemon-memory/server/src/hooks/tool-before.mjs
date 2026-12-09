@@ -35,6 +35,7 @@ import { getContext } from "../env/context.mjs";
 import { FAMILY_TEXT } from "../rules/policy.mjs";
 import { currentBranch, defaultBranches, upstreamMerge } from "./git-branch.mjs";
 import { ENFORCE_TOOLS, flowsVerdict } from "./flows-verdict.mjs";
+import { adRootOverrideAllowed, trustedHome } from "../ad-root.mjs";
 
 const OS = { win32: "windows", darwin: "macos" };
 const WRITE_TOOLS = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit", "apply_patch"]);
@@ -328,6 +329,8 @@ const STATE_TRIGGER = new RegExp(
   [
     String.raw`\b(?:cd|pushd|chdir|set-location|sl|push-location)\s+${HOME_W}[\\/]?\.?(?:\s|$|[;&|)])`,
     String.raw`(?:^|[;&|(]\s*)cd\s*(?:$|[;&|)])`,
+    // A cd the check can't follow (the folder history, an expansion or a glob in it): later relative names are judged by name alone.
+    String.raw`(?:^|[;&|(]\s*)(?:cd|pushd|popd|chdir|set-location|sl|push-location|pop-location)(?:\s+-(?:\s|$|[;&|)])|\s+[^;&|\n]*[$\`*?[{~]|\s*$|\s*[;&|)])`,
     String.raw`agent-[^\s]*\{|\{[^\s{}]*agent-`,
     String.raw`\b(?:rm|rmdir|mv|remove-item|ri|move-item|mi|del|rd|erase)\b[^;&|\n]{0,256}\s(?:${HOME_W}|\/|[A-Za-z]:\\?)[\\/]?(?:\s|$|[;&|)])`,
     String.raw`${HOME_W}[\\/][^\s;&|]*[*?[$]`,
@@ -356,13 +359,13 @@ export const filePaths = (input) => {
   const tin = input?.tool_input ?? {};
   const name = String(input?.tool_name ?? "");
   if (/^apply_patch$/i.test(name)) return [...String(tin.command ?? tin.patch ?? tin.input ?? "").matchAll(/^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+?)\s*$/gm)].map((m) => m[1]);
-  if (/^(?:write|edit|multiedit)$/i.test(name)) return [tin.file_path ?? tin.path].filter((x) => typeof x === "string");
+  if (/^(?:write|edit|multiedit|notebookedit)$/i.test(name)) return [tin.file_path, tin.path, tin.notebook_path].filter((x) => typeof x === "string");
   return null;
 };
 // ad's root as this machine spells it, for a payload cwd or a file path reached through a link.
 const adRootText = () => {
   const r = process.env.AD_ROOT;
-  return r && path.isAbsolute(r) ? r : path.join(os.homedir(), ".agent-daemon");
+  return r && path.isAbsolute(r) && adRootOverrideAllowed(r) ? r : path.join(trustedHome(), ".agent-daemon");
 };
 const realDeepest = (p) => {
   let cur = p;
@@ -410,9 +413,16 @@ export const mcpPathStrings = (input) => {
 export const isMcpCall = (input) => /^mcp__/i.test(String(input?.tool_name ?? "")) && !String(input.tool_name).includes(PRODUCT.package);
 const MCP_STATE = /\.agent-d|agent-~|agent-\{|\{[^\s{}]*agent-/i;
 export const selfProtectTriggered = (input) => {
+  // A command too long to be parsed (64 KB, shell.mjs): what it names can't be judged by words, so the check judges it as incomplete.
+  if (callText(input).length > 64 * 1024) return true;
   if (isMcpCall(input)) {
     const root = adRootText();
     return mcpPathStrings(input).some((x) => MCP_STATE.test(x) || x.includes(root));
+  }
+  // Claude Code's reading tools: loaded for the signing key (a path in ad's state, its name, or a search from inside the root).
+  if (/^(?:read|grep|glob|notebookread)$/i.test(String(input?.tool_name ?? ""))) {
+    const vals = Object.values(input?.tool_input ?? {}).filter((x) => typeof x === "string");
+    return vals.some((x) => /agent-d|agent-~|wrapup|ad_root/i.test(x) || insideAdState(x)) || insideAdState(input?.cwd);
   }
   const files = filePaths(input);
   if (files) return files.some((p) => spTrigger().test(p) || STATE_TRIGGER.test(p) || insideAdState(p) || (input?.cwd && !path.isAbsolute(p) && insideAdState(input.cwd)));

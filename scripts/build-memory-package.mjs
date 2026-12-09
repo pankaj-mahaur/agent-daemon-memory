@@ -111,7 +111,7 @@ export const GATE_ENV = "src/memory/gate-env.mjs";
 const SEAMS_RE = /\/\/ @test-seams-begin\r?\n[\s\S]*?\/\/ @test-seams-end\r?\n/;
 export function stripSeams(text) {
   if (!SEAMS_RE.test(text)) throw new Error(`${GATE_ENV}: @test-seams markers missing`);
-  const out = text.replace(SEAMS_RE, "export const seamsOn = () => false;\n");
+  const out = text.replace(SEAMS_RE, "export const seamsOn = () => false;\nexport const testRunner = () => false;\n");
   if (/armTestSeams|@test-seams|\barmed\b/.test(out)) throw new Error(`${GATE_ENV}: seams left after the strip`);
   return out;
 }

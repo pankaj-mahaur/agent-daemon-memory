@@ -3,22 +3,54 @@
 // policy are not touched. The file lives in ad's own protected state (<root>/memory/), so the
 // check itself denies a write to it from the agent's shell while self-protection is on, and
 // only `protect off` (protect-cli.mjs: the review token and the typed code, in the user's own
-// terminal) writes it. Reading is fail-safe: a missing, unreadable, malformed, oversized,
-// linked or expired file means ON. Loaded on the tool-call path: node:fs and node:path only.
+// terminal) writes it. The record is sealed with an HMAC made with the install's own secret
+// (security/user-seal.mjs), so a file written any other way (forged, copied from another
+// install, an older unsigned one) is no switch. Reading is fail-safe: a missing, unreadable,
+// malformed, oversized, linked, unsigned, badly signed or expired file means ON. Loaded on the
+// tool-call path: node built-ins only.
 //
 //   readSwitch({ root, now })  → { off: false, why } | { off: true, since, until }   (until: null = until `protect on`)
+//   why: missing | unreadable | malformed | unsigned | bad-seal | stale | expired | too large | not a regular file
 //
 // Read-only on purpose: hooks load this file. The writers (off, on) are in memory/protect-cli.mjs,
 // which no hook or MCP server reaches.
 
 import fs from "node:fs";
 import path from "node:path";
+import { SEAL_PURPOSE, verifySealed } from "../security/user-seal.mjs";
 
 export const SWITCH_FILE = "self-protect-off.json";
+export const EPOCH_FILE = "self-protect-epoch.json";
 const MAX_BYTES = 1024;
 
 /** Where the switch file is kept: inside ad's protected `memory/` folder. */
 export const switchPath = (root) => path.join(root, "memory", SWITCH_FILE);
+/** The two places the epoch is kept: memory/ and hooks/ (both ad-guarded folders). They must agree. */
+export const epochPaths = (root) => [path.join(root, "memory", EPOCH_FILE), path.join(root, "hooks", EPOCH_FILE)];
+export const epochPath = (root) => epochPaths(root)[0];
+
+function readEpochFile(file, root, fsx) {
+  try {
+    const st = fsx.lstatSync(file);
+    if (!st.isFile() || st.size > MAX_BYTES) return null;
+    const rec = JSON.parse(fsx.readFileSync(file, "utf8"));
+    if (!rec || typeof rec !== "object" || rec.v !== 1 || !Number.isSafeInteger(rec.epoch) || rec.epoch < 0) return null;
+    return verifySealed(rec, SEAL_PURPOSE.protectEpoch, { root }) ? rec.epoch : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The switch's epoch: a counter that `protect on` raises and every `protect off` seal carries, so an old sealed "off" record can't be put
+ * back after the user turned protection on. It is kept as two records sealed with the install's key, one in memory/ and one in hooks/, that
+ * must agree: a missing file, an older copy put back in one place, a record from another install or an unsealed one all read as null, and the
+ * switch then reads as on (`protect off` writes both anew). → the epoch, or null
+ */
+export function readEpoch(root, { fsx = fs } = {}) {
+  const [a, b] = epochPaths(root).map((f) => readEpochFile(f, root, fsx));
+  return a !== null && a === b ? a : null;
+}
 
 const isoMs = (s) => (typeof s === "string" && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(s) ? Date.parse(s) : NaN);
 
@@ -39,6 +71,12 @@ export function readSwitch({ root, now = Date.now(), fsx = fs } = {}) {
     return { off: false, why: e?.code === "ENOENT" ? "missing" : "unreadable" };
   }
   if (!rec || typeof rec !== "object" || Array.isArray(rec) || rec.v !== 1 || rec.off !== true) return { off: false, why: "malformed" };
+  // Only the user-only `protect off` seals a record: an unsigned file (forged, or from before the seal) is on.
+  if (typeof rec.mac !== "string") return { off: false, why: "unsigned" };
+  if (!verifySealed(rec, SEAL_PURPOSE.protectOff, { root })) return { off: false, why: "bad-seal" };
+  // A record from before the last `protect on` (an older epoch) is no longer the user's word.
+  const epoch = readEpoch(root, { fsx });
+  if (epoch === null || rec.epoch !== epoch) return { off: false, why: "stale" };
   const since = isoMs(rec.since);
   if (!Number.isFinite(since)) return { off: false, why: "malformed" };
   if (rec.until === null) return { off: true, since: rec.since, until: null };

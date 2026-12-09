@@ -19,9 +19,11 @@ import { cleanWindowsEnv } from "./ancestry.mjs";
 export const DIALOG_TEXTS = Object.freeze({
   why: (found) => (found?.verdict === "editor"
     ? `This terminal runs inside ${found.editor}, where an agent can run commands too: ad shows a code in a dialog.`
-    : `ad can't vouch for the program that started this terminal (${found?.why ?? "unknown"}): ad shows a code in a dialog.`),
+    : found?.verdict === "terminal"
+      ? "This change is yours alone to make, and a terminal can be opened by an agent too: ad shows a code in a dialog."
+      : `ad can't vouch for the program that started this terminal (${found?.why ?? "unknown"}): ad shows a code in a dialog.`),
   ask: "Type the code from the ad review dialog: ",
-  noDialog: "accepting notes here needs a code from a dialog, and none can be shown. Run it in a terminal window of its own (not inside an editor, tmux or ssh).",
+  noDialog: "this needs a code from a dialog, and none can be shown. Run it in a terminal window of its own (not inside tmux or ssh), where a dialog can open.",
   wrongCode: "the code didn't match: nothing was accepted.",
 });
 
@@ -39,7 +41,7 @@ const DISPLAY_KEYS = ["DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "XAUTHORI
 
 /** Linux: the display of the editor that hosts this terminal, from its own /proc environ; else null. */
 export function trustedDisplayEnv(found, { read = (f) => readFileSync(f, "utf8") } = {}) {
-  if (found?.verdict !== "editor" || found.host?.trusted !== true || !Number.isInteger(found.host?.pid)) return null;
+  if (!["editor", "terminal"].includes(found?.verdict) || found.host?.trusted !== true || !Number.isInteger(found.host?.pid)) return null;
   try {
     const env = Object.fromEntries(read(`/proc/${found.host.pid}/environ`).split("\0").filter(Boolean).map((kv) => [kv.slice(0, kv.indexOf("=")), kv.slice(kv.indexOf("=") + 1)]));
     const picked = Object.fromEntries(DISPLAY_KEYS.filter((k) => env[k]).map((k) => [k, env[k]]));
