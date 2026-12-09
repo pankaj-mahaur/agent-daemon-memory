@@ -25,7 +25,7 @@ function agentShell() {
   fs.mkdirSync(path.join(h, ".claude"), { recursive: true });
   const env = { HOME: h, USERPROFILE: h, CLAUDE_CONFIG_DIR: path.join(h, ".claude"), CODEX_HOME: path.join(h, ".codex"), AD_ROOT: path.join(h, ".agent-daemon"), AD_TOOL_SHELL: "1", PATH: process.env.PATH, SystemRoot: process.env.SystemRoot };
   const run = (file, args) => {
-    const r = spawnSync(process.execPath, [path.join(RUNTIME, file), ...args], { env, cwd: h, encoding: "utf8", input: "", timeout: 120_000 });
+    const r = spawnSync(process.execPath, [path.join(RUNTIME, file), ...args], { env, cwd: fs.mkdtempSync(path.join(os.tmpdir(), "ad-cwd-")), encoding: "utf8", input: "", timeout: 120_000 });
     return `${r.stdout ?? ""}\n${r.stderr ?? ""}`;
   };
   return { h, run };

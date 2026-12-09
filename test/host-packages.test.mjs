@@ -68,10 +68,10 @@ test("the plugin's report runs offline from server/report.mjs", () => {
   const home = fs.mkdtempSync(path.join(TMP, "report-home-"));
   const env = { ...process.env, HOME: home, USERPROFILE: home, AD_ROOT: path.join(home, ".agent-daemon") };
   for (const k of ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "AD_MEMORY_DB", "CLAUDE_PROJECT_DIR"]) delete env[k];
-  const r = spawnSync(process.execPath, [path.join(CC_PLUGIN, "server", "report.mjs"), "--json"], { cwd: home, env, encoding: "utf8", timeout: 60_000 });
+  const r = spawnSync(process.execPath, [path.join(CC_PLUGIN, "server", "report.mjs"), "--json"], { cwd: fs.mkdtempSync(path.join(os.tmpdir(), "ad-cwd-")), env, encoding: "utf8", timeout: 60_000 });
   assert.equal(r.status, 0, r.stderr);
   assert.doesNotThrow(() => JSON.parse(r.stdout), r.stdout);
-  const bad = spawnSync(process.execPath, [path.join(CC_PLUGIN, "server", "report.mjs"), "--nope"], { cwd: home, env, encoding: "utf8", timeout: 60_000 });
+  const bad = spawnSync(process.execPath, [path.join(CC_PLUGIN, "server", "report.mjs"), "--nope"], { cwd: fs.mkdtempSync(path.join(os.tmpdir(), "ad-cwd-")), env, encoding: "utf8", timeout: 60_000 });
   assert.equal(bad.status, 1);
   assert.match(bad.stdout, /unknown option --nope/);
 });

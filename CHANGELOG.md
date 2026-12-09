@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Tests: no test can reach the developer's real home. A child run outside the node test runner now gets a temp
+  `HOME`/`USERPROFILE`/`XDG_*`/`CLAUDE_CONFIG_DIR`/the other host's config home through `outsideRunnerEnv` (testkit/child-env.mjs),
+  used at every site that dropped `NODE_TEST_CONTEXT` with the real `HOME` (evals-suite, security-self-protect,
+  verify-lessons-recall, verify-trust, verify-fixtures, verify-real-toolchains) and the children that ran with the
+  home as their working folder (verify-vx-mcp, host-packages, install-no-answer, l7-s4-sweep, marketplace,
+  memory-package). `npm test` and `npm run ci:local` run through `scripts/real-home-sandbox.mjs`: on Linux with
+  bwrap the real `~/.agent-daemon`, `~/.claude`, `~/.claude.json`, the other host's `~/.` folder, `~/.gemini`, `~/.cursor` and
+  `~/.config/Code/User` are replaced by temp folders for the run (the product reads the passwd home on purpose,
+  so a temp `HOME` alone does not shield them; four files that need root-owned binaries run outside the mount
+  sandbox); without bwrap a full run is refused unless `--allow-real-home` (quick, file-scoped and CI runs warn
+  and go on). `test/child-env-guard.test.mjs` fails a test or testkit file that drops `NODE_TEST_CONTEXT`
+  without a temp home.
 - CI: pull requests and pushes to `main` run one quick job (brand, claims, flows checks, build; about a
   minute) instead of the 3-OS, 2-node test matrix, and a new push cancels the old PR run. The full matrix
   (windows, macOS, node 22 and 24, flows shards, flows run, install e2e) runs nightly at 21:30 UTC and on
