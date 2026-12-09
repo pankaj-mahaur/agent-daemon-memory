@@ -126,3 +126,25 @@ test("past 64 KB the quote-stripped text is judged too: \"ad\", a''d, $\"ad\" an
   }
   assert.equal(decide(pad(70_000) + "echo hi"), "allow");
 });
+
+test("past 64 KB a built command word after a keyword or a long wrapper chain asks, at the head (the parse) and the tail (the scan)", () => {
+  const A = "${A}d review accept 1";
+  const chain = "command builtin nohup nice time exec setsid env sudo timeout env -i ";
+  const cases = [`! ${A}`, `if ${A}; then :; fi`, `for i in 1; do ${A}; done`, `while ${A}; do :; done`, `until ${A}; do :; done`, `if true; then ${A}; fi`, `if x; then :; elif ${A}; then :; fi`, `if x; then :; else ${A}; fi`,
+    chain + A, `${chain}${chain}${A}`, "sudo -u root " + A, "env -i FOO=1 " + A, "nice -n 5 timeout -s KILL 5 env -C /tmp " + A, "$(echo a)d x", "`echo a`d x"];
+  for (const c of cases) {
+    assert.notEqual(decide(c + pad(70_000)), "allow", `${c} (head)`);
+    assert.notEqual(decide(`${pad(70_000)}${c}`), "allow", `${c} (tail)`);
+    // The short-command parser reads these too (it asks): a 10-wrapper chain is not a gap there.
+    if (/review/.test(c)) assert.notEqual(decide(c), "allow", `${c} (short)`);
+  }
+  // The short parser stops reading a wrapper chain at about 12 words: a chain of 13 or 40 words with a built name and a verb at the end asks too.
+  for (const n of [13, 20, 40]) {
+    for (const w of ["env", "command", "sudo", "nohup", "time"]) assert.notEqual(decide(`${w} `.repeat(n) + A), "allow", `${w} x ${n}`);
+  }
+  assert.equal(decide("env ".repeat(30) + "ls"), "allow");
+  // Plain control flow and wrappers around literal commands pass.
+  for (const c of ["! ls", "if true; then echo hi; fi", "for i in 1 2; do echo $i; done", "while read l; do echo $l; done", "time ls", "sudo -u root ls", "env -i FOO=1 ls", chain.replace("exec ", "") + "ls"]) {
+    assert.equal(decide(`${pad(70_000)}${c}`), "allow", `${c} (tail)`);
+  }
+});

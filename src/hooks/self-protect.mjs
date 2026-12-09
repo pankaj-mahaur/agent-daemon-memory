@@ -1164,25 +1164,65 @@ const COMMAND_START = /(?:^|[;&|\n({]|\$\()[ \t]*(?:[A-Za-z_]\w*=\S*[ \t]+)*([^\
 const BUILT = /[$`{*?[]/;
 // Programs that run the command after them: the word that follows can be the built one.
 const WRAPPERS = new Set(["command", "builtin", "env", "sudo", "doas", "nohup", "timeout", "time", "nice", "ionice", "exec", "setsid", "stdbuf", "xargs", "chroot", "unbuffer", "watch", "strace", "ltrace", "nsenter", "su", "runuser", "chrt", "taskset", "caffeinate", "eval", "start", "start-process", "invoke-expression", "iex"]);
-/** Does a command in the text start with a word that isn't a plain literal? (`${A}d review`, `$(echo a)d`, `a*d`, PowerShell's `& ('a'+'d')`.) One pass. */
-function hasBuiltCommandWord(t) {
+// Shell keywords after which a command starts again (`! cmd`, `if cmd; then cmd; fi`, `while cmd; do cmd; done`).
+const KEYWORDS = new Set(["!", "if", "then", "do", "while", "elif", "until", "else", "{", "coproc"]);
+const NEXT_WORD = /[ \t]+([^\s;&|]+)/y;
+const ASSIGNMENT = /^[A-Za-z_]\w*=/;
+const VERB_WORD = new RegExp(`^(?:${H_VERBS})$`, "i");
+const DURATION = /^\d+[smhd]?$/;
+/**
+ * Does a command in the text start with a word that isn't a plain literal? (`${A}d review`, `$(echo a)d`, `a*d`, PowerShell's `& ('a'+'d')`.)
+ * One pass. After a keyword (`!`, `if`, `then`, `do`, `while`, `elif`, `until`) or a wrapper (`command`, `env`, `sudo`…) the words that follow, however
+ * many wrappers are chained, are the command's own: the chain is walked to its end (a literal word that isn't an option's value, an assignment or
+ * another wrapper) and any built word on the way is built command.
+ * verbOnly (the short-command path): only a built word, after a chain of 9 or more words, whose next word is one of ad's verbs: the parser reads
+ * shorter chains itself and stops reading at about 12, so a longer one hid it (`env env env … ${A}d review`).
+ */
+function hasBuiltCommandWord(t, { verbOnly = false } = {}) {
   COMMAND_START.lastIndex = 0;
   for (let m = COMMAND_START.exec(t); m; m = COMMAND_START.exec(t)) {
-    if (m[1] && BUILT.test(m[1])) return true;
-    // after a wrapper (`command ${A}d …`, `env X=1 …`, `sudo -u u …`, `timeout 5 …`): one of the next few words of the line is built
-    if (m[1] && WRAPPERS.has(m[1].toLowerCase())) {
-      const rest = t.slice(m.index + m[0].length, m.index + m[0].length + 400);
-      const line = rest.slice(0, rest.search(/[\n;&|]|$/));
-      let n = 0;
-      for (const w of line.split(/\s+/)) {
-        if (!w) continue;
-        if (BUILT.test(w)) return true;
-        if (++n >= 8) break;
+    const first = m[1];
+    if (first && BUILT.test(first) && !verbOnly) return true;
+    const lower = first ? first.toLowerCase() : "";
+    if (lower && (WRAPPERS.has(lower) || KEYWORDS.has(lower))) {
+      // The words after it on the same command (to the next ; & | or newline, at most 4 KB on): a sticky word match each, no slice or split.
+      let skipValue = false;
+      let pos = m.index + m[0].length;
+      const stop = pos + 4096;
+      let n = 1;
+      for (;;) {
+        NEXT_WORD.lastIndex = pos;
+        const w = NEXT_WORD.exec(t);
+        if (!w || w.index !== pos || w.index > stop) break;
+        pos = w.index + w[0].length;
+        const word = w[1];
+        n++;
+        if (BUILT.test(word)) {
+          if (!verbOnly) return true;
+          NEXT_WORD.lastIndex = pos;
+          const nx = NEXT_WORD.exec(t);
+          if (n >= 9 && nx && nx.index === pos && VERB_WORD.test(nx[1])) return true;
+          continue;
+        }
+        const wl = word.toLowerCase();
+        if (WRAPPERS.has(wl) || KEYWORDS.has(wl) || ASSIGNMENT.test(word) || DURATION.test(word)) {
+          skipValue = false;
+          continue;
+        }
+        if (word.startsWith("-")) {
+          skipValue = true; // an option, which may take the next word as its value (`sudo -u root`, `nice -n 5`, `env -C dir`)
+          continue;
+        }
+        if (skipValue) {
+          skipValue = false;
+          continue;
+        }
+        break; // a literal word that is the command itself
       }
     }
     // a group or a call operator followed by a parenthesised or $-word: `& ('a'+'d')`, `& $x`
     const at = m.index + m[0].length;
-    if (!m[1] && (t[at] === "(" || t[at] === "$") && /[&;|\n(]/.test(m[0] ?? "")) return true;
+    if (!verbOnly && !first && (t[at] === "(" || t[at] === "$") && /[&;|\n(]/.test(m[0] ?? "")) return true;
     if (m[0].length === 0) COMMAND_START.lastIndex++;
   }
   return false;
@@ -1313,6 +1353,8 @@ function judgeText(text, ctx, via, depth, joined = false) {
   let out = ps ? psCallGroups(decoded) : null;
   let cwd = ctx.cwd;
   let cwdKnown = true;
+  // A long wrapper chain the parser stopped reading (about 12 deep): a built command word and one of ad's verbs at the end of it asks. One scan per text.
+  if (decoded.length > 40 && /\$|`/.test(decoded) && hasBuiltCommandWord(decoded, { verbOnly: true })) out = worst(out, ask("h", WORDS.built));
   const readers = new Set(); // commands reading ad's state (a pipe from one into a writer is a write)
   // Command substitutions: what runs inside one gets the line-level checks of its own (its
   // quotes hide it from them here).
