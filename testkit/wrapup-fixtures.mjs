@@ -145,6 +145,7 @@ export async function seedHandoffDraft(world) {
   const key = repoKeyOf({ commonDir: dirs.commonDir, worktree: dirs.worktree, branch: snap.branch });
   const projectKey = await projectKeyFor(world.project, { env: process.env });
   const rec = buildRecord({ session: "seed", host: "claude", source: "typed", facts });
+  fs.mkdirSync(path.join(world.root, "memory"), { recursive: true });
   saveRecord(world.root, projectKey, key, rec);
   return { projectKey, key, rec };
 }
