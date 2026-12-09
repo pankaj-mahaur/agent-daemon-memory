@@ -933,6 +933,20 @@
       ],
       "match": "\"claude-code\" \\| \"codex\"",
       "reason": "V5: install.entries takes the user's own Codex CLI's host id"
+    },
+    {
+      "path": "src/wrapup/*.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the session-end loop names the hosts it serves (Codex's transcript, its .codex folder a proposal may never touch, its typed skill form)"
+    },
+    {
+      "path": "docs/session-end.md",
+      "rules": [
+        "A"
+      ],
+      "reason": "the session-end page names the hosts: what Codex does not have yet"
     }
   ]
 }

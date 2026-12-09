@@ -599,7 +599,8 @@ export function verbClass(kind, args, { ps = false } = {}) {
   if (READS.has(v)) return { cls: "read", verb: v };
   switch (v) {
     case "review":
-      return { cls: only("--list") || only("--help") || only("-h") ? "read" : "token", verb: v };
+      // --list only lists (the wrap-up queue too: --wrapup --kind docs --list); undo, restore and every accept path are the token's.
+      return { cls: only("--list") || only("--help") || only("-h") || (rest.includes("--list") && !rest.some((x) => /^(?:--accept|--proposals$|--global$|undo$|restore$)/i.test(x))) ? "read" : "token", verb: v };
     case "rules":
       return { cls: only("list") || only("list", "--json") || only("--help") || only("-h") ? "read" : "token", verb: v };
     case "learning":
@@ -612,7 +613,9 @@ export function verbClass(kind, args, { ps = false } = {}) {
     case "uninstall":
       return { cls: "token", verb: v };
     case "config":
-      return { cls: lower(words[0]) === "review" && lower(words[1]) === "auto" ? "token" : "variant", verb: v };
+      // review auto widens trust; wrapup auto/offer, +<kind> and include widen the session-end loop (src/wrapup/config.mjs):
+      // the user's own terminal. Narrowing (off, -<kind>, exclude) stays a variant.
+      return { cls: (lower(words[0]) === "review" && lower(words[1]) === "auto") || (lower(words[0]) === "wrapup" && words.slice(1).some((w) => /^(?:auto|offer|include|\+.+)$/i.test(w))) ? "token" : "variant", verb: v };
     case "consolidate":
       return { cls: rest.some((x) => /^--apply/i.test(x)) ? "token" : "read", verb: v };
     case "memory": {

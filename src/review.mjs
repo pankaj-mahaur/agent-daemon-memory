@@ -319,6 +319,23 @@ export async function runInteractiveReview(opts) {
       token = g.token;
     }
     if (opts.global) return await reviewGlobal({ ...(await store()), question, out, token });
+    // The session-end loop's queue (src/wrapup/review.mjs): one queue, here. --wrapup (or --kind, undo,
+    // restore) reviews only it; a plain review shows it after the checklist.
+    const wrapup = async () => {
+      const { runWrapupReview } = await import("./wrapup/review.mjs");
+      return runWrapupReview({
+        cwd: opts.cwd,
+        out,
+        ask: question,
+        gate: async () => (token ? { token } : gate({ env, isTTY, ask: question, out, ...standIns(opts) })),
+        isTTY: Boolean(isTTY()),
+        command: opts.command ?? ((v) => `ad ${v}`),
+        opts: { list: opts.list, kind: opts.kind, acceptAll: opts.acceptAll, undo: opts.undo, restore: opts.restore },
+        editText: opts.editText ?? editInEditor,
+        env,
+      });
+    };
+    if (opts.wrapup || opts.kind || opts.undo || opts.restore) return await wrapup();
     // L5: what waits in the store is reviewed with the checklist first; proposal files keep
     // the loop below (review --proposals, and when the store has nothing waiting).
     if (!opts.proposals && !opts.accept && !opts.reject) {
@@ -354,7 +371,10 @@ export async function runInteractiveReview(opts) {
             for (const e of left) out(`  ${e.name}`);
           } else out(`${left.length} other proposal${left.length === 1 ? "" : "s"}: ${(opts.command ?? ((v) => `ad ${v}`))("review --proposals")}`);
         }
-        return code;
+        // The wrap-up proposals wait in the same queue: shown after the notes, only when there are some.
+        const { pendingCount } = await import("./wrapup/store.mjs");
+        const more = pendingCount(opts.cwd) > 0 && !opts.acceptAll ? await wrapup() : 0;
+        return code || more;
       }
     }
     const entries = await listProposals(opts.cwd);
@@ -370,6 +390,8 @@ export async function runInteractiveReview(opts) {
     if (opts.accept || opts.acceptAll) return await acceptByFlag({ entries, opts, ...(await store()), question, out, token });
 
     if (entries.length === 0) {
+      // Nothing else waits: the wrap-up proposals still show (one queue).
+      if (!opts.accept && !opts.reject && !opts.proposals && (await import("./wrapup/store.mjs")).pendingCount(opts.cwd) > 0) return await wrapup();
       out("No queued proposals.");
       await owedSwitch({ env, isTTY, question, out, opts, token });
       return 0;

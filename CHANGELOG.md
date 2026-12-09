@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- New: the session-end learning loop (M5, [docs/session-end.md](docs/session-end.md)). At the end of a
+  session that changed something or drew a correction, one pass in your own session turns what
+  happened into proposals (skills, doc edits, new docs, notes, a handoff, test gaps) that wait in
+  the review queue. The plugin makes no model call: a code-only gate (trivial = no edits and no
+  corrections; subagent, headless and flow-run sessions skipped) and collector build a capped,
+  scrubbed brief, and a code-only submit step validates, dedups (70% overlap becomes an update),
+  screens for injection, scrubs secrets and personal content, and stores pending proposals.
+  - Triggers: the typed `/agent-daemon-memory:wrap-up` command, an end phrase in the prompt hook,
+    one Stop block per session after it, a SessionEnd marker, a PreCompact snapshot, and an offer at
+    the next start. Stop is a shared list (`src/hooks/stop-steps.mjs`): a block from an earlier step
+    (verification) wins the turn.
+  - Apply paths (new, token-only): skill new/update, doc update/new, note, handoff, test gap, each
+    with a base-hash check, an undo (`review undo <id>`) and symlink/`..` escapes refused. Only the
+    review command reaches them; a guard test checks the import graph and mutation-checks the gate.
+  - `review` shows one queue; `review --wrapup [--kind docs]`; tier C (skills) is never batch-accepted,
+    docs join the first batch key; proposals expire after 14 days and go outdated when their target
+    changes. A SessionStart line says "N proposals ready".
+  - `config wrapup off|offer|auto` (default auto, widening needs your own terminal), per-kind and
+    per-path opt-outs, `AD_WRAPUP=off`, `wrapup status|skip|brief|submit`. New tools `wrapup_brief`
+    and `wrapup_submit` (they write pending data only). New routes: `stop`, `session.mark`
+    (SessionEnd), `pre.compact`; `setup --no-plugin` writes them too.
 - New: `protect off|on|status`, a switch you can use to turn self-protection off and on
   (`rules pause` never touched it). `protect off [--for 30m|1h|1d | --until-resume]` runs only
   in your own terminal with the proof `rules pause` takes (the review checks and a typed
