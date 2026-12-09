@@ -27,13 +27,37 @@ export async function runToolBefore(ctx) {
   const host = input ? hostOf(input, { flag: hostFlag }) : hostOf(/"turn_id"\s*:/.test(raw) ? { turn_id: "?" } : {}, { flag: hostFlag });
   const tb = await import("../tool-before.mjs");
   const call = (ctx.call = { input, why, host, tb, out: null, warning: null, checkFail: null, spOff: false });
-  for (const row of rowsFor("tool.before", { host, plugin: false })) await row.run(ctx);
+  await runRows(ctx, host, false);
+  // A row that failed was logged and ended the chain; what it had decided so far stands, and the answer is that or {}.
+  if (call.failed) {
+    print(call.out ?? {});
+    return 0;
+  }
   // The user switched self-protection off (`protect off`): the check made no decision for this call.
   if (call.spOff) await log("self-protect: off");
   if (call.checkFail) await log(`couldn't check a call (it ran unchecked): ${call.checkFail}`);
   if (call.warning) await log(call.warning);
   if (call.out) print(call.out);
   return 0;
+}
+
+/**
+ * The rows of one entry, in order. A row that throws is logged (with the words each entry's own catch used before the tables) and ends
+ * the chain, but never takes `call.out` with it: a deny an earlier row made is still the answer. A row not marked selfSkip is left
+ * to ad's own entry on the plugin's copy when that entry runs its step (the core rows all ask for themselves).
+ */
+async function runRows(ctx, host, plugin) {
+  const call = ctx.call;
+  for (const row of rowsFor("tool.before", { host, plugin, tool: String(call.input?.tool_name ?? "") })) {
+    try {
+      if (plugin && !row.selfSkip && (await ctx.pluginSkips(row.name, host))) continue;
+      await row.run(ctx);
+    } catch (err) {
+      call.failed = true;
+      await ctx.log(plugin ? `verify guard failed (the call ran unasked): ${err?.message ?? err}` : `tool.before failed (it ran unchecked): ${err?.message ?? err}`);
+      return;
+    }
+  }
 }
 
 /** The plugin's PreToolUse entry. */
@@ -45,7 +69,7 @@ export async function runPluginGuard(ctx) {
     const { hostOf } = await import("../host-capabilities.mjs");
     const host = hostOf(input, { flag: hostFlag });
     ctx.call = { input, host, out: null };
-    for (const row of rowsFor("tool.before", { host, plugin: true })) await row.run(ctx);
+    await runRows(ctx, host, true);
     print(ctx.call.out ?? {});
   } catch (err) {
     await log(`verify guard failed (the call ran unasked): ${err?.message ?? err}`);

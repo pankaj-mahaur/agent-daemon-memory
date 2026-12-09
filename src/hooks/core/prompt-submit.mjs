@@ -1,7 +1,7 @@
 // prompt.submit: the typed-handler phase, then the core row (packs-2 P0.1a). The core body is the dispatcher's old prompt.submit
 // case, moved here unchanged except for `ctx.suppress` (below) and the typed handler's answer joining the output.
 //
-// Typed handlers (step-table.mjs TYPED_HANDLERS) run first, in order; the first that claims the prompt sets ctx.suppress. Core
+// Typed handlers (step-table.mjs TYPED_HANDLERS) run first, in order; the first that claims the prompt runs, and once its run has succeeded ctx.suppress is set. Core
 // treats suppress exactly as it treats a typed /mode: the extractor gets an empty prompt and capturePrompt does not run, so a
 // pack's command ("/plan approve ...") is neither captured nor extracted as a correction.
 
@@ -15,7 +15,8 @@ export async function runPromptSubmit(ctx) {
   ctx.typedOut = null;
   const prompt = String(ctx.input?.prompt ?? "");
   for (const h of PHASES["prompt.submit"].typedHandlers) {
-    if (h.own && (await ctx.pluginSkips(h.name, ctx.host))) continue;
+    // The plugin's copy leaves a handler to ad's own entry when that entry runs its step (own or not: the entry decides, not the handler).
+    if (await ctx.pluginSkips(h.name, ctx.host)) continue;
     let claims = false;
     try {
       claims = Boolean(await h.match(prompt, ctx.host, ctx.source));
@@ -23,8 +24,14 @@ export async function runPromptSubmit(ctx) {
       claims = false;
     }
     if (!claims) continue;
-    ctx.suppress = true;
-    ctx.typedOut = await ctx.quietly(() => h.run(ctx));
+    // The claim is consumed either way (one handler per prompt); the prompt is held back from capture only when the handler's run succeeded.
+    try {
+      const out = await h.run(ctx);
+      ctx.suppress = true;
+      ctx.typedOut = out ?? null;
+    } catch {
+      // a failed handler leaves the prompt to the old path
+    }
     break;
   }
   return PHASES["prompt.submit"].core.run(ctx);

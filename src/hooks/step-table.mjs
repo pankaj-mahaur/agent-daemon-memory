@@ -56,7 +56,14 @@ export const STEP_TABLE = Object.freeze({
  */
 export const TYPED_HANDLERS = [];
 
-/** session.start's tail hooks: { name, run({opts, text}) => string|null }, appended after the token budget (session-start.mjs). */
+/** The most one tail hook may take; a slower one adds nothing (session start must stay inside its host limit). */
+export const TAIL_HOOK_MAX_MS = 800;
+
+/**
+ * session.start's tail hooks: { name, run({opts, text}) => string|null }, appended after the token budget (session-start.mjs).
+ * They run inside runSessionStart, so they do not run when ad's own entry owns session start (the plugin's early branch returns
+ * before it): that mixed-install case is the plugin's own renderer's job (packs-2 P0.1b / P0.3).
+ */
 export const SESSION_START_TAIL = [];
 
 export const PHASES = Object.freeze({

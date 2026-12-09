@@ -13,7 +13,7 @@ import { drainJournal } from "./hooks/journal-drain.mjs";
 import { profileNeutralizer, safeNoteText } from "./memory/render-safe.mjs";
 import { PRODUCT, command as pinned } from "./product.mjs";
 import { UNTRUSTED_LINE, estimateTokens, BRIEF_BUDGET } from "./memory/recall-render.mjs";
-import { SESSION_START_TAIL } from "./hooks/step-table.mjs";
+import { SESSION_START_TAIL, TAIL_HOOK_MAX_MS } from "./hooks/step-table.mjs";
 
 // Plan L6 (01 §7): the whole session-start injection, in estimated tokens.
 const PRODUCT_BUDGET = BRIEF_BUDGET;
@@ -181,14 +181,19 @@ export async function runSessionStart(opts) {
   } catch { /* telemetry must never block session start */ }
 
   // Tail hooks (packs-2 3.5): lines appended after the token budget, so capTokens never sees them. Each is { name, run({opts, text}) }
-  // → a string, or null for nothing. One that throws adds nothing. None today: the pack group will be the first.
+  // → a string, or null for nothing. One that throws or is slow adds nothing. None today: the pack group will be the first. (Not run when ad's own entry owns session start: see step-table.mjs.)
   let out = combined;
   for (const hook of opts.tail ?? SESSION_START_TAIL) {
+    let timer;
     try {
-      const more = await hook.run({ opts, text: out });
+      // Each hook has a time cap (TAIL_HOOK_MAX_MS): a slow one adds nothing.
+      const cap = new Promise((resolve) => (timer = setTimeout(resolve, TAIL_HOOK_MAX_MS, null)));
+      const more = await Promise.race([hook.run({ opts, text: out }), cap]);
       if (typeof more === "string" && more.trim()) out = out ? `${out}\n${more}` : more;
     } catch {
       // a tail hook never breaks session start
+    } finally {
+      clearTimeout(timer);
     }
   }
 

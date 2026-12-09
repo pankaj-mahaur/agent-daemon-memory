@@ -21,6 +21,8 @@ import { closeDb, db } from "../src/memory/episodic.mjs";
 import { openDatabase } from "../src/memory/driver.mjs";
 import { fakeAdEnv } from "./fake-ad.mjs";
 
+const REPO = path.resolve(path.dirname(HOOK_PATH), "..");
+
 const HOST_DIR = "." + ["cod", "ex"].join("");
 const HOST_VAR = ["COD", "EX_HOME"].join("");
 const SCRUB = ["CLAUDE_CONFIG_DIR", HOST_VAR, "CLAUDE_PROJECT_DIR", "AD_HOOK_HOST", "AD_HOOK_EVENT", "AD_HOOK_NO_MIGRATE", "AD_MEMORY_DB", "AD_HOME", "AD_TOOL_SHELL", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ATTENDED", "CLAUDE_CODE_CHILD_SESSION", "AD_WORKER", "CLAUDECODE", "CLAUDE_CODE_SESSION_ID", "AD_ROOT", "AD_PLUGIN_ROOT", "CLAUDE_PLUGIN_ROOT", "CLAUDE_ENV_FILE"];
@@ -43,6 +45,14 @@ const tb = (home, tool, input, extra = {}) => base(home, { hook_event_name: "Pre
 const ta = (home, tool, input, extra = {}) => base(home, { hook_event_name: "PostToolUse", tool_name: tool, tool_input: input, ...extra });
 const up = (home, prompt, extra = {}) => base(home, { hook_event_name: "UserPromptSubmit", prompt, ...extra });
 
+// A file where a folder belongs: whatever writes under it fails, on every platform.
+const asFile = (...parts) => (h) => {
+  const f = path.join(h, ".agent-daemon", ...parts);
+  fs.rmSync(f, { recursive: true, force: true });
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, "not a folder");
+};
+
 const WRAP_PRE = () => [
   ["prompt.submit", (h) => up(h, "always use pnpm, never npm, in this repo")],
   ["prompt.submit", (h) => up(h, "ok that's it for today, bye")],
@@ -50,7 +60,8 @@ const WRAP_PRE = () => [
 
 /**
  * The corpus. A case: {name, event, payload(home) | raw, pre?: [[event, payload(home)]]} (pre runs first, same state, unrecorded).
- * `raw` is a string sent as it is (a broken payload).
+ * `raw` is a string sent as it is (a broken payload). `seed(home)` breaks something in the fresh home before the call (a file where a
+ * folder belongs, a damaged record), so a row's failure path runs.
  */
 export const CASES = Object.freeze([
   // tool.before
@@ -70,6 +81,18 @@ export const CASES = Object.freeze([
   { name: "tb read-only read", event: "tool.before", pre: [["prompt.submit", (h) => up(h, "/agent-daemon-memory:mode read-only")]], payload: (h) => tb(h, "Bash", { command: "ls" }) },
   { name: "tb bad json", event: "tool.before", raw: "{ not json" },
   { name: "tb empty", event: "tool.before", raw: "" },
+  // faults: a row that fails must leave the call's answer and the log as they were (each runs in every install state, so in both entries)
+  { name: "tb self-protect throws", event: "tool.before", payload: (h) => tb(h, "Bash", { command: `rm -rf ${h}/.agent-daemon` }, { cwd: { not: "a path" } }) },
+  { name: "tb bindSession fails", event: "tool.before", seed: asFile("verify"), payload: (h) => tb(h, "Bash", { command: "node verify.mjs run" }) },
+  { name: "tb guards.json corrupt", event: "tool.before", seed: (h) => fs.writeFileSync(path.join(h, ".agent-daemon", "guards.json"), "{ not json"), payload: (h) => tb(h, "Bash", { command: "npm install left-pad" }) },
+  { name: "tb guards.json corrupt, plain call", event: "tool.before", seed: (h) => fs.writeFileSync(path.join(h, ".agent-daemon", "guards.json"), "{ not json"), payload: (h) => tb(h, "Bash", { command: "ls" }) },
+  { name: "tb tool_input string", event: "tool.before", payload: (h) => tb(h, "Bash", "ls") },
+  { name: "tb tool_input null", event: "tool.before", payload: (h) => tb(h, "Write", null) },
+  { name: "tb tool_name object", event: "tool.before", payload: (h) => tb(h, { x: 1 }, { command: "ls" }) },
+  { name: "tb read-only with a damaged state folder", event: "tool.before", seed: asFile("state"), payload: (h) => tb(h, "Write", { file_path: `${project(h)}/b.txt`, content: "y" }) },
+  { name: "tb tmux with a damaged state folder", event: "tool.before", seed: asFile("state"), payload: (h) => tb(h, "Bash", { command: "tmux new -d -s golden" }) },
+  { name: "ta recordScheduled throws", event: "tool.after", seed: (h) => fs.mkdirSync(path.join(h, ".agent-daemon", "hooks", "scheduled.jsonl"), { recursive: true }), payload: (h) => ta(h, "CronCreate", { prompt: "check the build" }) },
+  { name: "subagent recordScheduled throws", event: "subagent.stop", seed: (h) => fs.mkdirSync(path.join(h, ".agent-daemon", "hooks", "scheduled.jsonl"), { recursive: true }), payload: (h) => base(h, { hook_event_name: "SubagentStop", last_assistant_message: "all done here" }) },
   // tool.after
   { name: "ta cron", event: "tool.after", payload: (h) => ta(h, "CronCreate", { prompt: "check the build" }) },
   { name: "ta wakeup", event: "tool.after", payload: (h) => ta(h, "ScheduleWakeup", { prompt: "poll the deploy" }) },
@@ -112,6 +135,7 @@ export const CASES = Object.freeze([
   { name: "stop empty", event: "stop", raw: "" },
   // a session that edited, was corrected and said goodbye: the wrap-up pass (a block), its notice, the marker, the next start's offer
   { name: "stop block", event: "stop", pre: WRAP_PRE(), payload: (h) => base(h, { hook_event_name: "Stop", stop_hook_active: false }) },
+  { name: "stop block, verify skipped (a question)", event: "stop", pre: WRAP_PRE(), payload: (h) => base(h, { hook_event_name: "Stop", stop_hook_active: false, last_assistant_message: "Should I go on with the next part?" }) },
   { name: "stop block then notice", event: "stop", pre: [...WRAP_PRE(), ["stop", (h) => base(h, { hook_event_name: "Stop", stop_hook_active: false })]], payload: (h) => base(h, { hook_event_name: "Stop", stop_hook_active: false }) },
   { name: "mark then start", event: "session.start", pre: [...WRAP_PRE(), ["session.mark", (h) => base(h, { hook_event_name: "SessionEnd", reason: "other" })]], payload: (h) => base(h, { hook_event_name: "SessionStart", source: "startup", session_id: "s-golden-2" }) },
   // the rest
@@ -192,8 +216,11 @@ const normalizer = (root) => {
   const homeRe = new RegExp([...new Set([root, fs.realpathSync.native(root)])].map(esc).join("|"), "g");
   // The project slug the store keys a folder by is its path with the separators turned into dashes.
   const slugRe = new RegExp(`-?(?:${[...new Set([root, fs.realpathSync.native(root)])].map((p) => esc(p.replace(/[^A-Za-z0-9]/g, "-").replace(/^-/, ""))).join("|")})`, "gi");
+  // The checkout the run came from: the own-entry state writes HOOK_PATH into the settings it makes. A golden must not know where the repo is.
+  const repoRe = new RegExp([...new Set([REPO, fs.realpathSync.native(REPO)])].map(esc).join("|"), "g");
   return (s) =>
     String(s)
+      .replace(repoRe, "<REPO>")
       .replace(homeRe, "<ROOT>")
       .replace(slugRe, "<ROOTSLUG>")
       .replace(/\b[0-9a-f]{32}\b/g, "<HEX32>")
@@ -205,7 +232,9 @@ const normalizer = (root) => {
       .replace(/\bapp-[0-9a-f]{10}\b/g, "app-<PATHHASH>")
       .replace(/\b1[5-9]\d{11}\b/g, "<MS>")
       .replace(/\b1[5-9]\d{8}\b/g, "<S>")
-      .replace(/\.\d+\.\d+\.tmp\b/g, ".<PID>.tmp");
+      .replace(/\.\d+(?:\.\d+)?\.tmp\b/g, ".<PID>.tmp")
+      // An OS error's own words differ by platform (ENOTDIR here, EPERM there).
+      .replace(/\b(?:ENOENT|ENOTDIR|EISDIR|EPERM|EACCES|EEXIST|ENOTEMPTY)\b[^\n"]*/g, "<ERR>");
 };
 
 async function dumpDb(file, norm, raw = false) {
@@ -273,6 +302,7 @@ export async function runCase(root, c, state, { raw = false } = {}) {
   fs.rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   fs.cpSync(path.join(root, "stash"), home, { recursive: true });
   writeAdEntries(home, state);
+  c.seed?.(home);
   applyEnv(home, state);
   const cwd = process.cwd();
   process.chdir(project(home));

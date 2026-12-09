@@ -10,6 +10,7 @@ import { PHASES, STEP_TABLE, STOP_DEADLINE_MS, TYPED_HANDLERS, SESSION_START_TAI
 import { OWN_ONLY_STEPS, ROUTES, legacyRunsStep } from "../src/hooks/routes.mjs";
 import { STEPS, runStopSteps, stopDeadline } from "../src/hooks/stop-steps.mjs";
 import { dispatchHook } from "../src/api/hooks.mjs";
+import { stopStep } from "../src/verify/stop.mjs";
 import { fakeAdEnv } from "../testkit/fake-ad.mjs";
 
 const ROW_KEYS = ["id", "name", "own", "hosts", "matcher", "plugin", "selfSkip", "minLeftMs", "after", "run"].sort();
@@ -181,5 +182,39 @@ test("dispatch: an event name that is a property of every object is no event", a
       const r = await dispatchHook(event, JSON.stringify({ session_id: "s", cwd: os.tmpdir() }), { plugin });
       assert.equal(r.text, "{}", `${event} plugin=${plugin}`);
     }
+  }
+});
+
+test("stop-steps: a tree that came back null is not memoized; a real one is", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "stop-memo-null-"));
+  try {
+    const got = [];
+    const grab = { name: "grab", run: async (ctx) => { got.push(await ctx.treeOf(dir, { env: { HOME: dir } }), await ctx.treeOf(dir, { env: { HOME: dir } })); return null; } };
+    await runStopSteps({ input: { session_id: "x" }, cwd: dir, env: { HOME: dir } }, [grab]);
+    assert.deepEqual(got, [null, null], "not a git folder: null both times (asked twice, kept neither)");
+    const repo = path.join(dir, "repo");
+    fs.mkdirSync(repo);
+    const { spawnSync } = await import("node:child_process");
+    spawnSync("git", ["init", "-q"], { cwd: repo });
+    fs.writeFileSync(path.join(repo, "a.js"), "export {};\n");
+    const trees = [];
+    await runStopSteps({ input: { session_id: "x" }, cwd: repo, env: { HOME: dir } }, [{ name: "t", run: async (ctx) => { trees.push(await ctx.treeOf(repo, { env: { HOME: dir } }), await ctx.treeOf(repo, { env: { HOME: dir } })); return null; } }]);
+    if (trees[0]) assert.equal(trees[0], trees[1]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("verify-stop: when the shared deadline leaves too little, it skips cleanly and remembers nothing", async () => {
+  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "verify-shared-")));
+  try {
+    const env = { ...process.env, HOME: dir, USERPROFILE: dir, AD_ROOT: path.join(dir, ".agent-daemon") };
+    const project = path.join(dir, "p");
+    fs.mkdirSync(path.join(project, ".git"), { recursive: true });
+    const r = await stopStep({ input: { session_id: "s", cwd: project, last_assistant_message: "Done, all tests pass." }, cwd: project, env, deadline: Date.now() + 20 });
+    assert.equal(r, null);
+    assert.equal(fs.existsSync(path.join(dir, ".agent-daemon", "verify")), false, "no too-big record was written");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });

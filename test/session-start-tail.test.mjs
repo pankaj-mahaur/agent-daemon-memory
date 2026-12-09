@@ -51,3 +51,11 @@ test("session-start-tail: lines far over the budget are not cut", async () => {
   const out = await start({ tail: [{ name: "long", run: async () => long }] });
   assert.ok(out.hookSpecificOutput.additionalContext.endsWith(long));
 });
+
+test("session-start-tail: a slow hook is cut off at its cap and adds nothing; the ones after it still run", async () => {
+  const t = Date.now();
+  const out = await start({ tail: [{ name: "slow", run: () => new Promise((r) => setTimeout(r, 30_000, "never shown")) }, { name: "quick", run: async () => "quick line" }] });
+  assert.ok(Date.now() - t < 10_000, "did not wait for the slow hook");
+  const text = out.hookSpecificOutput.additionalContext;
+  assert.ok(!text.includes("never shown") && text.endsWith("quick line"));
+});

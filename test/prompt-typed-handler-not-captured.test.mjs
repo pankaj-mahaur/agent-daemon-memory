@@ -47,7 +47,7 @@ test("prompt-typed-handler-not-captured: a claimed prompt is not captured, not e
   await buildTemplate(root);
   seen = [];
   const r = await withHandler(() => runCase(root, up(WORDS), STATE, { raw: true }));
-  assert.deepEqual(seen, [{ suppress: true, host: "claude", typed: true }], "the handler ran once, after the claim, with suppress set");
+  assert.deepEqual(seen, [{ suppress: false, host: "claude", typed: true }], "the handler ran once, after the claim; suppress is set once its run has succeeded");
   const out = JSON.parse(r.stdout);
   assert.match(out.systemMessage, /dummy-pack: handled/);
   assert.doesNotMatch(out.systemMessage, /Saved your correction/);
@@ -91,6 +91,18 @@ test("prompt-typed-handler-not-captured: the first handler that claims wins; lat
     const r = await runCase(root, up("/anything"), STATE, { raw: true });
     assert.deepEqual(order, ["match first", "match second", "run second"]);
     assert.match(JSON.parse(r.stdout).systemMessage, /^second/);
+  } finally {
+    TYPED_HANDLERS.length = 0;
+  }
+});
+
+test("prompt-typed-handler-not-captured: a handler whose run fails holds nothing back: the prompt goes the old way", async () => {
+  await buildTemplate(root);
+  const broken = { name: "broken", own: false, match: (p) => p.includes("never npm"), run: async () => { throw new Error("x"); } };
+  TYPED_HANDLERS.push(broken);
+  try {
+    const r = await runCase(root, up(WORDS), STATE, { raw: true });
+    assert.match(r.stdout, /Saved your correction/, "not suppressed: the words are captured as they would be");
   } finally {
     TYPED_HANDLERS.length = 0;
   }

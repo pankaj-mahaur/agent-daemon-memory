@@ -31,8 +31,11 @@ const memoTreeOf = () => {
   const seen = new Map();
   return async (cwd, opts) => {
     const key = `${cwd}\0${opts?.env?.HOME ?? ""}`;
-    if (!seen.has(key)) seen.set(key, (await import("../verify/fingerprint.mjs")).treeOf(cwd, opts));
-    return seen.get(key);
+    if (seen.has(key)) return seen.get(key);
+    const tree = (await import("../verify/fingerprint.mjs")).treeOf(cwd, opts);
+    // A null (git failed, or out of time under one step's deadline) is not kept: a later step with more time may get a tree.
+    if (tree) seen.set(key, tree);
+    return tree;
   };
 };
 
