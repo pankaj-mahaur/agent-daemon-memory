@@ -7,10 +7,10 @@
 // counts it) and, while rules are active, the user gets a notice that the call ran unchecked. Only a check that ran and matched (a rule,
 // self-protection) asks or stops.
 //
-// The plugin's entry (the edit tools and the shell): self-protection, then the trust guard. The rules check stays the setup entry's, and
-// so does self-protection when that entry is installed: both pass through when setup's `rules-check` entry runs (D21), so nothing runs
-// twice. A plugin-only install has no other entry, so without this its shell and file tools would reach no check at all. Fails open, like
-// the setup entry (a failure goes to the hook log).
+// The plugin's entry (the edit tools and the shell): self-protection, the work mode's read-only ask, then the trust guard. The rules
+// check stays the setup entry's, and so does self-protection when that entry is installed: both pass through when setup's
+// `rules-check` entry runs (D21), so nothing runs twice. A plugin-only install has no other entry, so without this its shell and
+// file tools would reach no check at all. Fails open, like the setup entry (a failure goes to the hook log).
 
 import { rowsFor } from "../step-table.mjs";
 
@@ -54,7 +54,7 @@ async function runRows(ctx, host, plugin) {
       await row.run(ctx);
     } catch (err) {
       call.failed = true;
-      await ctx.log(plugin ? `verify guard failed (the call ran unasked): ${err?.message ?? err}` : `tool.before failed (it ran unchecked): ${err?.message ?? err}`);
+      await ctx.log(plugin ? `${row.name.replaceAll("-", " ")} failed (the call ran unasked): ${err?.message ?? err}` : `tool.before failed (it ran unchecked): ${err?.message ?? err}`);
       return;
     }
   }
@@ -150,6 +150,27 @@ async function adRulesCheck(ctx) {
     call.out = await failed("couldn't check this call against your rules", input);
     // Self-protection ran and decided before the rules failed: its decision stands.
     if (selfProtect) call.out = tb.selfProtectDecision(selfProtect, input, host);
+  }
+}
+
+/**
+ * Work mode read-only, the plugin entry's copy (packs-2 P0.1b): the same ask, words and write test as ad's rules check (adRulesCheck),
+ * only when nothing decided before it (self-protection wins), and not when ad's own `rules-check` entry runs it. Fails open.
+ */
+export async function workModeAsk(ctx) {
+  const { log, pluginSkips } = ctx;
+  const call = ctx.call;
+  const { input, host } = call;
+  if (call.out) return;
+  try {
+    const WM = await import("../work-mode.mjs");
+    const why = WM.readOnlyReason(input, (await import("../tool-before.mjs")).callText(input), { host });
+    if (why && !(await pluginSkips("rules-check", host))) {
+      const { toolDecision } = await import("../host-capabilities.mjs");
+      call.out = toolDecision("ask", { host, permissionMode: input?.permission_mode, reason: why, notice: null });
+    }
+  } catch (err) {
+    await log(`couldn't read the work mode: ${err?.message ?? err}`);
   }
 }
 

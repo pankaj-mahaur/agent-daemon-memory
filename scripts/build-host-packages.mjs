@@ -14,8 +14,10 @@
 //                 shell in front, so a path with spaces or a missing Git Bash can't break
 //                 it; needs Claude Code 2.1.314+. UserPromptSubmit: capture, remember,
 //                 recall; SessionStart; the scheduled-prompt and subagent records; Stop,
-//                 SessionEnd and PreCompact for the session-end learning loop. No
-//                 tool.before: setup writes that one (a plugin can't require a version).
+//                 SessionEnd and PreCompact for the session-end learning loop.
+//                 PreToolUse (tool.before) for the guard on the edit tools and the
+//                 shell: self-protection, the read-only ask, the trust guard; each
+//                 passes through when setup's tool.before entry runs it.
 //                 Capture files go to projectDataDir (P5.2), so no repo gets a folder.
 //   agent-plugin  <out>/agent-plugin/agent-daemon-memory: Agent Plugins 1.0.0
 //                 (VS Code, Copilot, Kiro, OpenHands…): plugin.json, mcp.json, skills/,

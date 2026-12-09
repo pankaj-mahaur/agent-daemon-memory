@@ -30,6 +30,10 @@ export const STEP_TABLE = Object.freeze({
   // One table for both entries: ad's (the rules check, then the trust guard) and the plugin's (self-protection, then the guard).
   "tool.before": Object.freeze([
     core("rules-check", { selfSkip: true, run: (ctx) => import("./core/tool-before.mjs").then((m) => m.rulesCheck(ctx)) }),
+    // Work mode read-only's ask (packs-2 P0.1b). ad's entry makes it inside its rules check, so this row is the plugin entry's only: it asks
+    // for itself (the `rules-check` step is the one ad's entry credits), and runs before the guard as ad's does. Claude only: the plugin's
+    // PreToolUse entry exists on Claude Code alone, and `pluginSkips` cannot tell another host's entries apart, so a row there could ask twice.
+    core("work-mode-ask", { plugin: true, hosts: Object.freeze(["claude"]), selfSkip: true, run: (ctx) => import("./core/tool-before.mjs").then((m) => m.workModeAsk(ctx)) }),
     core("verify-guard", { own: true, selfSkip: true, run: (ctx) => import("./core/tool-before.mjs").then((m) => m.verifyGuard(ctx)) }),
   ]),
   "tool.after": Object.freeze([
