@@ -42,12 +42,16 @@ const memo = new Map();
 
 // The home folder of the user's own account (the passwd entry), not what the environment says: a repository can set HOME
 // and CLAUDE_CONFIG_DIR through its settings `env`.
+let passwd;
 function passwdHome() {
-  try {
-    return os.userInfo().homedir || null;
-  } catch {
-    return null;
+  if (passwd === undefined) {
+    try {
+      passwd = os.userInfo().homedir || null;
+    } catch {
+      passwd = null;
+    }
   }
+  return passwd;
 }
 
 /** The nearest folder at or above `dir` that holds a `.git`, or null. */

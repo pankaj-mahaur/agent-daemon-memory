@@ -12,7 +12,9 @@
 // review verbs. It is a gate against accidents and prompt injection, not a sandbox.
 
 import { learningContentHash, scopedContentHash, normKey } from "./sqlite.mjs";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { checkMemoryFile, replaceMemoryFile } from "./memory-file.mjs";
 import { purgeLearnings } from "./purge.mjs";
 import { isProjectId, projectClause } from "./projects.mjs";
 import { dropFromFile } from "./metrics.mjs";
@@ -270,14 +272,18 @@ export function forgetNote(handle, id, opts) {
 
 // The note's lines in the memory files go too (the project's activeContext.md, and the
 // global user.md where older ad wrote cross-project notes): session start injects both.
-function dropFromMemoryFile(files, text) {
+function dropFromMemoryFile(files, text, cwd) {
   if (!text) return false;
   let dropped = false;
   for (const file of [files].flat().filter(Boolean)) {
     try {
-      const next = dropFromFile(readFileSync(file, "utf8"), text);
+      // The checked writer (memory/memory-file.mjs): a link, or a place outside the project's own folders, is left alone.
+      const opts = cwd ? { cwd: String(cwd) } : {};
+      if (!checkMemoryFile(file, opts).ok) continue;
+      const cur = readFileSync(file, "utf8");
+      const next = dropFromFile(cur, text);
       if (next === null) continue;
-      writeFileSync(file, next);
+      replaceMemoryFile(file, next, { ...opts, expectSha: createHash("sha256").update(cur).digest("hex") });
       dropped = true;
     } catch {
       // no such memory file
@@ -293,7 +299,7 @@ export function keepNote(handle, token, id, { now } = {}) {
 }
 
 /** The user forgets an accepted note for good: purged, bytes and index entries included, and its memory-file line. */
-export function forgetAccepted(handle, token, id, { memoryFile, onScrub, tracked } = {}) {
+export function forgetAccepted(handle, token, id, { memoryFile, onScrub, tracked, cwd } = {}) {
   must(token);
   const row = handle.get("SELECT text, project_slug, project_id, project_path FROM learnings WHERE id = ? AND status IN ('active', 'forget-requested') AND accepted_by IS NOT NULL", [id]);
   if (!row) return 0;
@@ -303,7 +309,7 @@ export function forgetAccepted(handle, token, id, { memoryFile, onScrub, tracked
   const chain = supersededChain(handle, id);
   const texts = [row.text, ...chain.map((r) => r.text)];
   const purged = purgeLearnings(handle, [id, ...chain.map((r) => r.id)]);
-  for (const t of texts) dropFromMemoryFile(memoryFile, t);
+  for (const t of texts) dropFromMemoryFile(memoryFile, t, cwd ?? row.project_path);
   // L8 (design decision 16): and from the journals and proposal files (best effort).
   if (purged) {
     try {
@@ -333,14 +339,14 @@ export function supersededChain(handle, id, { max = 1000 } = {}) {
 }
 
 /** `/memory forget` in ad's terminal UI: archived (not served, still listed), this project's or a global note, and its memory-file line dropped. */
-export function archiveLearning(handle, token, id, projectSlug, { memoryFile } = {}) {
+export function archiveLearning(handle, token, id, projectSlug, { memoryFile, cwd } = {}) {
   must(token);
-  const row = handle.get("SELECT text FROM learnings WHERE id = ?", [id]);
+  const row = handle.get("SELECT text, project_path FROM learnings WHERE id = ?", [id]);
   const changed = handle.run(
     "UPDATE learnings SET status = 'archived', status_at = ? WHERE id = ? AND status IN ('active', 'forget-requested') AND (project_slug = ? OR project_slug IS NULL)",
     [iso(), id, projectSlug]
   ).changes;
-  if (changed) dropFromMemoryFile(memoryFile, row?.text);
+  if (changed) dropFromMemoryFile(memoryFile, row?.text, cwd ?? row?.project_path);
   return changed;
 }
 

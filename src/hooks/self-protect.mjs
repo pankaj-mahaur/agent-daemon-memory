@@ -1147,7 +1147,93 @@ function substitutions(text, ps) {
  * inside any of them is wrapped).
  */
 // A command that runs, decodes or applies what it is fed, or writes by another route than an operator.
-const EXEC_SIGNAL = /(?<![\w-])(?:sh|bash|zsh|dash|ksh|fish|eval|source|exec|base64|xxd|xargs|awk|gawk|patch|sponge|ed|ex|vi|vim|nvim|node|nodejs|python3?|perl|ruby|php|unzip|openssl|tar\s+-?\w*x\w*|curl\b[^\n]*\s-\w*[oO]\b|wget\b[^\n]*\s-\w*[Oo]\b|git\s+(?:-\S+\s+)*(?:checkout|restore|apply|am|reset|stash|clean|merge|pull|cherry-pick|rebase|switch))(?![\w-])|(?:^|[;&|(]\s*)\.\s+[\w/~$"'.]|printf\s+['"]?[^\n]{0,80}\\x/i;
+const EXEC_SIGNAL = /(?<![\w-])(?:sh|bash|zsh|dash|ksh|fish|eval|source|exec|base64|xxd|xargs|awk|gawk|patch|sponge|ed|ex|vi|vim|nvim|node|nodejs|python3?|perl|ruby|php|unzip|openssl|tar|curl|wget)(?![\w-])|(?:^|[;&|(]\s*)\.\s+[\w/~$"'.]|printf\s+['"]?[^\n]{0,80}\\x/i;
+// git is an exec signal only with a verb that changes the work tree (two plain passes: no nested quantifier over a long text).
+const GIT_WORD = /(?<![\w-])git(?![\w-])/i;
+const GIT_VERB = /(?<![\w-])(?:checkout|restore|apply|am|reset|stash|clean|merge|pull|cherry-pick|rebase|switch)(?![\w-])/i;
+const execSignal = (x) => EXEC_SIGNAL.test(x) || (GIT_WORD.test(x) && GIT_VERB.test(x));
+// Past this a command is judged by what it names and can do, not parsed (the parse stops at 64 KB, rules/shell.mjs MAX_INPUT).
+const OVERSIZE = 64 * 1024;
+const OVERSIZE_BUDGET_MS = 400;
+// MENTION (ad's entry point and one of its verbs) with every repeat bounded, for a text of any length.
+const OVERSIZE_VERB = new RegExp(`(?<![\\w$-])(?:${ENTRY_RE})(?:@[^\\s@]{0,64})?(?:\\.\\w{1,4})?\\s+(?:-\\S{1,64}\\s+){0,3}(?:${VERB_RE})(?![\\w-])`, "i");
+// What a command past 64 KB can name that stops it: ad's own state and the switches (a path, not a bare word).
+const OVERSIZE_DENY = /\.agent-daemon|agent-~|agent-\{|AD_ROOT|AD_TOOL_SHELL|AD_MEMORY_DB|CLAUDE_ENV_FILE|session-env|disableAllHooks|wrapup\.key|pack-agent\.key|self-protect-off|ad-roots\.json|(?<![\w-])(?:run|hook)\.mjs(?![\w-])|\.claude[\\/]+settings(?:\.local)?\.json|\.codex[\\/]|hooks\.json/i;
+// The first word of a command (after a separator, `(`, `$(` or `NAME=value`) when it is built at run time: an expansion, a substitution, a brace, a glob, a group.
+const COMMAND_START = /(?:^|[;&|\n({]|\$\()[ \t]*(?:[A-Za-z_]\w*=\S*[ \t]+)*([^\s;&|()<>]*)/g;
+const BUILT = /[$`{*?[]/;
+// Programs that run the command after them: the word that follows can be the built one.
+const WRAPPERS = new Set(["command", "builtin", "env", "sudo", "doas", "nohup", "timeout", "time", "nice", "ionice", "exec", "setsid", "stdbuf", "xargs", "chroot", "unbuffer", "watch", "strace", "ltrace", "nsenter", "su", "runuser", "chrt", "taskset", "caffeinate", "eval", "start", "start-process", "invoke-expression", "iex"]);
+/** Does a command in the text start with a word that isn't a plain literal? (`${A}d review`, `$(echo a)d`, `a*d`, PowerShell's `& ('a'+'d')`.) One pass. */
+function hasBuiltCommandWord(t) {
+  COMMAND_START.lastIndex = 0;
+  for (let m = COMMAND_START.exec(t); m; m = COMMAND_START.exec(t)) {
+    if (m[1] && BUILT.test(m[1])) return true;
+    // after a wrapper (`command ${A}d …`, `env X=1 …`, `sudo -u u …`, `timeout 5 …`): one of the next few words of the line is built
+    if (m[1] && WRAPPERS.has(m[1].toLowerCase())) {
+      const rest = t.slice(m.index + m[0].length, m.index + m[0].length + 400);
+      const line = rest.slice(0, rest.search(/[\n;&|]|$/));
+      let n = 0;
+      for (const w of line.split(/\s+/)) {
+        if (!w) continue;
+        if (BUILT.test(w)) return true;
+        if (++n >= 8) break;
+      }
+    }
+    // a group or a call operator followed by a parenthesised or $-word: `& ('a'+'d')`, `& $x`
+    const at = m.index + m[0].length;
+    if (!m[1] && (t[at] === "(" || t[at] === "$") && /[&;|\n(]/.test(m[0] ?? "")) return true;
+    if (m[0].length === 0) COMMAND_START.lastIndex++;
+  }
+  return false;
+}
+const execSignalPlus = (x) => WRITE_OPERATOR.test(x) || execSignal(x);
+
+/**
+ * The verdict for a command past 64 KB, without the parse, one pass per kind of check (each regex is linear: no nested repeats), under a
+ * time budget that asks when it runs out. deny: it names ad's state or a switch (a path), or runs ad with one of its verbs. ask: it names an ad word or a protected folder
+ * (a full parse might have allowed it), starts a command with a word built at run time, or writes or runs something it can't be read for.
+ * A long command that only reads passes (null).
+ */
+function oversizeVerdict(text, ps, ctx, via, depth) {
+  const cheap = oversizeScan(text, ps);
+  if (cheap?.decision === "deny") return cheap;
+  // The head (64 KB, what the parse always read) always gets the full parse: what a full parse denies there (a name built behind a wrapper:
+  // `command ${A}d …`, `env X=1 …`, `sudo -u u …`), it still denies; the scan can't read through a wrapper. The tail has the scan.
+  return worst(cheap, judgeText(text.slice(0, OVERSIZE), ctx, via, depth + 1));
+}
+
+/** The scan alone (no parse): linear in the text, whatever it holds. Exported for the timing test. */
+export function oversizeScan(text, ps) {
+  const t0 = Date.now();
+  const views = [text];
+  const decoded = decodeAnsiCQuotes(text);
+  if (decoded !== text) views.push(decoded);
+  // PowerShell joins 'a'+'d' at run time; so does JavaScript's concat in code: the joined text is a view too.
+  if (/['"]\s*\+\s*['"]/.test(text)) views.push(joinConcat(decoded));
+  // The shell drops quotes, backslashes and $ before a quote ("ad", a''d, $"ad", a\d): the quote-stripped text is a view too.
+  const stripped = flat(decoded.replace(/\$(?=["'])/g, ""));
+  // (Only the deny pass reads it: the later passes strip quotes themselves or don't care, and each extra view is another pass over the text.)
+  const denyViews = stripped !== decoded ? [...views, stripped] : views;
+  const late = () => Date.now() - t0 > OVERSIZE_BUDGET_MS;
+  const ask1 = () => ask("a", WORDS.nonliteral);
+  for (const v of denyViews) {
+    if (OVERSIZE_DENY.test(v)) return deny("a", WORDS.nonliteral);
+    if (late()) return ask1();
+    // `ad rules pause`-shaped text: ad's entry point with one of its verbs, wherever it sits (a full parse would deny it as a token verb).
+    if (OVERSIZE_VERB.test(v)) return deny("a", WORDS.nonliteral);
+    if (late()) return ask1();
+  }
+  for (const v of views) {
+    if (strongTrigger(v) || PROTECTED_WORDS.test(v) || hasBuiltCommandWord(v) || (ps && /(?:^|[;&|\n])\s*&\s*[($]/.test(v))) return ask1();
+    if (late()) return ask1();
+  }
+  for (const v of views) {
+    if (execSignalPlus(v)) return ask1();
+    if (late()) return ask1();
+  }
+  return null;
+}
 // A write in the text of a command: a redirect, or a program that writes, moves, links or removes.
 const WRITE_OPERATOR = /(?<![<>=&\d-])>{1,2}(?![=>&(])|(?<![\w-])(?:tee|cp|mv|ln|dd|install|rm|rmdir|truncate|shred|unlink|touch|mkdir|rsync|chmod|chown|sed\s+-\w*i|set-content|add-content|out-file|new-item|remove-item|move-item|copy-item|writeFile\w*|appendFile\w*|write_text|write_bytes|file_put_contents)(?![\w-])/i;
 
@@ -1163,6 +1249,9 @@ function judgeText(text, ctx, via, depth, joined = false) {
     const once = { ...ctx, joinedOnce: true };
     return worst(judgeText(text, once, via, depth, true), judgeText(text.replace(cont, ""), { ...once, top: ctx.top ? ctx.top.replace(cont, "") : undefined }, via, depth, true));
   }
+  // A command past 64 KB can't be parsed whole (rules/shell.mjs reads 64 KB): the parse isn't tried, and it is judged by what it names and what it
+  // can do (oversizeVerdict). Up to 64 KB the full parse runs, as it always did.
+  if (text.length > OVERSIZE) return oversizeVerdict(text, ps, ctx, via, depth);
   const decoded = decodeAnsiCQuotes(text);
   // (PowerShell's `${env:X}` reads as a script block to the parser: it is `$env:X`.)
   const found = commandsIn(ps ? decoded.replace(/\$\{env:([A-Za-z_]\w*)\}/gi, "$$env:$1") : decoded, { dialect: ctx.dialect, os: ctx.os });
@@ -1171,8 +1260,8 @@ function judgeText(text, ctx, via, depth, joined = false) {
   // trigger in it denies; a write or exec signal (a redirect, a program that writes or runs what it is fed, a decoder, an interpreter)
   // asks; the file tools take a long write, and a long command that only reads passes.)
   if (found.incomplete) {
-    if (strongTrigger(decoded) || PROTECTED_WORDS.test(decoded)) return deny("a", WORDS.nonliteral);
-    if (WRITE_OPERATOR.test(decoded) || EXEC_SIGNAL.test(decoded)) return ask("a", WORDS.nonliteral);
+    if (OVERSIZE_DENY.test(decoded)) return deny("a", WORDS.nonliteral);
+    if (strongTrigger(decoded) || PROTECTED_WORDS.test(decoded) || hasBuiltCommandWord(decoded) || execSignalPlus(decoded)) return ask("a", WORDS.nonliteral);
   }
   // A work budget: a line too costly to look through is decided without the detail (a hook
   // that times out lets the call run).

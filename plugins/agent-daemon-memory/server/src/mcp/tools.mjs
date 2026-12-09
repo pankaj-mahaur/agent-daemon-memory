@@ -7,12 +7,14 @@
 export const MAX_RESULTS = 5;
 export const MAX_TIMELINE = 50;
 export const MAX_IDS = 20;
+export const MAX_QUERY = 500;
+export const MAX_QUERY_TOKENS = 32;
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const WRITES = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
 const SCOPE = { type: "string", enum: ["project", "global", "any"], description: "default any (this project's notes and notes accepted as global)" };
 const LIMIT = (max) => ({ type: "integer", minimum: 1, maximum: max, description: `max results (1–${max})` });
-const ID = { type: "integer", minimum: 1, description: "learning id (shown as [id N] in index results)" };
+const ID = { type: "integer", minimum: 1, maximum: Number.MAX_SAFE_INTEGER, description: "learning id (shown as [id N] in index results)" };
 const CWD = { type: "string", maxLength: 1024, description: "this project's folder (default) or a linked git worktree of its repository; any other folder is refused" };
 const SESSION = { type: "string", maxLength: 128, description: "the session id the run or status is keyed to; default the host's own session" };
 const RUN = { type: "string", maxLength: 64, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{5,63}$", description: "a flows run's id, from its brief: then cwd is required and must be that run's own workspace (the project's folder is refused)" };
@@ -25,7 +27,7 @@ export const TOOLS = Object.freeze([
     name: "memory_search",
     title: "Search memory",
     description: "Search this project's memory (BM25 + freshness ranking) for past learnings, corrections, gotchas and decisions. Returns compact [id …] lines, the index layer: drill in with memory_timeline(id), then memory_get(ids). Use when you need project history the current context doesn't show.",
-    inputSchema: closed({ query: { type: "string", description: "free-text search query" }, scope: SCOPE, limit: LIMIT(MAX_RESULTS) }, ["query"]),
+    inputSchema: closed({ query: { type: "string", minLength: 1, maxLength: MAX_QUERY, description: `free-text search query (at most ${MAX_QUERY} characters; only the first ${MAX_QUERY_TOKENS} distinct words count)` }, scope: SCOPE, limit: LIMIT(MAX_RESULTS) }, ["query"]),
     annotations: { title: "Search memory", ...READ_ONLY },
   },
   {
@@ -39,7 +41,7 @@ export const TOOLS = Object.freeze([
     name: "memory_files",
     title: "Learnings about a file",
     description: "Learnings that mention a file (by path or basename): what was learned while working on it. Index layer; drill in with memory_get(ids).",
-    inputSchema: closed({ path: { type: "string", description: "file path or basename, e.g. 'src/auth.ts' or 'auth.ts'" }, scope: SCOPE, limit: LIMIT(MAX_RESULTS) }, ["path"]),
+    inputSchema: closed({ path: { type: "string", minLength: 1, maxLength: 512, description: "file path or basename, e.g. 'src/auth.ts' or 'auth.ts'" }, scope: SCOPE, limit: LIMIT(MAX_RESULTS) }, ["path"]),
     annotations: { title: "Learnings about a file", ...READ_ONLY },
   },
   {
@@ -101,14 +103,14 @@ export const TOOLS = Object.freeze([
   {
     name: "verify_run",
     title: "Run verify",
-    description: "Run the verify engine on a diff: the checks the repo has (syntax, tests), time-boxed to the agent budget (60 s), with the verdict and the pass/fail counts. Runs the repo's own test scripts; read-only and plan-only work modes run nothing, and a run that verified nothing or whose counts are unknown is never a pass. cwd: this project's folder (default) or a linked git worktree of its repository; any other folder is refused.",
+    description: "Run the verify engine on a diff: the checks the repo has (syntax, tests), time-boxed to the agent budget (60 s), with the verdict and the pass/fail counts. Runs the repo's own test scripts, but only once the user has trusted how this repo runs (first run per repo, and again when how the repo runs changes); until then it returns refused and runs nothing, and a pass is only as trustworthy as the repo's own tests; read-only and plan-only work modes run nothing, and a run that verified nothing or whose counts are unknown is never a pass. cwd: this project's folder (default) or a linked git worktree of its repository; any other folder is refused.",
     inputSchema: closed({ cwd: CWD, budget: { type: "string", enum: ["agent"], description: "agent only (60 s); default agent" }, session: SESSION, run: RUN }),
     annotations: { title: "Run verify", ...WRITES },
   },
   {
     name: "verify_trust",
     title: "Verify trust",
-    description: "The trust gate on a diff: did a changed test get weakened, skipped or deleted since base (a ref or sha, default HEAD)? Mutation testing on the changed lines runs only when mutate is true, with a tool the repo already has (nothing is downloaded), and is skipped in read-only and plan-only work modes. cwd: this project's folder (default) or a linked git worktree of its repository.",
+    description: "The trust gate on a diff: did a changed test get weakened, skipped or deleted since base (a ref or sha, default HEAD)? Mutation testing on the changed lines runs only when mutate is true, with a tool the repo already has (nothing is downloaded) and only once the user has trusted how this repo runs (first run per repo, and again when how the repo runs changes), and is skipped in read-only and plan-only work modes. cwd: this project's folder (default) or a linked git worktree of its repository.",
     inputSchema: closed({ cwd: CWD, base: { type: "string", maxLength: 200, description: "ref or sha to diff against; default HEAD" }, mutate: { type: "boolean", description: "run mutation testing too (default false)" }, run: RUN }),
     annotations: { title: "Verify trust", ...WRITES },
   },

@@ -16,6 +16,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { adRoot } from "../ad-root.mjs";
+import { claudeConfigDir } from "../env/host-dirs.mjs";
 import { ownFolderIsUsers, projectIdOf } from "./projects.mjs";
 
 export const PROJECT_FOLDER = ".agent-daemon";
@@ -195,15 +196,20 @@ export function rootProjectDirs() {
 }
 
 /** The places the project's memory file may be, in the order they are preferred (the first is where it is created). */
-export function projectMemoryCandidates(cwd) {
-  const home = process.env.HOME || process.env.USERPROFILE || os.homedir();
+export function projectMemoryCandidates(cwd, env = process.env) {
   return [
     path.join(projectDataDir(cwd), "memory", "activeContext.md"),
     path.join(cwd, ".claude", "memory", "MEMORY.md"),
-    path.join(home, ".claude", "projects", encodeProjectPath(cwd), "memory", "MEMORY.md")
+    path.join(claudeProjectDir(cwd, env), "memory", "MEMORY.md")
   ];
 }
 
-function encodeProjectPath(p) {
-  return p.replace(/[\\/:]/g, "-");
+/** The folder name Claude Code gives a project under <config>/projects. */
+export function encodeProjectPath(p) {
+  return String(p).replace(/[\\/:]/g, "-");
+}
+
+/** The project's own folder under the Claude config dir: the only part of projects/ a memory write may reach. */
+export function claudeProjectDir(cwd, env = process.env) {
+  return path.join(claudeConfigDir({ env }), "projects", encodeProjectPath(path.resolve(cwd)));
 }

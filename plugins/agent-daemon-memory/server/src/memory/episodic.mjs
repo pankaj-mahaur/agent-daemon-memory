@@ -485,7 +485,7 @@ export async function searchLearnings(query, opts = {}) {
   // project's verdicts, so one project can't sink a lesson for every project.
   const fb = usefulnessFactor("l", keys);
   const rows = handle.all(
-    `SELECT l.id, l.text, l.evidence, l.category, l.confidence, l.project_slug, l.created_at, l.derivation, ${statusSql("l")} AS status,
+    `SELECT l.id, l.text, l.evidence, l.category, l.confidence, l.project_slug, l.created_at, l.derivation, l.origin, ${statusSql("l")} AS status,
             -bm25(learnings_fts) *
               pow(0.5, (julianday('now') - julianday(
                 MAX(COALESCE(l.last_verified_at, l.created_at), COALESCE(l.last_retrieved_at, l.created_at))
@@ -520,7 +520,7 @@ export async function listRecentLearnings(opts = {}) {
     params.push(opts.category);
   }
   return handle.all(
-    `SELECT id, category, text, evidence, confidence, project_slug, created_at
+    `SELECT id, category, text, evidence, confidence, project_slug, created_at, origin
        FROM learnings
       WHERE ${where}
       ORDER BY created_at DESC
@@ -558,7 +558,7 @@ export async function getLearningsByIds(ids, opts = {}) {
   return handle.all(
     `SELECT id, session_id, project_slug, category, text, evidence, confidence,
             observed_count, retrieval_count, usefulness, tags, applied_to, ${statusSql()} AS status,
-            created_at, last_verified_at, derivation
+            created_at, last_verified_at, derivation, origin
        FROM learnings
       WHERE id IN (${placeholders}) AND ${st.sql} AND ${vis.sql}
       ORDER BY id ASC`,
@@ -644,7 +644,7 @@ export async function searchLearningsByFile(file, opts = {}) {
   const params = [`%${lit(norm)}%`, `%"${lit(base)}"%`, ...(keys || status === "active" ? [] : [status]), ...vis.params];
 
   return handle.all(
-    `SELECT id, category, text, evidence, confidence, project_slug, created_at, tags
+    `SELECT id, category, text, evidence, confidence, project_slug, created_at, tags, origin
        FROM learnings
       WHERE ${where}
       ORDER BY confidence DESC, created_at DESC
@@ -912,7 +912,7 @@ export async function listUserFacts({ projectKeys, limit = 20 } = {}) {
   if (!handle) return [];
   const vis = factVisibility("", keysOf({ projectKeys }) ?? []);
   return handle.all(
-    `SELECT id, category, text, confidence, observed_count, last_observed_at
+    `SELECT id, category, text, confidence, observed_count, last_observed_at, origin
        FROM user_facts WHERE ${acceptedSql()} AND ${vis.sql}
       ORDER BY confidence DESC, observed_count DESC LIMIT ?`,
     [...vis.params, limit]
@@ -938,6 +938,15 @@ export async function recordFeedback({ id, verdict, projectKeys }) {
   const vis = learningVisibility("", keys);
   const row = handle.get(`SELECT id, project_slug FROM learnings WHERE id = ? AND ${acceptedSql()} AND ${vis.sql}`, [lid, ...vis.params]);
   if (!row) return { changed: false };
+  // Bounded per note: a loop of calls can't grow the feedback table or pin one note's usefulness. After MAX_FEEDBACK_PER_ID verdicts
+  // from this project the note takes no more.
+  try {
+    const slug = slugOfKeys(keys);
+    const have = handle.get("SELECT COUNT(*) AS n FROM feedback WHERE learning_id = ? AND project_slug IS ?", [lid, slug ?? null]);
+    if ((have?.n ?? 0) >= MAX_FEEDBACK_PER_ID) return { changed: false, limited: true };
+  } catch {
+    // a store without the table: nothing to count
+  }
   // Every verdict is kept per calling project (P5.5); a project lesson's own value
   // moves too: the first verdict sets it, later ones average in.
   try {
@@ -957,6 +966,7 @@ export async function recordFeedback({ id, verdict, projectKeys }) {
   return { changed: true };
 }
 
+export const MAX_FEEDBACK_PER_ID = 20;
 export const VERDICT_VALUE = Object.freeze({ useful: 1, stale: -0.5, wrong: -1 });
 
 /** SQL for the ranking factor 1 + 0.3·u (0.7 … 1.3); see searchLearnings. */
@@ -992,7 +1002,7 @@ export async function buildUserRepresentation({ projectSlug, projectKeys, factLi
   const fvis = scope === "global" ? { sql: "global_accepted_at IS NOT NULL", params: [] } : factVisibility("", keys);
   const inUse = scope === "global" ? "(status = 'active' AND accepted_by IS NOT NULL)" : acceptedSql();
   const facts = handle.all(
-    `SELECT category, text FROM user_facts WHERE ${inUse} AND ${fvis.sql}
+    `SELECT category, text, origin FROM user_facts WHERE ${inUse} AND ${fvis.sql}
       ORDER BY confidence DESC, observed_count DESC LIMIT ?`,
     [...fvis.params, factLimit]
   );
@@ -1002,7 +1012,7 @@ export async function buildUserRepresentation({ projectSlug, projectKeys, factLi
   const params = [...vis.params];
   // Explicit (stated) facts first, then by confidence + reinforcement.
   const learnings = handle.all(
-    `SELECT id, category, text FROM learnings
+    `SELECT id, category, text, origin FROM learnings
       WHERE ${where}
       ORDER BY (CASE WHEN derivation = 'explicit' THEN 1 ELSE 0 END) DESC,
                confidence DESC, observed_count DESC
@@ -1027,10 +1037,16 @@ export async function buildUserRepresentation({ projectSlug, projectKeys, factLi
     profile[k] = [...new Set(profile[k])].slice(0, 6);  // dedup + cap each bucket
   }
   profile.counts = { facts: facts.length, learnings: learnings.length };
+  // Who wrote each line (a text two writers share counts as the least trusted of them): the render screens a line by it.
+  profile.origins = {};
+  for (const r of [...facts, ...learnings]) {
+    const o = r.origin === "user" ? "user" : "unknown";
+    profile.origins[r.text] = profile.origins[r.text] === undefined || profile.origins[r.text] === o ? o : "unknown";
+  }
   // The learnings actually kept (a duplicate or a capped bucket drops some).
   const kept = new Set([...profile.preferences, ...profile.tools, ...profile.conventions, ...profile.gotchas]);
   profile.ids = learnings.filter((l) => kept.has(l.text)).map((l) => l.id);
-  profile.items = learnings.filter((l) => kept.has(l.text)).map((l) => ({ id: l.id, text: l.text }));
+  profile.items = learnings.filter((l) => kept.has(l.text)).map((l) => ({ id: l.id, text: l.text, origin: profile.origins[l.text] }));
 
   const total = profile.identity.length + profile.preferences.length +
                 profile.tools.length + profile.conventions.length + profile.gotchas.length;
@@ -1146,9 +1162,23 @@ export function projectSlug(absPath) {
  *
  * @param {string} q
  */
-function sanitizeFtsQuery(q) {
+export const MAX_QUERY_CHARS = 500;
+export const MAX_QUERY_TOKENS = 32;
+const MAX_TOKEN_CHARS = 64;
+export function sanitizeFtsQuery(q) {
   if (!q) return null;
-  const tokens = (q.match(/[\p{L}\p{N}_]{2,}/gu) || []).map(t => `"${t.replace(/"/g, '""')}"`);
+  // Bounded: a long query of many OR-ed terms made one search scan the whole index for minutes (it froze the MCP server).
+  // Only the first 500 characters count, and at most 32 distinct terms (case-insensitive), each at most 64 characters.
+  const seen = new Set();
+  const tokens = [];
+  for (const raw of String(q).slice(0, MAX_QUERY_CHARS).match(/[\p{L}\p{N}_]{2,}/gu) || []) {
+    const t = raw.slice(0, MAX_TOKEN_CHARS);
+    const k = t.toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    tokens.push(`"${t.replace(/"/g, '""')}"`);
+    if (tokens.length >= MAX_QUERY_TOKENS) break;
+  }
   if (tokens.length === 0) return null;
   return tokens.join(" OR ");
 }

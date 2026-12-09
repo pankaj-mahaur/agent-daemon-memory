@@ -7,7 +7,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { sealRecord, SEAL_PURPOSE } from "../src/security/user-seal.mjs";
+import { sealRecord as sealWithKey, ensureSealKey, SEAL_PURPOSE } from "../src/security/user-seal.mjs";
+// (sealRecord never makes a key: the user-only paths and setup do. A test that plays the user makes it first.)
+const sealRecord = (rec, purpose, o) => (ensureSealKey(o.root), sealWithKey(rec, purpose, o));
 import { sealAgent, AGENT_SEAL_PURPOSE } from "../src/security/agent-seal.mjs";
 import { PACK_SETTING_DEFS, PACK_SETTING_KEYS, loosensPackSetting, packSetting, readPackHwm, packSettingsFileNote, packSettingsPath, packSettingsView, readPackSettingsFile } from "../src/packs/settings.mjs";
 import { setPackSetting } from "../src/packs/settings-write.mjs";

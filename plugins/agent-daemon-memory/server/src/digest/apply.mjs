@@ -16,6 +16,7 @@ import { screenLearning, neutralizeText } from "./sanitize.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
 import { writeMemoryProposal, writeProposal } from "./proposals.mjs";
 import { ensureProjectDataDir, projectDataDir, projectMemoryCandidates } from "../memory/project-dir.mjs";
+import { checkMemoryFile } from "../memory/memory-file.mjs";
 import { adRoot, statePath } from "../ad-root.mjs";
 
 /**
@@ -389,13 +390,16 @@ async function drainPendingMessages(verbose) {
  *
  * @param {string} cwd
  */
-export async function resolveProjectMemoryPath(cwd) {
-  const candidates = projectMemoryCandidates(cwd);
+export async function resolveProjectMemoryPath(cwd, env = process.env) {
+  const candidates = projectMemoryCandidates(cwd, env);
   const own = candidates[0];
 
   for (const c of candidates) {
+    // A candidate that is a link, or whose real place leaves the project and the data folder, is skipped
+    // (a repository can ship `.claude/memory/MEMORY.md` pointing at a file of the user's).
+    if (!checkMemoryFile(c, { cwd, env }).ok) continue;
     try {
-      await fs.access(c);
+      await fs.lstat(c);
       return c;
     } catch {
       // continue
@@ -404,4 +408,3 @@ export async function resolveProjectMemoryPath(cwd) {
   // Fall through — return the canonical project location; we'll create it.
   return own;
 }
-

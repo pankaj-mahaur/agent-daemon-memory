@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { getRunState, readableState, summaryPath, verifyDir } from "./state.mjs";
 import { listWorktrees, samePath, worktreeOf } from "./worktree.mjs";
-import { treeOfRef } from "./fingerprint.mjs";
+import { treeOf, treeOfRef } from "./fingerprint.mjs";
 
 export const LAST_RUN_FILE = "last-run.json";
 export const lastRunPath = (cwd, opts) => path.join(verifyDir(cwd, opts), LAST_RUN_FILE);
@@ -70,7 +70,7 @@ const ago = (ms) => (ms < 90_000 ? `${Math.round(ms / 1000)} s ago` : ms < 5_400
  * The engine's own record of a folder, as `key: value` lines a reader can compare without trusting anyone's
  * summary of it (the flows gate reads these): the last run's verdict, folder, session and tree fingerprint, the
  * last verify_trust's flag count, base and tree, and, when the caller names the tree it expects (a ref or sha),
- * whether each record is for that tree. A run counts as for a tree when the tree is the one it started on or left.
+ * whether each record is for that tree. A run counts as for a tree only when the tree is the one it STARTED on (treeBefore): the tree it left may hold what the repo's own tests wrote.
  */
 function recordLines(cwd, run, { env, expect, expectTree }) {
   const trust = readJson(lastTrustPath(cwd, { env }));
@@ -83,8 +83,8 @@ function recordLines(cwd, run, { env, expect, expectTree }) {
   L.push(`trust-flags: ${flags ?? "unknown"}`, `trust-base: ${t(trust?.base)}`, `trust-tree: ${t(trust?.tree)}`);
   if (expect !== undefined) {
     L.push(`expect-tree: ${t(expectTree)}`);
-    const runOk = run?.tree != null && expectTree != null && (run.tree === expectTree || run.treeBefore === expectTree);
-    L.push(`fingerprint: ${expectTree == null ? "unknown (the expected tree could not be read)" : !run ? "unknown (no run)" : run.tree == null ? "unknown (the run has no fingerprint)" : runOk ? "match" : "stale (the run was on another tree)"}`);
+    const runOk = run?.treeBefore != null && expectTree != null && run.treeBefore === expectTree;
+    L.push(`fingerprint: ${expectTree == null ? "unknown (the expected tree could not be read)" : !run ? "unknown (no run)" : run.treeBefore == null ? "unknown (the run has no fingerprint)" : runOk ? "match" : "stale (the run was on another tree)"}`);
     L.push(`trust-fingerprint: ${expectTree == null || !trust ? "unknown" : trust.tree != null && trust.tree === expectTree ? "match" : "stale"}`);
   }
   return L;
@@ -106,6 +106,14 @@ export function verifyStatus(cwd, { env = process.env, session = null, now = Dat
     L.push(`Last verify run: ${verdictLabel(run.verdict)} (${ago(now - run.at)}, budget ${run.budget ?? "?"}${run.mode ? `, mode ${run.mode}` : ""}).${pass ? "" : " This is not a pass."}`);
     L.push(`Summary: ${summary}`);
     L.push("If code changed after that run, run it again before saying the change is done.");
+    // Is the tree still the one the checks started on? A run is for the code it ran on, not for later edits.
+    if (!bound) {
+      const now_ = run.treeBefore ? treeOf(cwd, { env }) : null;
+      if (!run.treeBefore) L.push("Tree: unknown (that run recorded no fingerprint): treat it as stale and run verify-run again.");
+      else if (!now_) L.push("Tree: unknown (the working tree could not be fingerprinted): treat the run as stale.");
+      else if (now_ === run.treeBefore) L.push("Tree: unchanged since that run's checks started.");
+      else L.push("Stale: the working tree is not the one that run's checks started on (code changed since, or the checks wrote files). Its verdict is for the earlier code, not this one: run verify-run again.");
+    }
   }
   // A project-level status (no cwd) also names the newest run in a linked worktree: that is where a flows run works.
   const wtRun = worktrees ? newestWorktreeRun(cwd, { env, now }) : null;

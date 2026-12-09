@@ -301,8 +301,8 @@ const FLOWS_REFS = "a change to flows' undo points outside its own templates";
 export const PROTECTED_WORDS = new RegExp(
   [
     String.raw`\.agent-daemon|agent-~|agent-\{|AD_ROOT|AD_TOOL_SHELL|CLAUDE_ENV_FILE`,
-    String.raw`(?<![\w-])(?:memory|hooks|verify|flows|guards[\w.-]*|episodic[\w.-]*|install-ledger|projects\.json|projects|locks|buffer|recall|node_modules|policy[\w.-]*|engine|rule-events|learning-journal[\w.-]*|project\.json|wrapup(?:\.key)?|self-protect[\w-]*|user-seal)(?![\w-])`,
-    String.raw`settings[\w.-]*\.json|\.claude|\.codex|hooks\.json|config\.toml|\.mcp\.json|\.gitconfig|refs[\\/]flows|session-env|disableAllHooks`,
+    String.raw`(?<![\w-])(?:memory|hooks|verify|flows|guards[\w.-]{0,40}|episodic[\w.-]{0,40}|install-ledger|projects\.json|projects|locks|buffer|recall|node_modules|policy[\w.-]{0,40}|engine|rule-events|learning-journal[\w.-]{0,40}|project\.json|wrapup(?:\.key)?|self-protect[\w-]{0,40}|user-seal)(?![\w-])`,
+    String.raw`settings[\w.-]{0,64}\.json|\.claude|\.codex|hooks\.json|config\.toml|\.mcp\.json|\.gitconfig|refs[\\/]flows|session-env|disableAllHooks`,
   ].join("|"),
   "i",
 );
@@ -640,7 +640,11 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
   // A bare name (no folder in it) can only be protected where the folder it lands in is
   // itself sensitive (or it's a .git pointer): skipped elsewhere, so long lines stay cheap.
   const plainCwd = cwdKnown && cwd && !sensitive(cwd, s);
+  // (The same word in one command is judged once: it resolves to the same path, and a thousand repeats cost a thousand resolutions.)
+  const judged = new Set();
   const write = (word0) => {
+    if (judged.has(word0)) return;
+    judged.add(word0);
     for (const word of braces(word0)) writeOne(word);
   };
   const writeOne = (word) => {
@@ -1206,6 +1210,7 @@ export function sealCodeRule(code) {
   return SEAL_TEXT.test(String(code)) ? DENY("code that names ad's signing key, or the code that seals the user's own switches") : null;
 }
 
+const MAYBE_KEY = /wrapup|pack-agent|[*?[{$`~]/i;
 const KEY_DENY = () => DENY("a read of ad's signing key");
 // Programs that read what is under a folder they are given (the recursion is the flag or the default), copy it, or archive it.
 const RECURSIVE_ALWAYS = new Set(["rg", "ag", "ack", "tar", "bsdtar", "zip", "7z", "7za", "rsync", "scp", "pax", "cpio"]);
@@ -1271,7 +1276,12 @@ export function sealKeyRule(f, s, cwd, cwdKnown) {
   const recursive = RECURSIVE_ALWAYS.has(prog) || (RECURSIVE_FLAGGED.has(prog) && args.some((a) => FLAGS_RECURSE.test(a)));
   // find: a path above the memory folder with something that reads what it finds.
   const finds = prog === "find" && !findFiltered && (/(?:^|\s)-(?:exec|execdir|ok|okdir|fprint0?|fls|fprintf)\b/.test(s.line ?? "") || /\bxargs\b/.test(s.line ?? ""));
-  for (const word0 of words) {
+  // A word can name the key only by spelling "wrapup" or by a glob, brace, expansion or home that builds it; the recursive tools and the readers
+  // inside memory/ take any folder word. Anything else (most words of most commands) isn't resolved here at all: the line is long enough already.
+  const anyWord = recursive || finds || tarMake || (inMemory && reader);
+  // (A word repeated a thousand times is resolved once.)
+  for (const word0 of new Set(words)) {
+    if (!anyWord && !MAYBE_KEY.test(word0)) continue;
     for (const word of braces(word0)) {
       const w = pathOf(word, s, cwd, cwdKnown);
       if (!w) continue;
@@ -1298,6 +1308,7 @@ export function sealKeyRule(f, s, cwd, cwdKnown) {
 
 /** A `for x in <words>; do` list: a word that can be the signing key (the loop reads it). */
 export function sealKeyInLoops(text, s, cwd, cwdKnown) {
+  if (!/\bfor\s/.test(text) || !MAYBE_KEY.test(text)) return null;
   for (const m of String(text).matchAll(/\bfor\s+\w+\s+in\s+([^;\n]+?)\s*(?:;|\n)\s*do\b/g)) {
     for (const word0 of m[1].split(/\s+/)) {
       for (const word of braces(word0)) {
