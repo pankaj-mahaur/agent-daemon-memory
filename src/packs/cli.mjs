@@ -14,7 +14,7 @@ import os from "node:os";
 import { adRoot } from "../ad-root.mjs";
 import { PRODUCT, command as productCommand } from "../product.mjs";
 import { PACK_SETTING_DEFS, PACK_SETTING_KEYS, loosensPackSetting, packSettingsFileNote, packSettingsView, validValue } from "./settings.mjs";
-import { CODEX_LIMITS, packGroupSurface } from "./group-state.mjs";
+import { CODEX_LIMITS, LINE_CONDITIONS, packGroupSurface } from "./group-state.mjs";
 import { storeIntegrity, uninstallLeftovers } from "./stores.mjs";
 
 export const PACKS_USAGE = [
@@ -84,7 +84,7 @@ export function renderStatus(s) {
   const lines = [`${PRODUCT.displayName} packs: ${s.enabled ? "on" : "OFF (packs.enabled=off: no pack runs)"}`, "", ...renderSwitches(s)];
   lines.push("", `Data: ${integrityLine(s.integrity)}`);
   if (s.settingsNote) lines.push(`Settings: ${SETTINGS_NOTES[s.settingsNote] ?? s.settingsNote}`);
-  lines.push("", "Session-start lines:", `  Claude Code: ${s.surface.claude.note}`, `  Codex: ${s.surface.codex.note}`);
+  lines.push("", "Session-start lines:", `  Claude Code: ${s.surface.claude.note}`, `  Codex: ${s.surface.codex.note}`, `  ${LINE_CONDITIONS}`);
   lines.push("", "Codex limits:", ...s.codexLimits.map((l) => `  ${l}`));
   lines.push("", `Run these in your own terminal, e.g. \`${productCommand("packs off")}\`. A loosening asks for a code from a dialog; the agent's own shell cannot.`);
   return lines.join("\n");
@@ -192,7 +192,7 @@ async function planList({ env, cwd, out }) {
 }
 
 async function setSwitches(sets, { env, gate, out, err }) {
-  const { setPackSetting } = await import("./settings-write.mjs");
+  const { setPackSettings } = await import("./settings-write.mjs");
   try {
     // A loosening is the user's decision: the refusals (agent shell, no terminal, an agent above) and the dialog code come first.
     let proof;
@@ -204,7 +204,8 @@ async function setSwitches(sets, { env, gate, out, err }) {
       }
       proof = c.proof;
     }
-    for (const [k, v] of sets) setPackSetting(k, v, { env, interactive: gate.isTTY ? true : Boolean(process.stdin.isTTY && process.stdout.isTTY), ancestry: gate.ancestry, proof });
+    // One sealed write for the whole call: all of the pairs apply, or none.
+    setPackSettings(sets, { env, interactive: gate.isTTY ? true : Boolean(process.stdin.isTTY && process.stdout.isTTY), ancestry: gate.ancestry, proof });
   } catch (e) {
     err(`packs: ${e.message}`);
     return 2;
