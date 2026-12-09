@@ -95,6 +95,37 @@ read would cost each user about 65 ms for little gain, since a script the agent 
 key anyway); the check judges them, and an MCP file server's read and search tools, only where a
 host routes them to it.
 
+The plan, handoff, project-map and skill packs have their own signer, apart from the user's: the
+agent-side `security/agent-seal.mjs`, with its own key (`memory/pack-agent.key`, 0600, made once on
+first use, never exported), its own MAC domain and its own frozen list of purposes, none of them a
+user-seal purpose, so a MAC made by one never verifies as the other. Its MAC means "this install
+wrote this record": integrity, not review or approval (what the user approves is sealed by the
+user's signer, only from a user-only path). self-protect denies an agent's shell the same reads and
+writes of `pack-agent.key` as of `wrapup.key` (path, glob, redirect, loop, recursive reader) and
+inline code that names the key or `agent-seal`. **Known limit:** the Read tool is not in the plugin's
+PreToolUse matcher (`Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell`), so a Read of either key
+never reaches the check; the check judges it only where a host routes it. The seal stops a forged,
+copied or moved record, not a process with your file permissions. Records that stop verifying under
+the key now in place (a swapped or missing key) read as absent, and `storeIntegrity` reports
+"integrity failed, key changed"; forget and purge never delete the key while its records remain, and
+they never delete through a link (`memory/` and the store folder are walked first). A record is bound to
+its place (store, project, name) and to nothing else, so an older sealed copy put back in the same place
+still verifies: it says "this install wrote a record here", not how new it is. Anything that must not be
+replayed (the plan gate, an approval) carries a sealed counter of its own, planned for PL2.
+
+The pack switches (`plan.gate`, `packs.enabled`, `handoff.*`, `map.inject`, `evolve.*`) are sealed by the
+user's signer in `memory/pack-settings.json`, with a sealed counter in `hooks/pack-settings-epoch.json`
+that the settings must carry, so an old sealed copy fails; both folders are guarded against an agent's
+writes, both files are read without following a link (a link, a hard link or a file over 16 KB reads as
+absent) and written by the store's writer (temp file, `O_NOFOLLOW`, 0600, rename).
+
+Text recorded by a pack (handoff, map, plan) is shown to an agent only inside a fixed header and a block
+with a pinned origin, line by line: a line that reads as an instruction, an imperative ("must ...",
+"execute: ...", "next step: run ..."), or a claim of the user's approval is dropped, also when it is
+hidden by invisible characters or spaced-out letters. This is a heuristic: it lowers the odds that
+recorded text steers an agent and cannot make free text safe. The header, the origin and the user-only
+approval records are what hold; the patterns only remove the obvious lines.
+
 The switch is also bound to an epoch: a counter that `protect on` raises and every `protect
 off` record carries in its seal, so an old sealed "off" record, copied back, reads as on. The
 epoch is kept as two records sealed with the key, one in `memory/` and one in `hooks/`
