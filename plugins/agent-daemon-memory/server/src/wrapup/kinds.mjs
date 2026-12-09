@@ -15,29 +15,168 @@
 // review shows what the apply would add, from the file as it is now); they never supersede each other.
 
 import { PRODUCT } from "../product.mjs";
+import { fromPacks } from "../packs/registry.mjs";
 
-export const KINDS = Object.freeze({
-  "skill-new": { tier: "C", family: "skill", needs: "body", label: "new skill" },
-  "skill-update": { tier: "C", family: "skill", needs: "edits", label: "skill edit" },
-  "skill-lesson": { tier: "C", family: "skill", needs: "append", label: "skill lesson" },
+// ---- The registry --------------------------------------------------------------------------------------
+// One row per kind. A row is data (tier, family, needs, label and a few flags) plus optional slots, the
+// functions the wrap-up modules ask the row for instead of switching on the kind's name:
+//   validate(raw, p, h)   the rest of schema validation, after the common fields; → {ok, p} | {ok:false, why}
+//   normalize(p, raw)     a kind's small tidy-up of a validated proposal (no refusal)
+//   resolve(ctx)          submit: check the target against the disk, fill base_sha256 and the diff
+//   apply(ctx, token)     apply: do it (the review command only); → {ok, text, ops} | {ok:false, why}
+//   undo                  {strictSig, allowRefused(rel), extraRoot(...), ourLine(cur, op), write(...)}
+//   render                {detail(p, h) → line | null, view(p, h) → [extra lines]}: what the review shows beyond the generic line
+//   target                {base(cwd, p, env), text(...), diff(...), preview(cwd, p)}: what the target is on disk now (targets.mjs; the core kinds keep theirs there)
+//   screen(p)             content screen: {risks:[], flags:[]} beyond the generic text screen
+//   schemaText            the line that states the kind to the model (SCHEMA_TEXT is assembled from these)
+//   counts                "learning" | "other": which wrap-up cap a proposal counts against (pack kinds)
+// Flags: evidence:false (no quotes needed), steers (what it writes steers future agents), keyBy ("new" |
+// "target": what a rejection and a repeat are keyed by), writesMemory (the review shows the memory file path).
+// The core kinds' slot functions are bound by the module that owns the code (bindKind), so this file stays
+// a leaf. A pack adds rows through its own src/packs/<pack>/index.mjs `kinds`: a row defines a new kind, an
+// `{augment:[names], validate?, resolve?, afterApply?}` row adds checks or a post-apply step to existing ones.
+
+const CORE = {
+  "skill-new": { tier: "C", family: "skill", needs: "body", label: "new skill", steers: true, keyBy: "new" },
+  "skill-update": { tier: "C", family: "skill", needs: "edits", label: "skill edit", steers: true },
+  "skill-lesson": { tier: "C", family: "skill", needs: "append", label: "skill lesson", steers: true },
   "doc-update": { tier: "B", family: "doc", needs: "edits", label: "doc edit" },
-  "doc-new": { tier: "B", family: "doc", needs: "body", label: "new doc" },
-  learning: { tier: "A", family: "learning", needs: "text", label: "note" },
-  handoff: { tier: "A", family: "handoff", needs: "body", label: "handoff" },
-  "test-gap": { tier: "A", family: "test-gap", needs: "text", label: "test gap" },
-  "skill-retire": { tier: "C", family: "skill", needs: "retire", label: "skill retire" },
-  "rule-suggest": { tier: "C", family: "rule", needs: "rule", label: "rule", appendOnly: true, noSupersede: true },
+  "doc-new": { tier: "B", family: "doc", needs: "body", label: "new doc", keyBy: "new" },
+  learning: { tier: "A", family: "learning", needs: "text", label: "note", writesMemory: true },
+  handoff: { tier: "A", family: "handoff", needs: "body", label: "handoff", evidence: false },
+  "test-gap": { tier: "A", family: "test-gap", needs: "text", label: "test gap", evidence: false },
+  "skill-retire": { tier: "C", family: "skill", needs: "retire", label: "skill retire", steers: true, keyBy: "target" },
+  "rule-suggest": { tier: "C", family: "rule", needs: "rule", label: "rule", appendOnly: true, noSupersede: true, steers: true },
   // A memory file is read by future agents at session start: it steers them like a rule does, so it is tier C (never batch).
-  "memory-file": { tier: "C", family: "memory", needs: "text", label: "memory file", noSupersede: true },
-  "recurring-mistake": { tier: "A", family: "learning", needs: "ref", label: "recurring mistake", refTarget: true },
-  "memory-stale": { tier: "A", family: "memory", needs: "ref", label: "stale note", refTarget: true },
+  "memory-file": { tier: "C", family: "memory", needs: "text", label: "memory file", noSupersede: true, steers: true, writesMemory: true },
+  "recurring-mistake": { tier: "A", family: "learning", needs: "ref", label: "recurring mistake", refTarget: true, keyBy: "target", writesMemory: true },
+  "memory-stale": { tier: "A", family: "memory", needs: "ref", label: "stale note", refTarget: true, keyBy: "target" },
   "backlog-item": { tier: "A", family: "backlog", needs: "text", label: "backlog item", appendOnly: true, noSupersede: true },
-  "eval-case": { tier: "B", family: "eval", needs: "eval", label: "eval case" },
-  "setup-hint": { tier: "-", family: "hint", needs: "text", label: "setup hint", noSupersede: true },
-});
+  "eval-case": { tier: "B", family: "eval", needs: "eval", label: "eval case", keyBy: "target" },
+  "setup-hint": { tier: "-", family: "hint", needs: "text", label: "setup hint", noSupersede: true, evidence: false },
+};
 
-export const KIND_NAMES = Object.freeze(Object.keys(KINDS));
 export const NOT_BUILT = Object.freeze(["guard-rule", "skill-merge", "correction"]);
+export const SLOTS = Object.freeze(["validate", "normalize", "resolve", "apply", "undo", "render", "screen", "target"]);
+const TIERS = ["A", "B", "C", "-"];
+const NEEDS = ["text", "rule", "ref", "eval", "body", "edits", "append", "retire"];
+const NAME = /^[a-z][a-z0-9-]{1,30}$/;
+const ROW_KEYS = new Set(["name", "tier", "family", "needs", "label", "counts", "schemaText", "appendOnly", "noSupersede", "refTarget", "evidence", "steers", "keyBy", "writesMemory", ...SLOTS]);
+
+const coreRows = new Map(Object.entries(CORE).map(([k, v]) => [k, v]));
+let KINDS_NOW = Object.freeze({});
+let AUGMENTS_NOW = Object.freeze([]);
+/** name → row, core kinds first, then each pack's, in the plan's pack order. Live: a test registration rebuilds it. */
+export let KINDS = KINDS_NOW;
+export let KIND_NAMES = Object.freeze([]);
+
+/** Throws on a malformed pack row: a pack's own index file is repository code, so a bad row is a bug to fail loudly on. */
+function checkPackRow(row, pack, taken) {
+  const where = `pack ${pack}: kind ${JSON.stringify(row?.name)}`;
+  if (typeof row.name !== "string" || !NAME.test(row.name)) throw new Error(`${where}: the name is lower-case letters, digits and hyphens`);
+  if (taken.has(row.name) || NOT_BUILT.includes(row.name)) throw new Error(`${where}: that name is taken`);
+  for (const k of Object.keys(row)) if (!ROW_KEYS.has(k)) throw new Error(`${where}: unknown field ${k}`);
+  if (!TIERS.includes(row.tier)) throw new Error(`${where}: tier is A, B, C or -`);
+  if (!NEEDS.includes(row.needs) && typeof row.validate !== "function") throw new Error(`${where}: needs is one of ${NEEDS.join(", ")}, or the row brings its own validate`);
+  for (const k of ["family", "label", "schemaText"]) if (typeof row[k] !== "string" || !row[k]) throw new Error(`${where}: ${k} is required`);
+  if (row.counts !== "learning" && row.counts !== "other") throw new Error(`${where}: counts is "learning" or "other"`);
+  for (const k of SLOTS) if (row[k] !== undefined && typeof row[k] !== (k === "undo" || k === "render" || k === "target" ? "object" : "function")) throw new Error(`${where}: ${k} has the wrong type`);
+}
+
+const isAugment = (item) => !!item && Array.isArray(item.augment);
+const AUGMENT_KEYS = new Set(["augment", "validate", "resolve", "afterApply"]);
+const AUGMENT_PHASES = Object.freeze(["validate", "resolve", "afterApply"]);
+
+/** Throws on a malformed augment row: the same strictness as a kind row (unknown key, wrong type, no function, an unknown kind). */
+function checkAugmentRow(item, pack, rows) {
+  const where = `pack ${pack}: augment ${JSON.stringify(item.augment)}`;
+  for (const k of Object.keys(item)) if (!AUGMENT_KEYS.has(k)) throw new Error(`${where}: unknown field ${k}`);
+  if (item.augment.length === 0 || item.augment.length > 16) throw new Error(`${where}: name one to sixteen kinds`);
+  for (const n of item.augment) {
+    if (typeof n !== "string" || !rows.has(n)) throw new Error(`${where}: augments an unknown kind ${JSON.stringify(n)}`);
+  }
+  for (const ph of AUGMENT_PHASES) if (item[ph] !== undefined && typeof item[ph] !== "function") throw new Error(`${where}: ${ph} has the wrong type`);
+  if (!AUGMENT_PHASES.some((ph) => typeof item[ph] === "function")) throw new Error(`${where}: it has no function (validate, resolve or afterApply)`);
+}
+
+/** A deep-frozen copy: what an augment is handed, so it can read a proposal and never change the one the loop keeps. */
+export function frozenCopy(value) {
+  const copy = structuredClone(value);
+  const freeze = (o) => {
+    if (o && typeof o === "object" && !Object.isFrozen(o)) {
+      Object.freeze(o);
+      for (const v of Object.values(o)) freeze(v);
+    }
+    return o;
+  };
+  return freeze(copy);
+}
+
+function rebuild(extra = []) {
+  const items = [...fromPacks("kinds"), ...extra];
+  const rows = new Map(coreRows);
+  for (const { pack, item } of items) {
+    if (isAugment(item)) continue;
+    checkPackRow(item, pack, rows);
+    rows.set(item.name, { ...item });
+  }
+  const aug = [];
+  for (const { pack, item } of items) {
+    if (!isAugment(item)) continue;
+    checkAugmentRow(item, pack, rows);
+    for (const n of item.augment) {
+      aug.push({ pack, kind: n, validate: item.validate, resolve: item.resolve, afterApply: item.afterApply });
+    }
+  }
+  // No prototype: a kind name is looked up as an own key only ("toString" is not a kind).
+  KINDS_NOW = Object.freeze(Object.assign(Object.create(null), Object.fromEntries(rows)));
+  AUGMENTS_NOW = Object.freeze(aug);
+  KINDS = KINDS_NOW;
+  KIND_NAMES = Object.freeze([...rows.keys()]);
+}
+rebuild();
+
+/**
+ * Bind the core kinds' functions for one slot: `bindKind("apply", { "skill-new": fn, ... })`. Called once, at load, by the module
+ * that owns the code. A row that already brings the slot itself (a pack's) is left alone.
+ */
+export function bindKind(slot, table) {
+  if (!SLOTS.includes(slot) && slot !== "schemaText") throw new Error(`bindKind: unknown slot ${slot}`);
+  for (const [kind, fn] of Object.entries(table)) {
+    const row = coreRows.get(kind);
+    if (!row) throw new Error(`bindKind: no core kind ${kind}`);
+    if (row[slot] === undefined) row[slot] = fn;
+  }
+}
+
+/** The row's function (or table) for a slot; undefined when the kind has none. */
+export const slotOf = (kind, slot) => KINDS[kind]?.[slot];
+/** The augment rows' functions for one phase ("validate" | "resolve" | "afterApply") on one kind, in pack order. */
+export const augmentsFor = (kind, phase) => AUGMENTS_NOW.filter((a) => a.kind === kind && typeof a[phase] === "function").map((a) => a[phase]);
+
+/**
+ * Test seam: add pack-shaped rows for the life of one test file (node --test only; production reads the packs' index files).
+ * → a function that takes them out again.
+ */
+export function registerKindsForTest(items, pack = "test") {
+  if (!process.env.NODE_TEST_CONTEXT) throw new Error("registerKindsForTest needs node --test");
+  const extra = (items ?? []).map((item) => ({ pack, item }));
+  EXTRA.push(...extra);
+  try {
+    rebuild(EXTRA);
+  } catch (e) {
+    for (const x of extra) EXTRA.splice(EXTRA.indexOf(x), 1);
+    throw e;
+  }
+  return () => {
+    for (const e of extra) EXTRA.splice(EXTRA.indexOf(e), 1);
+    rebuild(EXTRA);
+  };
+}
+const EXTRA = [];
+
+/** The kinds the model is told about, one schema line each, in registry order. */
+export const schemaLines = () => KIND_NAMES.map((k) => KINDS[k].schemaText).filter((t) => typeof t === "string");
 
 export const tierOf = (kind) => KINDS[kind]?.tier ?? "C";
 /** What the first batch key may choose: tier A and B (docs included). Never tier C, never a text-only hint. */
@@ -49,7 +188,7 @@ export const textOnly = (kind) => tierOf(kind) === "-";
 export function kindsOfWord(word) {
   const w = String(word ?? "").toLowerCase().replace(/s$/, "");
   const alias = { note: "learning", correction: "learning", doc: "doc", skill: "skill", handoff: "handoff", "test-gap": "test-gap", testgap: "test-gap", retire: "skill-retire", rule: "rule", mistake: "recurring-mistake", stale: "memory-stale", memory: "memory", backlog: "backlog", eval: "eval", hint: "hint", setup: "setup-hint" };
-  const fam = alias[w] ?? w;
+  const fam = Object.hasOwn(alias, w) ? alias[w] : w;
   return KIND_NAMES.filter((k) => k === w || k === fam || KINDS[k].family === fam);
 }
 

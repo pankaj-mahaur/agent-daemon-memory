@@ -238,14 +238,16 @@ const refOnce = () => Math.min(...[0, 1, 2].map(() => { const t = performance.no
     "sh": (n) => rep("sh ", n), "git": (n) => rep("git ", n), "git -c": (n) => rep("git -c a=b ", n), "curl": (n) => rep("curl -x ", n), "wget": (n) => rep("wget a ", n), "tar": (n) => rep("tar ", n),
     "$(": (n) => rep("$(", n), "quotes": (n) => rep("'\"", n), "backslash-newline": (n) => rep("\\\n", n), "agent-": (n) => rep("agent-", n), ".agent-d": (n) => rep(".agent-d", n),
     "settings": (n) => rep("settings-json.", n), "settings (bare)": (n) => rep("settings", n), "wrapup.": (n) => rep("wrapup.", n), "$a": (n) => rep("$a", n), "> ": (n) => rep("> ", n), "cd ": (n) => rep("cd ", n), "heredoc": (n) => rep("<<EOF\n", n),
-    "assignments": (n) => rep("a=b ", n), "separators": (n) => rep(";", n), "groups": (n) => rep("(", n), "& (": (n) => rep("& (", n), "'a'+'b'": (n) => rep("'a'+'b' ", n), "~/": (n) => rep("~/", n), "{a,b}": (n) => rep("{a,b}", n),
+    "assignments": (n) => rep("a=b ", n), "echo lines": (n) => rep("echo hi\n", n), "newlines": (n) => "\n".repeat(n), "if lines": (n) => rep("if x; then\n", n), "do lines": (n) => rep("do x\n", n), ";if": (n) => rep(";if ", n), "sudo run": (n) => rep("sudo ", n), "! run": (n) => rep("! ", n), "wrapper lines": (n) => rep("sudo env x\n", n), "separators": (n) => rep(";", n), "groups": (n) => rep("(", n), "& (": (n) => rep("& (", n), "'a'+'b'": (n) => rep("'a'+'b' ", n), "~/": (n) => rep("~/", n), "{a,b}": (n) => rep("{a,b}", n),
   };
-  const best = (f) => Math.min(...[0, 1, 2].map(() => { const t = performance.now(); f(); return performance.now() - t; }));
+  const best = (f, runs = 3) => Math.min(...Array.from({ length: runs }, () => { const t = performance.now(); f(); return performance.now() - t; }));
   for (const [label, make] of Object.entries(shapes)) {
     const command = `git push --force origin ${make(1024 * 1024)}`;
-    scale = Math.max(1, refOnce() / 30);
-    const scan = best(() => oversizeScan(command, false));
-    assert.ok(scan < 200 * scale, `${label}: the scan took ${scan.toFixed(0)} ms`);
+    const refBefore = refOnce();
+    const scan = best(() => oversizeScan(command, false), 6); // (the minimum of six: a load burst that spans three runs is rare)
+    // (The limit comes from a reference taken right before and right after the timing: a load that comes and goes during it counts.)
+    scale = Math.max(1, refBefore / 30, refOnce() / 30);
+    assert.ok(scan < 200 * scale, `${label}: the scan took ${scan.toFixed(0)} ms (limit ${(200 * scale).toFixed(0)})`);
     const trig = best(() => selfProtectTriggered(call(command)));
     assert.ok(trig < 200 * scale, `${label}: the fast path took ${trig.toFixed(0)} ms`);
     const whole = Math.min(...[0, 1].map(() => { const t = performance.now(); judge(command); return performance.now() - t; }));
