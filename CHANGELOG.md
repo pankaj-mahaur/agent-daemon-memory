@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+## 3.4.1 (beta)
+
+A security release on top of 3.4.0, from a full audit of the guard, the verify pack, memory and
+wrap-up, flows and the installer. It goes to npm `beta` only; `latest` does not move. Upgrade from
+3.4.0 with `npx agent-daemon-memory@beta install`. The highlights come first; the details follow
+under Details.
+
+### Highlights
+
+- Security (self-protect): the guard is harder to turn off or walk around. The user's switches are
+  sealed, every loosening (`protect off`, a looser `verify config`, registering an `AD_ROOT`) asks
+  you in your own terminal and warns that an agent may be behind the request, and long, computed or
+  history-changing shell commands are judged instead of waved through.
+- Security (verify): the repo's own commands run only after you trust how the repo runs, in your own
+  terminal; the Stop check and the trust gate cover more cases, and verify's git calls ignore
+  repository-supplied filters, hooks and attributes.
+- Security (memory and wrap-up): secrets are redacted more reliably, memory files are checked more
+  strictly (links, parent folders, write-time re-checks), and a non-user note can no longer pass as
+  an instruction at render time.
+- Security (flows and installer): a flow run can no longer redirect the workspace's git or write
+  through `.git`, submodule or escaping-link paths; apply and undo refuse them; the installer
+  verifies its guard copy file by file and keeps its backups owner-only.
+- CI: pull requests and pushes to `main` run one quick job; the full matrix (three operating systems,
+  two Node versions, install e2e, flows) runs nightly and on dispatch. `npm run ci:local` runs the
+  tests on your machine, and no test run can touch your real home folder.
+- Internal (pack foundations): groundwork for packs (signers, a record store, settings, an
+  untrusted-text wrapper). Nothing changes for users yet.
+
+### Details
+
 - Fixed: the signing key `wrapup.key` is made by one shared creator (a temp file linked into place, then read back) for both the wrap-up signer and the seal of the user's switches, so a concurrent reader never sees an empty key. The hook path is lighter after the self-protect fixes: a command up to 64 KB keeps the full parse (repeated words are judged once), one past 64 KB is judged by a linear scan (plus the full parse of its first 64 KB, always, since the scan can't read through a wrapper like `command ${A}d …`) (a path denies, a name, a command word built at run time, a write or an exec asks; no scan takes more than ~140 ms on a 1 MB adversarial line, and a 400 ms budget asks when over) after the full parse of its first 64 KB, and the fast path says "check" without its regexes past 4 KB (an `agent-` run of 64 KB took 4 s in them), `node:crypto` loads on first use, and the parent-chain probe and the dialog code are never loaded by `tool.before`.
 - Security: the dialog of every loosening (`protect off`, `verify config` loosening, registering an `AD_ROOT`) now says "If you didn't just ask for this yourself, don't type the code: an agent may be trying to turn off a safety check.". `sealRecord` reads the signing key and throws when there is none; only setup and the user-only commands make the key, and `protect on` or a tightening write makes none.
 - Upgrade note (pack settings, unreleased since 3.4.0, no shim): a pack settings file written before the high-water mark (`hwm`) existed reads as unsigned, so its loosening values read as the defaults until `packs config` writes it again.
