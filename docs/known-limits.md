@@ -6,11 +6,13 @@ item links to the page that has the detail. Checked against the code on
 
 ## Hosts
 
-- Only Codex is **tested live**: CI starts the real Codex binary and calls the
-  memory tools. Every other host is **built**: its install and package are
-  tested in CI, but no acceptance check has run on the real host yet, so treat
-  it as beta. The [support matrix](support-matrix.md) is the source; a row
-  moves to tested live only from a passing record on the host itself.
+- Codex and Claude Code are **tested live**: CI starts the real Codex binary and
+  calls the memory tools, and the owner runs Claude Code on Linux with the
+  memory hooks and plugin installed. Every other host is **built**: its
+  install and package are tested in CI, but no acceptance check has run on the
+  real host yet, so treat it as beta. The [support matrix](support-matrix.md)
+  is the source; a row moves to tested live only from a passing record on the
+  host itself.
 - Codex on Windows: `doctor` (`rules.codex-windows`) says whether it has the
   rules check yet. With Codex's full-access sandbox, rules see shell and patch
   calls only ([rules](rules.md#what-doctor-and-report-show)).
@@ -58,8 +60,8 @@ Detail: [capture, review and forget](review.md).
 ## Instruction-file import
 
 - `mistakes --save` reads the instruction files at the project root
-  (`CLAUDE.md`, `.claude/CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, Cursor rules,
-  Copilot instructions). Nested files in subfolders (monorepos) and
+  (`CLAUDE.md`, `.claude/CLAUDE.md`, `AGENTS.md`, `GEMINI.md` and the
+  editors' own rule files). Nested files in subfolders (monorepos) and
   `.claude/rules/` aren't read yet. A file over 512 KiB is skipped.
 
 ## Not built yet

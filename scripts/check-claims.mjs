@@ -9,7 +9,8 @@
 //   banned       "#1", "best", "state of the art", "SOTA", "revolutionary"
 //   number       a percentage or "N×" needs a markdown link on its line and a named baseline
 //                ("no memory", "own memory", "rules file") in its sentence
-//   host         a host name not in the support matrix's tested-live rows, anywhere
+//   host         a host name not in the support matrix's tested-live rows, anywhere except the
+//                per-host reference pages (HOST_PAGES), whose job is to name each host and its status
 //   reviewed     "reviewed" next to lessons/notes without "agent" or "skills" in the sentence
 //   cross        "never" + "another project" except the one approved sentence (it has its own test)
 //   guard        a guard sold as protection ("protects you from", "keeps you safe", "prevents any/all"):
@@ -44,9 +45,9 @@ const sentences = (line) => line.split(/(?<=[.!?])\s+(?=[A-Z0-9"`*_[(])/);
 // "VS Code (Copilot)" → its names: "VS Code", "Copilot".
 const namesOf = (h) => h.replace(/[()]/g, ",").split(",").map((s) => s.trim()).filter(Boolean);
 
-export function checkClaims(text, { testedLive = [], hosts = [], file = "(text)" } = {}) {
+export function checkClaims(text, { testedLive = [], hosts = [], file = "(text)", hostPage = false } = {}) {
   const live = new Set(testedLive.flatMap(namesOf).map((s) => s.toLowerCase()));
-  const known = [...new Set([...hosts.flatMap(namesOf), ...OTHER_HOSTS])].filter((h) => !live.has(h.toLowerCase()));
+  const known = hostPage ? [] : [...new Set([...hosts.flatMap(namesOf), ...OTHER_HOSTS])].filter((h) => !live.has(h.toLowerCase()));
   const out = [];
   let fence = false;
   String(text).split(/\r?\n/).forEach((line, i) => {
@@ -67,6 +68,13 @@ export function checkClaims(text, { testedLive = [], hosts = [], file = "(text)"
 
 // The public copy the lint covers (P8.1); files that don't exist yet are skipped.
 export const PUBLIC_COPY = ["README.md", "docs", "package"];
+// Pages that exist to say, host by host, what the install and plugin routes are and how each is
+// checked. They name every host on purpose, and the support matrix is where its status lives: the
+// host rule skips them, every other rule still applies. Marketing copy, the README, the listing and
+// the FAQ stay under it.
+export const HOST_PAGES = ["docs/support-matrix.md", "docs/hosts.md", "docs/install.md", "docs/acceptance-kits.md", "docs/tools.md", "docs/learnings.md"];
+// Build output (package/dist is git-ignored) and installed packages are not copy.
+const SKIP_DIRS = new Set(["dist", "node_modules", ".git"]);
 
 function filesOf(p) {
   const abs = path.join(ROOT, p);
@@ -76,7 +84,7 @@ function filesOf(p) {
   const go = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const q = path.join(d, e.name);
-      if (e.isDirectory()) go(q);
+      if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name)) go(q); }
       else if (/\.(md|html|json)$/.test(e.name)) out.push(q);
     }
   };
@@ -87,7 +95,10 @@ function filesOf(p) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { hosts, testedLive } = readMatrix();
   const targets = process.argv.slice(2).length ? process.argv.slice(2).map((f) => path.resolve(f)) : PUBLIC_COPY.flatMap(filesOf);
-  const found = targets.flatMap((f) => checkClaims(renderHosts(fs.readFileSync(f, "utf8"), testedLive), { hosts, testedLive, file: path.relative(ROOT, f) }));
+  const found = targets.flatMap((f) => {
+    const file = path.relative(ROOT, f).split(path.sep).join("/");
+    return checkClaims(renderHosts(fs.readFileSync(f, "utf8"), testedLive), { hosts, testedLive, file, hostPage: HOST_PAGES.includes(file) });
+  });
   for (const f of found) console.log(`${f.file}:${f.line}  ${f.rule}  ${f.text}`);
   console.log(found.length ? `${found.length} claim(s) to fix (rules: scripts/check-claims.mjs).` : `No claim problems in ${targets.length} file(s).`);
   process.exit(found.length ? 1 : 0);

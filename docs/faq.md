@@ -25,8 +25,7 @@ fallback sends transcript excerpts to a model, only if you turn it on.)
 
 ## Which agents does it work in?
 
-- The installer supports Claude Code, Codex, Cursor, VS Code and Gemini CLI.
-- Which of these are tested live is in the [support matrix](support-matrix.md).
+- The installer has a route for each host in the [support matrix](support-matrix.md), which also says which are tested live.
 - Plugins are in [hosts and plugins](hosts.md).
 
 ## Why does the agent say memory isn't bound to a project?

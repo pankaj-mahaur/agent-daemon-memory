@@ -508,14 +508,6 @@
       "reason": "the plugin guide's table row for the Codex host, whose plugin comes later (the user's own Codex CLI, not ad's engine)"
     },
     {
-      "path": "docs/faq.md",
-      "rules": [
-        "A"
-      ],
-      "match": "Claude Code, Codex, Cursor, VS Code and Gemini CLI",
-      "reason": "the hosts the memory installer supports (the user's own Codex CLI, not ad's engine)"
-    },
-    {
       "path": "docs/support-matrix.md",
       "rules": [
         "A"

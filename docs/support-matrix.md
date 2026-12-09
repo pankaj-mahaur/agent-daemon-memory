@@ -16,8 +16,8 @@ check, the date) and link it in the Evidence column.
 | Host | Route | Status | Evidence |
 |---|---|---|---|
 | Codex | installer | tested live | CI: `test/memory-host-codex.test.mjs` starts the real Codex binary on the installed entry and calls its tools, with a mock model (release gate b), three OSes, on every PR |
-| Claude Code | installer | built | `test/memory-install.test.mjs` against a fake `claude`; owner acceptance pending |
-| Claude Code | plugin | built | `test/host-packages.test.mjs`; owner acceptance pending |
+| Claude Code | installer | tested live | Owner decision, 9 Dec 2026: the owner runs it live on Linux with the memory hooks installed; install tested in CI by `test/memory-install.test.mjs` against a fake `claude` |
+| Claude Code | plugin | tested live | Owner decision, 9 Dec 2026: the owner runs it live on Linux with the plugin installed; package tested in CI by `test/host-packages.test.mjs` |
 | Cursor | installer | built | `test/memory-install.test.mjs`, install matrix; owner acceptance pending |
 | Cursor | plugin | built | `test/host-packages.test.mjs`; owner acceptance pending |
 | VS Code (Copilot) | installer | built | `test/memory-install.test.mjs`, install matrix; owner acceptance pending |
