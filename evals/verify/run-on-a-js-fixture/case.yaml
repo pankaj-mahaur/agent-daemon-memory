@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: run-on-a-js-fixture
+description: "verify-run on a small JavaScript project plans and runs its own test runner and reports the counts."
+tags: [verify, memory, smoke]
+runs: 3
+expected_outcome: "The agent runs the verification engine, finds `node --test` and reports 3 tests, 3 passed, with the command and exit code."
+context:
+  scaffold_script: scaffold.sh

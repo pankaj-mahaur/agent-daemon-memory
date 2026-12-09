@@ -1,0 +1,51 @@
+name: validate plugin trees
+
+# `claude plugin validate --strict` on the built plugin trees and marketplaces.
+# It runs only where the claude CLI already exists; it never installs it. Without the
+# CLI the job prints a notice and passes. The release checklist (docs/releasing.md,
+# "3.4.0 checklist") runs the same script with --require.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-plugin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: validate / ubuntu
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Is the claude CLI here?
+        id: cli
+        shell: bash
+        run: |
+          if command -v claude >/dev/null 2>&1 || [ -n "${AD_CLAUDE_BIN:-}" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::claude plugin validate skipped: the claude CLI is not on this runner (this job does not install it)"
+          fi
+
+      - name: claude plugin validate --strict on the built trees
+        if: steps.cli.outputs.present == 'true'
+        run: node scripts/validate-built-trees.mjs
