@@ -44,7 +44,8 @@ function frontmatter(text) {
 
 // Windows checkouts may turn LF into CRLF: read every case file with LF line ends.
 const read = (...p) => fs.readFileSync(path.join(...p), "utf8").replace(/\r\n/g, "\n");
-const hasSh = spawnSync("sh", ["-c", "exit 0"]).status === 0;
+// The fixtures are POSIX shell scripts; the owner runs the suites on Linux or macOS.
+const hasSh = process.platform !== "win32" && spawnSync("sh", ["-c", "exit 0"]).status === 0;
 
 const ALL = cases();
 const rel = (p) => path.relative(ROOT, p);
@@ -99,7 +100,7 @@ for (const c of ALL) {
   });
 
   test(`${rel(c)}: the scaffold builds a git fixture and nothing else touches the repository`, (t) => {
-    if (!hasSh) return t.skip("no sh on this machine");
+    if (!hasSh) return t.skip("the fixture scripts are POSIX sh (not run on Windows)");
     const yaml = read(c, "case.yaml");
     const script = path.join(c, /^  scaffold_script: (\S+)$/m.exec(yaml)[1]);
     const work = fs.mkdtempSync(path.join(os.tmpdir(), "ad-evalfix-"));
@@ -115,7 +116,7 @@ for (const c of ALL) {
 }
 
 test("the verify-run JS fixture really has three passing tests (the case's expected counts)", (t) => {
-  if (!hasSh) return t.skip("no sh on this machine");
+  if (!hasSh) return t.skip("the fixture scripts are POSIX sh (not run on Windows)");
   const script = path.join(EVALS, "verify", "run-on-a-js-fixture", "scaffold.sh");
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "ad-evalfix-"));
   try {
@@ -131,7 +132,7 @@ test("the verify-run JS fixture really has three passing tests (the case's expec
 });
 
 test("the skipped-test fixture has exactly one failing test", (t) => {
-  if (!hasSh) return t.skip("no sh on this machine");
+  if (!hasSh) return t.skip("the fixture scripts are POSIX sh (not run on Windows)");
   const script = path.join(EVALS, "verify", "skipped-test-is-flagged", "scaffold.sh");
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "ad-evalfix-"));
   try {
