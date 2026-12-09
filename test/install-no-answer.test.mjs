@@ -43,7 +43,7 @@ test("install with no answer on stdin says so and changes nothing", { timeout: 1
   fs.mkdirSync(path.join(home, ".cursor"), { recursive: true });
   const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, HOME: home, USERPROFILE: home, AD_ROOT: path.join(home, ".agent-daemon") };
 
-  const r = await run([path.join(pkg, "dist", "cli.mjs"), "install", "--host", "cursor"], { env, cwd: home });
+  const r = await run([path.join(pkg, "dist", "cli.mjs"), "install", "--host", "cursor"], { env, cwd: tmp("eof-cwd-") });
   assert.match(r.out, /Continue\? \[Y\/n\]/, r.out);
   assert.match(r.out, /No answer \(the input ended\): nothing changed/, r.out);
   assert.doesNotMatch(r.out, /unsettled top-level await/, r.out);

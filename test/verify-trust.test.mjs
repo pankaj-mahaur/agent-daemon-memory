@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { outsideRunnerEnv } from "../testkit/child-env.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -462,7 +463,7 @@ const wt = throwawayWorktree(${JSON.stringify(r.dir)}, resolveCommit(${JSON.stri
 await runTimeBoxed(["sh", "-c", "sleep 32 & echo $! > ${pidFile}; wait"], { cwd: wt.dir, timeoutMs: 60000 });`;
   const scriptFile = path.join(tmp, "run.mjs"); fs.writeFileSync(scriptFile, script);
   const childTmp = path.join(tmp, "t"); fs.mkdirSync(childTmp);
-  const env = { ...process.env, TMPDIR: childTmp }; delete env.NODE_TEST_CONTEXT;
+  const env = outsideRunnerEnv({ home: path.join(tmp, "home"), extra: { TMPDIR: childTmp } });
   const { spawn } = await import("node:child_process");
   const child = spawn(process.execPath, [scriptFile], { env, stdio: "ignore" });
   try {
