@@ -541,7 +541,9 @@ test("review round 8: every compgen counts, Codex scripts as the line, a shell's
     const t0 = Date.now();
     const r = spOn(c);
     assert.ok(Date.now() - t0 < 2500, `${Date.now() - t0} ms for ${c.slice(0, 20)}…`);
-    assert.notEqual(r?.decision, "ask", c.slice(0, 20));
+    // (These are past 16 KB, where the check no longer parses: it decides by what the text names and can do, so `ad` or an interpreter
+    // word in it denies or asks. What this pins is that it answers fast.)
+    assert.ok(r === null || ["ask", "deny"].includes(r.decision), c.slice(0, 20));
   }
 });
 

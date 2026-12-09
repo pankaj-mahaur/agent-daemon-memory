@@ -237,3 +237,33 @@ test("a command over 64 KB is judged without the parse: cheap, whatever it holds
   assert.equal(judge(`${"x".repeat(70 * 1024)} && echo x > /tmp/f`)?.decision, "ask");
   assert.equal(judge(`${"x".repeat(70 * 1024)}`), null);
 });
+
+test("an adversarial 1 MB (and 8 KB) line is judged in under 200 ms: no check scales superlinearly, a budget asks when over", async () => {
+  const { selfProtect } = await import("../src/hooks/self-protect.mjs");
+  const { selfProtectTriggered } = await import("../src/hooks/tool-before.mjs");
+  const c = fresh();
+  const call = (command) => ({ tool_name: "Bash", tool_input: { command }, cwd: c.proj, session_id: "s" });
+  const judge = (command) => selfProtect(call(command), { host: "claude", platform: "linux", home: c.home, root: c.root, folders: [], env: {} });
+  const rep = (s, n) => s.repeat(Math.ceil(n / s.length)).slice(0, n);
+  const shapes = {
+    "one run": (n) => "x".repeat(n), "spaces": (n) => " ".repeat(n), "a b": (n) => rep("a ", n), "a line, repeated": (n) => rep("echo hi; ls -la /tmp/some/where && cat file | grep foo\n", n),
+    "sh": (n) => rep("sh ", n), "git": (n) => rep("git ", n), "git -c": (n) => rep("git -c a=b ", n), "curl": (n) => rep("curl -x ", n), "wget": (n) => rep("wget a ", n), "tar": (n) => rep("tar ", n),
+    "$(": (n) => rep("$(", n), "quotes": (n) => rep("'\"", n), "backslash-newline": (n) => rep("\\\n", n), "agent-": (n) => rep("agent-", n), ".agent-d": (n) => rep(".agent-d", n),
+    "settings": (n) => rep("settings-json.", n), "settings (bare)": (n) => rep("settings", n), "wrapup.": (n) => rep("wrapup.", n), "$a": (n) => rep("$a", n), "> ": (n) => rep("> ", n), "cd ": (n) => rep("cd ", n), "heredoc": (n) => rep("<<EOF\n", n),
+  };
+  for (const [size, n] of [["1 MB", 1024 * 1024], ["8 KB", 8 * 1024]]) {
+    for (const [label, make] of Object.entries(shapes)) {
+      const command = `git push --force origin ${make(n)}`;
+      const best = (f) => Math.min(...[0, 1, 2].map(() => { const t = performance.now(); f(); return performance.now() - t; }));
+      const check = best(() => judge(command));
+      const trigger = best(() => selfProtectTriggered(call(command)));
+      assert.ok(check < 200, `${size} ${label}: the check took ${check.toFixed(0)} ms`);
+      assert.ok(trigger < 200, `${size} ${label}: the fast path took ${trigger.toFixed(0)} ms`);
+    }
+  }
+  // What it decides stays what it was: a name still denies, a write or an exec still asks, a plain long read passes.
+  assert.equal(judge(`${"x ".repeat(300000)} cat ${c.root}/memory/wrapup.key`)?.decision, "deny");
+  assert.equal(judge(`${"x ".repeat(300000)} | sh`)?.decision, "ask");
+  assert.equal(judge(`${"x ".repeat(300000)} && git checkout -- f`)?.decision, "ask");
+  assert.equal(judge(`${"x ".repeat(300000)}`), null);
+});

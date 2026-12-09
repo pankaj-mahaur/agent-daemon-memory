@@ -1147,9 +1147,14 @@ function substitutions(text, ps) {
  * inside any of them is wrapped).
  */
 // A command that runs, decodes or applies what it is fed, or writes by another route than an operator.
-const EXEC_SIGNAL = /(?<![\w-])(?:sh|bash|zsh|dash|ksh|fish|eval|source|exec|base64|xxd|xargs|awk|gawk|patch|sponge|ed|ex|vi|vim|nvim|node|nodejs|python3?|perl|ruby|php|unzip|openssl|tar\s+-?\w*x\w*|curl\b[^\n]*\s-\w*[oO]\b|wget\b[^\n]*\s-\w*[Oo]\b|git\s+(?:-\S+\s+)*(?:checkout|restore|apply|am|reset|stash|clean|merge|pull|cherry-pick|rebase|switch))(?![\w-])|(?:^|[;&|(]\s*)\.\s+[\w/~$"'.]|printf\s+['"]?[^\n]{0,80}\\x/i;
-// The longest text commandsIn (rules/shell.mjs MAX_INPUT) parses.
-const OVERSIZE = 64 * 1024;
+const EXEC_SIGNAL = /(?<![\w-])(?:sh|bash|zsh|dash|ksh|fish|eval|source|exec|base64|xxd|xargs|awk|gawk|patch|sponge|ed|ex|vi|vim|nvim|node|nodejs|python3?|perl|ruby|php|unzip|openssl|tar|curl|wget)(?![\w-])|(?:^|[;&|(]\s*)\.\s+[\w/~$"'.]|printf\s+['"]?[^\n]{0,80}\\x/i;
+// git is an exec signal only with a verb that changes the work tree (two plain passes: no nested quantifier over a long text).
+const GIT_WORD = /(?<![\w-])git(?![\w-])/i;
+const GIT_VERB = /(?<![\w-])(?:checkout|restore|apply|am|reset|stash|clean|merge|pull|cherry-pick|rebase|switch)(?![\w-])/i;
+const execSignal = (x) => EXEC_SIGNAL.test(x) || (GIT_WORD.test(x) && GIT_VERB.test(x));
+// Past this a command is judged by what it names and can do, not parsed (the parse stops at 64 KB, rules/shell.mjs MAX_INPUT, and costs hundreds of ms by 30 KB).
+const OVERSIZE = 16 * 1024;
+const OVERSIZE_BUDGET_MS = 120;
 // A write in the text of a command: a redirect, or a program that writes, moves, links or removes.
 const WRITE_OPERATOR = /(?<![<>=&\d-])>{1,2}(?![=>&(])|(?<![\w-])(?:tee|cp|mv|ln|dd|install|rm|rmdir|truncate|shred|unlink|touch|mkdir|rsync|chmod|chown|sed\s+-\w*i|set-content|add-content|out-file|new-item|remove-item|move-item|copy-item|writeFile\w*|appendFile\w*|write_text|write_bytes|file_put_contents)(?![\w-])/i;
 
@@ -1169,9 +1174,21 @@ function judgeText(text, ctx, via, depth, joined = false) {
   // (which costs hundreds of milliseconds on a text this long, on every tool call): a protected name or a strong trigger denies; a write or exec
   // signal asks; a long command that only reads passes.
   if (text.length > OVERSIZE) {
-    const t = decodeAnsiCQuotes(text);
-    if (strongTrigger(t) || PROTECTED_WORDS.test(t) || strongTrigger(text) || PROTECTED_WORDS.test(text)) return deny("a", WORDS.nonliteral);
-    if (WRITE_OPERATOR.test(t) || EXEC_SIGNAL.test(t) || WRITE_OPERATOR.test(text) || EXEC_SIGNAL.test(text)) return ask("a", WORDS.nonliteral);
+    // One pass per kind of check, over the text as written and (when it differs) with $'…' decoded; a budget stops the passes: what couldn't
+    // be checked in time asks (a regex can't be interrupted, so each one is kept linear: bounded quantifiers, no nested repeats).
+    const t0 = Date.now();
+    const views = [text];
+    const decodedText = decodeAnsiCQuotes(text);
+    if (decodedText !== text) views.push(decodedText);
+    const late = () => Date.now() - t0 > OVERSIZE_BUDGET_MS;
+    for (const v of views) {
+      if (strongTrigger(v) || PROTECTED_WORDS.test(v)) return deny("a", WORDS.nonliteral);
+      if (late()) return ask("a", WORDS.nonliteral);
+    }
+    for (const v of views) {
+      if (WRITE_OPERATOR.test(v) || execSignal(v)) return ask("a", WORDS.nonliteral);
+      if (late()) return ask("a", WORDS.nonliteral);
+    }
     return null;
   }
   const decoded = decodeAnsiCQuotes(text);
@@ -1183,7 +1200,7 @@ function judgeText(text, ctx, via, depth, joined = false) {
   // asks; the file tools take a long write, and a long command that only reads passes.)
   if (found.incomplete) {
     if (strongTrigger(decoded) || PROTECTED_WORDS.test(decoded)) return deny("a", WORDS.nonliteral);
-    if (WRITE_OPERATOR.test(decoded) || EXEC_SIGNAL.test(decoded)) return ask("a", WORDS.nonliteral);
+    if (WRITE_OPERATOR.test(decoded) || execSignal(decoded)) return ask("a", WORDS.nonliteral);
   }
   // A work budget: a line too costly to look through is decided without the detail (a hook
   // that times out lets the call run).

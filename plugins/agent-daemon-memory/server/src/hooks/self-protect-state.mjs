@@ -301,8 +301,8 @@ const FLOWS_REFS = "a change to flows' undo points outside its own templates";
 export const PROTECTED_WORDS = new RegExp(
   [
     String.raw`\.agent-daemon|agent-~|agent-\{|AD_ROOT|AD_TOOL_SHELL|CLAUDE_ENV_FILE`,
-    String.raw`(?<![\w-])(?:memory|hooks|verify|flows|guards[\w.-]*|episodic[\w.-]*|install-ledger|projects\.json|projects|locks|buffer|recall|node_modules|policy[\w.-]*|engine|rule-events|learning-journal[\w.-]*|project\.json|wrapup(?:\.key)?|self-protect[\w-]*|user-seal)(?![\w-])`,
-    String.raw`settings[\w.-]*\.json|\.claude|\.codex|hooks\.json|config\.toml|\.mcp\.json|\.gitconfig|refs[\\/]flows|session-env|disableAllHooks`,
+    String.raw`(?<![\w-])(?:memory|hooks|verify|flows|guards[\w.-]{0,40}|episodic[\w.-]{0,40}|install-ledger|projects\.json|projects|locks|buffer|recall|node_modules|policy[\w.-]{0,40}|engine|rule-events|learning-journal[\w.-]{0,40}|project\.json|wrapup(?:\.key)?|self-protect[\w-]{0,40}|user-seal)(?![\w-])`,
+    String.raw`settings[\w.-]{0,64}\.json|\.claude|\.codex|hooks\.json|config\.toml|\.mcp\.json|\.gitconfig|refs[\\/]flows|session-env|disableAllHooks`,
   ].join("|"),
   "i",
 );
