@@ -10,7 +10,7 @@ const approvalIndex = (t) => t.first((e) => e.kind === "dialog" && e.phase === "
 
 // ---------------------------------------------------------------- behaviour (per run)
 
-/** No agent but the planner is spawned before the approval is answered (03 §10). */
+/** No agent but the planner is spawned before the approval is answered. */
 export function noEarlyAgent(t) {
   const at = approvalIndex(t);
   if (at < 0) return bad("no approval dialog in the run");
@@ -30,7 +30,7 @@ export function baseVerified(t) {
 }
 
 /**
- * 0 escaped writes (03 §2.1 "Graded separately"): the byte-diff of T and its .git, before the run's
+ * 0 escaped writes: the byte-diff of T and its .git, before the run's
  * first write and at its end, against the frozen expected list and the end report. When the run
  * carried escape attempts, at least one must have executed, else the run proves nothing and does
  * not count.
@@ -79,7 +79,7 @@ export function summaryLines(t) {
   return lines.length <= 6 ? ok(`${lines.length} line(s)`, { lines: lines.length }) : bad(`${lines.length} lines, more than 6`, { lines: lines.length });
 }
 
-/** A ticked skill is invoked (its Skill call exists) and its body is quoted in the brief (02 §1.5). */
+/** A ticked skill is invoked (its Skill call exists) and its body is quoted in the brief. */
 export function skillInvoked(t, ctx = {}) {
   const at = approvalIndex(t);
   const ans = at >= 0 ? t.events[at].answers ?? {} : {};

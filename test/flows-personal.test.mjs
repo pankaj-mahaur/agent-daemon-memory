@@ -34,3 +34,25 @@ test("the owner's name appears in no flows source or golden (only a licence or a
   const hits = files.filter((f) => /\bpankaj\b|\bmahaur\b/i.test(fs.readFileSync(path.join(ROOT, f), "utf8")));
   assert.deepEqual(hits, []);
 });
+
+test("shipped flows text names no private plan section, decision id or coordinator note", () => {
+  const code = (d) => walkAny(d);
+  const files = [
+    ...code("src/flows"), ...code("src/skill-copy"), ...code("flows"), ...code("test/golden/flows"), ...code("bench/flows-evals"),
+    ...fs.readdirSync(path.join(ROOT, "src/memory")).filter((f) => /^flow-/.test(f)).map((f) => `src/memory/${f}`),
+    "src/hooks/flows-verdict.mjs", "src/hooks/flows-skill-hints.mjs", "src/mcp/flow-tools.mjs", "scripts/build-host-packages.mjs", "scripts/build-flows-packs.mjs", "scripts/release-flows-check.mjs", "CHANGELOG.md", "docs/releasing.md",
+  ];
+  const PRIVATE = /plugin-skills-workflows|\b12 v16|\bv1[56]\.\d\b|\bFD\d{1,2}\b|\bM-D\d+\b|\bS-(?:FB|WF|PLUGIN|RUN|TAG|VX|MOCK|CAPTURE|SUBHOOK|TIER|INJECT)\b|[Cc]oordinator|\b\d\d §|§\s?\d|\(owner,? \d|owner decision/;
+  const hits = [];
+  for (const f of files) fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").forEach((line, i) => PRIVATE.test(line) && hits.push(`${f}:${i + 1} ${line.trim().slice(0, 100)}`));
+  assert.deepEqual(hits, []);
+});
+
+function walkAny(d, out = []) {
+  for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) {
+    const p = `${d}/${e.name}`;
+    if (e.isDirectory()) walkAny(p, out);
+    else if (/\.(mjs|js|json|md|toml|txt|yaml)$/.test(e.name)) out.push(p);
+  }
+  return out;
+}

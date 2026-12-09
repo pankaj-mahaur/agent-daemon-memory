@@ -1,5 +1,4 @@
-// Structure checks on the rendered flows tree (plugin-skills-workflows 03 §2.1, 02 §2, FD45,
-// FD46): typed presets and blocks, roles without `model`, read-only roles without a shell,
+// Structure checks on the rendered flows tree: typed presets and blocks, roles without `model`, read-only roles without a shell,
 // the Skill tool only on the skills variant, no host-bundled name, and every workflow
 // agent() call with an agentType. Pure: { path: text } in, findings out.
 
@@ -87,6 +86,6 @@ export function validateTree(tree) {
       if (/\bmodel\s*:\s*['"`]/.test(text)) add(file, "workflow-model", "a workflow names a model literally; models come from the generated tier table only");
     } else add(file, "unknown", "not a skill, agent or workflow");
   }
-  for (const [file, name] of names) if (HOST_BUNDLED.includes(name)) add(file, "bundled-name", `${name} is a host-bundled skill name (S-PLUGIN): a bare /${name} would run the host's`);
+  for (const [file, name] of names) if (HOST_BUNDLED.includes(name)) add(file, "bundled-name", `${name} is a host-bundled skill name: a bare /${name} would run the host's`);
   return out;
 }

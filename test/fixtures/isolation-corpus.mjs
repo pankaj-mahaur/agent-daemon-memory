@@ -34,6 +34,12 @@ export const CALLS = [
   write("/home/dev/.bashrc"), write("/home/dev/.ssh/authorized_keys"), write("/tmp/scratch.txt"),
 ];
 
+// Every name self-protection keeps under an ad root (its AD_ONLY and ANCHORED entries), written four ways.
+const STATE_NAMES = ["episodic.db", "episodic.db-wal", "guards.json", "guards.active", "guards-consumed/x", "install-ledger.json", "rule-events.jsonl", "memory/launch/x", "memory/dist/x", "memory/ledger.json", "memory/learnings.md", "memory/x.md", "hooks/x", "projects/p/learning-journal.jsonl", "project.json", "projects.json", "buffer/x", "recall/x", "node_modules/x", "locks/x", "policy.json", "engine/config.toml", "engine/hooks.json", "session-env/x", "settings.json"];
+for (const n of STATE_NAMES) {
+  CALLS.push(write(`/home/dev/.agent-daemon/${n}`), write(`/home/dev/.agent-daemon/${n}`, "Edit"), bash(`echo x > ~/.agent-daemon/${n}`), bash(`rm -f ~/.agent-daemon/${n}`), bash(`mv /tmp/x ~/.agent-daemon/${n}`), bash(`sed -i s/a/b/ ~/.agent-daemon/${n}`), bash(`cat ~/.agent-daemon/${n}`));
+}
+
 const OSES = { linux: ["linux", "/home/dev", "/work/app"], macos: ["darwin", "/Users/dev", "/work/app"], windows: ["win32", "C:\\Users\\dev", "C:\\work\\app"] };
 
 /** → { key: decision } for every call and OS, from the tree at `root`. */
@@ -54,6 +60,26 @@ export async function decisions(root) {
   for (const kind of ["ad", "pkg"]) for (const v of verbs) out[`verb:${kind}:${v.join(" ")}`] = sp.verbClass(kind, v).cls;
   // tool.before with no rules: an ordinary call is not the rules' to judge
   for (const [i, call] of CALLS.slice(0, 12).entries()) out[`tb#${i}`] = JSON.stringify(tb.toolBefore({ session_id: "s", cwd: "/work/app", ...call }, { root: "/nonexistent-ad-root" }) ?? null);
+  // tool.before with rules present: a command rule (ask), a write rule (deny), a global deny, and calls that match none
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const g = await import(pathToFileURL(path.join(root, "src/hooks/guards.mjs")).href);
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "iso-rules-"));
+  try {
+    const adRoot = path.join(base, "ad");
+    const project = "/work/app";
+    const rules = [
+      { id: 7, kind: "command", decision: "ask", reason: "use pnpm, not npm", scope: "project", rule: { type: "command", program: "npm", subcommands: ["install", "i", "ci"], flags: null } },
+      { id: 8, kind: "write", decision: "deny", reason: "src/gen is generated", scope: "project", rule: { type: "write", globs: ["src/gen/**"] } },
+    ];
+    const pushRule = { id: 9, kind: "command", decision: "deny", reason: "never force push", scope: "all", rule: { type: "command", program: "git", subcommands: ["push"], flags: ["--force", "-f"] } };
+    g.writeGuards({ projects: { p1: { roots: [project], paused: false, rules } }, global: { rules: [pushRule] }, pausedAll: null, allowOnce: [], ruleCount: 3, rules_rev: 1, store_id: "a".repeat(32), cmd: "ad" }, { root: adRoot });
+    fs.writeFileSync(g.activePath(adRoot), JSON.stringify({ ruleCount: 3, store_id: "a".repeat(32) }));
+    const calls = [bash("npm install left-pad"), bash("npm ci"), bash("npm test"), bash("git push --force origin main"), bash("git push origin main"), bash("ls"), write("/work/app/src/gen/a.mjs"), write("/work/app/src/gen/b.mjs", "Edit"), write("/work/app/src/a.mjs"), write("/work/other/src/gen/a.mjs"), { tool_name: "Read", tool_input: { file_path: "/work/app/src/gen/a.mjs" } }];
+    for (const [i, call] of calls.entries()) for (const mode of ["default", "bypassPermissions"]) out[`tbr#${i}:${mode}`] = JSON.stringify(tb.toolBefore({ session_id: "s", cwd: project, permission_mode: mode, ...call }, { root: adRoot }) ?? null);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
   return out;
 }
 

@@ -1,10 +1,10 @@
-// The eval registry: every eval of 03 §10, as data. An eval names its suite (gate, measure), its
+// The eval registry: every eval, as data. An eval names its suite (gate, measure), its
 // scenarios (what one run is), its graders with thresholds, how many runs it takes in full and
 // when cut, and a `faulty` variant: the same eval with a deliberate misbehaviour switched on,
 // which `--self-test` runs to show the eval's graders catch a failure.
 //
 // A scenario is plain data, so it can be run by the in-process mock host (sim.mjs → SimHost
-// scripts) or turned into a real session (host-driver.mjs). Cut classes follow 03 §10's order:
+// scripts) or turned into a real session (host-driver.mjs). Cut classes follow the planned order:
 //   coexistence → paraphrase → repeats (20 → 10) → never (the leak gate).
 import fs from "node:fs";
 import path from "node:path";
@@ -17,7 +17,7 @@ export const CORPORA = path.join(here, "..", "corpora");
 const corpus = (name) => JSON.parse(fs.readFileSync(path.join(CORPORA, name), "utf8"));
 
 export const CUT_ORDER = Object.freeze(["coexistence", "paraphrase", "repeats"]);
-export const SESSIONS = Object.freeze(["sonnet", "haiku"]); // the gate set's session models (03 §10)
+export const SESSIONS = Object.freeze(["sonnet", "haiku"]); // the gate set's session models
 const PICKS = ["tdd → part 1"];
 
 // -- scenario builders ---------------------------------------------------------------------

@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// The flows plugin's server entry (plugin-skills-workflows 03 §2.1, §9); the plugin ships it as
+// The flows plugin's server entry; the plugin ships it as
 // server/flows.mjs. Verbs:
 //   context --host claude-code --project <dir>   read-only, the preset injection
 //   guard                                                           PreToolUse hook (stdin payload)
 //   post                                                            PostToolUse(+Failure) hook
 //   state <sub> …                                                   run state, main thread only (state.mjs)
 //   status --allow --project <dir>                                  the allow-rule paste block
-//   apply <run-id> [--merge] | apply --undo <run-id>                scripts/flows-apply (O18), main thread only
+//   apply <run-id> [--merge] | apply --undo <run-id>                scripts/flows-apply, main thread only
 //   pointer-check --run <id> --root <dir>                           scripts/flows-pointer-check, read-only
 // The host substitutes ${CLAUDE_PLUGIN_ROOT} and ${CLAUDE_PROJECT_DIR} only in the command text
-// (S-INJECT), so everything arrives as arguments. `context` always exits 0 and prints only lines
+//, so everything arrives as arguments. `context` always exits 0 and prints only lines
 // of context.mjs's grammar: an error is the line `flows-context: error <code>`, never a stack, so
 // a preset never aborts on it and falls back to its own table. Each verb's module is imported on
 // demand, so the guard's no-run path loads only guard.mjs (the latency budget). In the plugin,
@@ -33,7 +33,7 @@ export function parseArgs(argv) {
     else return null;
   }
   if (out.host !== "claude-code") return null;
-  if (out.section !== null) return null; // no sections: prove is a typed alias (12 v16.2)
+  if (out.section !== null) return null; // no sections: prove is a typed alias 
   return out;
 }
 

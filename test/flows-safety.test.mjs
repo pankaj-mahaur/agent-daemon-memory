@@ -79,8 +79,31 @@ test("refs/flows: file writes denied; git changes only through the exact create 
     "printf 'delete refs/flows/r1/base\\n' | git update-ref --stdin",
     "git fetch . +main:refs/flows/r1/base",
     "git for-each-ref --format='delete %(refname)' refs/flows | git update-ref --stdin",
+    // review of the port: refs named at run time, fed in, or read from input are not judged by their text
+    "R=refs/flows/r1/x; git update-ref -d $R",
+    'R=refs/flows/r1/x\ngit update-ref -d "$R"',
+    "git for-each-ref refs/flows | xargs -n1 git update-ref -d",
+    "git for-each-ref --format='%(refname)' refs/flows | xargs git update-ref -d",
+    "git for-each-ref refs/flows | parallel git update-ref -d {}",
+    "rm -rf $(git rev-parse --git-dir)/refs/flows",
+    'rm -rf "$(git rev-parse --git-dir)/refs/flows/r1"',
+    "cd $(git rev-parse --git-dir) && rm -rf refs/flows",
+    "mv $(git rev-parse --git-common-dir)/refs/flows /tmp/x",
+    "find $(git rev-parse --git-dir)/refs/flows -delete",
+    "git update-ref --stdin < cmds.txt",
+    "cat cmds.txt | git update-ref --stdin",
+    "git update-ref -z --stdin < cmds.txt",
+    'git update-ref "$REF" abc',
+    "git update-ref -d $(git for-each-ref --format='%(refname)' refs/flows)",
+    "git symbolic-ref refs/flows/r1/x $TARGET",
+    // only the xargs rule applies (nothing on the line spells refs/flows), and only the line rule (the ref is in a variable)
+    "git for-each-ref --format='%(refname)' | grep /flows/ | xargs -n1 git update-ref -d",
+    "X=refs/flows/r1/x; git fetch . +main:$X",
+    "X=refs/flows/r1/x; git push . HEAD:$X",
   ];
   for (const c of DENY) assert.equal(bash(c), "deny", c);
+  // reflog expiry across all refs can drop the history of the undo points: asked, not silent
+  for (const c of ["git reflog expire --all", "git reflog expire --expire=now --all", "git reflog delete --all"]) assert.equal(bash(c), "ask", c);
   const ALLOW = [
     `git update-ref --create-reflog refs/flows/r1/base ${sha} ""`,
     `git -C "/work/app/.claude/worktrees/flows-r1" update-ref --create-reflog refs/flows/r1/end-2 ${sha} ""`,
@@ -91,6 +114,11 @@ test("refs/flows: file writes denied; git changes only through the exact create 
     "git update-ref -d refs/heads/old",
     "git commit -m 'guard refs/flows/<run>/base'",
     "git grep -n refs/flows/ -- src",
+    // not flows': a literal heredoc for update-ref that names no flows ref, other refs by expansion, gc and pack-refs
+    "git update-ref --stdin <<EOF\ncreate refs/heads/x abc\nEOF",
+    "git update-ref refs/heads/x $(git rev-parse HEAD)",
+    "git gc", "git gc --prune=now", "git pack-refs --all", "git reflog", "git reflog expire --expire=now refs/heads/x",
+    "git for-each-ref refs/heads | head",
   ];
   for (const c of ALLOW) assert.notEqual(bash(c), "deny", c);
 });
@@ -114,8 +142,8 @@ test("<flows> under both marketplace names: plugin cache, marketplace clone and 
 });
 
 test("flows' write verbs are the review token's, under every entry name; its reads are not", () => {
-  const WRITES = ["flows profile set quality", "flows caps set wave 2", "flows caps set --wave 1", "flows setup", "flows uninstall", "flows checks set 'npm test'", "flows bind test 'npm test'", "flows --json profile set budget", "skills scan", "flows enforce on", "flows enforce off", "flows second-opinion on"];
-  const READS = ["flows status", "flows status --allow", "flows profile", "flows caps", "flows helpers", "flows context --project .", "flows --help", "skills list", "flows enforce", "flows second-opinion", "flows prove", "flows prove auto"];
+  const WRITES = ["flows profile set quality", "flows caps set wave 2", "flows caps set --wave 1", "flows setup", "flows uninstall", "flows checks set 'npm test'", "flows bind test 'npm test'", "flows --json profile set budget", "skills scan", "flows skills scan", "flows overlay accept", "flows overlay forget", "flows enforce on", "flows enforce off", "flows second-opinion on"];
+  const READS = ["flows status", "flows status --allow", "flows profile", "flows caps", "flows helpers", "flows context --project .", "flows --help", "skills list", "flows skills list", "flows skills suggest", "flows overlay", "flows overlay lint", "flows enforce", "flows second-opinion", "flows prove", "flows prove auto"];
   for (const kind of ["ad", "pkg"]) {
     for (const v of WRITES) assert.equal(verbClass(kind, v.split(" ").map((w) => w.replace(/^'|'$/g, ""))).cls, "token", `${kind} ${v}`);
     for (const v of READS) assert.equal(verbClass(kind, v.split(" ")).cls, "read", `${kind} ${v}`);
@@ -132,14 +160,20 @@ test("flows' write verbs are the review token's, under every entry name; its rea
 
 test("flows' main-thread commands are denied to run agents (agent fields), allowed on the main thread", () => {
   const agent = { agent_id: "a1", agent_type: "flow:implementer" };
-  for (const c of ["flows-apply r1", "flows state set r1 running", "/home/dev/.claude/plugins/cache/x/flow/0.1.0/scripts/flows-apply r1", "node /p/server/flows.mjs state set r1 done"]) {
+  for (const c of [
+    "flows-apply r1", "flows state set r1 running", "/home/dev/.claude/plugins/cache/x/flow/0.1.0/scripts/flows-apply r1", "node /p/server/flows.mjs state set r1 done",
+    // review of the port: the server's apply and undo, the script through a shell or an interpreter, the launcher and package forms
+    "node /p/server/flows.mjs apply r1", "node /p/server/flows.mjs apply --undo r1", "node /p/server/flows.mjs apply r1 --merge",
+    "sh /home/dev/.claude/plugins/cache/x/flow/0.1.0/scripts/flows-apply r1", "bash /p/scripts/flows-apply --undo r1", "env bash /p/scripts/flows-apply r1", "bash -c '/p/scripts/flows-apply r1'", "node /p/scripts/flows-apply r1",
+    'node "/home/dev/.agent-daemon/memory/launch/run.mjs" flows apply r1', "npx -y agent-daemon-memory flows apply r1", "agent-daemon-memory flows apply --undo r1",
+  ]) {
     assert.equal(bash(c, agent), "deny", `agent: ${c}`);
     assert.notEqual(bash(c), "deny", `main thread: ${c}`);
   }
   // agent_type alone (an --agent session) is the main thread
   assert.notEqual(bash("flows-apply r1", { agent_type: "flow:implementer" }), "deny");
   // the read-only run helpers stay open to agents
-  for (const c of ["flows-pointer-check r1", "node /p/server/flows.mjs context --host claude-code --project ."]) assert.notEqual(bash(c, agent), "deny", c);
+  for (const c of ["flows-pointer-check r1", "sh /p/scripts/flows-pointer-check --run r1 --root /w", "node /p/server/flows.mjs pointer-check --run r1 --root /w", "node /p/server/flows.mjs context --host claude-code --project .", "agent-daemon-memory flows status"]) assert.notEqual(bash(c, agent), "deny", c);
 });
 
 test("the fast path loads self-protection for every new spelling", () => {

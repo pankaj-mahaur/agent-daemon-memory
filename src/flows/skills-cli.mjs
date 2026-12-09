@@ -1,5 +1,5 @@
 // `flows skills …`, one command for the user's own skills:
-//   F3, the opt-in index (plugin-skills-workflows 05 §F3, 03 §6):
+//   F3, the opt-in index:
 //     flows skills            the cached index: on or off, when scanned, how many skills
 //     flows skills scan       opt in: index the user's and this project's skills, frontmatter only
 //                             (gated as the other write verbs: the user's own terminal, the

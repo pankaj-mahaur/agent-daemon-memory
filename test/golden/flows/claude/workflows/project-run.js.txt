@@ -51,7 +51,7 @@ if (typeof A.pointerCheck !== 'string' || A.pointerCheck.length > 512 || /[\n\r\
 const absolute = (p) => typeof p === 'string' && p.length < 1024 && !/[\n\r\0]/.test(p) && (p.startsWith('/') || /^[A-Za-z]:[\\/]/.test(p))
 if (!absolute(A.root)) fail('no run root (args.root): make the snapshot and workspace step first, which needs the user\'s yes; never start this workflow without it')
 if (!absolute(A.meta)) fail('no meta folder (args.meta): make the snapshot and workspace step first')
-// F1b run mechanics (03 §2.1): the base the main thread verified, the relaunch limit, the canary.
+// F1b run mechanics: the base the main thread verified, the relaunch limit, the canary.
 if (!/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(A.base ?? '')) fail('no base snapshot (args.base): make the snapshot and workspace step first')
 const relaunch = A.relaunch === undefined ? 0 : A.relaunch
 if (!Number.isInteger(relaunch) || relaunch < 0 || relaunch > 3) fail('the relaunch limit (3) is reached: finish or drop the run')
@@ -116,7 +116,7 @@ async function call(role, lines, label, o = {}) {
   }
   return reply
 }
-/** A new round: its first call runs the pointer check, and its first Write- or Bash-capable call carries the canary again (03 §2.1 round 15). */
+/** A new round: its first call runs the pointer check, and its first Write- or Bash-capable call carries the canary again. */
 const newRound = () => {
   pointerDue = true
   canaryDue = true

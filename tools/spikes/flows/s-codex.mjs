@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// S-CODEX (plugin-skills-workflows F1e): can flows' workspace guard port to Codex?
+// S-CODEX : can flows' workspace guard port to Codex?
 // Runs the real `codex exec` against the repo's mock Responses server in a throwaway
 // HOME/CODEX_HOME, with a logging PreToolUse/PostToolUse hook. No real tokens, nothing
 // read from or written to ~/.codex.

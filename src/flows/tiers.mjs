@@ -1,6 +1,6 @@
-// The tier rule of the flows layer (plugin-skills-workflows 02 §1.1, 03 §3, FD45), as pure
+// The tier rule of the flows layer, as pure
 // functions over flows/tiers.json. The host does not cap a per-call model at the session's
-// (S-TIER), so this is the ceiling: in every profile but `quality` no role runs above the
+// , so this is the ceiling: in every profile but `quality` no role runs above the
 // session's model; `quality` never runs a role below what `default` gives it.
 //
 // A resolved call is { model, effort }: `model` is the alias to pass per call, or null to pass

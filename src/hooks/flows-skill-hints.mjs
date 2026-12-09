@@ -1,4 +1,4 @@
-// F3's prompt.submit reader (plugin-skills-workflows 05 §F3, 03 §6): skill hints from the
+// F3's prompt.submit reader: skill hints from the
 // user's opt-in skills index (<ad root>/flows/skills-index.json, written by `flows skills scan`,
 // src/flows/user-skills.mjs). Lives in hooks/ because the memory plugin's hook runs it and
 // carries no flows code (flows-build.test.mjs). It reads the cached index only, never a skill

@@ -1,4 +1,4 @@
-// F5 "Skills that learn" (plugin-skills-workflows 05 §6): skill.use events and attribution.
+// F5 "Skills that learn": skill.use events and attribution.
 //
 // skill.use: a flows run reports which skills it used (flow_finish's `skills`, `flows runs
 // finish --skill`, or `flows skills use`). Only the name is kept, never the skill's text.

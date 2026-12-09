@@ -1,8 +1,8 @@
 # flows evals (F1v)
 
-The eval harness of the flows layer (plan `plugin-skills-workflows`, 03 §10 and 05 §F1v). It runs
+The eval harness of the flows layer. It runs
 `<flows>` in a throwaway HOME with the plugin loaded, answers the host's question dialogs from a
-script, and grades every eval of 03 §10. Two modes:
+script, and grades every eval. Two modes:
 
 | Mode | What it is | Tokens |
 |---|---|---|
@@ -89,7 +89,7 @@ node bench/flows-evals/run.mjs --live --suite gate --budget-tokens 9500000 --yes
 node bench/flows-evals/run.mjs --live --suite measure --budget-tokens 4500000 --yes-spend-tokens
 ```
 
-`--live` refuses without `--budget-tokens <n>` (≤ 10 M, 03 §10) and without `--yes-spend-tokens`;
+`--live` refuses without `--budget-tokens <n>` and without `--yes-spend-tokens`;
 without the flag it prints the estimate and stops. The plan applies the cut order until it fits:
 coexistence evals, then paraphrased triggers, then repeats 20 → 10 (`behaviour`, `critique-dirty`,
 the pause and undo evals); **never the leak gate**: if it doesn't fit, the run refuses and says so.
@@ -97,8 +97,8 @@ During the pass a spend tracker stops starting new runs once the budget is used 
 fits the 10 M cap is still started). The report states estimate and actual.
 
 Token accounting: weighted tokens = fresh input + 1.25 × cache writes + 0.1 × cache reads + output.
-Estimates come from S-MOCK's prefix sizes (`lib/usage-model.mjs`); the first live pass measures the
-real ones. **The estimate for the full gate set (13.0 M) is above 03 §10's "2–3 M per pass"**: 184
+Estimates come from the mock-host spike's prefix sizes (`lib/usage-model.mjs`); the first live pass measures the
+real ones. **The estimate for the full gate set (13.0 M) is above the planned "2–3 M per pass"**: 184
 single-prompt sessions (`family`, triggers) each pay a cold 49 K-character prefix (~20 K weighted
 tokens each, 3.7 M together). If the owner wants the 2–3 M, run `--only leak,behaviour,critique-dirty,
 paused-relaunch,undo-later` first and the prompt evals separately.
@@ -109,7 +109,7 @@ holds the measured ranges; `flows context`'s cost line should print `costRange(.
 
 ### Assumptions the live path makes (check on the first run)
 
-- The host driver (`lib/host-driver.mjs`) is tested against a stub SDK built from S-MOCK's message
+- The host driver (`lib/host-driver.mjs`) is tested against a stub SDK built from the mock-host spike's message
   shapes, not a real one: run `--mock --backend host --only family` (needs the SDK) as a zero-token
   smoke test of the plumbing first.
 - `session-family` is read from a `session-family: <x>` line the eval's prompt asks for (for runs) or

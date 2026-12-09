@@ -34,7 +34,7 @@ import * as SPW from "./self-protect-words.mjs";
 import { getContext } from "../env/context.mjs";
 import { FAMILY_TEXT } from "../rules/policy.mjs";
 import { currentBranch, defaultBranches, upstreamMerge } from "./git-branch.mjs";
-import { FD33_TOOLS, flowsVerdict } from "./flows-verdict.mjs";
+import { ENFORCE_TOOLS, flowsVerdict } from "./flows-verdict.mjs";
 
 const OS = { win32: "windows", darwin: "macos" };
 const WRITE_TOOLS = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit", "apply_patch"]);
@@ -332,6 +332,8 @@ const STATE_TRIGGER = new RegExp(
     String.raw`\b(?:rm|rmdir|mv|remove-item|ri|move-item|mi|del|rd|erase)\b[^;&|\n]{0,256}\s(?:${HOME_W}|\/|[A-Za-z]:\\?)[\\/]?(?:\s|$|[;&|)])`,
     String.raw`${HOME_W}[\\/][^\s;&|]*[*?[$]`,
     String.raw`(?<![\w-])\.git(?![\w-])`,
+    // flows' undo points: refs/flows, and the commands that change refs from input or expire their logs
+    String.raw`refs[\\/]flows|(?<![\w-])(?:update-ref|reflog)(?![\w-])`,
     String.raw`installed_plugins|known_marketplaces|plugins[\\/](?:cache|marketplaces|data)`,
     String.raw`(?<![\w-])(?:ln|mklink|new-item|ni|mount|subst)(?![\w-])`,
     // Backslash spellings (\ is dropped before the main trigger), find that deletes or runs,
@@ -388,7 +390,30 @@ const insideAdState = (p) => {
 // A copy, move, link or download that names a shim (two linear tests: no backtracking).
 const COPY_VERB = /\b(?:cp|mv|install|ln|copy-item|cpi|copy|move-item|mi|move|rsync|scp|curl|wget|tee|dd)\b/i;
 const SHIM_WORD = /(?:^|[\s\\/'"])(?:npx|node|nodejs|ad|agent-daemon|teachonce)(?:\.(?:cmd|exe|bat|ps1))?(?=$|[\s;&|)'"])/i;
+/**
+ * The strings in an MCP tool's input that read as a path (one value of at most 1 KB without a
+ * line break, and without spaces unless it starts like a path): what its file arguments could be.
+ */
+export const mcpPathStrings = (input) => {
+  const out = [];
+  const walk = (v, depth) => {
+    if (out.length >= 256 || depth > 5) return;
+    if (typeof v === "string") {
+      if (v && v.length <= 1024 && !/[\r\n]/.test(v) && (!/\s/.test(v) || /^(?:[/~\\]|[A-Za-z]:)/.test(v))) out.push(v);
+    } else if (Array.isArray(v)) for (const x of v) walk(x, depth + 1);
+    else if (v && typeof v === "object") for (const x of Object.values(v)) walk(x, depth + 1);
+  };
+  walk(input?.tool_input, 0);
+  return out;
+};
+/** Is this an MCP tool call (not ad's own server, whose writes go through the review gate)? */
+export const isMcpCall = (input) => /^mcp__/i.test(String(input?.tool_name ?? "")) && !String(input.tool_name).includes(PRODUCT.package);
+const MCP_STATE = /\.agent-d|agent-~|agent-\{|\{[^\s{}]*agent-/i;
 export const selfProtectTriggered = (input) => {
+  if (isMcpCall(input)) {
+    const root = adRootText();
+    return mcpPathStrings(input).some((x) => MCP_STATE.test(x) || x.includes(root));
+  }
   const files = filePaths(input);
   if (files) return files.some((p) => spTrigger().test(p) || STATE_TRIGGER.test(p) || insideAdState(p) || (input?.cwd && !path.isAbsolute(p) && insideAdState(input.cwd)));
   const raw = callText(input);
@@ -437,14 +462,14 @@ function renderPolicy(input, { host, cmd, name, id, what, family, callId, more }
 export function toolBefore(input, opts = {}) {
   const sp = opts.selfProtect ?? null;
   if (sp?.decision === "deny") return selfProtected(sp, input, opts);
-  // FD33 (F2, off by default): Workflow and Agent calls reach tool.before only when the
+  // Enforcement (off by default): Workflow and Agent calls reach tool.before only when the
   // matcher names them; they are checked against the saved flows profile, never the rules.
-  const out = FD33_TOOLS.includes(String(input?.tool_name ?? "")) ? flowsBefore(input, opts) : rulesBefore(input, opts);
+  const out = ENFORCE_TOOLS.includes(String(input?.tool_name ?? "")) ? flowsBefore(input, opts) : rulesBefore(input, opts);
   if (sp?.decision === "ask" && out?.hookSpecificOutput?.permissionDecision !== "deny") return selfProtected(sp, input, opts);
   return out;
 }
 
-/** FD33: ask when a flows workflow or agent call doesn't match the compiled `flows` entry. */
+/** Enforcement: ask when a flows workflow or agent call doesn't match the compiled `flows` entry. */
 function flowsBefore(input, { host = "claude", root } = {}) {
   const { snapshot } = loadGuards(root ? { root } : undefined);
   const v = flowsVerdict(input, snapshot?.flows);

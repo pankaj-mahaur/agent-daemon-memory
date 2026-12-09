@@ -1,4 +1,4 @@
-// `flows setup|uninstall --host codex` (plugin-skills-workflows F1e, 03 §2.2): writes the Codex
+// `flows setup|uninstall --host codex`: writes the Codex
 // rendering into the user's own Codex CLI — $CODEX_HOME/skills/flow-<name>/ (with flows' marker
 // .flows-skill.json) and $CODEX_HOME/agents/flow-<role>.toml (marker on the first line) — and
 // records each as an item in flows' own ledger file (<ad root>/flows/ledger.json: ledger v2's

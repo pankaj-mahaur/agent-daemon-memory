@@ -1,17 +1,17 @@
-// F1c, the flows CLI in the npm package (plugin-skills-workflows 05 §F1c, 03 §9, 02 §CLI):
+// F1c, the flows CLI in the npm package:
 //   flows status                      settings with dates, setup gaps, runs, kept undo points,
 //                                     leftover run worktrees, and the commands to remove them
 //                                     (printed only: status runs read-only git and changes nothing)
 //   flows profile [set <name>]        default | quality | budget | inherit
 //   flows caps [set [wave|--wave] <n>]  the wave cap, 1–3
-//   flows prove                       prove is a typed alias now (12 v16.2): nothing to set
-//   flows status --allow [--mode acceptEdits]   the allow-rule paste block (v15.2, paste-block.mjs)
+//   flows prove                       prove is a typed alias now : nothing to set
+//   flows status --allow [--mode acceptEdits]   the allow-rule paste block (paste-block.mjs)
 //   flows helpers                     at most 3 suggestions (gh, Playwright CLI, Context7,
 //                                     Serena, Chrome DevTools); installs nothing
 //   flows context [--project <dir>]   the injected block (F1a's grammar)
 // The set verbs (profile set, caps set) are the user's (F1s): refused from the
 // agent's shell (the marker, or no terminal), then refused while the installed plugin and memory
-// differ in version (03 §9: the one command that fixes it is printed), then the review token from
+// differ in version, then the review token from
 // their own terminal, like `rules`. The user config
 // is <ad root>/flows/config.json in F1a's format: { profile: {value, saved}, caps: {wave,
 // saved}, checks, bindings }; saved is an ISO date-time, context shows its day.
@@ -33,7 +33,7 @@ export const PROFILES = Object.freeze(["default", "quality", "budget", "inherit"
 const WAVES = [1, 2, 3];
 export const ENFORCE = Object.freeze(["on", "off"]);
 const DAY = 86400e3;
-// After a successful Apply, refs other than pre-apply-* and applied-* may go after 14 days (03 §2.1).
+// After a successful Apply, refs other than pre-apply-* and applied-* may go after 14 days.
 const KEEP_DAYS = 14;
 
 const USAGE = (name) => `${name} flows: the flows preview's settings (presets run in Claude Code).
@@ -53,6 +53,8 @@ const USAGE = (name) => `${name} flows: the flows preview's settings (presets ru
   flows overlay [lint|accept|forget]  the repo's committed overlay (.agent-daemon/flows-overlay.json): tighten-only, in effect once you accept it
   flows setup|uninstall|allow       the second host's presets and the allow rules (run one alone for its usage)
   flows inplace begin|end|undo      in-place runs: undo restores only the files the plan owned
+  flows apply <run-id> [--merge] | apply --undo <run-id>   the second host's Apply and undo (main thread only)
+  flows pointer-check --run <id> --root <dir>   is this run live? (read-only)
   flows runs start|step|finish|list the run counters and brakes (the presets call these)
 Changes (set) are yours, made in your own terminal.`;
 
@@ -133,6 +135,10 @@ export async function flowsMain(argv = [], o = {}) {
   // F1e/F1j: host setup, uninstall and allow --write (./codex-host.mjs), in-place undo (inplace.mjs).
   if (verb === "setup" || verb === "uninstall" || verb === "allow") return (await import("./codex-host.mjs")).hostVerbs(verb, rest, { ...o, out, env, isTTY, home, root, cwd, now });
   if (verb === "inplace") return (await import("./inplace.mjs")).inplaceMain(rest, { out, root, now });
+  // The second host's run helpers, as the plugin's server has them: Apply (the main thread's, after the user's recorded
+  // choice; the guard keeps it from run agents) and the read-only pointer check.
+  if (verb === "apply") return (await import("./apply.mjs")).applyMain(rest, { write: (t) => out(String(t).replace(/\n$/, "")), env });
+  if (verb === "pointer-check") return (await import("./state.mjs")).pointerCheckMain(rest, { write: (t) => out(String(t).replace(/\n$/, "")), env, root });
   // F2: the run ledger and brakes from a shell (the second host's presets), runs-cli.mjs.
   if (verb === "runs") return (await import("./runs-cli.mjs")).runsMain(rest, { out, root, cwd, now });
   // F7: the critique preset's cross-vendor second opinion (./second-opinion.mjs); on|off pass the gate below.
@@ -140,7 +146,7 @@ export async function flowsMain(argv = [], o = {}) {
     const so = await import("./second-opinion.mjs");
     return so.runSecondOpinion(rest.slice(1), { out, env, config: so.readFlowsConfig(root), ...(o.ask2 ? { ask: o.ask2 } : {}), ...(o.limits2 ? { limits: o.limits2 } : {}) });
   }
-  // 12 v16.2: prove is a typed alias, not a skill that starts on its own: no setting, so no write verb.
+  // prove is a typed alias, not a skill that starts on its own: no setting, so no write verb.
   if (verb === "prove") {
     out(rest.length === 0 ? "prove: typed only (a typed alias; there is nothing to set)" : "flows prove has nothing to set: type /flow:prove to run the checks");
     return rest.length === 0 ? 0 : 1;
@@ -187,7 +193,7 @@ export async function flowsMain(argv = [], o = {}) {
     out("flows settings are changed by the user, in their own terminal. Nothing changed.");
     return 1;
   }
-  // 03 §9: with the plugin and memory at different versions, the write verbs refuse.
+  // With the plugin and memory at different versions, the write verbs refuse.
   const v = versionsGate({ root, home, env });
   if (v) {
     out(`the flows plugin (${v.plugin}) and ${PRODUCT.package} (${v.memory}) differ in version: run \`${v.fix}\` first. Nothing changed.`);
@@ -214,12 +220,12 @@ export async function flowsMain(argv = [], o = {}) {
     ...c,
     ...(verb === "profile" ? { profile: { value: want.value, saved } } : verb === "enforce" ? { enforce: { value: want.enforce, saved } } : { caps: { wave: want.wave, saved } }),
   };
-  // FD33: while enforcement is on, the compiled entry follows every profile and caps change.
+  // Enforcement: while enforcement is on, the compiled entry follows every profile and caps change.
   if (next.enforce?.value === "on") next.enforce = { ...next.enforce, compiled: (await import("./enforce.mjs")).compileFlows(next) };
   else if (next.enforce) next.enforce = { value: next.enforce.value, saved: next.enforce.saved };
   writeConfig(root, next);
   out(verb === "profile" ? `profile: ${want.value} (saved ${saved.slice(0, 10)})` : verb === "enforce" ? `enforce: ${want.enforce} (saved ${saved.slice(0, 10)})` : `caps: wave=${want.wave} (saved ${saved.slice(0, 10)})`);
-  // FD33 (F2, off by default): with enforcement on (or just turned off), the review service
+  // Enforcement (off by default): with enforcement on (or just turned off), the review service
   // compiles the saved profile and caps into guards.json now, with the same token.
   if (next.enforce?.value === "on" || verb === "enforce") {
     try {
@@ -229,7 +235,7 @@ export async function flowsMain(argv = [], o = {}) {
       out(`guards: not compiled yet; run \`${name} review\` in your own terminal to compile them`);
     }
   }
-  // FD33 (O15): the Workflow|Agent matcher is wired only while enforcement is on, through
+  // Enforcement: the Workflow|Agent matcher is wired only while enforcement is on, through
   // flows' ledger, and put back byte for byte when it is turned off (./enforce-hook.mjs).
   if (verb === "enforce") {
     try {
@@ -245,7 +251,7 @@ export async function flowsMain(argv = [], o = {}) {
   return 0;
 }
 
-/** Rebuild guards.json with the review token (FD33's compile step). */
+/** Rebuild guards.json with the review token (the enforcement compile step). */
 async function recompileGuards({ root, token }) {
   const { open } = await import("../memory/sqlite.mjs");
   const h = await open();

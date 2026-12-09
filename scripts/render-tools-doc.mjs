@@ -10,7 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { RECORD_TOOLS, TOOLS } from "../src/mcp/tools.mjs";
+import { RECORD_TOOLS, TOOLS, WRAPUP_TOOLS } from "../src/mcp/tools.mjs";
 import { PRODUCT } from "../src/product.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -76,6 +76,11 @@ export function renderToolsDoc() {
     "Listed when capture is `tools` or `auto` (the default). With `auto`, a call saves nothing while this host's hooks already capture in this project. Notes an agent records wait for your review (`ad review`, or `npx " + PRODUCT.package + "@beta review`) before any session is shown them as accepted.",
     "",
     ...RECORD_TOOLS.flatMap((t) => [section(t), ""]),
+    "## Wrap-up tools",
+    "",
+    "Listed with every capture mode but `off`. They serve the session-end learning loop (docs/session-end.md): the brief is data about the session, and the submit step stores proposals that wait for your review. Neither tool can apply anything: that is your own review command, in your own terminal.",
+    "",
+    ...WRAPUP_TOOLS.flatMap((t) => [section(t), ""]),
   ].join("\n");
 }
 
