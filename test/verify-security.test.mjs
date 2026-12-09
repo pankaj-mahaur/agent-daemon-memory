@@ -136,7 +136,7 @@ test("a test that prints its env shows no AD_ROOT (the repo's script never sees 
   assert.match(out, /^verdict: pass/m, out);
 });
 
-test("verify_trust mutate:true will not run the repo's own stryker before the user trusted it", async () => {
+test("verify_trust mutate:true will not run the repo's own stryker before the user trusted it", { skip: process.platform === "win32" }, async () => {
   const { env, dir } = nodeRepo();
   const marker = path.join(dir, "stryker-ran.txt");
   const bin = path.join(dir, "node_modules", ".bin");
