@@ -58,6 +58,7 @@ test("the loop's files live under the ad root's protected memory folder, never i
 });
 
 test("a record written into the folder by something else is refused: no signature, or content changed after signing", async () => {
+  await seedHandoffDraft(world); // accepting a handoff puts its notes into the latest draft
   const { records: [r] } = await submitVia(world, [{ kind: "handoff", title: "h", body: hoBody("benign state") }]);
   assert.equal(verifyRecord(getProposal(P, r.id), proposalScope(P)), true);
   const token = await realToken();
@@ -212,6 +213,7 @@ test("undo: a tampered record is refused; undoing a new doc removes only the fol
 });
 
 test("a proposal being applied elsewhere is not applied twice; a stale lock is ignored", async () => {
+  await seedHandoffDraft(world); // accepting a handoff puts its notes into the latest draft
   const { records: [r] } = await submitVia(world, [{ kind: "handoff", title: "h", body: hoBody("state") }]);
   const lock = path.join(wrapupDir(P), "locks", `${r.id}.lock`);
   fs.mkdirSync(path.dirname(lock), { recursive: true });
