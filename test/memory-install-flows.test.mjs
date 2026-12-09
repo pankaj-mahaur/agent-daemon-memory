@@ -246,6 +246,11 @@ test("a flow plugin you had before is yours: recorded as such, kept on uninstall
   await install({ ctx: t.ctx, hosts: ["claude-code"], flows: true, yes: true });
   assert.deepEqual(t.ledger().map((i) => [i.kind, i.preExisted]), [["plugin", true]]);
   assert.deepEqual(t.pluginCalls().filter((c) => /^(install|marketplace)/.test(c)), [], "no install ran");
+  // Recorded as yours: a later plain install doesn't update it either, even when it is older than memory.
+  rec.plugins["flow@agent-daemon"][0].version = "0.0.1";
+  fs.writeFileSync(f, JSON.stringify(rec));
+  await install({ ctx: t.ctx, hosts: ["claude-code"], yes: true, noSetup: true });
+  assert.deepEqual(t.pluginCalls().filter((c) => /^(install|update|marketplace)/.test(c)), [], "no update ran");
   t.clear();
   await uninstall({ ctx: t.ctx, hosts: ["claude-code"], yes: true });
   assert.match(t.text(), /flow@agent-daemon kept: you had it before/);
