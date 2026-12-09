@@ -15,6 +15,7 @@ import { renderClaude } from "../src/flows/render-claude.mjs";
 import { renderCodex } from "../src/flows/render-codex.mjs";
 import { loadPack, renderPack, PACK_NAMES, PACKS_DIR } from "../src/flows/packs.mjs";
 import { computeContext, offGrammar } from "../src/flows/context.mjs";
+import { VERIFY_ROLE_TOOLS, verifyToolNames } from "../src/flows/catalog.mjs";
 import { CORE_PRESETS, MODE_PRESETS, PRESET_MODES, STRICTNESS_ORDER, contextRows, parseOverride, resolveRunMode } from "../src/flows/modes.mjs";
 import { MODES, MODE_NAMES, STRICTNESS, TIGHTENING, combinedMeaning, label, meaning, strictest } from "../src/work-mode-core.mjs";
 import * as WM from "../src/hooks/work-mode.mjs";
@@ -389,7 +390,9 @@ test("spike: the flow roles cannot reach the tool; a default workflow agent coul
   // 15-SPIKE-FB-VX measured live: a default workflow subagent reached an MCP tool, a flow:tester did not (its tools: list has no MCP tool).
   for (const r of SRC.roles) {
     const tools = r.front.tools ?? [];
-    assert.ok(tools.every((t) => !/^mcp__/.test(t) && t !== "memory_mode"), `${r.name} lists no MCP tool: ${tools.join(", ")}`);
+    // The one carve-out is the verify tools (test/flows-verify.test.mjs): the tester's verify_run and verify_trust, the validator's verify_status. memory_mode is never one.
+    const allowed = verifyToolNames(VERIFY_ROLE_TOOLS[r.name] ?? []);
+    assert.ok(tools.every((t) => (!/^mcp__/.test(t) || allowed.includes(t)) && t !== "memory_mode" && !/memory_mode$/.test(t)), `${r.name} lists no MCP tool but its verify tools: ${tools.join(", ")}`);
   }
   // And the tool answers for the folder its server runs in: a worktree gets no session. So the main thread reads it and passes it as an arg.
   const home = tmp();

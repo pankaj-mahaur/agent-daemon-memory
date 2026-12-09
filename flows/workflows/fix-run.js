@@ -3,8 +3,8 @@ export const meta = { name: 'fix-run', description: 'Workflow, started by /{{f}}
 /* @flows:prelude */
 if (typeof A.task !== 'string' || !A.task) fail('no bug report: fix-run takes what is wrong')
 if (!checks.length) fail('fix needs at least one check command')
-// The shortest path is baseline, reproduce, scout, planner, fix and prove: a lower cap would stop after an edit with nothing proved.
-if (caps.perRun < 6) fail('the agent cap (' + caps.perRun + ') is below the six agents this preset needs')
+// The shortest path is baseline, reproduce, scout, planner, fix, prove and the verification read: a lower cap would stop after an edit with nothing proved.
+if (caps.perRun < 7) fail('the agent cap (' + caps.perRun + ') is below the seven agents this preset needs')
 const light = A.depth === 'light'
 // The user's answer after a stop (relaunch with the same run id): it changes only the prompts after the stop, so the host replays the earlier agents.
 const hint = typeof A.hint === 'string' && A.hint ? ['The user adds: ' + A.hint.slice(0, 2000)] : []
@@ -33,18 +33,21 @@ if (cause.length < 20 || /^(?:<|unknown\b|undetermined\b|none\b|n\/a\b|tbd\b|not
 
 const fixed = text(await call(builder, ['First confirm the root cause named below with a command, then fix it with the smallest change. If your evidence does not hold, change nothing and stop. Add a regression test that fails before your fix and passes after it. Never loosen a security or validation check, never swallow the error, and stop and say so when the fix needs a schema, dependency or deploy-config change.', triage, 'Reproduction:', repro, 'End with the line FIXED: yes or FIXED: no, and say why when it is no.'], 'fix'))
 if (verdict(fixed, 'FIXED') !== 'yes') return stop('cause-not-confirmed', { triage, fix: fixed })
-const proof = await call('tester', ['Run the reproduction and these checks, compare with the baseline, then snapshot and write the run diff:', ...checks, 'Baseline:', text(baseline), 'Reproduction:', repro, 'End with PROVED: yes only if the reproduction now passes and there are no new failures against the baseline; otherwise PROVED: no.'], 'prove', { snapshot: true })
+const proof = await call('tester', ['Run the reproduction and these checks, compare with the baseline, then snapshot and write the run diff:', ...checks, ...verifyAsk(), 'Baseline:', text(baseline), 'Reproduction:', repro, 'End with PROVED: yes only if the reproduction now passes and there are no new failures against the baseline; otherwise PROVED: no.'], 'prove', { snapshot: true })
 if (verdict(proof, 'PROVED') !== 'yes') return stop('not-proved', { proof: text(proof) })
 
+// With the memory server up, anything but a clean pass from the engine's own record is not proved: the run stops and says so.
+const proofV = await proveRun(proof, 'gate')
+if (notVerified(proofV)) return stop('not-verified', { proved: false, proof: text(proof), verification: proofV })
 let residual = ''
 let open = 0
 // The review needs two more agents: with a lowered cap it is skipped and the result says so, never started and cut off.
 const reviewed = !light && caps.perRun - usage.length >= 2
 if (reviewed) {
-  const found = text(await call('reviewer', ['Lens: the fix against the root cause. Review the run diff in the meta folder.', 'Also list, without fixing anything, other places in the code with the same pattern.', 'Root cause:', triage], 'review-1'))
+  const found = text(await call('reviewer', ['Lens: the fix against the root cause. Review the run diff in the meta folder.', 'Also list, without fixing anything, other places in the code with the same pattern.', ...verifyNote(proofV), 'Root cause:', triage], 'review-1'))
   residual = text(await call('validator', ['Validate these findings. End with CONFIRMED-BLOCKING: <count of confirmed critical and high>.', found], 'validate-1'))
   const n = confirmed(residual)
   if (n === null) return stop('validator-silent', { triage, verified: text(proof), findings: found })
   open = n
 }
-return done({ state: 'done', rootCause: triage, proved: true, reviewed, open, residual, verified: text(proof) })
+return done({ state: 'done', rootCause: triage, proved: true, reviewed, open, residual, verified: text(proof), verification: proofV })

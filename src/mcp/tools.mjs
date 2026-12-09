@@ -15,6 +15,8 @@ const LIMIT = (max) => ({ type: "integer", minimum: 1, maximum: max, description
 const ID = { type: "integer", minimum: 1, description: "learning id (shown as [id N] in index results)" };
 const CWD = { type: "string", maxLength: 1024, description: "this project's folder (default) or a linked git worktree of its repository; any other folder is refused" };
 const SESSION = { type: "string", maxLength: 128, description: "the session id the run or status is keyed to; default the host's own session" };
+const RUN = { type: "string", maxLength: 64, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{5,63}$", description: "a flows run's id, from its brief: then cwd is required and must be that run's own workspace (the project's folder is refused)" };
+const EXPECT = { type: "string", maxLength: 200, description: "with run: a snapshot name of the run (end-N, part-N), or a ref or sha: the record is judged against that tree and the answer says match or stale" };
 const closed = (properties, required = []) => ({ type: "object", properties, ...(required.length ? { required } : {}), additionalProperties: false });
 
 /** In a fixed order. */
@@ -92,22 +94,22 @@ export const TOOLS = Object.freeze([
   {
     name: "verify_status",
     title: "Verify status",
-    description: "A project folder's last verify run: verdict, age and summary path, plus the last recorded test run. Without cwd it is this project's, plus the newest run in a linked git worktree of it. cwd: this project's folder or a linked worktree of its repository. Read-only. Check it before saying a change is done.",
-    inputSchema: closed({ cwd: CWD, session: SESSION }),
+    description: "A project folder's last verify run: verdict, age and summary path, plus the last recorded test run. Without cwd it is this project's, plus the newest run in a linked git worktree of it. cwd: this project's folder or a linked worktree of its repository. Read-only. Check it before saying a change is done. With run (a flows run) it also prints the engine's own record of the folder (record-verdict, record-folder, record-session, record-tree, trust-flags) and, with expect, whether that record is for the tree you expect.",
+    inputSchema: closed({ cwd: CWD, session: SESSION, run: RUN, expect: EXPECT }),
     annotations: { title: "Verify status", ...READ_ONLY },
   },
   {
     name: "verify_run",
     title: "Run verify",
     description: "Run the verify engine on a diff: the checks the repo has (syntax, tests), time-boxed to the agent budget (60 s), with the verdict and the pass/fail counts. Runs the repo's own test scripts; read-only and plan-only work modes run nothing, and a run that verified nothing or whose counts are unknown is never a pass. cwd: this project's folder (default) or a linked git worktree of its repository; any other folder is refused.",
-    inputSchema: closed({ cwd: CWD, budget: { type: "string", enum: ["agent"], description: "agent only (60 s); default agent" }, session: SESSION }),
+    inputSchema: closed({ cwd: CWD, budget: { type: "string", enum: ["agent"], description: "agent only (60 s); default agent" }, session: SESSION, run: RUN }),
     annotations: { title: "Run verify", ...WRITES },
   },
   {
     name: "verify_trust",
     title: "Verify trust",
     description: "The trust gate on a diff: did a changed test get weakened, skipped or deleted since base (a ref or sha, default HEAD)? Mutation testing on the changed lines runs only when mutate is true, with a tool the repo already has (nothing is downloaded), and is skipped in read-only and plan-only work modes. cwd: this project's folder (default) or a linked git worktree of its repository.",
-    inputSchema: closed({ cwd: CWD, base: { type: "string", maxLength: 200, description: "ref or sha to diff against; default HEAD" }, mutate: { type: "boolean", description: "run mutation testing too (default false)" } }),
+    inputSchema: closed({ cwd: CWD, base: { type: "string", maxLength: 200, description: "ref or sha to diff against; default HEAD" }, mutate: { type: "boolean", description: "run mutation testing too (default false)" }, run: RUN }),
     annotations: { title: "Verify trust", ...WRITES },
   },
   {

@@ -42,6 +42,8 @@ The approval says parts are edit-only (tests written, not run, until integration
 
 {{> workflow}}
 
+{{> verify-steps}}
+
 With the `ad` runtime, background workers are an alternative the start question may name; print it, never run it:
 
 ```print

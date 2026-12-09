@@ -12,5 +12,6 @@ Pick the preset that fits, in one or two lines, and the command to type:
 - a second opinion on a diff, branch or PR: `/{{f}}:critique`
 - independent parts in parallel: `/{{f}}:parallel <task>`
 - a plan only: `/{{f}}:plan <task>`
+- prove a change works (hands over to the memory plugin's `verify-change`): `/{{f}}:prove`
 
 The lifecycle: define, plan, build, verify, review, ship. Name the step the user is at and the one after it. Start nothing yourself: the user types the preset.

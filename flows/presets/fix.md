@@ -48,6 +48,8 @@ Caps: {{caps}}. Stop and ask when: the bug cannot be reproduced; the cause is no
 
 {{> workflow}}
 
+{{> verify-steps}}
+
 {{> workflow-args-fix}}
 
 {{> finish}}

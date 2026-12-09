@@ -129,6 +129,18 @@ base, canary, caps, checks, meta, mode, parts, picks, plan, pointerCheck, profil
 
 If workflows are off or the user declines the workflow, run the same steps yourself: at most 3 rounds, the round count in every brief, each agent spawned as `flow:<role>` with the model and effort from your `tier` row.
 
+### Verification evidence
+
+When the memory server is connected, the `tester` verifies with its tools, not the shell, after it runs the checks: `verify_run` (budget `agent`, cwd = the run's workspace root, `run` = the run id) and `verify_trust` (the same `cwd` and `run`, base = the run's base snapshot, so a test the run skipped, weakened or deleted is flagged). Calls that name the run work in its workspace only; the project's folder is refused. What the tester types is a claim. A workflow cannot call a tool, so a small read-only step after the tester (the `validator`, which holds `verify_status` and nothing else) prints the engine's own record of the workspace, and the run's `verification` is that record: for this workspace, in agreement with the tester's `VERIFY-RUN`, `VERIFY-FOLDER` and `VERIFY-SESSION` lines, and for the tree the tester just snapshotted. A pass from an earlier round, or a claim with no record, is not a pass.
+
+- Only the verdict `pass` is a pass, and a clean one also needs a trust record for this tree with no flags. `fail`, `incomplete`, `counts-unknown` (tests ran, exit 0, counts unknown), `nothing`, `no-tests`, `not-run`, `refused`, a verdict that is not exactly one word, a claim with no record (`unbound`), a record that disagrees (`mismatch`), a pass for an older tree (`stale`), `pass-with-trust-flags` and `pass-trust-unchecked` are reported as they are, never as passing.
+- With the memory server up, a result that is not a clean pass is not done: `build` and `parallel` get a fix round or report `notVerified`, `iterate` cannot stop on it, and `fix` reports `proved: false` with the reason.
+- `mutate` and `base` are limited only by the engine's own time box: the brief gives the tester just the base snapshot, flows adds no other limit, and mutation (only when asked, a tool the repo already has, no downloads) stops at the engine's 60 s.
+- A read-only or plan-only work mode runs nothing: `verify_run` answers `not-run` and the run says so.
+- Without the memory server the verify tools are missing: say "verification was not run: the checks ran as plain commands and carry no verify evidence", and never claim a pass from them. In that case the loops go on as before, because nothing could be verified.
+
+Before you say done, with the memory server connected, call `verify_status` yourself with cwd = the run's workspace root, `run` = the run id and `expect` = the last snapshot name (`end-N`) as the final gate, and trust its `record-verdict`, `fingerprint` and `trust-flags` lines over the workflow's `verification`, which reached you through agents. If the verdict is not `pass`, `fingerprint` is not `match` or `trust-flags` is not 0, the answer is "not verified", with the word.
+
 With the `ad` runtime, background workers are an alternative the start question may name; print it, never run it:
 
 ```print

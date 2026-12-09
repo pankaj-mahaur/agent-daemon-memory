@@ -28,10 +28,10 @@ tier quality opus: scout=-/medium planner=-/xhigh implementer=-/high tester=haik
 tier quality fable: scout=-/medium planner=-/xhigh implementer=-/high tester=haiku/low reviewer=-/high validator=-/high evaluator=-/medium integrator=-/high researcher=-/high
 tier quality opusplan: scout=-/medium planner=opus/xhigh implementer=opus/high tester=haiku/low reviewer=opus/high validator=opus/high evaluator=-/medium integrator=opus/high researcher=opus/high
 tier quality unknown: scout=-/medium planner=-/xhigh implementer=-/high tester=haiku/low reviewer=-/high validator=-/high evaluator=-/medium integrator=-/high researcher=-/high
-cost build: agents<=12 wave=3 rounds<=2
-cost iterate: agents<=26 wave=3 rounds<=5 per-round<=5
+cost build: agents<=14 wave=3 rounds<=2
+cost iterate: agents<=31 wave=3 rounds<=5 per-round<=6
 cost critique: agents<=9 wave=3 rounds<=1
 cost parallel: agents<=18 wave=3 rounds<=2 parts<=6
-cost fix: agents<=8 wave=3 rounds<=1
+cost fix: agents<=9 wave=3 rounds<=1
 cost project: agents<=24 wave=3 rounds<=5 per-round<=4
 cost-measured: not yet measured

@@ -65,7 +65,7 @@ test("the researcher searches and fetches the web, and nothing else: no repo rea
 test("the fix and project texts hold their promised steps, caps and stops", () => {
   const fix = TREE["skills/fix/SKILL.md"];
   for (const s of ["Baseline", "Reproduce", "Find the cause", "Fix", "Prove", "Review once", "services up → data present → cache stale → request correct → code wrong", "never as fixed", "Never loosen a security or validation check", "wrong environment or account"]) assert.ok(fix.includes(s), `fix: ${s}`);
-  assert.match(fix, /wave 3, at most 8 agents per run, at most 1 review round/);
+  assert.match(fix, /wave 3, at most 9 agents per run, at most 1 review round/);
   const project = TREE["skills/project/SKILL.md"];
   for (const s of ["Clarify", "researcher", "Plan v1", "technical", "product", "VERIFIED", "Done-when", "final", "Approve the final plan", "--continue", "/flow:iterate", "folder the user names"]) assert.ok(project.includes(s), `project: ${s}`);
   assert.match(project, /wave 3, at most 4 agents per round, at most 24 agents per run, at most 5 plan-review rounds/);
@@ -139,7 +139,7 @@ test("context: the researcher is in every tier row and the cost lines name fix a
     assert.match(row ?? "", / researcher=-\/medium$/, family);
   }
   const { lines } = computeContext({ project: os.tmpdir(), env: { PATH: process.env.PATH }, home: os.tmpdir(), root: path.join(os.tmpdir(), "ad-f1f-none"), git: () => ({ ok: false, stdout: "" }) });
-  assert.ok(lines.includes("cost fix: agents<=8 wave=3 rounds<=1"));
+  assert.ok(lines.includes("cost fix: agents<=9 wave=3 rounds<=1"));
   assert.ok(lines.includes("cost project: agents<=24 wave=3 rounds<=5 per-round<=4"));
   assert.ok(lines.includes("tier quality sonnet: " + lines.find((l) => l.startsWith("tier quality sonnet:")).slice("tier quality sonnet: ".length)));
   assert.match(lines.find((l) => l.startsWith("tier quality sonnet:")), / researcher=opus\/high$/);
@@ -186,7 +186,7 @@ const FIX_OK = (p) => (/Baseline: run/.test(p) ? `ran\nSNAPSHOT end-0: ${SHA}` :
 test("fix-run: the full path spawns exactly the planned agents, within the cost bound", async () => {
   const { calls, result, error } = await run("fix-run", FIX, FIX_OK);
   assert.equal(error, undefined);
-  assert.deepEqual(roles(calls), ["tester", "implementer", "scout", "planner", "implementer", "tester", "reviewer", "validator"]);
+  assert.deepEqual(roles(calls), ["tester", "implementer", "scout", "planner", "implementer", "tester", "validator", "reviewer", "validator"]);
   assert.equal(calls.length, TABLE.presets.fix.perRun, "the cost bound is exactly the widest path");
   assert.equal(result.spawned, calls.length);
   assert.equal(result.state, "done");
@@ -198,8 +198,8 @@ test("fix-run: the full path spawns exactly the planned agents, within the cost 
 
 test("fix-run: light depth skips the review; a bug that won't reproduce stops with its reason", async () => {
   const light = await run("fix-run", { ...FIX, depth: "light" }, FIX_OK);
-  assert.deepEqual(roles(light.calls).slice(-2), ["implementer", "tester"]);
-  assert.equal(light.calls.length, 6);
+  assert.deepEqual(roles(light.calls).slice(-3), ["implementer", "tester", "validator"], "the last step is the verification read");
+  assert.equal(light.calls.length, 7);
   const no = await run("fix-run", FIX, (p) => (/Reproduce this bug/.test(p) ? "I tried the login twice.\nREPRODUCED: no" : FIX_OK(p)));
   assert.equal(no.calls.length, 2, "the baseline and the reproduction, then it stops");
   assert.equal(no.result.state, "needs-input");
@@ -255,17 +255,17 @@ test("fix-run: a missing baseline snapshot stops the run; a validator without a 
   assert.equal(last.result.open, 3);
 });
 
-test("fix-run: a lowered cap below its six-agent path is refused before any spawn; a hint reaches the agents after the stop", async () => {
-  const low = await run("fix-run", { ...FIX, caps: { perRun: 5 } }, FIX_OK);
-  assert.match(low.error?.message ?? "", /below the six agents/);
+test("fix-run: a lowered cap below its seven-agent path is refused before any spawn; a hint reaches the agents after the stop", async () => {
+  const low = await run("fix-run", { ...FIX, caps: { perRun: 6 } }, FIX_OK);
+  assert.match(low.error?.message ?? "", /below the seven agents/);
   assert.equal(low.calls.length, 0);
-  const six = await run("fix-run", { ...FIX, caps: { perRun: 6 } }, FIX_OK);
-  assert.equal(six.result.state, "done");
-  assert.equal(six.result.reviewed, false, "the review is skipped when it doesn't fit, and the result says so");
-  assert.equal(six.calls.length, 6);
   const seven = await run("fix-run", { ...FIX, caps: { perRun: 7 } }, FIX_OK);
-  assert.equal(seven.result.reviewed, false, "a review needs both the reviewer and the validator");
-  assert.equal(seven.calls.length, 6);
+  assert.equal(seven.result.state, "done");
+  assert.equal(seven.result.reviewed, false, "the review is skipped when it doesn't fit, and the result says so");
+  assert.equal(seven.calls.length, 7);
+  const eight = await run("fix-run", { ...FIX, caps: { perRun: 8 } }, FIX_OK);
+  assert.equal(eight.result.reviewed, false, "a review needs both the reviewer and the validator");
+  assert.equal(eight.calls.length, 7);
   // a user's answer after a stop changes only the prompts from the stop on
   const first = await run("fix-run", FIX, (p) => (/Reproduce this bug/.test(p) ? "REPRODUCED: no" : FIX_OK(p)));
   const again = await run("fix-run", { ...FIX, hint: "it only fails on the second login" }, FIX_OK);

@@ -18,11 +18,11 @@
     "inherit": { "scout": "inherit", "planner": "inherit", "implementer": "inherit", "tester": "inherit", "reviewer": "inherit", "validator": "inherit", "evaluator": "inherit", "integrator": "inherit", "researcher": "inherit", "ceiling": "inherit" }
   },
   "presets": {
-    "build": { "script": "build-run", "wave": 3, "perRound": null, "perRun": 12, "rounds": 2 },
-    "iterate": { "script": "iterate-run", "wave": 3, "perRound": 5, "perRun": 26, "rounds": 5 },
+    "build": { "script": "build-run", "wave": 3, "perRound": null, "perRun": 14, "rounds": 2 },
+    "iterate": { "script": "iterate-run", "wave": 3, "perRound": 6, "perRun": 31, "rounds": 5 },
     "critique": { "script": "critique-run", "wave": 3, "perRound": null, "perRun": 9, "rounds": 1 },
     "parallel": { "script": "parallel-run", "wave": 3, "perRound": null, "perRun": 18, "rounds": 2, "parts": 6 },
-    "fix": { "script": "fix-run", "wave": 3, "perRound": null, "perRun": 8, "rounds": 1 },
+    "fix": { "script": "fix-run", "wave": 3, "perRound": null, "perRun": 9, "rounds": 1 },
     "project": { "script": "project-run", "wave": 3, "perRound": 4, "perRun": 24, "rounds": 5 }
   }
 }

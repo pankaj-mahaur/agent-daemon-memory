@@ -1,0 +1,4 @@
+Verification status: the memory server's `verify_status`, when your tool list has it. It is a tool, not a command, and the one exception to "commands for `{{pkg}}` and `ad` are never yours to run": it and nothing else of the memory package is yours; everything else it ships stays printed, never run. It only reads: you cannot run checks or trust checks, and you never need to.
+
+- When your brief asks for the engine's record, call it once with exactly the arguments the brief gives (`cwd`, `run`, `expect`) and print its whole answer, unchanged, between a line `VERIFY-STATUS-BEGIN` and a line `VERIFY-STATUS-END`. Add nothing, shorten nothing, judge nothing: the run reads those lines back.
+- A refusal or an error is printed the same way, as it is. Without the tool, print `unavailable` between the two lines.

@@ -39,6 +39,8 @@ Each round: implement or fix (`implementer`; one escalation one tier up when the
 
 {{> workflow}}
 
+{{> verify-steps}}
+
 For a long run overnight, print the bridge instead of running it (it needs the `ad` runtime):
 
 ```print
