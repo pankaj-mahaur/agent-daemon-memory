@@ -304,6 +304,13 @@ test("end to end: a wrong hash approves nothing and names the current one", asyn
   assert.match(r.json.hookSpecificOutput.additionalContext, /was refused or changed nothing/);
 });
 
+test("end to end, Codex: a mismatch refusal leaves the current code out and points at `packs plan`", async () => {
+  const r = await typed("$agent-daemon-memory-plan approve deadbeef00", { state: CODEX });
+  assert.equal(r.state.state, "none");
+  assert.match(r.json.systemMessage, /that code is not this session's current plan \(run `packs plan` to see the current code\)\. Nothing was approved/);
+  assert.doesNotMatch(JSON.stringify(r.json), /[0-9a-f]{5}-[0-9a-f]{5}/, "no code anywhere in the answer");
+});
+
 test("end to end: not a code, a code with extra words, or no code approves nothing", async () => {
   for (const line of ["/agent-daemon-memory:plan approve", "/agent-daemon-memory:plan approve <h8> no-review", "/agent-daemon-memory:plan approve <h8> <h8>", "/agent-daemon-memory:plan approve now"]) {
     const r = await typed(line);

@@ -115,7 +115,7 @@ export async function typedPlan(ctx, { chain } = {}) {
     if (r.why === "mismatch" && !r.current) return say("plan approve: that is not a plan code.", REFUSED);
     if (r.why === "no-plan") return say("plan approve: this session has no open plan. Nothing was approved.", REFUSED);
     // (the current code is in the user-only message: the model is never told it)
-    if (r.why === "mismatch") return say(`plan approve: that code is not this session's current plan${r.current ? ` (its code is ${r.current})` : ""}. Nothing was approved. Plans change as they are amended: check the plan with the status command and type the current code.`, REFUSED);
+    if (r.why === "mismatch") return say(`plan approve: that code is not this session's current plan${r.current ? (ctx.host === "codex" ? " (run `packs plan` to see the current code)" : ` (its code is ${r.current})`) : ""}. Nothing was approved. Plans change as they are amended: ${ctx.host === "codex" ? "run `packs plan` in your terminal" : "check the plan with the status command"} and type the current code.`, REFUSED);
     return say("plan approve: the plan changed while it was being approved. Nothing was approved; check the plan and approve again.", REFUSED);
   }
   const h = formatCode(r.code);
