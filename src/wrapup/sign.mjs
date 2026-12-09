@@ -30,40 +30,51 @@ export const SIGNED_MORE = Object.freeze(["input", "expected", "count", "note_te
 
 const keyFile = () => path.join(adRoot(), "memory", "wrapup.key");
 
-function key() {
-  const file = keyFile();
-  try {
-    return fs.readFileSync(file, "utf8").trim();
-  } catch (e) {
-    if (e.code !== "ENOENT") throw e;
-  }
+/**
+ * The file's text, made once when it is missing. The file appears whole or not at all: the value is written to a temp file and
+ * linked into place (a link fails if the file exists, so two processes agree on one winner), and a reader that meets an empty
+ * file (another process's older, non-atomic create) reads again until it isn't.
+ */
+function readOrCreate(file, make) {
+  const read = () => {
+    for (let i = 0; i < 50; i++) {
+      try {
+        const v = fs.readFileSync(file, "utf8").trim();
+        if (v) return v;
+      } catch (e) {
+        if (e.code === "ENOENT") return null;
+        throw e;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10); // 10 ms
+    }
+    return null;
+  };
+  const have = read();
+  if (have) return have;
   fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
+  fs.writeFileSync(tmp, make(), { flag: "wx", mode: 0o600 });
   try {
-    fs.writeFileSync(file, randomBytes(32).toString("hex"), { flag: "wx", mode: 0o600 });
+    fs.linkSync(tmp, file);
   } catch (e) {
-    if (e.code !== "EEXIST") throw e;
+    if (e.code !== "EEXIST") {
+      // no hard links here (some file systems): rename, which can't leave a half-written file either
+      if (!fs.existsSync(file)) fs.renameSync(tmp, file);
+    }
+  } finally {
+    fs.rmSync(tmp, { force: true });
   }
-  return fs.readFileSync(file, "utf8").trim();
+  const v = read();
+  if (!v) throw new Error(`${file} could not be created`);
+  return v;
 }
+
+const key = () => readOrCreate(keyFile(), () => randomBytes(32).toString("hex"));
 
 const rootIdFile = () => path.join(adRoot(), "memory", "wrapup.rootid");
 
-/** This ad root's own id: random, made once (exclusive create), kept beside the key. */
-function rootId() {
-  const file = rootIdFile();
-  try {
-    return fs.readFileSync(file, "utf8").trim();
-  } catch (e) {
-    if (e.code !== "ENOENT") throw e;
-  }
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  try {
-    fs.writeFileSync(file, randomBytes(16).toString("hex"), { flag: "wx", mode: 0o600 });
-  } catch (e) {
-    if (e.code !== "EEXIST") throw e;
-  }
-  return fs.readFileSync(file, "utf8").trim();
-}
+/** This ad root's own id: random, made once, kept beside the key. */
+const rootId = () => readOrCreate(rootIdFile(), () => randomBytes(16).toString("hex"));
 
 const HEX64 = /^[0-9a-f]{64}$/;
 const sameSig = (want, got) => {
