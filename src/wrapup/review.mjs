@@ -11,7 +11,7 @@
 // is clean, or rejected, never applied. Applying is apply.mjs behind the review token.
 
 import { neutralizeText } from "../digest/sanitize.mjs";
-import { KINDS, kindsOfWord, tierOf, batchable, textOnly } from "./kinds.mjs";
+import { KINDS, kindsOfWord, tierOf, batchable, textOnly, bindKind, slotOf } from "./kinds.mjs";
 import { applyProposal, rejectProposal, rereviewProposal, undoProposal, undoRecord } from "./apply.mjs";
 import { getProposal, listProposals, restore, sweep, updateProposal } from "./store.mjs";
 import { currentBase, targetText, expectedDiff, previewAppend } from "./targets.mjs";
@@ -24,7 +24,6 @@ import { withinDiffCap } from "./diff.mjs";
 import { sha256 } from "./util.mjs";
 
 const PAGE = 10;
-const MEMORY_FILE_KINDS = new Set(["memory-file", "learning", "recurring-mistake"]);
 const ORDER = ["handoff", "learning", "memory", "test-gap", "backlog", "hint", "doc", "eval", "skill", "rule"];
 const rank = (p) => ORDER.indexOf(KINDS[p.kind]?.family ?? "skill");
 // A character that is written but would not be shown is made a visible mark first (⟦U+001B⟧), then the text is neutralised.
@@ -40,12 +39,9 @@ export function queueRows(cwd, { kinds = null, env = process.env, now = Date.now
 
 /** One line of what a proposal does, for a summary: the note's text, a handoff's first line, a diffstat. */
 export function detail(p) {
-  if (p.kind === "skill-retire") return `moved to an archive, not deleted (${p.scope ?? "project"} skill)`;
-  // A rule or a memory line steers future agents: the whole text (at most 300 characters) is printed, never cut.
-  if (p.kind === "rule-suggest") return `${p.target}: ${clean(p.text, 400)}`;
-  if (p.kind === "memory-file") return `memory file: ${clean(p.text, 400)}`;
-  if (p.kind === "recurring-mistake") return `note #${p.target} "${clean(p.note_text ?? "", 120)}", seen ${p.count ?? "?"} times: ${clean(p.text, 120)}`;
-  if (p.kind === "memory-stale") return `note #${p.target} "${clean(p.note_text ?? "", 120)}": ${clean(p.text, 120)}`;
+  // The kind's own row first (render.detail); null falls through to the generic line.
+  const own = slotOf(p.kind, "render")?.detail?.(p, { clean });
+  if (own !== undefined && own !== null) return own;
   if (p.text) return clean(p.text, 100);
   const d = String(p.diff ?? "");
   if (d) {
@@ -57,6 +53,19 @@ export function detail(p) {
   if (p.body) return clean(String(p.body).split("\n").find((l) => l.trim()) ?? "", 100);
   return "";
 }
+
+// What the core kinds show beyond the generic line: render.detail is one line for a summary, render.view extra lines for `v <n>`.
+bindKind("render", {
+  "skill-retire": { detail: (p) => `moved to an archive, not deleted (${p.scope ?? "project"} skill)` },
+  // A rule or a memory line steers future agents: the whole text (at most 300 characters) is printed, never cut.
+  "rule-suggest": { detail: (p, h) => `${p.target}: ${h.clean(p.text, 400)}` },
+  "memory-file": { detail: (p, h) => `memory file: ${h.clean(p.text, 400)}` },
+  "recurring-mistake": {
+    detail: (p, h) => `note #${p.target} "${h.clean(p.note_text ?? "", 120)}", seen ${p.count ?? "?"} times: ${h.clean(p.text, 120)}`,
+    view: (p) => [`links to the mistakes report: it counts how often a correction came back (note #${p.target} was seen ${p.count ?? "?"} times)`],
+  },
+  "memory-stale": { detail: (p, h) => `note #${p.target} "${h.clean(p.note_text ?? "", 120)}": ${h.clean(p.text, 120)}` },
+});
 
 const rowLine = (p, n, picked) => {
   const k = KINDS[p.kind];
@@ -81,7 +90,7 @@ export function viewText(p, { cwd = null, env = process.env } = {}) {
   const risks = skillRisks(p);
   if (risks.length) lines.push(`ADDS: ${risks.join(", ")} (this changes what an agent may do)`);
   // A note that is also written to the project's memory file says where: the real place, resolved without following a link.
-  if (cwd && MEMORY_FILE_KINDS.has(p.kind)) {
+  if (cwd && KINDS[p.kind]?.writesMemory) {
     const t = memoryTarget(cwd, env);
     lines.push(t.ok ? `writes to: ${neutralizeText(t.destination, { maxChars: 400 })}` : `WARNING: ${clean(t.why, 200)}: it can't be written to the memory file`);
   }
@@ -104,7 +113,7 @@ export function viewText(p, { cwd = null, env = process.env } = {}) {
     else diff = a.text;
   }
   if (p.note_text !== undefined) lines.push(`the note it names (#${p.target}): "${clean(p.note_text, 300)}"`);
-  if (p.kind === "recurring-mistake") lines.push(`links to the mistakes report: it counts how often a correction came back (note #${p.target} was seen ${p.count ?? "?"} times)`);
+  lines.push(...(slotOf(p.kind, "render")?.view?.(p, { clean }) ?? []));
   if (textOnly(p.kind)) lines.push("this is advice: nothing here is ever applied. Do it by hand, then reject it (x) to clear it.");
   if (diff) lines.push("", full(diff));
   else if (p.text) lines.push("", full(p.text));
