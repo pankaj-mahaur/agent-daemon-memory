@@ -32,7 +32,7 @@ const SHA = "a".repeat(40);
 const SHA2 = "b".repeat(40);
 const NONCE = "0123456789abcdef0123";
 
-const pointer = (extra = {}) => ({ v: 1, runId: "run123abc", session: "s-1", mode: "workspace", T, runDir: RUN_DIR, meta: M, writeRoots: [W, P1], readRoots: [], nonce: NONCE, ...extra });
+const pointer = (extra = {}) => ({ v: 1, runId: "run123abc", session: "s-1", workspace: "workspace", T, runDir: RUN_DIR, meta: M, writeRoots: [W, P1], readRoots: [], nonce: NONCE, ...extra });
 const ctx = (p = pointer()) => ({ writeRoots: p.writeRoots, readRoots: p.readRoots, meta: p.meta, tmp: fs.realpathSync.native(os.tmpdir()), protect: [p.T], home: os.homedir(), platform: process.platform, runId: p.runId, real: realOf, toolchain: [] });
 
 const payload = (tool, input, extra = {}) => ({ session_id: "s-1", transcript_path: path.join(tmp, "t.jsonl"), cwd: T, permission_mode: "default", agent_id: "ae8721d1e77aba734", agent_type: "flow:implementer", hook_event_name: "PreToolUse", tool_name: tool, tool_input: input, tool_use_id: "toolu_x1", ...extra });
@@ -148,7 +148,7 @@ test("the screen denies each stray shape", () => {
 });
 
 test("a read-only root (critique) takes git read lines only", () => {
-  const p = pointer({ mode: "critique", writeRoots: [], readRoots: [T] });
+  const p = pointer({ workspace: "critique", writeRoots: [], readRoots: [T] });
   assert.equal(screenBash(`git -C "${T}" log -3`, ctx(p)), null);
   assert.equal(screenBash(`git -C "${T}" grep -n foo`, ctx(p)), null);
   assert.notEqual(screenBash(`git -C "${T}" add -A`, ctx(p)), null);
@@ -196,12 +196,12 @@ test("inside a run: stray Edit and Bash of a subagent are denied, snapshot lines
   assert.ok(log.every((l) => l.agent === "ae8721d1e77aba734" && l.id === "toolu_x1"));
 });
 
-test("inside a run: the main thread is not screened in workspace mode, but is in main-thread mode", async () => {
+test("inside a run: the main thread is not screened with its own workspace, but is with the main-thread setting", async () => {
   const main = payload("Write", { file_path: path.join(T, "x.txt"), content: "x" });
   delete main.agent_id;
   delete main.agent_type;
   assert.equal(await run(main, pointer()), "");
-  assert.ok(denied(await run(main, pointer({ mode: "main-thread" }))));
+  assert.ok(denied(await run(main, pointer({ workspace: "main-thread" }))));
 });
 
 test("inside a run: an unreadable pointer or an internal error denies", async () => {
@@ -255,7 +255,7 @@ test("the host version comes from the transcript, refreshed at most daily", () =
 
 test("pointer shape is checked", () => {
   assert.throws(() => checkPointer({ ...pointer(), runId: "../x" }));
-  assert.throws(() => checkPointer({ ...pointer(), mode: "yolo" }));
+  assert.throws(() => checkPointer({ ...pointer(), workspace: "yolo" }));
   assert.throws(() => checkPointer({ ...pointer(), nonce: "short" }));
   assert.ok(checkPointer(pointer()));
 });

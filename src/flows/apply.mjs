@@ -324,7 +324,7 @@ export async function applyMain(argv, { write = (s) => process.stdout.write(s), 
     if (!["done", "unapplied"].includes(run.state)) return out({ ok: false, error: `the run is ${run.state}` }, 2);
     if (!run.answer || !["apply", "apply-merge"].includes(run.answer.choice)) return out({ ok: false, error: "no recorded Apply answer for this run" }, 2);
     if (!run.end0 || !run.endLast) return out({ ok: false, error: "the run has no end snapshots" }, 2);
-    if (run.mode !== "critique" && fs.existsSync(run.W)) {
+    if (run.workspace !== "critique" && fs.existsSync(run.W)) {
       const v = verifyTree(gitRunner(run.W, { env }), run.W, run.endLast);
       if (!v.ok) return out({ ok: false, error: "the workspace no longer matches end-last", mismatches: v.mismatches.slice(0, 20) }, 2);
     }

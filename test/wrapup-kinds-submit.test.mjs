@@ -503,6 +503,14 @@ test("ruleLine strips a list marker only; an open code fence or HTML comment ref
   assert.match(openContext("```sh\nrm -rf x\n"), /code fence/);
   assert.equal(openContext("```sh\nx\n```\n"), null);
   assert.match(openContext("~~~\nx\n"), /code fence/);
+  // CommonMark: the closing fence is the same character and at least as long; a shorter line inside is text
+  assert.match(openContext("````md\n```\nexample\n```\n"), /code fence/, "a ``` line does not close a ```` fence");
+  assert.equal(openContext("````md\n```\nexample\n```\n````\n"), null);
+  assert.equal(openContext("````md\nx\n`````\n"), null, "longer closes");
+  assert.match(openContext("```\nx\n~~~\n"), /code fence/, "another character does not close");
+  assert.match(openContext("~~~~\nx\n~~~\n"), /code fence/);
+  assert.match(openContext("```sh\nx\n```sh\n"), /code fence/, "a closing fence carries no info string");
+  assert.equal(openContext("```\nx\n```   \n"), null);
   assert.match(openContext("<!-- a note\nnever closed\n"), /HTML comment/);
   assert.equal(openContext("<!-- closed -->\ntext\n"), null);
   for (const text of ["# C\n\n```sh\nnpm test\n", "# C\n\n<!-- todo: write the rules\n"]) {

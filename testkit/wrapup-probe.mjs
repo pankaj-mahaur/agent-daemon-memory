@@ -522,6 +522,15 @@ switch (scenario) {
     out.applied = /APPLIED/.test(read(path.join(project, "CLAUDE.md")));
     break;
   }
+  case "rule-fence-len": {
+    // A shorter ``` line does not close a ```` fence: it is still open, and nothing is added there.
+    const CL = path.join(project, "CLAUDE.md");
+    fs.writeFileSync(CL, "# P\n\n````md\nexample\n```\n");
+    const p = store.addProposal(project, { ...base, kind: "rule-suggest", target: "CLAUDE.md", text: "APPLIED rule for the probe", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.written = /APPLIED/.test(read(CL));
+    break;
+  }
   case "rule-fence": {
     // A rule is not added inside a code fence that is still open.
     const CL = path.join(project, "CLAUDE.md");

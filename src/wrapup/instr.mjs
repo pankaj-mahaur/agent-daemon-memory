@@ -58,12 +58,17 @@ export const ruleLine = (rule) => `- ${String(rule).replace(/^[-*]\s+/, "").repl
  */
 export function openContext(text) {
   const s = String(text);
+  // CommonMark: a fence opens with 3 or more of ` or ~ and closes only on a line of the same character, at least as long, with
+  // nothing after it but spaces (a ``` line inside a ```` fence is text).
   let fence = null;
   for (const l of s.split(/\r?\n/)) {
+    if (fence) {
+      const c = /^\s{0,3}(`{3,}|~{3,})\s*$/.exec(l);
+      if (c && c[1][0] === fence.ch && c[1].length >= fence.len) fence = null;
+      continue;
+    }
     const m = /^\s{0,3}(`{3,}|~{3,})/.exec(l);
-    if (!m) continue;
-    if (!fence) fence = m[1][0];
-    else if (m[1][0] === fence) fence = null;
+    if (m) fence = { ch: m[1][0], len: m[1].length };
   }
   if (fence) return "a code fence is still open at that place";
   if (s.lastIndexOf("<!--") > s.lastIndexOf("-->")) return "an HTML comment is still open at that place";
