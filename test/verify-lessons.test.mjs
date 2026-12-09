@@ -24,7 +24,7 @@ after(async () => {
   fs.rmSync(HOME, { recursive: true, force: true, maxRetries: 30, retryDelay: 100 });
 });
 
-const { fixture, cleanup } = await import("../testkit/verify-fixtures.mjs");
+const { fixture, cleanup, trustRepo } = await import("../testkit/verify-fixtures.mjs");
 const { writeEvidence, evidenceDir, evidenceRecord, scrubCommand } = await import("../src/verify/evidence.mjs");
 const { findRecurring, lessonFor, offerLessons, readRuns, LESSON_MIN_RUNS } = await import("../src/verify/lessons.mjs");
 const { captureExplicit, createLimiter } = await import("../src/memory/capture.mjs");
@@ -240,6 +240,7 @@ test("end to end: two failing runs through the command line offer a lesson; plan
   // an untracked file whose name is a secret: it lands in the syntax check's command line
   fs.writeFileSync(path.join(dir, `${token}.mjs`), "export const x = 1;\n");
   const runEnv = { ...process.env, DB_PASSWORD: password, MY_API_TOKEN: token };
+  trustRepo(dir, runEnv);
   const go = async () => {
     const lines = [];
     const code = await verifyMain(["run", "--cwd", dir, "--budget", "full", "--json", "--session", "d10"], { out: (l) => lines.push(l), err: () => {}, env: runEnv });

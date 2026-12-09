@@ -7,6 +7,10 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { detectProject } from "../src/verify/detect.mjs";
+import { selectTechniques } from "../src/verify/select.mjs";
+import { grantFingerprints, repoTrust } from "../src/verify/repo-trust.mjs";
+import { mutationTrustItems } from "../src/verify/mutate.mjs";
 import { outsideRunnerEnv } from "./child-env.mjs";
 
 export const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "test", "fixtures", "verify");
@@ -67,3 +71,14 @@ export const hasPython = () => {
   }
   return null;
 };
+
+/**
+ * What the user does once with `verify trust-repo`: trust this folder's own commands (every command of the whole
+ * project's full plan, and the mutation tools it has) in the ad root `env` names. Returns `dir`.
+ */
+export function trustRepo(dir, env) {
+  const detection = detectProject(dir, { changed: [] });
+  const trust = repoTrust(selectTechniques(detection, { budget: "full" }), detection.root, { env });
+  grantFingerprints(detection.root, [...trust.items.map((i) => i.fp), ...mutationTrustItems({ repo: detection.root, env }).map((i) => i.fp)], { env });
+  return dir;
+}

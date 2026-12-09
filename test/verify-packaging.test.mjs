@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { fixture, touch, tempHomeEnv, cleanup, tmpDir } from "../testkit/verify-fixtures.mjs";
+import { fixture, touch, tempHomeEnv, cleanup, tmpDir, trustRepo } from "../testkit/verify-fixtures.mjs";
 
 const hosts = await import("../scripts/build-host-packages.mjs");
 const mem = await import("../scripts/build-memory-package.mjs");
@@ -37,6 +37,7 @@ test("built plugin tree: server/verify.mjs runs the plan on a fixture and prints
   assert.ok(fs.existsSync(entry));
   const { home, env } = tempHomeEnv();
   const dir = fixture("js-node-test");
+  trustRepo(dir, env);
   touch(dir, "src/math.mjs");
   const r = runNode([entry, "run", "--cwd", dir, "--budget", "full"], { cwd: dir, env });
   assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -47,7 +48,7 @@ test("built plugin tree: server/verify.mjs runs the plan on a fixture and prints
   const rep = runNode([entry, "report", "--cwd", dir], { cwd: dir, env });
   assert.equal(rep.stdout, r.stdout);
   // The monorepo fixture from the built tree: one package touched, one verified.
-  const mono = fixture("monorepo");
+  const mono = trustRepo(fixture("monorepo"), env);
   touch(mono, "packages/beta/index.mjs");
   const m = runNode([entry, "run", "--cwd", mono], { cwd: dir, env });
   assert.equal(m.status, 0, m.stdout + m.stderr);
@@ -122,6 +123,7 @@ test("packed npm tarball: `agent-daemon-memory verify run` works from the instal
   // The engine needs no npm dependency: run it from the unpacked tarball without node_modules.
   const { home, env } = tempHomeEnv();
   const dir = fixture("js-node-test");
+  trustRepo(dir, env);
   touch(dir, "src/math.mjs");
   const r = runNode([cli, "verify", "run", "--cwd", dir], { cwd: dir, env });
   assert.equal(r.status, 0, r.stdout + r.stderr);

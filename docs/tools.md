@@ -136,7 +136,7 @@ Annotations: read-only, idempotent, local only.
 
 ### `verify_run` — Run verify
 
-Run the verify engine on a diff: the checks the repo has (syntax, tests), time-boxed to the agent budget (60 s), with the verdict and the pass/fail counts. Runs the repo's own test scripts; read-only and plan-only work modes run nothing, and a run that verified nothing or whose counts are unknown is never a pass. cwd: this project's folder (default) or a linked git worktree of its repository; any other folder is refused.
+Run the verify engine on a diff: the checks the repo has (syntax, tests), time-boxed to the agent budget (60 s), with the verdict and the pass/fail counts. Runs the repo's own test scripts, but only once the user has trusted how this repo runs (first run per repo, and again when how the repo runs changes); until then it returns refused and runs nothing, and a pass is only as trustworthy as the repo's own tests; read-only and plan-only work modes run nothing, and a run that verified nothing or whose counts are unknown is never a pass. cwd: this project's folder (default) or a linked git worktree of its repository; any other folder is refused.
 
 Annotations: writes, not idempotent, local only.
 
@@ -149,7 +149,7 @@ Annotations: writes, not idempotent, local only.
 
 ### `verify_trust` — Verify trust
 
-The trust gate on a diff: did a changed test get weakened, skipped or deleted since base (a ref or sha, default HEAD)? Mutation testing on the changed lines runs only when mutate is true, with a tool the repo already has (nothing is downloaded), and is skipped in read-only and plan-only work modes. cwd: this project's folder (default) or a linked git worktree of its repository.
+The trust gate on a diff: did a changed test get weakened, skipped or deleted since base (a ref or sha, default HEAD)? Mutation testing on the changed lines runs only when mutate is true, with a tool the repo already has (nothing is downloaded) and only once the user has trusted how this repo runs (first run per repo, and again when how the repo runs changes), and is skipped in read-only and plan-only work modes. cwd: this project's folder (default) or a linked git worktree of its repository.
 
 Annotations: writes, not idempotent, local only.
 

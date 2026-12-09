@@ -221,6 +221,27 @@ whole value, never to a real value that contains the word.
 `ad memory scan` checks older notes once. `ad memory redact <table>:<id>` replaces
 what looks like a key in one row, from your own terminal, after you type the row.
 
+## Verification
+
+[Verification](verification.md) runs a repo's own tests, so its security rests on a few rules:
+
+- **A pass is only as trustworthy as the repo.** Verify runs the repo's `npm test`, its test runner and its mutation
+  tool: that is the repo's code under your account. Before a repo's commands run the first time, and again when how the repo
+  runs changes (its package.json, scripts, tools or run configuration; not its test and source files), you trust it in your own
+  terminal (`verify trust-repo`: the user-only gate and the dialog code; the record is sealed). Until then the MCP tools return
+  `refused` and run nothing. The full budget passes your other credentials through to the repo's commands.
+- **No state or host variables reach the repo's commands.** `AD_*` and the agent hosts' own variables are removed from their
+  environment; on the agent budget the credential-named ones are too.
+- **Loosening is yours.** Turning the trust guard off or the Stop check down needs your own terminal, no agent
+  host among its ancestor processes (a PTY wrapper with `env -i` doesn't help) and the dialog code. Environment variables can only
+  tighten these settings and never grant `nonstop`.
+- **git runs nothing the repo controls.** A `.gitattributes` filter or textconv driver, a hook or an attributes file
+  does not run in verify's git calls.
+- **The Stop check** fires on any unverified code change, not on the reply's wording, and a session of shell commands
+  is checked by the tree, not by which tools the transcript shows.
+- **Redaction** of commands in summaries covers password, pass, pwd, cookie, credential, private key, secret
+  access key and database-URL names, `/` and `+` in values, `-p<secret>`, `-u user:password` and `--*pass*` flags.
+
 ## Memory files and recall
 
 - **A memory file is written through one checked writer.** A repository can ship `.claude/memory/MEMORY.md`

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import path from "node:path";
 import { parseArgs, filterByPattern, pickQuick, classify, isolatedEnv, diffMeta, OTHER_HOST_VAR, OTHER_HOST_DIR } from "../scripts/ci-local.mjs";
 
 const ALL = ["test/memory-scope.test.mjs", "test/flows-run.test.mjs", "test/flows-verify.test.mjs", "test/startup.test.mjs"];
@@ -34,9 +35,9 @@ test("ci-local: steps get a temp home, and the metadata diff reports changes", (
   const e = isolatedEnv("/tmp/h", { HOME: "/real", PATH: "/bin" });
   assert.equal(e.HOME, "/tmp/h");
   assert.equal(e.USERPROFILE, "/tmp/h");
-  assert.equal(e[OTHER_HOST_VAR], `/tmp/h/${OTHER_HOST_DIR}`);
-  assert.equal(e.CLAUDE_CONFIG_DIR, "/tmp/h/.claude");
-  assert.ok(e.XDG_CONFIG_HOME.startsWith("/tmp/h"));
+  assert.equal(e[OTHER_HOST_VAR], path.join("/tmp/h", OTHER_HOST_DIR));
+  assert.equal(e.CLAUDE_CONFIG_DIR, path.join("/tmp/h", ".claude"));
+  assert.ok(e.XDG_CONFIG_HOME.startsWith(path.join("/tmp/h")));
   assert.equal(e.PATH, "/bin");
   assert.deepEqual(diffMeta(new Map([["a", 1], ["b", 1]]), new Map([["b", 2], ["c", 1]])), { added: ["c"], removed: ["a"], changed: ["b"] });
 });
