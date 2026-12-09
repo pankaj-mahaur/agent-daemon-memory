@@ -154,9 +154,9 @@ test("setup --no-plugin routes every memory step through the launcher; neither p
   assert.match(t.text(), /setup --no-plugin/);
   assert.equal(await S.setup({ ctx: t.ctx, noPlugin: true }), 0, t.text());
   const routes = ours(t.settings()).map((o) => `${o.hostEvent}:${o.info.event}`).sort();
-  assert.deepEqual(routes, ["PostToolUse:tool.after", "PreToolUse:tool.before", "SessionStart:session.start", "SubagentStop:subagent.stop", "UserPromptSubmit:prompt.submit"]);
+  assert.deepEqual(routes, ["PostToolUse:tool.after", "PreCompact:pre.compact", "PreToolUse:tool.before", "SessionEnd:session.mark", "SessionStart:session.start", "Stop:stop", "SubagentStop:subagent.stop", "UserPromptSubmit:prompt.submit"]);
   assert.equal(t.settings().hooks.PostToolUse[0].matcher, "CronCreate|ScheduleWakeup", "the plugin's own matcher");
-  assert.equal(readLedger2(t.env.AD_ROOT).items.length, 6);
+  assert.equal(readLedger2(t.env.AD_ROOT).items.length, 9);
 });
 
 test("setup refuses a file it can't edit safely, and writes only over the bytes it planned from", async () => {
@@ -331,7 +331,7 @@ test("setup then uninstall gives the settings file back byte for byte, whatever 
   for (const [name, text] of Object.entries(variants)) {
     const t = home({ settings: text });
     assert.equal(await S.setup({ ctx: t.ctx, noPlugin: true }), 0, `${name}: ${t.text()}`);
-    assert.equal(ours(S.parseSettings(fs.readFileSync(t.file, "utf8")).root).length, 5, name);
+    assert.equal(ours(S.parseSettings(fs.readFileSync(t.file, "utf8")).root).length, 8, name);
     assert.equal(await uninstall({ ctx: t.ctx }), 0, `${name}: ${t.text()}`);
     assert.equal(fs.readFileSync(t.file, "utf8"), text, name);
   }

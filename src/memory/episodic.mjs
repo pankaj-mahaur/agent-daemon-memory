@@ -10,6 +10,7 @@
 // All writes use prepared statements + transactions for safety.
 
 import path from "node:path";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { open, learningContentHash, normKey, scopedContentHash } from "./sqlite.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
 import { idOfKeys, isProjectId, projectClause, projectIdOf, slugOfKeys } from "./projects.mjs";
@@ -31,19 +32,43 @@ let _dbPromise = null;
  * boolean-gate implementation returned null to the second caller while the
  * first open() was still awaiting — surfacing as spurious "(no learning)"
  * misses under concurrent load. A resolved null (driver missing) is cached so
+ * (except in no-migrate mode, see below)
  * we don't re-attempt every call; a rejected open() resets so a later call can
  * retry.
  *
  * @returns {Promise<import("./sqlite.mjs").Db | null>}
  */
 export async function db() {
+  const scoped = scopedDb.getStore();
+  if (scoped) return scoped;
   if (_db) return _db;
   if (!_dbPromise) {
     _dbPromise = open()
-      .then(handle => { _db = handle; return handle; })
+      .then(handle => {
+        _db = handle;
+        // A null from a no-migrate open (a hook: store missing or not this version) is not
+        // cached: a long-running host must reach the store once it appears.
+        if (!handle && process.env.AD_HOOK_NO_MIGRATE === "1") _dbPromise = null;
+        return handle;
+      })
       .catch(err => { _dbPromise = null; throw err; });
   }
   return _dbPromise;
+}
+
+// A handle bound for one call (the public API's createMemory): its functions read and
+// write that memory's store, not the process-wide singleton.
+const scopedDb = new AsyncLocalStorage();
+
+/** Run fn with db() returning handle (an open store) instead of the singleton. */
+export function withDb(handle, fn) {
+  return scopedDb.run(handle, fn);
+}
+
+/** Close the singleton once an open in progress has finished (the in-process hooks' closeHooks). */
+export async function closeDbSettled() {
+  if (_dbPromise) await _dbPromise.catch(() => null);
+  closeDb();
 }
 
 /** Close the singleton (for tests). */
@@ -80,7 +105,8 @@ export async function upsertSession(row) {
   if (!handle) return;
   const slug = projectSlug(row.projectPath);
   // The folder's project id when the registry knows it (P7.1a); the backfill fills the rest.
-  const projectId = row.projectPath ? projectIdOf(row.projectPath) : null;
+  // A caller with its own state root (api createMemory) resolves it and passes projectId.
+  const projectId = row.projectId !== undefined ? row.projectId : row.projectPath ? projectIdOf(row.projectPath) : null;
   const durationMs = (row.startedAt && row.endedAt)
     ? Math.max(0, new Date(row.endedAt) - new Date(row.startedAt))
     : null;

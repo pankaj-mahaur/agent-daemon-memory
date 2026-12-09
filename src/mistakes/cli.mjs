@@ -12,6 +12,7 @@ import { listSources, readPrompts, claudeRetentionDays, claudeConfigDir, findPro
 import { ruleCoverage } from "./coverage.mjs";
 import { buildReport, renderText, renderShare, renderJson, projectLabel } from "./report.mjs";
 import { accountNames } from "./redact.mjs";
+import { workDir } from "../env/workdir.mjs";
 
 /** The usage text, for the command the user ran (`ad mistakes`, or the memory package's). */
 export const mistakesUsage = (command = "ad mistakes") => `Usage: ${command} [--all-projects] [--share | --json] [--yes]
@@ -71,7 +72,7 @@ export function consentScreen(sources, { tilde = (p) => p, command = "ad mistake
 /**
  * @returns {Promise<number>} the exit code
  */
-export async function runMistakes(argv, { env = process.env, home = os.homedir(), cwd = process.cwd(), stdin = process.stdin, stdout = process.stdout, stderr = process.stderr, now = Date.now(), command = "ad mistakes" } = {}) {
+export async function runMistakes(argv, { env = process.env, home = os.homedir(), cwd = workDir(), stdin = process.stdin, stdout = process.stdout, stderr = process.stderr, now = Date.now(), command = "ad mistakes" } = {}) {
   let values;
   try {
     ({ values } = parseArgs({

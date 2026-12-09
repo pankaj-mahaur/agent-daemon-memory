@@ -25,6 +25,7 @@ import zlib from "node:zlib";
 import { createHash } from "node:crypto";
 import { typedText } from "../hooks/typed-text.mjs";
 import { claudeConfigDir as hostClaudeDir, codexHomeDir as hostCodexDir } from "../env/host-dirs.mjs";
+import { workDir } from "../env/workdir.mjs";
 
 export const HOSTS = Object.freeze({ claude: "Claude Code", codex: "Codex" });
 
@@ -93,7 +94,7 @@ const safeList = (p) => {
  * this before anything is read).
  * @returns {{root:string|null, claude:{dir:string, exists:boolean, projects:number, files:object[]}, codex:{dir:string, exists:boolean, files:object[], compressed:number}}}
  */
-export function listSources({ env = process.env, home = os.homedir(), cwd = process.cwd(), allProjects = false } = {}) {
+export function listSources({ env = process.env, home = os.homedir(), cwd = workDir(), allProjects = false } = {}) {
   const project = allProjects ? null : findProject(cwd);
   const root = project?.root ?? null;
   const exactFolder = project ? !project.git : false;

@@ -14,7 +14,7 @@ Status: every row has its reference file. **done (P1)**: verify-tests; **done (P
 
 | Entry | Skill | Who runs it | Status |
 |---|---|---|---|
-| Plan, route each technique below to its reference, honesty rules, work modes | [`verify`](../skills/verify/verify/SKILL.md) (commands `verify-plan`, `verify-run`, `verify-trust`, `verify-report`; the read-only `verifier` agent for parallel analysis) | agent | done (P6) |
+| Plan, route each technique below to its reference, honesty rules, work modes | [`verify-change`](../skills/verify/verify-change/SKILL.md) (commands `verify-plan`, `verify-run`, `verify-trust`, `verify-report`; the read-only `verifier` agent for parallel analysis) | agent | done (P6) |
 
 ## Pre-production (19)
 

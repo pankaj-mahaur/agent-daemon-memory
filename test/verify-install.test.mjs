@@ -36,9 +36,9 @@ const tmp = (p) => {
   return d;
 };
 
-const PACK = ["verify", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"];
+const PACK = ["verify-change", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"];
 const REPO_PACK = path.join(REPO, "skills", "verify");
-const COMMAND_NAMES = ["remember", "recall", "report", "forget", "restore", "mode", "verify-run", "verify-report", "verify-plan", "verify-trust"].map((c) => `${PRODUCT.package}-${c}`);
+const COMMAND_NAMES = ["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust"].map((c) => `${PRODUCT.package}-${c}`);
 
 // A small stand-in for the package's verify-pack folder: revision `rev` changes every file.
 function fakePackage(rev, { version = "1.0.0" } = {}) {
@@ -68,7 +68,7 @@ const snap = (dir) => Object.fromEntries(fs.readdirSync(dir, { recursive: true }
 
 /* ---------------------------------------------------------------- the rendering */
 
-test("the pack renders for the launcher: no plugin path left, references kept, implicit invocation on", () => {
+test("the pack renders for the launcher: no plugin path left, references kept, implicit invocation on for the router only", () => {
   const launcher = "/h/ad/memory/launch/run.mjs";
   assert.equal(V.packSource(REPO), REPO_PACK, "a clone reads skills/verify");
   assert.deepEqual([...V.VERIFY_PACK_SKILLS], PACK);
@@ -83,17 +83,17 @@ test("the pack renders for the launcher: no plugin path left, references kept, i
     assert.deepEqual(files.filter((f) => f.path.startsWith("references/")).map((f) => f.path.slice(11)), refs, `${s}: every reference`);
     for (const f of files.filter((x) => x.path.startsWith("references/"))) assert.doesNotMatch(f.text, /CLAUDE_PLUGIN_ROOT|verify\.mjs/, `${s}/${f.path}`);
     const yaml = files.find((f) => f.path === "agents/openai.yaml").text;
-    assert.match(yaml, /^policy:\n {2}allow_implicit_invocation: true$/m, `${s}: the model may pick an entry skill`);
+    assert.match(yaml, new RegExp(`^policy:\\n {2}allow_implicit_invocation: ${s === V.ROUTER}$`, "m"), `${s}: only the router (verify-change) is model-invocable; the technique skills are read through it`);
     assert.match(yaml, /^ {2}display_name: ".*: .*"$/m);
   }
 });
 
 test("a pack text with an engine path that has no rewrite is an error, not a skill that runs a missing file", () => {
   const pkg = fakePackage(1);
-  fs.writeFileSync(path.join(pkg, "verify-pack", "verify", "SKILL.md"), "---\nname: verify\ndescription: x\n---\nrun the engine from verify.mjs somewhere\n");
-  assert.throws(() => V.renderPackSkill("verify", { src: path.join(pkg, "verify-pack"), launcher: "/l/run.mjs" }), /verify\.mjs" has no rewrite/);
-  fs.writeFileSync(path.join(pkg, "verify-pack", "verify", "SKILL.md"), "---\nname: verify\ndescription: x\n---\nuse ${CLAUDE_PLUGIN_ROOT}/server/other.mjs\n");
-  assert.throws(() => V.renderPackSkill("verify", { src: path.join(pkg, "verify-pack"), launcher: "/l/run.mjs" }), /CLAUDE_PLUGIN_ROOT/);
+  fs.writeFileSync(path.join(pkg, "verify-pack", "verify-change", "SKILL.md"), "---\nname: verify-change\ndescription: x\n---\nrun the engine from verify.mjs somewhere\n");
+  assert.throws(() => V.renderPackSkill("verify-change", { src: path.join(pkg, "verify-pack"), launcher: "/l/run.mjs" }), /verify\.mjs" has no rewrite/);
+  fs.writeFileSync(path.join(pkg, "verify-pack", "verify-change", "SKILL.md"), "---\nname: verify-change\ndescription: x\n---\nuse ${CLAUDE_PLUGIN_ROOT}/server/other.mjs\n");
+  assert.throws(() => V.renderPackSkill("verify-change", { src: path.join(pkg, "verify-pack"), launcher: "/l/run.mjs" }), /CLAUDE_PLUGIN_ROOT/);
   assert.throws(() => V.renderPackSkill("nope", { src: REPO_PACK, launcher: "/l" }), /unknown pack skill/);
   assert.equal(V.packSource(tmp("ad-vp-empty-")), null, "no pack source: no pack skills, no error");
 });
@@ -101,7 +101,7 @@ test("a pack text with an engine path that has no rewrite is an error, not a ski
 test("the npm dist carries the pack as data, rendered the same as from a clone", () => {
   const dist = tmp("ad-vp-dist-");
   const written = writeVerifyPack(dist);
-  assert.ok(written.includes("verify-pack/verify/SKILL.md") && written.includes("verify-pack/verify-ship/SKILL.md"));
+  assert.ok(written.includes("verify-pack/verify-change/SKILL.md") && written.includes("verify-pack/verify-ship/SKILL.md"));
   assert.ok(written.every((f) => /^verify-pack\/(verify(-[a-z]+)?)\/(SKILL\.md|references\/[\w.-]+\.md)$/.test(f)), "only the six folders, only SKILL.md and references/*.md");
   assert.equal(V.packSource(dist), path.join(dist, "verify-pack"), "in the npm package the dist folder is the package root");
   for (const s of PACK) assert.deepEqual(V.renderPackSkill(s, { src: path.join(dist, "verify-pack"), launcher: "/l/run.mjs" }), V.renderPackSkill(s, { src: REPO_PACK, launcher: "/l/run.mjs" }), s);
@@ -118,7 +118,7 @@ test("the Claude Code plugin tree ships all six pack skills, their references an
   }
   assert.ok(fs.existsSync(path.join(plugin, "agents", "verifier.md")));
   assert.ok(fs.existsSync(path.join(plugin, "server", "verify.mjs")), "the engine the skills name");
-  assert.match(fs.readFileSync(path.join(plugin, "skills", "verify", "SKILL.md"), "utf8"), /\$\{CLAUDE_PLUGIN_ROOT\}\/server\/verify\.mjs/, "the plugin keeps its own engine path");
+  assert.match(fs.readFileSync(path.join(plugin, "skills", "verify-change", "SKILL.md"), "utf8"), /\$\{CLAUDE_PLUGIN_ROOT\}\/server\/verify\.mjs/, "the plugin keeps its own engine path");
 });
 
 /* ---------------------------------------------------------------- install, upgrade, uninstall */
@@ -146,7 +146,7 @@ test("install, upgrade and uninstall of the pack folders: only ad's unmodified f
     assert.deepEqual([marker.name, marker.version, marker.sha256], [s, "1.0.0", K.liveSkill(t.dir(s), s).sha256], `${s}: marker with name, version and the folder's sha`);
     assert.match(files["SKILL.md"], /rev 1/);
     assert.match(files["SKILL.md"], new RegExp(`node "${path.join(t.adRoot, "memory", "launch", "run.mjs").replace(/\\/g, "/").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}" verify plan`));
-    assert.match(files[path.join("agents", "openai.yaml")], /allow_implicit_invocation: true/);
+    assert.match(files[path.join("agents", "openai.yaml")], new RegExp(`allow_implicit_invocation: ${s === V.ROUTER}`));
   }
   for (const n of COMMAND_NAMES) assert.match(fs.readFileSync(path.join(t.dir(n), "agents", "openai.yaml"), "utf8"), /allow_implicit_invocation: false/, `${n}: the typed commands stay explicit`);
   assert.deepEqual(ledgerItems(t).map((i) => i.locator.name).sort(), [...COMMAND_NAMES, ...ours].sort(), "every folder ad wrote is ledgered, the foreign one is not");

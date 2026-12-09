@@ -15,6 +15,7 @@ import { rulesLines, rulesSection } from "./rules-read.mjs";
 import { PRODUCT, command as pinned } from "../product.mjs";
 import { getContext } from "../env/context.mjs";
 import { weeklyCounts, weeklyRuleCounts, ruleEventsSince, shareLink } from "./weekly.mjs";
+import { workDir } from "../env/workdir.mjs";
 
 const median = (xs) => {
   if (!xs.length) return 0;
@@ -118,7 +119,7 @@ const k = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
  * The report's command line (the npm CLI's `report` and the plugin's server/report.mjs):
  * [--days N] [--weeks N] [--all-projects] [--json] [--share] [--share-link] [--purge]. → exit code
  */
-export async function reportMain(argv, { cwd = process.cwd(), out = (l) => console.log(l) } = {}) {
+export async function reportMain(argv, { cwd = workDir(), out = (l) => console.log(l) } = {}) {
   const r = { cwd, out };
   // --flag=value as well as --flag value (ad's own parser took both).
   argv = argv.flatMap((a) => (/^--[\w-]+=/.test(a) ? [a.slice(0, a.indexOf("=")), a.slice(a.indexOf("=") + 1)] : [a]));
@@ -144,7 +145,7 @@ export async function reportMain(argv, { cwd = process.cwd(), out = (l) => conso
 }
 
 /** The command (ad memory report, npx agent-daemon-memory report). → exit code */
-export async function reportCommand({ cwd = process.cwd(), days = 30, weeks = 4, allProjects = false, json = false, share = false, shareLink: link = false, purge = false, out = (l) => console.log(l), handle: given, keys: givenKeys, ruleEvents, token, ask, now = Date.now() } = {}) {
+export async function reportCommand({ cwd = workDir(), days = 30, weeks = 4, allProjects = false, json = false, share = false, shareLink: link = false, purge = false, out = (l) => console.log(l), handle: given, keys: givenKeys, ruleEvents, token, ask, now = Date.now() } = {}) {
   const { db } = await import("./episodic.mjs");
   const { hookProjectKeys } = await import("./scope.mjs");
   const handle = given ?? (await db());

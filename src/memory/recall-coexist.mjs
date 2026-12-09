@@ -12,6 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
 import { uniqueFiles } from "../env/same-file.mjs";
+import { workDir } from "../env/workdir.mjs";
 
 const readJson = (file) => {
   try {
@@ -32,7 +33,7 @@ export function managedSettingsFile(platform = process.platform) {
  * Claude Code's settings files, lowest precedence first: user, project, local, managed.
  * @returns {{scope: string, file: string, json: object}[]} the ones that exist and parse
  */
-export function claudeSettings({ env = process.env, home = os.homedir(), cwd = process.cwd(), platform = process.platform } = {}) {
+export function claudeSettings({ env = process.env, home = os.homedir(), cwd = workDir(), platform = process.platform } = {}) {
   const userDir = claudeConfigDir({ env, home });
   const files = [
     ["user", path.join(userDir, "settings.json")],
@@ -52,7 +53,7 @@ export const claudeProjectFolder = (cwd) => String(cwd).replace(/[^A-Za-z0-9]/g,
  * first), then autoMemoryEnabled (highest precedence first), else on by default.
  * @returns {{on: boolean, why: string, file: string|null, dir: string, memory: {file: string, lines: number, bytes: number} | null}}
  */
-export function autoMemoryState({ env = process.env, home = os.homedir(), cwd = process.cwd(), platform = process.platform } = {}) {
+export function autoMemoryState({ env = process.env, home = os.homedir(), cwd = workDir(), platform = process.platform } = {}) {
   const settings = claudeSettings({ env, home, cwd, platform });
   const byPrecedence = settings.slice().reverse();
   let on = true;
@@ -94,7 +95,7 @@ export function autoMemoryState({ env = process.env, home = os.homedir(), cwd = 
  * file, unless the user settings say false) and in Codex ([plugins."claude-mem@…"]
  * enabled = true in $CODEX_HOME/config.toml). → {claude, codex, dataDir, data}
  */
-export function claudeMemState({ env = process.env, home = os.homedir(), cwd = process.cwd(), platform = process.platform, parseToml } = {}) {
+export function claudeMemState({ env = process.env, home = os.homedir(), cwd = workDir(), platform = process.platform, parseToml } = {}) {
   const settings = claudeSettings({ env, home, cwd, platform });
   const key = (s) => Object.entries(s.json.enabledPlugins ?? {}).find(([k]) => /^claude-mem@/.test(k));
   const user = settings.find((s) => s.scope === "user");
@@ -121,7 +122,7 @@ export function claudeMemState({ env = process.env, home = os.homedir(), cwd = p
 const MIRROR = /<!--\s*agent-daemon:learnings:start\s*-->([\s\S]*?)(?:<!--\s*agent-daemon:learnings:end\s*-->|$)/i;
 
 /** The 3.x learnings block in this project's CLAUDE.md or AGENTS.md → [{file, lines}]. */
-export function mirrorBlocks(cwd = process.cwd()) {
+export function mirrorBlocks(cwd = workDir()) {
   const out = [];
   for (const name of ["CLAUDE.md", "AGENTS.md"]) {
     const file = path.join(cwd, name);

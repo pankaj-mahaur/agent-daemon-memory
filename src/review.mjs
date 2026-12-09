@@ -319,6 +319,23 @@ export async function runInteractiveReview(opts) {
       token = g.token;
     }
     if (opts.global) return await reviewGlobal({ ...(await store()), question, out, token });
+    // The session-end loop's queue (src/wrapup/review.mjs): one queue, here. --wrapup (or --kind, undo,
+    // restore) reviews only it; a plain review shows it after the checklist.
+    const wrapup = async () => {
+      const { runWrapupReview } = await import("./wrapup/review.mjs");
+      return runWrapupReview({
+        cwd: opts.cwd,
+        out,
+        ask: question,
+        gate: async () => (token ? { token } : gate({ env, isTTY, ask: question, out, ...standIns(opts) })),
+        isTTY: Boolean(isTTY()),
+        command: opts.command ?? ((v) => `ad ${v}`),
+        opts: { list: opts.list, kind: opts.kind, acceptAll: opts.acceptAll, undo: opts.undo, restore: opts.restore },
+        editText: opts.editText ?? editInEditor,
+        env,
+      });
+    };
+    if (opts.wrapup || opts.kind || opts.undo || opts.restore) return await wrapup();
     // L5: what waits in the store is reviewed with the checklist first; proposal files keep
     // the loop below (review --proposals, and when the store has nothing waiting).
     if (!opts.proposals && !opts.accept && !opts.reject) {
@@ -354,7 +371,10 @@ export async function runInteractiveReview(opts) {
             for (const e of left) out(`  ${e.name}`);
           } else out(`${left.length} other proposal${left.length === 1 ? "" : "s"}: ${(opts.command ?? ((v) => `ad ${v}`))("review --proposals")}`);
         }
-        return code;
+        // The wrap-up proposals wait in the same queue: shown after the notes, only when there are some.
+        const { pendingCount } = await import("./wrapup/store.mjs");
+        const more = pendingCount(opts.cwd) > 0 && !opts.acceptAll ? await wrapup() : 0;
+        return code || more;
       }
     }
     const entries = await listProposals(opts.cwd);
@@ -363,12 +383,15 @@ export async function runInteractiveReview(opts) {
       const skillEntry = await skillProposalNamed(entries, opts.accept);
       if (skillEntry) {
         out(SKILL_NOTE);
+        await handOver(opts, skillEntry);
         return 1;
       }
     }
     if (opts.accept || opts.acceptAll) return await acceptByFlag({ entries, opts, ...(await store()), question, out, token });
 
     if (entries.length === 0) {
+      // Nothing else waits: the wrap-up proposals still show (one queue).
+      if (!opts.accept && !opts.reject && !opts.proposals && (await import("./wrapup/store.mjs")).pendingCount(opts.cwd) > 0) return await wrapup();
       out("No queued proposals.");
       await owedSwitch({ env, isTTY, question, out, opts, token });
       return 0;
@@ -505,9 +528,66 @@ async function reviewLoop({ entries, opts, store, question, out, env, isTTY }) {
     out(`Proposal ${i + 1}/${entries.length}: ${name}`);
     out(DIVIDER);
     if (skill) {
-      out(`  ${SKILL_NOTE}`);
-      out("· skipped");
-      stats.skipped++;
+      const said = await handOver(opts, entries[i], content);
+      if (!said || said.decision === "skip") {
+        out(`  ${SKILL_NOTE}`);
+        out(said?.note ? `· skipped (${oneLine(said.note)})` : "· skipped");
+        stats.skipped++;
+        out("");
+        continue;
+      }
+      // The host decided inline. The package still asks the user, here, about this one proposal
+      // (a token alone proves the terminal, not that the user saw it), then takes the token.
+      out(`  ${said.decision === "accept" ? "Accept" : "Reject"} this skill proposal${said.note ? ` (${oneLine(said.note)})` : ""}?`);
+      if (!(await confirm(question, said.decision))) {
+        out("· not confirmed — left queued");
+        stats.skipped++;
+        out("");
+        continue;
+      }
+      const g = await gate({ env, isTTY, ask: question, out, ...standIns(opts) });
+      if (g.refused || !g.token) {
+        out(g.refused ?? "· no review token — left queued");
+        stats.skipped++;
+        out("");
+        continue;
+      }
+      const why = said.note ? ` (${oneLine(said.note)})` : "";
+      // The file leaves the queue first; a failing apply puts it back, so a proposal is never
+      // applied and still queued.
+      const entry = entries[i];
+      let undo;
+      let where = null;
+      try {
+        if (said.decision === "accept") {
+          where = await moveToApplied(entry);
+          undo = () => fs.rename(where, entry.file);
+        } else {
+          await fs.unlink(entry.file);
+          undo = () => fs.writeFile(entry.file, content);
+        }
+      } catch (e) {
+        out(`  The proposal file couldn't be ${said.decision === "accept" ? "moved" : "deleted"} (${oneLine(e?.message ?? e)}): left queued, nothing applied.`);
+        stats.skipped++;
+        out("");
+        continue;
+      }
+      try {
+        if (typeof said.apply === "function") await said.apply({ decision: said.decision, token: g.token });
+      } catch (e) {
+        const back = await undo().then(() => true, () => false);
+        out(`  The host's ${said.decision} failed (${oneLine(e?.message ?? e)}): ${back ? "left queued" : `the file couldn't be put back (${entry.file})`}.`);
+        stats.skipped++;
+        out("");
+        continue;
+      }
+      if (said.decision === "accept") {
+        out(`✓ accepted${why} — moved to ${where}`);
+        stats.accepted++;
+      } else {
+        out(`✗ rejected${why} — file deleted`);
+        stats.rejected++;
+      }
       out("");
       continue;
     }
@@ -605,6 +685,25 @@ const isSkillProposalText = (text) => {
 
 /** What review says about a skill proposal: ad's, left queued. */
 export const SKILL_NOTE = "This is a skill proposal: agent-daemon reviews those (ad review). Left queued.";
+
+// The host's own review of a skill proposal (createMemory().review.interactive's onSkillProposal):
+// it gets the file to decide on; this package never accepts or deletes it, so it stays queued here.
+// In the review loop its answer may decide the proposal: { decision: "accept"|"reject"|"skip", note?,
+// apply? } (anything else, or a throw, is a skip). accept and reject still need the review token.
+async function handOver(opts, entry, content = null) {
+  if (typeof opts.onSkillProposal !== "function") return null;
+  try {
+    const r = await opts.onSkillProposal({ name: entry.name, file: entry.file, content: content ?? (await fs.readFile(entry.file, "utf8")) });
+    const decision = typeof r === "string" ? r : r?.decision;
+    if (!["accept", "reject", "skip"].includes(decision)) return null;
+    return { decision, note: typeof r?.note === "string" ? r.note : null, apply: typeof r?.apply === "function" ? r.apply : null };
+  } catch {
+    // the host's callback failed: the proposal stays queued
+    return null;
+  }
+}
+
+const oneLine = (t) => neutralizeText(String(t)).replace(/\s+/g, " ").trim().slice(0, 200);
 
 async function skillProposalNamed(entries, name) {
   const e = entries.find((x) => x.name === path.basename(String(name)));

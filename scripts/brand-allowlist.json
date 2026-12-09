@@ -258,6 +258,21 @@
       "reason": "the verification pack's install tests: the pack's skill folders are written into the user's own Codex skills folder (agents/openai.yaml, CODEX_HOME), set up and removed by the installer"
     },
     {
+      "path": "src/hooks/dispatch.mjs",
+      "rules": [
+        "A",
+        "C"
+      ],
+      "reason": "the hook dispatcher's body (moved from bin/hook.mjs): it serves Codex as one of the two hosts (its marker in config.toml, its prompt receipts)"
+    },
+    {
+      "path": "test/hook-dispatch-inprocess.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the in-process dispatcher is compared with the child process for both hosts, Codex among them"
+    },
+    {
       "path": "bin/hook.mjs",
       "rules": [
         "A"
@@ -327,6 +342,13 @@
         "A"
       ],
       "reason": "self-protection per host: Codex payloads and argv arrays, and nested agents started with a moved home, are what the tests check"
+    },
+    {
+      "path": "test/l7-protect-switch.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the self-protection switch: nested agents started with a moved home (Claude Code, Codex) are among the spellings of `protect off` the agent can't run"
     },
     {
       "path": "src/hooks/self-protect-state.mjs",
@@ -822,6 +844,14 @@
       "reason": "L7 P3-3/P4: the rule switch's lines for the user's Codex host on Windows (the entry's cost, the /hooks step), printed after a token run (the user's own Codex host, not ad's engine)"
     },
     {
+      "path": "src/memory/memory-verbs-cli.mjs",
+      "rules": [
+        "A"
+      ],
+      "match": "switch\\?\\.codex",
+      "reason": "V4: consolidate --apply-merges prints the rule switch's lines for the user's Codex host on Windows, as memory-cli does (the user's own Codex host, not ad's engine)"
+    },
+    {
       "path": "src/memory/review-checklist.mjs",
       "rules": [
         "A"
@@ -909,6 +939,51 @@
       ],
       "match": "\\| Codex \\| `\\$agent-daemon-memory-mode`, `memory_mode` \\|",
       "reason": "work modes: the host row for the user's own Codex"
+    },
+    {
+      "path": "test/api-portability-adopt.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "V5: install.entries and adoptLegacy are tested on the user's own Codex CLI's hook files (CODEX_HOME, hooks.json, inline [hooks] in config.toml), not ad's engine"
+    },
+    {
+      "path": "docs/api.md",
+      "rules": [
+        "A"
+      ],
+      "match": "`\"codex\"` \\(hooks\\.json, config\\.toml with inline `\\[hooks\\]`\\)|`CLAUDE_CONFIG_DIR` and `CODEX_HOME`",
+      "reason": "V5: install.entries names the user's own Codex CLI as a host id and its home variable, not ad's engine"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "rules": [
+        "A"
+      ],
+      "match": "on Claude Code and Codex",
+      "reason": "V5: adoptLegacy rewrites hook entries on the user's own Codex CLI, not ad's engine"
+    },
+    {
+      "path": "src/api/index.mjs",
+      "rules": [
+        "A"
+      ],
+      "match": "\"claude-code\" \\| \"codex\"",
+      "reason": "V5: install.entries takes the user's own Codex CLI's host id"
+    },
+    {
+      "path": "src/wrapup/*.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the session-end loop names the hosts it serves (Codex's transcript, its .codex folder a proposal may never touch, its typed skill form)"
+    },
+    {
+      "path": "docs/session-end.md",
+      "rules": [
+        "A"
+      ],
+      "reason": "the session-end page names the hosts: what Codex does not have yet"
     }
   ]
 }

@@ -32,6 +32,7 @@ const HOOK_ROW_CODES = {
 
 import { meetsMin } from "../install/node-path.mjs";
 import { codexNode } from "./setup-codex.mjs";
+import { workDir } from "../env/workdir.mjs";
 const nodeVersionOf = (file) => {
   const r = spawnSync(file, ["--version"], { encoding: "utf8", timeout: 5000, windowsHide: true });
   return r.status === 0 ? String(r.stdout).trim().replace(/^v/, "") : null;
@@ -151,7 +152,7 @@ export async function doctor(opts = {}) {
   } catch (e) {
     add("db.open", false, e.message);
   }
-  const stray = path.join(opts.cwd ?? process.cwd(), "episodic.db");
+  const stray = path.join(opts.cwd ?? workDir(), "episodic.db");
   add("db.stray", !fs.existsSync(stray), fs.existsSync(stray) ? `${stray} is a memory database an older version left in this folder; ad's own is in ${ctx.display(ctx.root)}` : "none in this folder");
 
   const ledger = readLedger(ctx.root);
@@ -211,7 +212,7 @@ export async function doctor(opts = {}) {
       add("route.double", !plugin, plugin ? `the ${plugin} plugin also serves memory here: keep one (uninstall --host claude-code, or disable the plugin)` : "one route", id);
     }
     if (id === "cursor") {
-      const proj = path.join(opts.cwd ?? process.cwd(), ".cursor", "mcp.json");
+      const proj = path.join(opts.cwd ?? workDir(), ".cursor", "mcp.json");
       const dup = path.resolve(proj) !== path.resolve(host.file(ctx)) && fs.existsSync(proj) && jsonEntry(fs.readFileSync(proj, "utf8")).entry !== undefined;
       add("entry.duplicate", !dup, dup ? `${proj} also defines ${PRODUCT.mcpServerKey} (Cursor shows it twice)` : "no project copy", id);
     }
@@ -233,7 +234,7 @@ export async function doctor(opts = {}) {
   }
   // Hook/MCP commands that can't start here: missing binary, versioned Node, another OS's path.
   if (ctx.nodeWarning) add("node.versioned", false, ctx.nodeWarning);
-  for (const c of await (await import("./doctor-commands.mjs")).commandChecks({ env: ctx.env, home: ctx.home, cwd: opts.cwd ?? process.cwd(), platform: ctx.platform ?? process.platform, suggestNode: () => ctx.node })) add(c.code, c.ok, redactHome(ctx, c.note));
+  for (const c of await (await import("./doctor-commands.mjs")).commandChecks({ env: ctx.env, home: ctx.home, cwd: opts.cwd ?? workDir(), platform: ctx.platform ?? process.platform, suggestNode: () => ctx.node })) add(c.code, c.ok, redactHome(ctx, c.note));
   // The plugin and Codex's command skills (L3 P4): their own module.
   for (const c of await (await import("./doctor-product.mjs")).productChecks(ctx, opts)) add(c.code, c.ok, c.note, c.host);
   // The verification pack (P8): the engine, its skills per host, the guard and recorder entries, its state folder.
@@ -243,7 +244,7 @@ export async function doctor(opts = {}) {
   const cv = (await Promise.resolve((opts.claudeVersion ?? ctx.claudeVersion)?.()).catch(() => null)) ?? null;
   {
     const { hookRouteChecks } = await import("../hooks/hook-doctor.mjs");
-    for (const r of await hookRouteChecks({ home: ctx.home, cwd: opts.cwd ?? process.cwd(), claudeVersion: cv ?? null, packaged: true, root: ctx.root, fix: command("repair") })) {
+    for (const r of await hookRouteChecks({ home: ctx.home, cwd: opts.cwd ?? workDir(), claudeVersion: cv ?? null, packaged: true, root: ctx.root, fix: command("repair") })) {
       add(HOOK_ROW_CODES[r.name] ?? `hooks.${r.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`, r.ok, redactHome(ctx, r.note), /Codex/.test(r.name) ? "codex" : undefined);
     }
   }
@@ -256,7 +257,7 @@ export async function doctor(opts = {}) {
   // Recall (L6): what it sends from this folder, and other memory loaded next to it. Information only.
   let recallRows;
   try {
-    recallRows = await (await import("../memory/recall-doctor.mjs")).recallDoctorRows({ cwd: opts.cwd ?? process.cwd(), home: ctx.home, env: ctx.env, command });
+    recallRows = await (await import("../memory/recall-doctor.mjs")).recallDoctorRows({ cwd: opts.cwd ?? workDir(), home: ctx.home, env: ctx.env, command });
     for (const c of recallRows) add(c.code, c.ok, redactHome(ctx, c.note), c.host);
   } catch (e) {
     add("recall.tokens", true, `not checked (${e.message})`);

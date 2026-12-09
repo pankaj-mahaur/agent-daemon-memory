@@ -13,6 +13,7 @@
 
 import { PRODUCT, command as pinned } from "../product.mjs";
 import { ownTerminalWhy } from "./dialog-code.mjs";
+import { workDir } from "../env/workdir.mjs";
 
 const LOWERING = new Set(["rm", "pause", "allow-once"]);
 const WRITES = new Set(["add", "rm", "pause", "resume", "allow-once"]);
@@ -96,7 +97,7 @@ export async function rulesMain(argv = [], o = {}) {
   }
   const { adRoot } = await import("../ad-root.mjs");
   const root = o.root ?? adRoot({ env });
-  const cwd = o.cwd ?? process.cwd();
+  const cwd = o.cwd ?? workDir();
   const now = o.now ?? new Date();
   const ep = await import("./episodic.mjs");
   const handle = o.handle ?? (await ep.db().catch(() => null));
@@ -211,7 +212,7 @@ export async function rulesMain(argv = [], o = {}) {
         return 1;
       }
       svc.pauseRules(handle, token, { projectId: target, until, now });
-      out(`${name}: rules paused ${flags.all ? "everywhere" : "in this project"} ${span}. Self-protection still runs. Resume: \`${command(`rules resume${flags.all ? " --all" : ""}`)}\``);
+      out(`${name}: rules paused ${flags.all ? "everywhere" : "in this project"} ${span}. Self-protection has its own switch (\`${command("protect status")}\`). Resume: \`${command(`rules resume${flags.all ? " --all" : ""}`)}\``);
       return done(await rebuild({ expected: { pause: true } }));
     }
     if (sub === "resume") {

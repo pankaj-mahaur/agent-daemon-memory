@@ -28,9 +28,11 @@ export const HOOK_PATH = fileURLToPath(new URL("../../bin/hook.mjs", import.meta
  * The dispatcher events a hook entry can name. The product's dispatcher (bin/hook.mjs) serves
  * the memory ones; skill.use, bash.guard, mcp.audit and session.end's digest belong to ad's own
  * dispatcher and are listed here only so its entries are recognised (classified, repaired).
- * `stop` has no route: there is no Stop work yet.
+ * `stop`, `session.mark` and `pre.compact` are the session-end learning loop's (src/wrapup/): `session.mark` is SessionEnd
+ * served by the memory product's own marker step, a separate event name so ad's own `session.end` digest entries
+ * are never mistaken for it.
  */
-export const EVENTS = Object.freeze(["tool.before", "tool.after", "prompt.submit", "session.start", "session.end", "stop", "subagent.stop", "skill.use", "bash.guard", "mcp.audit"]);
+export const EVENTS = Object.freeze(["tool.before", "tool.after", "prompt.submit", "session.start", "session.end", "session.mark", "stop", "pre.compact", "subagent.stop", "skill.use", "bash.guard", "mcp.audit"]);
 
 /**
  * The route table, one row per host event and dispatcher event.
@@ -52,7 +54,14 @@ export const ROUTES = Object.freeze([
   { ad: true, event: "skill.use", hostEvent: "UserPromptExpansion", steps: ["slash-command-use"], hosts: ["claude"], timeout: 5 },
   { event: "tool.after", hostEvent: "PostToolUse", steps: [], stepMatchers: { "scheduled-hashes": ["CronCreate", "ScheduleWakeup"], "bash-post-log": ["Bash"], "edit-post-lint": ["Edit", "Write", "MultiEdit"], "verify-recorder": ["Bash"] }, timeout: 5 },
   { event: "subagent.stop", hostEvent: "SubagentStop", steps: ["subagent-hashes"], hosts: ["claude"], timeout: 5 },
+  // The session-end learning loop (13): Stop (an end phrase, then at most one block per session), a SessionEnd marker, a PreCompact snapshot.
+  { event: "stop", hostEvent: "Stop", steps: ["wrapup-stop"], timeout: 5 },
+  { event: "session.mark", hostEvent: "SessionEnd", steps: ["wrapup-mark"], timeout: 3 },
+  { event: "pre.compact", hostEvent: "PreCompact", steps: ["wrapup-snapshot"], hosts: ["claude"], timeout: 5 },
 ]);
+
+/** The steps of the session-end learning loop. A profile without them installs no Stop, SessionEnd or PreCompact route. */
+export const WRAPUP_STEPS = Object.freeze(["wrapup-stop", "wrapup-mark", "wrapup-snapshot"]);
 
 /**
  * Steps every install has, whatever the profile:
@@ -183,13 +192,16 @@ function stepsOfRoute(event, hostEvent, matcher) {
  * What one handler in a host's hook config is to ad: a dispatcher route, an
  * older `ad …` entry, or null (not ad's, or not one ad knows). `plugin`: the
  * memory plugin's own entry (--plugin), which passes through when ad's runs.
- * @returns {{kind:"dispatcher"|"legacy", event:string|null, steps:string[], plugin:boolean}|null}
+ * `adOnly`: a dispatcher entry carrying --ad-only (ad's own, never this package's to change).
+ * @returns {{kind:"dispatcher"|"legacy", event:string|null, steps:string[], plugin:boolean, adOnly?:true}|null}
  */
 export function classifyHandler(handler, { hostEvent = null, matcher = null } = {}) {
   if (!handler || typeof handler !== "object") return null;
   const args = Array.isArray(handler.args) ? handler.args.map(String) : null;
   const command = String(handler.command ?? "");
   const plugin = Boolean(args?.includes("--plugin")) || /\s--plugin(?=\s|$|["'])/.test(command);
+  // --ad-only: ad marks its own dispatcher entries; this package's setup and repair never remove or rewrite them.
+  const adOnly = Boolean(args?.includes("--ad-only")) || /\s--ad-only(?=\s|$|["'])/.test(command);
   let event = null;
   let script = null;
   // The launcher: memory steps only, run through whichever copy is installed.
@@ -206,7 +218,7 @@ export function classifyHandler(handler, { hostEvent = null, matcher = null } = 
     const i = words.findIndex((w, k) => isScript(w) && EVENTS.includes(words[k + 1]));
     if (i >= 0) [script, event] = [words[i], words[i + 1]];
   }
-  if (event) return { kind: "dispatcher", event, steps: stepsOfRoute(event, hostEvent, matcher), plugin, script };
+  if (event) return { kind: "dispatcher", event, steps: stepsOfRoute(event, hostEvent, matcher), plugin, script, ...(adOnly && !plugin ? { adOnly: true } : {}) };
   const lm = command.match(LEGACY_RE);
   if (!lm) return null;
   const sub = lm[1].replace(/\s+/g, " ");
@@ -321,7 +333,7 @@ export function planClaudeHooks(hooks, { steps = [], hookPath = HOOK_PATH, form 
   // copy): it stays as it is, and ad writes no rules-check route of its own beside it.
   const guard = new Set(all.filter((o) => o.info.launcher && o.info.event === "tool.before" && entryAlive(o.info, exists ? { exists } : {})).map((o) => o.handler));
   // ad's own entries (only ad's steps): never this package's to remove or rewrite.
-  const adOnly = (info) => info.steps.length > 0 && info.steps.every((st) => AD_STEPS.includes(st));
+  const adOnly = (info) => info.adOnly === true || (info.steps.length > 0 && info.steps.every((st) => AD_STEPS.includes(st)));
   const adKept = new Set(all.filter((o) => adOnly(o.info)).map((o) => o.handler));
   const ours = all.filter((o) => !guard.has(o.handler) && !adKept.has(o.handler));
   // ad's own tool.before already beside it stays (a second check is safe; setup takes it
@@ -378,18 +390,17 @@ const readHooks = (file) => {
  * One of ad's own entries runs `step` in Claude Code (any settings file). An
  * entry with an `if` condition doesn't count (it may not fire), nor one whose
  * script is gone (it can't run). The plugin's dispatcher passes a step through
- * when this is true, so nothing runs twice.
+ * when this is true, so nothing runs twice. An --ad-only entry runs no memory step.
  */
 export function adStepInClaudeSettings(step, opts = {}) {
-  // ownOnly: only entries this package wrote (the launcher setup installs, or this copy's own
-  // dispatcher) count. A step newer than ad's own dispatcher (verify-guard) is never
-  // credited to ad's dispatcher, which doesn't run it.
+  // ownOnly: only entries this package wrote (the launcher setup installs, or this copy's own dispatcher)
+  // count. A step newer than ad's own dispatcher (the wrap-up's, verify-guard) is never credited to ad's dispatcher, which doesn't run it.
   const own = (info) => !opts.ownOnly || info.launcher === true || isOwnDispatcher(info.script);
-  return claudeSettingsFiles(opts).some((file) => ourHandlers(readHooks(file)).some((o) => !o.info.plugin && o.handler.if === undefined && own(o.info) && entryAlive(o.info, { env: { ...process.env, ...(opts.env ?? {}) } }) && o.info.steps.includes(step)));
+  return claudeSettingsFiles(opts).some((file) => ourHandlers(readHooks(file)).some((o) => !o.info.plugin && o.handler.if === undefined && !o.info.adOnly && own(o.info) && entryAlive(o.info, { env: { ...process.env, ...(opts.env ?? {}) } }) && o.info.steps.includes(step)));
 }
 
 /** Steps only this package's own entries run: the plugin credits no other dispatcher with them. */
-export const OWN_ONLY_STEPS = Object.freeze(["verify-guard", "verify-recorder"]);
+export const OWN_ONLY_STEPS = Object.freeze([...WRAPUP_STEPS, "verify-guard", "verify-recorder"]);
 
 /**
  * Steps run by more than one of ad's entries across the given sources.
@@ -400,6 +411,7 @@ export function duplicateSteps(sources) {
   const by = new Map();
   for (const { name, hooks } of sources) {
     for (const o of ourHandlers(hooks)) {
+      if (o.info.adOnly) continue; // --ad-only runs no memory step
       for (const step of o.info.steps) {
         if (!by.has(step)) by.set(step, []);
         by.get(step).push({ source: name, hostEvent: o.hostEvent, kind: o.info.kind, event: o.info.event });
@@ -414,6 +426,65 @@ export function claudeHookSources(opts = {}) {
   return claudeSettingsFiles(opts)
     .map((file) => ({ name: file, hooks: readHooks(file) }))
     .filter((s) => s.hooks);
+}
+
+// Claude Code's matcher: empty or "*" matches every tool; a plain name list (A|B) matches those
+// names exactly; anything else is a regular expression tested against the tool name. A settings
+// file is not ours to trust: a tool name over MAX_TOOL_NAME, a pattern over MAX_MATCHER or one
+// that could backtrack badly (a quantified group, a backreference) is taken as no match.
+const MAX_TOOL_NAME = 200;
+const MAX_MATCHER = 200;
+const unsafeRegex = (m) => /\\\d|\\k<|\((?:[^()\\]|\\.)*\)\s*(?:[*+?]|\{\d)/.test(m);
+function matcherMatches(matcher, toolName) {
+  if (toolName == null) return true;
+  const name = String(toolName);
+  if (name.length > MAX_TOOL_NAME) return false;
+  const m = String(matcher ?? "");
+  if (m === "" || m === "*") return true;
+  if (/^[\w|]+$/.test(m)) return m.split("|").includes(name);
+  if (m.length > MAX_MATCHER || unsafeRegex(m)) return false;
+  try {
+    return new RegExp(m).test(name);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Does a live launcher entry in Claude Code's settings (the user's, the project's, its local
+ * one) serve this hook event for this tool? event: a dispatcher event (tool.before) or a host
+ * event (PreToolUse). An entry with an `if` condition, a dead launcher, a host the launcher has
+ * turned off or a matcher that doesn't take the tool doesn't count. step: also require that the
+ * entry runs that step. Reads files only; never throws.
+ * @param {{host?: string, event: string, toolName?: string, step?: string, home?: string, env?: object, cwd?: string}} o
+ */
+export function launcherServes({ host = "claude-code", event, toolName = null, step = null, home, env = process.env, cwd } = {}) {
+  try {
+    if (host !== "claude-code" && host !== "claude") return false;
+    const dispatcherEvent = EVENTS.includes(event) ? event : null;
+    const hostEvents = dispatcherEvent ? [...new Set(ROUTES.filter((r) => r.event === dispatcherEvent).map((r) => r.hostEvent))] : [String(event)];
+    const files = claudeSettingsFiles({ env, home: home ?? env.HOME ?? env.USERPROFILE ?? os.homedir(), ...(cwd !== undefined ? { cwd } : {}) });
+    for (const file of files) {
+      const hooks = readHooks(file);
+      if (!hooks || typeof hooks !== "object") continue;
+      for (const hostEvent of hostEvents) {
+        for (const group of Array.isArray(hooks[hostEvent]) ? hooks[hostEvent] : []) {
+          if (!matcherMatches(group?.matcher, toolName)) continue;
+          for (const handler of Array.isArray(group?.hooks) ? group.hooks : []) {
+            if (handler?.if !== undefined) continue;
+            const info = classifyHandler(handler, { hostEvent, matcher: group?.matcher ?? null });
+            if (!info?.launcher || (info.host !== "claude-code" && info.host !== "claude")) continue;
+            if (dispatcherEvent && info.event !== dispatcherEvent) continue;
+            if (step && !info.steps.includes(step)) continue;
+            if (entryAlive(info, { env: { ...process.env, ...(env ?? {}) } })) return true;
+          }
+        }
+      }
+    }
+  } catch {
+    // unreadable settings: nothing is known to serve it
+  }
+  return false;
 }
 
 /**

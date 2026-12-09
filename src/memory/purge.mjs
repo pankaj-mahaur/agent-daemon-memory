@@ -86,6 +86,11 @@ export function purgeLearnings(handle, ids, { compact = true } = {}) {
       // older store without the table
     }
     try {
+      handle.run(`UPDATE correction_events SET learning_id = NULL, norm_key = NULL WHERE learning_id IN (${marks})`, list);
+    } catch {
+      // older store without the column
+    }
+    try {
       // L8 (weekly `captured`, design decision 10): a gone note keeps one `captured` event, its
       // first; re-captures of it (said again while it waited) were never new notes.
       handle.run(

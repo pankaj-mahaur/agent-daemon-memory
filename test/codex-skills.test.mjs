@@ -21,9 +21,9 @@ const made = [];
 after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
-const NAMES = ["remember", "recall", "report", "forget", "restore", "mode", "verify-run", "verify-report", "verify-plan", "verify-trust"].map((c) => `${PRODUCT.package}-${c}`);
+const NAMES = ["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust"].map((c) => `${PRODUCT.package}-${c}`);
 // The verification pack's six skills, installed beside the command skills (verification plan D12).
-const PACK = ["verify", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"];
+const PACK = ["verify-change", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"];
 const ALL = [...NAMES, ...PACK];
 
 function home() {

@@ -11,7 +11,8 @@
 //                 hooks: ad's hook dispatcher with --plugin, exec form (L3, D18): no
 //                 shell in front, so a path with spaces or a missing Git Bash can't break
 //                 it; needs Claude Code 2.1.314+. UserPromptSubmit: capture, remember,
-//                 recall; SessionStart; the scheduled-prompt and subagent records. No
+//                 recall; SessionStart; the scheduled-prompt and subagent records; Stop,
+//                 SessionEnd and PreCompact for the session-end learning loop. No
 //                 tool.before: setup writes that one (a plugin can't require a version).
 //                 Capture files go to projectDataDir (P5.2), so no repo gets a folder.
 //   agent-plugin  <out>/agent-plugin/agent-daemon-memory: Agent Plugins 1.0.0
@@ -117,7 +118,7 @@ function writeSkill(pluginDir) {
 
 // The verify pack's entry skills whose references/ ship (D17). Only these folders, only
 // references/*.md, only from the repo's source tree.
-export const VERIFY_PACK_SKILLS = ["verify", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"];
+export const VERIFY_PACK_SKILLS = ["verify-change", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"];
 const VERIFY_PACK_SRC = path.join(REPO, "skills", "verify");
 const AGENTS_SRC = path.join(REPO, "agents");
 const mdFiles = (dir) => {
@@ -306,6 +307,11 @@ function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code",
       PreToolUse: [{ matcher: "^(Write|Edit|MultiEdit|NotebookEdit)$", hooks: [claudeHook_("tool.before", 5)] }],
       PostToolUse: [{ matcher: "CronCreate|ScheduleWakeup", hooks: [claudeHook_("tool.after", 5)] }],
       SubagentStop: [{ hooks: [claudeHook_("subagent.stop", 5)] }],
+      // The session-end learning loop (docs/session-end.md): an end phrase then at most one Stop block per session,
+      // a SessionEnd marker (session.mark: the memory product's own event, apart from ad's session.end digest), a PreCompact snapshot.
+      Stop: [{ hooks: [claudeHook_("stop", 5)] }],
+      SessionEnd: [{ hooks: [claudeHook_("session.mark", 3)] }],
+      PreCompact: [{ hooks: [claudeHook_("pre.compact", 5)] }],
     },
   });
   writeCommon(plugin, version);

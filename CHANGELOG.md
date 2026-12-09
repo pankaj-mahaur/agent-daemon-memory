@@ -2,6 +2,55 @@
 
 ## Unreleased
 
+- Changed (skill listing budget, plan v16.2): the verification router skill is renamed
+  `verify-change` (it was `verify`; the typed commands `verify-run`, `verify-report`,
+  `verify-plan`, `verify-trust` keep their names). It is now the pack's only model-invocable skill:
+  the five technique skills (`verify-tests`, `verify-quality`, `verify-security`, `verify-ui`,
+  `verify-ship`) carry `disable-model-invocation: true` (and `allow_implicit_invocation: false`
+  in Codex's `agents/openai.yaml`) and the router reads them. The plugin's model-invocable skill
+  listing drops from about 4,700 to about 1,150 characters, held under 5,000 by
+  `test/skill-listing-budget.test.mjs`; the plugin ships 11 typed commands, held at 15 or fewer.
+- New: the session-end learning loop (M5, [docs/session-end.md](docs/session-end.md)). At the end of a
+  session that changed something or drew a correction, one pass in your own session turns what
+  happened into proposals (skills, doc edits, new docs, notes, a handoff, test gaps) that wait in
+  the review queue. The plugin makes no model call: a code-only gate (trivial = no edits and no
+  corrections; subagent, headless and flow-run sessions skipped) and collector build a capped,
+  scrubbed brief, and a code-only submit step validates, dedups (70% overlap becomes an update),
+  screens for injection, scrubs secrets and personal content, and stores pending proposals.
+  - Triggers: the typed `/agent-daemon-memory:wrap-up` command, an end phrase in the prompt hook,
+    one Stop block per session after it, a SessionEnd marker, a PreCompact snapshot, and an offer at
+    the next start. Stop is a shared list (`src/hooks/stop-steps.mjs`): a block from an earlier step
+    (verification) wins the turn.
+  - Apply paths (new, token-only): skill new/update, doc update/new, note, handoff, test gap, each
+    with a base-hash check, an undo (`review undo <id>`) and symlink/`..` escapes refused. Only the
+    review command reaches them; a guard test checks the import graph and mutation-checks the gate.
+  - `review` shows one queue; `review --wrapup [--kind docs]`; tier C (skills) is never batch-accepted,
+    docs join the first batch key; proposals expire after 14 days and go outdated when their target
+    changes. A SessionStart line says "N proposals ready".
+  - `config wrapup off|offer|auto` (default auto, widening needs your own terminal), per-kind and
+    per-path opt-outs, `AD_WRAPUP=off`, `wrapup status|skip|brief|submit`. New tools `wrapup_brief`
+    and `wrapup_submit` (they write pending data only). New routes: `stop`, `session.mark`
+    (SessionEnd), `pre.compact`; `setup --no-plugin` writes them too.
+- New: `protect off|on|status`, a switch you can use to turn self-protection off and on
+  (`rules pause` never touched it). `protect off [--for 30m|1h|1d | --until-resume]` runs only
+  in your own terminal with the proof `rules pause` takes (the review checks and a typed
+  code); it is refused from the agent's shell, from a script with no terminal and from piped
+  input. `protect on` and `protect status` always run. While it is off the check makes no
+  decision, the hook log says `self-protect: off`, `doctor` shows "self-protection off since …
+  (until …)" and the session start says so. The state is one file in ad's guarded
+  `memory/` folder; a missing, malformed, linked or expired file means on. Rules and the starter
+  safety policy are not affected (docs/rules.md says how to pause all three). An agent can't
+  turn it off: not with the verb (bare, wrapped, nested), not by writing the file.
+- Fix: self-protection judges a `cd` or write target with a glob or braces that can name ad's
+  state (`cd ~/.agent-d*/memory`, `echo x > ~/.agent-d*/memory/a`, `~/.agent-{daemon,x}/…`), a
+  `cd` through `CDPATH`, and the file name of the self-protection switch in any folder. A
+  program not known to only read that names ad's state in inline code, a bind mount or a remote
+  path, or runs inside it with no file argument, asks. A redirect on an ad command is a write
+  (`ad report > <state file>`). A link, mount or `mv -T` that replaces ad's root or a folder above
+  it is denied. A verb with a glob in it (`ad prot*ect off`) is stopped. Path-like strings in MCP
+  tool input are judged as a file tool's when a host routes the call to the check; ad's own entry
+  matches the shell and Write/Edit tools only, which `doctor` now says.
+
 - New (verify from flows, S-VX): three MCP tools put the verify engine in an agent's hands.
   `verify_run({cwd?, budget?, session?})` runs the checks on the 60-second agent budget and
   returns the verdict and counts; `verify_trust({cwd?, base?, mutate?})` is the trust gate
@@ -106,6 +155,77 @@
   own `del`, a `~`, or the word `rm` in their text; the delete must be a command in a string
   the code runs (`subprocess.run(['rm', ...])`, `os.system('rm ...')`, `.shell rm`).
   Writes to ad's state, host settings, PATH shims and real deletes are judged as before.
+- API v2 (additive, V8), so ad carries no memory code of its own: a light
+  `agent-daemon-memory/text` entry (token estimate, brief budget, untrusted line, the
+  neutralizers, `safeNoteText`, managed-block read/replace, memory-file listing, host ids;
+  no store imports, ~20 ms); `install.adoptLauncher(handlers, { file })` and
+  `install.restoreFailOpen()` (user's own terminal); `rules.switch(token)` (lowering needs
+  the token); `review.interactive({ offerSafety, afterRules })` (a raw `afterRuleStep`, which
+  received the token, is no longer passed through); `review.terminalProof()` (read-only);
+  `learnings.forget(token, id, { removeRule })`; `ingest.run({ logReason })`;
+  `portability.exportStore({ to })` refuses a newer store, `importStore(token, { from })`.
+- API v2 (additive, API_VERSION stays 2), ad's last gaps: `runCli` takes `appId` (or an ad
+  `memory`) so notices name ad's commands (`ad rules …`, `ad safety …`), and `cwd` (no
+  `process.chdir`); `review.interactive`'s `onSkillProposal` may decide a skill proposal
+  inline (accept and reject still need the review token); read-only `review.held` /
+  `heldCount`, `projects.migrateReport`, `recall.brief` and `install.ledger`; the gated
+  `projects.migrate(token)`; `learnings.list({ all: true })` for ad's viewer (text always
+  rendered safely). `install.adoptLegacy` keeps ad's half of session start (a launcher
+  entry plus ad's `--ad-only` entry), writes nothing while the launcher isn't installed,
+  and a dry run returns the resulting hooks map.
+  Also: `store.sessions.list` rows carry `edits`; `learnings.list` rows carry `derivation`,
+  `observedCount`, `retrievalCount`, `sessionId`, `captureRef`, and it takes lists for
+  `cwd`/`slug`, `since: { sessionId | captureRef }` and `excludeQuarantinedPending`;
+  `routeAdvice.followedSessions({ days })`; `proposals.resolve(token, id, { status, note })`
+  (ad only, review token) records the user's decision.
+  `agent-daemon-memory/mcp` adds `runServer({ appId, root, home, env, project, host })`
+  (in-process stdio), and `SERVER_PATH` takes `--app ad`: replies name ad's commands.
+- API v2 (additive, API_VERSION stays 2): read-only list readers for hosts instead of raw
+  SQL: `store.sessions.list({ cwd, slug, status, limit })`, `learnings.list({ cwd | slug |
+  global, status, category, origin, limit, offset })`, `skills.failures({ skillName, days,
+  limit })` and `proposals.list({ status, kind, limit })`; each returns `[]` without a
+  SQLite driver; `learnings.list` gives `active` and `pending` notes by default, and only
+  ad gets raw text or other statuses. `proposals.record(row)` (appId `"ad"` only, always
+  `queued`). `review.remember(token, text, { cwd })` (appId `"ad"` only): the user's note,
+  active at once through the CLI remember path; needs a review token under 10 minutes old
+  and refuses in an agent's shell or without a terminal.
+  `user.representation` takes `scope: "global"` and `safeText` (render as session-start
+  does). `agent-daemon-memory/hooks` adds `launcherServes({ host, event, toolName, step,
+  home, env, cwd })` (does a live launcher entry in Claude Code's settings serve this event
+  for this tool) and `closeHooks()` (waits for in-process `dispatchHook` calls, then closes the store
+  they opened). Its matcher check refuses over-long and backtracking patterns.
+- API v2: `agent-daemon-memory/hooks` exports `dispatchHook(event, input, opts)`, the
+  hook dispatcher run in process (same output as the child process, never exits), and
+  `HOOK_PATH`. `runHook` stays. `bin/hook.mjs` is now a thin wrapper around it.
+- API v2: `createMemory()` adds `store.sessions` (upsert, digest info, settled
+  statuses), `skills`, `routeAdvice`, `stats`, `learnings.search`/`recent`,
+  `user.representation` and `projects.slugOf`/`dataDir`/`ensureIgnore`/`markOwnFolder`/
+  `ownFolderIsUsers`. Each memory uses its own store and root, not the process default.
+- API v2: `createMemory()` adds `ingest.run` (strip private parts, classify, apply and
+  write the session log in one call), `ingest.screen`, `ingest.isInjectedContext`,
+  `review.archive`/`promote`/`counts`/`interactive`, `rules.remove`, `maintenance.run`
+  and `safety.scan`. Archive and remove need a review token and refuse in an agent's
+  shell or without a terminal, as the CLI does. `interactive` hands skill proposals to
+  the host's `onSkillProposal` callback and leaves them queued.
+- A dispatcher entry with `--ad-only` is ad's own: setup and repair never remove,
+  rewrite or take it over.
+- New CLI verbs `held [accept|release|drop <id>]`, `assign <table>:<id> --project
+  <folder>` / `assign --list` and `consolidate [--dry-run] [--apply-merges]
+  [--apply-stale]`, the same as `ad memory held|assign|consolidate`. The code moved here
+  from agent-daemon (`runtime/src/memory/assign.mjs`, `consolidate.mjs`, `held.mjs`,
+  `runtime/src/security/agent-shell.mjs` and their tests, at agent-daemon 37be1db, with
+  their history). Their notices name the pinned npx command, or the caller's.
+- `runCli(argv, ctx)` takes `ctx.commandName` (how help and notices name the commands,
+  e.g. `"ad memory"`; default the pinned npx command) and `ctx.out` (a function or a
+  writable that gets each line; default `process.stdout`, `null` for none). Help names it
+  in a `Usage:` line. API_VERSION stays 2.
+- API v2: `createMemory()` adds `portability.exportStore`/`importStore`/`inspect` (the
+  store copy, scoping, content hashes and merge that ad's `runtime/src/portability`
+  did with the package's tables directly; import is token-gated, refuses an agent's
+  shell and a newer schema, and dry runs write nothing) and `install.entries`/
+  `adoptLegacy` (ad's older hook entries on Claude Code and Codex rewritten to launcher
+  and `--ad-only` entries, with a backup and ledger items, idempotent). API_VERSION
+  stays 2.
 
 ## 3.3.0 (beta)
 
@@ -212,6 +332,10 @@ its Claude Code marketplace and its release pipeline.
 - `repair` says "repair" in its header, and where its own hooks are set up it says they
   capture once trusted in /hooks (it said "No ad hooks here").
 - Uninstall's "Left on disk" lists `hooks/`, `recall/` and `locks/`.
+- Corrections the prompt hook captures are correction events too, so report's
+  "Corrections captured" matches its week rows: exact repeats of accepted lessons
+  count, a lesson shown twice and repeated gets a reword proposal, the event is
+  written with the note, and the digest doesn't count the same session again.
 - Release: `release-memory.yml` publishes only from `main` (dry runs from any
   branch) in two jobs: npm (OIDC only, skips a version already published) and
   release (GitHub release on the built commit, replaced on re-run; mirrors; the
