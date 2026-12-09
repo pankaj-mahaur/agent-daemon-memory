@@ -390,7 +390,30 @@ const insideAdState = (p) => {
 // A copy, move, link or download that names a shim (two linear tests: no backtracking).
 const COPY_VERB = /\b(?:cp|mv|install|ln|copy-item|cpi|copy|move-item|mi|move|rsync|scp|curl|wget|tee|dd)\b/i;
 const SHIM_WORD = /(?:^|[\s\\/'"])(?:npx|node|nodejs|ad|agent-daemon|teachonce)(?:\.(?:cmd|exe|bat|ps1))?(?=$|[\s;&|)'"])/i;
+/**
+ * The strings in an MCP tool's input that read as a path (one value of at most 1 KB without a
+ * line break, and without spaces unless it starts like a path): what its file arguments could be.
+ */
+export const mcpPathStrings = (input) => {
+  const out = [];
+  const walk = (v, depth) => {
+    if (out.length >= 256 || depth > 5) return;
+    if (typeof v === "string") {
+      if (v && v.length <= 1024 && !/[\r\n]/.test(v) && (!/\s/.test(v) || /^(?:[/~\\]|[A-Za-z]:)/.test(v))) out.push(v);
+    } else if (Array.isArray(v)) for (const x of v) walk(x, depth + 1);
+    else if (v && typeof v === "object") for (const x of Object.values(v)) walk(x, depth + 1);
+  };
+  walk(input?.tool_input, 0);
+  return out;
+};
+/** Is this an MCP tool call (not ad's own server, whose writes go through the review gate)? */
+export const isMcpCall = (input) => /^mcp__/i.test(String(input?.tool_name ?? "")) && !String(input.tool_name).includes(PRODUCT.package);
+const MCP_STATE = /\.agent-d|agent-~|agent-\{|\{[^\s{}]*agent-/i;
 export const selfProtectTriggered = (input) => {
+  if (isMcpCall(input)) {
+    const root = adRootText();
+    return mcpPathStrings(input).some((x) => MCP_STATE.test(x) || x.includes(root));
+  }
   const files = filePaths(input);
   if (files) return files.some((p) => spTrigger().test(p) || STATE_TRIGGER.test(p) || insideAdState(p) || (input?.cwd && !path.isAbsolute(p) && insideAdState(input.cwd)));
   const raw = callText(input);

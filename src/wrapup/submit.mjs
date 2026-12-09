@@ -1,0 +1,262 @@
+// The submit step (13 §3 step 4, §5.4, §7): takes the model's JSON and decides, in code,
+// what is stored. For each proposal: validate the shape; drop what holds a secret; scrub
+// secrets and personal content; screen for injection (a hit is stored FLAGGED, never batch
+// chosen, never applied); check that its evidence is a literal substring of what the brief
+// showed (a quote not found flags it); dedup against the skills and docs on disk (a draft
+// at 70% or more is rewritten into an update, an earlier rejection is not proposed again);
+// resolve the target path against the allowlist; hash the target; store PENDING.
+//
+// This module can write pending proposals and nothing else: it imports no apply code, no
+// review service and no model client.
+
+import fs from "node:fs";
+import { contentFlags, texts } from "./screen.mjs";
+import { historyHashKey, keyedHash } from "../memory/proposal-tables.mjs";
+import { KINDS } from "./kinds.mjs";
+import { parseAnswer, validateProposal, LIMITS } from "./schema.mjs";
+import { scrub, holdsSecret, holdsAnySecret } from "./scrub.mjs";
+import { applyEdits, unifiedDiff, withinDiffCap } from "./diff.mjs";
+import { closestSkill, inventory, parseSkill, NEAR_AT } from "./skills.mjs";
+import { matchingDoc, resolveDocTarget } from "./docs.mjs";
+import { addProposal, duplicateOfPending, isRejected, pendingCount, supersedeOlder } from "./store.mjs";
+import { readConfig, kindEnabled, excluded, effectiveMode } from "./config.mjs";
+import { newestBrief, readBrief } from "./brief.mjs";
+import { readSession, recordPass, updateSession } from "./state.mjs";
+import { MAX_PENDING, MAX_PER_SESSION, MAX_BODY, normText, sha256 } from "./util.mjs";
+
+const norm = (s) => String(s ?? "").replace(/⏎/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+
+/** The identity a rejection and a repeat are keyed by (13 §5.4 step 5). null: never blocked (a handoff). */
+export function proposalKey(p) {
+  let raw;
+  if (p.kind === "skill-new" || p.kind === "doc-new") raw = `new|${p.target}`;
+  else if (p.target) raw = `${p.kind}|${p.target}|${normText(p.title)}`;
+  else if (p.text) raw = `${p.kind}|${normText(p.text)}`;
+  else return null;
+  return keyedHash(historyHashKey(), raw);
+}
+
+/** A quote shorter than this proves nothing (a few common words appear in any session). */
+export const MIN_QUOTE = 15;
+
+function scrubFields(p) {
+  const kinds = new Set();
+  let personal = 0;
+  const s = (v, max) => {
+    const r = scrub(v, { max });
+    r.secrets.forEach((k) => kinds.add(k));
+    personal += r.personal;
+    return r.text;
+  };
+  const out = { ...p, title: s(p.title, LIMITS.title), why: s(p.why, LIMITS.why), evidence: (p.evidence ?? []).map((q) => s(q, LIMITS.quote)) };
+  if (p.body !== undefined) out.body = s(p.body, MAX_BODY);
+  if (p.text !== undefined) out.text = s(p.text, LIMITS.text);
+  if (p.append !== undefined) out.append = s(p.append, MAX_BODY);
+  if (p.edits) out.edits = p.edits.map((e) => ({ old: e.old, new: s(e.new, LIMITS.editText) }));
+  return { p: out, secrets: [...kinds], personal };
+}
+
+const read = (file) => {
+  try {
+    return fs.readFileSync(file, "utf8");
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Store what is valid. `answer`: the model's JSON (object or text).
+ * @returns {Promise<{ok:boolean, saved:object[], skipped:{why:string, title?:string}[], line:string, session?:string}>}
+ */
+export async function submit({ cwd, answer, briefId = null, host = "unknown", env = process.env, now = Date.now() }) {
+  const parsed = parseAnswer(answer);
+  if (!parsed.ok) return fail(`the answer was ${parsed.why}`);
+  const raw = Array.isArray(parsed.value.proposals) ? parsed.value.proposals : null;
+  if (!raw) return fail("no proposals list in the answer");
+  const brief = readBrief(cwd, briefId ?? parsed.value.brief_id) ?? newestBrief(cwd);
+  if (!brief) return fail("no brief to check against: call wrapup_brief first");
+  const corpus = norm(brief.corpus);
+  const userCorpus = norm(brief.user_corpus ?? "");
+  const cfg = readConfig({ env });
+  const session = brief.session;
+  const state = readSession(cwd, session);
+  // Switched off (the setting or AD_WRAPUP=off) means nothing is stored either, unless the user ran the command themselves.
+  if (effectiveMode({ env }) === "off" && state?.status !== "typed") return fail("wrap-up is switched off");
+  // A submit answers an open brief of this session: one brief, one answer (a malformed answer leaves it open to retry).
+  if (!state || state.brief_open !== brief.id) return fail("no open brief for this session: call wrapup_brief first");
+  const room = MAX_PER_SESSION - (state.submitted ?? 0);
+  if (room <= 0) return fail(`this session already has ${MAX_PER_SESSION} proposals saved`);
+
+  const saved = [];
+  const skipped = [];
+  const skip = (why, title) => skipped.push({ why, ...(title ? { title: String(title).slice(0, 60) } : {}) });
+  let pending = pendingCount(cwd);
+  if (pending >= MAX_PENDING) return { ok: true, saved, skipped: [{ why: "the review queue is full (30 waiting)" }], line: `wrapup_submit: nothing stored: ${MAX_PENDING} proposals already wait for the user's review.`, session };
+  if (raw.length > LIMITS.hardProposals) skip(`more than ${LIMITS.hardProposals} proposals: only the first ${MAX_PER_SESSION} are considered`);
+
+  const inv = inventory(cwd, { env });
+  for (const item of raw.slice(0, LIMITS.hardProposals)) {
+    if (saved.length >= room) {
+      skip(`over the ${MAX_PER_SESSION}-per-session cap`, item?.title);
+      continue;
+    }
+    if (pending + saved.length >= MAX_PENDING) {
+      skip("the review queue is full", item?.title);
+      continue;
+    }
+    const v = validateProposal(item);
+    if (!v.ok) {
+      skip(v.why, item?.title);
+      continue;
+    }
+    let p = v.p;
+    if (!kindEnabled(p.kind, cfg)) {
+      skip(`${p.kind} is switched off`, p.title);
+      continue;
+    }
+    // A secret the model reproduced is dropped, not stored (a lower-confidence one is redacted below).
+    if (texts(p).some(holdsSecret)) {
+      skip("holds a secret", p.title);
+      continue;
+    }
+    const sc = scrubFields(p);
+    p = sc.p;
+    if (texts(p).some(holdsAnySecret)) {
+      skip("still holds a secret after scrubbing", p.title);
+      continue;
+    }
+    // Evidence: literal substrings of what the brief showed. Not found: flagged, never dropped silently.
+    const flags = contentFlags(p);
+    const needsEvidence = !["handoff", "test-gap"].includes(p.kind);
+    // Evidence only proves the quoted text exists in what the brief showed; it does not prove the proposal is right.
+    const quotes = p.evidence.filter((q) => q.length >= MIN_QUOTE);
+    const missing = quotes.filter((q) => !corpus.includes(norm(q)));
+    if (needsEvidence) {
+      if (!quotes.length) flags.push(`no evidence quoted (a quote needs ${MIN_QUOTE} characters or more)`);
+      else if (missing.length) flags.push("evidence not found in the session");
+      else if (quotes.length < p.evidence.length) flags.push("an evidence quote is too short to count");
+    }
+    p.evidence_from = quotes.length && !missing.length ? (quotes.some((q) => userCorpus.includes(norm(q))) ? "your typed turns" : "the assistant's text or the diff") : null;
+
+    const resolved = resolveTarget({ cwd, p, inv, env, cfg });
+    if (!resolved.ok) {
+      skip(resolved.why, p.title);
+      continue;
+    }
+    p = resolved.p;
+    if (p.target && p.kind !== "learning" && excluded(p.target, cfg)) {
+      skip("the path is excluded", p.title);
+      continue;
+    }
+    const key = proposalKey(p);
+    if (key && isRejected(cwd, key)) {
+      skip("rejected before", p.title);
+      continue;
+    }
+    if (duplicateOfPending(cwd, p)) {
+      skip("already waiting", p.title);
+      continue;
+    }
+    const rec = addProposal(cwd, { ...p, key, session, brief_id: brief.id, host, flagged: flags.length > 0, flags, redactions: { secrets: sc.secrets, personal: sc.personal } }, { now });
+    supersedeOlder(cwd, rec);
+    saved.push(rec);
+  }
+  if (session) {
+    recordPass(cwd, { session, proposed: saved.length, kind: state?.status === "typed" ? "typed" : "auto", at: now });
+    updateSession(cwd, session, (s) => ({ ...s, submitted: (s.submitted ?? 0) + saved.length, brief_open: null }));
+  }
+  const by = {};
+  for (const r of saved) by[KINDS[r.kind].label] = (by[KINDS[r.kind].label] ?? 0) + 1;
+  const parts = Object.entries(by).map(([k, n]) => `${n} ${k}`);
+  const why = {};
+  for (const s of skipped) why[s.why] = (why[s.why] ?? 0) + 1;
+  const flagged = saved.filter((r) => r.flagged).length;
+  const line = saved.length
+    ? `wrapup_submit: saved ${saved.length} for the user's review (${parts.join(", ")})${flagged ? `, ${flagged} flagged` : ""}${skipped.length ? `; dropped ${skipped.length}: ${Object.entries(why).map(([k, n]) => `${k}${n > 1 ? ` x${n}` : ""}`).join("; ")}` : ""}. Nothing was applied.`
+    : `wrapup_submit: nothing stored${skipped.length ? ` (${Object.entries(why).map(([k, n]) => `${k}${n > 1 ? ` x${n}` : ""}`).join("; ")})` : ""}.`;
+  return { ok: true, saved, skipped, line, session };
+
+  function fail(why) {
+    return { ok: false, saved: [], skipped: [], line: `wrapup_submit: ${why}.` };
+  }
+}
+
+/**
+ * Check a proposal's target against the disk and fill in what apply needs: the base hash of
+ * an existing file, the diff for the review, and the dedup rewrites (a skill-new at 70% or a
+ * doc-new that repeats a doc becomes an update).
+ */
+export function resolveTarget({ cwd, p, inv, env, cfg }) {
+  const kind = p.kind;
+  const fam = KINDS[kind].family;
+  if (p.target && excluded(p.target, cfg)) return { ok: false, why: "the path is excluded" };
+  if (fam === "skill") {
+    if (kind === "skill-new") {
+      const sk = parseSkill(p.body);
+      if (!sk.hasFrontMatter || sk.name !== p.target) return { ok: false, why: "a new skill's front matter must name it (name: <target>)" };
+      if (!sk.description || sk.description.length > 1024) return { ok: false, why: "a new skill needs a description of at most 1024 characters" };
+      const same = inv.find((s) => s.name === p.target);
+      const near = closestSkill({ description: sk.description, body: sk.body }, inv);
+      const hit = same ?? (near && near.verdict === "update" ? near.skill : null);
+      if (hit) {
+        // 70% or more (or the same name): the draft becomes an update of that skill, origin kept.
+        const text = read(hit.file);
+        if (text === null) return { ok: false, why: "the skill it overlaps can't be read" };
+        const append = `## Added from a session\n\n${sk.body.trim().slice(0, 1500)}`;
+        const r = applyEdits(text, { append });
+        if (!r.ok) return { ok: false, why: r.why };
+        const diff = unifiedDiff(text, r.text, { path: `${hit.name}/SKILL.md` });
+        if (!withinDiffCap(diff)) return { ok: false, why: "the diff is over 200 lines" };
+        const { body: _drop, ...rest } = p;
+        return { ok: true, p: { ...rest, kind: "skill-update", target: hit.name, scope: hit.scope, edits: [], append, base_sha256: sha256(text), rewritten_from: "skill-new", overlap: same ? 1 : Math.round(near.score * 100) / 100, diff: diff.text } };
+      }
+      const diff = unifiedDiff(null, p.body, { path: `${p.target}/SKILL.md` });
+      if (!withinDiffCap(diff)) return { ok: false, why: "the draft is over 200 lines" };
+      return { ok: true, p: { ...p, base_sha256: null, ...(near && near.score >= NEAR_AT ? { near: { name: near.skill.name, score: Math.round(near.score * 100) / 100 } } : {}), diff: diff.text } };
+    }
+    const hit = inv.find((s) => s.name === p.target);
+    if (!hit) return { ok: false, why: `no skill named ${p.target}` };
+    const text = read(hit.file);
+    if (text === null) return { ok: false, why: "that skill can't be read" };
+    const edit = kind === "skill-lesson" ? { append: `${/^##\s+lessons/im.test(text) ? "" : "## Lessons\n\n"}- ${p.append.replace(/^[-*]\s*/, "")}` } : { edits: p.edits, append: p.append };
+    const r = applyEdits(text, edit);
+    if (!r.ok) return { ok: false, why: r.why };
+    const diff = unifiedDiff(text, r.text, { path: `${hit.name}/SKILL.md` });
+    if (!withinDiffCap(diff)) return { ok: false, why: "the diff is over 200 lines" };
+    return { ok: true, p: { ...p, scope: hit.scope, base_sha256: sha256(text), diff: diff.text, ...(kind === "skill-lesson" ? { append: edit.append } : {}) } };
+  }
+  if (fam === "doc") {
+    if (kind === "doc-new") {
+      const match = matchingDoc(cwd, p.target, p.title);
+      if (match) {
+        const t = resolveDocTarget(cwd, match, { create: false });
+        if (!t.ok) return { ok: false, why: t.why };
+        const text = read(t.abs);
+        if (text === null) return { ok: false, why: "the doc it repeats can't be read" };
+        const r = applyEdits(text, { append: p.body });
+        if (!r.ok) return { ok: false, why: r.why };
+        const diff = unifiedDiff(text, r.text, { path: t.rel });
+        if (!withinDiffCap(diff)) return { ok: false, why: "the diff is over 200 lines" };
+        const { body: _drop, ...rest } = p;
+        return { ok: true, p: { ...rest, kind: "doc-update", target: t.rel, edits: [], append: p.body, base_sha256: sha256(text), rewritten_from: "doc-new", diff: diff.text } };
+      }
+      const t = resolveDocTarget(cwd, p.target, { create: true });
+      if (!t.ok) return { ok: false, why: t.why };
+      const diff = unifiedDiff(null, p.body, { path: t.rel });
+      if (!withinDiffCap(diff)) return { ok: false, why: "the new doc is over 200 lines" };
+      return { ok: true, p: { ...p, target: t.rel, base_sha256: null, diff: diff.text } };
+    }
+    const t = resolveDocTarget(cwd, p.target, { create: false });
+    if (!t.ok) return { ok: false, why: t.why };
+    const text = read(t.abs);
+    if (text === null) return { ok: false, why: "that doc can't be read" };
+    const r = applyEdits(text, { edits: p.edits, append: p.append });
+    if (!r.ok) return { ok: false, why: r.why };
+    const diff = unifiedDiff(text, r.text, { path: t.rel });
+    if (!withinDiffCap(diff)) return { ok: false, why: "the diff is over 200 lines" };
+    return { ok: true, p: { ...p, target: t.rel, base_sha256: sha256(text), diff: diff.text } };
+  }
+  // learning, handoff, test-gap: no file to hash.
+  return { ok: true, p: { ...p, base_sha256: null } };
+}
+

@@ -52,6 +52,14 @@ export async function runSessionStart(opts) {
     }
   } catch { /* fail-safe — never block session-start */ }
 
+  // Self-protection switched off by the user (`protect off`): one line, every session.
+  try {
+    const { adRoot } = await import("./ad-root.mjs");
+    const { offNotice } = await import("./hooks/self-protect-switch.mjs");
+    const note = offNotice({ root: adRoot(), now: opts.now ?? Date.now(), product: PRODUCT.displayName });
+    if (note) sections.unshift(`<!-- self-protection off -->\n${note}.`);
+  } catch { /* fail-safe — never block session-start */ }
+
   // 4c. The session brief (plan L6): this project's learnings, ranked against the
   //     cached repo context, tagged, within its budget — the only channel for them.
   //     Claimed once per session and event, so two entries never both send it.

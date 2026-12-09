@@ -12,7 +12,8 @@
 //                 hooks: ad's hook dispatcher with --plugin, exec form (L3, D18): no
 //                 shell in front, so a path with spaces or a missing Git Bash can't break
 //                 it; needs Claude Code 2.1.314+. UserPromptSubmit: capture, remember,
-//                 recall; SessionStart; the scheduled-prompt and subagent records. No
+//                 recall; SessionStart; the scheduled-prompt and subagent records; Stop,
+//                 SessionEnd and PreCompact for the session-end learning loop. No
 //                 tool.before: setup writes that one (a plugin can't require a version).
 //                 Capture files go to projectDataDir (P5.2), so no repo gets a folder.
 //   agent-plugin  <out>/agent-plugin/agent-daemon-memory: Agent Plugins 1.0.0
@@ -251,6 +252,11 @@ function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code",
       SessionStart: [{ hooks: [claudeHook_("session.start")] }],
       PostToolUse: [{ matcher: "CronCreate|ScheduleWakeup", hooks: [claudeHook_("tool.after", 5)] }],
       SubagentStop: [{ hooks: [claudeHook_("subagent.stop", 5)] }],
+      // The session-end learning loop (docs/session-end.md): an end phrase then at most one Stop block per session,
+      // a SessionEnd marker (session.mark: the memory product's own event, apart from ad's session.end digest), a PreCompact snapshot.
+      Stop: [{ hooks: [claudeHook_("stop", 5)] }],
+      SessionEnd: [{ hooks: [claudeHook_("session.mark", 3)] }],
+      PreCompact: [{ hooks: [claudeHook_("pre.compact", 5)] }],
     },
   });
   writeCommon(plugin, version);

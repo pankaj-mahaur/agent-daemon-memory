@@ -90,7 +90,7 @@ test("Claude Code: marketplace and plugin manifests, ./ paths, the hooks wrapper
   for (const h of handlers) {
     assert.equal(h.command, "node", JSON.stringify(h));
     assert.equal(h.args[0], "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs");
-    assert.match(h.args[1], /^(prompt\.submit|session\.start|tool\.after|subagent\.stop)$/);
+    assert.match(h.args[1], /^(prompt\.submit|session\.start|tool\.after|subagent\.stop|stop|session\.mark|pre\.compact)$/);
     assert.deepEqual(h.args.slice(2), ["--host", "claude-code", "--plugin"]);
   }
   // No tool.before in the plugin: setup writes it (a plugin can't require a Claude Code version).
@@ -108,14 +108,14 @@ test("Claude Code: marketplace and plugin manifests, ./ paths, the hooks wrapper
 
 test("Claude Code: the command skills (typed only), the memory skill (model-invocable), README, LICENSE, author, icon", () => {
   const front = (f) => /^---\r?\n([\s\S]*?)\r?\n---/.exec(fs.readFileSync(f, "utf8"))[1];
-  for (const c of ["remember", "recall", "report", "forget", "restore"]) {
+  for (const c of ["remember", "recall", "report", "forget", "restore", "wrap-up"]) {
     const f = path.join(CC_PLUGIN, "skills", c, "SKILL.md");
     assert.match(front(f), /^disable-model-invocation: true$/m, `${c}: only when the user types /${NAME}:${c}`);
     assert.match(front(f), new RegExp(`^name: ${c}$`, "m"));
     assert.ok(fs.readFileSync(f, "utf8").includes(`npx -y ${NAME}@${version} `), `${c}: commands pinned to this version`);
   }
   assert.doesNotMatch(front(path.join(CC_PLUGIN, "skills", NAME, "SKILL.md")), /disable-model-invocation/, "the memory skill stays model-invocable");
-  assert.deepEqual(fs.readdirSync(path.join(CC_PLUGIN, "skills")).sort(), [NAME, "forget", "recall", "remember", "report", "restore"].sort(), "forget and restore since L5");
+  assert.deepEqual(fs.readdirSync(path.join(CC_PLUGIN, "skills")).sort(), [NAME, "forget", "recall", "remember", "report", "restore", "wrap-up"].sort(), "forget and restore since L5, wrap-up since M5");
   // The plugin directory refuses a plugin without a README (40+ words) and a licence; it warns without author and icon.
   const readme = fs.readFileSync(path.join(CC_PLUGIN, "README.md"), "utf8");
   assert.ok(readme.split(/\s+/).filter(Boolean).length >= 40);
