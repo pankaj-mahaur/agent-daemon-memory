@@ -1,5 +1,7 @@
 // L2 part 4: hook latency budgets (02 §3). Each hook is spawned as the host
 // spawns it and timed against `node -e 0` spawned the same way, alternating,
+// (The launcher and Codex-through-pwsh budgets are in hook-latency-launcher.test.mjs and
+// hook-latency-codex.test.mjs: one file each, so each stays inside CI's per-file limit.)
 // so both see the same machine load; the check is on p50s.
 //
 //   budget (ms)                    Linux  macOS  Windows
@@ -23,7 +25,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
 import { HOOK_PATH } from "../src/hooks/routes.mjs";
 import { open } from "../src/memory/sqlite.mjs";
 import { check, fixture, measure, payloads } from "../testkit/hook-latency.mjs";
@@ -38,56 +39,6 @@ test("hook latency (Claude Code, exec form): p50 within the budget's ratio to no
     for (const [label, event, payload, extra = [], budget = event] of payloads(fx.project)) {
       const m = measure([process.execPath, [HOOK_PATH, event, ...extra], JSON.stringify(payload), fx.env], floor);
       const res = check(budget, m, m.floor, `claude${label}`);
-      t.diagnostic(res.line);
-      if (!res.ok) failed.push(res.line);
-    }
-    assert.deepEqual(failed, []);
-  } finally {
-    // L6: session start starts the repo-context job, whose git may still hold the project folder.
-    await waitForRecallJobs(fx.root);
-    fs.rmSync(fx.home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-  }
-});
-
-test("hook latency through the stable launcher (L3): the same budgets, the extra module load included", { timeout: 600_000 }, async (t) => {
-  const fx = fixture();
-  try {
-    (await open({ dbPath: path.join(fx.root, "episodic.db"), noMigrate: false }))?.close();
-    // The launcher folder as install writes it, with this checkout registered as the clone dist.
-    const { installLauncher, makeContext } = await import("../src/memory-install/install.mjs");
-    const runtime = path.resolve(path.dirname(HOOK_PATH), "..");
-    installLauncher(makeContext({ env: fx.env, home: fx.home, root: fx.root, packageRoot: runtime, viaLauncher: false, out: () => {} }));
-    const launcher = path.join(fx.root, "memory", "launch", "run.mjs");
-    const floor = [process.execPath, ["-e", "0"], "", fx.env];
-    const failed = [];
-    for (const [label, event, payload] of payloads(fx.project).filter((p) => p.length === 3)) {
-      const m = measure([process.execPath, [launcher, "hook", event, "--host", "claude-code"], JSON.stringify(payload), fx.env], floor);
-      const res = check(event, m, m.floor, `launcher${label}`);
-      t.diagnostic(res.line);
-      if (!res.ok) failed.push(res.line);
-    }
-    assert.deepEqual(failed, []);
-  } finally {
-    // L6: session start starts the repo-context job, whose git may still hold the project folder.
-    await waitForRecallJobs(fx.root);
-    fs.rmSync(fx.home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-  }
-});
-
-const hasPwsh = process.platform === "win32" && spawnSync("pwsh", ["-NoProfile", "-Command", "exit 0"], { windowsHide: true }).status === 0;
-
-test("hook latency (Codex on Windows, through pwsh): p50 within the budget's ratio to pwsh running node -e 0", { skip: !hasPwsh && "Windows with pwsh only", timeout: 900_000 }, async (t) => {
-  const fx = fixture();
-  try {
-    (await open({ dbPath: path.join(fx.root, "episodic.db"), noMigrate: false }))?.close();
-    const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
-    const floor = ["pwsh", ["-NoProfile", "-Command", `& ${q(process.execPath)} -e 0`], "", fx.env];
-    const node = [process.execPath, ["-e", "0"], "", fx.env];
-    const nodeFloor = measure(node, node).floor;
-    const failed = [];
-    for (const [label, event, payload] of payloads(fx.project).filter((p) => p.length === 3)) {
-      const hook = ["pwsh", ["-NoProfile", "-Command", `& ${q(process.execPath)} ${q(HOOK_PATH)} ${event} --host ad`], JSON.stringify({ ...payload, turn_id: "t" }), fx.env];
-      const res = check(event, measure(hook, floor), nodeFloor, `codex${label}`);
       t.diagnostic(res.line);
       if (!res.ok) failed.push(res.line);
     }
