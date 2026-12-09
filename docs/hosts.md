@@ -47,6 +47,18 @@ Then one step in your own terminal, `npx -y agent-daemon-memory@<version> setup`
 - **The skill** `agent-daemon-memory` tells the agent when to search, what to record and that results are notes, not instructions.
 - **Three commands** you type (the model never starts them): `/agent-daemon-memory:remember <text>` saves a note for your review (the line "Saved for review: …" is the receipt), `/agent-daemon-memory:recall <topic>` searches this project's notes, and `/agent-daemon-memory:report` shows whether memory is working here.
 
+- **Work modes** (see the README): `/agent-daemon-memory:mode [name|off]` in Claude Code
+  (from the plugin's next release), `$agent-daemon-memory-mode [name|off]` in Codex (setup
+  writes the skill), the `memory_mode` tool on every host (it only tightens, so an agent can't loosen or clear your mode). The prompt hook sets and injects the
+  mode; read-only's ask before writes needs `tool.before` (setup), so hosts with the record
+  tools only get the mode as guidance through `memory_mode`.
+
+| Host | Choose a mode | Mode noticed in prompts | read-only asks before writes |
+|---|---|---|---|
+| Claude Code | `/agent-daemon-memory:mode`, `memory_mode` | yes (prompt hook) | yes, with setup's `tool.before` |
+| Codex | `$agent-daemon-memory-mode`, `memory_mode` | yes (prompt hook) | yes, with setup's `tool.before` |
+| Cursor, VS Code, Gemini CLI, others | `memory_mode` | no (no prompt hook) | no |
+
 ## Skills you accepted
 
 Skills are not part of these packages: a skill you accepted in `ad review` is yours and stays out of anything public. ad writes it to each host instead (see [Reviewing skill changes](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/workflow.md#reviewing-skill-changes)):

@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { COMMANDS, codexSkillName, invocation, renderCommandSkill, reportCommand, searchToolNames } from "../src/memory-install/command-skills.mjs";
+import { COMMANDS, codexSkillName, invocation, renderCommandSkill, reportCommand, searchToolNames, verifyCommand, verifyProgram } from "../src/memory-install/command-skills.mjs";
 import { PRODUCT } from "../src/product.mjs";
 
 const VERSION = "3.1.0";
@@ -83,6 +83,25 @@ test("report: the plugin's own copy (allowed-tools scoped to it) or the launcher
   const cx = md("codex", "report");
   assert.ok(cx.includes('node "C:/Users/x/.agent-daemon/memory/launch/run.mjs" report'), "forward slashes: one spelling in every shell");
   assert.throws(() => reportCommand("codex", {}), /launcher/);
+});
+
+test("verify-run and verify-report: one engine call each, the plugin's copy or the launcher's verify verb", () => {
+  for (const [c, args] of [["verify-run", "run --budget full"], ["verify-report", "report"]]) {
+    const cc = md("claude-code", c);
+    assert.ok(cc.includes(`node "\${CLAUDE_PLUGIN_ROOT}/server/verify.mjs" ${args}`), `${c}: the plugin's own engine`);
+    assert.equal(frontOf(cc)["allowed-tools"], 'Bash(node "${CLAUDE_PLUGIN_ROOT}/server/verify.mjs":*)', "Bash scoped to the engine only");
+    const cx = md("codex", c);
+    assert.ok(cx.includes(`node "C:/Users/x/.agent-daemon/memory/launch/run.mjs" verify ${args}`), `${c}: the launcher's verify verb`);
+    assert.equal(frontOf(cx)["allowed-tools"], undefined);
+    assert.equal(verifyCommand("codex", c, { launcher: LAUNCHER }), `node "C:/Users/x/.agent-daemon/memory/launch/run.mjs" verify ${args}`);
+  }
+  assert.match(md("claude-code", "verify-run"), /not a pass/, "no applicable technique is never a pass");
+  assert.match(md("claude-code", "verify-run"), /fix the code, not the test/);
+  assert.match(md("codex", "verify-report"), /\$agent-daemon-memory-verify-run/, "points at the run when there is no summary");
+  assert.match(md("claude-code", "verify-run"), /verification engine is not installed yet: update the package/, "a clear message before the engine ships");
+  assert.match(md("codex", "verify-report"), /verification engine is not installed yet/);
+  assert.throws(() => verifyProgram("codex", {}), /launcher/);
+  assert.ok(!COMMANDS.includes("verify-tests") && !COMMANDS.includes("verify"), "typed names never collide with the entry skills");
 });
 
 test("remember: points at the receipt and the review, and says not to save it twice", () => {

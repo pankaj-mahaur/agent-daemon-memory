@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Fix (work modes): the `memory_mode` tool, an agent's call, no longer stamps its changes as the
+  user's. It writes `source: "tool"` and may only tighten (`plan-only`, `read-only`, `guided`,
+  `part-by-part`, `step-through`): it never relaxes, replaces or clears a mode you set with the mode
+  command or that the prompt hook noticed in your words, and `nonstop`, `loop`, `parallel`,
+  `commit-each` and `ship` stay yours. A mode record with a mode name this version doesn't know is
+  corrupt everywhere (the verify engine already failed safe; the read-only check now asks before
+  writes too). The check before tool calls also covers `NotebookEdit`, as read-only and the trust
+  guard already did.
+- Changed (skill listing budget, plan v16.2): the verification router skill is renamed
+  `verify-change` (it was `verify`; the typed commands `verify-run`, `verify-report`,
+  `verify-plan`, `verify-trust` keep their names). It is now the pack's only model-invocable skill:
+  the five technique skills (`verify-tests`, `verify-quality`, `verify-security`, `verify-ui`,
+  `verify-ship`) carry `disable-model-invocation: true` (and `allow_implicit_invocation: false`
+  in the setup route's `agents/openai.yaml`) and the router reads them. The plugin's model-invocable skill
+  listing drops from about 4,700 to about 1,150 characters, held under 5,000 by
+  `test/skill-listing-budget.test.mjs`; the plugin ships 11 typed commands, held at 15 or fewer.
 - New: the session-end learning loop (M5, [docs/session-end.md](docs/session-end.md)). At the end of a
   session that changed something or drew a correction, one pass in your own session turns what
   happened into proposals (skills, doc edits, new docs, notes, a handoff, test gaps) that wait in
@@ -53,6 +69,99 @@
 - Change: `prove` is a typed alias with no setting, the `debug` slot is `diagnose`, and the six `*-run`
   workflows say they are started by their preset. A part step on a preset without a part cap no longer
   stops (and brakes) the run.
+- New (verify from flows, S-VX): three MCP tools put the verify engine in an agent's hands.
+  `verify_run({cwd?, budget?, session?})` runs the checks on the 60-second agent budget and
+  returns the verdict and counts; `verify_trust({cwd?, base?, mutate?})` is the trust gate
+  against a ref or sha, with mutation only when asked and a tool is already installed (no
+  downloads); `verify_status({cwd?, session?})` now takes a folder and a session and, with no
+  `cwd`, also names the newest run in a linked worktree. `cwd` must be the server's project
+  folder or a linked git worktree of the same repository (same `git --git-common-dir`, a
+  work tree's top, listed by `git worktree list`); anything else is refused. Work modes
+  apply: `read-only` and `plan-only` run nothing, a tool call can only tighten the mode and
+  never runs more than the agent budget, and results are scrubbed. Run state now records
+  `worktreeOf`, and the engine reads `CLAUDE_CODE_SESSION_ID` when there is no `--session`
+  or `AD_SESSION_ID`.
+- Changed (verify): tests that ran and exited 0 without counts the engine can read (a plain
+  `node test.js`) report `Ran, exit 0, counts unknown. This is not a pass.` (verdict
+  `counts-unknown`) instead of `Incomplete`. Counts are also read from plain TAP, `cargo
+  test`, `go test -v` and `bun test`.
+- Verification, languages: the engine now runs Go, Rust and Java/Kotlin end to end. Go gets
+  `go test -json ./...` and `go vet ./...` (each Go module the diff touches), Rust gets
+  `cargo test` (the touched crates of a workspace, `-p`) and `cargo clippy` where it is
+  installed, Maven gets `mvn -q test` (touched modules, `-pl … -am`) and Gradle its wrapper
+  or installed `gradle` (`cleanTest test`, touched subprojects). Pass, fail and skip counts
+  come from each runner (go test events, cargo's result lines, the surefire and Gradle XML
+  reports). A toolchain that isn't installed is reported as not set up, with the step for
+  your OK, and the run is incomplete, never a pass; verify downloads no toolchain (a Gradle
+  wrapper runs only when its distribution is already cached; `GOTOOLCHAIN=local`,
+  `RUSTUP_AUTO_INSTALL=0` and Gradle's JDK auto-download off are set for the checks). On
+  Windows Maven's `mvn.cmd` runs as `java` on its classworlds jar, with no shell. Go, Rust,
+  Java and Kotlin are no longer listed as unsupported. See docs/verification.md.
+- New: the `verify_plan` MCP tool (read-only, no parameters): what verify would run for the
+  project's current diff, the commands and why, without running or writing anything.
+- New: lessons from repeated failures. When the same check fails for the same reason in
+  two verify runs (a service not running, a config or dependency missing), verify offers a
+  note for your review. The reason is a code from a fixed list, never the output; the text is
+  scrubbed and holds no output or path; it is saved pending and only active after you accept
+  it in your own terminal, never accepted by verify (a row that comes back active, provisional
+  or accepted is removed again). A secret-looking folder name is redacted in the evidence.
+- Verification, install polish: setup copies the six pack skills (each with its references) into the host's own skills folder on the route that has no plugin skills folder, the model-invocable entry skills beside the typed commands, with a marker and a sha256 per folder. Setting up again replaces only our unchanged folders and names a folder you edited, or one that isn't ours, as kept; uninstall removes only folders that still carry our marker. The skills name the launcher's `verify` verb as the engine. `doctor` gets verify rows (engine, pack skills per host with count and version, guard entry, settings, recorder entry, state size), each with a fix hint. `uninstall` lists the verify state as data left on disk; `uninstall --purge-data` deletes it after the typed confirmation. State files carry a format number and a file of another format is ignored, never a crash (a plugin update can leave one). See [docs/verification.md](docs/verification.md).
+- Verification router: the `verify` skill plans first (`verify.mjs plan`), routes each of
+  the 41 techniques to its pack skill and reference, and holds the honesty rules (fresh
+  evidence, no faked pass, your OK for shared environments and downloads). New commands
+  `verify-plan` (the plan, runs nothing) and `verify-trust` (tamper flags and mutation on
+  changed lines, time-boxed, no downloads), and the engine's `trust` verb. Verification
+  follows the work mode: `read-only` and `plan-only` run no repository scripts, `auto` keeps
+  the 60-second budget, `nonstop` runs the full plan; the summary names the mode. A
+  read-only `verifier` agent ships with the plugin for parallel analysis on Claude Code.
+- New (verification, part 7): the trust guard. While a verify run is active, an edit that
+  adds a skip, only or xfail to a test, drops its assertions or weakens one asks you first,
+  with a one-line reason; never a deny, once per file per session, recorded in the summary
+  instead (with a notice) when you set `AD_VERIFY_MODE=nonstop`; a run's own mode can't
+  loosen it. `verify-run` carries the session id, so the guard finds the run. The plugin gets a narrow PreToolUse entry for the edit tools; the
+  entry setup installs also covers patches and shell writes and now matches MultiEdit. With
+  no run active it is a no-op. Turning it off is your decision: `verify config guard=off`
+  in your own terminal (refused from the agent's shell) or `AD_VERIFY_GUARD=off`.
+- `verify run --mode` can only tighten the session's work mode and never grants `nonstop`: that comes
+  only from your session mode or `AD_VERIFY_MODE=nonstop` in the hook environment (a passed
+  `--mode nonstop` is ignored and the summary says so).
+- New: the `verify_status` MCP tool (read-only) and `verify status`: the last run's verdict
+  and the last recorded test run, for the agent to check before saying done.
+- New, off by default: the test-run recorder (`verify.recorder=on`, installed by setup)
+  records a test command's exit code and counts, never its output.
+- Verification pack, first part: the `verify-tests` skill tells the agent to prove a
+  change before calling it done, and how: unit, functional, component, regression, smoke,
+  coverage, mutation, property-based and fuzz, each with when to use it, a trust check
+  (red before the fix, a hand mutation it catches) and the evidence to report. Every
+  technique's example was run before it shipped.
+- New commands `verify-run` (check the current diff, write a summary) and `verify-report`
+  (show the last summary), on both command hosts. Install and, once per project, the
+  session start name the command in one line.
+- Docs: [verification](docs/verification.md) and [coverage](docs/COVERAGE.md), every
+  technique of the testing chart with its stage, file, who runs it and status.
+- New: the verify engine (`src/verify/`), the first half of the verification pack. It
+  reads the project (JavaScript/TypeScript and Python, workspace monorepos scoped to the
+  packages the diff touches), picks checks for the diff with a reason and a cost, runs
+  them as parallel child processes without a shell (60 s for the agent, 5 min for the
+  full run, a time box per check), and writes one readable summary to
+  `~/.agent-daemon/verify/<project>/last-summary.md`. A docs-only change, an unsupported
+  stack or a project without tests is reported as such, never as a pass. Evidence keeps
+  counts, exit codes and scrubbed commands only, for 14 days. Runs as
+  `node bin/verify.mjs`, the plugin's `server/verify.mjs` and
+  `npx agent-daemon-memory@beta verify`. See [docs/verification.md](docs/verification.md).
+- Build: the Claude Code plugin can now carry the verify pack's reference files and an
+  `agents/` folder.
+- New (verification, part 2): trust checks as pure modules under `src/verify/`, for the
+  verify engine to call. `trust.mjs` flags tests weakened by a diff (new skip/only/xfail,
+  weaker or dropped assertions, broader expected exceptions, snapshot swaps and rewrites,
+  early returns, assertions turned into log lines) across JS/TS, Python, Go, Rust and
+  Java, reads the git diff (`trustReport`), and proves a fix red to green in throwaway
+  worktrees (`redGreen`). `write-targets.mjs` names the paths a shell command writes.
+  `mutate.mjs` runs Stryker, mutmut, cargo-mutants, PIT or gremlins on the changed lines
+  only, in a throwaway worktree, never installs a tool, and is time-boxed (the whole
+  process tree is killed). Shell commands not on a read-only list count as unknown
+  writes; refs are resolved to commits so they can't become git options. See
+  docs/verification.md, "Trust checks".
 - Fix: self-protection no longer stops Python or JavaScript that only reads a path
   (`json.load(open('.claude/settings.json'))` from a heredoc). A path in such code counts as
   a read only when every mention of it is the argument of a known read-only call (`open(p)`
@@ -146,6 +255,16 @@ its Claude Code marketplace and its release pipeline.
   path built at run time (`export PATH=~/.local/bin:$PATH`, `declare -x`, `typeset`,
   `readonly`, `local`): setting a variable writes no file. Redirects on such a line, startup
   variables and the agent-shell marker are still checked.
+- New: work modes. `auto` (default: the agent picks the way of working and keeps going
+  between parts), `plan-only`, `read-only`, `guided`, `part-by-part`, `step-through`,
+  `nonstop`, `loop`, `parallel`, `commit-each`, `ship`. Choose one with
+  `/agent-daemon-memory:mode` or the `$agent-daemon-memory-mode` skill (the new `memory_mode`
+  tool, an agent's call, can only tighten and never replaces or clears a mode you set), or say it ("plan first", "just check", "one by one", "go on"): the prompt hook notices
+  it in your own typed words, records it for the session and names it in two short context
+  lines. A chosen mode wins over a noticed one; a new session starts at `auto`. Only
+  `read-only` is enforced: the check before tool calls asks before file and git writes. No
+  mode grants permission to commit, push, deploy, delete or spend.
+
 - Fix: `setup` after an install made without a terminal now also switches Claude Code's
   memory server from the record tools to hooks capture (with a backup, as
   `install --capture hooks` does), so `doctor` no longer reports `capture.double`.

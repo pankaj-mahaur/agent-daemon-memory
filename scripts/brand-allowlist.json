@@ -251,6 +251,28 @@
       "reason": "the command skills are rendered for two hosts, the user's own Codex among them (its skills folder and agents/openai.yaml)"
     },
     {
+      "path": "test/verify-install*.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the verification pack's install tests: the pack's skill folders are written into the user's own Codex skills folder (agents/openai.yaml, CODEX_HOME), set up and removed by the installer"
+    },
+    {
+      "path": "src/hooks/dispatch.mjs",
+      "rules": [
+        "A",
+        "C"
+      ],
+      "reason": "the hook dispatcher's body (moved from bin/hook.mjs): it serves Codex as one of the two hosts (its marker in config.toml, its prompt receipts)"
+    },
+    {
+      "path": "test/hook-dispatch-inprocess.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the in-process dispatcher is compared with the child process for both hosts, Codex among them"
+    },
+    {
       "path": "bin/hook.mjs",
       "rules": [
         "A"
@@ -1062,6 +1084,36 @@
       ],
       "match": "switch\\?\\.codex",
       "reason": "V4: consolidate --apply-merges prints the rule switch's lines for the user's Codex host on Windows, as memory-cli does (the user's own Codex host, not ad's engine)"
+    },
+    {
+      "path": "src/hooks/work-mode.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the mode command's typed forms per user host, as remember.mjs does: the skill setup writes for the user's own Codex; not ad's engine"
+    },
+    {
+      "path": "test/work-mode.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "tests the mode command's Codex skill form and the codex host flag of the hook dispatcher"
+    },
+    {
+      "path": "docs/hosts.md",
+      "rules": [
+        "A"
+      ],
+      "match": "`\\$agent-daemon-memory-mode \\[name\\|off\\]` in Codex \\(setup",
+      "reason": "work modes: the mode skill setup writes for the user's own Codex"
+    },
+    {
+      "path": "docs/hosts.md",
+      "rules": [
+        "A"
+      ],
+      "match": "\\| Codex \\| `\\$agent-daemon-memory-mode`, `memory_mode` \\|",
+      "reason": "work modes: the host row for the user's own Codex"
     },
     {
       "path": "test/api-portability-adopt.test.mjs",

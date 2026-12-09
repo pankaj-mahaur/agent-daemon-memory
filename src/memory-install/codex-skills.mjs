@@ -4,6 +4,10 @@
 // and records each folder as a ledger v2 `skill-dir` item. Uninstall removes a folder
 // only when it still carries the marker and nobody changed it (ledger2 removalDecision);
 // a folder of that name that isn't ad's, or that the user edited, is never overwritten.
+// The verification pack's six skills (verification plan D12) go the same way, beside the
+// command skills: ad's marker and sha per folder, an upgrade replaces only ad's unchanged
+// folders, uninstall removes only marked ones. Unlike the typed command skills they are
+// model-invocable (allow_implicit_invocation: true).
 // Codex also reads ~/.agents/skills: doctor flags a name in both (listed twice).
 
 import crypto from "node:crypto";
@@ -13,6 +17,7 @@ import { COMMANDS, codexSkillName, invocation, renderCommandSkill } from "./comm
 import { codexHome } from "./setup-codex.mjs";
 import { openLedger2ForWrite, removalDecision, upsertItem, writeLedger2 } from "./ledger2.mjs";
 import { launcherFile } from "../memory/launch/dists.mjs";
+import { VERIFY_PACK_SKILLS, packSource, renderPackSkill } from "./verify-pack.mjs";
 
 export const SKILL_MARKER = ".ad-skill.json";
 
@@ -61,26 +66,35 @@ export function liveSkill(dir, name) {
   return { sha256: filesSha(readFolder(dir)), marker: m?.name === name };
 }
 
+/** What the user types for a planned skill: the command's `$name`, or the pack skill's own name. */
+export const skillLabel = (p) => (p.command ? invocation("codex", p.command) : `$${p.name}`);
+
 /**
- * What setup does with each command skill → [{ name, dir, action, why?, files?, item? }]
+ * What setup does with each skill (the command skills, then the verification pack's)
+ * → [{ name, dir, action, why?, files?, item?, command | pack }]
  * action: add | update (ad's folder, an older version) | same | keep (not ad's, or changed)
  */
 export function planCodexSkills(ctx) {
   const root = codexSkillsRoot(ctx);
   const launcher = launcherFile(ctx.root);
-  return COMMANDS.map((command) => {
-    const name = codexSkillName(command);
+  const src = packSource(ctx.packageRoot);
+  const wanted = [
+    ...COMMANDS.map((command) => ({ command, name: codexSkillName(command), render: () => renderCommandSkill("codex", command, { version: ctx.version, launcher, command: ctx.command }) })),
+    ...(src ? VERIFY_PACK_SKILLS.map((pack) => ({ pack, name: pack, render: () => renderPackSkill(pack, { src, launcher }) })) : []),
+  ];
+  return wanted.map(({ command, pack, name, render }) => {
     const dir = path.join(root, name);
-    const files = renderCommandSkill("codex", command, { version: ctx.version, launcher, command: ctx.command });
+    const files = render();
     const item = { kind: "skill-dir", file: dir, locator: { name }, value: { sha256: filesSha(files) }, preExisted: false };
-    if (!fs.existsSync(dir)) return { command, name, dir, action: "add", files, item };
+    const base = { command, pack, name, dir };
+    if (!fs.existsSync(dir)) return { ...base, action: "add", files, item };
     const marker = readMarker(dir);
     const live = filesSha(readFolder(dir));
     // ad wrote it (its marker, this name) and nobody changed it since.
-    if (marker?.name !== name) return { command, name, dir, action: "keep", why: "a skill of that name that isn't ad's; left as it is" };
-    if (marker.sha256 !== live) return { command, name, dir, action: "keep", why: "you changed it, so it was left as it is" };
-    if (live === item.value.sha256) return { command, name, dir, action: "same", item };
-    return { command, name, dir, action: "update", files, item };
+    if (marker?.name !== name) return { ...base, action: "keep", why: "a skill of that name that isn't ad's; left as it is" };
+    if (marker.sha256 !== live) return { ...base, action: "keep", why: "you changed it, so it was left as it is" };
+    if (live === item.value.sha256) return { ...base, action: "same", item };
+    return { ...base, action: "update", files, item };
   });
 }
 
@@ -89,7 +103,7 @@ export function pendingCodexSkills(ctx) {
   try {
     return planCodexSkills(ctx)
       .filter((p) => p.action === "add" || p.action === "update")
-      .map((p) => ({ kind: "skill-dir", action: p.action, file: p.dir, skill: invocation("codex", p.command) }));
+      .map((p) => ({ kind: "skill-dir", action: p.action, file: p.dir, skill: skillLabel(p) }));
   } catch (e) {
     return [{ error: e.message }];
   }
@@ -114,7 +128,7 @@ function writeFolder(dir, files, { name, version, now }) {
 export async function setupCodexSkills(ctx, { dryRun = false, now = new Date() } = {}) {
   const { out } = ctx;
   const plan = planCodexSkills(ctx);
-  const label = (p) => `the skill ${invocation("codex", p.command)}`;
+  const label = (p) => `the skill ${skillLabel(p)}`;
   for (const p of plan.filter((x) => x.action === "keep")) out(`· Codex: ${label(p)}: ${ctx.display(p.dir)} is ${p.why}. To use ad's, remove that folder and run ${ctx.command("setup --host codex")} again`);
   if (dryRun) {
     for (const p of plan.filter((x) => x.action === "add" || x.action === "update")) out(`  would ${p.action} ${label(p)} in ${ctx.display(p.dir)}`);
@@ -187,6 +201,6 @@ const flowsSkillNames = (ctx) => {
 
 /** Our skill names Codex finds twice (its own folder and ~/.agents/skills): memory's and flows'. */
 export function duplicateCodexSkills(ctx) {
-  return [...COMMANDS.map(codexSkillName), ...flowsSkillNames(ctx)].filter((n) => fs.existsSync(path.join(codexSkillsRoot(ctx), n, "SKILL.md")) && fs.existsSync(path.join(agentsSkillsRoot(ctx), n, "SKILL.md")));
+  return [...COMMANDS.map(codexSkillName), ...VERIFY_PACK_SKILLS, ...flowsSkillNames(ctx)].filter((n) => fs.existsSync(path.join(codexSkillsRoot(ctx), n, "SKILL.md")) && fs.existsSync(path.join(agentsSkillsRoot(ctx), n, "SKILL.md")));
 }
 
