@@ -210,13 +210,13 @@ Generated from ${REPOSITORY} (version ${version}); don't edit here.
 `;
 }
 
-/** The release tag of a plugin: `{name}--v{version}`, the form `claude plugin tag` makes and a dependency range resolves against (12 v16.3). */
+/** The release tag of a plugin: `{name}--v{version}`, the form `claude plugin tag` makes and a dependency range resolves against. */
 export const pluginTag = (name, version) => `${name}--v${version}`;
 
 /**
  * A marketplace entry's source. Default: the relative path, which loads from the marketplace clone.
  * With `gitSources` ({ url, shas? }): a git-subdir source at the plugin's release tag, the only form
- * whose dependency range Claude Code enforces at install (12 v16.3); `shas[name]` adds a sha pin.
+ * whose dependency range Claude Code enforces at install; `shas[name]` adds a sha pin.
  * Not used by the committed marketplace yet: the release (M7) turns it on after the tags exist.
  */
 export function pluginSource(name, version, gitSources) {

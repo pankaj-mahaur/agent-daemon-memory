@@ -182,8 +182,8 @@ flows allow --remove [--project <dir>]                       take back exactly t
 
 /**
  * What flows wrote on the Claude Code side, taken back (a bare `flows uninstall`, and memory's uninstall
- * for claude-code): the allow rules `allow --write` wrote, the opt-in skills index (F3, 03 §6) and the
- * Workflow|Agent matcher `flows enforce on` wired (FD33, O15), each put back exactly. → { code, lines }
+ * for claude-code): the allow rules `allow --write` wrote, the opt-in skills index and the
+ * Workflow|Agent matcher `flows enforce on` wired, each put back exactly. → { code, lines }
  */
 export async function uninstallClaudeSide({ root, home, env, now }) {
   const { removeAllowRules } = await import("./allow-write.mjs");
