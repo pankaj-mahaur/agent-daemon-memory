@@ -51,3 +51,23 @@ test("a good row registers, and registerKindsForTest takes it out again", () => 
   off();
   assert.ok(!KIND_NAMES.includes("pk-one"));
 });
+
+test("an augment row is held to the same strictness as a kind row", () => {
+  const before = [...KIND_NAMES];
+  const f = () => null;
+  const bad = [
+    [{ augment: ["doc-new"] }, /no function/],
+    [{ augment: ["doc-new"], validate: "nope" }, /validate has the wrong type/],
+    [{ augment: ["doc-new"], resolve: f, surprise: 1 }, /unknown field surprise/],
+    [{ augment: ["doc-new"], resolve: f, name: "x" }, /unknown field name/],
+    [{ augment: ["doc-new"], afterApply: {} }, /afterApply has the wrong type/],
+    [{ augment: [], validate: f }, /one to sixteen/],
+    [{ augment: Array(17).fill("doc-new"), validate: f }, /one to sixteen/],
+    [{ augment: [7], validate: f }, /unknown kind/],
+    [{ augment: ["doc-new", "ghost"], validate: f }, /unknown kind "ghost"/],
+    [{ augment: ["toString"], validate: f }, /unknown kind/],
+  ];
+  for (const [r, re] of bad) assert.throws(() => registerKindsForTest([r]), re, JSON.stringify(r).slice(0, 60));
+  assert.deepEqual([...KIND_NAMES], before);
+  assert.doesNotThrow(() => registerKindsForTest([{ augment: ["doc-new"], afterApply: f }])());
+});

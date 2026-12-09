@@ -74,3 +74,13 @@ test("a hostile clean filter in the repo's own config does not run in dirtyHash,
   assert.equal(spawnSync("git", ["add", "-A"], { cwd: dir, encoding: "utf8" }).status, 0);
   assert.equal(fs.existsSync(marker), true, "a plain `git add` runs the filter, so the check above proves something");
 });
+
+test("dirtyHash writes (objects into the repository), which is why hooks use quickHash instead", () => {
+  const dir = repo();
+  const { env } = tempHomeEnv();
+  const count = () => Number(/count: (\d+)/.exec(git(dir, ["count-objects", "-v"]))[1]);
+  fs.appendFileSync(path.join(dir, "a.txt"), "a new line that was never stored\n");
+  const before = count();
+  assert.match(dirtyHash(dir, { env }) ?? "", /^[0-9a-f]{40}$/);
+  assert.ok(count() > before, "the changed file is now a loose object");
+});

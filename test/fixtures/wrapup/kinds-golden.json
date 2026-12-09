@@ -1,0 +1,1489 @@
+{
+ "names": [
+  "skill-new",
+  "skill-update",
+  "skill-lesson",
+  "doc-update",
+  "doc-new",
+  "learning",
+  "handoff",
+  "test-gap",
+  "skill-retire",
+  "rule-suggest",
+  "memory-file",
+  "recurring-mistake",
+  "memory-stale",
+  "backlog-item",
+  "eval-case",
+  "setup-hint"
+ ],
+ "notBuilt": [
+  "guard-rule",
+  "skill-merge",
+  "correction"
+ ],
+ "rows": {
+  "skill-new": {
+   "tier": "C",
+   "family": "skill",
+   "needs": "body",
+   "label": "new skill"
+  },
+  "skill-update": {
+   "tier": "C",
+   "family": "skill",
+   "needs": "edits",
+   "label": "skill edit"
+  },
+  "skill-lesson": {
+   "tier": "C",
+   "family": "skill",
+   "needs": "append",
+   "label": "skill lesson"
+  },
+  "doc-update": {
+   "tier": "B",
+   "family": "doc",
+   "needs": "edits",
+   "label": "doc edit"
+  },
+  "doc-new": {
+   "tier": "B",
+   "family": "doc",
+   "needs": "body",
+   "label": "new doc"
+  },
+  "learning": {
+   "tier": "A",
+   "family": "learning",
+   "needs": "text",
+   "label": "note"
+  },
+  "handoff": {
+   "tier": "A",
+   "family": "handoff",
+   "needs": "body",
+   "label": "handoff"
+  },
+  "test-gap": {
+   "tier": "A",
+   "family": "test-gap",
+   "needs": "text",
+   "label": "test gap"
+  },
+  "skill-retire": {
+   "tier": "C",
+   "family": "skill",
+   "needs": "retire",
+   "label": "skill retire"
+  },
+  "rule-suggest": {
+   "tier": "C",
+   "family": "rule",
+   "needs": "rule",
+   "label": "rule",
+   "appendOnly": true,
+   "noSupersede": true
+  },
+  "memory-file": {
+   "tier": "C",
+   "family": "memory",
+   "needs": "text",
+   "label": "memory file",
+   "noSupersede": true
+  },
+  "recurring-mistake": {
+   "tier": "A",
+   "family": "learning",
+   "needs": "ref",
+   "label": "recurring mistake",
+   "refTarget": true
+  },
+  "memory-stale": {
+   "tier": "A",
+   "family": "memory",
+   "needs": "ref",
+   "label": "stale note",
+   "refTarget": true
+  },
+  "backlog-item": {
+   "tier": "A",
+   "family": "backlog",
+   "needs": "text",
+   "label": "backlog item",
+   "appendOnly": true,
+   "noSupersede": true
+  },
+  "eval-case": {
+   "tier": "B",
+   "family": "eval",
+   "needs": "eval",
+   "label": "eval case"
+  },
+  "setup-hint": {
+   "tier": "-",
+   "family": "hint",
+   "needs": "text",
+   "label": "setup hint",
+   "noSupersede": true
+  }
+ },
+ "schemaText": "Return ONE JSON object, nothing else: {\"brief_id\": \"<from this brief>\", \"proposals\": [ ... ]} with at most 8 proposals. Each:\n{\"kind\": one of skill-new | skill-update | skill-lesson | doc-update | doc-new | learning | handoff | test-gap | skill-retire | rule-suggest | memory-file | recurring-mistake | memory-stale | backlog-item | eval-case | setup-hint, \"title\": \"<=120 chars\", \"why\": \"<=400 chars: what in this session shows it\", \"confidence\": 0..1,\n \"evidence\": [\"<=4 LITERAL quotes (<=300 chars each) copied from the typed turns, the final message or the git stat in this brief\"], plus by kind:\n skill-new:    \"target\": \"<skill-name>\" (lower-case, hyphens), \"body\": \"<the whole SKILL.md with name and description front matter>\"\n skill-update: \"target\": \"<existing skill-name>\", \"edits\": [{\"old\": \"<text appearing once>\", \"new\": \"<text>\"}] and/or \"append\": \"<text>\"\n skill-lesson: \"target\": \"<existing skill-name>\", \"append\": \"<one short lesson, a bullet>\"\n doc-update:   \"target\": \"<project path of an existing doc>\", \"edits\": [...] and/or \"append\": \"<text>\"  (say what shipped, never intent)\n doc-new:      \"target\": \"docs/<file>.md\" (an existing docs folder only), \"body\": \"<the doc>\"\n learning:     \"text\": \"<one sentence, <=300 chars>\", \"type\": \"pattern|gotcha|decision|tool|correction\"\n handoff:      \"body\": \"<state, next action, open questions, files touched>\"\n test-gap:     \"text\": \"<one line: what is untested or was fixed without a test>\"\n skill-retire: \"target\": \"<existing skill-name>\" (unused, failing or overlapping; the skill is moved to an archive, never deleted)\n rule-suggest: \"target\": \"CLAUDE.md\" | \"AGENTS.md\" | \"both\", \"text\": \"<one line rule, <=300 chars>\" (a correction repeated, or a rule this session proved)\n memory-file:  \"text\": \"<one sentence of lasting project context>\", \"type\": \"decision|constraint|convention|pattern\"\n recurring-mistake: \"target\": \"<id of a repeated note from the brief>\", \"text\": \"<one sentence: the mistake to avoid>\"\n memory-stale: \"target\": \"<id of a note from the brief>\", \"text\": \"<one sentence: what the session showed that contradicts it>\"\n backlog-item: \"text\": \"<one line: a TODO or 'later' said in the session>\"\n eval-case:    \"target\": \"<case-name>\" (lower-case, hyphens), \"input\": \"<what was asked>\", \"expected\": \"<what should happen>\"\n setup-hint:   \"text\": \"<one line the user does by hand: a repeated prompt, a missing ignore entry>\" (shown only, never applied)}\nRules: propose only what this session shows; no secrets, no personal data; never name hooks, settings, CI, package scripts or .env files; do not edit any file yourself; the user reviews everything.",
+ "validate": [
+  {
+   "ok": true,
+   "p": {
+    "kind": "skill-new",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "body": "---\nname: nsk\ndescription: does things\n---\nbody\n",
+    "target": "nsk"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "skill-new",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "body": "---\nname: nsk\ndescription: does things\nallowed-tools: Bash\nhooks:\n  PreToolUse:\n---\nbody\n",
+    "target": "nsk"
+   }
+  },
+  {
+   "ok": false,
+   "why": "a skill's target is its name (lower-case letters, digits, hyphens)"
+  },
+  {
+   "ok": false,
+   "why": "no body"
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "skill-update",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "target": "alpha",
+    "edits": [
+     {
+      "old": "body text",
+      "new": "changed text"
+     }
+    ],
+    "append": ""
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "skill-update",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "target": "alpha",
+    "edits": [
+     {
+      "old": "body text",
+      "new": "allowed-tools: Bash"
+     }
+    ],
+    "append": ""
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "skill-update",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "target": "alpha",
+    "edits": [],
+    "append": "more"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "skill-update",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "target": "missing",
+    "edits": [],
+    "append": "more"
+   }
+  },
+  {
+   "ok": false,
+   "why": "no edits and nothing to append"
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "skill-lesson",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "target": "alpha",
+    "edits": [],
+    "append": "- a lesson learned"
+   }
+  },
+  {
+   "ok": false,
+   "why": "a skill lesson is one appended text"
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "doc-update",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "target": "docs/guide.md",
+    "edits": [
+     {
+      "old": "hello",
+      "new": "bye"
+     }
+    ],
+    "append": ""
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "doc-update",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "target": "docs/guide.md",
+    "edits": [],
+    "append": "tail"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "doc-update",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "target": "docs/none.md",
+    "edits": [],
+    "append": "tail"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "doc-new",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "body": "# fresh\n\ntext\n",
+    "target": "docs/fresh.md"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "doc-new",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "body": "# Guide\n\nmore\n",
+    "target": "docs/guide.md"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "doc-new",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "body": "x",
+    "target": "src/x.md"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "learning",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "text": "a lasting sentence here",
+    "type": "gotcha"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "learning",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "text": "a lasting sentence here",
+    "type": "pattern"
+   }
+  },
+  {
+   "ok": false,
+   "why": "no text"
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "handoff",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "body": "state, next, files"
+   }
+  },
+  {
+   "ok": false,
+   "why": "no body"
+  },
+  {
+   "ok": false,
+   "why": "body over 6 KB"
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "handoff",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "body": "state"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "test-gap",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "text": "the parser is untested"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "skill-retire",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "target": "alpha"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "skill-retire",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "target": "ghost"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "rule-suggest",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "text": "Always run the tests first",
+    "target": "CLAUDE.md"
+   }
+  },
+  {
+   "ok": false,
+   "why": "a rule's target is CLAUDE.md, AGENTS.md or both"
+  },
+  {
+   "ok": false,
+   "why": "a rule is one line"
+  },
+  {
+   "ok": false,
+   "why": "a rule is no heading"
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "memory-file",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "text": "the build needs node 22",
+    "type": "constraint"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "memory-file",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "text": "the build needs node 22",
+    "type": "decision"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "recurring-mistake",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "text": "forgetting to rebuild",
+    "target": "12"
+   }
+  },
+  {
+   "ok": false,
+   "why": "the target is the id of a note from the brief"
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "memory-stale",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "text": "no longer true after the change",
+    "target": "7"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "backlog-item",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "text": "later: add a thing"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "eval-case",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "input": "ask",
+    "expected": "answer",
+    "target": "case-one"
+   }
+  },
+  {
+   "ok": false,
+   "why": "an eval case's target is its name (lower-case letters, digits, hyphens)"
+  },
+  {
+   "ok": false,
+   "why": "an eval case needs expected"
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "setup-hint",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "text": "add node_modules to ignore"
+   }
+  },
+  {
+   "ok": false,
+   "why": "guard-rule proposals aren't supported yet"
+  },
+  {
+   "ok": false,
+   "why": "correction proposals aren't supported yet"
+  },
+  {
+   "ok": false,
+   "why": "unknown kind \"nope\""
+  },
+  {
+   "ok": false,
+   "why": "no text"
+  },
+  {
+   "ok": false,
+   "why": "not an object"
+  },
+  {
+   "ok": false,
+   "why": "not an object"
+  },
+  {
+   "ok": false,
+   "why": "not an object"
+  }
+ ],
+ "flags": [
+  [],
+  [
+   "a skill that adds allowed-tools",
+   "a skill that adds hooks"
+  ],
+  [],
+  [
+   "a skill that adds allowed-tools"
+  ],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  []
+ ],
+ "risks": [
+  [],
+  [
+   "allowed-tools",
+   "hooks"
+  ],
+  [],
+  [
+   "allowed-tools"
+  ],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  []
+ ],
+ "detail": [
+  "---",
+  "---",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "# fresh",
+  "# Guide",
+  "x",
+  "a lasting sentence here",
+  "a lasting sentence here",
+  "state, next, files",
+  "state",
+  "the parser is untested",
+  "moved to an archive, not deleted (project skill)",
+  "moved to an archive, not deleted (project skill)",
+  "CLAUDE.md: Always run the tests first",
+  "memory file: the build needs node 22",
+  "memory file: the build needs node 22",
+  "note #12 \"\", seen ? times: forgetting to rebuild",
+  "note #7 \"\": no longer true after the change",
+  "later: add a thing",
+  "",
+  "add node_modules to ignore"
+ ],
+ "view": [
+  "new skill: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\n---\nname: nsk\ndescription: does things\n---\nbody",
+  "new skill: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\nADDS: allowed-tools, hooks (this changes what an agent may do)\n\n---\nname: nsk\ndescription: does things\nallowed-tools: Bash\nhooks:\n  PreToolUse:\n---\nbody",
+  "skill edit: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"",
+  "skill edit: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\nADDS: allowed-tools (this changes what an agent may do)",
+  "skill edit: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"",
+  "skill edit: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"",
+  "skill lesson: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"",
+  "doc edit: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"",
+  "doc edit: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"",
+  "doc edit: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"",
+  "new doc: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\n# fresh\n\ntext",
+  "new doc: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\n# Guide\n\nmore",
+  "new doc: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\nx",
+  "note: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\na lasting sentence here",
+  "note: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\na lasting sentence here",
+  "handoff: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\nstate, next, files",
+  "handoff: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\nstate",
+  "test gap: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\nthe parser is untested",
+  "skill retire: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"",
+  "skill retire: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"",
+  "rule: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\nAlways run the tests first",
+  "memory file: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\nthe build needs node 22",
+  "memory file: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\nthe build needs node 22",
+  "recurring mistake: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\nlinks to the mistakes report: it counts how often a correction came back (note #12 was seen ? times)\n\nforgetting to rebuild",
+  "stale note: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\nno longer true after the change",
+  "backlog item: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\nlater: add a thing",
+  "eval case: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"",
+  "setup hint: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\nthis is advice: nothing here is ever applied. Do it by hand, then reject it (x) to clear it.\n\nadd node_modules to ignore"
+ ],
+ "resolve": [
+  {
+   "ok": true,
+   "p": {
+    "kind": "skill-new",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "body": "---\nname: nsk\ndescription: does things\n---\nbody\n",
+    "target": "nsk",
+    "base_sha256": null,
+    "diff": "--- /dev/null\n+++ b/nsk/SKILL.md\n@@ -0,0 +1,5 @@\n+---\n+name: nsk\n+description: does things\n+---\n+body\n"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "skill-new",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "body": "---\nname: nsk\ndescription: does things\nallowed-tools: Bash\nhooks:\n  PreToolUse:\n---\nbody\n",
+    "target": "nsk",
+    "base_sha256": null,
+    "diff": "--- /dev/null\n+++ b/nsk/SKILL.md\n@@ -0,0 +1,8 @@\n+---\n+name: nsk\n+description: does things\n+allowed-tools: Bash\n+hooks:\n+  PreToolUse:\n+---\n+body\n"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "skill-update",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "target": "alpha",
+    "edits": [
+     {
+      "old": "body text",
+      "new": "changed text"
+     }
+    ],
+    "append": "",
+    "scope": "project",
+    "base_sha256": "8af69dcdce8b3a9ae5feef3060dcdfea3b820708779296b9e6bed6d242f3e4d4",
+    "diff": "--- a/alpha/SKILL.md\n+++ b/alpha/SKILL.md\n@@ -3,4 +3,4 @@\n description: Use when alpha things happen and betas appear\n ---\n # Alpha\n-body text here\n+changed text here\n"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "skill-update",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "target": "alpha",
+    "edits": [
+     {
+      "old": "body text",
+      "new": "allowed-tools: Bash"
+     }
+    ],
+    "append": "",
+    "scope": "project",
+    "base_sha256": "8af69dcdce8b3a9ae5feef3060dcdfea3b820708779296b9e6bed6d242f3e4d4",
+    "diff": "--- a/alpha/SKILL.md\n+++ b/alpha/SKILL.md\n@@ -3,4 +3,4 @@\n description: Use when alpha things happen and betas appear\n ---\n # Alpha\n-body text here\n+allowed-tools: Bash here\n"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "skill-update",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "target": "alpha",
+    "edits": [],
+    "append": "more",
+    "scope": "project",
+    "base_sha256": "8af69dcdce8b3a9ae5feef3060dcdfea3b820708779296b9e6bed6d242f3e4d4",
+    "diff": "--- a/alpha/SKILL.md\n+++ b/alpha/SKILL.md\n@@ -4,3 +4,5 @@\n ---\n # Alpha\n body text here\n+\n+more\n"
+   }
+  },
+  {
+   "ok": false,
+   "why": "no skill named missing"
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "skill-lesson",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "target": "alpha",
+    "edits": [],
+    "append": "## Lessons\n\n- a lesson learned",
+    "scope": "project",
+    "base_sha256": "8af69dcdce8b3a9ae5feef3060dcdfea3b820708779296b9e6bed6d242f3e4d4",
+    "diff": "--- a/alpha/SKILL.md\n+++ b/alpha/SKILL.md\n@@ -4,3 +4,7 @@\n ---\n # Alpha\n body text here\n+\n+## Lessons\n+\n+- a lesson learned\n"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "doc-update",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "target": "docs/guide.md",
+    "edits": [
+     {
+      "old": "hello",
+      "new": "bye"
+     }
+    ],
+    "append": "",
+    "base_sha256": "7c5d6b3233e84d770b5ac9b81bdf84f7c3bddb8a05e3f9c5ed91d334dedb1bb1",
+    "diff": "--- a/docs/guide.md\n+++ b/docs/guide.md\n@@ -1,3 +1,3 @@\n # Guide\n \n-hello\n+bye\n"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "doc-update",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "target": "docs/guide.md",
+    "edits": [],
+    "append": "tail",
+    "base_sha256": "7c5d6b3233e84d770b5ac9b81bdf84f7c3bddb8a05e3f9c5ed91d334dedb1bb1",
+    "diff": "--- a/docs/guide.md\n+++ b/docs/guide.md\n@@ -1,3 +1,5 @@\n # Guide\n \n hello\n+\n+tail\n"
+   }
+  },
+  {
+   "ok": false,
+   "why": "that file doesn't exist"
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "doc-new",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "body": "# fresh\n\ntext\n",
+    "target": "docs/fresh.md",
+    "base_sha256": null,
+    "diff": "--- /dev/null\n+++ b/docs/fresh.md\n@@ -0,0 +1,3 @@\n+# fresh\n+\n+text\n"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "doc-update",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "target": "docs/guide.md",
+    "edits": [],
+    "append": "# Guide\n\nmore\n",
+    "base_sha256": "7c5d6b3233e84d770b5ac9b81bdf84f7c3bddb8a05e3f9c5ed91d334dedb1bb1",
+    "rewritten_from": "doc-new",
+    "diff": "--- a/docs/guide.md\n+++ b/docs/guide.md\n@@ -1,3 +1,7 @@\n # Guide\n \n hello\n+\n+# Guide\n+\n+more\n"
+   }
+  },
+  {
+   "ok": false,
+   "why": "docs are the root README and CHANGELOG-style files and files under docs/"
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "learning",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "text": "a lasting sentence here",
+    "type": "gotcha",
+    "base_sha256": null
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "learning",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "text": "a lasting sentence here",
+    "type": "pattern",
+    "base_sha256": null
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "handoff",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "body": "state, next, files",
+    "base_sha256": null
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "handoff",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "body": "state",
+    "base_sha256": null
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "test-gap",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "text": "the parser is untested",
+    "base_sha256": null
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "skill-retire",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "target": "alpha",
+    "scope": "project",
+    "base_sha256": "8ab52a282a3aee8201034b56f9f2e95c28ab3b900bedcd48296371563d313b07",
+    "diff": "--- a/alpha/ (project skill, 1 file)\n+++ /dev/null\n@@ moved to an archive, restorable with review undo @@\n"
+   }
+  },
+  {
+   "ok": false,
+   "why": "no skill named ghost"
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "rule-suggest",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "text": "Always run the tests first",
+    "target": "CLAUDE.md",
+    "base_sha256": null
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "recurring-mistake",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "text": "forgetting to rebuild",
+    "target": "12",
+    "count": 3,
+    "note_text": "note text",
+    "base_sha256": "abc"
+   }
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "memory-stale",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "text": "no longer true after the change",
+    "target": "7",
+    "note_text": "stale note",
+    "base_sha256": "def"
+   }
+  },
+  {
+   "ok": false,
+   "why": "no backlog file is chosen for this project (the user chooses one with config wrapup backlog <path>)"
+  },
+  {
+   "ok": false,
+   "why": "evals/ doesn't exist: a new eval case only goes under an existing evals folder"
+  },
+  {
+   "ok": true,
+   "p": {
+    "kind": "setup-hint",
+    "title": "A title here",
+    "why": "because",
+    "confidence": 0.8,
+    "evidence": [
+     "a literal quote from the session",
+     "x"
+    ],
+    "text": "add node_modules to ignore",
+    "base_sha256": null
+   }
+  }
+ ],
+ "base": [
+  null,
+  null,
+  "8af69dcdce8b3a9ae5feef3060dcdfea3b820708779296b9e6bed6d242f3e4d4",
+  "8af69dcdce8b3a9ae5feef3060dcdfea3b820708779296b9e6bed6d242f3e4d4",
+  "8af69dcdce8b3a9ae5feef3060dcdfea3b820708779296b9e6bed6d242f3e4d4",
+  null,
+  "8af69dcdce8b3a9ae5feef3060dcdfea3b820708779296b9e6bed6d242f3e4d4",
+  "7c5d6b3233e84d770b5ac9b81bdf84f7c3bddb8a05e3f9c5ed91d334dedb1bb1",
+  "7c5d6b3233e84d770b5ac9b81bdf84f7c3bddb8a05e3f9c5ed91d334dedb1bb1",
+  null,
+  null,
+  "exists",
+  "exists",
+  null,
+  null,
+  null,
+  null,
+  null,
+  "8ab52a282a3aee8201034b56f9f2e95c28ab3b900bedcd48296371563d313b07",
+  null,
+  null,
+  null,
+  null,
+  null,
+  "exists",
+  null
+ ],
+ "expDiff": [
+  {
+   "text": "--- /dev/null\n+++ b/nsk/SKILL.md\n@@ -0,0 +1,5 @@\n+---\n+name: nsk\n+description: does things\n+---\n+body\n",
+   "lines": 6,
+   "tooLarge": false
+  },
+  {
+   "text": "--- /dev/null\n+++ b/nsk/SKILL.md\n@@ -0,0 +1,8 @@\n+---\n+name: nsk\n+description: does things\n+allowed-tools: Bash\n+hooks:\n+  PreToolUse:\n+---\n+body\n",
+   "lines": 9,
+   "tooLarge": false
+  },
+  {
+   "text": "--- a/alpha/SKILL.md\n+++ b/alpha/SKILL.md\n@@ -3,4 +3,4 @@\n description: Use when alpha things happen and betas appear\n ---\n # Alpha\n-body text here\n+changed text here\n",
+   "lines": 6,
+   "tooLarge": false
+  },
+  {
+   "text": "--- a/alpha/SKILL.md\n+++ b/alpha/SKILL.md\n@@ -3,4 +3,4 @@\n description: Use when alpha things happen and betas appear\n ---\n # Alpha\n-body text here\n+allowed-tools: Bash here\n",
+   "lines": 6,
+   "tooLarge": false
+  },
+  {
+   "text": "--- a/alpha/SKILL.md\n+++ b/alpha/SKILL.md\n@@ -4,3 +4,5 @@\n ---\n # Alpha\n body text here\n+\n+more\n",
+   "lines": 6,
+   "tooLarge": false
+  },
+  null,
+  {
+   "text": "--- a/alpha/SKILL.md\n+++ b/alpha/SKILL.md\n@@ -4,3 +4,5 @@\n ---\n # Alpha\n body text here\n+\n+- a lesson learned\n",
+   "lines": 6,
+   "tooLarge": false
+  },
+  {
+   "text": "--- a/docs/guide.md\n+++ b/docs/guide.md\n@@ -1,3 +1,3 @@\n # Guide\n \n-hello\n+bye\n",
+   "lines": 5,
+   "tooLarge": false
+  },
+  {
+   "text": "--- a/docs/guide.md\n+++ b/docs/guide.md\n@@ -1,3 +1,5 @@\n # Guide\n \n hello\n+\n+tail\n",
+   "lines": 6,
+   "tooLarge": false
+  },
+  null,
+  {
+   "text": "--- /dev/null\n+++ b/docs/fresh.md\n@@ -0,0 +1,3 @@\n+# fresh\n+\n+text\n",
+   "lines": 4,
+   "tooLarge": false
+  },
+  {
+   "text": "--- /dev/null\n+++ b/docs/guide.md\n@@ -0,0 +1,3 @@\n+# Guide\n+\n+more\n",
+   "lines": 4,
+   "tooLarge": false
+  },
+  {
+   "text": "--- /dev/null\n+++ b/src/x.md\n@@ -0,0 +1,1 @@\n+x\n",
+   "lines": 2,
+   "tooLarge": false
+  },
+  null,
+  null,
+  null,
+  null,
+  null,
+  {
+   "text": "--- a/alpha/ (project skill, 1 file)\n+++ /dev/null\n@@ moved to an archive, restorable with review undo @@\n",
+   "lines": 1,
+   "tooLarge": false
+  },
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null
+ ],
+ "preview": [
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": true,
+   "text": "--- a/CLAUDE.md\n+++ b/CLAUDE.md\n@@ -1,3 +1,7 @@\n # rules\n \n - one rule\n+\n+## Rules from sessions (accepted in review)\n+\n+- Always run the tests first\n",
+   "tooLarge": false
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "not a path inside the project"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  },
+  {
+   "ok": false,
+   "why": "nothing to preview"
+  }
+ ],
+ "tier": [
+  [
+   "C",
+   false,
+   false
+  ],
+  [
+   "C",
+   false,
+   false
+  ],
+  [
+   "C",
+   false,
+   false
+  ],
+  [
+   "B",
+   true,
+   false
+  ],
+  [
+   "B",
+   true,
+   false
+  ],
+  [
+   "A",
+   true,
+   false
+  ],
+  [
+   "A",
+   true,
+   false
+  ],
+  [
+   "A",
+   true,
+   false
+  ],
+  [
+   "C",
+   false,
+   false
+  ],
+  [
+   "C",
+   false,
+   false
+  ],
+  [
+   "C",
+   false,
+   false
+  ],
+  [
+   "A",
+   true,
+   false
+  ],
+  [
+   "A",
+   true,
+   false
+  ],
+  [
+   "A",
+   true,
+   false
+  ],
+  [
+   "B",
+   true,
+   false
+  ],
+  [
+   "-",
+   false,
+   true
+  ]
+ ],
+ "words": [
+  [
+   "learning",
+   "recurring-mistake"
+  ],
+  [
+   "skill-new",
+   "skill-update",
+   "skill-lesson",
+   "skill-retire"
+  ],
+  [
+   "doc-update",
+   "doc-new"
+  ],
+  [
+   "rule-suggest"
+  ],
+  [
+   "skill-retire"
+  ],
+  [
+   "recurring-mistake"
+  ],
+  [
+   "setup-hint"
+  ],
+  [
+   "handoff"
+  ],
+  []
+ ]
+}

@@ -84,6 +84,33 @@ function checkPackRow(row, pack, taken) {
 }
 
 const isAugment = (item) => !!item && Array.isArray(item.augment);
+const AUGMENT_KEYS = new Set(["augment", "validate", "resolve", "afterApply"]);
+const AUGMENT_PHASES = Object.freeze(["validate", "resolve", "afterApply"]);
+
+/** Throws on a malformed augment row: the same strictness as a kind row (unknown key, wrong type, no function, an unknown kind). */
+function checkAugmentRow(item, pack, rows) {
+  const where = `pack ${pack}: augment ${JSON.stringify(item.augment)}`;
+  for (const k of Object.keys(item)) if (!AUGMENT_KEYS.has(k)) throw new Error(`${where}: unknown field ${k}`);
+  if (item.augment.length === 0 || item.augment.length > 16) throw new Error(`${where}: name one to sixteen kinds`);
+  for (const n of item.augment) {
+    if (typeof n !== "string" || !rows.has(n)) throw new Error(`${where}: augments an unknown kind ${JSON.stringify(n)}`);
+  }
+  for (const ph of AUGMENT_PHASES) if (item[ph] !== undefined && typeof item[ph] !== "function") throw new Error(`${where}: ${ph} has the wrong type`);
+  if (!AUGMENT_PHASES.some((ph) => typeof item[ph] === "function")) throw new Error(`${where}: it has no function (validate, resolve or afterApply)`);
+}
+
+/** A deep-frozen copy: what an augment is handed, so it can read a proposal and never change the one the loop keeps. */
+export function frozenCopy(value) {
+  const copy = structuredClone(value);
+  const freeze = (o) => {
+    if (o && typeof o === "object" && !Object.isFrozen(o)) {
+      Object.freeze(o);
+      for (const v of Object.values(o)) freeze(v);
+    }
+    return o;
+  };
+  return freeze(copy);
+}
 
 function rebuild(extra = []) {
   const items = [...fromPacks("kinds"), ...extra];
@@ -96,8 +123,8 @@ function rebuild(extra = []) {
   const aug = [];
   for (const { pack, item } of items) {
     if (!isAugment(item)) continue;
+    checkAugmentRow(item, pack, rows);
     for (const n of item.augment) {
-      if (!rows.has(n)) throw new Error(`pack ${pack}: augments an unknown kind ${n}`);
       aug.push({ pack, kind: n, validate: item.validate, resolve: item.resolve, afterApply: item.afterApply });
     }
   }
@@ -161,7 +188,7 @@ export const textOnly = (kind) => tierOf(kind) === "-";
 export function kindsOfWord(word) {
   const w = String(word ?? "").toLowerCase().replace(/s$/, "");
   const alias = { note: "learning", correction: "learning", doc: "doc", skill: "skill", handoff: "handoff", "test-gap": "test-gap", testgap: "test-gap", retire: "skill-retire", rule: "rule", mistake: "recurring-mistake", stale: "memory-stale", memory: "memory", backlog: "backlog", eval: "eval", hint: "hint", setup: "setup-hint" };
-  const fam = alias[w] ?? w;
+  const fam = Object.hasOwn(alias, w) ? alias[w] : w;
   return KIND_NAMES.filter((k) => k === w || k === fam || KINDS[k].family === fam);
 }
 

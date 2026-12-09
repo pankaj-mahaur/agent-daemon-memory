@@ -1,13 +1,14 @@
 // packs/git-facts.mjs on a real temp repository (plugin-packs-2, 3.4): renames, deletions, a shallow clone, a commit that is not
 // here, the time budget, and a repository whose own config names a filter and a textconv driver that must never run.
-// dirtyHash writes a temporary index under the ad root, so its tests are in packs-git-facts-tree.test.mjs (a seam test).
+// dirtyHash writes (a temporary index under the ad root, objects in the repository), so its tests are in packs-git-facts-tree.test.mjs
+// (a seam test). quickHash is the read-only fingerprint for hooks and is tested here.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { cleanup, git, tmpDir } from "../testkit/verify-fixtures.mjs";
-import { commonDir, isAncestor, nameStatus, numstat } from "../src/packs/git-facts.mjs";
+import { commonDir, dirtyHash, isAncestor, nameStatus, numstat, quickHash } from "../src/packs/git-facts.mjs";
 
 after(cleanup);
 const posix = process.platform !== "win32";
@@ -174,4 +175,79 @@ test("a hostile .gitattributes filter and textconv driver in the repo's own conf
   const raw = spawnSync("git", ["add", "-A"], { cwd: dir, encoding: "utf8" });
   assert.equal(raw.status, 0, raw.stderr);
   assert.equal(fs.existsSync(marker), true, "a plain `git add` runs the filter, so the check above proves something");
+});
+
+test("null options are the same as no options, for every call", () => {
+  const dir = repo();
+  assert.ok(Array.isArray(nameStatus(dir, null)));
+  assert.ok(Array.isArray(numstat(dir, null)));
+  assert.equal(typeof commonDir(dir, null), "string");
+  assert.equal(isAncestor(dir, "HEAD", "HEAD", null), true);
+  assert.match(quickHash(dir, null) ?? "", /^[0-9a-f]{64}$/);
+  assert.equal(dirtyHash(path.join(dir, "nope"), null), null);
+});
+
+/** Everything a read-only call must leave alone: the index file and every file under .git/objects. */
+const gitState = (dir) => {
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  const idx = path.join(dir, ".git", "index");
+  return { index: `${fs.statSync(idx).mtimeMs}:${fs.statSync(idx).size}`, objects: walk(path.join(dir, ".git", "objects")).sort() };
+};
+
+test("quickHash is read-only and moves with the working tree", () => {
+  const dir = repo();
+  const before = gitState(dir);
+  const clean = quickHash(dir);
+  assert.match(clean ?? "", /^[0-9a-f]{64}$/);
+  assert.equal(quickHash(dir), clean, "stable while nothing changes");
+  fs.appendFileSync(path.join(dir, "moved/b.txt"), "edit\n");
+  const edited = quickHash(dir);
+  assert.notEqual(edited, clean, "a tracked file edited");
+  write(dir, "new.txt", "n\n");
+  const withNew = quickHash(dir);
+  assert.notEqual(withNew, edited, "an untracked file added");
+  fs.appendFileSync(path.join(dir, "new.txt"), "more\n");
+  assert.notEqual(quickHash(dir), withNew, "an untracked file changed");
+  fs.rmSync(path.join(dir, "new.txt"));
+  assert.equal(quickHash(dir), edited, "back to the earlier state");
+  git(dir, ["add", "moved/b.txt"]);
+  assert.notEqual(quickHash(dir), edited, "staging moves the index part");
+  git(dir, ["reset", "-q"]);
+  fs.writeFileSync(path.join(dir, ".gitignore"), "ignored.log\n");
+  const withIgnore = quickHash(dir);
+  write(dir, "ignored.log", "x\n");
+  assert.equal(quickHash(dir), withIgnore, "an ignored file does not count");
+  git(dir, ["commit", "-q", "-am", "four"]);
+  assert.notEqual(quickHash(dir), clean, "a new HEAD");
+  // Read-only, proved on a clean repo: no object, no index write by the fingerprint itself.
+  const dir2 = repo();
+  write(dir2, "u.txt", "u\n");
+  const s0 = gitState(dir2);
+  for (let i = 0; i < 3; i++) quickHash(dir2);
+  assert.deepEqual(gitState(dir2), s0);
+  assert.deepEqual(before.objects.length > 0, true);
+});
+
+test("quickHash: not a repository, no commit, a spent budget, a missing folder are null", () => {
+  const dir = repo();
+  const plain = tmpDir("ad-git-facts-qh-");
+  assert.equal(quickHash(plain, { env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(plain) } }), null);
+  const empty = path.join(tmpDir("ad-git-facts-qh2-"), "e");
+  fs.mkdirSync(empty);
+  git(empty, ["init", "-q"]);
+  assert.equal(quickHash(empty), null, "no commit yet");
+  for (const o of [{ deadline: Date.now() - 1 }, { remainingMs: 0 }, { timeoutMs: 1 }]) assert.equal(quickHash(dir, o), null, JSON.stringify(o));
+  for (const d of [path.join(dir, "nope"), null, undefined, "", 7]) assert.equal(quickHash(d), null);
+  assert.match(quickHash(dir, { remainingMs: 20000 }) ?? "", /^[0-9a-f]{64}$/);
+});
+
+test("a hostile filter does not run in quickHash either", { skip: !posix }, () => {
+  const dir = repo();
+  const marker = path.join(tmpDir("ad-git-facts-qm-"), "ran");
+  fs.appendFileSync(path.join(dir, "moved/b.txt"), "changed\n");
+  write(dir, "untracked.txt", "u\n");
+  write(dir, ".gitattributes", "*.txt filter=evil diff=evil\n");
+  fs.appendFileSync(path.join(dir, ".git", "config"), `[filter "evil"]\n\tclean = "sh -c 'echo x >> ${marker}; cat'"\n\tsmudge = "sh -c 'echo x >> ${marker}; cat'"\n`);
+  assert.match(quickHash(dir) ?? "", /^[0-9a-f]{64}$/);
+  assert.equal(fs.existsSync(marker), false);
 });

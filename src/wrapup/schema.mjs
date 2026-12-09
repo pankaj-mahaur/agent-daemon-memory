@@ -3,7 +3,7 @@
 // The validator is the schema's only judge: unknown kinds, oversized or malformed
 // proposals are dropped with a reason, never repaired by guessing.
 
-import { KINDS, NOT_BUILT, KIND_NAMES, SKILL_NAME, bindKind, schemaLines, augmentsFor } from "./kinds.mjs";
+import { KINDS, NOT_BUILT, KIND_NAMES, SKILL_NAME, bindKind, schemaLines, augmentsFor, frozenCopy } from "./kinds.mjs";
 import { MAX_BODY, MAX_PER_SESSION } from "./util.mjs";
 import { HIDDEN_CHARS } from "./screen.mjs";
 
@@ -78,9 +78,15 @@ export function parseAnswer(raw) {
 export function validateProposal(raw) {
   const v = validateCore(raw);
   if (!v.ok) return v;
+  // An augment judges a frozen copy and may only refuse; a check that throws refuses too.
   for (const check of augmentsFor(v.p.kind, "validate")) {
-    const r = check(v.p);
-    if (r && r.ok === false) return { ok: false, why: r.why };
+    let r;
+    try {
+      r = check(frozenCopy(v.p));
+    } catch {
+      return { ok: false, why: "a check on this kind failed to run" };
+    }
+    if (r && r.ok === false) return { ok: false, why: String(r.why ?? "refused by a check on this kind").slice(0, 200) };
   }
   return v;
 }

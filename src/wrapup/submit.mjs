@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import { contentFlags, texts } from "./screen.mjs";
 import { historyHashKey, keyedHash } from "../memory/proposal-tables.mjs";
-import { KINDS, bindKind, slotOf, augmentsFor } from "./kinds.mjs";
+import { KINDS, bindKind, slotOf, augmentsFor, frozenCopy } from "./kinds.mjs";
 import { parseAnswer, validateProposal, LIMITS } from "./schema.mjs";
 import { scrub, holdsSecret, holdsAnySecret } from "./scrub.mjs";
 import { applyEdits, unifiedDiff, withinDiffCap } from "./diff.mjs";
@@ -338,9 +338,17 @@ export function resolveTarget(args) {
   const own = slotOf(p.kind, "resolve");
   // learning, handoff, test-gap, setup-hint: no file to hash.
   let r = own ? own(ctx) : { ok: true, p: { ...p, base_sha256: null } };
+  // A pack's augment rows only judge: each gets a frozen copy and may refuse ({ok:false, why}). Anything else it returns, a changed
+  // proposal included, is dropped, so a pack cannot move the target, the kind or the screened text after the checks above ran.
   for (const aug of augmentsFor(p.kind, "resolve")) {
     if (!r.ok) break;
-    r = aug(ctx, r) ?? r;
+    let verdict;
+    try {
+      verdict = aug({ ...ctx, p: frozenCopy(r.p) }, frozenCopy(r));
+    } catch {
+      return { ok: false, why: "a check on this kind failed to run" };
+    }
+    if (verdict && verdict.ok === false) return { ok: false, why: String(verdict.why ?? "refused by a check on this kind").slice(0, 200) };
   }
   return r;
 }

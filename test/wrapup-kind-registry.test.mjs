@@ -5,12 +5,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { KINDS, KIND_NAMES, NOT_BUILT, SLOTS, slotOf, augmentsFor, schemaLines, registerKindsForTest, tierOf, batchable, textOnly } from "../src/wrapup/kinds.mjs";
+import os from "node:os";
+import path from "node:path";
+import { KINDS, KIND_NAMES, NOT_BUILT, SLOTS, slotOf, augmentsFor, schemaLines, registerKindsForTest, tierOf, batchable, textOnly, kindsOfWord } from "../src/wrapup/kinds.mjs";
 import { SCHEMA_TEXT, schemaText, validateProposal } from "../src/wrapup/schema.mjs";
 import { contentFlags, skillRisks } from "../src/wrapup/screen.mjs";
 import { detail } from "../src/wrapup/review.mjs";
 import { resolveTarget, proposalKey } from "../src/wrapup/submit.mjs";
-import "../src/wrapup/apply.mjs";
+import { runAfterApply, undoRoot } from "../src/wrapup/apply.mjs";
 import "../src/wrapup/targets.mjs";
 
 // The kinds as they were before the registry: name -> [tier, family, needs, label].
@@ -162,4 +164,149 @@ test("an augment row adds a check before the proposal is stored, and a step afte
     off();
   }
   assert.equal(augmentsFor("doc-new", "validate").length, 0);
+});
+
+const withStderr = async (fn) => {
+  const real = process.stderr.write;
+  let seen = "";
+  process.stderr.write = (c) => ((seen += c), true);
+  try {
+    return { result: await fn(), seen };
+  } finally {
+    process.stderr.write = real;
+  }
+};
+
+test("an augment's validate gets a frozen copy and can only refuse; a throwing check refuses", () => {
+  let got;
+  const off = registerKindsForTest([
+    {
+      augment: ["doc-new"],
+      validate: (p) => {
+        got = p;
+        p.target = ".git/config"; // frozen: this throws
+      },
+    },
+  ]);
+  try {
+    const v = validateProposal({ kind: "doc-new", title: "t", target: "docs/a.md", body: "fine" });
+    assert.deepEqual(v, { ok: false, why: "a check on this kind failed to run" });
+    assert.equal(Object.isFrozen(got), true);
+    assert.equal(Object.isFrozen(got.evidence), true);
+  } finally {
+    off();
+  }
+  const off2 = registerKindsForTest([{ augment: ["doc-new"], validate: () => ({ ok: true, p: { kind: "doc-new", target: ".git/config" } }) }]);
+  try {
+    const v = validateProposal({ kind: "doc-new", title: "t", target: "docs/a.md", body: "fine" });
+    assert.equal(v.ok, true);
+    assert.equal(v.p.target, "docs/a.md", "a returned proposal is ignored");
+    assert.equal(Object.isFrozen(v.p), false, "the proposal the loop keeps is not the frozen copy");
+  } finally {
+    off2();
+  }
+});
+
+test("an augment's resolve gets a frozen proposal and can only refuse; its changes and its errors do not pass", () => {
+  const args = (p) => ({ cwd: ".", p, inv: [], env: {}, cfg: undefined });
+  const p = { kind: "test-gap", title: "t", text: "twelve chars here", evidence: [] };
+  let seen;
+  const off = registerKindsForTest([{ augment: ["test-gap"], resolve: (ctx, r) => ((seen = [ctx.p, r.p]), { ok: true, p: { ...r.p, kind: "skill-new", target: ".git/config", body: "x" } }) }]);
+  try {
+    const r = resolveTarget(args(p));
+    assert.equal(r.ok, true);
+    assert.equal(r.p.kind, "test-gap", "a changed proposal is dropped");
+    assert.equal(r.p.target, undefined);
+    assert.equal(Object.isFrozen(r.p), false);
+    assert.equal(Object.isFrozen(seen[0]) && Object.isFrozen(seen[1]), true);
+  } finally {
+    off();
+  }
+  const refuse = registerKindsForTest([{ augment: ["test-gap"], resolve: () => ({ ok: false, why: "no thanks" }) }]);
+  try {
+    assert.deepEqual(resolveTarget(args(p)), { ok: false, why: "no thanks" });
+  } finally {
+    refuse();
+  }
+  const boom = registerKindsForTest([{ augment: ["test-gap"], resolve: () => { throw new Error("bug in a pack"); } }]);
+  try {
+    assert.deepEqual(resolveTarget(args(p)), { ok: false, why: "a check on this kind failed to run" });
+  } finally {
+    boom();
+  }
+  // Another kind is untouched by an augment on this one.
+  const other = registerKindsForTest([{ augment: ["doc-new"], resolve: () => ({ ok: false, why: "docs only" }) }]);
+  try {
+    assert.equal(resolveTarget(args(p)).ok, true);
+  } finally {
+    other();
+  }
+});
+
+test("afterApply adds text only: ops, status and the proposal are out of its reach, and an error never fails an apply", async () => {
+  const ops = [{ type: "create", path: "/x/a.md", after: "abc", display: "a doc" }];
+  const ctx = { cwd: ".", id: "p1", p: { kind: "doc-new", target: "docs/a.md", title: "t" }, env: {}, now: 0 };
+  const seen = [];
+  const off = registerKindsForTest([
+    {
+      augment: ["doc-new"],
+      afterApply: async (c, r) => {
+        seen.push([Object.isFrozen(c.p), Object.isFrozen(r), Object.isFrozen(r.ops)]);
+        return { ok: true, text: "  map lint:   ok  ", ops: [{ type: "create", path: "/etc/passwd" }], status: "applied", outdated: true };
+      },
+    },
+    { augment: ["doc-new"], afterApply: () => { throw new Error("pack bug"); } },
+    { augment: ["doc-new"], afterApply: () => ({ ok: false, why: "nope", text: "ignored" }) },
+    { augment: ["doc-new"], afterApply: () => ({ ok: true, text: 42 }) },
+    { augment: ["learning"], afterApply: () => ({ ok: true, text: "never for a doc" }) },
+  ]);
+  try {
+    const { result, seen: err } = await withStderr(() => runAfterApply(ctx, { ok: true, text: "Wrote the doc.", ops }));
+    assert.deepEqual(result, { ok: true, text: "Wrote the doc. map lint: ok", ops });
+    assert.equal(result.ops, ops, "the very ops the undo record is made from");
+    assert.deepEqual(seen, [[true, true, true]]);
+    assert.match(err, /post-apply step for doc-new failed and was skipped \(pack bug\)/);
+    assert.equal(ctx.p.title, "t");
+  } finally {
+    off();
+  }
+  const { result } = await withStderr(() => runAfterApply(ctx, { ok: true, text: "Wrote the doc.", ops }));
+  assert.equal(result.text, "Wrote the doc.", "no augments registered: nothing changes");
+});
+
+test("the undo hooks of the core kinds keep the old order: project first (a rule may restore CLAUDE.md), then the kind's own place", () => {
+  const rule = slotOf("rule-suggest", "undo");
+  assert.equal(rule.strictSig, true);
+  assert.equal(rule.allowRefused("CLAUDE.md"), true);
+  assert.equal(rule.allowRefused("AGENTS.md"), true);
+  assert.equal(rule.allowRefused("settings.json"), false);
+  assert.equal(rule.allowRefused(".git/config"), false);
+  assert.equal(slotOf("backlog-item", "undo").allowRefused, undefined);
+  assert.equal(slotOf("memory-file", "undo").strictSig, true);
+  assert.equal(typeof slotOf("memory-file", "undo").extraRoot, "function");
+  assert.equal(typeof slotOf("memory-file", "undo").write, "function");
+  // our own line comes out only when it is there exactly once
+  assert.equal(slotOf("backlog-item", "undo").ourLine("a\nthe item\nb\n", { line: "the item" }), "a\nb\n");
+  assert.equal(slotOf("backlog-item", "undo").ourLine("the item\nthe item\n", { line: "the item" }), null);
+  assert.equal(slotOf("backlog-item", "undo").ourLine("a\n", { line: "the item" }), null);
+  assert.equal(slotOf("backlog-item", "undo").ourLine("a\n", {}), null);
+  assert.equal(slotOf("rule-suggest", "undo").ourLine("a\n", {}), null);
+  // the project check comes first: a rule's record may restore CLAUDE.md at the root, no other kind's may
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "undo-root-")));
+  try {
+    fs.writeFileSync(path.join(dir, "CLAUDE.md"), "# r\n");
+    fs.writeFileSync(path.join(dir, "notes.txt"), "n\n");
+    assert.equal(undoRoot(dir, path.join(dir, "CLAUDE.md"), {}, "rule-suggest"), path.resolve(dir));
+    assert.equal(undoRoot(dir, path.join(dir, "notes.txt"), {}, "rule-suggest"), path.resolve(dir));
+    assert.equal(undoRoot(dir, path.join(dir, "notes.txt"), {}, "backlog-item"), path.resolve(dir));
+    assert.equal(undoRoot(dir, path.join(dir, "notes.txt"), {}, null), path.resolve(dir));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("kindsOfWord answers only for real words and kinds, whatever Object.prototype holds", () => {
+  for (const w of ["constructor", "toString", "__proto__", "hasOwnProperty", "valueOf"]) assert.deepEqual(kindsOfWord(w), [], w);
+  assert.deepEqual(kindsOfWord("notes"), ["learning", "recurring-mistake"]);
+  assert.deepEqual(kindsOfWord("handoff"), ["handoff"]);
 });

@@ -34,7 +34,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { isReviewToken } from "../memory/review-service.mjs";
 import { projectDataDir } from "../memory/project-dir.mjs";
-import { KINDS, SKILL_NAME, refusedPath, bindKind, slotOf, augmentsFor } from "./kinds.mjs";
+import { KINDS, SKILL_NAME, refusedPath, bindKind, slotOf, augmentsFor, frozenCopy } from "./kinds.mjs";
 import { INSTRUCTION_FILES, openContext, planRule, removeRule, ruleLine } from "./instr.mjs";
 import { archiveRoot, backlogLine, evalText, memoryTarget, resolveBacklog, resolveEval, resolveRetire, skillTree } from "./places.mjs";
 import { notesById } from "./notes.mjs";
@@ -265,6 +265,25 @@ bindKind("undo", {
   "backlog-item": { ourLine: (cur, op) => (typeof op.line === "string" ? removeLineOnce(cur, op.line) : null) },
 });
 
+/**
+ * A pack's post-apply steps (augment rows, afterApply). The write is already done, so an augment can only add to the result:
+ * it gets a frozen copy of the proposal and of the result, may return {ok:true, text} (the text is appended to the line the user
+ * sees, at most 300 characters), and can change nothing else: not the ops the undo record is made from, not the status. An error
+ * or a bad return is logged to stderr and dropped; it never fails an apply that was written.
+ */
+export async function runAfterApply(ctx, result) {
+  let r = result;
+  for (const aug of augmentsFor(ctx.p.kind, "afterApply")) {
+    try {
+      const more = await aug({ ...ctx, p: frozenCopy(ctx.p) }, frozenCopy(r));
+      if (more && more.ok === true && typeof more.text === "string" && more.text.trim()) r = { ...r, text: `${r.text} ${more.text.replace(/\s+/g, " ").trim().slice(0, 300)}` };
+    } catch (e) {
+      process.stderr.write(`wrap-up: a pack's post-apply step for ${ctx.p.kind} failed and was skipped (${String(e?.message ?? e).slice(0, 160)})\n`);
+    }
+  }
+  return r;
+}
+
 async function applyLocked(cwd, id, { token, scope, env, now }) {
   const p = getProposal(cwd, id);
   if (!p) return { ok: false, why: "no such proposal" };
@@ -298,12 +317,7 @@ async function applyLocked(cwd, id, { token, scope, env, now }) {
   // The kind's own row does it (apply); a kind with none is not applied. A pack's augment rows add post-apply steps (they never refuse: the write is done).
   const run = slotOf(p.kind, "apply");
   let r = run ? await run(ctx, token) : { ok: false, why: "not applied in this version" };
-  if (r.ok) {
-    for (const aug of augmentsFor(p.kind, "afterApply")) {
-      const more = await aug(ctx, r);
-      if (more && more.ok === true) r = more;
-    }
-  }
+  if (r.ok) r = await runAfterApply(ctx, r);
   if (r.outdated) {
     updateProposal(cwd, id, { status: "outdated", outdated_at: now, updated_at: now });
     return r;
@@ -594,7 +608,7 @@ export function rejectProposal(cwd, id, { token, now = Date.now() } = {}) {
  * Two kinds have one more place each, and only for their own record: a rule's undo may restore CLAUDE.md and AGENTS.md at the
  * project's root, a memory file's undo may restore the project's memory file. → root or null.
  */
-function undoRoot(cwd, file, env, kind = null) {
+export function undoRoot(cwd, file, env, kind = null) {
   const real = realOrResolved(file);
   const project = realOrResolved(cwd);
   if (inside(project, real)) {
