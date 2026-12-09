@@ -230,8 +230,8 @@ const agent = (role, model) => ({ tool_name: "Agent", tool_input: { subagent_typ
 test("FD33 off by default: no entry compiled, the default matcher is unchanged, Codex never gets the matchers", () => {
   assert.equal(validFlows(flowsOn), true);
   const tb = (host, steps = []) => routesFor(steps, host).find((r) => r.event === "tool.before");
-  assert.equal(tb("claude").matcher, "Bash|PowerShell|Write|Edit");
-  assert.equal(tb("claude", ["flows-profile-check"]).matcher, "Bash|PowerShell|Write|Edit|Workflow|Agent");
+  assert.equal(tb("claude").matcher, "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit");
+  assert.equal(tb("claude", ["flows-profile-check"]).matcher, "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit|Workflow|Agent");
   assert.equal(tb("codex", ["flows-profile-check"]).matcher, "Bash|Write|Edit");
   assert.equal(flowsVerdict(wf({ profile: "quality" }), undefined), null, "no entry: nothing to say");
 });

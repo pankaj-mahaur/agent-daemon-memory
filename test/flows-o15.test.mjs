@@ -1,6 +1,6 @@
 // O15 / FD33 wiring: `Workflow|Agent` joins ad's tool.before matcher only while
 // `flows enforce on` is set; `flows enforce off` and `flows uninstall` put the settings file
-// back byte for byte; default installs keep `Bash|PowerShell|Write|Edit`; Codex never gets it.
+// back byte for byte; default installs keep `Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit`; Codex never gets it.
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -45,11 +45,11 @@ const run = async ({ h, root }, argv, o = {}) => {
   return { code, lines };
 };
 
-test("default install: the tool.before matcher is exactly Bash|PowerShell|Write|Edit (golden); Codex never gets Workflow|Agent", () => {
+test("default install: the tool.before matcher is exactly Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit (golden); Codex never gets Workflow|Agent", () => {
   const { text } = home();
-  assert.equal(EH.BASE_MATCHER, "Bash|PowerShell|Write|Edit");
-  assert.equal(EH.WIRED_MATCHER, "Bash|PowerShell|Write|Edit|Workflow|Agent");
-  assert.match(text, /"matcher": "Bash\|PowerShell\|Write\|Edit",/);
+  assert.equal(EH.BASE_MATCHER, "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit");
+  assert.equal(EH.WIRED_MATCHER, "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit|Workflow|Agent");
+  assert.match(text, /"matcher": "Bash\|PowerShell\|Write\|Edit\|MultiEdit\|NotebookEdit",/);
   assert.doesNotMatch(text, /Workflow|Agent"/);
   for (const steps of [[], ["flows-profile-check"]]) assert.doesNotMatch(routesFor(steps, "codex").map((r) => r.matcher ?? "").join(" "), /Workflow|Agent/);
 });
@@ -58,7 +58,7 @@ test("enforce on wires the matcher; enforce off puts the file back byte for byte
   const H = home();
   assert.equal((await run(H, ["enforce", "on"])).code, 0);
   const on = fs.readFileSync(H.file, "utf8");
-  assert.equal(on, H.text.replace('"matcher": "Bash|PowerShell|Write|Edit"', '"matcher": "Bash|PowerShell|Write|Edit|Workflow|Agent"'), "only the matcher changed");
+  assert.equal(on, H.text.replace('"matcher": "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit"', '"matcher": "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit|Workflow|Agent"'), "only the matcher changed");
   assert.equal(EH.enforceWired(ctx(H)), true);
   const ledger = JSON.parse(fs.readFileSync(path.join(H.root, "flows", "ledger.json"), "utf8"));
   assert.equal(ledger.items.filter((i) => i.kind === "hook-matcher").length, 1);
