@@ -120,6 +120,7 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
     let out = null;
     let warning = null;
     let checkFail = null;
+    let spOff = false;
     if (!input) {
       await log(`couldn't read a call (it ran unchecked): ${why}`);
       out = await failed("couldn't read this call");
@@ -127,7 +128,7 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
       let selfProtect = null;
       try {
         // Self-protection first, loaded only when the text needs it (D12 fast path).
-        selfProtect = tb.selfProtectTriggered(input) ? (await import("./self-protect.mjs")).selfProtect(input, { host }) : null;
+        selfProtect = tb.selfProtectTriggered(input) ? (await import("./self-protect.mjs")).selfProtect(input, { host, onOff: () => (spOff = true) }) : null;
         out = tb.toolBefore(input, { host, onWarning: (w) => (warning = w), onCheckFail: (w) => (checkFail = w), selfProtect });
         // A `tmux new -s <name>` that runs without an ask: recorded before it runs, so keys sent
         // to that session later aren't asked about (D12b). Not recorded → they ask.
@@ -145,6 +146,8 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
         if (selfProtect) out = tb.selfProtectDecision(selfProtect, input, host);
       }
     }
+    // The user switched self-protection off (`protect off`): the check made no decision for this call.
+    if (spOff) await log("self-protect: off");
     if (checkFail) await log(`couldn't check a call (it ran unchecked): ${checkFail}`);
     if (warning) await log(warning);
     if (out) print(out);
@@ -363,9 +366,17 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
           if (!store) return null;
           const { projectIdOf } = await import("../memory/projects.mjs");
           const { PRODUCT } = await import("../product.mjs");
-          return (await import("../memory/reminder.mjs")).pausedReminder(store, { projectId: projectIdOf(path.resolve(cwd)), product: PRODUCT.displayName });
+          const { adRoot } = await import("../ad-root.mjs");
+          const { readSwitch } = await import("./self-protect-switch.mjs");
+          return (await import("../memory/reminder.mjs")).pausedReminder(store, { projectId: projectIdOf(path.resolve(cwd)), product: PRODUCT.displayName, selfProtectOff: readSwitch({ root: adRoot() }).off });
         });
-        const message = [systemMessage ?? pluginNote, reminder, paused, weekly, await wrapupLine(cwd)].filter(Boolean).join("\n");
+        // Self-protection switched off by the user (`protect off`): every session says so (no daily limit, nothing consumed).
+        const spNote = await quietly(async () => {
+          const { adRoot } = await import("../ad-root.mjs");
+          const { PRODUCT } = await import("../product.mjs");
+          return (await import("./self-protect-switch.mjs")).offNotice({ root: adRoot(), product: PRODUCT.displayName });
+        });
+        const message = [systemMessage ?? pluginNote, spNote, reminder, paused, weekly, await wrapupLine(cwd)].filter(Boolean).join("\n");
         // Recall (plan L6): only into a host that honours it, named by a positive signal.
         const { contextHost } = await import("./host-capabilities.mjs");
         const recallHost = contextHost(input, { flag: hostFlag, plugin });

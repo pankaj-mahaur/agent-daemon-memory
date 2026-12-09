@@ -1,0 +1,64 @@
+// The user's switch for self-protection (owner request, 9 Dec 2026). While it is off, the
+// self-protection check (self-protect.mjs) makes no decision; the rules and the starter safety
+// policy are not touched. The file lives in ad's own protected state (<root>/memory/), so the
+// check itself denies a write to it from the agent's shell while self-protection is on, and
+// only `protect off` (protect-cli.mjs: the review token and the typed code, in the user's own
+// terminal) writes it. Reading is fail-safe: a missing, unreadable, malformed, oversized,
+// linked or expired file means ON. Loaded on the tool-call path: node:fs and node:path only.
+//
+//   readSwitch({ root, now })  → { off: false, why } | { off: true, since, until }   (until: null = until `protect on`)
+//
+// Read-only on purpose: hooks load this file. The writers (off, on) are in memory/protect-cli.mjs,
+// which no hook or MCP server reaches.
+
+import fs from "node:fs";
+import path from "node:path";
+
+export const SWITCH_FILE = "self-protect-off.json";
+const MAX_BYTES = 1024;
+
+/** Where the switch file is kept: inside ad's protected `memory/` folder. */
+export const switchPath = (root) => path.join(root, "memory", SWITCH_FILE);
+
+const isoMs = (s) => (typeof s === "string" && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(s) ? Date.parse(s) : NaN);
+
+/**
+ * Is self-protection switched off right now? Anything but a well-formed, unexpired record
+ * of the off state reads as on.
+ * @param {{root: string, now?: number, fsx?: typeof fs}} o
+ */
+export function readSwitch({ root, now = Date.now(), fsx = fs } = {}) {
+  let rec;
+  try {
+    const file = switchPath(root);
+    const st = fsx.lstatSync(file);
+    if (!st.isFile()) return { off: false, why: "not a regular file" };
+    if (st.size > MAX_BYTES) return { off: false, why: "too large" };
+    rec = JSON.parse(fsx.readFileSync(file, "utf8"));
+  } catch (e) {
+    return { off: false, why: e?.code === "ENOENT" ? "missing" : "unreadable" };
+  }
+  if (!rec || typeof rec !== "object" || Array.isArray(rec) || rec.v !== 1 || rec.off !== true) return { off: false, why: "malformed" };
+  const since = isoMs(rec.since);
+  if (!Number.isFinite(since)) return { off: false, why: "malformed" };
+  if (rec.until === null) return { off: true, since: rec.since, until: null };
+  const until = isoMs(rec.until);
+  if (!Number.isFinite(until)) return { off: false, why: "malformed" };
+  if (until <= now) return { off: false, why: "expired" };
+  return { off: true, since: rec.since, until: rec.until };
+}
+
+/** "2026-12-09 14:30 UTC" */
+export const atText = (iso) => `${String(iso).slice(0, 16).replace("T", " ")} UTC`;
+
+/** "since 2026-12-09 14:30 UTC (until 2026-12-09 15:30 UTC)" / "(until you turn it on)" */
+export const spanText = (s) => `since ${atText(s.since)} (${s.until ? `until ${atText(s.until)}` : "until you turn it on"})`;
+
+/**
+ * The one-line notice for a session start while self-protection is off, or null. No command:
+ * the notice may reach the model, and turning it back on is the user's to do.
+ */
+export function offNotice({ root, now = Date.now(), product = "" } = {}) {
+  const s = readSwitch({ root, now });
+  return s.off ? `${product ? `${product}: ` : ""}self-protection is off ${spanText(s)}, as you set it` : null;
+}
