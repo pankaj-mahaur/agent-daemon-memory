@@ -73,6 +73,7 @@ Restart your agents after install. Details: [install](install.md),
 | [security](security.md) | What keeps notes in their project, and the limits |
 | [starter safety policy](security.md#starter-safety-policy-off-by-default) | `safety on` / `status` / `off`: ask before four kinds of catastrophic commands (off by default) |
 | [metrics](metrics.md) | `ad memory report`: is memory working here? `view` writes the same numbers, your learnings and your rules as one read-only HTML page |
+| [verification](verification.md) | The verify engine: `verify run`, `plan`, `report`, budgets, what it checks, where the summary goes |
 | [FAQ](faq.md) | Common questions |
 | [known limits](known-limits.md) | What memory, rules and the mistakes report don't do yet |
 | [how ad compares](compare.md) | `/insights`, Claude auto memory, claude-mem, Engram, cass-memory, dcg, claude-code-safety-net |
