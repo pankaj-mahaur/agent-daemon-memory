@@ -938,6 +938,15 @@ export async function recordFeedback({ id, verdict, projectKeys }) {
   const vis = learningVisibility("", keys);
   const row = handle.get(`SELECT id, project_slug FROM learnings WHERE id = ? AND ${acceptedSql()} AND ${vis.sql}`, [lid, ...vis.params]);
   if (!row) return { changed: false };
+  // Bounded per note: a loop of calls can't grow the feedback table or pin one note's usefulness. After MAX_FEEDBACK_PER_ID verdicts
+  // from this project the note takes no more.
+  try {
+    const slug = slugOfKeys(keys);
+    const have = handle.get("SELECT COUNT(*) AS n FROM feedback WHERE learning_id = ? AND project_slug IS ?", [lid, slug ?? null]);
+    if ((have?.n ?? 0) >= MAX_FEEDBACK_PER_ID) return { changed: false, limited: true };
+  } catch {
+    // a store without the table: nothing to count
+  }
   // Every verdict is kept per calling project (P5.5); a project lesson's own value
   // moves too: the first verdict sets it, later ones average in.
   try {
@@ -957,6 +966,7 @@ export async function recordFeedback({ id, verdict, projectKeys }) {
   return { changed: true };
 }
 
+export const MAX_FEEDBACK_PER_ID = 20;
 export const VERDICT_VALUE = Object.freeze({ useful: 1, stale: -0.5, wrong: -1 });
 
 /** SQL for the ranking factor 1 + 0.3·u (0.7 … 1.3); see searchLearnings. */
@@ -1146,9 +1156,23 @@ export function projectSlug(absPath) {
  *
  * @param {string} q
  */
-function sanitizeFtsQuery(q) {
+export const MAX_QUERY_CHARS = 500;
+export const MAX_QUERY_TOKENS = 32;
+const MAX_TOKEN_CHARS = 64;
+export function sanitizeFtsQuery(q) {
   if (!q) return null;
-  const tokens = (q.match(/[\p{L}\p{N}_]{2,}/gu) || []).map(t => `"${t.replace(/"/g, '""')}"`);
+  // Bounded: a long query of many OR-ed terms made one search scan the whole index for minutes (it froze the MCP server).
+  // Only the first 500 characters count, and at most 32 distinct terms (case-insensitive), each at most 64 characters.
+  const seen = new Set();
+  const tokens = [];
+  for (const raw of String(q).slice(0, MAX_QUERY_CHARS).match(/[\p{L}\p{N}_]{2,}/gu) || []) {
+    const t = raw.slice(0, MAX_TOKEN_CHARS);
+    const k = t.toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    tokens.push(`"${t.replace(/"/g, '""')}"`);
+    if (tokens.length >= MAX_QUERY_TOKENS) break;
+  }
   if (tokens.length === 0) return null;
   return tokens.join(" OR ");
 }

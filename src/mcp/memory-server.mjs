@@ -236,6 +236,7 @@ async function callTool(name, args) {
 const session = createSession();
 const LISTED = FLOWS_PACK ? [...toolsFor(CAPTURE), ...FLOWS_PACK.FLOW_TOOLS] : toolsFor(CAPTURE);
 const ctx = { serverInfo, instructions: INSTRUCTIONS, listTools: () => LISTED, callTool };
+const MAX_LINE_CHARS = 1024 * 1024;
 const pending = new Set();
 const rl = readline.createInterface({ input: process.stdin, terminal: false });
 
@@ -243,6 +244,8 @@ rl.on("line", (line) => {
   if (!line.trim()) return;
   let msg;
   try {
+    // A request is small: a line over 1 MiB is refused unparsed (a parse error), not held and parsed.
+    if (line.length > MAX_LINE_CHARS) throw new Error("line too long");
     msg = JSON.parse(line);
   } catch {
     msg = { parseError: true };

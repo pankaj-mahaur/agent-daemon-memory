@@ -67,6 +67,10 @@ export function listProposals(cwd, { status = null, kinds = null, session = null
 }
 
 export const pendingCount = (cwd) => listProposals(cwd, { status: "pending" }).length;
+/** The waiting proposals that screened clean: the ones MAX_PENDING counts. */
+export const unflaggedPendingCount = (cwd) => listProposals(cwd, { status: "pending" }).filter((p) => !p.flagged).length;
+/** The waiting proposals that are flagged: capped by MAX_FLAGGED, apart from the rest. */
+export const flaggedPendingCount = (cwd) => listProposals(cwd, { status: "pending" }).filter((p) => p.flagged).length;
 
 /** A newer proposal for the same target and base replaces an older pending one (whatever its origin). */
 export function supersedeOlder(cwd, fresh) {
