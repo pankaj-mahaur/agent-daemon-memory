@@ -15,7 +15,9 @@ test("the Claude Code skill: typed only, the packs handoff verbs and the propose
   const front = /^---\n([\s\S]*?)\n---/.exec(skill.text)[1];
   assert.match(front, /^name: handoff$/m);
   assert.match(front, /^disable-model-invocation: true$/m);
-  assert.match(front, /^allowed-tools: Bash\(.*server\/packs\.mjs" handoff:\*\), .*handoff_propose/m);
+  assert.match(front, /^allowed-tools: Bash\(.*server\/packs\.mjs" handoff save:\*\), Bash\(.* handoff pin:\*\), Bash\(.* handoff unpin:\*\), .*handoff_propose/m);
+  // rm deletes records (reviewed and pinned ones too) and config changes switches: neither is pre-approved, and the verb is never a bare wildcard
+  assert.equal(/handoff rm|handoff config|handoff:\*/.test(front), false);
   assert.equal(/handoff_get/.test(front), false);
   for (const form of ["save", "propose", "pin", "unpin"]) assert.match(skill.text, new RegExp(form));
   assert.match(skill.text, /PENDING proposal and applies nothing/);

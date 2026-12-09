@@ -29,7 +29,11 @@ SessionEnd does no git: it only adds the end time to the draft that Stop wrote. 
 | `pin`, `unpin` | Keep the latest record past its expiry (at most 3 pinned), or release it. |
 | `propose` | The agent writes the notes for the next session and calls `handoff_propose`; it stores a pending wrap-up proposal and applies nothing. You accept it in your terminal. One model turn. |
 
-`packs handoff list | show | save | pin | unpin | rm | config` does the same from your own terminal ([packs](packs.md)).
+`packs handoff list | show | save | pin | unpin | rm | config` does the same from your own terminal ([packs](packs.md)). `save`, `pin` and `unpin` write facts only and keep at most 3 pins, so they are also the agent's fallback when the prompt hook did not run (the typed skill may run only those three). `rm` (it deletes records, reviewed and pinned ones too) and `config` are your own terminal's: they refuse in the agent's shell.
+
+A pin sits on the latest record and moves to each new draft, so it never gets stuck on an old one; `unpin` clears every pin of this worktree and branch. Only pins that can still be shown count toward the cap of 3.
+
+**Reviewed notes and a new draft.** The notes you approved are sealed to the draft they were accepted into. When a newer draft is written (the tree or the verify result changed), the new draft starts with no notes, so the notes drop out of the session-start and `handoff_get` view; the older record keeps them until it expires. Run `propose` again if the next session should still see them. (The pin and `endedAt` updates are read-modify-write without a lock: a draft written at the same moment can lose one of them, which is harmless.)
 
 ## What a record holds
 

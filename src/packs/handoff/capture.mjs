@@ -10,6 +10,9 @@ import path from "node:path";
 import { nameStatus, remoteHost, repoDirs, snapshot } from "../git-facts.mjs";
 
 const VERDICT = { pass: "green", fail: "red" };
+const MAX_EVIDENCE_BYTES = 256 * 1024;
+/** Less than this left of the caller's deadline and the verify facts are skipped (they read files; the draft is worth more than they are). */
+export const VERIFY_MIN_LEFT_MS = 100;
 
 /** The newest verify evidence file of this session, or null. */
 async function newestEvidence(cwd, session, env) {
@@ -18,7 +21,9 @@ async function newestEvidence(cwd, session, env) {
     const dir = evidenceDir(cwd, { env });
     const names = fs.readdirSync(dir).filter((n) => n.endsWith(".json")).sort().reverse().slice(0, 8);
     for (const n of names) {
-      const j = JSON.parse(fs.readFileSync(path.join(dir, n), "utf8"));
+      const file = path.join(dir, n);
+      if (fs.statSync(file).size > MAX_EVIDENCE_BYTES) continue; // a file that large is not verify's: it is not read
+      const j = JSON.parse(fs.readFileSync(file, "utf8"));
       if (j?.session && String(j.session) === String(session)) return j;
     }
   } catch {
@@ -28,9 +33,10 @@ async function newestEvidence(cwd, session, env) {
 }
 
 /** The last verify run of this session as { verify, failCount }, or { verify: null, failCount: 0 }. A command is named only when verify recorded it. */
-export async function verifyFacts(cwd, session, env) {
+export async function verifyFacts(cwd, session, env, { deadline } = {}) {
   const none = { verify: null, failCount: 0 };
   if (!session) return none;
+  if (Number.isFinite(deadline) && deadline - Date.now() < VERIFY_MIN_LEFT_MS) return none;
   try {
     const { getRunState } = await import("../../verify/state.mjs");
     const st = getRunState(cwd, session, { env });
@@ -62,7 +68,7 @@ export async function captureFacts({ cwd, session = null, env = process.env, dea
   const dirs = repoDirs(cwd, opts());
   const snap = dirs ? snapshot(cwd, opts()) : null;
   if (!dirs || !snap) return null;
-  const v = await verifyFacts(cwd, session, env);
+  const v = await verifyFacts(cwd, session, env, { deadline: end });
   let changedFiles = [];
   if (changed && snap.head) {
     try {

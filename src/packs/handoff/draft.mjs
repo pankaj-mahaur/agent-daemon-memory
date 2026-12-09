@@ -10,8 +10,8 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { adRoot } from "../../ad-root.mjs";
 import { captureFacts } from "./capture.mjs";
-import { buildRecord, latestAcross, projectKeysFor, readNamed, repoKeyOf, saveRecord, HANDOFF_STORE } from "./record.mjs";
-import { writeRecord } from "../store.mjs";
+import { buildRecord, latestAcross, namesFor, parseName, projectKeysFor, readNamed, repoKeyOf, saveRecord, HANDOFF_STORE } from "./record.mjs";
+import { listRecords, writeRecord } from "../store.mjs";
 
 const hostOf = (h) => (h === "claude" || h === "codex" ? h : "other");
 const sessionHash = (s) => createHash("sha256").update(String(s ?? "")).digest("hex").slice(0, 24);
@@ -46,8 +46,11 @@ export async function writeDraft(o) {
       leavePointer(root, o.session, prev.projectKey, key, prev.name);
       return { ok: true, skipped: true, name: prev.name, rec: prev.rec };
     }
-    const rec = buildRecord({ session: o.session ?? null, host: hostOf(o.host), source: o.source, facts: got.facts, now, pinned: false });
+    // A pin follows "latest": the new draft takes it and the older record lets go, so a pin never gets stuck on a record nothing shows any more.
+    const carry = prev.ok && prev.rec.pinned === true;
+    const rec = buildRecord({ session: o.session ?? null, host: hostOf(o.host), source: o.source, facts: got.facts, now, pinned: carry });
     const { name } = saveRecord(root, projectKey, key, rec, { now });
+    if (carry) rewritePin(root, prev.projectKey, prev.name, false);
     leavePointer(root, o.session, projectKey, key, name);
     return { ok: true, name, rec, key, projectKey };
   } catch (e) {
@@ -68,6 +71,20 @@ function leavePointer(root, session, projectKey, key, name) {
   }
 }
 
+/**
+ * Rewrite one record with another `pinned`. A read-modify-write with no lock: a draft written between the read and the write can lose this
+ * change (or this change can overwrite the draft's rewrite of the same record). Both are harmless: a pin is a convenience and the next draft
+ * carries it again.
+ */
+function rewritePin(root, projectKey, name, pinned) {
+  const r = readNamed(root, projectKey, name);
+  if (!r.ok || (r.rec.pinned === true) === pinned) return false;
+  const next = { ...r.rec, pinned };
+  delete next.mac;
+  writeRecord(root, HANDOFF_STORE, projectKey, name, next);
+  return true;
+}
+
 /** SessionEnd: stamp `endedAt` on this session's draft. Files only, no git; skipped when there is no pointer or the record does not verify. */
 export function stampEnded({ session, env = process.env, now = Date.now(), root: givenRoot }) {
   try {
@@ -76,6 +93,7 @@ export function stampEnded({ session, env = process.env, now = Date.now(), root:
     const p = JSON.parse(fs.readFileSync(pointerPath(root, session), "utf8"));
     const r = readNamed(root, p.projectKey, p.name);
     if (!r.ok || r.rec.notes || r.rec.endedAt) return false; // reviewed notes are sealed to their record: leave it as it is
+    // (a read-modify-write with no lock, like rewritePin: a draft or a pin written in between can lose this stamp, which is harmless)
     const next = { ...r.rec, endedAt: now };
     delete next.mac;
     writeRecord(root, HANDOFF_STORE, p.projectKey, p.name, next);
@@ -86,28 +104,49 @@ export function stampEnded({ session, env = process.env, now = Date.now(), root:
   }
 }
 
-/** Pin or unpin the latest record of this worktree and branch. → { ok, why? } */
+/**
+ * The pins that can still be shown: the newest record of each key in these project folders, when it is pinned (an older pinned record of a key
+ * is not shown any more, so it does not count). `except`: a key not counted (the one being pinned).
+ */
+function shownPins(root, projectKeys, except) {
+  let n = 0;
+  for (const pk of projectKeys) {
+    const newest = new Map();
+    for (const name of listRecords(root, HANDOFF_STORE, pk)) {
+      const p = parseName(name);
+      if (p) newest.set(p.key, name); // names sort by time: the last one of a key is its newest
+    }
+    for (const [k, name] of newest) {
+      if (k === except) continue;
+      const r = readNamed(root, pk, name);
+      if (r.ok && r.rec.pinned === true) n++;
+    }
+  }
+  return n;
+}
+
+/**
+ * Pin or unpin this worktree and branch's handoff. A pin is on the latest record and moves with it (writeDraft carries it to the next draft);
+ * `unpin` clears every pin of this key, and says so when there was none. At most `maxPinned` can be shown pinned at once.
+ * A read-modify-write with no lock (see rewritePin): harmless.
+ * → { ok, why? }
+ */
 export async function setPinned({ cwd, pinned, env = process.env, now = Date.now(), root: givenRoot, projectKey: givenKey, maxPinned = 3 }) {
   try {
     const { identityOf } = await import("./identity.mjs");
     const id = identityOf(cwd, { env, remainingMs: 2000 });
     if (!id) return { ok: false, why: "not in a git repository" };
     const root = givenRoot ?? adRoot({ env });
-    const latest = latestAcross(root, givenKey ? [givenKey] : await projectKeysFor(cwd, { env }), id.key, { now });
-    const projectKey = latest.projectKey;
-    if (!latest.ok) return { ok: false, why: latest.reason === "absent" ? "no handoff is recorded for this worktree and branch" : latest.text };
-    if (pinned) {
-      const { listRecords } = await import("../store.mjs");
-      let n = 0;
-      for (const name of listRecords(root, HANDOFF_STORE, projectKey)) {
-        const r = readNamed(root, projectKey, name);
-        if (r.ok && r.rec.pinned === true && name !== latest.name) n++;
-      }
-      if (n >= maxPinned) return { ok: false, why: `at most ${maxPinned} handoffs can be pinned: unpin one first` };
+    const keys = givenKey ? [givenKey] : await projectKeysFor(cwd, { env });
+    if (!pinned) {
+      let cleared = 0;
+      for (const pk of keys) for (const name of namesFor(root, pk, id.key)) if (rewritePin(root, pk, name, false)) cleared++;
+      return cleared ? { ok: true, cleared } : { ok: false, why: "nothing was pinned" };
     }
-    const next = { ...latest.rec, pinned: pinned === true };
-    delete next.mac;
-    writeRecord(root, HANDOFF_STORE, projectKey, latest.name, next);
+    const latest = latestAcross(root, keys, id.key, { now });
+    if (!latest.ok) return { ok: false, why: latest.reason === "absent" ? "no handoff is recorded for this worktree and branch" : latest.text };
+    if (latest.rec.pinned !== true && shownPins(root, keys, id.key) >= maxPinned) return { ok: false, why: `at most ${maxPinned} handoffs can be pinned: unpin one first` };
+    rewritePin(root, latest.projectKey, latest.name, true);
     return { ok: true, name: latest.name };
   } catch (e) {
     return { ok: false, why: String(e?.message ?? e).slice(0, 160) };

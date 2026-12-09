@@ -159,3 +159,67 @@ test("pin keeps a record; at most 3 are pinned; unpin releases", async () => {
   const rec = listKey(root, P, identityOf(dir).key)[0].rec;
   assert.equal(rec.pinned, true);
 });
+
+test("a pin moves with the latest draft and never gets stuck: pin, three more drafts, one pinned record, unpin clears it, a second unpin says nothing was pinned", async () => {
+  const dir = newRepo();
+  const { root, env } = newRoot();
+  await draft(dir, root, env);
+  assert.equal((await setPinned({ cwd: dir, pinned: true, env, root, projectKey: P })).ok, true);
+  for (const f of ["x1", "x2", "x3"]) {
+    fs.writeFileSync(path.join(dir, f), f);
+    assert.equal((await draft(dir, root, env)).ok, true);
+  }
+  const rows = listKey(root, P, identityOf(dir).key);
+  assert.equal(rows.length, 4);
+  assert.deepEqual(rows.map((r) => r.rec.pinned), [true, false, false, false], "newest first: only the latest is pinned");
+  // the cap counts the pins that can still be shown: three other branches pin fine next to this one only up to the cap of three in all
+  const results = [];
+  for (const b of ["c1", "c2", "c3"]) {
+    git(dir, ["checkout", "-q", "-B", b]);
+    await draft(dir, root, env);
+    results.push((await setPinned({ cwd: dir, pinned: true, env, root, projectKey: P })).ok);
+  }
+  assert.deepEqual(results, [true, true, false], "main's pin counts once, however many drafts it has had");
+  git(dir, ["checkout", "-q", "main"]);
+  const u = await setPinned({ cwd: dir, pinned: false, env, root, projectKey: P });
+  assert.equal(u.ok, true);
+  assert.equal(u.cleared, 1);
+  assert.equal(listKey(root, P, identityOf(dir).key).some((r) => r.rec.pinned), false, "no record of the key stays pinned");
+  const again = await setPinned({ cwd: dir, pinned: false, env, root, projectKey: P });
+  assert.equal(again.ok, false);
+  assert.match(again.why, /nothing was pinned/);
+});
+
+test("unpin clears every pin of the key, including one left on an older record", async () => {
+  const dir = newRepo();
+  const { root, env } = newRoot();
+  const a = await draft(dir, root, env);
+  fs.writeFileSync(path.join(dir, "n1"), "n");
+  const b = await draft(dir, root, env);
+  // an old pin left behind by an earlier version: write it by hand on the older record
+  const { writeRecord } = await import("../src/packs/store.mjs");
+  const old = { ...a.rec, pinned: true };
+  delete old.mac;
+  writeRecord(root, HANDOFF_STORE, P, `${identityOf(dir).key}-${a.rec.id}`, old);
+  assert.equal(listKey(root, P, identityOf(dir).key).filter((r) => r.rec.pinned).length, 1);
+  assert.equal(b.ok, true);
+  assert.equal((await setPinned({ cwd: dir, pinned: false, env, root, projectKey: P })).cleared, 1);
+  assert.equal(listKey(root, P, identityOf(dir).key).filter((r) => r.rec.pinned).length, 0);
+});
+
+test("verify facts: skipped when under 100 ms is left, and an oversize evidence file is not read", async () => {
+  const dir = newRepo();
+  const { env } = newRoot();
+  const results = [{ id: "unit-tests", stack: ".", status: "fail", exitCode: 1, durationMs: 1, counts: { passed: 0, failed: 3, skipped: 0, total: 3, runner: "x" }, commands: [["npm", "test"]] }];
+  writeEvidence(dir, results, { env, now: Date.now(), budget: "agent", sessionId: "s-cap" });
+  setRunState(dir, "s-cap", { verdict: "fail", tree: "e".repeat(40) }, { env });
+  assert.equal((await verifyFacts(dir, "s-cap", env, { deadline: Date.now() + 50 })).verify, null, "no time: skipped");
+  assert.equal((await verifyFacts(dir, "s-cap", env, { deadline: Date.now() + 5000 })).failCount, 3);
+  // the evidence file grows past the cap: it is skipped (the verdict still reads from the run state, the failing count is 0)
+  const { evidenceDir } = await import("../src/verify/evidence.mjs");
+  const ed = evidenceDir(dir, { env });
+  for (const f of fs.readdirSync(ed)) fs.writeFileSync(path.join(ed, f), JSON.stringify({ session: "s-cap", results, pad: "x".repeat(300 * 1024) }));
+  const big = await verifyFacts(dir, "s-cap", env, { deadline: Date.now() + 5000 });
+  assert.equal(big.failCount, 0);
+  assert.equal(big.verify.verdict, "red");
+});

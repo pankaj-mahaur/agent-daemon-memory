@@ -297,7 +297,7 @@ export function renderCommandSkill(host, command, { version, launcher, command: 
   if (host === "claude-code" && command === "report") front.push(`allowed-tools: Bash(${reportCommand(host)}:*)`);
   if (host === "claude-code" && command in VERIFY_COMMANDS) front.push(`allowed-tools: Bash(${verifyProgram(host)}:*)`);
   if (host === "claude-code" && command === "packs") front.push(`allowed-tools: Bash(${packsProgram(host)} status:*)`);
-  if (host === "claude-code" && command === "handoff") front.push(`allowed-tools: Bash(${packsProgram(host)} handoff:*), ${[`mcp__plugin_${PRODUCT.plugin}_${PRODUCT.mcpServerKey}__handoff_propose`, `mcp__${PRODUCT.mcpServerKey}__handoff_propose`].join(", ")}`);
+  if (host === "claude-code" && command === "handoff") front.push(`allowed-tools: ${["save", "pin", "unpin"].map((v) => `Bash(${packsProgram(host)} handoff ${v}:*)`).join(", ")}, ${[`mcp__plugin_${PRODUCT.plugin}_${PRODUCT.mcpServerKey}__handoff_propose`, `mcp__${PRODUCT.mcpServerKey}__handoff_propose`].join(", ")}`);
   front.push("---", "");
   const files = [{ path: "SKILL.md", text: front.join("\n") + body(host, command, { launcher, cmd: cmd ?? ((verb) => pinnedCommand(verb, version)) }) }];
   // Codex: typed only ($name), never picked by the model on its own.
