@@ -1063,21 +1063,6 @@
       "reason": "covers release-flows-check.mjs: its fixtures build trees for the second host (Codex) to prove the check fires"
     },
     {
-      "path": "src/hooks/dispatch.mjs",
-      "rules": [
-        "A",
-        "C"
-      ],
-      "reason": "the hook dispatcher's body (moved from bin/hook.mjs): it serves Codex as one of the two hosts (its marker in config.toml, its prompt receipts)"
-    },
-    {
-      "path": "test/hook-dispatch-inprocess.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "the in-process dispatcher is compared with the child process for both hosts, Codex among them"
-    },
-    {
       "path": "src/memory/memory-verbs-cli.mjs",
       "rules": [
         "A"
