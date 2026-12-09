@@ -147,3 +147,29 @@ export function changedPaths(dir, a, b, { env = process.env, timeoutMs = 30000, 
     return null;
   }
 }
+
+/** A file's text at a tree-ish (tree, commit or ref) of dir's repository, or null (absent, or a git error). */
+export function fileAt(dir, ref, rel, { env = process.env } = {}) {
+  if (typeof ref !== "string" || !ref || ref.startsWith("-") || /[\0\r\n]/.test(ref) || /[\0\r\n]/.test(rel) || String(rel).startsWith(":")) return null;
+  try {
+    return safeGit(dir, env)(["show", `${ref}:${rel}`], { maxBuffer: 8 * 1024 * 1024, timeout: 10000 });
+  } catch {
+    return null;
+  }
+}
+
+/** Did a package.json's `scripts` differ between two tree-ishes? (A dependency bump is no script change.) Unreadable counts as changed. */
+export function scriptsChanged(dir, a, b, rel, { env = process.env } = {}) {
+  const scripts = (ref) => {
+    const text = fileAt(dir, ref, rel, { env });
+    if (text == null) return null;
+    try {
+      return JSON.stringify(JSON.parse(text).scripts ?? {});
+    } catch {
+      return "unparseable";
+    }
+  };
+  const x = scripts(a);
+  const y = scripts(b);
+  return x !== y;
+}

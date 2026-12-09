@@ -69,20 +69,28 @@ test and a run that verified nothing; it cannot make a repo's own commands hones
 
 What it does about it:
 
-- **First-run trust.** Before the first run in a repo (and again whenever a command changes), the user trusts
-  exactly the commands that would run: the argv, the `package.json` scripts it uses (the script, `pre` and
-  `post`), the tool's resolved path (and its content when the repo ships it), a repo file it is handed, and the
-  mutation tool with its config. Nothing runs until then. From the MCP tools (`verify_run`, `verify_trust` with
-  `mutate: true`) an untrusted repo returns `refused` with the command to run; the model can't grant it.
-- **Your own terminal.** `verify trust-repo [--cwd <dir>]` lists the commands, needs the user-only gate (a real
-  terminal, not the agent's shell, no agent among the terminal's ancestor processes) and a typed code. A plain
-  `verify run` in a real terminal asks the same question. The record is `~/.agent-daemon/verify/trusted-repos.json`.
+- **Trust once per repo, and again when how the repo runs changes.** Before the first run in a repo, the user trusts
+  how it runs its commands. The trust covers the commands that would run (argv, the tool's absolute resolved path and,
+  unless it is a root-owned file nobody else can write, its content, the `package.json` scripts it uses) and the repo's
+  run configuration: the full `package.json` files (and those a script reaches with `cd`, `--prefix` or a workspace
+  flag), the lockfile *names* (not their content), `.npmrc`, `.yarnrc*`, `.pnpmfile*`, `.nvmrc`, `pyproject.toml`,
+  `setup.cfg`, `tox.ini`, `pytest.ini`, every `conftest.py`, the jest, vitest, mocha and karma configs, tsconfig,
+  `Cargo.toml` and `build.rs`, `go.mod`, `.envrc` and `.env*`, and the mutation tool with its config. A change to any of
+  them asks again. **The repo's test and source files are not part of it:** after trust, verify runs the repo's current
+  code, exactly as `npm test` would. From the MCP tools (`verify_run`, `verify_trust` with `mutate: true`) an
+  untrusted repo returns `refused` with the command to run; the model can't grant it.
+- **Your own terminal.** `verify trust-repo [--cwd <dir>]` lists the commands and needs the same user-only gate as
+  `verify config guard=off` (a real terminal, not the agent's shell, no agent among the terminal's ancestor
+  processes) and the dialog code. A plain `verify run` in a real terminal asks the same question. The record,
+  `~/.agent-daemon/verify/trusted-repos.json`, is sealed with the install's key; an unsigned or edited file trusts nothing.
 - **A clean environment.** The commands run without any `AD_*` variable or any variable of the agent hosts (no state root,
   no session id, no host token). On the agent's 60-second budget credentials are removed too: `*_API_KEY`,
   `*_TOKEN`, `*_SECRET`, `*_PASSWORD`, `*_PASS`, `*_PWD`, `*_COOKIE`, `*_CREDENTIAL(S)`, `*_PRIVATE_KEY`,
-  `*_SECRET_ACCESS_KEY`, `*_DATABASE_URL`.
+  `*_SECRET_ACCESS_KEY`, `*_DATABASE_URL`. **The full budget (`verify-run`, `--budget full`, a nonstop session) passes
+  your other credentials through** to the repo's commands, because real test suites need them: run it only on a repo you trust.
 - **git runs nothing the repo controls.** Verify's own git calls (the tree fingerprint, the diff lists, the
-  throwaway worktree) ignore `.gitattributes` filters and textconv drivers, hooks and the attributes file. A
+  throwaway worktree) ignore `.gitattributes` filters and textconv drivers, hooks and the attributes file (git is asked which
+  filters the config names, `git config --list --includes`, and each is switched off; nothing is parsed by hand). A
   consequence: in an LFS repo the fingerprint covers file content, not the pointer; it is only compared with
   itself, so a difference reads as stale, never as a pass.
 
@@ -207,12 +215,12 @@ A Stop hook (the first step of the shared Stop list, see [session-end](session-e
 1. the turn isn't already a continuation after a Stop block (`stop_hook_active`), and isn't a subagent's;
 2. the reply isn't a pure question to you (every sentence asks: "Should I run the tests?"). The reply's wording is no gate: a hedge, a missing "done" or a question after a statement doesn't dodge the check;
 3. the session's work mode isn't `read-only` or `plan-only`, and `stopcheck` isn't `off`;
-4. code files changed since the last verify evidence: the folder's tree fingerprint now, against the tree the last verify run recorded (this session's, or the folder's last), or with no run against the commit the session started at. The transcript only decides a shortcut: a session of reads alone (Read, Grep, Glob, web) changed nothing and costs no git; any Bash, MCP or subagent call, an unknown tool, an unreadable transcript or one cut at the front means code may have changed unseen, and the tree decides. Documentation, data and config changes alone don't count, and neither do css and html or generated output (`dist/`, `build/`, minified files, `node_modules/`);
+4. code files changed since the last verify evidence: the folder's tree fingerprint now, against the tree the last verify run recorded (this session's, or the folder's last), or with no run against the tree the session started on (recorded on its first prompt when the tree was dirty, so your own earlier uncommitted edits aren't counted; else its commit). A `package.json` counts when its scripts changed, and so do code files git ignores or `.git/info/exclude` lists, found by their modification time (`node_modules` and `.git` are never entered). Generated folders (`dist/`, `build/`, `out/`, `coverage/`, `target/`, `vendor/`) are generated only at the repo root; `.html`, `.pl`, `.bat`, `.cmd`, `.zsh`, `.groovy`, `.gradle` and `.tf` count as code. The transcript only decides a shortcut: a session of reads alone (Read, Grep, Glob, web) changed nothing and costs no git; any Bash, MCP or subagent call, an unknown tool, an unreadable transcript or one cut at the front means code may have changed unseen, and the tree decides. Documentation, data and config changes alone don't count, and neither do css and html or generated output (`dist/`, `build/`, minified files, `node_modules/`);
 5. it hasn't fired for this tree already.
 
-Then it blocks once with a short reason: "You changed code and are about to say done without verify evidence, run the verify-change skill (or verify_run) first, then report its result. If there is nothing to run or it fails, say that plainly; do not claim it works." The model continues, runs verify and reports. The check is a safety net for the case above, not a verdict: it doesn't judge your tests, and a verify run of any verdict counts as evidence (the reply then has to report it honestly). Docs-only changes, turns that changed nothing and pure questions stay quiet. A session that already had uncommitted code changes before it started can see the check fire once on a turn that only used a shell.
+Then it blocks once with a short reason: "You changed code and are about to say done without verify evidence, run the verify-change skill (or verify_run) first, then report its result. If there is nothing to run or it fails, say that plainly; do not claim it works." The model continues, runs verify and reports. The check is a safety net for the case above, not a verdict: it doesn't judge your tests, and a verify run of any verdict counts as evidence (the reply then has to report it honestly). Docs-only changes, turns that changed nothing and pure questions stay quiet. 
 
-It is cheap. A pure question costs one string check and reads no file. Any other reply reads settings, the mode record and the transcript's tail, and runs git for the fingerprint (the filter list, read-tree, add, ls-files, write-tree) only when the session may have changed code (a few tens of milliseconds on a small repository). The whole step has one deadline of about 2.5 seconds, and every git call gets what is left of it: a repository too big to fingerprint in that time is skipped, and the session remembers that, so its later Stops skip straight away without running git. It never touches the memory store. It blocks at most once per tree: say done again on the same unverified tree and it stays quiet; change code and it can fire again. If wrap-up would block on the same Stop, this check wins and wrap-up waits for the next one, with its own once-per-session block unspent.
+It is cheap. A pure question costs one string check and reads no file. Any other reply reads settings, the mode record and the transcript's tail, and runs git for the fingerprint (the filter list, read-tree, add, ls-files, write-tree) only when the session may have changed code (a few tens of milliseconds on a small repository). The whole step has one deadline of about 2.5 seconds, and every git call gets what is left of it: a repository too big to fingerprint in that time is skipped, and the session remembers that for 10 minutes, so its later Stops in that time skip straight away without running git. It never touches the memory store. It blocks at most once per tree: say done again on the same unverified tree and it stays quiet; change code and it can fire again. If wrap-up would block on the same Stop, this check wins and wrap-up waits for the next one, with its own once-per-session block unspent.
 
 Settings: `verify config stopcheck=block|warn|off` (default `block`), or `AD_VERIFY_STOPCHECK=block|warn` in the environment (it can only tighten: `off` and a looser value than the file's are ignored). `warn` only tells you, in a line under the reply (the model sees nothing); `off` is silent. Loosening it (`warn`, `off`) is your decision, in your own terminal: it is refused from the agent's shell and without a terminal, and self-protection denies an agent's Write, Edit or shell command any write into the engine's folder (`~/.agent-daemon/verify/`: the settings file with `guard`, `recorder` and `stopcheck`, and the last run, run state, evidence, summaries and this check's own state), so the switches can't be set and the evidence can't be forged. The engine writes those files from its own process (the CLI, the MCP server, a hook); reading them stays free. With the plugin and setup's entry both installed, only setup's runs the check.
 

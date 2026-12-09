@@ -76,9 +76,12 @@ export function claimsDone(text) {
 
 // ---------------------------------------------------------------- code changed
 
-// css and html are markup and style, not code to run; generated output (dist/, build/, minified files) isn't the author's.
-const CODE = /\.(?:[cm]?[jt]sx?|py|pyi|go|rs|java|kt|kts|swift|rb|php|cs|c|cc|cpp|h|hpp|m|mm|scala|dart|lua|ex|exs|clj|sh|bash|ps1|sql|vue|svelte)$/i;
-const GENERATED = /(?:^|[\\/])(?:dist|build|out|node_modules|coverage|\.next|\.nuxt|__pycache__|target|vendor)[\\/]|\.min\.[cm]?js$|\.bundle\.js$|\.d\.ts$/i;
+// css is style, not code to run; generated output at the repo root (dist/, build/, ...) and minified or bundled files
+// aren't the author's. html and the build and infra languages count: a page's inline script and a Terraform file change behaviour.
+const CODE = /\.(?:[cm]?[jt]sx?|py|pyi|go|rs|java|kt|kts|swift|rb|php|cs|c|cc|cpp|h|hpp|m|mm|scala|dart|lua|ex|exs|clj|sh|bash|zsh|ps1|bat|cmd|pl|pm|groovy|gradle|tf|sql|vue|svelte|html?)$/i;
+// Anchored at the repo root: src/build/ and lib/out/ are the author's folders. node_modules and __pycache__ are nobody's anywhere.
+const GENERATED_ROOT = /^(?:dist|build|out|coverage|\.next|\.nuxt|target|vendor)[\\/]/i;
+const GENERATED_ANY = /(?:^|[\\/])(?:node_modules|__pycache__)[\\/]|\.min\.[cm]?js$|\.bundle\.js$|\.d\.ts$/i;
 
 /** A code file the author wrote: a code extension, outside generated folders. `cwd` makes an absolute path folder-relative (a path outside the folder is none of the repository's). */
 export function isCodePath(p, cwd = null) {
@@ -87,7 +90,7 @@ export function isCodePath(p, cwd = null) {
     f = path.relative(cwd, f);
     if (f.startsWith("..") || path.isAbsolute(f)) return false;
   }
-  return CODE.test(f) && !GENERATED.test(f);
+  return CODE.test(f) && !GENERATED_ROOT.test(f) && !GENERATED_ANY.test(f);
 }
 
 const EDIT_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
@@ -201,6 +204,7 @@ export const BLOCK_LINE = "verify: code changed with no verify evidence; asked t
  */
 export const DEADLINE_MS = 2500;
 const MIN_LEFT_MS = 150;
+const BIG_MS = 10 * 60 * 1000;
 
 export async function stopStep({ input, cwd, env = process.env, now = Date.now() }) {
   const t0 = Date.now(); // the real clock: `now` is the record's time and a test can fix it
@@ -217,7 +221,9 @@ export async function stopStep({ input, cwd, env = process.env, now = Date.now()
     const wm = readMode(sid, { root: (await import("../ad-root.mjs")).adRoot({ env }) });
     if (wm.corrupt || wm.modes.includes("read-only") || wm.modes.includes("plan-only")) return null;
     const state = readState(cwd, sid, env);
-    if (state.big) return null; // this folder was too big to fingerprint in time: skip straight away
+    // This folder was too big to fingerprint in time: skip straight away, but only for 10 minutes (a repository that was
+    // slow once, a cold disk or a busy machine, is checked again).
+    if (state.big && now - (state.bigAt ?? 0) < BIG_MS) return null;
     const seen = sessionEdits(input?.transcript_path, cwd);
     const edited = seen?.files ?? null;
     // Only a session of reads alone is skipped: any Bash, MCP or unknown tool call, or no readable transcript, goes to the tree.
@@ -226,7 +232,7 @@ export async function stopStep({ input, cwd, env = process.env, now = Date.now()
     const tree = treeOf(cwd, { env, deadline });
     if (!tree) {
       // not a git folder, or git failed (no claim to check); out of time means too big: remember it
-      if (deadline - Date.now() < MIN_LEFT_MS) remember(cwd, sid, env, { big: true }, now);
+      if (deadline - Date.now() < MIN_LEFT_MS) remember(cwd, sid, env, { big: true, bigAt: now }, now);
       return null;
     }
     if (state.tree === tree) return null; // fired for this tree already
@@ -234,21 +240,36 @@ export async function stopStep({ input, cwd, env = process.env, now = Date.now()
     const runs = [getRunState(cwd, sid, { env, now }), readJson(path.join(verifyDir(cwd, { env }), "last-run.json"))].filter((r) => r && typeof r.tree === "string");
     if (runs.some((r) => r.tree === tree)) return null;
     // What changed since the last evidence, or since the commit the session started at.
-    let base = runs.sort((a, b) => (b.at ?? 0) - (a.at ?? 0))[0]?.tree;
+    const latest = runs.sort((a, b) => (b.at ?? 0) - (a.at ?? 0))[0];
+    let base = latest?.tree;
+    let started = typeof latest?.at === "number" ? latest.at : null;
     if (!base) {
+      // The tree the session started on (the user's own earlier uncommitted edits are not this session's), else its commit.
       const { readSession } = await import("../wrapup/state.mjs");
-      const head = readSession(cwd, sid)?.head;
-      base = /^[0-9a-f]{40,64}$/.test(head ?? "") ? head : "HEAD";
+      const sess = readSession(cwd, sid);
+      started = typeof sess?.started === "number" ? sess.started : null;
+      const head = sess?.head;
+      base = /^[0-9a-f]{40,64}$/.test(sess?.tree0 ?? "") ? sess.tree0 : /^[0-9a-f]{40,64}$/.test(head ?? "") ? head : "HEAD";
     }
     const tooBig = () => {
-      remember(cwd, sid, env, { big: true }, now);
+      remember(cwd, sid, env, { big: true, bigAt: now }, now);
       return null;
     };
     if (deadline - Date.now() < MIN_LEFT_MS) return tooBig();
     const paths = changedPaths(cwd, base, tree, { env, deadline });
     if (!paths && deadline - Date.now() < MIN_LEFT_MS) return tooBig();
     // git's paths are the repository's own (relative); the transcript's were checked against the folder already
-    const changed = paths ? paths.filter((f) => isCodePath(f)) : edited ? [...edited] : [];
+    let changed = paths ? paths.filter((f) => isCodePath(f)) : edited ? [...edited] : [];
+    // A package.json counts when its scripts changed (a dependency bump is not code).
+    if (!changed.length && paths) {
+      const { scriptsChanged } = await import("./fingerprint.mjs");
+      if (paths.some((f) => /(?:^|\/)package\.json$/.test(f) && scriptsChanged(cwd, base, tree, f, { env }))) changed = ["package.json"];
+    }
+    // Code files git ignores (a new file under an ignored folder, one in .git/info/exclude) are in no tree: look for them by time.
+    if (!changed.length && started != null && deadline - Date.now() >= MIN_LEFT_MS) {
+      const { ignoredCodeSince } = await import("./ignored-code.mjs");
+      changed = ignoredCodeSince(cwd, started, { env, deadline, isCode: (f) => isCodePath(f) });
+    }
     if (!changed.length) return null;
     remember(cwd, sid, env, { tree }, now);
     return mode === "warn" ? { systemMessage: WARN_LINE } : { decision: "block", reason: VERIFY_STOP_REASON, systemMessage: BLOCK_LINE };

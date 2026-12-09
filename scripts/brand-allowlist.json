@@ -1193,13 +1193,6 @@
         "A"
       ],
       "reason": "the verify run's child env drops the agent hosts' own variables (CLAUDE_*, CODEX_*): the host's name is the variable's"
-    },
-    {
-      "path": "test/verify-security.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "the verify security tests: the child env test names the host variables it must drop (CODEX_HOME) and the gate test an agent's label"
     }
   ]
 }

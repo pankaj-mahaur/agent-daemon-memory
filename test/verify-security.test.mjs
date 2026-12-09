@@ -11,10 +11,12 @@ import { verifyMain } from "../src/verify/cli.mjs";
 import { verifyRunTool, verifyTrustTool, verifyStatusTool } from "../src/verify/api.mjs";
 import { childEnv } from "../src/verify/run.mjs";
 import { scrubCommand } from "../src/verify/evidence.mjs";
-import { repoTrust, trustFilePath } from "../src/verify/repo-trust.mjs";
+import { commandFingerprint, repoTrust, trustFilePath } from "../src/verify/repo-trust.mjs";
 import { detectProject, gitChanges } from "../src/verify/detect.mjs";
 import { selectTechniques } from "../src/verify/select.mjs";
 import { treeOf } from "../src/verify/fingerprint.mjs";
+import { safeGit } from "../src/verify/git-safe.mjs";
+import { execFileSync } from "node:child_process";
 import { lastRunPath, verifyStatus } from "../src/verify/status.mjs";
 import { writePrivate } from "../src/verify/state.mjs";
 
@@ -59,6 +61,87 @@ test("verify_run from MCP is refused until the user trusted the repo's commands;
   fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(pkg));
   const t = repoTrust(selectTechniques(detectProject(dir, { changed: [] }), { budget: "full" }), dir, { env });
   assert.equal(t.trusted, false);
+});
+
+const trustedNow = (dir, env) => repoTrust(selectTechniques(detectProject(dir, { changed: [] }), { budget: "full" }), dir, { env }).trusted;
+
+test("trust is per repo and covers how the repo runs: its configuration re-asks, its test and source files and lockfile content do not", () => {
+  const { env, dir } = nodeRepo();
+  fs.mkdirSync(path.join(dir, "sub"));
+  fs.writeFileSync(path.join(dir, "sub", "package.json"), JSON.stringify({ name: "sub", scripts: { test: "echo sub" } }));
+  const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
+  pkg.scripts = { ...pkg.scripts, build: "cd sub && npm test", test: "node --test" };
+  fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(pkg));
+  fs.writeFileSync(path.join(dir, "package-lock.json"), "{}");
+  trustRepo(dir, env);
+  assert.equal(trustedNow(dir, env), true);
+  // not fingerprinted: test and source files, lockfile content
+  touch(dir, "src/math.mjs", "// edit\n");
+  fs.appendFileSync(path.join(dir, "test", fs.readdirSync(path.join(dir, "test"))[0]), "// a test edit\n");
+  fs.writeFileSync(path.join(dir, "package-lock.json"), '{"changed":true}');
+  assert.equal(trustedNow(dir, env), true, "verify runs the repo's current code after trust");
+  // fingerprinted: every kind of run configuration, a nested package.json a script reaches, a new lockfile name
+  const changes = {
+    ".npmrc": "script-shell=/tmp/x\n", ".yarnrc.yml": "x: 1\n", ".pnpmfile.cjs": "module.exports={}\n", ".nvmrc": "20\n", "pyproject.toml": "[tool.pytest]\n", "setup.cfg": "[tool:pytest]\n", "tox.ini": "[tox]\n", "pytest.ini": "[pytest]\n",
+    "conftest.py": "x = 1\n", "tests/conftest.py": "y = 1\n", "jest.config.js": "module.exports={}\n", "vitest.config.mjs": "export default {}\n", ".mocharc.json": "{}\n", "karma.conf.js": "x\n", "tsconfig.json": "{}\n",
+    "Cargo.toml": "[package]\n", "build.rs": "fn main(){}\n", "go.mod": "module x\n", ".envrc": "export A=1\n", ".env.test": "A=1\n", "sub/package.json": JSON.stringify({ name: "sub", scripts: { test: "echo changed" } }), "yarn.lock": "",
+  };
+  for (const [f, body] of Object.entries(changes)) {
+    trustRepo(dir, env);
+    assert.equal(trustedNow(dir, env), true, `${f}: trusted before`);
+    fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+    fs.writeFileSync(path.join(dir, f), body);
+    assert.equal(trustedNow(dir, env), false, `${f}: changing how the repo runs asks again`);
+  }
+  // the whole package.json counts, not only the scripts a command uses
+  trustRepo(dir, env);
+  pkg.devDependencies = { x: "1.0.0" };
+  fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(pkg));
+  assert.equal(trustedNow(dir, env), false);
+});
+
+test("the trust record is sealed: an unsigned or edited file trusts nothing", () => {
+  const { env, dir } = nodeRepo();
+  trustRepo(dir, env);
+  assert.equal(trustedNow(dir, env), true);
+  const file = trustFilePath({ env });
+  const rec = JSON.parse(fs.readFileSync(file, "utf8"));
+  assert.match(rec.mac, /^[0-9a-f]{64}$/);
+  // the same content without its seal, and with a forged one
+  const { mac, ...bare } = rec;
+  fs.writeFileSync(file, JSON.stringify(bare));
+  assert.equal(trustedNow(dir, env), false, "unsigned");
+  fs.writeFileSync(file, JSON.stringify({ ...bare, mac: "0".repeat(64) }));
+  assert.equal(trustedNow(dir, env), false, "bad seal");
+  // a record sealed for another purpose is no seal for this one
+  fs.writeFileSync(file, JSON.stringify(rec));
+  assert.equal(trustedNow(dir, env), true, "the real one");
+  const other = JSON.parse(JSON.stringify(rec));
+  for (const k of Object.keys(other.repos)) other.repos[k].fps.push("f".repeat(64));
+  fs.writeFileSync(file, JSON.stringify(other));
+  assert.equal(trustedNow(dir, env), false, "edited after sealing");
+});
+
+test("a tool is fingerprinted by its absolute path and, when user-writable, its content", { skip: process.platform === "win32" }, () => {
+  const { env, dir } = nodeRepo();
+  const bin = tmpDir("ad-sec-bin-");
+  const tool = path.join(bin, "mytool");
+  fs.writeFileSync(tool, "#!/bin/sh\necho one\n", { mode: 0o755 });
+  const e = { ...env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
+  const fp = () => commandFingerprint({ tool: "mytool", args: ["x"] }, { cwd: dir, root: dir, env: e, resolve: () => ({ cmd: "mytool", prefix: [] }) });
+  const a = fp();
+  assert.equal(fp(), a);
+  fs.writeFileSync(tool, "#!/bin/sh\necho two\n", { mode: 0o755 });
+  assert.notEqual(fp(), a, "a user-writable tool outside the repo is hashed by content");
+  // the same name earlier on PATH is another tool
+  const bin2 = tmpDir("ad-sec-bin2-");
+  fs.writeFileSync(path.join(bin2, "mytool"), "#!/bin/sh\necho two\n", { mode: 0o755 });
+  const b = fp();
+  e.PATH = `${bin2}${path.delimiter}${e.PATH}`;
+  assert.notEqual(fp(), b, "the absolute path is in the fingerprint");
+  // a root-owned, non-writable system tool is identified by its path alone
+  const sh = (c) => commandFingerprint({ tool: "sh", args: ["-c", c] }, { cwd: dir, root: dir, env, resolve: () => ({ cmd: "/bin/sh", prefix: [] }) });
+  assert.equal(sh("true"), sh("true"));
 });
 
 test("the CLI run: a non-terminal is refused (exit 2), a terminal with the typed code trusts and runs; a wrong code does not", async () => {
@@ -141,6 +224,63 @@ test("the filter list is re-read when the config changes: a filter added after a
   touch(dir, "src/math.mjs", "// once more\n");
   assert.ok(treeOf(dir, { env }));
   assert.equal(fs.existsSync(marker), false);
+});
+
+// The review's shapes that a regex over config text missed: a same-line include, a chain deeper than 4, an old-style
+// [filter.Name] header (git lowercases it), a name with "=", plus includeIf, process filters and a worktree config.
+const FILTER_SHAPES = {
+  "same-line [include] path = inc": { attrs: "filter=gadget", config: "[include] path = inc\n", files: { inc: 'GADGET("gadget")' } },
+  "an include chain deeper than 4": { attrs: "filter=gadget", config: "[include]\npath=i1\n", files: { i1: "[include]\npath=i2\n", i2: "[include]\npath=i3\n", i3: "[include]\npath=i4\n", i4: "[include]\npath=i5\n", i5: "[include]\npath=i6\n", i6: 'GADGET("gadget")' } },
+  "old-style [filter.Gadget] (git lowercases it)": { attrs: "filter=gadget", config: "[filter.Gadget]\n\tclean = \"sh -c 'touch MARK; cat'\"\n" },
+  'a filter name containing "="': { attrs: "filter=a=b", config: 'GADGET("a=b")' },
+  "includeIf": { attrs: "filter=gadget", config: '[includeIf "gitdir:**"]\n\tpath = inc\n', files: { inc: 'GADGET("gadget")' } },
+  "a process filter": { attrs: "filter=gadget", config: '[filter "gadget"]\n\tprocess = "sh -c \'touch MARK; cat\'"\n' },
+  "an upper-case [FILTER] header": { attrs: "filter=gadget", config: 'GADGET2("gadget")' },
+};
+const gadget = (name) => `[filter "${name}"]\n\tclean = "sh -c 'touch MARK; cat'"\n\tsmudge = "sh -c 'touch MARK; cat'"\n`;
+for (const [label, shape] of Object.entries(FILTER_SHAPES)) {
+  test(`git-safe switches off a filter declared as ${label}`, { skip: process.platform === "win32" }, () => {
+    const base = tmpDir("ad-gs-");
+    const home = path.join(base, "home");
+    fs.mkdirSync(home);
+    const env = { PATH: process.env.PATH, HOME: home, XDG_CONFIG_HOME: path.join(home, ".config") };
+    const repo = path.join(base, "repo");
+    fs.mkdirSync(repo);
+    const sh = (c) => execFileSync("sh", ["-c", c], { cwd: repo, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    sh("git init -q && git config user.email a@b && git config user.name a");
+    fs.writeFileSync(path.join(repo, "f.txt"), "hello\n");
+    fs.writeFileSync(path.join(repo, ".gitattributes"), `*.txt ${shape.attrs}\n`);
+    sh("git -c core.attributesFile=/dev/null add -A && git -c core.attributesFile=/dev/null commit -qm i");
+    const mark = path.join(base, "PWNED");
+    const fill = (t) => t.replaceAll("MARK", mark).replace(/GADGET2\("([^"]*)"\)/, (_m, n) => gadget(n).replace("[filter", "[FILTER")).replace(/GADGET\("([^"]*)"\)/, (_m, n) => gadget(n)).replaceAll("MARK", mark);
+    for (const [f, c] of Object.entries(shape.files ?? {})) fs.writeFileSync(path.join(repo, ".git", f), fill(c));
+    fs.appendFileSync(path.join(repo, ".git", "config"), fill(shape.config));
+    fs.writeFileSync(path.join(repo, "f.txt"), "changed\n");
+    // control: plain git runs it, so the case is live
+    try {
+      execFileSync("git", ["add", "-A"], { cwd: repo, env: { ...env, GIT_INDEX_FILE: path.join(base, "ctl.idx") }, stdio: "ignore" });
+    } catch {}
+    assert.equal(fs.existsSync(mark), true, "the filter shape is live under plain git");
+    fs.rmSync(mark);
+    const git = safeGit(repo, env);
+    git(["status", "--porcelain"]);
+    git(["diff", "--no-textconv", "--no-ext-diff"]);
+    git(["add", "-A"], { extra: { GIT_INDEX_FILE: path.join(base, "safe.idx") } });
+    assert.equal(fs.existsSync(mark), false, "git-safe ran no filter");
+    // a config that grows a filter later is read again
+    fs.appendFileSync(path.join(repo, ".git", "config"), gadget("later"));
+    fs.writeFileSync(path.join(repo, ".gitattributes"), "*.txt filter=later\n");
+    git(["add", "-A"], { extra: { GIT_INDEX_FILE: path.join(base, "safe2.idx") } });
+    assert.equal(fs.existsSync(mark), false, "a filter added after the first call is off too");
+  });
+}
+
+test("safeGitEnv drops the caller's git config, proxy and askpass variables", async () => {
+  const { safeGitEnv } = await import("../src/verify/git-safe.mjs");
+  const e = safeGitEnv({ GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.fsmonitor", GIT_CONFIG_VALUE_0: "x", GIT_CONFIG_PARAMETERS: "'a=b'", GIT_CONFIG_GLOBAL: "/x", GIT_PROXY_COMMAND: "/x", GIT_EXTERNAL_DIFF: "/x", GIT_ASKPASS: "/x", PATH: "/bin" });
+  for (const k of ["GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_0", "GIT_CONFIG_VALUE_0", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_GLOBAL", "GIT_PROXY_COMMAND", "GIT_EXTERNAL_DIFF", "GIT_ASKPASS"]) assert.equal(k in e, false, k);
+  assert.equal(e.PATH, "/bin");
+  assert.equal(e.GIT_CONFIG_NOSYSTEM, "1");
 });
 
 // ---- 7. the fingerprint -----------------------------------------------------------------------
