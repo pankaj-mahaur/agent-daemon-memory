@@ -15,7 +15,7 @@ for (const w of [...byWave.keys()].sort((a, b) => a - b)) {
 const partLines = parts.flatMap((p, i) => ['Part ' + p.id + ': snapshot its root as part-' + (i + 1) + ':', ...snapLines('part-' + (i + 1), p.root), 'then write its owned files\' diff: git -C ' + q(p.root) + ' diff --binary --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ ' + A.base + ' <SHA> -- <owned files> > ' + q(A.meta + '/part-' + (i + 1) + '.diff'), 'and integrate it: git -C ' + q(A.root) + ' add -- <owned files> ; git -C ' + q(A.root) + ' apply --3way --whitespace=nowarn ' + q(A.meta + '/part-' + (i + 1) + '.diff') + ' (one Bash call each)'])
 await call('integrator', ['Apply each part into the run root, in wave order: ' + parts.map((p) => p.id).join(', '), ...partLines], 'integrate')
 let verified = await call('tester', ['Run these checks in the run root, then snapshot and write the run diff:', ...checks, ...verifyAsk()], 'verify', { snapshot: true })
-let proof = verification(verified)
+let proof = await proveRun(verified, 'gate')
 let rounds = 0
 let open = 0
 while (rounds < caps.rounds) {
@@ -23,9 +23,10 @@ while (rounds < caps.rounds) {
   if (rounds > 1) newRound()
   const r = await call('reviewer', ['Lens: plan and correctness. Review the run diff in the meta folder against the plan:', A.plan, ...verifyNote(proof)], 'review-' + rounds)
   open = blocking(await call('validator', ['Validate these findings. End with CONFIRMED-BLOCKING: <count of confirmed critical and high>.', text(r)], 'validate-' + rounds))
-  if (open === 0 || rounds === caps.rounds) break
-  await call(builder, ['Fix the confirmed critical and high findings in the run root.'], 'fix-' + rounds)
+  // With the memory server up, a verdict that is not a clean pass is not done: it gets a fix round, or the result says not verified.
+  if ((open === 0 && !notVerified(proof)) || rounds === caps.rounds) break
+  await call(builder, ['Fix the confirmed critical and high findings in the run root.', ...(notVerified(proof) ? ['The change is not verified yet, so fix what keeps it from passing:', ...verifyNote(proof)] : [])], 'fix-' + rounds)
   verified = await call('tester', ['Run these checks again, then snapshot and write the run diff:', ...checks, ...verifyAsk()], 'reverify-' + rounds, { snapshot: true })
-  proof = verification(verified)
+  proof = await proveRun(verified, 'regate-' + rounds)
 }
-return done({ parts: parts.length, rounds, open, verified: text(verified), verification: proof })
+return done({ parts: parts.length, rounds, open, notVerified: notVerified(proof), verified: text(verified), verification: proof })

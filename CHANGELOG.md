@@ -67,16 +67,29 @@
   tool input are judged as a file tool's when a host routes the call to the check; ad's own entry
   matches the shell and Write/Edit tools only, which `doctor` now says.
 
-- New (verify x flows): the flows `tester` and `validator` roles list the memory server's `verify_run`,
-  `verify_trust` and `verify_status` tools (both MCP prefixes) and nothing else of the memory package: the
-  rule that run roles never run the package's commands or `ad` stays, with these three tools as its only
-  exception. A run's test step calls `verify_run` in the run's workspace on the agent budget and
-  `verify_trust` against the run's base snapshot; the verdict and trust flags go into the review input and
-  the run result's `verification`. Only the verdict `pass` is a pass (`counts-unknown`, `incomplete`,
-  `not-run`, `nothing`, `no-tests`, a missing line or an odd word are not), and without the memory
-  server flows says verification was not run. `read-only` and `plan-only` runs skip `verify_run`
-  (the engine answers `not-run`). `prove` is a typed alias of `verify-change` with no router of its own, and
-  `next` lists it. See [verification](docs/verification.md#flows-runs-and-verification).
+- New (verify x flows): a flows run's tests carry the verify engine's evidence. The `tester` lists the
+  memory server's `verify_run` and `verify_trust` and the read-only `validator` lists `verify_status` only (both
+  MCP prefixes), and nothing else of the memory package: the rule that run roles never run the package's
+  commands or `ad` stays, with these tools as its only exception. A run's test step calls `verify_run` in the
+  run's workspace on the agent budget and `verify_trust` against the run's base snapshot. What the tester
+  types is a claim: a small read-only step after it reads the engine's own record of the workspace, and the run's
+  `verification` is that record, for the run's workspace, agreeing with the tester's `VERIFY-RUN`,
+  `VERIFY-FOLDER` and `VERIFY-SESSION` lines and for the tree the tester just snapshotted. A claim with no
+  record, or a pass from an earlier round, is never a pass. Verify runs now store a tree fingerprint in
+  `last-run.json` and the run state, and `verify_trust` keeps its flag count in `last-trust.json`;
+  `verify_status` takes `run` and `expect` and prints the record as `key: value` lines. A call that names its
+  run (`run`) works in that run's workspace only (no cwd and the project's folder are refused); a tool cannot
+  tell its caller, so a call that leaves `run` out keeps the ordinary folder rule and lands in its own
+  folder's record, which a run never reads. Only the verdict `pass` is a pass, and a clean one has a trust
+  record with no flags (`counts-unknown`, `incomplete`, `not-run`, `nothing`, `no-tests`, `refused`, an odd
+  word, a claim with no record, a stale pass and a pass with trust flags are not). With the memory server up,
+  a result that is not a clean pass is not done: `fix` returns `proved: false`, `iterate` cannot stop, and
+  `build` and `parallel` get a fix round or report `notVerified`; the read-only step costs one agent per
+  verifying tester, so the caps are one wider (`build` 14, `iterate` 6 per round and 31, `fix` 9). `mutate`
+  and `base` are limited only by the engine's own time box. Without the memory server flows says
+  verification was not run. `read-only` and `plan-only` runs skip `verify_run` (the engine answers
+  `not-run`). `prove` is a typed alias of `verify-change` with no router of its own, and `next` lists it.
+  See [verification](docs/verification.md#flows-runs-and-verification).
 - Feature: `install` offers the flow plugin (M6). One line in a terminal, default no; `--flows` opts in
   in a script and `--no-flows` skips the offer. On Claude Code it runs `claude plugin marketplace add` and
   `claude plugin install flow@agent-daemon` (or prints the `/plugin` lines with no `claude` or with

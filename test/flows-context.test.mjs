@@ -180,7 +180,7 @@ test("golden: readiness from saved settings, with hostile saved text that never 
   assert.ok(readinessMs < 1000, `readiness took ${readinessMs} ms`);
   assert.ok(lines.includes("profile: budget saved=2026-11-19"));
   assert.ok(lines.some((l) => l.startsWith("tier budget sonnet:")), "the saved profile's rows are printed");
-  assert.ok(lines.includes("cost build: agents<=12 wave=2 rounds<=2"), "a saved wave lowers the cost line");
+  assert.ok(lines.includes("cost build: agents<=14 wave=2 rounds<=2"), "a saved wave lowers the cost line");
   assert.ok(!lines.some((l) => l.startsWith("prove:")), "prove is a typed alias: a saved prove key from an older config is ignored");
 });
 

@@ -3,8 +3,8 @@ export const meta = { name: 'fix-run', description: 'Workflow, started by /{{f}}
 /* @flows:prelude */
 if (typeof A.task !== 'string' || !A.task) fail('no bug report: fix-run takes what is wrong')
 if (!checks.length) fail('fix needs at least one check command')
-// The shortest path is baseline, reproduce, scout, planner, fix and prove: a lower cap would stop after an edit with nothing proved.
-if (caps.perRun < 6) fail('the agent cap (' + caps.perRun + ') is below the six agents this preset needs')
+// The shortest path is baseline, reproduce, scout, planner, fix, prove and the verification read: a lower cap would stop after an edit with nothing proved.
+if (caps.perRun < 7) fail('the agent cap (' + caps.perRun + ') is below the seven agents this preset needs')
 const light = A.depth === 'light'
 // The user's answer after a stop (relaunch with the same run id): it changes only the prompts after the stop, so the host replays the earlier agents.
 const hint = typeof A.hint === 'string' && A.hint ? ['The user adds: ' + A.hint.slice(0, 2000)] : []
@@ -36,7 +36,9 @@ if (verdict(fixed, 'FIXED') !== 'yes') return stop('cause-not-confirmed', { tria
 const proof = await call('tester', ['Run the reproduction and these checks, compare with the baseline, then snapshot and write the run diff:', ...checks, ...verifyAsk(), 'Baseline:', text(baseline), 'Reproduction:', repro, 'End with PROVED: yes only if the reproduction now passes and there are no new failures against the baseline; otherwise PROVED: no.'], 'prove', { snapshot: true })
 if (verdict(proof, 'PROVED') !== 'yes') return stop('not-proved', { proof: text(proof) })
 
-const proofV = verification(proof)
+// With the memory server up, anything but a clean pass from the engine's own record is not proved: the run stops and says so.
+const proofV = await proveRun(proof, 'gate')
+if (notVerified(proofV)) return stop('not-verified', { proved: false, proof: text(proof), verification: proofV })
 let residual = ''
 let open = 0
 // The review needs two more agents: with a lowered cap it is skipped and the result says so, never started and cut off.

@@ -4,7 +4,7 @@ const FLOWS = Object.freeze({
   prefix: "flow",
   families: ["haiku","sonnet","opus","fable","opusplan","unknown"],
   profiles: ["default","quality","budget","inherit"],
-  caps: Object.freeze({"wave":3,"perRun":8,"rounds":1,"perRound":null}),
+  caps: Object.freeze({"wave":3,"perRun":9,"rounds":1,"perRound":null}),
   tiers: {
     "default": {
       "haiku": {"scout":{"model":null,"effort":"low"},"planner":{"model":null,"effort":"high"},"implementer":{"model":null,"effort":"medium"},"implementer-skills":{"model":null,"effort":"medium"},"tester":{"model":null,"effort":"low"},"reviewer":{"model":null,"effort":"high"},"validator":{"model":null,"effort":"high"},"evaluator":{"model":null,"effort":"low"},"integrator":{"model":null,"effort":"medium"},"researcher":{"model":null,"effort":"medium"}},
@@ -87,6 +87,7 @@ function snapshotText(name, root = A.root) {
   return out
 }
 let pointerDue = true
+let lastSnap = null // the snapshot name the latest snapshotting call used (the verification gate judges against it)
 let canaryDue = true
 // Only these roles can attempt the canary Write (reviewer, planner, validator, evaluator,
 // scout and researcher have no Write or Bash), so a round's canary waits for the first of them.
@@ -110,6 +111,7 @@ async function call(role, lines, label, o = {}) {
   const before = o.before ? ['Before any edit:', ...snapshotText(o.before, root), 'Then:'] : []
   const reply = await agent(brief([...pre, ...before, ...lines, ...(name ? snapshotText(name, root) : [])], root), { ...extra, label, agentType: FLOWS.prefix + ':' + role })
   if (probe && !/guard-nonce:[0-9a-f]{16,}/.test(text(reply))) fail('the run guard did not answer the canary: stop, and offer to revert to before the run')
+  if (name) lastSnap = name
   for (const n of [o.before, name].filter(Boolean)) {
     const m = new RegExp('SNAPSHOT ' + n + ': ([0-9a-f]{40,64})').exec(text(reply))
     if (m) shas[n] = m[1]
@@ -134,27 +136,107 @@ const blocking = (v) => Number(/CONFIRMED-BLOCKING:\s*(\d+)/.exec(text(v))?.[1] 
 const checks = Array.isArray(A.checks) ? A.checks.filter((c) => typeof c === 'string').slice(0, 8) : []
 const picks = Array.isArray(A.picks) && A.picks.length ? A.picks.filter((p) => typeof p === 'string').slice(0, 4) : []
 const builder = picks.length ? 'implementer-skills' : 'implementer'
-// Verification (the memory server's verify tools, called by the tester): what they said is read back from the
-// tester's report and goes into the review input. Fail-closed: only the verdict word `pass` on every VERIFY-RUN line
-// is a pass; counts-unknown, incomplete, not-run, nothing, no-tests, fail, an unknown word or no line at all is not.
-const VERIFY_SAYS = { pass: 'pass', fail: 'FAILED', incomplete: 'INCOMPLETE (a planned check did not run, or its counts are unknown)', 'counts-unknown': 'RAN, EXIT 0, COUNTS UNKNOWN', nothing: 'NOTHING WAS VERIFIED', 'no-tests': 'NO TESTS FOUND', 'not-run': 'NOT RUN (the work mode runs nothing)', unavailable: 'NOT RUN (the memory server\'s verify tools were not available; the checks ran as plain commands and carry no verify evidence)' }
+// Verification (the memory server's verify tools). The tester's lines are a claim, never the result: a workflow cannot
+// call an MCP tool, so a small read-only step after the tester (the validator, which holds verify_status and nothing
+// else) reads the engine's own record of the run's workspace and prints it between VERIFY-STATUS-BEGIN and -END. The
+// verdict comes from that record: it must be for A.root, agree with the tester's VERIFY-RUN, VERIFY-FOLDER and
+// VERIFY-SESSION lines, and be for the tree the tester just snapshotted (a pass from an earlier round is stale). A claim
+// with no matching record is never a pass; only the verdict word `pass` is one, and a pass whose trust check flagged
+// changed tests, or has none for this tree, is not clean. Fail-closed throughout.
+const VERIFY_SAYS = {
+  pass: 'pass',
+  fail: 'FAILED',
+  incomplete: 'INCOMPLETE (a planned check did not run, or its counts are unknown)',
+  'counts-unknown': 'RAN, EXIT 0, COUNTS UNKNOWN',
+  nothing: 'NOTHING WAS VERIFIED',
+  'no-tests': 'NO TESTS FOUND',
+  'not-run': 'NOT RUN (the work mode runs nothing)',
+  refused: 'REFUSED (the memory server refused the folder or the call: the run\'s workspace was not verified)',
+  unreadable: 'UNREADABLE (the tester\'s VERIFY-RUN line was not exactly one verdict word)',
+  unbound: 'NOT CONFIRMED (the tester reported a verdict but the engine has no record for the run\'s workspace; a typed line is a claim, not a result)',
+  mismatch: 'NOT CONFIRMED (the tester\'s lines and the engine\'s record disagree, or the record is for another folder)',
+  stale: 'STALE (the engine\'s pass is for an older tree than the one just snapshotted: it was not verified again)',
+  'pass-with-trust-flags': 'PASS WITH TRUST FLAGS (the checks pass but the trust check flagged changed tests: not a clean pass)',
+  'pass-trust-unchecked': 'PASS, TRUST NOT CHECKED (no trust check for this tree against the base snapshot: not a clean pass)',
+  unavailable: 'NOT RUN (the memory server\'s verify tools were not available; the checks ran as plain commands and carry no verify evidence)',
+}
+const CLAIMS = ['pass', 'fail', 'incomplete', 'counts-unknown', 'nothing', 'no-tests', 'not-run', 'refused', 'unavailable']
 const verifyAsk = (root = A.root) => {
   const where = String(root).replace(/\\/g, '/')
-  return ['After the checks, verify with the memory server\'s tools, not the shell: call verify_run with {"cwd": "' + where + '", "budget": "agent"}, then verify_trust with {"cwd": "' + where + '", "base": "' + A.base + '"}.', 'End your report with the lines VERIFY-RUN: <verdict word> and VERIFY-TRUST: <flags or none>, as your rules say. Without the tools: VERIFY-RUN: unavailable.']
+  return ['After the checks, verify with the memory server\'s tools, not the shell: call verify_run with {"cwd": "' + where + '", "budget": "agent", "run": "' + A.runId + '"}, then verify_trust with {"cwd": "' + where + '", "base": "' + A.base + '", "run": "' + A.runId + '"}.', 'End your report with the lines VERIFY-RUN: <verdict word>, VERIFY-FOLDER: <the tool\'s folder: line>, VERIFY-SESSION: <the tool\'s session: line>, VERIFY-TRUST: <flags or none> and, when a tool refused, VERIFY-REASON: <its refusal text>, as your rules say. Without the tools: VERIFY-RUN: unavailable.']
 }
-function verification(reply) {
+// The read-only step after a verifying tester: the engine's record of the run's workspace, judged against the snapshot the tester just took.
+const gateAsk = (snap, root = A.root) => ['Read the engine\'s record of this run\'s workspace. Call verify_status once with {"cwd": "' + String(root).replace(/\\/g, '/') + '", "run": "' + A.runId + '"' + (snap ? ', "expect": "' + snap + '"' : '') + '}.', 'Print its whole answer, unchanged, between a line VERIFY-STATUS-BEGIN and a line VERIFY-STATUS-END. Add nothing, shorten nothing, judge nothing. Without the tool print VERIFY-STATUS-BEGIN, unavailable, VERIFY-STATUS-END.']
+const sameFolder = (a, b) => {
+  const n = (p) => String(p ?? '').replace(/\\/g, '/').replace(/\/+$/, '')
+  return n(a) !== '' && (/^[A-Za-z]:/.test(n(a)) ? n(a).toLowerCase() === n(b).toLowerCase() : n(a) === n(b))
+}
+const linesOf = (t, key) => [...t.matchAll(new RegExp('^[ \\t>*-]*' + key + ':[ \\t]*(.*?)[ \\t]*$', 'gm'))].map((m) => m[1])
+/** What the tester said: exact verdict words only (`pass.`, `Pass`, `pass but flaky` are not a word), one bad line makes the claim bad. */
+function claimOf(reply) {
   const t = text(reply)
-  const words = [...t.matchAll(/^[ \t>*-]*VERIFY-RUN:[ \t]*([A-Za-z][A-Za-z-]*)/gim)].map((m) => m[1].toLowerCase()).map((w) => (Object.prototype.hasOwnProperty.call(VERIFY_SAYS, w) ? w : 'unavailable'))
-  const trust = [...t.matchAll(/^[ \t>*-]*VERIFY-TRUST:[ \t]*(.+)$/gim)].map((m) => m[1].trim().slice(0, 300))
-  const verdict = words.length ? (words.find((w) => w !== 'pass') ?? 'pass') : 'unavailable'
-  return { verdict, passed: verdict === 'pass', trust: trust.length ? trust.join(' | ') : null }
+  const words = linesOf(t, 'VERIFY-RUN').map((w) => (CLAIMS.includes(w) ? w : 'unreadable'))
+  const word = words.length ? (words.find((w) => w !== 'pass') ?? 'pass') : 'unavailable'
+  const one = (key) => { const v = linesOf(t, key); return v.length === 1 ? v[0] : null }
+  return { word, folder: (one('VERIFY-FOLDER') ?? '').replace(/ \(linked worktree\)$/, '') || null, session: one('VERIFY-SESSION'), trust: linesOf(t, 'VERIFY-TRUST').map((x) => x.slice(0, 300)).join(' | ') || null, reason: linesOf(t, 'VERIFY-REASON').map((x) => x.slice(0, 300))[0] ?? null }
 }
-const verifyNote = (v) => ['Verification evidence (the memory server\'s verify tools, in the run root, trust against the base snapshot ' + A.base + '):', '- verify_run: ' + VERIFY_SAYS[v.verdict] + (v.passed ? '' : '. This is not a pass: do not treat the change as verified.'), '- verify_trust: ' + (v.trust ?? 'not reported') + '. A skipped, weakened or deleted test is a finding to check.']
+/** The engine's record, from the step's one VERIFY-STATUS block; null when there is no such block, `unavailable` when the step had no tool. */
+function recordOf(reply) {
+  const blocks = [...text(reply).matchAll(/^[ \t>*-]*VERIFY-STATUS-BEGIN[ \t]*\r?\n([\s\S]*?)^[ \t>*-]*VERIFY-STATUS-END[ \t]*$/gm)]
+  if (blocks.length !== 1) return null
+  const body = blocks[0][1]
+  if (/^\s*unavailable\s*$/.test(body)) return { unavailable: true }
+  const one = (key) => { const v = linesOf(body, key); return v.length === 1 ? v[0] : null }
+  const num = (v) => (v !== null && /^\d+$/.test(v) ? Number(v) : null)
+  return { verdict: one('record-verdict'), folder: one('record-folder'), session: one('record-session'), tree: one('record-tree'), fingerprint: one('fingerprint'), flags: num(one('trust-flags')), trustBase: one('trust-base'), trustFingerprint: one('trust-fingerprint') }
+}
+/**
+ * The run's verification: the tester's claim judged against the engine's record. Never `pass` on a claim alone.
+ * Returns { verdict, passed, claimed, trust, flags, bound, reason, why }.
+ */
+function verification(testerReply, gateReply = '') {
+  const c = claimOf(testerReply)
+  const r = recordOf(gateReply)
+  const why = []
+  const hasRecord = r && !r.unavailable && r.verdict !== null && r.verdict !== 'none'
+  let verdict
+  if (!hasRecord) {
+    // No record: nothing was verified for this workspace, whatever the tester typed. Only a typed `pass` needs a name of its own.
+    verdict = c.word === 'pass' ? 'unbound' : c.word
+    if (c.word !== 'unavailable') why.push('the engine has no record for the run\'s workspace, so "' + c.word + '" is the tester\'s claim only')
+  } else if (!CLAIMS.includes(r.verdict)) {
+    verdict = 'mismatch'
+    why.push('the record\'s verdict is not a verdict word')
+  } else {
+    if (!sameFolder(r.folder, A.root)) why.push('the record is for ' + r.folder + ', not the run\'s workspace')
+    if (!sameFolder(c.folder, r.folder)) why.push('the tester\'s folder line does not match the record')
+    if (c.session === null || c.session !== r.session) why.push('the tester\'s session line does not match the record')
+    if (c.word !== r.verdict) why.push('the tester said ' + c.word + ', the record says ' + r.verdict)
+    const fresh = r.fingerprint === 'match'
+    if (r.verdict !== 'pass') verdict = r.verdict
+    else if (why.length) verdict = c.word === 'unreadable' ? 'unreadable' : 'mismatch'
+    else if (!fresh) { verdict = 'stale'; why.push('the record is not for the tree just snapshotted (' + (r.fingerprint ?? 'no fingerprint') + ')') }
+    else verdict = 'pass'
+  }
+  const boundTrust = hasRecord && r.flags !== null && r.trustFingerprint === 'match' && r.trustBase === A.base
+  if (verdict === 'pass' && !(boundTrust && r.flags === 0)) {
+    verdict = boundTrust ? 'pass-with-trust-flags' : 'pass-trust-unchecked'
+    why.push(boundTrust ? r.flags + ' trust flag(s) from the engine\'s trust check' : 'no trust record for this tree against the base snapshot')
+  }
+  const flags = boundTrust ? r.flags : null
+  const trust = boundTrust ? (flags === 0 ? 'none (the engine\'s trust record)' : flags + ' flag(s) (the engine\'s trust record)') : 'not checked: the engine has no trust record for this tree' + (c.trust ? ' (the tester typed: ' + c.trust + ')' : '')
+  return { verdict, passed: verdict === 'pass', claimed: c.word, trust, flags, bound: Boolean(hasRecord), reason: c.reason, why }
+}
+// The read-only step after a verifying tester: judged against the snapshot that tester just took (lastSnap), so an older pass cannot stand in.
+const proveRun = async (testerReply, label) => verification(testerReply, await call('validator', gateAsk(lastSnap), label))
+// With the memory server up, anything but a clean pass means the change is not verified: the loops do not finish on it.
+const notVerified = (v) => v.verdict !== 'unavailable' && !v.passed
+const verifyNote = (v) => ['Verification evidence (the memory server\'s verify tools, read back from the engine\'s record of the run\'s workspace, trust against the base snapshot ' + A.base + '):', '- verify_run: ' + VERIFY_SAYS[v.verdict] + (v.passed ? '' : '. This is not a pass: do not treat the change as verified.') + (v.reason ? ' Reason given: ' + v.reason : '') + (v.why.length ? ' (' + v.why.join('; ') + ')' : ''), '- verify_trust: ' + v.trust + '. A skipped, weakened or deleted test is a finding to check.']
 const done = (extra) => ({ runId: A.runId, profile, family, caps, relaunch, spawned: usage.length, usage, snapshots: shas, ...extra })
 if (typeof A.task !== 'string' || !A.task) fail('no bug report: fix-run takes what is wrong')
 if (!checks.length) fail('fix needs at least one check command')
-// The shortest path is baseline, reproduce, scout, planner, fix and prove: a lower cap would stop after an edit with nothing proved.
-if (caps.perRun < 6) fail('the agent cap (' + caps.perRun + ') is below the six agents this preset needs')
+// The shortest path is baseline, reproduce, scout, planner, fix, prove and the verification read: a lower cap would stop after an edit with nothing proved.
+if (caps.perRun < 7) fail('the agent cap (' + caps.perRun + ') is below the seven agents this preset needs')
 const light = A.depth === 'light'
 // The user's answer after a stop (relaunch with the same run id): it changes only the prompts after the stop, so the host replays the earlier agents.
 const hint = typeof A.hint === 'string' && A.hint ? ['The user adds: ' + A.hint.slice(0, 2000)] : []
@@ -186,7 +268,9 @@ if (verdict(fixed, 'FIXED') !== 'yes') return stop('cause-not-confirmed', { tria
 const proof = await call('tester', ['Run the reproduction and these checks, compare with the baseline, then snapshot and write the run diff:', ...checks, ...verifyAsk(), 'Baseline:', text(baseline), 'Reproduction:', repro, 'End with PROVED: yes only if the reproduction now passes and there are no new failures against the baseline; otherwise PROVED: no.'], 'prove', { snapshot: true })
 if (verdict(proof, 'PROVED') !== 'yes') return stop('not-proved', { proof: text(proof) })
 
-const proofV = verification(proof)
+// With the memory server up, anything but a clean pass from the engine's own record is not proved: the run stops and says so.
+const proofV = await proveRun(proof, 'gate')
+if (notVerified(proofV)) return stop('not-verified', { proved: false, proof: text(proof), verification: proofV })
 let residual = ''
 let open = 0
 // The review needs two more agents: with a lowered cap it is skipped and the result says so, never started and cut off.

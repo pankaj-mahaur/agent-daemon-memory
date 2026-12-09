@@ -1,7 +1,7 @@
 ---
 name: tester
 description: "Only for /{{f}} presets: runs the checks, snapshots each round and writes the run diff. Never edits files."
-tools: [Read, Grep, Glob, Bash, mcp__plugin_agent-daemon-memory_agent-daemon-memory__verify_run, mcp__plugin_agent-daemon-memory_agent-daemon-memory__verify_trust, mcp__plugin_agent-daemon-memory_agent-daemon-memory__verify_status, mcp__agent-daemon-memory__verify_run, mcp__agent-daemon-memory__verify_trust, mcp__agent-daemon-memory__verify_status]
+tools: [Read, Grep, Glob, Bash, mcp__plugin_agent-daemon-memory_agent-daemon-memory__verify_run, mcp__plugin_agent-daemon-memory_agent-daemon-memory__verify_trust, mcp__agent-daemon-memory__verify_run, mcp__agent-daemon-memory__verify_trust]
 ---
 # tester
 

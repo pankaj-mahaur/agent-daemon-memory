@@ -42,10 +42,10 @@ tier budget opus: scout=haiku/low planner=-/medium implementer=-/medium tester=h
 tier budget fable: scout=haiku/low planner=-/medium implementer=-/medium tester=haiku/low reviewer=-/medium validator=-/medium evaluator=haiku/low integrator=-/medium researcher=haiku/low
 tier budget opusplan: scout=haiku/low planner=opus/medium implementer=-/medium tester=haiku/low reviewer=-/medium validator=-/medium evaluator=haiku/low integrator=-/medium researcher=haiku/low
 tier budget unknown: scout=haiku/low planner=-/medium implementer=-/medium tester=haiku/low reviewer=-/medium validator=-/medium evaluator=haiku/low integrator=-/medium researcher=haiku/low
-cost build: agents<=12 wave=2 rounds<=2
-cost iterate: agents<=26 wave=2 rounds<=5 per-round<=5
+cost build: agents<=14 wave=2 rounds<=2
+cost iterate: agents<=31 wave=2 rounds<=5 per-round<=6
 cost critique: agents<=9 wave=2 rounds<=1
 cost parallel: agents<=18 wave=2 rounds<=2 parts<=6
-cost fix: agents<=8 wave=2 rounds<=1
+cost fix: agents<=9 wave=2 rounds<=1
 cost project: agents<=24 wave=2 rounds<=5 per-round<=4
 cost-measured: not yet measured

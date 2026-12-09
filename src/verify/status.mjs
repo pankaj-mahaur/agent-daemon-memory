@@ -7,9 +7,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { getRunState, readableState, summaryPath, verifyDir } from "./state.mjs";
 import { listWorktrees, samePath, worktreeOf } from "./worktree.mjs";
+import { treeOfRef } from "./fingerprint.mjs";
 
 export const LAST_RUN_FILE = "last-run.json";
 export const lastRunPath = (cwd, opts) => path.join(verifyDir(cwd, opts), LAST_RUN_FILE);
+// The last verify_trust for a folder (written by the tool): its flag count, the base and the tree it looked at.
+export const TRUST_FILE = "last-trust.json";
+export const lastTrustPath = (cwd, opts) => path.join(verifyDir(cwd, opts), TRUST_FILE);
 
 const readJson = (f) => {
   try {
@@ -62,10 +66,35 @@ function newestWorktreeRun(cwd, { env, now }) {
 
 const ago = (ms) => (ms < 90_000 ? `${Math.round(ms / 1000)} s ago` : ms < 5_400_000 ? `${Math.round(ms / 60_000)} min ago` : `${Math.round(ms / 3_600_000)} h ago`);
 
+/**
+ * The engine's own record of a folder, as `key: value` lines a reader can compare without trusting anyone's
+ * summary of it (the flows gate reads these): the last run's verdict, folder, session and tree fingerprint, the
+ * last verify_trust's flag count, base and tree, and, when the caller names the tree it expects (a ref or sha),
+ * whether each record is for that tree. A run counts as for a tree when the tree is the one it started on or left.
+ */
+function recordLines(cwd, run, { env, expect, expectTree }) {
+  const trust = readJson(lastTrustPath(cwd, { env }));
+  const t = (v) => (typeof v === "string" && v ? v : "none");
+  const L = [`record-verdict: ${run?.verdict ?? "none"}`];
+  if (run) {
+    L.push(`record-folder: ${run.cwd ?? cwd}`, `record-session: ${t(run.session ?? run.sessionId)}`, `record-tree: ${t(run.tree)}`, `record-at: ${run.at}`);
+  }
+  const flags = Number.isInteger(trust?.flags) && trust.code !== 2 ? trust.flags : null;
+  L.push(`trust-flags: ${flags ?? "unknown"}`, `trust-base: ${t(trust?.base)}`, `trust-tree: ${t(trust?.tree)}`);
+  if (expect !== undefined) {
+    L.push(`expect-tree: ${t(expectTree)}`);
+    const runOk = run?.tree != null && expectTree != null && (run.tree === expectTree || run.treeBefore === expectTree);
+    L.push(`fingerprint: ${expectTree == null ? "unknown (the expected tree could not be read)" : !run ? "unknown (no run)" : run.tree == null ? "unknown (the run has no fingerprint)" : runOk ? "match" : "stale (the run was on another tree)"}`);
+    L.push(`trust-fingerprint: ${expectTree == null || !trust ? "unknown" : trust.tree != null && trust.tree === expectTree ? "match" : "stale"}`);
+  }
+  return L;
+}
+
 /** @returns {{verdict: string|null, at: number|null, budget?: string, mode?: string, summary: string, recorded: object|null, text: string}} */
-export function verifyStatus(cwd, { env = process.env, session = null, now = Date.now(), worktrees = false } = {}) {
+export function verifyStatus(cwd, { env = process.env, session = null, now = Date.now(), worktrees = false, bound = false, expect } = {}) {
   const opts = { env };
-  const found = (session && getRunState(cwd, session, { env, now })) || readJson(lastRunPath(cwd, opts));
+  // A bound read (a flows run's) takes the folder's own last-run.json, never a session's state, and prints the record lines.
+  const found = (!bound && session && getRunState(cwd, session, { env, now })) || readJson(lastRunPath(cwd, opts));
   // A file of another shape (a newer or older plugin's) that lacks what is read here counts as no run.
   const run = typeof found?.verdict === "string" && typeof found.at === "number" ? found : null;
   const summary = run?.sessionSummary || summaryPath(cwd, opts);
@@ -85,5 +114,6 @@ export function verifyStatus(cwd, { env = process.env, session = null, now = Dat
     const c = recorded.counts;
     L.push(`Last recorded test run (agent-run, unverified: the agent's own command, not a verify run): ${recorded.status}${recorded.exitCode != null ? `, exit ${recorded.exitCode}` : ""}${c ? `, ${c.passed} passed, ${c.failed} failed` : ""} (${ago(now - recorded.at)}).`);
   }
+  if (bound) L.push(...recordLines(cwd, run, { env, expect, expectTree: expect === undefined ? null : treeOfRef(cwd, expect, { env }) }));
   return { verdict: run?.verdict ?? null, at: run?.at ?? null, budget: run?.budget, mode: run?.mode, summary, recorded, worktreeRun: wtRun, text: L.join("\n") };
 }

@@ -58,18 +58,18 @@ test("each script stays within its preset's cap, even when every round finds blo
   }
 });
 
-test("iterate-run reaches its last round and never exceeds 5 agents per round", async () => {
+test("iterate-run reaches its last round and never exceeds 6 agents per round", async () => {
   // Checks pass the bar every round, but the evaluator never says STOP: the widest run.
   const { calls, result } = await run("iterate-run", ARGS["iterate-run"], () => "CONFIRMED-BLOCKING: 0\nCONTINUE");
   assert.equal(result.rounds, 5);
   assert.equal(result.verdict, "CONTINUE");
-  assert.equal(calls.length, 26, "the baseline tester plus 5 rounds of 5");
+  assert.equal(calls.length, 31, "the baseline tester plus 5 rounds of 6: build, test, verification read, review, validate, evaluate");
   const perRound = {};
   for (const c of calls) {
     const m = /-(\d+)$/.exec(c.opts.label);
     if (m) perRound[m[1]] = (perRound[m[1]] ?? 0) + 1;
   }
-  for (const n of Object.values(perRound)) assert.ok(n <= 5);
+  for (const n of Object.values(perRound)) assert.ok(n <= 6);
 });
 
 test("models come only from the tier table: none above a Sonnet or Haiku session by default", async () => {
@@ -98,7 +98,7 @@ test("quality upgrades deep roles to opus below Opus, and nothing on Opus or Fab
 
 test("args can lower caps but never raise them; a forged profile or session falls back", async () => {
   const raised = await run("build-run", { ...ARGS["build-run"], caps: { perRun: 99, rounds: 9, wave: 20 } });
-  assert.deepEqual(raised.result.caps, { wave: 3, perRun: 12, rounds: 2, perRound: null });
+  assert.deepEqual(raised.result.caps, { wave: 3, perRun: 14, rounds: 2, perRound: null });
   const lowered = await run("build-run", { ...ARGS["build-run"], caps: { perRun: 3, wave: 2 } });
   assert.match(lowered.error?.message ?? "", /agent cap for this run \(3\)/);
   const forged = await run("build-run", { ...ARGS["build-run"], profile: "turbo", session: "opus-9" });

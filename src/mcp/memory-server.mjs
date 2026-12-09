@@ -10,7 +10,7 @@
 //   memory_search(query, scope?, limit?), memory_recent(limit?), memory_files(path)
 //   memory_timeline(id, limit?), memory_get(ids), memory_profile(), memory_stats()
 //   user_facts_list(), memory_feedback(id, verdict)
-//   verify_status(cwd?, session?), verify_run(cwd?, budget?, session?), verify_trust(cwd?, base?, mutate?)
+//   verify_status(cwd?, session?, run?, expect?), verify_run(cwd?, budget?, session?, run?), verify_trust(cwd?, base?, mutate?, run?)
 // With --capture auto|tools (P5.2): memory_record_correction, memory_record_learning,
 // whose notes wait for the user's review (memory/capture.mjs).
 // Read-only except memory_feedback, memory_get's retrieval counter and the record

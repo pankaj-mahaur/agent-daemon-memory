@@ -45,10 +45,13 @@ export const HOST_BUNDLED = Object.freeze([
 
 /**
  * The memory server's verify tools (the verify pack's MCP API): the only memory-package capability a run role
- * has, and only these two roles. A plugin's MCP tools are mcp__plugin_<plugin>_<server>__<tool> and an installed
- * server's are mcp__<server>__<tool>, so a role lists both spellings (an unknown name in `tools:` is ignored).
+ * has, and only these two roles, each with its own share: the tester runs the checks (`verify_run`, `verify_trust`),
+ * the validator only reads the engine's record (`verify_status`, which writes nothing). A plugin's MCP tools are
+ * mcp__plugin_<plugin>_<server>__<tool> and an installed server's are mcp__<server>__<tool>, so a role lists both
+ * spellings (an unknown name in `tools:` is ignored).
  */
 export const VERIFY_TOOLS = Object.freeze(["verify_run", "verify_trust", "verify_status"]);
-export const VERIFY_ROLES = Object.freeze(["tester", "validator"]);
-export const verifyToolNames = () =>
-  VERIFY_TOOLS.flatMap((t) => [`mcp__plugin_${PRODUCT.plugin}_${PRODUCT.mcpServerKey}__${t}`, `mcp__${PRODUCT.mcpServerKey}__${t}`]);
+export const VERIFY_ROLE_TOOLS = Object.freeze({ tester: Object.freeze(["verify_run", "verify_trust"]), validator: Object.freeze(["verify_status"]) });
+export const VERIFY_ROLES = Object.freeze(Object.keys(VERIFY_ROLE_TOOLS));
+export const verifyToolNames = (tools = VERIFY_TOOLS) =>
+  tools.flatMap((t) => [`mcp__plugin_${PRODUCT.plugin}_${PRODUCT.mcpServerKey}__${t}`, `mcp__${PRODUCT.mcpServerKey}__${t}`]);

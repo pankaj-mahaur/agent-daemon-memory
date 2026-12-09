@@ -28,6 +28,7 @@ import { MODE_NAMES, combine, currentSession, modeRecordState, readMode, label a
 import { redactSecrets } from "../security/secret-patterns.mjs";
 import { setVerifySetting, verifySetting } from "./settings.mjs";
 import { lastRunPath, verifyStatus } from "./status.mjs";
+import { treeOf } from "./fingerprint.mjs";
 import { worktreeOf } from "./worktree.mjs";
 
 export const VERIFY_USAGE = `verify run|plan|report|trust|status [--budget agent|full] [--cwd <dir>] [--json] [--session <id>] [--mode <name>] [--base <ref>] [--no-mutate]
@@ -175,7 +176,7 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
 
 /**
  * Run a plan's checks and write what the engine keeps: the summary (project and session copy),
- * the evidence, the session's run state and last-run.json, both with `worktreeOf`. The mode gate
+ * the evidence, the session's run state and last-run.json, both with `worktreeOf` and the tree fingerprint (`tree`, the tree the checks left; `treeBefore`, the one they started on). The mode gate
  * is the caller's: this runs. The session is --session, AD_SESSION_ID, CLAUDE_CODE_SESSION_ID,
  * the hook's binding, then "cli".
  * @returns {Promise<{ verdict: string, text: string, file: string, session: string, results: any[], at: number, lessons: { offered: any[] } }>}
@@ -186,7 +187,10 @@ export async function runChecks({ cwd, budget, session = null, detection, plan, 
   const sid = given(session) ?? given(env.AD_SESSION_ID) ?? given(env.CLAUDE_CODE_SESSION_ID) ?? bound ?? "cli";
   const kinds = new Set(detection.stacks.map((s) => s.kind));
   const tools = probeTools(["node", ...(kinds.has("js") ? ["npm"] : []), ...(kinds.has("python") ? ["python"] : []), ...(kinds.has("go") ? ["go"] : []), ...(kinds.has("rust") ? ["cargo"] : []), ...(kinds.has("maven") ? ["java", "mvn"] : []), ...(kinds.has("gradle") ? ["java", "gradle"] : [])], { env });
+  // The tree the checks start on, and the one they leave: the record's fingerprint (fingerprint.mjs).
+  const treeBefore = treeOf(cwd, { env });
   const results = plan.nothing ? [] : await runPlan(plan, { env, onProgress });
+  const tree = treeOf(cwd, { env });
   const at = Date.now();
   const file = summaryPath(cwd, { env });
   const text = renderSummary({ plan, results, detection, tools, file, at, mode });
@@ -203,8 +207,8 @@ export async function runChecks({ cwd, budget, session = null, detection, plan, 
   }
   const ranMode = mode.modes.length ? mode.modes.join("+") : "auto";
   const wt = worktreeOf(cwd, env);
-  setRunState(cwd, sid, { budget, mode: ranMode, verdict: v, summary: file, sessionSummary, worktreeOf: wt }, { env, now: at });
-  writePrivate(lastRunPath(cwd, { env }), JSON.stringify({ format: STATE_FORMAT, at, budget, mode: ranMode, verdict: v, summary: file, worktreeOf: wt }) + "\n");
+  setRunState(cwd, sid, { budget, mode: ranMode, verdict: v, summary: file, sessionSummary, worktreeOf: wt, tree, treeBefore }, { env, now: at });
+  writePrivate(lastRunPath(cwd, { env }), JSON.stringify({ format: STATE_FORMAT, at, budget, mode: ranMode, verdict: v, summary: file, worktreeOf: wt, cwd: path.resolve(cwd), session: sid, tree, treeBefore }) + "\n");
   return { verdict: v, text, file, session: sid, results, at, lessons };
 }
 

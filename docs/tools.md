@@ -123,7 +123,7 @@ Annotations: writes, not idempotent, local only.
 
 ### `verify_status` — Verify status
 
-A project folder's last verify run: verdict, age and summary path, plus the last recorded test run. Without cwd it is this project's, plus the newest run in a linked git worktree of it. cwd: this project's folder or a linked worktree of its repository. Read-only. Check it before saying a change is done.
+A project folder's last verify run: verdict, age and summary path, plus the last recorded test run. Without cwd it is this project's, plus the newest run in a linked git worktree of it. cwd: this project's folder or a linked worktree of its repository. Read-only. Check it before saying a change is done. With run (a flows run) it also prints the engine's own record of the folder (record-verdict, record-folder, record-session, record-tree, trust-flags) and, with expect, whether that record is for the tree you expect.
 
 Annotations: read-only, idempotent, local only.
 
@@ -131,6 +131,8 @@ Annotations: read-only, idempotent, local only.
 |---|---|---|---|
 | `cwd` | string (≤ 1024 chars) | no | this project's folder (default) or a linked git worktree of its repository; any other folder is refused |
 | `session` | string (≤ 128 chars) | no | the session id the run or status is keyed to; default the host's own session |
+| `run` | string (≤ 64 chars) | no | a flows run's id, from its brief: then cwd is required and must be that run's own workspace (the project's folder is refused) |
+| `expect` | string (≤ 200 chars) | no | with run: a snapshot name of the run (end-N, part-N), or a ref or sha: the record is judged against that tree and the answer says match or stale |
 
 ### `verify_run` — Run verify
 
@@ -143,6 +145,7 @@ Annotations: writes, not idempotent, local only.
 | `cwd` | string (≤ 1024 chars) | no | this project's folder (default) or a linked git worktree of its repository; any other folder is refused |
 | `budget` | `agent` | no | agent only (60 s); default agent |
 | `session` | string (≤ 128 chars) | no | the session id the run or status is keyed to; default the host's own session |
+| `run` | string (≤ 64 chars) | no | a flows run's id, from its brief: then cwd is required and must be that run's own workspace (the project's folder is refused) |
 
 ### `verify_trust` — Verify trust
 
@@ -155,6 +158,7 @@ Annotations: writes, not idempotent, local only.
 | `cwd` | string (≤ 1024 chars) | no | this project's folder (default) or a linked git worktree of its repository; any other folder is refused |
 | `base` | string (≤ 200 chars) | no | ref or sha to diff against; default HEAD |
 | `mutate` | boolean | no | run mutation testing too (default false) |
+| `run` | string (≤ 64 chars) | no | a flows run's id, from its brief: then cwd is required and must be that run's own workspace (the project's folder is refused) |
 
 ### `verify_plan` — Verify plan
 

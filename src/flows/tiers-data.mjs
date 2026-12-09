@@ -103,14 +103,14 @@ export default Object.freeze({
       "script": "build-run",
       "wave": 3,
       "perRound": null,
-      "perRun": 12,
+      "perRun": 14,
       "rounds": 2
     },
     "iterate": {
       "script": "iterate-run",
       "wave": 3,
-      "perRound": 5,
-      "perRun": 26,
+      "perRound": 6,
+      "perRun": 31,
       "rounds": 5
     },
     "critique": {
@@ -132,7 +132,7 @@ export default Object.freeze({
       "script": "fix-run",
       "wave": 3,
       "perRound": null,
-      "perRun": 8,
+      "perRun": 9,
       "rounds": 1
     },
     "project": {
