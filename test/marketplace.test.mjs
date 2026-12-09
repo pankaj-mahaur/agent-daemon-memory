@@ -73,16 +73,30 @@ test("each committed plugin hook exits 0", () => {
   }
 });
 
-test("marketplace.json lists the plugin by a relative source", () => {
+test("marketplace.json lists each plugin by a relative path or its release tag", () => {
   const m = JSON.parse(fs.readFileSync(path.join(REPO, ".claude-plugin", "marketplace.json"), "utf8"));
   assert.equal(m.name, PRODUCT.marketplace);
   assert.equal(typeof m.owner?.name, "string");
-  assert.equal(m.plugins.length, 1);
-  const [p] = m.plugins;
-  assert.equal(p.name, PRODUCT.plugin);
-  assert.match(p.source, /^\.\/plugins\//);
-  const manifest = JSON.parse(fs.readFileSync(path.join(REPO, p.source, ".claude-plugin", "plugin.json"), "utf8"));
-  assert.equal(manifest.name, p.name);
-  assert.equal(manifest.version, p.version);
   assert.equal(PRODUCT.marketplaceRepo, "pankaj-mahaur/agent-daemon-memory");
+  const names = m.plugins.map((p) => p.name);
+  assert.ok(names.includes(PRODUCT.plugin), names.join(", "));
+  assert.equal(new Set(names).size, names.length, "a plugin is listed twice");
+  for (const p of m.plugins) {
+    // The release writes relative paths (./plugins/<name>); the git-sources build points each entry at
+    // this repository's plugins/<name> folder, pinned to its {name}--v{version} tag.
+    let dir;
+    if (typeof p.source === "string") {
+      assert.equal(p.source, `./plugins/${p.name}`);
+      dir = p.source;
+    } else {
+      assert.equal(p.source.source, "git-subdir", p.name);
+      assert.equal(p.source.url, `https://github.com/${PRODUCT.marketplaceRepo}.git`, p.name);
+      assert.equal(p.source.path, `plugins/${p.name}`, p.name);
+      assert.equal(p.source.ref, `${p.name}--v${p.version}`, p.name);
+      dir = p.source.path;
+    }
+    const manifest = JSON.parse(fs.readFileSync(path.join(REPO, dir, ".claude-plugin", "plugin.json"), "utf8"));
+    assert.equal(manifest.name, p.name);
+    assert.equal(manifest.version, p.version);
+  }
 });
