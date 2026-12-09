@@ -14,7 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { adRoot } from "../ad-root.mjs";
 import { writePrivate } from "./state.mjs";
-import { SEAL_PURPOSE, sealRecord, verifySealed } from "../security/user-seal.mjs";
+import { SEAL_PURPOSE, ensureSealKey, readSealKey, sealRecord, verifySealed } from "../security/user-seal.mjs";
 import { seamsOn } from "../memory/gate-env.mjs";
 import { isUserOnlyProof, userOnlyRefusal, USER_ONLY_TEXTS } from "../security/user-only.mjs";
 
@@ -114,8 +114,12 @@ export function setVerifySetting(key, value, { env = process.env, interactive = 
     if (text) throw new Error(`${what} is the user's decision: run \`verify config ${why}\` in your own terminal. (${text})`);
   };
   const root = adRoot({ env });
-  const write = (patch) => {
-    const next = sealRecord({ ...readFile(env), ...patch }, SEAL_PURPOSE.verifySettings, { root });
+  // A loosening has passed the user-only gate (and may make the key); anything else only seals when a key is already there, and
+  // without one is written unsealed (an unsealed file can say the defaults or tighter, which is all that kind of write is).
+  const write = (patch, loosening) => {
+    if (loosening) ensureSealKey(root);
+    const rec = { ...readFile(env), ...patch };
+    const next = readSealKey(root) ? sealRecord(rec, SEAL_PURPOSE.verifySettings, { root }) : rec;
     writePrivate(settingsPath({ env }), JSON.stringify(next, null, 2) + "\n");
   };
   if (key === "stopcheck") {
@@ -123,13 +127,13 @@ export function setVerifySetting(key, value, { env = process.env, interactive = 
     if (!sv) throw new Error("stopcheck takes block, warn or off");
     // Loosening the Stop check (warn, off) is the user's decision, like the guard; block (the default) stays free.
     if (sv !== "block") gate("Loosening the verify Stop check", `stopcheck=${sv}`);
-    write({ stopcheck: sv });
+    write({ stopcheck: sv }, sv !== "block");
     return sv;
   }
   if (!(key in VERIFY_SETTINGS)) throw new Error(`unknown verify setting ${key} (guard, recorder, stopcheck)`);
   const v = onOff(value);
   if (!v) throw new Error(`${key} takes on or off`);
   if (key === "guard" && v === "off") gate("Turning the verify guard off", "guard=off");
-  write({ [key]: v });
+  write({ [key]: v }, key === "guard" && v === "off");
   return v;
 }

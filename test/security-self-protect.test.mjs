@@ -94,6 +94,7 @@ test("1: the self-protection switch is off only for a record sealed with this in
   assert.equal(read().why, "bad-seal");
   // A record sealed for another install (its own key) copied here.
   const other = fresh();
+  SEAL.ensureSealKey(other.root);
   put(SEAL.sealRecord(GOOD, SEAL.SEAL_PURPOSE.protectOff, { root: other.root }));
   assert.equal(read().why, "bad-seal");
   // No key at all: nothing verifies.
@@ -151,7 +152,9 @@ test("1: the verify settings: an unsigned file can't loosen the guard or the Sto
   // Tightening and the recorder stay free, and the file is sealed.
   assert.equal(VS.setVerifySetting("guard", "on", { env, ...agent }), "on");
   assert.equal(JSON.parse(fs.readFileSync(c.vs, "utf8")).guard, "on");
-  assert.equal(typeof JSON.parse(fs.readFileSync(c.vs, "utf8")).mac, "string");
+  // (No signing key yet, and a tightening makes none: the file is unsealed, which is enough for the defaults or tighter.)
+  assert.equal(JSON.parse(fs.readFileSync(c.vs, "utf8")).mac, undefined);
+  assert.equal(fs.existsSync(SEAL.keyPath(c.root)), false, "a write that only tightens makes no key");
   // The user's terminal: loosening works, is sealed, and counts.
   // The terminal verdict alone is not enough: the dialog code's proof comes with it.
   assert.throws(() => VS.setVerifySetting("guard", "off", { env, ...user }), /needs the code from the dialog/);

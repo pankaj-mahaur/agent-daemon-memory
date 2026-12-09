@@ -25,6 +25,8 @@ export const DIALOG_TEXTS = Object.freeze({
   ask: "Type the code from the ad review dialog: ",
   noDialog: "this needs a code from a dialog, and none can be shown. Run it in a terminal window of its own (not inside tmux or ssh), where a dialog can open.",
   wrongCode: "the code didn't match: nothing was accepted.",
+  // Shown in the dialog of every loosening action (protect off, verify config loosening, registering an AD_ROOT).
+  loosening: "If you didn't just ask for this yourself, click Cancel: an agent may be trying to turn off a safety check.",
 });
 
 /** "this needs your own terminal: <why>." — the why (often a sentence with its own parentheses) after a colon, never nested in parentheses. */
@@ -36,7 +38,7 @@ export function ownTerminalWhy(refused) {
 const PROMPT ="Type this code in the terminal where ad asks for it:";
 // Windows: the script is on the command line (encoded), the code arrives on stdin. No
 // cmdlet (Add-Type would autoload a module, which a caller's PSModulePath could replace).
-const WIN_SCRIPT = `$c = [Console]::In.ReadLine(); [void][Reflection.Assembly]::LoadWithPartialName('System.Windows.Forms'); [void][System.Windows.Forms.MessageBox]::Show("${PROMPT}" + [Environment]::NewLine + [Environment]::NewLine + $c, 'ad review')`;
+const WIN_SCRIPT = `$c = [Console]::In.ReadLine(); $w = [Console]::In.ReadLine(); [void][Reflection.Assembly]::LoadWithPartialName('System.Windows.Forms'); [void][System.Windows.Forms.MessageBox]::Show("${PROMPT}" + [Environment]::NewLine + [Environment]::NewLine + $c + [Environment]::NewLine + [Environment]::NewLine + $w, 'ad review', 'OKCancel')`;
 const DISPLAY_KEYS = ["DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS"];
 
 /** Linux: the display of the editor that hosts this terminal, from its own /proc environ; else null. */
@@ -60,20 +62,20 @@ export function dialogCommand(platform = process.platform, { windowsDir = platfo
   if (platform === "win32") {
     if (!powershell || !windowsDir) return null;
     // A clean environment: nothing of the caller's (PSModulePath, COR_PROFILER) reaches it.
-    return { cmd: powershell, args: ["-NoProfile", "-NonInteractive", "-STA", "-EncodedCommand", Buffer.from(WIN_SCRIPT, "utf16le").toString("base64")], input: (code) => `${code}\n`, env: cleanWindowsEnv(windowsDir) };
+    return { cmd: powershell, args: ["-NoProfile", "-NonInteractive", "-STA", "-EncodedCommand", Buffer.from(WIN_SCRIPT, "utf16le").toString("base64")], input: (code, warning = "") => (warning ? `${code}\n${String(warning).replace(/[\r\n]+/g, " ")}\n` : `${code}\n`), env: cleanWindowsEnv(windowsDir) };
   }
   if (platform === "darwin") {
     // The whole AppleScript, code included, goes through stdin.
-    return { cmd: "/usr/bin/osascript", args: ["-"], input: (code) => `display dialog "${PROMPT} ${code}" with title "ad review" buttons {"OK"} default button 1\n` };
+    return { cmd: "/usr/bin/osascript", args: ["-"], input: (code, warning = "") => `display dialog "${PROMPT} ${code}${warning ? `\n\n${String(warning).replace(/["\\]/g, " ")}` : ""}" with title "ad review" buttons {${warning ? '"Cancel", ' : ""}"OK"} default button "OK"${warning ? ' cancel button "Cancel"' : ""}\n` };
   }
   if (displayEnv && exists("/usr/bin/zenity")) {
-    return { cmd: "/usr/bin/zenity", args: ["--text-info", "--title=ad review"], input: (code) => `${PROMPT}\n\n${code}\n`, env: displayEnv };
+    return { cmd: "/usr/bin/zenity", args: ["--text-info", "--title=ad review"], input: (code, warning = "") => `${PROMPT}\n\n${code}\n${warning ? `\n${warning}\n` : ""}`, env: displayEnv };
   }
   return null;
 }
 
 /** Show a code, ask for it in the terminal. → { ok } or { ok: false, text } */
-export async function confirmByDialog({ ask, found, out = (l) => console.log(l), platform = process.platform, spawn = nodeSpawn, code = String(randomInt(100000, 1000000)), tools = {} } = {}) {
+export async function confirmByDialog({ ask, found, warning = "", out = (l) => console.log(l), platform = process.platform, spawn = nodeSpawn, code = String(randomInt(100000, 1000000)), tools = {} } = {}) {
   const how = dialogCommand(platform, { ...(platform === "linux" ? { displayEnv: trustedDisplayEnv(found) } : {}), ...tools });
   if (!how || typeof ask !== "function") return { ok: false, text: DIALOG_TEXTS.noDialog };
   let child;
@@ -90,7 +92,7 @@ export async function confirmByDialog({ ask, found, out = (l) => console.log(l),
   if (!started) return { ok: false, text: DIALOG_TEXTS.noDialog };
   try {
     child.stdin.on("error", () => {});
-    child.stdin.end(how.input(code));
+    child.stdin.end(how.input(code, warning));
     out(DIALOG_TEXTS.why(found));
     const typed = String((await ask(DIALOG_TEXTS.ask)) ?? "").trim();
     return typed === code ? { ok: true } : { ok: false, text: DIALOG_TEXTS.wrongCode };

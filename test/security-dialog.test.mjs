@@ -1,0 +1,154 @@
+// Follow-up to the self-protect review: the dialog of every loosening says plainly what to do if you didn't ask for it; sealRecord
+// never makes a key; setup's tool.before entry still stops a Read of the signing key, and the plugin's entry doesn't run beside it.
+
+import "./arm-seams.mjs";
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { EventEmitter } from "node:events";
+
+const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad-secdlg-")));
+for (const k of ["AD_ROOT", "AD_MEMORY_DB", "CLAUDE_PROJECT_DIR", "AD_TOOL_SHELL", "AD_HOOK_HOST", "CLAUDE_CONFIG_DIR", "CODEX_HOME"]) delete process.env[k];
+after(() => fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 30, retryDelay: 100 }));
+
+const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SEAL = await import("../src/security/user-seal.mjs");
+const GATE = await import("../src/security/user-only.mjs");
+const DLG = await import("../src/memory/dialog-code.mjs");
+const SW = await import("../src/hooks/self-protect-switch.mjs");
+const { protectMain, writeOff } = await import("../src/memory/protect-cli.mjs");
+const { registerAdRoot } = await import("../src/security/ad-roots.mjs");
+const { testReviewToken } = await import("../testkit/memory-trust.mjs");
+
+let n = 0;
+function fresh() {
+  const home = path.join(TMP, `h-${++n}`);
+  const root = path.join(home, ".agent-daemon");
+  const proj = path.join(home, "proj");
+  fs.mkdirSync(path.join(root, "memory"), { recursive: true });
+  fs.mkdirSync(proj, { recursive: true });
+  return { home, root, proj };
+}
+
+const WARNING = "If you didn't just ask for this yourself, click Cancel: an agent may be trying to turn off a safety check.";
+
+test("the dialog text of a loosening says plainly: if you didn't just ask for this, click Cancel", () => {
+  assert.equal(DLG.DIALOG_TEXTS.loosening, WARNING);
+  const tools = { linux: { displayEnv: { DISPLAY: ":0" }, exists: () => true }, darwin: {}, win32: { powershell: "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", windowsDir: "C:\\Windows" } };
+  for (const [platform, t] of Object.entries(tools)) {
+    const how = DLG.dialogCommand(platform, t);
+    assert.ok(how, platform);
+    assert.ok(how.input("731904", WARNING).includes(WARNING), `${platform}: the warning is in the dialog`);
+    assert.ok(how.input("731904", WARNING).includes("731904"), `${platform}: and the code`);
+    // The review's own dialog (accepting notes) is unchanged: no warning about turning off a safety check.
+    assert.ok(!how.input("731904").includes("safety check"), `${platform}: no warning without one`);
+  }
+  // macOS and Windows offer a Cancel button when there is a warning; zenity's text dialog has one.
+  assert.match(DLG.dialogCommand("darwin").input("1", WARNING), /buttons \{"Cancel", "OK"\}.*cancel button "Cancel"/s);
+  assert.match(DLG.dialogCommand("darwin").input("1"), /buttons \{"OK"\}/);
+});
+
+test("confirmByDialog hands the warning to the dialog's stdin, never a command line", async () => {
+  let stdin = "";
+  let argv = [];
+  const spawn = (cmd, args) => {
+    argv = [cmd, ...args];
+    const child = new EventEmitter();
+    child.stdin = { on() {}, end: (s) => { stdin = s; } };
+    child.kill = () => {};
+    queueMicrotask(() => child.emit("spawn"));
+    return child;
+  };
+  const r = await DLG.confirmByDialog({ ask: async () => "123456", found: { verdict: "terminal" }, warning: WARNING, platform: "darwin", spawn, code: "123456", out: () => {} });
+  assert.equal(r.ok, true);
+  assert.ok(stdin.includes(WARNING));
+  assert.ok(!argv.join(" ").includes(WARNING) && !argv.join(" ").includes("123456"));
+});
+test("every loosening action passes the warning to its dialog: protect off, verify config loosening, registering a root", async () => {
+  const seen = [];
+  const dialog = async (a) => (seen.push(a.warning), { ok: true });
+  // the shared gate (verify config, registerAdRoot)
+  const base = { env: {}, isTTY: () => true, ancestry: () => ({ verdict: "terminal" }), dialog, out: () => {} };
+  assert.equal((await GATE.userOnlyConfirm(base)).ok, true);
+  const c = fresh();
+  const other = path.join(TMP, `reg-${n}`);
+  fs.mkdirSync(other);
+  assert.equal((await registerAdRoot(other, { ...base, env: { HOME: c.home }, homedir: () => c.home })).ok, true);
+  // protect off
+  const code = await protectMain(["off", "--until-resume"], { out: () => {}, env: {}, isTTY: () => true, root: c.root, now: new Date(), command: (v) => `ad ${v}`, token: async () => ({ token: testReviewToken() }), ancestry: () => ({ verdict: "terminal" }), dialog });
+  assert.equal(code, 0);
+  assert.deepEqual(seen, [WARNING, WARNING, WARNING]);
+});
+
+test("the docs show the same sentence", () => {
+  for (const f of ["security.md", "rules.md"]) {
+    assert.ok(fs.readFileSync(path.join(RUNTIME, "docs", f), "utf8").replace(/\s+/g, " ").includes(WARNING), f);
+  }
+});
+
+test("sealRecord reads the key and never makes one: only setup and the user-only paths call ensureSealKey", async () => {
+  const c = fresh();
+  assert.throws(() => SEAL.sealRecord({ v: 1 }, SEAL.SEAL_PURPOSE.protectOff, { root: c.root }), /no signing key/);
+  assert.equal(fs.existsSync(SEAL.keyPath(c.root)), false, "nothing was made");
+  assert.equal(SEAL.verifySealed({ v: 1, mac: "0".repeat(64) }, SEAL.SEAL_PURPOSE.protectOff, { root: c.root }), false);
+  // `protect on` (anyone may run it) makes no key and writes no epoch.
+  const lines = [];
+  assert.equal(await protectMain(["on"], { out: (l) => lines.push(l), env: {}, isTTY: () => true, root: c.root, command: (v) => `ad ${v}` }), 0);
+  assert.equal(fs.existsSync(SEAL.keyPath(c.root)), false);
+  assert.deepEqual(fs.readdirSync(path.join(c.root, "memory")), []);
+  // The user-only paths make it: `protect off`, and a verify loosening.
+  writeOff({ root: c.root, until: null, now: new Date() });
+  assert.equal(SEAL.readSealKey(c.root)?.length, 64);
+  assert.equal(SW.readSwitch({ root: c.root }).off, true);
+  const d = fresh();
+  const VS = await import("../src/verify/settings.mjs");
+  const { userProof } = await import("../testkit/sealed-settings.mjs");
+  assert.equal(VS.setVerifySetting("guard", "on", { env: { AD_ROOT: d.root }, interactive: true, ancestry: () => ({ verdict: "terminal" }) }), "on");
+  assert.equal(fs.existsSync(SEAL.keyPath(d.root)), false, "a write that only tightens makes no key");
+  assert.equal(VS.setVerifySetting("guard", "off", { env: { AD_ROOT: d.root }, interactive: true, ancestry: () => ({ verdict: "terminal" }), proof: await userProof() }), "off");
+  assert.equal(SEAL.readSealKey(d.root)?.length, 64, "a loosening, past the gate, makes it");
+  assert.equal(VS.verifySetting("guard", { env: { AD_ROOT: d.root } }), "off");
+});
+
+// ---- setup's tool.before entry and the plugin's -------------------------------------------------------------------
+
+test("setup's tool.before entry stops a Read of wrapup.key (when a host routes the call to it), and the plugin's entry doesn't run beside it", { skip: process.platform === "win32" }, () => {
+  const c = fresh();
+  const claudeDir = path.join(c.home, ".claude-cfg");
+  fs.mkdirSync(claudeDir, { recursive: true });
+  const env = { ...process.env, HOME: c.home, USERPROFILE: c.home, AD_ROOT: c.root, CLAUDE_CONFIG_DIR: claudeDir, CLAUDE_PROJECT_DIR: c.proj };
+  delete env.NODE_TEST_CONTEXT;
+  delete env.AD_TOOL_SHELL;
+  const HOOK = path.join(RUNTIME, "bin", "hook.mjs");
+  const run = (args, payload) => {
+    const r = spawnSync(process.execPath, [HOOK, "tool.before", "--host", "claude-code", ...args], { input: JSON.stringify({ session_id: "s", cwd: c.proj, hook_event_name: "PreToolUse", ...payload }), env, encoding: "utf8", timeout: 20_000 });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout ? JSON.parse(r.stdout) : {};
+  };
+  const decision = (o) => o?.hookSpecificOutput?.permissionDecision ?? "allow";
+  const key = path.join(c.root, "memory", "wrapup.key");
+  const read = { tool_name: "Read", tool_input: { file_path: key } };
+  const ok = { tool_name: "Read", tool_input: { file_path: path.join(c.proj, "a.txt") } };
+  // Setup's own entry (no --plugin) judges a Read it is given: the key is stopped, another file isn't.
+  assert.equal(decision(run([], read)), "deny");
+  assert.equal(decision(run([], ok)), "allow");
+  // The plugin's matcher doesn't name the reading tools, so its entry is never started for them: no second check on that call.
+  const hooks = JSON.parse(fs.readFileSync(path.join(RUNTIME, "plugins", "agent-daemon-memory", "hooks", "hooks.json"), "utf8"));
+  const re = new RegExp(hooks.hooks.PreToolUse[0].matcher);
+  for (const t of ["Read", "Grep", "Glob"]) assert.equal(re.test(t), false, t);
+  // With setup's entry installed, the plugin's copy passes through for the calls both name (the shell and the write tools): one decision.
+  fs.writeFileSync(path.join(claudeDir, "settings.json"), JSON.stringify({ hooks: { PreToolUse: [{ matcher: "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit", hooks: [{ type: "command", command: "node", args: [HOOK, "tool.before"], timeout: 5 }] }] } }));
+  const sw = { tool_name: "Write", tool_input: { file_path: path.join(c.root, "memory", "self-protect-off.json"), content: "{}" } };
+  const bash = { tool_name: "Bash", tool_input: { command: `echo x > ${path.join(c.root, "verify", "settings.json")}` } };
+  for (const call of [sw, bash]) {
+    assert.deepEqual(run(["--plugin"], call), {}, `the plugin passes through: ${call.tool_name}`);
+    assert.equal(decision(run([], call)), "deny", `setup's entry decides: ${call.tool_name}`);
+  }
+  // Alone, the plugin's entry is the one check on those calls.
+  fs.rmSync(path.join(claudeDir, "settings.json"));
+  for (const call of [sw, bash]) assert.equal(decision(run(["--plugin"], call)), "deny", `plugin alone: ${call.tool_name}`);
+});
