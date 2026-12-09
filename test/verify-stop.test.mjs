@@ -11,7 +11,7 @@ import { makeWorld, writeTranscript, user, assistant, toolUse, SCRUB_ENV } from 
 import { dispatchHook } from "../src/api/hooks.mjs";
 import { readSession } from "../src/wrapup/state.mjs";
 import { STEPS, runStopSteps } from "../src/hooks/stop-steps.mjs";
-import { claimsDone, stopStep, STOP_REASON, STOP_STEP, WARN_LINE, editedCodeFiles } from "../src/verify/stop.mjs";
+import { claimsDone, stopStep, STOP_REASON, STOP_STEP, WARN_LINE, editedCodeFiles, isCodePath, DEADLINE_MS } from "../src/verify/stop.mjs";
 import { isGeneratedPrompt } from "../src/hooks/generated-prompts.mjs";
 import { setRunState, verifyDir, writePrivate } from "../src/verify/state.mjs";
 import { treeOf } from "../src/verify/fingerprint.mjs";
@@ -58,15 +58,22 @@ const blocked = (out) => out?.decision === "block" && out.reason === STOP_REASON
 const silent = (out) => assert.deepEqual(out ?? {}, {});
 
 test("the claim: English, Hinglish, and what is no claim", () => {
-  for (const t of ["Done.", "I fixed the parser and all tests pass.", "It works now.", "All tests are passing.", "The build is green.", "Ready to merge.", "kaam ho gaya", "fix ho gaya, sab pass", "ho gya bhai", "All done. Want me to open a PR?", "Implemented the new route."]) assert.equal(claimsDone(t), true, t);
-  for (const t of ["Is it done?", "Do you want me to fix it?", "Should I run the tests?", "I haven't fixed it yet.", "Not done yet.", "Once done, I will push.", "If it works we can merge.", "The feature works by calling parse().", "Let me look at the failing test.", "still failing", "I added `done.js`.", "```\nfixed\n```", "abhi tak ho nahi paya", "ho gaya nahi", "I read the parser and the lexer.", "", undefined, 42]) assert.equal(claimsDone(t), false, String(t));
+  for (const t of ["Done.", "I fixed the parser and all tests pass.", "It works now.", "All tests are passing.", "The build is green.", "Ready to merge.", "kaam ho gaya", "fix ho gaya, sab pass", "ho gya bhai", "All done. Want me to open a PR?", "I implemented the new route.", "We've finished the migration.", "Fixed it, all tests pass.", "Here is the summary. The change is done and the build is green."]) assert.equal(claimsDone(t), true, t);
+  for (const t of ["Is it done?", "Do you want me to fix it?", "Should I run the tests?", "I haven't fixed it yet.", "Not done yet.", "Once done, I will push.", "If it works we can merge.", "The feature works by calling parse().", "Let me look at the failing test.", "still failing", "I added `done.js`.", "```\nfixed\n```", "abhi tak ho nahi paya", "ho gaya nahi", "I read the parser and the lexer.", "", undefined, 42,
+    // review round: all of these fired before
+    "I'm done reading the file; next I'll edit it.", "The tests are passing on main, so the failure is in my change.", "I fixed the first bug but the second one still fails.", "Output: 12 tests passed 1 failed", "The module is finished loading config.", "Here's the plan. Once implemented, tests should pass.", "Should I run the tests? They might be passing.", "Let me check if the build passes.",
+    // a bare completed/finished/implemented, a bare "checks", only the last two sentences
+    "The parser is implemented in src/parse.js.", "The checks in CI run on every push.", "Fixed it.\nI will now look at the lexer.\nThen I will read the docs.", "That job completed earlier today.",
+    // each hedge word alone is enough, and so are the gerund and the directness rules
+    "It works now but slowly.", "It works now and is still fast.", "It works now, the failure is gone.", "It works now; next I commit.", "It works now, per the plan.", "It works now, as it should.", "It works now, which might surprise you.", "It works now once rebuilt.", "It works now, even if slowly.",
+    "I am done reading the file.", "I finished loading the config.", "The checks we run on pushes pass sometimes."]) assert.equal(claimsDone(t), false, String(t));
 });
 
 test("fires once on a done-claim, a code change and no evidence; the reason is generated, not the user's", async () => {
   editCode();
   const out = await claimed();
   assert.ok(blocked(out), JSON.stringify(out));
-  assert.equal(out.reason, "You changed code and are about to say done without verify evidence — run the verify-change skill (or verify_run) first, then report its result.");
+  assert.equal(out.reason, "You changed code and are about to say done without verify evidence — run the verify-change skill (or verify_run) first, then report its result. If there is nothing to run or it fails, say that plainly; do not claim it works.");
   assert.match(out.systemMessage, /^verify: /);
   assert.ok(isGeneratedPrompt(out.reason) && isGeneratedPrompt(`Stop hook feedback:\n${out.reason}`));
   assert.equal(otherBlockPending(sid, "wrapup-stop"), true, "the shared stop state carries the block");
@@ -290,4 +297,76 @@ test("hook latency rows: a no-match row and a match row exist, and each answers 
   } finally {
     fs.rmSync(fx.home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
+});
+
+test("css, html and generated output are not code; paths outside the folder are none of the repository's", async () => {
+  for (const f of ["a.js", "src/b.ts", "lib/c.py", "cmd/main.go", "src/App.vue", "run.sh"]) assert.equal(isCodePath(f), true, f);
+  for (const f of ["a.css", "index.html", "a.scss", "dist/app.js", "build/x.js", "web/app.min.js", "node_modules/x/i.js", "src/types.d.ts", "coverage/l.js", "README.md", "data.json"]) assert.equal(isCodePath(f), false, f);
+  assert.equal(isCodePath(path.join(P, "src", "a.js"), P), true);
+  assert.equal(isCodePath(path.join(P, "dist", "a.js"), P), false);
+  assert.equal(isCodePath(path.join(path.dirname(P), "elsewhere", "a.js"), P), false);
+  // a project that lives under a folder named build/ is not itself generated
+  assert.equal(isCodePath("/srv/build/app/src/a.js", "/srv/build/app"), true);
+  // in a session: only markup, style and generated files changed, with an edit of each in the transcript
+  fs.writeFileSync(path.join(P, "styles.css"), "a { color: red }\n");
+  fs.writeFileSync(path.join(P, "index.html"), "<p>x</p>\n");
+  fs.mkdirSync(path.join(P, "dist"), { recursive: true });
+  fs.writeFileSync(path.join(P, "dist", "bundle.min.js"), "var a=1\n");
+  const t = transcript(`m-${sid}`, ["styles.css", "index.html", "dist/bundle.min.js"]);
+  assert.equal(editedCodeFiles(t, P).size, 0);
+  silent(await claimed({ transcript_path: t }));
+  fs.rmSync(path.join(P, "dist"), { recursive: true, force: true });
+  fs.rmSync(path.join(P, "styles.css"));
+  fs.rmSync(path.join(P, "index.html"));
+});
+
+test("one deadline for the whole step: a repository too slow to fingerprint is skipped, remembered, and later Stops don't run git", { skip: process.platform === "win32" }, async () => {
+  const bin = path.join(world.base, "slow-bin");
+  const mark = path.join(world.base, "slow-git-ran");
+  fs.mkdirSync(bin, { recursive: true });
+  fs.writeFileSync(mark, "");
+  fs.writeFileSync(path.join(bin, "git"), `#!/bin/sh\necho x >> "${mark}"\nexec sleep 30\n`, { mode: 0o755 });
+  const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
+  editCode();
+  const ctx = { input: { session_id: sid, cwd: P, transcript_path: transcript(), last_assistant_message: DONE }, cwd: P, env };
+  const t0 = Date.now();
+  assert.equal(await stopStep(ctx), null);
+  const took = Date.now() - t0;
+  assert.ok(took < DEADLINE_MS + 1500, `took ${took} ms for a ${DEADLINE_MS} ms deadline`);
+  assert.ok(took >= DEADLINE_MS - 500, `the deadline was the limit, not an early failure (${took} ms)`);
+  assert.equal(fs.readFileSync(mark, "utf8").trim().split("\n").length, 1, "the first call took the whole budget: no second git call");
+  // a later Stop in the session skips straight away: git isn't started
+  fs.writeFileSync(mark, "");
+  const t1 = Date.now();
+  assert.equal(await stopStep(ctx), null);
+  assert.ok(Date.now() - t1 < 1000);
+  assert.equal(fs.readFileSync(mark, "utf8"), "", "no git on a repository remembered as too big");
+  // another session is its own: it tries again
+  assert.equal(await stopStep({ ...ctx, input: { ...ctx.input, session_id: `${sid}-other` } }), null);
+  assert.notEqual(fs.readFileSync(mark, "utf8"), "");
+});
+
+test("a git that fails at once (not a repository) is no 'too big': the next Stop tries again", { skip: process.platform === "win32" }, async () => {
+  const loose = fs.mkdtempSync(path.join(world.base, "loose2-"));
+  const ctx = { input: { session_id: sid, cwd: loose, last_assistant_message: DONE }, cwd: loose, env: process.env };
+  assert.equal(await stopStep(ctx), null);
+  assert.equal(fs.existsSync(path.join(verifyDir(loose), "stopcheck")), false, "nothing remembered");
+});
+
+test("the deadline is one budget: a fast fingerprint and a slow diff still end the step at the deadline", { skip: process.platform === "win32" }, async () => {
+  const bin = path.join(world.base, "slow-diff-bin");
+  fs.mkdirSync(bin, { recursive: true });
+  const real = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
+  fs.writeFileSync(path.join(bin, "git"), `#!/bin/sh\ncase "$*" in *diff-tree*) exec sleep 30;; esac\nexec "${real}" "$@"\n`, { mode: 0o755 });
+  const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
+  editCode();
+  const ctx = { input: { session_id: sid, cwd: P, transcript_path: transcript(), last_assistant_message: DONE }, cwd: P, env };
+  const t0 = Date.now();
+  assert.equal(await stopStep(ctx), null);
+  const took = Date.now() - t0;
+  assert.ok(took < DEADLINE_MS + 1500, `took ${took} ms`);
+  assert.ok(took >= DEADLINE_MS - 800, `the diff ran until the deadline (${took} ms)`);
+  const t1 = Date.now();
+  assert.equal(await stopStep(ctx), null);
+  assert.ok(Date.now() - t1 < 1000, "remembered as too big: the next Stop returns at once");
 });

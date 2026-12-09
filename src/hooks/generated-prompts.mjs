@@ -26,7 +26,7 @@ const WRAPUP_REASON_RE = /^Session wrap-up \(once\)\. Call wrapup_brief with ses
  * The verify Stop block's reason (src/verify/stop.mjs): handed to the model as a user turn, so never the user's words.
  * It names the skill and the tool, no shell command.
  */
-export const VERIFY_STOP_REASON = "You changed code and are about to say done without verify evidence \u2014 run the verify-change skill (or verify_run) first, then report its result.";
+export const VERIFY_STOP_REASON = "You changed code and are about to say done without verify evidence \u2014 run the verify-change skill (or verify_run) first, then report its result. If there is nothing to run or it fails, say that plainly; do not claim it works.";
 
 /** Is this prompt one a client generated (the plan hand-off above, or ad's continuation after an
  * automatic fallback switch)? A /private wrapper doesn't hide it. */

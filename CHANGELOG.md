@@ -11,6 +11,10 @@
   and a verify block wins a same-turn wrap-up block. `verify config stopcheck=block|warn|off` (or
   `AD_VERIFY_STOPCHECK`; loosening it is the user's, like the guard) turns it down. A reply that claims
   nothing reads no file and runs no git; two new hook-latency rows measure the no-match and the match path.
+  Only the last two sentences count, and a hedge (but, still, fails, next, plan, should, might, once, if) is no claim;
+  css/html and generated output aren't code; the whole step has one ~2.5 s deadline and a repository too big to
+  fingerprint is remembered and skipped. Self-protection now protects `verify/settings.json` (guard, recorder,
+  stopcheck) from an agent's Write, Edit and shell.
   The `verify-change` description now leads with "before saying done", and `docs/verification.md` no longer says
   you don't have to type anything: it describes the Stop check as what it is.
 - New: the rest of the session-end learning loop (M5 phase 2, [docs/session-end.md](docs/session-end.md)).

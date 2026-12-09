@@ -5,14 +5,17 @@
 // It acts only when ALL of these hold; it checks them cheapest first and returns null at the first
 // that fails:
 //   1. this Stop isn't inside a block already (`stop_hook_active`) and isn't a subagent's;
-//   2. the last assistant message CLAIMS completion (done, fixed, works, passing, "ho gaya", ...),
-//      in a sentence that isn't a question, a condition or a negation: pure string work, no I/O;
+//   2. the last assistant message CLAIMS completion (done, fixed, works, passing, "ho gaya", ...) in
+//      one of its last two sentences, and that sentence isn't a question, a hedge (but, still, fails,
+//      next, plan, should, might, once, if) or a negation: pure string work, no I/O;
 //   3. stopcheck isn't off, and the session's work mode isn't read-only or plan-only;
 //   4. code files changed this session since the last verify evidence: the tree fingerprint of the
 //      folder (verify/fingerprint.mjs) against the tree the last verify run recorded, or, with no
 //      run, against the commit the session started at; and an edit tool touched a code file;
 //   5. it hasn't fired for this tree already (state in the verify folder): once, not every turn.
-// Only 4 needs git (3 file reads before it); the no-match path (1, 2) reads nothing at all.
+// Only 4 needs git (3 file reads before it); the no-match path (1, 2) reads nothing at all. The whole step has
+// one deadline (DEADLINE_MS) that every git call takes the rest of: a repository too big to fingerprint in time
+// is skipped, and remembered in the state file so the session's later Stops skip straight away.
 //
 // Default action: block ONCE with a short reason, so the model runs verify and reports its result.
 // `verify config stopcheck=warn` only tells the user (systemMessage); `stopcheck=off` is silent.
@@ -32,22 +35,30 @@ export { VERIFY_STOP_REASON as STOP_REASON };
 
 const NEG_BEFORE = /\b(?:not|never|isn'?t|aren'?t|wasn'?t|weren'?t|doesn'?t|didn'?t|can'?t|cannot|hasn'?t|haven'?t|yet to|until|unless|if|when|once|before|whether|to be|nahi|nhi|abhi tak|jab|agar|jaise hi)\s+(?:[\w']+\s+){0,2}$/i;
 const NEG_AFTER = /^\s*(?:nahi|nhi|yet\b|abhi\b)/i;
+// A sentence with one of these is a hedge, a plan or a report of something failing, never a done-claim.
+const HEDGE = /\b(?:but|still|fail\w*|next|plan|should|might|once|if)\b/i;
+const SUBJECT = "(?:i|we)(?:'ve|'m|'re|'ll)?\\s+(?:(?:have|am|are|now|just|also|successfully|all)\\s+)*";
 const CLAIMS = [
-  /\b(?:done|finished|completed|fixed|resolved|implemented)\b/i,
+  // done: "done reading the file" is no claim
+  /\bdone\b(?!\s+(?:\w+ing\b|with\s+(?:reading|looking|checking)))/i,
+  /\b(?:fixed|resolved)\b/i,
+  // completed, finished, implemented: only as "I/we ...", never "the module is finished loading"
+  new RegExp(`\\b${SUBJECT}(?:completed|finished|implemented)\\b(?!\\s+\\w+ing\\b)`, "i"),
   /\b(?:it|this|that|everything|the (?:fix|change|feature|code|build|app))\s+(?:now\s+)?(?:works?(?!\s+(?:by|with|as|on|for|like|in|when|if|around))|is working|runs)\b/i,
-  /\b(?:tests?|specs?|suite|checks?|build|lint|ci|typecheck)\b[^.!?\n]{0,30}?\b(?:pass(?:es|ed|ing)?|green|succeed(?:s|ed)?)\b/i,
-  /\b(?:all (?:tests? )?(?:pass(?:es|ed|ing)?|green)|passing|all green|ready (?:to|for) (?:merge|ship|review|use|commit)|good to go|all set)\b/i,
+  // a runner, suite or build said to pass or be green, directly (a bare "checks" is no claim)
+  /\b(?:tests?|specs?|suite|build|lint|ci|typecheck|checks?)\s+(?:(?:are|is|all|now|have|has)\s+){0,2}(?:pass(?:es|ed|ing)?|green)\b/i,
+  /\b(?:all (?:tests? )?(?:pass(?:es|ed|ing)?|green)|all green|ready (?:to|for) (?:merge|ship|review|use|commit)|good to go|all set)\b/i,
   // Hinglish
   /\b(?:ho\s*(?:gaya|gya|gayi|gaye|gai)|ban\s*gaya|kar\s+diya|fix\s+(?:ho|kar)|(?:theek|thik)\s+ho|chal\s+(?:raha|rha|gaya)|pass\s+ho|complete\s+ho|kaam\s+ho|sab\s+(?:theek|thik|pass))\b/i,
 ];
 
-/** Does this message claim the work is finished? Pure string work. Questions, conditions, negations and code quotes don't count. */
+/** Does this message claim the work is finished? Pure string work. Only its last two sentences count; questions, hedges, conditions, negations and code quotes don't. */
 export function claimsDone(text) {
   if (typeof text !== "string" || text.length < 4) return false;
   const body = text.slice(-2500).replace(/```[\s\S]*?(?:```|$)/g, " ").replace(/`[^`\n]*`/g, " ");
-  for (const sentence of body.split(/(?<=[.!?])\s+|\n+/)) {
-    const s = sentence.trim();
-    if (!s || s.endsWith("?")) continue;
+  const sentences = body.split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter(Boolean).slice(-2);
+  for (const s of sentences) {
+    if (s.endsWith("?") || HEDGE.test(s)) continue;
     for (const re of CLAIMS) {
       const m = re.exec(s);
       if (!m) continue;
@@ -61,8 +72,19 @@ export function claimsDone(text) {
 
 // ---------------------------------------------------------------- code changed
 
-const CODE = /\.(?:[cm]?[jt]sx?|py|pyi|go|rs|java|kt|kts|swift|rb|php|cs|c|cc|cpp|h|hpp|m|mm|scala|dart|lua|ex|exs|clj|sh|bash|ps1|sql|vue|svelte|css|scss|html)$/i;
-export const isCodePath = (p) => CODE.test(String(p));
+// css and html are markup and style, not code to run; generated output (dist/, build/, minified files) isn't the author's.
+const CODE = /\.(?:[cm]?[jt]sx?|py|pyi|go|rs|java|kt|kts|swift|rb|php|cs|c|cc|cpp|h|hpp|m|mm|scala|dart|lua|ex|exs|clj|sh|bash|ps1|sql|vue|svelte)$/i;
+const GENERATED = /(?:^|[\\/])(?:dist|build|out|node_modules|coverage|\.next|\.nuxt|__pycache__|target|vendor)[\\/]|\.min\.[cm]?js$|\.bundle\.js$|\.d\.ts$/i;
+
+/** A code file the author wrote: a code extension, outside generated folders. `cwd` makes an absolute path folder-relative (a path outside the folder is none of the repository's). */
+export function isCodePath(p, cwd = null) {
+  let f = String(p);
+  if (cwd && path.isAbsolute(f)) {
+    f = path.relative(cwd, f);
+    if (f.startsWith("..") || path.isAbsolute(f)) return false;
+  }
+  return CODE.test(f) && !GENERATED.test(f);
+}
 
 const EDIT_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
 const EDIT_LINE = /"name"\s*:\s*"(?:Edit|Write|MultiEdit|NotebookEdit)"/;
@@ -72,7 +94,7 @@ const TAIL_BYTES = 4 * 1024 * 1024;
  * The code files an edit tool touched in this session's transcript (Claude Code's JSONL), as a Set; null when the
  * transcript can't be read or isn't that shape (the check then goes by the tree alone).
  */
-export function editedCodeFiles(file) {
+export function editedCodeFiles(file, cwd = null) {
   if (typeof file !== "string" || !file) return null;
   let text;
   try {
@@ -107,7 +129,7 @@ export function editedCodeFiles(file) {
     for (const b of content) {
       if (b?.type === "tool_use" && EDIT_TOOLS.has(b.name)) {
         const f = b.input?.file_path ?? b.input?.notebook_path;
-        if (typeof f === "string" && isCodePath(f)) out.add(f);
+        if (typeof f === "string" && isCodePath(f, cwd)) out.add(f);
       }
     }
   }
@@ -118,17 +140,18 @@ export function editedCodeFiles(file) {
 
 const stateFile = (cwd, session, env) => path.join(verifyDir(cwd, { env }), "stopcheck", `${createHash("sha256").update(`${session}\0${path.resolve(cwd)}`).digest("hex").slice(0, 24)}.json`);
 
-function firedFor(cwd, session, tree, env) {
+function readState(cwd, session, env) {
   try {
-    return readableState(JSON.parse(fs.readFileSync(stateFile(cwd, session, env), "utf8")))?.tree === tree;
+    return readableState(JSON.parse(fs.readFileSync(stateFile(cwd, session, env), "utf8"))) ?? {};
   } catch {
-    return false;
+    return {};
   }
 }
 
-function markFired(cwd, session, tree, env, now) {
+/** Merge into the session's record: `tree` (fired for it), `big` (the folder couldn't be fingerprinted in time). */
+function remember(cwd, session, env, patch, now) {
   try {
-    writePrivate(stateFile(cwd, session, env), JSON.stringify({ format: STATE_FORMAT, at: now, tree }) + "\n");
+    writePrivate(stateFile(cwd, session, env), JSON.stringify({ ...readState(cwd, session, env), ...patch, format: STATE_FORMAT, at: now }) + "\n");
   } catch {
     // best effort: without the record a later Stop can fire once more
   }
@@ -150,7 +173,12 @@ export const BLOCK_LINE = "verify: code changed with no verify evidence; asked t
 /**
  * The Stop step → { decision: "block", reason, systemMessage } | { systemMessage } | null.
  */
+export const DEADLINE_MS = 2500;
+const MIN_LEFT_MS = 150;
+
 export async function stopStep({ input, cwd, env = process.env, now = Date.now() }) {
+  const t0 = Date.now(); // the real clock: `now` is the record's time and a test can fix it
+  const deadline = t0 + DEADLINE_MS;
   try {
     if (input?.stop_hook_active === true) return null; // inside a block already: this turn's say was had
     if (input?.agent_id || input?.agent_type) return null;
@@ -162,12 +190,18 @@ export async function stopStep({ input, cwd, env = process.env, now = Date.now()
     const { readMode } = await import("../work-mode-core.mjs");
     const wm = readMode(sid, { root: (await import("../ad-root.mjs")).adRoot({ env }) });
     if (wm.corrupt || wm.modes.includes("read-only") || wm.modes.includes("plan-only")) return null;
-    const edited = editedCodeFiles(input?.transcript_path);
+    const state = readState(cwd, sid, env);
+    if (state.big) return null; // this folder was too big to fingerprint in time: skip straight away
+    const edited = editedCodeFiles(input?.transcript_path, cwd);
     if (edited && edited.size === 0) return null; // no edit tool touched a code file this session
     const { treeOf, changedPaths } = await import("./fingerprint.mjs");
-    const tree = treeOf(cwd, { env, timeoutMs: 3000 });
-    if (!tree) return null; // not a git folder, or git failed: no fingerprint, no claim to check
-    if (firedFor(cwd, sid, tree, env)) return null;
+    const tree = treeOf(cwd, { env, deadline });
+    if (!tree) {
+      // not a git folder, or git failed (no claim to check); out of time means too big: remember it
+      if (deadline - Date.now() < MIN_LEFT_MS) remember(cwd, sid, env, { big: true }, now);
+      return null;
+    }
+    if (state.tree === tree) return null; // fired for this tree already
     // Fresh evidence: a verify run (this session's, or the folder's last) whose tree is the tree now.
     const runs = [getRunState(cwd, sid, { env, now }), readJson(path.join(verifyDir(cwd, { env }), "last-run.json"))].filter((r) => r && typeof r.tree === "string");
     if (runs.some((r) => r.tree === tree)) return null;
@@ -178,9 +212,17 @@ export async function stopStep({ input, cwd, env = process.env, now = Date.now()
       const head = readSession(cwd, sid)?.head;
       base = /^[0-9a-f]{40,64}$/.test(head ?? "") ? head : "HEAD";
     }
-    const paths = changedPaths(cwd, base, tree, { env, timeoutMs: 3000 }) ?? (edited ? [...edited] : null);
-    if (!paths || !paths.some(isCodePath)) return null;
-    markFired(cwd, sid, tree, env, now);
+    const tooBig = () => {
+      remember(cwd, sid, env, { big: true }, now);
+      return null;
+    };
+    if (deadline - Date.now() < MIN_LEFT_MS) return tooBig();
+    const paths = changedPaths(cwd, base, tree, { env, deadline });
+    if (!paths && deadline - Date.now() < MIN_LEFT_MS) return tooBig();
+    // git's paths are the repository's own (relative); the transcript's were checked against the folder already
+    const changed = paths ? paths.filter((f) => isCodePath(f)) : edited ? [...edited] : [];
+    if (!changed.length) return null;
+    remember(cwd, sid, env, { tree }, now);
     return mode === "warn" ? { systemMessage: WARN_LINE } : { decision: "block", reason: VERIFY_STOP_REASON, systemMessage: BLOCK_LINE };
   } catch {
     return null;
