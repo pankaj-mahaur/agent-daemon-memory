@@ -63,12 +63,14 @@ Then one step in your own terminal, `npx -y agent-daemon-memory@<version> setup`
 - **Work modes** (see the README): `/agent-daemon-memory:mode [name|off]` in Claude Code
   (from the plugin's next release), `$agent-daemon-memory-mode [name|off]` in Codex (setup
   writes the skill), the `memory_mode` tool on every host (it only tightens, so an agent can't loosen or clear your mode). The prompt hook sets and injects the
-  mode; read-only's ask before writes needs `tool.before` (setup), so hosts with the record
+  mode; read-only's ask before writes needs `tool.before`: setup's entry, or on Claude Code the
+  plugin's own PreToolUse entry (so a plugin-only install asks too, with the same words and the same
+  writes, and the plugin's copy stands down when setup's entry is there). Hosts with the record
   tools only get the mode as guidance through `memory_mode`.
 
 | Host | Choose a mode | Mode noticed in prompts | read-only asks before writes |
 |---|---|---|---|
-| Claude Code | `/agent-daemon-memory:mode`, `memory_mode` | yes (prompt hook) | yes, with setup's `tool.before` |
+| Claude Code | `/agent-daemon-memory:mode`, `memory_mode` | yes (prompt hook) | yes: setup's `tool.before`, or the plugin's own PreToolUse entry |
 | Codex | `$agent-daemon-memory-mode`, `memory_mode` | yes (prompt hook) | yes, with setup's `tool.before` |
 | Cursor, VS Code, Gemini CLI, others | `memory_mode` | no (no prompt hook) | no |
 
