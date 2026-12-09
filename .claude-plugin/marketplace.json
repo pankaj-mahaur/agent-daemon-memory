@@ -6,14 +6,26 @@
   },
   "metadata": {
     "description": "Agent Daemon's plugins for Claude Code.",
-    "version": "3.2.0"
+    "version": "3.4.0"
   },
   "plugins": [
     {
       "name": "agent-daemon-memory",
       "source": "./plugins/agent-daemon-memory",
       "description": "Local memory for coding agents: lessons and corrections from past sessions in this project, recalled when they matter. Nothing leaves your computer.",
-      "version": "3.2.0"
+      "version": "3.4.0"
+    },
+    {
+      "name": "flow",
+      "source": "./plugins/flow",
+      "description": "Typed presets for Claude Code (build, iterate, critique, parallel, fix, project) that run in a guarded git workspace and apply back per file, with undo.",
+      "version": "3.4.0",
+      "dependencies": [
+        {
+          "name": "agent-daemon-memory",
+          "version": ">=3.4.0-0 <4"
+        }
+      ]
     }
   ]
 }

@@ -6,18 +6,19 @@
 //   - not the agent's tool shell (AD_TOOL_SHELL=1);
 //   - no agent process above it (memory/ancestry.mjs), and in an editor's terminal or a
 //     broken process chain, the code from a native dialog typed back (dialog-code.mjs).
-// No environment variable stands in for a check. Tests inject isTTY, the probe and the
-// dialog as functions; review-gate.test.mjs holds the in-process callers to the CLI
+// No environment variable stands in for a check, and no caller argument weakens one: the
+// agent-shell marker of the real process.env always counts, and injected isTTY, probe and
+// dialog are honoured only under the test runner (gate-env.mjs). Tests inject them; review-gate.test.mjs holds the in-process callers to the CLI
 // review verbs. It is a gate against accidents and prompt injection, not a sandbox.
 
-import { stdin as input, stdout as output } from "node:process";
 import { learningContentHash, scopedContentHash, normKey } from "./sqlite.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { purgeLearnings } from "./purge.mjs";
 import { isProjectId, projectClause } from "./projects.mjs";
 import { dropFromFile } from "./metrics.mjs";
 import { probeAncestry } from "./ancestry.mjs";
-import { confirmByDialog } from "./dialog-code.mjs";
+import { confirmByDialog, dialogCommand, trustedDisplayEnv } from "./dialog-code.mjs";
+import { agentShell, seam, realTTY } from "./gate-env.mjs";
 import { reviewableSql, openSql, acceptedSql } from "./trust.mjs";
 import { putSetting, recordEvent, tombstoneHash } from "./l5-tables.mjs";
 import { writeLearning, sameNote } from "./episodic.mjs";
@@ -32,8 +33,6 @@ export const REVIEW_TEXTS = Object.freeze({
   agent: (name) => `accepting notes can't run under an agent (${name}). Run it yourself in a terminal.`,
 });
 
-const realTTY = () => Boolean(input.isTTY && output.isTTY);
-
 function mint() {
   const token = Object.freeze({ issuedAt: Date.now() });
   issued.add(token);
@@ -45,8 +44,10 @@ function mint() {
  * { needsCode: found } when the terminal must prove itself with the dialog code (no
  * token is issued then; reviewToken asks for the code).
  */
-export function checkReviewToken({ env = process.env, isTTY = realTTY, ancestry = probeAncestry } = {}) {
-  if (env.AD_TOOL_SHELL === "1") return { refused: REVIEW_TEXTS.toolShell };
+export function checkReviewToken({ env = process.env, isTTY, ancestry } = {}) {
+  isTTY = seam(isTTY, realTTY);
+  ancestry = seam(ancestry, probeAncestry);
+  if (agentShell(env)) return { refused: REVIEW_TEXTS.toolShell };
   if (!isTTY()) return { refused: REVIEW_TEXTS.noTty };
   const found = ancestry() ?? { verdict: "unknown" };
   if (found.verdict === "agent") return { refused: REVIEW_TEXTS.agent(found.agent) };
@@ -58,9 +59,27 @@ export function checkReviewToken({ env = process.env, isTTY = realTTY, ancestry 
  * Is this the user's own terminal, by the token's checks without the dialog code? Mints
  * nothing: for what a command shows (L8: an agent's shell sees neutral text), never to write.
  */
-export function inOwnTerminal({ env = process.env, isTTY = realTTY, ancestry = probeAncestry } = {}) {
-  if (env.AD_TOOL_SHELL === "1" || !isTTY()) return false;
+export function inOwnTerminal({ env = process.env, isTTY, ancestry } = {}) {
+  isTTY = seam(isTTY, realTTY);
+  ancestry = seam(ancestry, probeAncestry);
+  if (agentShell(env) || !isTTY()) return false;
   return (ancestry() ?? { verdict: "unknown" }).verdict === "terminal";
+}
+
+/**
+ * Could reviewToken() issue a token here (its checks, plus whether a dialog for the code
+ * can be shown at all)? Mints nothing and shows nothing: for not asking a question whose
+ * yes couldn't take.
+ */
+export function canAcceptHere({ env = process.env, isTTY, ancestry, dialogCommandFor } = {}) {
+  isTTY = seam(isTTY, realTTY);
+  ancestry = seam(ancestry, probeAncestry);
+  if (agentShell(env) || !isTTY()) return false;
+  const found = ancestry() ?? { verdict: "unknown" };
+  if (found.verdict === "agent") return false;
+  if (found.verdict === "terminal") return true;
+  const how = seam(dialogCommandFor, (f) => dialogCommand(process.platform, process.platform === "linux" ? { displayEnv: trustedDisplayEnv(f) } : {}));
+  return how(found) !== null;
 }
 
 /**
@@ -68,7 +87,8 @@ export function inOwnTerminal({ env = process.env, isTTY = realTTY, ancestry = p
  * needed), else { refused: text }. dialogProven: this run typed L1's dialog code, so a
  * lowering verb doesn't ask for the typed code of L7 D16 again.
  */
-export async function reviewToken({ ask, out, dialog = confirmByDialog, ...checks } = {}) {
+export async function reviewToken({ ask, out, dialog, ...checks } = {}) {
+  dialog = seam(dialog, confirmByDialog);
   const first = checkReviewToken(checks);
   if (!first.needsCode) return first;
   const proved = await dialog({ ask, out, found: first.needsCode });
@@ -190,7 +210,7 @@ export function supersedeLearnings(handle, token, clusters) {
 }
 
 /** Stale notes archived (not served, still listed). → rows archived. */
-export function archiveStale(handle, token, ids) {
+export function archiveStale(handle, token, ids, { projectSlug = null } = {}) {
   must(token);
   let archived = 0;
   handle.transaction(() => {
@@ -201,9 +221,16 @@ export function archiveStale(handle, token, ids) {
     } catch {
       // an older store with no rules table
     }
-    for (const id of ids) if (!ruled.has(Number(id))) archived += handle.run("UPDATE learnings SET status = 'archived', status_at = ? WHERE id = ? AND status = 'active'", [iso(), id]).changes;
+    // projectSlug (the wrap-up's stale mark): only a note of that project, whatever id the caller names.
+    for (const id of ids) if (!ruled.has(Number(id))) archived += handle.run(`UPDATE learnings SET status = 'archived', status_at = ? WHERE id = ? AND status = 'active'${projectSlug ? " AND project_slug = ?" : ""}`, projectSlug ? [iso(), id, projectSlug] : [iso(), id]).changes;
   });
   return archived;
+}
+
+/** A note archived as stale comes back (the undo of a wrap-up stale mark). → rows changed. */
+export function reviveArchived(handle, token, id, projectSlug) {
+  must(token);
+  return handle.run("UPDATE learnings SET status = 'active', status_at = ? WHERE id = ? AND status = 'archived' AND project_slug = ?", [iso(), id, projectSlug]).changes;
 }
 
 // ── Forgetting ──────────────────────────────────────────────────────────────

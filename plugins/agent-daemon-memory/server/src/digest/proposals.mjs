@@ -152,6 +152,15 @@ export async function appendToMemory(memPath, items, sessionId, stamp) {
     existing = await fs.readFile(memPath, "utf8");
   } catch { /* file doesn't exist yet */ }
 
+  const add = planMemoryAppend(existing, items, sessionId, stamp);
+  if (add) await fs.appendFile(memPath, add, "utf8");
+}
+
+/**
+ * The text appending `items` to a memory file would add (dedup'd against what the file holds), "" when there is
+ * nothing new and nothing to seed. Pure: the wrap-up apply writes it with its own checked writer.
+ */
+export function planMemoryAppend(existing, items, sessionId, stamp) {
   const initial = existing
     ? ""
     : `# Memory\n\n_Auto-managed by agent-daemon. Hand-edits welcome._\n\n`;
@@ -170,12 +179,12 @@ export async function appendToMemory(memPath, items, sessionId, stamp) {
     return true;
   });
 
-  if (fresh.length === 0 && !initial) return;  // nothing new, nothing to seed
+  if (fresh.length === 0 && !initial) return "";  // nothing new, nothing to seed
 
   const block = fresh.length > 0
     ? renderMemoryBlock(fresh, sessionId, stamp)
     : "";
-  await fs.appendFile(memPath, initial + block, "utf8");
+  return initial + block;
 }
 
 /**

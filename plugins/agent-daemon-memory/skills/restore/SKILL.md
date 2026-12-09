@@ -11,4 +11,4 @@ The user typed /agent-daemon-memory:restore followed by a learning's number.
 The memory hook already answered in a line starting with agent-daemon memory. Pass on what it says in one short line, then carry on with anything else the user asked.
 
 - Don't call a memory tool and don't diagnose it: the hook did the work, and only the user decides about a learning they saved.
-- If there is no such line, the hook isn't running here: tell the user nothing changed, and that `npx -y agent-daemon-memory@3.2.0 doctor` in their own terminal shows why.
+- If there is no such line, the hook isn't running here: tell the user nothing changed, and that `npx -y agent-daemon-memory@3.4.0 doctor` in their own terminal shows why.

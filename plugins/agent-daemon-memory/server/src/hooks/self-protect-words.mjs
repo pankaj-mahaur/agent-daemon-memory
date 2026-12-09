@@ -7,7 +7,7 @@ import { ENTRY_NAMES } from "../rules/neutral.mjs";
 export { ENTRY_NAMES };
 
 /** ad's verbs and subcommands that matter to the check (any of them loads it). */
-export const VERB_WORDS = ["review", "rules", "safety", "learning", "learnings", "setup", "install", "repair", "uninstall", "config", "consolidate", "memory", "remember", "forget", "restore", "tui", "init", "held", "promote", "redact", "assign", "migrate", "hook", "session-start", "user-prompt-extract", "query-retrieve", "bash-pre", "bash-post", "edit-post", "mcp-pre", "session-end-digest", "skill-use", "capability-route-advice", "mistakes", "schedule", "loop"];
+export const VERB_WORDS = ["review", "rules", "safety", "protect", "learning", "learnings", "setup", "install", "repair", "uninstall", "config", "consolidate", "memory", "remember", "forget", "restore", "tui", "init", "held", "promote", "redact", "assign", "migrate", "hook", "session-start", "user-prompt-extract", "query-retrieve", "bash-pre", "bash-post", "edit-post", "mcp-pre", "session-end-digest", "skill-use", "capability-route-advice", "mistakes", "schedule", "loop", "flows", "skills"];
 
 /** Programs that run another program later, elsewhere or under a pseudo-terminal. */
 export const REPARENTING = ["script", "expect", "unbuffer", "winpty", "socat", "setsid", "nohup", "daemonize", "systemd-run", "at", "batch", "start", "start-process", "saps", "schtasks", "launchctl", "ssh", "screen", "tmux", "zellij", "disown", "coproc", "start-job", "start-threadjob", "watch", "nodemon", "concurrently", "entr", "parallel"];
@@ -19,7 +19,7 @@ export const TERMINALS = ["gnome-terminal", "konsole", "xterm", "alacritty", "fo
 export const DESKTOP = ["uwsm", "uwsm-app", "osascript", "open", "explorer", "invoke-item", "ii", "rundll32", "mshta", "gtk-launch", "gio", "xdg-open", "hyprctl", "swaymsg", "i3-msg", "niri", "dbus-send", "qdbus", "xdotool", "ydotool", "wtype", "dotool"];
 
 /** ad's own internal entry files. */
-export const INTERNAL_FILES = ["guards-refresh-job.mjs", "migrate-job.mjs", "recall-context-job.mjs", "hook.mjs", "run.mjs", "cli.mjs", "cli-full.mjs"];
+export const INTERNAL_FILES = ["guards-refresh-job.mjs", "migrate-job.mjs", "recall-context-job.mjs", "hook.mjs", "run.mjs", "cli.mjs"];
 
 /** Nested agents. */
 export const AGENTS = ["claude", "codex", "claude-code"];

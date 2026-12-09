@@ -18,7 +18,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { claudeConfigDir } from "../env/host-dirs.mjs";
+import { claudeConfigDir, codexHomeDir } from "../env/host-dirs.mjs";
+import { onPath } from "../env/on-path.mjs";
+import { uniqueFiles } from "../env/same-file.mjs";
 
 export const HOOK_PATH = fileURLToPath(new URL("../../bin/hook.mjs", import.meta.url));
 
@@ -26,9 +28,11 @@ export const HOOK_PATH = fileURLToPath(new URL("../../bin/hook.mjs", import.meta
  * The dispatcher events a hook entry can name. The product's dispatcher (bin/hook.mjs) serves
  * the memory ones; skill.use, bash.guard, mcp.audit and session.end's digest belong to ad's own
  * dispatcher and are listed here only so its entries are recognised (classified, repaired).
- * `stop` has no route: there is no Stop work yet.
+ * `stop`, `session.mark` and `pre.compact` are the session-end learning loop's (src/wrapup/): `session.mark` is SessionEnd
+ * served by the memory product's own marker step, a separate event name so ad's own `session.end` digest entries
+ * are never mistaken for it.
  */
-export const EVENTS = Object.freeze(["tool.before", "tool.after", "prompt.submit", "session.start", "session.end", "stop", "subagent.stop", "skill.use", "bash.guard", "mcp.audit"]);
+export const EVENTS = Object.freeze(["tool.before", "tool.after", "prompt.submit", "session.start", "session.end", "session.mark", "stop", "pre.compact", "subagent.stop", "skill.use", "bash.guard", "mcp.audit"]);
 
 /**
  * The route table, one row per host event and dispatcher event.
@@ -43,25 +47,35 @@ export const ROUTES = Object.freeze([
   { event: "session.start", hostEvent: "SessionStart", steps: ["session-start"], timeout: 10 },
   { ad: true, event: "session.end", hostEvent: "SessionEnd", steps: ["session-end"], timeout: 10 },
   { event: "prompt.submit", hostEvent: "UserPromptSubmit", steps: ["user-prompt-extract", "capability-route-advice", "query-retrieve"], timeout: 10 },
-  { event: "tool.before", hostEvent: "PreToolUse", matcher: ["Bash", "PowerShell", "Write", "Edit"], steps: ["rules-check"], timeout: 5 },
+  { event: "tool.before", hostEvent: "PreToolUse", matcher: ["Bash", "PowerShell", "Write", "Edit", "MultiEdit", "NotebookEdit"], steps: ["rules-check", "verify-guard"], stepMatchers: { "flows-profile-check": ["Workflow", "Agent"] }, timeout: 5 },
   { ad: true, event: "bash.guard", hostEvent: "PreToolUse", matcher: ["Bash"], steps: ["bash-pre-guard"], timeout: 5 },
   { ad: true, event: "mcp.audit", hostEvent: "PreToolUse", matcher: ["mcp__.*"], steps: ["mcp-pre-audit"], timeout: 5 },
   { ad: true, event: "skill.use", hostEvent: "PreToolUse", matcher: ["Skill"], steps: ["skill-use"], hosts: ["claude"], timeout: 5 },
   { ad: true, event: "skill.use", hostEvent: "UserPromptExpansion", steps: ["slash-command-use"], hosts: ["claude"], timeout: 5 },
-  { event: "tool.after", hostEvent: "PostToolUse", steps: [], stepMatchers: { "scheduled-hashes": ["CronCreate", "ScheduleWakeup"], "bash-post-log": ["Bash"], "edit-post-lint": ["Edit", "Write", "MultiEdit"] }, timeout: 5 },
+  { event: "tool.after", hostEvent: "PostToolUse", steps: [], stepMatchers: { "scheduled-hashes": ["CronCreate", "ScheduleWakeup"], "bash-post-log": ["Bash"], "edit-post-lint": ["Edit", "Write", "MultiEdit"], "verify-recorder": ["Bash"] }, timeout: 5 },
   { event: "subagent.stop", hostEvent: "SubagentStop", steps: ["subagent-hashes"], hosts: ["claude"], timeout: 5 },
+  // The session-end learning loop (13): Stop (verify's done-claim check first, src/verify/stop.mjs; then an end phrase, at most one block per session), a SessionEnd marker, a PreCompact snapshot.
+  { event: "stop", hostEvent: "Stop", steps: ["wrapup-stop"], timeout: 5 },
+  { event: "session.mark", hostEvent: "SessionEnd", steps: ["wrapup-mark"], timeout: 3 },
+  { event: "pre.compact", hostEvent: "PreCompact", steps: ["wrapup-snapshot"], hosts: ["claude"], timeout: 5 },
 ]);
+
+/** The steps of the session-end learning loop. A profile without them installs no Stop, SessionEnd or PreCompact route. */
+export const WRAPUP_STEPS = Object.freeze(["wrapup-stop", "wrapup-mark", "wrapup-snapshot"]);
 
 /**
  * Steps every install has, whatever the profile:
  * - rules-check: tool.before, installed at setup (02 §3); with no rules it prints nothing
+ * - verify-guard: tool.before beside it (verify D5): a no-op unless a verify run is active;
+ *   the plugin's own PreToolUse copy passes through when this entry runs it (D21)
+ * - verify-recorder (not always: only with verify.recorder=on at setup): tool.after Bash
  * - scheduled-hashes, subagent-hashes: CronCreate/ScheduleWakeup inputs and
  *   SubagentStop messages come back as prompts that look typed (02 §2.1)
  */
 /** ad's steps: recognised in entries (classification, repair), never installed or run here. */
 export const AD_STEPS = Object.freeze(["session-end", "capability-route-advice", "bash-pre-guard", "bash-post-log", "edit-post-lint", "mcp-pre-audit", "skill-use", "slash-command-use"]);
 
-export const ALWAYS_STEPS = Object.freeze({ claude: ["rules-check", "scheduled-hashes", "subagent-hashes"], codex: ["rules-check"] });
+export const ALWAYS_STEPS = Object.freeze({ claude: ["rules-check", "verify-guard", "scheduled-hashes", "subagent-hashes"], codex: ["rules-check", "verify-guard"] });
 
 // Codex's tool names (apply_patch also matches Edit and Write); a name it never sends is dropped.
 const CODEX_TOOLS = new Set(["Bash", "Edit", "Write"]);
@@ -130,6 +144,7 @@ export const EXEC_FORM_MIN_VERSION = "2.1.314";
 // ad's older entries: `ad …`, `agent-daemon …` or node with ad's own runtime/src/cli.mjs, then the step.
 // Another tool's cli.mjs with a step-like word is never ad's.
 const LEGACY_RE = /(?:(?:^|[\s"'/\\])(?:ad|agent-daemon)(?:\.cmd|\.ps1|\.exe)?["']?|[\\/]runtime[\\/]src[\\/]cli\.mjs["']?)\s+(hook\s+[\w-]+|session-start|query-retrieve|digest)(?=\s|$|["'])/;
+const LEGACY_PROGRAM_RE = /(?:^|[\\/])(?:ad|agent-daemon)(?:\.cmd|\.ps1|\.exe)?$|[\\/]runtime[\\/]src[\\/]cli\.mjs$/i;
 const LEGACY_STEPS = {
   "hook bash-pre": "bash-pre-guard",
   "hook bash-post": "bash-post-log",
@@ -177,13 +192,16 @@ function stepsOfRoute(event, hostEvent, matcher) {
  * What one handler in a host's hook config is to ad: a dispatcher route, an
  * older `ad …` entry, or null (not ad's, or not one ad knows). `plugin`: the
  * memory plugin's own entry (--plugin), which passes through when ad's runs.
- * @returns {{kind:"dispatcher"|"legacy", event:string|null, steps:string[], plugin:boolean}|null}
+ * `adOnly`: a dispatcher entry carrying --ad-only (ad's own, never this package's to change).
+ * @returns {{kind:"dispatcher"|"legacy", event:string|null, steps:string[], plugin:boolean, adOnly?:true}|null}
  */
 export function classifyHandler(handler, { hostEvent = null, matcher = null } = {}) {
   if (!handler || typeof handler !== "object") return null;
   const args = Array.isArray(handler.args) ? handler.args.map(String) : null;
   const command = String(handler.command ?? "");
   const plugin = Boolean(args?.includes("--plugin")) || /\s--plugin(?=\s|$|["'])/.test(command);
+  // --ad-only: ad marks its own dispatcher entries; this package's setup and repair never remove or rewrite them.
+  const adOnly = Boolean(args?.includes("--ad-only")) || /\s--ad-only(?=\s|$|["'])/.test(command);
   let event = null;
   let script = null;
   // The launcher: memory steps only, run through whichever copy is installed.
@@ -200,20 +218,31 @@ export function classifyHandler(handler, { hostEvent = null, matcher = null } = 
     const i = words.findIndex((w, k) => isScript(w) && EVENTS.includes(words[k + 1]));
     if (i >= 0) [script, event] = [words[i], words[i + 1]];
   }
-  if (event) return { kind: "dispatcher", event, steps: stepsOfRoute(event, hostEvent, matcher), plugin, script };
+  if (event) return { kind: "dispatcher", event, steps: stepsOfRoute(event, hostEvent, matcher), plugin, script, ...(adOnly && !plugin ? { adOnly: true } : {}) };
   const lm = command.match(LEGACY_RE);
   if (!lm) return null;
   const sub = lm[1].replace(/\s+/g, " ");
   const step = sub === "hook skill-use" && hostEvent === "UserPromptExpansion" ? "slash-command-use" : LEGACY_STEPS[sub];
-  return step ? { kind: "legacy", event: null, steps: [step], plugin: false, script: null } : null;
+  if (!step) return null;
+  // The program the older entry starts (`ad`, a path to it, or a checkout's cli.mjs): entryAlive resolves it.
+  const program = shellWords(command).find((w) => LEGACY_PROGRAM_RE.test(w)) ?? "ad";
+  return { kind: "legacy", event: null, steps: [step], plugin: false, script: null, program };
 }
 
 /**
  * The entry can run: a dispatcher route's script is still there (an `ad init`
- * run from a checkout or cache that is gone leaves a dead path). Older `ad …`
- * entries go through PATH and the plugin's through its own variable: assumed live.
+ * run from a checkout or cache that is gone leaves a dead path). An older `ad …`
+ * entry runs only when its program resolves as doctor's command.missing resolves it
+ * (a bare name on PATH, a path that exists): settings synced from another machine
+ * without agent-daemon carry entries that never run. The plugin's goes through its
+ * own variable: assumed live.
  */
-export function entryAlive(info, { exists = fs.existsSync } = {}) {
+export function entryAlive(info, { exists = fs.existsSync, env = process.env, platform = process.platform } = {}) {
+  if (info?.kind === "legacy") {
+    const p = info.program ?? "ad";
+    if (/[\\/]/.test(p)) return !path.isAbsolute(p) && !path.win32.isAbsolute(p) ? true : exists(p);
+    return onPath(p, { env, platform });
+  }
   if (info?.kind !== "dispatcher" || info.plugin || !info.script || !path.isAbsolute(info.script)) return true;
   if (!exists(info.script)) return false;
   // A launcher entry of a host uninstall turned off captures nothing (dists.json next to it).
@@ -244,8 +273,8 @@ export function ourHandlers(hooks) {
 }
 
 /** The steps ad's entries in a hooks map run (live: only entries whose script is still there). */
-export function installedSteps(hooks, { live = false } = {}) {
-  return new Set(ourHandlers(hooks).filter((o) => !live || entryAlive(o.info)).flatMap((o) => o.info.steps));
+export function installedSteps(hooks, { live = false, env } = {}) {
+  return new Set(ourHandlers(hooks).filter((o) => !live || entryAlive(o.info, env ? { env } : {})).flatMap((o) => o.info.steps));
 }
 
 const foldCase = process.platform === "win32" || process.platform === "darwin";
@@ -304,7 +333,7 @@ export function planClaudeHooks(hooks, { steps = [], hookPath = HOOK_PATH, form 
   // copy): it stays as it is, and ad writes no rules-check route of its own beside it.
   const guard = new Set(all.filter((o) => o.info.launcher && o.info.event === "tool.before" && entryAlive(o.info, exists ? { exists } : {})).map((o) => o.handler));
   // ad's own entries (only ad's steps): never this package's to remove or rewrite.
-  const adOnly = (info) => info.steps.length > 0 && info.steps.every((st) => AD_STEPS.includes(st));
+  const adOnly = (info) => info.adOnly === true || (info.steps.length > 0 && info.steps.every((st) => AD_STEPS.includes(st)));
   const adKept = new Set(all.filter((o) => adOnly(o.info)).map((o) => o.handler));
   const ours = all.filter((o) => !guard.has(o.handler) && !adKept.has(o.handler));
   // ad's own tool.before already beside it stays (a second check is safe; setup takes it
@@ -345,7 +374,8 @@ export function claudeSettingsFiles({ env = process.env, home = os.homedir(), cw
   const userDir = claudeConfigDir({ env, home });
   const files = [path.join(userDir, "settings.json")];
   if (cwd) files.push(path.join(cwd, ".claude", "settings.json"), path.join(cwd, ".claude", "settings.local.json"));
-  return files;
+  // cwd = HOME: the project's settings file is the user's; read once, or every route counts twice.
+  return uniqueFiles(files);
 }
 
 const readHooks = (file) => {
@@ -360,11 +390,17 @@ const readHooks = (file) => {
  * One of ad's own entries runs `step` in Claude Code (any settings file). An
  * entry with an `if` condition doesn't count (it may not fire), nor one whose
  * script is gone (it can't run). The plugin's dispatcher passes a step through
- * when this is true, so nothing runs twice.
+ * when this is true, so nothing runs twice. An --ad-only entry runs no memory step.
  */
 export function adStepInClaudeSettings(step, opts = {}) {
-  return claudeSettingsFiles(opts).some((file) => ourHandlers(readHooks(file)).some((o) => !o.info.plugin && o.handler.if === undefined && entryAlive(o.info) && o.info.steps.includes(step)));
+  // ownOnly: only entries this package wrote (the launcher setup installs, or this copy's own dispatcher)
+  // count. A step newer than ad's own dispatcher (the wrap-up's, verify-guard) is never credited to ad's dispatcher, which doesn't run it.
+  const own = (info) => !opts.ownOnly || info.launcher === true || isOwnDispatcher(info.script);
+  return claudeSettingsFiles(opts).some((file) => ourHandlers(readHooks(file)).some((o) => !o.info.plugin && o.handler.if === undefined && !o.info.adOnly && own(o.info) && entryAlive(o.info, { env: { ...process.env, ...(opts.env ?? {}) } }) && o.info.steps.includes(step)));
 }
+
+/** Steps only this package's own entries run: the plugin credits no other dispatcher with them. */
+export const OWN_ONLY_STEPS = Object.freeze([...WRAPUP_STEPS, "verify-guard", "verify-recorder"]);
 
 /**
  * Steps run by more than one of ad's entries across the given sources.
@@ -375,6 +411,7 @@ export function duplicateSteps(sources) {
   const by = new Map();
   for (const { name, hooks } of sources) {
     for (const o of ourHandlers(hooks)) {
+      if (o.info.adOnly) continue; // --ad-only runs no memory step
       for (const step of o.info.steps) {
         if (!by.has(step)) by.set(step, []);
         by.get(step).push({ source: name, hostEvent: o.hostEvent, kind: o.info.kind, event: o.info.event });
@@ -389,4 +426,76 @@ export function claudeHookSources(opts = {}) {
   return claudeSettingsFiles(opts)
     .map((file) => ({ name: file, hooks: readHooks(file) }))
     .filter((s) => s.hooks);
+}
+
+// Claude Code's matcher: empty or "*" matches every tool; a plain name list (A|B) matches those
+// names exactly; anything else is a regular expression tested against the tool name. A settings
+// file is not ours to trust: a tool name over MAX_TOOL_NAME, a pattern over MAX_MATCHER or one
+// that could backtrack badly (a quantified group, a backreference) is taken as no match.
+const MAX_TOOL_NAME = 200;
+const MAX_MATCHER = 200;
+const unsafeRegex = (m) => /\\\d|\\k<|\((?:[^()\\]|\\.)*\)\s*(?:[*+?]|\{\d)/.test(m);
+function matcherMatches(matcher, toolName) {
+  if (toolName == null) return true;
+  const name = String(toolName);
+  if (name.length > MAX_TOOL_NAME) return false;
+  const m = String(matcher ?? "");
+  if (m === "" || m === "*") return true;
+  if (/^[\w|]+$/.test(m)) return m.split("|").includes(name);
+  if (m.length > MAX_MATCHER || unsafeRegex(m)) return false;
+  try {
+    return new RegExp(m).test(name);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Does a live launcher entry in Claude Code's settings (the user's, the project's, its local
+ * one) serve this hook event for this tool? event: a dispatcher event (tool.before) or a host
+ * event (PreToolUse). An entry with an `if` condition, a dead launcher, a host the launcher has
+ * turned off or a matcher that doesn't take the tool doesn't count. step: also require that the
+ * entry runs that step. Reads files only; never throws.
+ * @param {{host?: string, event: string, toolName?: string, step?: string, home?: string, env?: object, cwd?: string}} o
+ */
+export function launcherServes({ host = "claude-code", event, toolName = null, step = null, home, env = process.env, cwd } = {}) {
+  try {
+    if (host !== "claude-code" && host !== "claude") return false;
+    const dispatcherEvent = EVENTS.includes(event) ? event : null;
+    const hostEvents = dispatcherEvent ? [...new Set(ROUTES.filter((r) => r.event === dispatcherEvent).map((r) => r.hostEvent))] : [String(event)];
+    const files = claudeSettingsFiles({ env, home: home ?? env.HOME ?? env.USERPROFILE ?? os.homedir(), ...(cwd !== undefined ? { cwd } : {}) });
+    for (const file of files) {
+      const hooks = readHooks(file);
+      if (!hooks || typeof hooks !== "object") continue;
+      for (const hostEvent of hostEvents) {
+        for (const group of Array.isArray(hooks[hostEvent]) ? hooks[hostEvent] : []) {
+          if (!matcherMatches(group?.matcher, toolName)) continue;
+          for (const handler of Array.isArray(group?.hooks) ? group.hooks : []) {
+            if (handler?.if !== undefined) continue;
+            const info = classifyHandler(handler, { hostEvent, matcher: group?.matcher ?? null });
+            if (!info?.launcher || (info.host !== "claude-code" && info.host !== "claude")) continue;
+            if (dispatcherEvent && info.event !== dispatcherEvent) continue;
+            if (step && !info.steps.includes(step)) continue;
+            if (entryAlive(info, { env: { ...process.env, ...(env ?? {}) } })) return true;
+          }
+        }
+      }
+    }
+  } catch {
+    // unreadable settings: nothing is known to serve it
+  }
+  return false;
+}
+
+/**
+ * At hook time: an older `ad …` entry that runs `step` resolves on THIS process's PATH
+ * (the host's, which can differ from the shell install ran in). The launcher's own copy
+ * of the step then passes through, so nothing is captured twice. host: "claude" (every
+ * Claude Code settings file) or "codex" (hooks.json; JSON only: the plugin's closure has no TOML parser).
+ */
+export function legacyRunsStep(step, { host, env = process.env, home = os.homedir(), cwd = env.CLAUDE_PROJECT_DIR || process.cwd() } = {}) {
+  const runs = (hooks) => ourHandlers(hooks).some((o) => o.info.kind === "legacy" && o.handler.if === undefined && o.info.steps.includes(step) && entryAlive(o.info, { env }));
+  if (host === "claude") return claudeSettingsFiles({ env, home, cwd }).some((f) => runs(readHooks(f)));
+  if (host === "codex") return runs(readHooks(path.join(codexHomeDir({ env, home }), "hooks.json")));
+  return false;
 }

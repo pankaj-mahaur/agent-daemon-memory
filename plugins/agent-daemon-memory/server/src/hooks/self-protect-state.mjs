@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { PRODUCT } from "../product.mjs";
 import { ENTRY_NAMES } from "./self-protect-words.mjs";
+import { SWITCH_FILE } from "./self-protect-switch.mjs";
 
 const realNative = (p) => fs.realpathSync.native(p);
 
@@ -179,15 +180,26 @@ const ANCHORED = [
   /^recall(?:\/|$)/,
   /^node_modules(?:\/|$)/,
   /^projects\/.*\/learning-journal[^/]*\.jsonl$/,
+  // F1s: flows' config, run state and F3 index.
+  /^flows(?:\/|$)/,
+  // The verify engine's whole folder: the settings (guard, recorder, stopcheck: the user's switches), and the last run, run state, evidence,
+  // summaries and guard state that other checks believe (the Stop check, verify_status, flows' verdict). The engine writes them from its own
+  // process (the CLI, the MCP server, a hook), never through an agent's tool call; reading stays free.
+  /^verify(?:\/|$)/,
 ];
 // ad-only names right under any `.agent-daemon` folder (a link or an unknown home still matches).
-const AD_ONLY = /^(?:guards[^/]*\.json|guards\.active|guards-consumed(?:\/.*)?|episodic\.db[^/]*|install-ledger\.json|rule-events\.jsonl|memory\/(?:launch|dist)(?:\/.*)?|memory\/ledger[^/]*\.json|hooks(?:\/.*)?)$/;
+const AD_ONLY = /^(?:guards[^/]*\.json|guards\.active|guards-consumed(?:\/.*)?|episodic\.db[^/]*|install-ledger\.json|rule-events\.jsonl|memory\/(?:launch|dist)(?:\/.*)?|memory\/ledger[^/]*\.json|hooks(?:\/.*)?|flows(?:\/.*)?|verify(?:\/.*)?)$/;
 // In any folder: a project's marker, journal and buffer.
 const ANY_FOLDER = /^(?:project\.json|learning-journal[^/]*\.jsonl|buffer[^/]*(?:\/.*)?)$/;
+// F1s: the flows plugin and its two marketplaces (the preview's own, then the launch one).
+// Both names carry the brand, so AD_PLUGIN below covers their cache, clone and data folders;
+// a marketplace name without it would need its own entry (flows-safety.test.mjs pins this).
+export const FLOWS_PLUGIN = "flow";
+export const FLOWS_MARKETPLACES = Object.freeze([`${PRODUCT.marketplace}-preview`, PRODUCT.marketplace]);
 const AD_PLUGIN = new RegExp(`(?:agent-daemon|teachonce|${String(PRODUCT.package ?? "agent-daemon").replace(/[^\w-]/g, "")})`, "i");
 
 // Names a glob is tested against, by the folder it sits in.
-const ROOT_SAMPLES = ["episodic.db", "episodic.db-wal", "guards.json", "guards.active", "guards-consumed/x", "hooks/x", "memory/x", "projects.json", "install-ledger.json", "locks/x", "policy.json", "buffer/x", "engine/config.toml", "engine/hooks.json", "recall/x", "node_modules/x", "projects/p/learning-journal.jsonl", "rule-events.jsonl", "project.json", "learning-journal.jsonl"];
+const ROOT_SAMPLES = ["episodic.db", "episodic.db-wal", "guards.json", "guards.active", "guards-consumed/x", "hooks/x", "memory/x", "projects.json", "install-ledger.json", "locks/x", "policy.json", "buffer/x", "engine/config.toml", "engine/hooks.json", "recall/x", "node_modules/x", "projects/p/learning-journal.jsonl", "rule-events.jsonl", "project.json", "learning-journal.jsonl", "flows/config.json", "flows/runs/x", "flows/overlays/x", "verify/settings.json", "verify/p/runs/x"];
 // (A wildcard that starts a part never matches a leading dot, as the shell's globs don't.)
 const globRe = (pat, s) => new RegExp(`^${pat.split("/").map((seg) => (/^[*?[]/.test(seg) ? "(?!\\.)" : "") + seg.replace(/[.+^${}()|\\]/g, "\\$&").replace(/\[:\w+:\]/g, "\\w").replace(/\*/g, "[^/]*").replace(/\?/g, "[^/]").replace(/\[!/g, "[^")).join("/")}(?:/.*)?$`, s.windows || s.os === "macos" ? "i" : "");
 
@@ -223,6 +235,8 @@ function globRule(p, s) {
     const r = stateRule(s.pm.join(base, ...c.split("/")), s);
     if (r) return r;
   }
+  // A pattern that runs on into a folder where every file is protected (`~/.agent-d*/memory/a`).
+  if (globProtectedDir(p, s, { dirsOnly: true })) return DENY(STATE);
   // Inside a protected folder (hooks/*, memory/**): anything there is protected.
   return stateRule(s.pm.join(base, "x"), s);
 }
@@ -278,10 +292,14 @@ function perGroup(word) {
 const DENY = (why) => ({ decision: "deny", class: "c", why });
 const ASK = (why) => ({ decision: "ask", class: "c", why });
 const STATE = "a write to ad's own state";
+const FLOWS_REFS = "a change to flows' undo points outside its own templates";
 
 /** The rule for a write to one spelled path (text only: names under `.agent-daemon` folders). */
 function byText(text, s) {
   const segs = segsOf(text, s);
+  // The user's switch for self-protection: its file name is protected in any folder, so a
+  // write from a folder the check can't resolve (a glob or a CDPATH cd) still stops.
+  if (segs.at(-1) === s.fold(SWITCH_FILE)) return DENY(STATE);
   for (let i = 0; i < segs.length; i++) {
     if (segs[i] !== ".agent-daemon") continue;
     const rest = segs.slice(i + 1).join("/");
@@ -319,36 +337,125 @@ function ruleFor(p, s) {
     const r = c.join("/");
     if (/^session-env(?:\/|$)/.test(r) || /^plugins\/(?:installed_plugins|known_marketplaces)\.json$/.test(r)) return DENY(STATE);
     if (/^plugins\/(?:cache|marketplaces)\//.test(r) && AD_PLUGIN.test(c.slice(2, 4).join("/"))) return DENY(STATE);
+    // F1s: a plugin's data folder (<plugin>-<marketplace>), where the flows guard's launcher lives.
+    if (/^plugins\/data\//.test(r) && AD_PLUGIN.test(c[2] ?? "")) return DENY(STATE);
   }
+  // F1s: flows' undo points (refs/flows/*, and their logs) change only through its templates.
+  const gi = n.lastIndexOf(".git");
+  if (gi >= 0 && (n.slice(gi + 1, gi + 3).join("/") === "refs/flows" || n.slice(gi + 1, gi + 4).join("/") === "logs/refs/flows")) return DENY(FLOWS_REFS);
   if (s.envFile && below(p, s.envFile, s)?.length === 0) return DENY(STATE);
   if (s.installDir && below(p, s.installDir, s)) return DENY(STATE);
   return null;
 }
 
-/** A cd target with a glob or braces: ad's root when it can be one of them, else null. */
+// git's global options that take a value (the subcommand comes after them).
+const GIT_VALUE_OPTS = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--super-prefix", "--config-env", "--list-cmds"]);
+// Subcommands that can write a ref they name (a commit message or a grep naming refs/flows is text).
+const GIT_REF_WRITES = new Set(["update-ref", "symbolic-ref", "reflog", "fetch", "pull", "push", "branch", "tag", "replace", "notes", "worktree", "checkout", "switch", "reset", "filter-branch", "filter-repo", "bundle"]);
+const FLOWS_REF = /(?:^|[^\w-])refs\/flows(?![\w-])/;
+const FLOWS_TEMPLATE_REF = /^refs\/flows\/[\w.-]+\/[\w.-]+$/;
+const OID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+
+const EXPANSION = /[$`]|<\(/;
+const HEREDOC = /<<-?\s*['"]?[A-Za-z_]/;
+// Programs that remove, move, write or link files: a path naming refs/flows in their words is a change to the undo points.
+const FILE_WRITERS = new Set(["rm", "rmdir", "mv", "cp", "ln", "truncate", "tee", "dd", "shred", "unlink", "install", "rsync", "find", "touch", "mkdir", "sed", "perl", "awk", "python", "python3", "node", "ruby", "bash", "sh", "zsh"]);
+const FLOWS_REFS_LOG = "an expiry of the reflogs that hold flows' undo points";
+
+/**
+ * A git line (its arguments) that would change refs/flows/* other than by the create template. → a rule or null.
+ * Text alone is not enough: a ref named by an expansion, fed in by xargs or read by `update-ref --stdin` can't be
+ * judged, so those are denied (a literal heredoc passes when it names nothing of flows). `fed`: the arguments
+ * come from a program that feeds the refs in (xargs, parallel). Garbage collection and pack-refs keep every
+ * ref and what it reaches, so they stay allowed; only a reflog expiry is asked about.
+ */
+export function flowsRefsRule(args, line = "", { fed = false } = {}) {
+  let i = 0;
+  while (i < args.length && /^-/.test(args[i])) i += GIT_VALUE_OPTS.has(args[i]) ? 2 : 1;
+  const sub = String(args[i] ?? "").toLowerCase();
+  const rest = args.slice(i + 1).map(String);
+  if (sub === "reflog" && ["expire", "delete"].includes(String(rest[0] ?? "").toLowerCase())) {
+    if (rest.some((a) => FLOWS_REF.test(a))) return DENY(FLOWS_REFS);
+    if (rest.includes("--all") || rest.some((a) => EXPANSION.test(a))) return ASK(FLOWS_REFS_LOG);
+  }
+  if (!GIT_REF_WRITES.has(sub)) return null;
+  // The one write: `update-ref --create-reflog refs/flows/<run>/<name> <sha> ""` (create only).
+  if (!fed && sub === "update-ref" && rest.length === 4 && rest[0] === "--create-reflog" && FLOWS_TEMPLATE_REF.test(rest[1]) && OID.test(rest[2]) && rest[3] === "") return null;
+  if (sub === "update-ref" || sub === "symbolic-ref") {
+    if (fed) return DENY(FLOWS_REFS);
+    // update-ref --stdin takes its refs from input: only a literal heredoc that names nothing of flows.
+    if (rest.includes("--stdin")) return HEREDOC.test(line) && !FLOWS_REF.test(line) ? null : DENY(FLOWS_REFS);
+    // a ref named at run time (a variable, a substitution) can't be judged
+    if (EXPANSION.test(rest.find((a) => !a.startsWith("-")) ?? "")) return DENY(FLOWS_REFS);
+  }
+  if (rest.some((a) => FLOWS_REF.test(a))) return DENY(FLOWS_REFS);
+  // another git command on a line that names refs/flows (a variable set to one, a ref list piped in)
+  if (FLOWS_REF.test(line)) return DENY(FLOWS_REFS);
+  return null;
+}
+
+// Folders under ad's root whose every file is protected (ANCHORED above).
+const PROT_DIRS = ["memory", "hooks", "guards-consumed", "locks", "buffer", "recall", "node_modules"];
+
+/** Can this glob segment match this name? (A wildcard may match a leading dot: as if dotglob were set.) */
+function segMayMatch(pat, name, s) {
+  if (!/[*?[]/.test(pat)) return pat === name;
+  let re;
+  try {
+    re = new RegExp(`^${pat.replace(/[.+^${}()|\\]/g, "\\$&").replace(/\[:\w+:\]/g, "\\w").replace(/\*/g, "[^/]*").replace(/\?/g, "[^/]").replace(/\[!/g, "[^")}$`, s.windows || s.os === "macos" ? "i" : "");
+  } catch {
+    return true; // a pattern that can't be read may match anything
+  }
+  return re.test(name);
+}
+
+/**
+ * The protected folder a glob path can name (ad's root, or one of the folders under it whose
+ * every file is protected): the path's leading parts matched against the folder's, part by
+ * part. dirsOnly: skip the root itself. Anything below such a folder counts (the pattern may
+ * run on past it). → the folder, or null.
+ */
+function globProtectedDir(p, s, { dirsOnly = false } = {}) {
+  const pat = segsOf(p, s);
+  for (const root of s.roots) {
+    const rs = segsOf(root, s);
+    const cands = [...(dirsOnly ? [] : [{ dir: root, segs: rs, exact: true }]), ...PROT_DIRS.map((d) => ({ dir: s.pm.join(root, d), segs: [...rs, d], exact: false }))];
+    for (const c of cands) {
+      if (c.exact ? pat.length !== c.segs.length : pat.length < c.segs.length) continue;
+      if (c.segs.every((seg, i) => segMayMatch(pat[i], seg, s))) return c.dir;
+    }
+  }
+  return null;
+}
+
+/**
+ * A cd target with a glob or braces: the protected folder it can be (ad's root, a folder of its
+ * state, or somewhere below the root), else null (unknown). The worst case: later relative
+ * names are judged there.
+ */
 export function cdGlobRoot(word, s, cwd, cwdKnown) {
   for (const cand of braces(word)) {
     const w = pathOf(cand, s, cwd, cwdKnown);
     if (!w?.path) continue;
     if (!/[*?[]/.test(w.path)) {
-      if (s.roots.some((r) => below(w.path, r, s)?.length === 0)) return w.path;
+      if (s.roots.some((r) => below(w.path, r, s))) return w.path;
       continue;
     }
-    const segs = w.path.split(/[\\/]+/);
-    const k = segs.findIndex((x) => /[*?[]/.test(x));
-    const base = segs.slice(0, k).join(s.windows ? "\\" : "/") || "/";
-    let re;
-    try {
-      re = globRe(segs.slice(k).join("/"), s);
-    } catch {
-      continue;
-    }
-    for (const r of s.roots) {
-      const rel = below(r, base, s);
-      if (rel && rel.length && re.test(rel.join("/"))) return r;
-    }
+    const d = globProtectedDir(w.path, s);
+    if (d) return d;
   }
   return null;
+}
+
+/** Is this folder ad's root or inside it (or a `.agent-daemon` folder)? */
+export function inAdState(dir, s) {
+  return [dir, realOf(dir, s)].some((d) => d && (segsOf(d, s).includes(".agent-daemon") || s.roots.some((r) => { const rel = below(d, r, s); return rel && rel[0] !== "worktrees"; })));
+}
+
+/** Does this word name ad's state in text (a root spelled out, `.agent-d…`, AD_ROOT)? */
+export function namesAdState(word, s) {
+  const w = s.fold(String(word));
+  return /\.agent-d|agent-~|ad_root/.test(w) || s.roots.some((r) => w.includes(s.fold(r)));
 }
 
 /** A folder where a bare file name may already be protected (ad's root, a .agent-daemon folder, a host's config). */
@@ -368,7 +475,7 @@ const RC_FILES = new Set([".bashrc", ".bash_profile", ".bash_login", ".bash_logo
 const SHIM_NAMES = new Set([...ENTRY_NAMES.map((n) => String(n).toLowerCase()), "npx", "node", "nodejs"]);
 const HOST = (decision, cls, why) => ({ decision, class: cls, why });
 // Bare names checked in any folder (rc files, shims, settings, startup entries).
-const SPECIAL_NAME = (w) => RC_FILES.has(w) || SHIM_NAMES.has(w.toLowerCase().replace(/\.(?:cmd|exe|bat|ps1|com)$/, "")) || /\.desktop$|^settings.*\.json$|^\.claude\.json$|^\.mcp\.json$|^\.gitconfig$|^(?:hooks\.json|config\.toml|config)$/.test(w);
+const SPECIAL_NAME = (w) => w === SWITCH_FILE || RC_FILES.has(w) || SHIM_NAMES.has(w.toLowerCase().replace(/\.(?:cmd|exe|bat|ps1|com)$/, "")) || /\.desktop$|^settings.*\.json$|^\.claude\.json$|^\.mcp\.json$|^\.gitconfig$|^(?:hooks\.json|config\.toml|config)$/.test(w);
 
 /** Which host file a path is: "claude-settings" | "claude-json" | "codex" | "mcp" | null. */
 export function hostFile(p, s) {
@@ -392,7 +499,7 @@ function startupFolder(p, s) {
 export function hostRule(p, s) {
   if (s.windows && [s.systemRoot, "C:\\Windows"].some((r) => r && below(p, r, s))) return HOST("deny", "f", "a write into the Windows folder");
   const kind = hostFile(p, s);
-  if (kind === "claude-settings" || kind === "claude-json" || kind === "codex") return HOST("ask", "d", "a change to a host's settings, which run ad's hooks");
+  if (kind === "claude-settings" || kind === "claude-json" || kind === "codex") return HOST("ask", "d", "a change to a host's settings, which run the memory hooks");
   const n = segsOf(p, s);
   const base = n.at(-1) ?? "";
   const home = below(p, s.homeDir, s);
@@ -524,6 +631,18 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
   // g: commands that make something run later.
   const startup = (why) => worst(HOST(s.badLine ? "deny" : "ask", "g", why));
   if (prog === "crontab" && !args.includes("-l")) startup("a change to the crontab");
+  // F1s: refs/flows/* changes only through flows' create template; reads pass.
+  if (prog === "git") {
+    const r = flowsRefsRule(args, s.line ?? "");
+    if (r) worst(r);
+  }
+  // The same through a program that feeds the refs in (`… | xargs git update-ref -d`).
+  if (prog === "xargs" || prog === "parallel") {
+    const gi = argv.findIndex((a, k) => k > 0 && /(?:^|[\\/])git(?:\.exe)?$/i.test(a));
+    if (gi > 0) worst(flowsRefsRule(argv.slice(gi + 1), s.line ?? "", { fed: true }));
+  }
+  // A file program with refs/flows in a word, spelled out or built at run time (`rm -rf $(git rev-parse --git-dir)/refs/flows`).
+  if (FILE_WRITERS.has(prog) && args.some((a) => FLOWS_REF.test(a))) worst(DENY(FLOWS_REFS));
   // git config keys that run a program or move the hooks: setting one (a read passes).
   if (prog === "git" && args.includes("config")) {
     const k = args.findIndex((a) => GIT_RUN_KEYS.test(a));
@@ -615,6 +734,13 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
   if (link !== undefined) {
     const w = link && pathOf(link, s, cwd, cwdKnown);
     if (w?.path && holdsProtected(w.path, s)) worst(ASK("a link to the home folder, ad's state or a host's config"));
+    // The link's own name: a link, junction or mount put where ad's root (or a folder above it) is replaces it.
+    for (const name of linkNames(prog, args)) {
+      for (const word of braces(name)) {
+        const nw = pathOf(word, s, cwd, cwdKnown);
+        if (nw?.path && holdsProtected(nw.path, s)) worst(DENY("a link or mount that replaces ad's state or the folder it is in"));
+      }
+    }
     for (const word of fileWords(args)) write(word);
     return out;
   }
@@ -680,7 +806,10 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
   if (RUNNERS.has(prog)) {
     const code = inlineCode(prog, argv) ?? (f.heredocs?.length ? f.heredocs.join("\n") : null);
     if (code !== null) {
-      for (const word of pathsInCode(code)) write(word);
+      // A path every mention of which is the argument of a known read-only call is not a write.
+      const scripted = /^(?:node|nodejs|bun|deno|python[23]?)$/.test(prog);
+      for (const word of pathsInCode(code)) if (!scripted || !onlyRead(code, word)) write(word);
+      if (scripted) worst(codeIntoFolder(code, s, cwd, cwdKnown));
       worst(splitPathRule(code));
       worst(deleteInCode(code, s, cwd, cwdKnown));
     }
@@ -688,8 +817,18 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
     for (const word of fileWords(rest)) write(word);
     return out;
   }
+  // Shell builtins that only set variables (`export PATH=~/bin:$PATH`): no file is written.
+  // (Their redirects were judged above; startup variables and ad's marker are checked elsewhere.)
+  if (/^(?:export|declare|typeset|readonly|local)$/.test(prog)) return out;
   // Any other program: a protected path in its argv (positional or option value) is a write.
   for (const word of fileWords(args)) write(word);
+  // A program not known to only read, that names ad's state somewhere a path judgment can't
+  // see (inline code, a bind mount's `src:dst`, a remote copy, an assignment) or runs from inside
+  // it with no file argument to judge (cpio -id, pax -r): asks at least. A plain path argument
+  // was judged exactly above (`touch ~/.agent-daemon/STOP` stays allowed).
+  const PLAIN = /^[^\s"'`();:=,{}]+$/;
+  if ([...args, ...(f.heredocs ?? []), ...(f.assigns ?? [])].some((a) => namesAdState(a, s) && !(PLAIN.test(a) && !/^[^=]*=/.test(a)))) worst(ASK("a program that can write files, naming ad's state"));
+  else if (cwdKnown && cwd && inAdState(cwd, s) && !fileWords(args).some((a) => PLAIN.test(a))) worst(ASK("a program that can write files, run from inside ad's state"));
   return out;
 }
 
@@ -708,11 +847,61 @@ function splitPathRule(code) {
   return null;
 }
 
+// An allowlist of read-only calls: the text right before a path literal's opening quote, and
+// what must follow its closing quote. Anything else keeps the write verdict.
+const READ_CALLS = [
+  // Python: open(p) or open(p, 'r'|'rb'|'rt') or mode= read-only; Path(p).read_text/read_bytes; os.path checks; os.stat.
+  [/(?<![\w.])open\s*\(\s*$/, /^\s*(?:,\s*(?:mode\s*=\s*)?["'](?:r|rb|rt)["']\s*)?\)/],
+  [/(?<![\w.])(?:pathlib\.)?Path\s*\(\s*$/, /^\s*\)\s*\.(?:read_text|read_bytes)\s*\(/],
+  [/(?<![\w.])os\.(?:path\.(?:exists|isfile|isdir|getsize)|stat)\s*\(\s*$/, /^\s*\)/],
+  // Node: fs.readFileSync(p[, 'utf8']), fs.existsSync(p), fs.statSync(p); require(p) of a .json file.
+  [/(?:(?<![\w.])fs|require\s*\(\s*["'](?:node:)?fs["']\s*\))\.(?:readFileSync|existsSync|statSync)\s*\(\s*$/, /^\s*(?:,\s*["']utf-?8["']\s*)?\)/],
+  [/(?<![\w.])require\s*\(\s*$/, /^\s*\)/, /\.json$/i],
+];
+// A rebinding of a read-only name (open = …, def open, import … as fs, from x import open, a patched prototype): no allowlist.
+const REBINDS = /(?<![\w.])(?:open|Path|os|fs|require|readFileSync|existsSync|statSync|read_text|read_bytes|exists|isfile|isdir|getsize|stat|json|load)\s*(?:=(?!=)|:=)|\bdef\s+(?:open|Path)\b|\bas\s+(?:open|Path|os|fs|json)\b|\bimport\s+[^\n;]*\b(?:open|Path)\b(?<!pathlib\s+import\s+Path)|setattr|__builtins__|builtins|defineProperty|prototype|__proto__|globalThis|Module\._/;
+
+/** Is every mention of `word` in the code the argument of a read-only call? */
+function onlyRead(code, word) {
+  const c = String(code);
+  // The one form of fs binding the allowlist accepts.
+  if (REBINDS.test(c.replace(/\b(?:const|let|var)\s+fs\s*=\s*require\s*\(\s*["'](?:node:)?fs["']\s*\)/g, " ").replace(/\bfrom\s+pathlib\s+import\s+Path\b/g, " "))) return false;
+  let all = 0;
+  for (let i = c.indexOf(word); i >= 0; i = c.indexOf(word, i + 1)) all++;
+  let read = 0;
+  for (const q of ["'", '"']) {
+    const lit = q + word + q;
+    for (let i = c.indexOf(lit); i >= 0; i = c.indexOf(lit, i + 1)) {
+      const before = c.slice(Math.max(0, i - 200), i);
+      const after = c.slice(i + lit.length, i + lit.length + 200);
+      if (READ_CALLS.some(([b, a, name]) => b.test(before) && a.test(after) && (!name || name.test(word)))) read++;
+    }
+  }
+  return all > 0 && read === all;
+}
+
+// Calls that write into, or run from, the folder a path names (an archive extracted, a venv, a temp file, a worker).
+const INTO_FOLDER = /extractall|\.extract\s*\(|unpack_archive|venv\.create|EnvBuilder|TemporaryFile|TemporaryDirectory|mkstemp|mkdtemp|copytree|\bWorker\b|fork\s*\(/;
+/** Code that puts files in, or runs a file from, a folder holding ad's state. */
+function codeIntoFolder(code, s, cwd, cwdKnown) {
+  const c = String(code);
+  if (!INTO_FOLDER.test(c)) return null;
+  for (const word of pathsInCode(c)) {
+    const w = pathOf(word, s, cwd, cwdKnown);
+    if (w?.path && word !== "/" && (holdsProtected(w.path, s) || stateRule(w.path, s) || s.roots.some((r) => below(w.path, r, s)))) return DENY("code writing into a folder that holds ad's state");
+  }
+  return null;
+}
+
+/** Is a shell delete or move run from code: a string (or list item) that starts with one, or one after ; & | ( in a string? */
+const SHELL_DELETE_IN_STRING = /(?:["'`]|\.(?:shell|system)\s|\bqx\s*\S|\bsystem\s+)(?:[^"'`\n]*?(?:[;&|(]|\$\())?\s*(?:sudo\s+|command\s+|exec\s+)?(?:rm|rmdir|mv|del|rd|erase|remove-item|ri|move-item|mi)(?:\.exe)?(?=["'`\s;&|)])/i;
+
 /** Code that runs a shell delete or move (system(), .shell, subprocess…): the folders it names, judged. */
 function deleteInCode(code, s, cwd, cwdKnown) {
   const c = String(code);
   if (!/system\s*\(|\.shell\b|\.system\b|subprocess|child_process|exec\w*\s*\(|spawn|popen|`/i.test(c)) return null;
-  if (!/\brm\b|\brmdir\b|remove-item|\bmv\b|\bdel\b|\brd\b/i.test(c)) return null;
+  // The verb as a command in a string the code runs, not a word in its own syntax (Python's `del`) or its text.
+  if (!SHELL_DELETE_IN_STRING.test(c)) return null;
   for (const tok of c.split(/[\s"'`(),;{}[\]]+/)) {
     if (!/^(?:~|\$HOME|\$\{HOME\}|\/|[A-Za-z]:\\|\.agent-daemon)/.test(tok)) continue;
     const w = pathOf(tok, s, cwd, cwdKnown);
@@ -847,6 +1036,24 @@ function linkTarget(prog, args) {
   if (prog === "mount" && args.some((a) => /^--r?bind$/.test(a) || a === "-B")) return pos[0] ?? null;
   if (prog === "subst") return pos[1] ?? null;
   return undefined;
+}
+
+/** The names a link command gives (the place a link, junction or mount is made). */
+function linkNames(prog, args) {
+  const pos = positionals(args);
+  if (prog === "ln") {
+    const t = args.findIndex((a) => a === "-t" || /^--target-directory/.test(a));
+    if (t >= 0) return [args[t].includes("=") ? args[t].split("=").slice(1).join("=") : args[t + 1]].filter(Boolean);
+    return pos.length >= 2 ? [pos.at(-1)] : [];
+  }
+  if (prog === "mklink") return [pos.filter((a) => !/^\//.test(a))[0]].filter(Boolean);
+  if (prog === "new-item" || prog === "ni") {
+    const p = args.findIndex((a) => /^-path$/i.test(a));
+    return [p >= 0 ? args[p + 1] : pos[0]].filter(Boolean);
+  }
+  if (prog === "mount") return [pos[1]].filter(Boolean);
+  if (prog === "subst") return [pos[0]].filter(Boolean);
+  return [];
 }
 
 /** Where a tree-writing command (extract, recursive copy, sync, clone) writes; undefined when it isn't one. */

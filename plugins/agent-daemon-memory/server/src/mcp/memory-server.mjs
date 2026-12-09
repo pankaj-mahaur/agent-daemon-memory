@@ -10,6 +10,7 @@
 //   memory_search(query, scope?, limit?), memory_recent(limit?), memory_files(path)
 //   memory_timeline(id, limit?), memory_get(ids), memory_profile(), memory_stats()
 //   user_facts_list(), memory_feedback(id, verdict)
+//   verify_status(cwd?, session?, run?, expect?), verify_run(cwd?, budget?, session?, run?), verify_trust(cwd?, base?, mutate?, run?)
 // With --capture auto|tools (P5.2): memory_record_correction, memory_record_learning,
 // whose notes wait for the user's review (memory/capture.mjs).
 // Read-only except memory_feedback, memory_get's retrieval counter and the record
@@ -48,6 +49,7 @@ import { hostId } from "../memory/host-ids.mjs";
 import { runMemoryMaintenance } from "../memory/maintenance.mjs";
 import { renderDetailed, renderFacts, renderLearnings, renderProfile, renderTimeline } from "./render.mjs";
 import { PRODUCT } from "../product.mjs";
+import { createContext, getContext, setDefaultContext } from "../env/context.mjs";
 
 export const UNBOUND_TEXT = "This memory server isn't bound to a project (the host didn't say which folder is open), so it shows nothing. Open a project folder, or pass --project.";
 export const COLLISION_TEXT = "This folder shares its memory key with another folder, so ad keeps its notes out until each project gets its own ID. See ad doctor.";
@@ -61,6 +63,12 @@ const argValue = (name) => {
   const joined = process.argv.find((a) => a.startsWith(`${name}=`));
   return joined === undefined ? undefined : joined.slice(name.length + 1);
 };
+// --app ad: ad's own server (replies name ad's commands, ad's paths are protected). A label
+// for names and paths only; no gate reads it. A context a host set already (runServer) stays.
+{
+  const app = argValue("--app");
+  if (app !== undefined && getContext().appId !== app) setDefaultContext(createContext({ appId: app }));
+}
 // A host that didn't expand a variable in its config (Cursor leaves ${PLUGIN_ROOT}
 // as it is, P5.4): stop with a clear line instead of reading a wrong path. The
 // --project value is the exception: a window with no folder open can leave
@@ -91,16 +99,28 @@ const CAPTURE = (() => {
   return "auto";
 })();
 const HOST = hostId(argValue("--host"));
+// --packs flows (F2): the flows pack's four tools, listed only when asked for, so the
+// default tools/list is unchanged. Loaded only then.
+const PACKS = String(argValue("--packs") ?? "").split(",").filter(Boolean);
+const FLOWS_PACK = PACKS.includes("flows") ? await import("./flow-tools.mjs") : null;
 const RECORDERS = { memory_record_correction: "correction", memory_record_learning: "learning" };
 
 // The in-flight promise is cached, so concurrent first calls resolve once.
 let SCOPE_PROMISE = null;
 function memoryScope() {
-  SCOPE_PROMISE ??= bindScope();
+  // A failed bind (a newer store, a locked one) is tried again on the next call.
+  SCOPE_PROMISE ??= bindScope().catch((e) => {
+    SCOPE_PROMISE = null;
+    throw e;
+  });
   return SCOPE_PROMISE;
 }
 async function bindScope() {
-  const handle_ = await db();
+  // A store owned by a newer version: bind without it (record tools journal instead).
+  const handle_ = await db().catch((e) => {
+    if (e?.code === "AD_STORE_NEWER") return null;
+    throw e;
+  });
   const collides = handle_ ? (key, dir) => slugCollides(handle_, key, dir) : undefined;
   let scope;
   if (process.argv.includes("--allow-cross-project")) scope = { kind: "cross-project", dir: null, keys: null, source: "--allow-cross-project" };
@@ -135,10 +155,42 @@ setTimeout(() => runMemoryMaintenance({ budgetMs: 1000 }).catch(() => {}), 2000)
 
 let SERVICE = null;
 async function callTool(name, args) {
+  // The work mode lives in ad's state folder, not the store: no scope needed.
+  if (name === "memory_mode") return (await import("../hooks/work-mode.mjs")).modeTool(args ?? {}, { cwd: process.env.CLAUDE_PROJECT_DIR || process.cwd(), session: process.env.CLAUDE_CODE_SESSION_ID || process.env.AD_SESSION_ID || null });
   const s = await memoryScope();
+  if (FLOWS_PACK?.isFlowTool(name)) {
+    const h = await db();
+    if (!h) throw new Error(storeUnavailable("better-sqlite3 not installed"));
+    const { adRoot } = await import("../ad-root.mjs");
+    return FLOWS_PACK.callFlowTool(h, name, args ?? {}, { root: adRoot(), cwd: s.dir ?? null });
+  }
   // Record tools: memory/capture.mjs decides (an unbound server records nothing).
   if (RECORDERS[name]) return (await captureExplicit({ kind: RECORDERS[name], fields: args, scope: s, host: HOST, mode: CAPTURE })).message;
+  // The session-end loop's tools (src/wrapup/tools.mjs): they write pending proposals and nothing else.
+  if (name === "wrapup_brief" || name === "wrapup_submit") {
+    if (s.kind !== "project" && s.kind !== "cross-project") return UNBOUND_TEXT;
+    return (await import("../wrapup/tools.mjs")).callWrapupTool(name, args, { scope: s, host: HOST });
+  }
   if (name === "memory_stats" && s.kind !== "project" && s.kind !== "cross-project") return `scope: ${s.kind}${s.kind === "unbound" ? " (no project signal)" : ""}`;
+  // Read-only, no store: the verify engine's files for the bound project.
+  if (name === "verify_status") {
+    const dir = s.dir || process.env.CLAUDE_PROJECT_DIR || process.cwd();
+    return (await import("../verify/api.mjs")).verifyStatusTool(args ?? {}, { projectDir: dir });
+  }
+  // The engine as tools (S-VX): run and trust act only in the bound project (or a linked worktree of it).
+  if (name === "verify_run" || name === "verify_trust") {
+    if (!s.dir) return s.kind === "collision" ? COLLISION_TEXT : UNBOUND_TEXT;
+    const api = await import("../verify/api.mjs");
+    return name === "verify_run" ? api.verifyRunTool(args ?? {}, { projectDir: s.dir }) : api.verifyTrustTool(args ?? {}, { projectDir: s.dir });
+  }
+  if (name === "verify_plan") {
+    const dir = s.dir || process.env.CLAUDE_PROJECT_DIR || process.cwd();
+    try {
+      return (await import("../verify/plan.mjs")).verifyPlanText(dir);
+    } catch (e) {
+      return `Verify plan unavailable for ${dir}: ${String(e?.message ?? e).split("\n")[0].slice(0, 200)}`;
+    }
+  }
   if (s.kind === "collision") return COLLISION_TEXT;
   if (s.kind !== "project" && s.kind !== "cross-project") return UNBOUND_TEXT;
   if (!(await db())) throw new Error(storeUnavailable("better-sqlite3 not installed"));
@@ -182,7 +234,7 @@ async function callTool(name, args) {
 /* ------------------------------------------------------------------ */
 
 const session = createSession();
-const LISTED = toolsFor(CAPTURE);
+const LISTED = FLOWS_PACK ? [...toolsFor(CAPTURE), ...FLOWS_PACK.FLOW_TOOLS] : toolsFor(CAPTURE);
 const ctx = { serverInfo, instructions: INSTRUCTIONS, listTools: () => LISTED, callTool };
 const pending = new Set();
 const rl = readline.createInterface({ input: process.stdin, terminal: false });

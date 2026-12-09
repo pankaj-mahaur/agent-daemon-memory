@@ -37,6 +37,25 @@
         ]
       }
     ],
+    "PreToolUse": [
+      {
+        "matcher": "^(Write|Edit|MultiEdit|NotebookEdit)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs",
+              "tool.before",
+              "--host",
+              "claude-code",
+              "--plugin"
+            ],
+            "timeout": 5
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "CronCreate|ScheduleWakeup",
@@ -65,6 +84,60 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs",
               "subagent.stop",
+              "--host",
+              "claude-code",
+              "--plugin"
+            ],
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs",
+              "stop",
+              "--host",
+              "claude-code",
+              "--plugin"
+            ],
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs",
+              "session.mark",
+              "--host",
+              "claude-code",
+              "--plugin"
+            ],
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs",
+              "pre.compact",
               "--host",
               "claude-code",
               "--plugin"

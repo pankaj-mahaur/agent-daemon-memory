@@ -10,13 +10,12 @@
 // .agent-daemon when the user set one up, else a folder under ad's root.
 
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { insertLearnings, projectSlug, observeUserFact } from "../memory/episodic.mjs";
 import { screenLearning, neutralizeText } from "./sanitize.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
 import { writeMemoryProposal, writeProposal } from "./proposals.mjs";
-import { ensureProjectDataDir, projectDataDir } from "../memory/project-dir.mjs";
+import { ensureProjectDataDir, projectDataDir, projectMemoryCandidates } from "../memory/project-dir.mjs";
 import { adRoot, statePath } from "../ad-root.mjs";
 
 /**
@@ -241,7 +240,16 @@ async function noteCorrection(opts, slug, l, proposedDir) {
     // A folder that shares its key with another (or is never a project) gets no metric.
     const keys = await hookProjectKeys(opts.cwd).catch(() => []);
     if (!keys.length) return;
-    const r = classifyCorrection(handle, { keys, text: l.text, captureRef: l.capture_ref || opts.sessionId || null, source: opts.sessionId ? "digest" : "hooks" });
+    const captureRef = l.capture_ref || opts.sessionId || null;
+    // The prompt hook already recorded this session's typed corrections: the digest's
+    // paraphrase of one would count it twice (report's summary vs its week rows).
+    // Per correction, never the whole session: skipped only when the prompt hook already
+    // recorded this one in this session (same words, or a paraphrase: metrics.sameCorrection).
+    if (opts.sessionId && captureRef) {
+      const { alreadyRecorded } = await import("../memory/metrics.mjs");
+      if (alreadyRecorded(handle, { keys, text: l.text, source: "hooks", captureRef })) return;
+    }
+    const r = classifyCorrection(handle, { keys, text: l.text, captureRef, source: opts.sessionId ? "digest" : "hooks" });
     if (r.reword) {
       const row = handle.get("SELECT text, evidence FROM learnings WHERE id = ?", [r.learningId]);
       await writeMemoryProposal({ kind: "memory-reword", learningId: r.learningId, text: row.text, evidence: `repeated twice after being shown; last time: ${l.text}`, origin: "ad (the same correction came back after the lesson was shown)", proposedDir });
@@ -382,13 +390,8 @@ async function drainPendingMessages(verbose) {
  * @param {string} cwd
  */
 export async function resolveProjectMemoryPath(cwd) {
-  const home = process.env.HOME || process.env.USERPROFILE || os.homedir();
-  const own = path.join(projectDataDir(cwd), "memory", "activeContext.md");
-  const candidates = [
-    own,
-    path.join(cwd, ".claude", "memory", "MEMORY.md"),
-    path.join(home, ".claude", "projects", encodeProjectPath(cwd), "memory", "MEMORY.md")
-  ];
+  const candidates = projectMemoryCandidates(cwd);
+  const own = candidates[0];
 
   for (const c of candidates) {
     try {
@@ -402,6 +405,3 @@ export async function resolveProjectMemoryPath(cwd) {
   return own;
 }
 
-function encodeProjectPath(p) {
-  return p.replace(/[\\/:]/g, "-");
-}

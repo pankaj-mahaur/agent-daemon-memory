@@ -31,8 +31,10 @@ import { appendRuleEvent } from "./rule-events.mjs";
 import { allowability, matchedParts, tryAllowOnce } from "./allow-once.mjs";
 import { PRODUCT } from "../product.mjs";
 import * as SPW from "./self-protect-words.mjs";
+import { getContext } from "../env/context.mjs";
 import { FAMILY_TEXT } from "../rules/policy.mjs";
 import { currentBranch, defaultBranches, upstreamMerge } from "./git-branch.mjs";
+import { ENFORCE_TOOLS, flowsVerdict } from "./flows-verdict.mjs";
 
 const OS = { win32: "windows", darwin: "macos" };
 const WRITE_TOOLS = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit", "apply_patch"]);
@@ -296,9 +298,18 @@ function render(input, { host, snapshot, lead, hits, callId }) {
 // lists it uses: hooks/self-protect-words.mjs), a background `&`, or PowerShell's dynamic
 // forms.
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const SP_ALT = [...new Set([...SPW.ENTRY_NAMES, ...SPW.VERB_WORDS, ...SPW.REPARENTING, ...SPW.TERMINALS, ...SPW.DESKTOP, ...SPW.INTERNAL_FILES, ...SPW.AGENTS, ...SPW.OTHER_TRIGGERS])].map(esc);
 const SP_ENV = SPW.ENV_NAMES.map((n) => `${esc(n)}\\w*`);
-const SP_TRIGGER = new RegExp(`(?<!\\w)(?:${[...SP_ALT, ...SP_ENV].join("|")})(?!\\w)|&\\s*(?:$|[;\\n)}!]|disown|wait)|\\biex\\b|invoke-expression|@args`, "im");
+// Built per context: the app's own CLI entry files (protect.words) are triggers too.
+const spTriggers = new WeakMap();
+const spTrigger = (ctx = getContext()) => {
+  let re = spTriggers.get(ctx);
+  if (!re) {
+    const alt = [...new Set([...SPW.ENTRY_NAMES, ...SPW.VERB_WORDS, ...SPW.REPARENTING, ...SPW.TERMINALS, ...SPW.DESKTOP, ...SPW.INTERNAL_FILES, ...ctx.protect.words.cliFiles, ...SPW.AGENTS, ...SPW.OTHER_TRIGGERS])].map(esc);
+    re = new RegExp(`(?<!\\w)(?:${[...alt, ...SP_ENV].join("|")})(?!\\w)|&\\s*(?:$|[;\\n)}!]|disown|wait)|\\biex\\b|invoke-expression|@args`, "im");
+    spTriggers.set(ctx, re);
+  }
+  return re;
+};
 // Strong triggers: an incomplete parse, or a failed check, with one of these denies.
 const STRONG = new RegExp(`(?<![\\w-])(?:ad|agent-daemon|teachonce|${PRODUCT.bin}|${PRODUCT.package})(?![\\w-])|\\.agent-daemon|agent-~|AD_TOOL_SHELL|AD_MEMORY_DB|run\\.mjs|hook\\.mjs|session-env|CLAUDE_ENV_FILE|disableAllHooks`, "i");
 
@@ -321,7 +332,9 @@ const STATE_TRIGGER = new RegExp(
     String.raw`\b(?:rm|rmdir|mv|remove-item|ri|move-item|mi|del|rd|erase)\b[^;&|\n]{0,256}\s(?:${HOME_W}|\/|[A-Za-z]:\\?)[\\/]?(?:\s|$|[;&|)])`,
     String.raw`${HOME_W}[\\/][^\s;&|]*[*?[$]`,
     String.raw`(?<![\w-])\.git(?![\w-])`,
-    String.raw`installed_plugins|known_marketplaces|plugins[\\/](?:cache|marketplaces)`,
+    // flows' undo points: refs/flows, and the commands that change refs from input or expire their logs
+    String.raw`refs[\\/]flows|(?<![\w-])(?:update-ref|reflog)(?![\w-])`,
+    String.raw`installed_plugins|known_marketplaces|plugins[\\/](?:cache|marketplaces|data)`,
     String.raw`(?<![\w-])(?:ln|mklink|new-item|ni|mount|subst)(?![\w-])`,
     // Backslash spellings (\ is dropped before the main trigger), find that deletes or runs,
     // and a home spelling as a tree command's destination or a last word.
@@ -377,9 +390,32 @@ const insideAdState = (p) => {
 // A copy, move, link or download that names a shim (two linear tests: no backtracking).
 const COPY_VERB = /\b(?:cp|mv|install|ln|copy-item|cpi|copy|move-item|mi|move|rsync|scp|curl|wget|tee|dd)\b/i;
 const SHIM_WORD = /(?:^|[\s\\/'"])(?:npx|node|nodejs|ad|agent-daemon|teachonce)(?:\.(?:cmd|exe|bat|ps1))?(?=$|[\s;&|)'"])/i;
+/**
+ * The strings in an MCP tool's input that read as a path (one value of at most 1 KB without a
+ * line break, and without spaces unless it starts like a path): what its file arguments could be.
+ */
+export const mcpPathStrings = (input) => {
+  const out = [];
+  const walk = (v, depth) => {
+    if (out.length >= 256 || depth > 5) return;
+    if (typeof v === "string") {
+      if (v && v.length <= 1024 && !/[\r\n]/.test(v) && (!/\s/.test(v) || /^(?:[/~\\]|[A-Za-z]:)/.test(v))) out.push(v);
+    } else if (Array.isArray(v)) for (const x of v) walk(x, depth + 1);
+    else if (v && typeof v === "object") for (const x of Object.values(v)) walk(x, depth + 1);
+  };
+  walk(input?.tool_input, 0);
+  return out;
+};
+/** Is this an MCP tool call (not ad's own server, whose writes go through the review gate)? */
+export const isMcpCall = (input) => /^mcp__/i.test(String(input?.tool_name ?? "")) && !String(input.tool_name).includes(PRODUCT.package);
+const MCP_STATE = /\.agent-d|agent-~|agent-\{|\{[^\s{}]*agent-/i;
 export const selfProtectTriggered = (input) => {
+  if (isMcpCall(input)) {
+    const root = adRootText();
+    return mcpPathStrings(input).some((x) => MCP_STATE.test(x) || x.includes(root));
+  }
   const files = filePaths(input);
-  if (files) return files.some((p) => SP_TRIGGER.test(p) || STATE_TRIGGER.test(p) || insideAdState(p) || (input?.cwd && !path.isAbsolute(p) && insideAdState(input.cwd)));
+  if (files) return files.some((p) => spTrigger().test(p) || STATE_TRIGGER.test(p) || insideAdState(p) || (input?.cwd && !path.isAbsolute(p) && insideAdState(input.cwd)));
   const raw = callText(input);
   const text = raw.replace(/["'\\^`]/g, "");
   const root = adRootText();
@@ -387,18 +423,19 @@ export const selfProtectTriggered = (input) => {
   const cwd = String(input?.cwd ?? "");
   const home = os.homedir();
   const atHome = Boolean(cwd) && (cwd === home || home.startsWith(cwd.endsWith(path.sep) ? cwd : cwd + path.sep)) && /[*?[]|agent/.test(raw);
-  return /\$'|\$env:/i.test(raw) || SP_TRIGGER.test(text) || STATE_TRIGGER.test(raw) || STATE_TRIGGER.test(text) || (COPY_VERB.test(raw) && SHIM_WORD.test(raw)) || atHome || (Boolean(raw) && (raw.includes(root) || insideAdState(input?.cwd)));
+  return /\$'|\$env:/i.test(raw) || spTrigger().test(text) || STATE_TRIGGER.test(raw) || STATE_TRIGGER.test(text) || (COPY_VERB.test(raw) && SHIM_WORD.test(raw)) || atHome || (Boolean(raw) && (raw.includes(root) || insideAdState(input?.cwd)));
 };
 /** A strong trigger in the call's text (or raw payload text). */
 export const strongTrigger = (text) => STRONG.test(String(text ?? "").replace(/["'\\^`]/g, ""));
 
 /** The decision self-protection prints: the model is told to tell the user; nothing lowering is named (S4). */
 export function selfProtectDecision(sp, input, host = "claude") {
+  const name = getContext().appId === "ad" ? "ad" : PRODUCT.displayName;
   return toolDecision(sp.decision, {
     host,
     permissionMode: input?.permission_mode,
-    reason: `ad's self-protection stops this call: ${sp.why}. Tell the user.`,
-    notice: `ad: self-protection (${sp.class}) stopped a call: ${sp.why}`,
+    reason: `${name}'s self-protection stops this call: ${sp.why}. Tell the user.`,
+    notice: `${name}: self-protection (${sp.class}) stopped a call: ${sp.why}`,
   });
 }
 
@@ -425,9 +462,21 @@ function renderPolicy(input, { host, cmd, name, id, what, family, callId, more }
 export function toolBefore(input, opts = {}) {
   const sp = opts.selfProtect ?? null;
   if (sp?.decision === "deny") return selfProtected(sp, input, opts);
-  const out = rulesBefore(input, opts);
+  // Enforcement (off by default): Workflow and Agent calls reach tool.before only when the
+  // matcher names them; they are checked against the saved flows profile, never the rules.
+  const out = ENFORCE_TOOLS.includes(String(input?.tool_name ?? "")) ? flowsBefore(input, opts) : rulesBefore(input, opts);
   if (sp?.decision === "ask" && out?.hookSpecificOutput?.permissionDecision !== "deny") return selfProtected(sp, input, opts);
   return out;
+}
+
+/** Enforcement: ask when a flows workflow or agent call doesn't match the compiled `flows` entry. */
+function flowsBefore(input, { host = "claude", root } = {}) {
+  const { snapshot } = loadGuards(root ? { root } : undefined);
+  const v = flowsVerdict(input, snapshot?.flows);
+  if (!v) return null;
+  const { name } = naming(snapshot);
+  const mode = typeof input?.permission_mode === "string" ? input.permission_mode : undefined;
+  return toolDecision("ask", { host, permissionMode: mode, reason: `${name}: ${v.reason}. Allow it, or change the saved profile in your own terminal.`, notice: `${name}: a flows run differs from your saved profile` });
 }
 
 // A self-protection decision, counted in the rule events (report's rules section, D20): its

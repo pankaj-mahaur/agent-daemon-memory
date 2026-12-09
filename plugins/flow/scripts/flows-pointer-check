@@ -1,0 +1,3 @@
+#!/bin/sh
+# Is this run live? (read-only) (agent-daemon-memory flows; built by scripts/build-host-packages.mjs)
+exec node "$(dirname "$0")/../server/flows.mjs" pointer-check "$@"

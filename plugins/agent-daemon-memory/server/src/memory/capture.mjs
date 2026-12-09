@@ -27,24 +27,38 @@ import { findSecrets } from "../security/secret-patterns.mjs";
 import { screenLearning, stripPrivate, neutralizeText } from "../digest/sanitize.mjs";
 import { writeMemoryProposal } from "../digest/proposals.mjs";
 import { ensureProjectDataDir } from "./project-dir.mjs";
-import { classifyCorrection, mcpCaptureRef } from "./metrics.mjs";
+import { alreadyRecorded, attachEventNote, classifyCorrection, mcpCaptureRef } from "./metrics.mjs";
 import { idOfKeys, isProjectId, slugOfKeys } from "./projects.mjs";
-import { PRODUCT } from "../product.mjs";
+import { PRODUCT, command as pinned } from "../product.mjs";
+import { getContext } from "../env/context.mjs";
+
+/** How the user accepts a note: ad's own verb, or the pinned package command. */
+const reviewCmd = () => (getContext().appId === "ad" ? "ad review" : pinned("review"));
 
 export const LEARNING_KINDS = Object.freeze(["pattern", "gotcha", "decision", "tool"]);
 const WINDOW_MS = 10 * 60 * 1000;
 const PER_WINDOW = 20;
 const PER_PROCESS = 100;
 const HOOKS_FRESH_MS = 30 * 60 * 1000;
+const HOOK_EVENT_WINDOW_MS = 30 * 60 * 1000;
+
+/** The prompt hook recorded this correction (or a paraphrase) in this project within 30 minutes. */
+function hookEventNear(handle, keys, text, now) {
+  return alreadyRecorded(handle, { keys, text, source: "hooks", since: new Date(now - HOOK_EVENT_WINDOW_MS).toISOString(), now });
+}
 
 export const TEXTS = Object.freeze({
-  saved: (t) => `Saved for review: "${t}". It shows in this project's searches as unreviewed; it reaches your sessions after you accept it (ad review).`,
-  savedGlobal: "Saved for review. Making it a cross-project note also needs your OK in ad review.",
+  saved: (t) => `Saved for review: "${t}". It shows in this project's searches as unreviewed; it reaches your sessions after you accept it (${reviewCmd()}).`,
+  get savedGlobal() {
+    return `Saved for review. Making it a cross-project note also needs your OK in ${reviewCmd()}.`;
+  },
   duplicate: (t) => `Already known: "${t}".`,
   quarantined: "Saved for review only: it reads like an instruction to an agent, not a lesson.",
   secret: (kind) => `Not saved: that looks like it contains a secret (${kind}). Leave the secret out and try again.`,
-  unbound: `Not saved: this memory server isn't bound to a project. Install with npx ${PRODUCT.package} install to get per-project memory here.`,
-  rateLimited: "Not saved: too many memory writes this session. Ask the user to run ad review.",
+  unbound: `Not saved: this memory server isn't bound to a project. Install with ${pinned("install")} to get per-project memory here.`,
+  get rateLimited() {
+    return `Not saved: too many memory writes this session. Ask the user to run ${reviewCmd()}.`;
+  },
   hooksActive: "This host's hooks already capture corrections; nothing extra saved.",
 });
 
@@ -150,7 +164,19 @@ export async function captureExplicit({ kind, fields, scope, host = null, mode =
   if (secret) return { status: "rejected-secret", message: TEXTS.secret(secret.kind) };
   if (!text) throw new Error("nothing left to save once private parts were removed.");
 
-  const handle = await db();
+  let handle;
+  try {
+    handle = await db();
+  } catch (e) {
+    if (e?.code !== "AD_STORE_NEWER") throw e;
+    // A newer version owns the store: hold the note in the project's journal, as hooks do;
+    // that version drains it. An agent's words: the speaker is the agent.
+    const { appendLearnings } = await import("../hooks/journal.mjs");
+    const entry = { type: kind === "correction" ? "correction" : "pattern", text, evidence_quote: evidence, evidence_speaker: "agent", source_speaker: "agent", scope: "project", tags: ["mcp"] };
+    const w = await appendLearnings({ cwd: scope.dir, entries: [entry] });
+    if (!w.ok) throw e;
+    return { status: "journaled", message: "The memory store belongs to a newer version: saved to this project's journal; that version adds it." };
+  }
   if (!handle) throw new Error("Memory store unavailable (better-sqlite3 not installed). Run ad doctor.");
   if (mode === "auto" && hooksActive(handle, host, scope.keys, now)) return { status: "hooks-active", message: TEXTS.hooksActive };
 
@@ -158,8 +184,12 @@ export async function captureExplicit({ kind, fields, scope, host = null, mode =
   // The process ref ties them to what this server showed (it never learns the host session).
   // An agent can't inflate the report: one event per text per process (metrics.mjs),
   // a reword needs two different sessions, and events are capped like saves.
-  if (note.category === "correction" && eventLimiter.take(now)) {
+  // The prompt hook may have recorded these words already (explicit mode, or hooks not
+  // seen as active): one correction, one event.
+  let toolEvent = null;
+  if (note.category === "correction" && !hookEventNear(handle, scope.keys, text, now) && eventLimiter.take(now)) {
     const r = classifyCorrection(handle, { keys: scope.keys, text, captureRef: mcpCaptureRef(), source: "tools", host, now });
+    toolEvent = r.eventId ?? null;
     if (r.reword) {
       const old = handle.get("SELECT text FROM learnings WHERE id = ?", [r.learningId]);
       try {
@@ -174,9 +204,17 @@ export async function captureExplicit({ kind, fields, scope, host = null, mode =
   // The project's readable slugs, and its id (P7.1a): a ~slug two folders share is never read.
   const projectId = idOfKeys(scope.keys);
   for (const key of scope.keys.filter((k) => !isProjectId(k) && !k.startsWith("~"))) {
-    if (sameNote(handle, key, text, nk, projectId)) return { status: "duplicate", message: TEXTS.duplicate(neutralizeText(text)) };
+    const dup = sameNote(handle, key, text, nk, projectId);
+    if (dup) {
+      attachEventNote(handle, toolEvent, dup.id);
+      return { status: "duplicate", message: TEXTS.duplicate(neutralizeText(text)) };
+    }
   }
-  if (projectId && sameNote(handle, slugOfKeys(scope.keys), text, nk, projectId)) return { status: "duplicate", message: TEXTS.duplicate(neutralizeText(text)) };
+  const dupId = projectId ? sameNote(handle, slugOfKeys(scope.keys), text, nk, projectId)?.id : null;
+  if (dupId != null) {
+    attachEventNote(handle, toolEvent, dupId);
+    return { status: "duplicate", message: TEXTS.duplicate(neutralizeText(text)) };
+  }
   if (!limiter.take(now)) return { status: "rate-limited", message: TEXTS.rateLimited };
 
   // This server process, never an id the agent supplied: session identity behind the
@@ -209,6 +247,8 @@ export async function captureExplicit({ kind, fields, scope, host = null, mode =
   }
 
   const id = await insertLearning({ ...row, appliedTo: "proposed:mcp", status: "pending", promoteRequest: note.wantsGlobal ? "global" : null });
+  // The event's note (a duplicate's is attached above).
+  attachEventNote(handle, toolEvent, id);
   if (!id) return { status: "duplicate", message: TEXTS.duplicate(neutralizeText(text)) };
   const stamp = new Date(now).toISOString();
   const proposalPaths = [];

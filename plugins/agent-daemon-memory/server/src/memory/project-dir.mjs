@@ -32,8 +32,8 @@ const isDir = (p) => {
 
 // Under node --test with the user's real home, a per-process temp folder:
 // no test writes the user's ad root (lock.mjs does the same for locks).
-function root() {
-  if (process.env.NODE_TEST_CONTEXT && !process.env.AD_ROOT) {
+function root(env = process.env) {
+  if (env.NODE_TEST_CONTEXT && !env.AD_ROOT) {
     let real = null;
     try {
       real = os.userInfo().homedir;
@@ -42,7 +42,7 @@ function root() {
     }
     if (real && path.resolve(real).toLowerCase() === path.resolve(os.homedir()).toLowerCase()) return path.join(os.tmpdir(), `ad-test-root-${process.pid}`);
   }
-  return adRoot();
+  return adRoot({ env });
 }
 
 /** The folder name under adRoot()/projects for `dir`. */
@@ -62,11 +62,11 @@ export function projectFolderName(dir, { platform = process.platform } = {}) {
  * create: false only looks the id up (no registry write): for a caller that
  * only needs to know whether such a folder exists.
  */
-export function outsideDir(cwd, { create = true } = {}) {
-  const legacy = path.join(root(), "projects", projectFolderName(cwd));
-  const id = projectIdOf(path.resolve(cwd), { create: create && !isDir(legacy) });
+export function outsideDir(cwd, { create = true, env = process.env } = {}) {
+  const legacy = path.join(root(env), "projects", projectFolderName(cwd));
+  const id = projectIdOf(path.resolve(cwd), { create: create && !isDir(legacy), env });
   if (!id) return legacy;
-  const byId = path.join(root(), "projects", id);
+  const byId = path.join(root(env), "projects", id);
   return isDir(byId) || !isDir(legacy) ? byId : legacy;
 }
 
@@ -84,19 +84,19 @@ export function moveToIdFolder(dir, id) {
 }
 
 /** @returns {string} where this project's capture files go (not created) */
-export function projectDataDir(cwd) {
+export function projectDataDir(cwd, { env = process.env } = {}) {
   const own = path.join(path.resolve(cwd), PROJECT_FOLDER);
-  if (!isDir(own)) return outsideDir(cwd);
+  if (!isDir(own)) return outsideDir(cwd, { env });
   // Nothing writes into, or adopts into, a .agent-daemon/ the user didn't make: a
   // repository can ship one, with a journal and a .gitignore of its own (01 §7: repo
   // writes none). Only the user's own folder (ad init, marked in ad's registry) is used,
   // by a hook or a command alike; anything else keeps the capture files outside it.
-  if (!ownFolderIsUsers(cwd)) return outsideDir(cwd);
+  if (!ownFolderIsUsers(cwd, { env })) return outsideDir(cwd, { env });
   // A hook never adopts, even into the user's folder (a move under a host's time limit).
-  if (process.env.AD_HOOK_EVENT) return own;
+  if (env.AD_HOOK_EVENT) return own;
   // Only to adopt an outside folder that already exists: no id is made for that
   // (a registry write under its lock, on every hook of an initialised project).
-  const outside = outsideDir(cwd, { create: false });
+  const outside = outsideDir(cwd, { create: false, env });
   // The project got its own folder (ad init) after capture started outside it:
   // bring those files in, so no journal, proposal or memory file is stranded.
   // The folder is claimed by a rename first, so two processes never both adopt it.
@@ -192,4 +192,18 @@ export function rootProjectDirs() {
   } catch {
     return [];
   }
+}
+
+/** The places the project's memory file may be, in the order they are preferred (the first is where it is created). */
+export function projectMemoryCandidates(cwd) {
+  const home = process.env.HOME || process.env.USERPROFILE || os.homedir();
+  return [
+    path.join(projectDataDir(cwd), "memory", "activeContext.md"),
+    path.join(cwd, ".claude", "memory", "MEMORY.md"),
+    path.join(home, ".claude", "projects", encodeProjectPath(cwd), "memory", "MEMORY.md")
+  ];
+}
+
+function encodeProjectPath(p) {
+  return p.replace(/[\\/:]/g, "-");
 }

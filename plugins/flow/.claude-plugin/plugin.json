@@ -1,0 +1,24 @@
+{
+  "name": "flow",
+  "version": "3.4.0",
+  "description": "agent-daemon-memory flows: Typed presets for Claude Code (build, iterate, critique, parallel, fix, project) that run in a guarded git workspace and apply back per file, with undo.",
+  "author": {
+    "name": "Agent Daemon",
+    "url": "https://github.com/pankaj-mahaur/Agent-Daemon"
+  },
+  "homepage": "https://github.com/pankaj-mahaur/agent-daemon-memory",
+  "repository": "https://github.com/pankaj-mahaur/agent-daemon-memory",
+  "license": "MIT",
+  "keywords": [
+    "workflows",
+    "presets",
+    "subagents",
+    "worktree"
+  ],
+  "dependencies": [
+    {
+      "name": "agent-daemon-memory",
+      "version": ">=3.4.0-0 <4"
+    }
+  ]
+}
