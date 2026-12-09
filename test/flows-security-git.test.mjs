@@ -355,3 +355,16 @@ test("M1: a saved check with a shell operator, quote, glob or `..` never becomes
   const cd = rules.filter((r) => r.startsWith(`Bash(cd "${T.replaceAll("\\", "/")}/.claude/worktrees/flows-*" && `));
   assert.deepEqual(cd.map((r) => r.slice(r.indexOf("&& ") + 3, -1)), ["npm test", "pytest -q tests/unit"]);
 });
+
+test("7d: `flows allow --write` refuses a settings file with a duplicate key and leaves it alone", async () => {
+  const { writeAllowRules } = await import("../src/flows/allow-write.mjs");
+  const proj = path.join(tmp, `dk${++n}`);
+  fs.mkdirSync(path.join(proj, ".claude"), { recursive: true });
+  const f = path.join(proj, ".claude", "settings.local.json");
+  const text = '{"permissions":{"allow":["Bash(ls)"]},"permissions":{"allow":[]}}\n';
+  fs.writeFileSync(f, text);
+  const r = await writeAllowRules({ project: proj, root: path.join(tmp, `dkroot${n}`) });
+  assert.equal(r.code, 1);
+  assert.match(r.lines.join("\n"), /twice/);
+  assert.equal(fs.readFileSync(f, "utf8"), text);
+});

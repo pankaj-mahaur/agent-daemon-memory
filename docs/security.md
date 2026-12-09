@@ -183,6 +183,9 @@ git runs are kept out of its reach, and the main thread never trusts what the wo
   later edits); run `flows inplace end --id <id>` first to record them, then undo. When that host can't make
   the workspace, it asks again, naming the files, before falling back to in place: the earlier yes to the
   run does not carry over.
+- **`flows context` names nothing from the repository.** `branch:` is `none|ok|hidden`, `bound:` shows
+  a short hash of each bound skill's name, `repo-skills:` a count: a branch or skill name is text the
+  repository's author chose and the model would read.
 - **Allow rules are not a boundary.** `flows allow` rules hold a `*` where a run id or SHA goes, and a
   host's `*` also matches `..` and extra flags. The rules for the plugin's own files name its absolute
   path (re-run `flows allow --write` after a plugin update), and the guard denies, for the main thread
@@ -197,6 +200,11 @@ git runs are kept out of its reach, and the main thread never trusts what the wo
     release workflow.
 - **Plugins** carry their server with no dependencies to install.
 - **Release artifacts** come with `SHA256SUMS`.
+- **The guard copy** the launcher runs is verified file by file: `guardIntact` hashes every file its
+  manifest lists (regular files only; a link, a `..` entry or a changed file fails) and the hook must be
+  listed; a mismatch refuses to load it. A process running as the same user can still rewrite the copy,
+  its manifest and the record together: that protection depends on the host's sandbox, not on this check.
+- **The second host's hook root** may not hold a backslash on POSIX (Windows keeps it as the separator).
 - **The release build** installs with `npm ci --ignore-scripts` (no dependency install script runs while
   the tarball is built), and every GitHub Action in the workflows is pinned to a full commit SHA.
 - **Marketplace git sources** carry `sha` next to `ref`, so a moved tag can't change what users install.
@@ -206,7 +214,12 @@ git runs are kept out of its reach, and the main thread never trusts what the wo
 - **Backups.** The installer backs up every file it edits before the first
   change, keeps a ledger of what it wrote, and on uninstall restores files it
   didn't otherwise touch byte for byte.
+- **Owner-only.** Backups (`memory/backups/<host>/`) and the folders the installer creates under the
+  ad root are 0o700, backup files 0o600.
 - **Your edits.** An entry you changed by hand is left alone.
+- **Duplicate keys.** The installer, and `flows allow`, refuse to edit a JSON or JSONC settings or mcp
+  file in which an object holds the same key twice, and name the key: tools read such a file
+  differently, so an edit could land on the copy the host ignores.
 - **Removing everything.** `npx agent-daemon-memory@beta uninstall --purge-data`
   also removes the notes:
   - after you type `delete my memory`;
