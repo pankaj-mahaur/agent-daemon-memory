@@ -105,7 +105,7 @@ test("forget removes one project from every store; the other project, the key an
   assert.equal(readAgentKey(root), key);
   assert.equal(readRecord(root, "plans", B, "r1").p, B, "the other project's record still verifies");
   assert.ok(fs.existsSync(path.join(root, "memory", "pack-settings.json")));
-  assert.deepEqual(forgetProject(root, A), { removed: [], failed: [] }, "again: nothing to do");
+  assert.deepEqual(forgetProject(root, A), { removed: [], failed: [], reasons: {} }, "again: nothing to do");
   // The last project: the key still stays.
   forgetProject(root, B);
   assert.equal(recordsRemain(root), false, "the store folders are empty: no record remains");
