@@ -13,6 +13,8 @@ const WRITES = { readOnlyHint: false, destructiveHint: false, idempotentHint: fa
 const SCOPE = { type: "string", enum: ["project", "global", "any"], description: "default any (this project's notes and notes accepted as global)" };
 const LIMIT = (max) => ({ type: "integer", minimum: 1, maximum: max, description: `max results (1–${max})` });
 const ID = { type: "integer", minimum: 1, description: "learning id (shown as [id N] in index results)" };
+const CWD = { type: "string", maxLength: 1024, description: "this project's folder (default) or a linked git worktree of its repository; any other folder is refused" };
+const SESSION = { type: "string", maxLength: 128, description: "the session id the run or status is keyed to; default the host's own session" };
 const closed = (properties, required = []) => ({ type: "object", properties, ...(required.length ? { required } : {}), additionalProperties: false });
 
 /** In a fixed order. */
@@ -90,9 +92,30 @@ export const TOOLS = Object.freeze([
   {
     name: "verify_status",
     title: "Verify status",
-    description: "This project's last verify run: verdict, age and summary path, plus the last recorded test run. Read-only. Check it before saying a change is done.",
-    inputSchema: closed({}),
+    description: "A project folder's last verify run: verdict, age and summary path, plus the last recorded test run. Without cwd it is this project's, plus the newest run in a linked git worktree of it. cwd: this project's folder or a linked worktree of its repository. Read-only. Check it before saying a change is done.",
+    inputSchema: closed({ cwd: CWD, session: SESSION }),
     annotations: { title: "Verify status", ...READ_ONLY },
+  },
+  {
+    name: "verify_run",
+    title: "Run verify",
+    description: "Run the verify engine on a diff: the checks the repo has (syntax, tests), time-boxed to the agent budget (60 s), with the verdict and the pass/fail counts. Runs the repo's own test scripts; read-only and plan-only work modes run nothing, and a run that verified nothing or whose counts are unknown is never a pass. cwd: this project's folder (default) or a linked git worktree of its repository; any other folder is refused.",
+    inputSchema: closed({ cwd: CWD, budget: { type: "string", enum: ["agent"], description: "agent only (60 s); default agent" }, session: SESSION }),
+    annotations: { title: "Run verify", ...WRITES },
+  },
+  {
+    name: "verify_trust",
+    title: "Verify trust",
+    description: "The trust gate on a diff: did a changed test get weakened, skipped or deleted since base (a ref or sha, default HEAD)? Mutation testing on the changed lines runs only when mutate is true, with a tool the repo already has (nothing is downloaded), and is skipped in read-only and plan-only work modes. cwd: this project's folder (default) or a linked git worktree of its repository.",
+    inputSchema: closed({ cwd: CWD, base: { type: "string", maxLength: 200, description: "ref or sha to diff against; default HEAD" }, mutate: { type: "boolean", description: "run mutation testing too (default false)" } }),
+    annotations: { title: "Verify trust", ...WRITES },
+  },
+  {
+    name: "verify_plan",
+    title: "Verify plan",
+    description: "What verify would run for this project's current diff: the techniques, the exact commands and why. Read-only: it runs nothing and writes nothing. Look at it before running verify.",
+    inputSchema: closed({}),
+    annotations: { title: "Verify plan", ...READ_ONLY },
   },
 ]);
 

@@ -21,8 +21,8 @@ const made = [];
 after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
-const PACK = ["verify", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"];
-const COMMANDS = ["remember", "recall", "report", "forget", "restore", "mode", "verify-run", "verify-report", "verify-plan", "verify-trust", "wrap-up"].map((c) => `${PRODUCT.package}-${c}`);
+const PACK = ["verify-change", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"];
+const COMMANDS = ["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust"].map((c) => `${PRODUCT.package}-${c}`);
 
 function home(answer = "") {
   const h = fs.mkdtempSync(path.join(os.tmpdir(), "ad-vp-flow-"));
@@ -56,11 +56,11 @@ test("setup installs the commands, the six pack skills and the guard entry; doct
   assert.equal(await S.setup({ ctx: t.ctx, hosts: ["codex"] }), 0, t.text());
   for (const n of COMMANDS) assert.match(fs.readFileSync(path.join(t.dir(n), "agents", "openai.yaml"), "utf8"), /allow_implicit_invocation: false/, `${n}: typed only`);
   for (const n of PACK) {
-    assert.match(fs.readFileSync(path.join(t.dir(n), "agents", "openai.yaml"), "utf8"), /allow_implicit_invocation: true/, `${n}: the model may pick it`);
+    assert.match(fs.readFileSync(path.join(t.dir(n), "agents", "openai.yaml"), "utf8"), new RegExp(`allow_implicit_invocation: ${n === "verify-change"}`), `${n}: only the router is model-invocable`);
     assert.ok(fs.existsSync(path.join(t.dir(n), ".ad-skill.json")), `${n}: marked`);
   }
   assert.ok(fs.existsSync(path.join(t.dir("verify-tests"), "references", "unit.md")), "references come along");
-  const skill = fs.readFileSync(path.join(t.dir("verify"), "SKILL.md"), "utf8");
+  const skill = fs.readFileSync(path.join(t.dir("verify-change"), "SKILL.md"), "utf8");
   assert.ok(skill.includes(`node "${path.join(t.adRoot, "memory", "launch", "run.mjs").replace(/\\/g, "/")}" verify plan`), "the engine is the launcher's verify verb");
   assert.doesNotMatch(skill, /CLAUDE_PLUGIN_ROOT/);
   seedState(t);

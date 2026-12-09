@@ -393,15 +393,14 @@ const readHooks = (file) => {
  * when this is true, so nothing runs twice. An --ad-only entry runs no memory step.
  */
 export function adStepInClaudeSettings(step, opts = {}) {
-  // ownOnly: only entries this package wrote (the launcher setup installs, or this copy's own
-  // dispatcher) count. A step newer than ad's own dispatcher (verify-guard) is never
-  // credited to ad's dispatcher, which doesn't run it.
+  // ownOnly: only entries this package wrote (the launcher setup installs, or this copy's own dispatcher)
+  // count. A step newer than ad's own dispatcher (the wrap-up's, verify-guard) is never credited to ad's dispatcher, which doesn't run it.
   const own = (info) => !opts.ownOnly || info.launcher === true || isOwnDispatcher(info.script);
   return claudeSettingsFiles(opts).some((file) => ourHandlers(readHooks(file)).some((o) => !o.info.plugin && o.handler.if === undefined && !o.info.adOnly && own(o.info) && entryAlive(o.info, { env: { ...process.env, ...(opts.env ?? {}) } }) && o.info.steps.includes(step)));
 }
 
 /** Steps only this package's own entries run: the plugin credits no other dispatcher with them. */
-export const OWN_ONLY_STEPS = Object.freeze(["verify-guard", "verify-recorder", ...WRAPUP_STEPS]);
+export const OWN_ONLY_STEPS = Object.freeze([...WRAPUP_STEPS, "verify-guard", "verify-recorder"]);
 
 /**
  * Steps run by more than one of ad's entries across the given sources.

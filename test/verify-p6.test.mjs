@@ -167,7 +167,7 @@ test("modes: a corrupt session mode record fails safe (runs nothing, says so)", 
 
 test("router: its 41 rows match COVERAGE.md row for row, and every link resolves", () => {
   const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-  const router = path.join(ROOT, "skills", "verify", "verify", "SKILL.md");
+  const router = path.join(ROOT, "skills", "verify", "verify-change", "SKILL.md");
   const text = fs.readFileSync(router, "utf8");
   const cov = fs.readFileSync(path.join(ROOT, "docs", "COVERAGE.md"), "utf8");
   const covRows = [...cov.matchAll(/^\| (\d+) \| ([^|]+?) \| ([^|]+?) \| ([^|]+?) \|/gm)].map((m) => ({ n: m[1], name: m[2], refs: [...m[3].matchAll(/\(\.\.\/skills\/verify\/([^)]+)\)/g)].map((x) => x[1]), who: m[4].trim() }));

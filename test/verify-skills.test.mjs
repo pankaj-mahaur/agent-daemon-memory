@@ -51,12 +51,14 @@ test("the pack has its P1 entry skill", () => {
   assert.ok(skills.includes("verify-tests"), skills.join(", "));
 });
 
-test("every entry skill: named for its folder, model-invocable, triggers first, within the listing and body budgets", () => {
+test("every pack skill: named for its folder, only the router model-invocable, triggers first, within the listing and body budgets", () => {
   for (const s of skills) {
     const { meta, body } = front(read(path.join(PACK, s, "SKILL.md")));
     assert.equal(meta.name, s);
     assert.match(s, /^verify(-[a-z]+)?$/);
-    assert.equal(meta["disable-model-invocation"], undefined, `${s}: the model picks it`);
+    // The router (verify-change) is the one skill the model picks; the technique skills are read through it (plan v16.2).
+    if (s === "verify-change") assert.equal(meta["disable-model-invocation"], undefined, `${s}: the model picks it`);
+    else assert.equal(meta["disable-model-invocation"], "true", `${s}: reached through the router, not listed`);
     assert.match(meta.description, /\bUse (when|after|before)\b/, `${s}: says when to use it`);
     assert.ok(meta.description.indexOf("Use ") < 200, `${s}: triggers early in the description`);
     const listed = meta.description.length + (meta.when_to_use ?? "").length;
@@ -68,7 +70,7 @@ test("every entry skill: named for its folder, model-invocable, triggers first, 
 
 test("every technique reference: the eight sections in order, a scaffold that says what was run, within size", () => {
   for (const s of skills) {
-    if (s === "verify") continue; // the router holds no technique of its own
+    if (s === "verify-change") continue; // the router holds no technique of its own
     const dir = path.join(PACK, s, "references");
     // One source: verify-tests holds the shared core and evidence format; other packs link to them.
     const core = s === "verify-tests" ? "_core.md" : "../../verify-tests/references/_core.md";
@@ -108,7 +110,7 @@ const R2_VERIFIED = ["Stryker", "mutmut", "cargo mutants", "cargo-mutants", "PIT
 
 test("every VERIFIED tool mark names a tool from the verified research set", () => {
   for (const s of skills) {
-    if (s === "verify") continue; // the router holds no technique of its own
+    if (s === "verify-change") continue; // the router holds no technique of its own
     const dir = path.join(PACK, s, "references");
     for (const f of fs.readdirSync(dir)) {
       const text = read(path.join(dir, f));
@@ -169,7 +171,7 @@ const R2_UNVERIFIED = ["fast-check", "Hypothesis", "proptest", "jqwik", "rapid",
 
 test("every unverified tool sits next to a probe-at-runtime mark", () => {
   for (const s of skills) {
-    if (s === "verify") continue; // the router holds no technique of its own
+    if (s === "verify-change") continue; // the router holds no technique of its own
     const dir = path.join(PACK, s, "references");
     for (const f of fs.readdirSync(dir)) {
       for (const line of read(path.join(dir, f)).split("\n")) {
@@ -192,7 +194,7 @@ test("one download rule across every pack: pinned tools or local images only, do
   assert.match(core, /only for tools already pinned in the repo's lockfile or config, or images already present locally/);
   assert.match(core, /Any download [^.]*needs the user's OK/);
   for (const s of skills) {
-    if (s === "verify") continue; // the router holds no technique of its own
+    if (s === "verify-change") continue; // the router holds no technique of its own
     const dir = path.join(PACK, s, "references");
     const files = [path.join(PACK, s, "SKILL.md"), ...(fs.existsSync(dir) ? fs.readdirSync(dir).map((f) => path.join(dir, f)) : [])];
     for (const f of files) {
@@ -204,7 +206,7 @@ test("one download rule across every pack: pinned tools or local images only, do
 });
 
 test("the router (P6): front-loaded triggers, the plan step, every technique of COVERAGE.md linked, the honesty rules, modes", () => {
-  const text = read(path.join(PACK, "verify", "SKILL.md"));
+  const text = read(path.join(PACK, "verify-change", "SKILL.md"));
   const { meta, body } = front(text);
   assert.ok(meta.description.length + meta.when_to_use.length <= 1536);
   for (const t of ["before saying done", "after changing code", "which checks to run", "verify this change"]) assert.ok(meta.description.includes(t), `trigger: ${t}`);

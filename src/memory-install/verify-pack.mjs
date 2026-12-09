@@ -14,8 +14,11 @@ import path from "node:path";
 import { PRODUCT } from "../product.mjs";
 import { codexSkillName } from "./command-skills.mjs";
 
+/** The one model-invocable pack skill (the router). The five technique skills are `disable-model-invocation: true` and are read through it (plan v16.2). */
+export const ROUTER = "verify-change";
+
 /** The pack's skill folders, the router first. Pinned equal to scripts/build-host-packages.mjs's list by test. */
-export const VERIFY_PACK_SKILLS = Object.freeze(["verify", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"]);
+export const VERIFY_PACK_SKILLS = Object.freeze(["verify-change", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"]);
 
 const hasPack = (dir) => VERIFY_PACK_SKILLS.every((s) => fs.existsSync(path.join(dir, s, "SKILL.md")));
 
@@ -55,8 +58,8 @@ function shortDescription(skillMd) {
 /**
  * One pack skill's files for the host's skills folder → [{ path (relative to the folder), text }].
  * SKILL.md and references/*.md from the source, the engine path rewritten, and
- * agents/openai.yaml that lets the model pick the skill on its own (the pack's entry
- * skills are model-invocable; the typed commands are the separate, explicit-only skills).
+ * agents/openai.yaml: only the router (verify-change) is picked by the model on its own; the
+ * technique skills are explicit-only, reached through the router, as are the typed commands.
  */
 export function renderPackSkill(skill, { src, launcher, host = "codex" }) {
   if (!VERIFY_PACK_SKILLS.includes(skill)) throw new Error(`unknown pack skill: ${skill}`);
@@ -87,7 +90,7 @@ export function renderPackSkill(skill, { src, launcher, host = "codex" }) {
   for (const n of names) files.push({ path: `references/${n}`, text: rewrite(`references/${n}`, fs.readFileSync(path.join(refs, n), "utf8")) });
   files.push({
     path: "agents/openai.yaml",
-    text: ["interface:", `  display_name: ${yaml(`${PRODUCT.displayName}: ${skill}`)}`, `  short_description: ${yaml(shortDescription(skillMd) ?? `${PRODUCT.displayName}'s ${skill} skill.`)}`, "policy:", "  allow_implicit_invocation: true", ""].join("\n"),
+    text: ["interface:", `  display_name: ${yaml(`${PRODUCT.displayName}: ${skill}`)}`, `  short_description: ${yaml(shortDescription(skillMd) ?? `${PRODUCT.displayName}'s ${skill} skill.`)}`, "policy:", `  allow_implicit_invocation: ${skill === ROUTER}`, ""].join("\n"),
   });
   return files;
 }

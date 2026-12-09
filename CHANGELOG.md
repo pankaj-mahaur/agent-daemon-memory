@@ -18,6 +18,14 @@
 - Change: flows' own word for where a run's edits go is "workspace" everywhere: `flows state
   init` takes `--workspace workspace|critique|main-thread` (was `--mode`), and the run
   pointer's key is `workspace`.
+- Changed (skill listing budget, plan v16.2): the verification router skill is renamed
+  `verify-change` (it was `verify`; the typed commands `verify-run`, `verify-report`,
+  `verify-plan`, `verify-trust` keep their names). It is now the pack's only model-invocable skill:
+  the five technique skills (`verify-tests`, `verify-quality`, `verify-security`, `verify-ui`,
+  `verify-ship`) carry `disable-model-invocation: true` (and `allow_implicit_invocation: false`
+  in the setup route's `agents/openai.yaml`) and the router reads them. The plugin's model-invocable skill
+  listing drops from about 4,700 to about 1,150 characters, held under 5,000 by
+  `test/skill-listing-budget.test.mjs`; the plugin ships 11 typed commands, held at 15 or fewer.
 - New: the session-end learning loop (M5, [docs/session-end.md](docs/session-end.md)). At the end of a
   session that changed something or drew a correction, one pass in your own session turns what
   happened into proposals (skills, doc edits, new docs, notes, a handoff, test gaps) that wait in
@@ -69,6 +77,42 @@
 - Change: `prove` is a typed alias with no setting, the `debug` slot is `diagnose`, and the six `*-run`
   workflows say they are started by their preset. A part step on a preset without a part cap no longer
   stops (and brakes) the run.
+- New (verify from flows, S-VX): three MCP tools put the verify engine in an agent's hands.
+  `verify_run({cwd?, budget?, session?})` runs the checks on the 60-second agent budget and
+  returns the verdict and counts; `verify_trust({cwd?, base?, mutate?})` is the trust gate
+  against a ref or sha, with mutation only when asked and a tool is already installed (no
+  downloads); `verify_status({cwd?, session?})` now takes a folder and a session and, with no
+  `cwd`, also names the newest run in a linked worktree. `cwd` must be the server's project
+  folder or a linked git worktree of the same repository (same `git --git-common-dir`, a
+  work tree's top, listed by `git worktree list`); anything else is refused. Work modes
+  apply: `read-only` and `plan-only` run nothing, a tool call can only tighten the mode and
+  never runs more than the agent budget, and results are scrubbed. Run state now records
+  `worktreeOf`, and the engine reads `CLAUDE_CODE_SESSION_ID` when there is no `--session`
+  or `AD_SESSION_ID`.
+- Changed (verify): tests that ran and exited 0 without counts the engine can read (a plain
+  `node test.js`) report `Ran, exit 0, counts unknown. This is not a pass.` (verdict
+  `counts-unknown`) instead of `Incomplete`. Counts are also read from plain TAP, `cargo
+  test`, `go test -v` and `bun test`.
+- Verification, languages: the engine now runs Go, Rust and Java/Kotlin end to end. Go gets
+  `go test -json ./...` and `go vet ./...` (each Go module the diff touches), Rust gets
+  `cargo test` (the touched crates of a workspace, `-p`) and `cargo clippy` where it is
+  installed, Maven gets `mvn -q test` (touched modules, `-pl … -am`) and Gradle its wrapper
+  or installed `gradle` (`cleanTest test`, touched subprojects). Pass, fail and skip counts
+  come from each runner (go test events, cargo's result lines, the surefire and Gradle XML
+  reports). A toolchain that isn't installed is reported as not set up, with the step for
+  your OK, and the run is incomplete, never a pass; verify downloads no toolchain (a Gradle
+  wrapper runs only when its distribution is already cached; `GOTOOLCHAIN=local`,
+  `RUSTUP_AUTO_INSTALL=0` and Gradle's JDK auto-download off are set for the checks). On
+  Windows Maven's `mvn.cmd` runs as `java` on its classworlds jar, with no shell. Go, Rust,
+  Java and Kotlin are no longer listed as unsupported. See docs/verification.md.
+- New: the `verify_plan` MCP tool (read-only, no parameters): what verify would run for the
+  project's current diff, the commands and why, without running or writing anything.
+- New: lessons from repeated failures. When the same check fails for the same reason in
+  two verify runs (a service not running, a config or dependency missing), verify offers a
+  note for your review. The reason is a code from a fixed list, never the output; the text is
+  scrubbed and holds no output or path; it is saved pending and only active after you accept
+  it in your own terminal, never accepted by verify (a row that comes back active, provisional
+  or accepted is removed again). A secret-looking folder name is redacted in the evidence.
 - Verification, install polish: setup copies the six pack skills (each with its references) into the host's own skills folder on the route that has no plugin skills folder, the model-invocable entry skills beside the typed commands, with a marker and a sha256 per folder. Setting up again replaces only our unchanged folders and names a folder you edited, or one that isn't ours, as kept; uninstall removes only folders that still carry our marker. The skills name the launcher's `verify` verb as the engine. `doctor` gets verify rows (engine, pack skills per host with count and version, guard entry, settings, recorder entry, state size), each with a fix hint. `uninstall` lists the verify state as data left on disk; `uninstall --purge-data` deletes it after the typed confirmation. State files carry a format number and a file of another format is ignored, never a crash (a plugin update can leave one). See [docs/verification.md](docs/verification.md).
 - Verification router: the `verify` skill plans first (`verify.mjs plan`), routes each of
   the 41 techniques to its pack skill and reference, and holds the honesty rules (fresh

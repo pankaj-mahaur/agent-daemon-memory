@@ -196,7 +196,7 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
   // rules check stays the setup entry's. Passes through when that entry runs the guard (D21).
   async function pluginGuardMain() {
     try {
-      const input = (await io()).parseJson(over ? text.slice(0, 1024 * 1024) : text);
+      const { input } = (await io()).parseWhole(text, { over });
       const G = await import("../verify/guard.mjs");
       if (!input || !G.guardApplies(input)) return print({}), 0;
       const { hostOf } = await import("./host-capabilities.mjs");

@@ -305,16 +305,18 @@ test("H1: a time box kills grandchildren too (child -> grandchild sleep)", async
   assert.ok(!fs.existsSync(marker), "grandchild was killed");
 });
 
-test("H2: a planned test step that was skipped makes the run incomplete, never a pass", () => {
+test("H2: a planned test step that was skipped makes the run incomplete, never a pass; unreadable counts are counts-unknown", () => {
   const plan = { budget: "agent", skipped: [], noTests: [], techniques: [{ id: "unit-tests" }] };
   const results = [{ id: "syntax", status: "pass" }, { id: "unit-tests", status: "skip", reason: "vitest not installed" }];
   assert.equal(verdict(plan, results), "incomplete");
   const s = renderSummary({ plan, results });
   assert.doesNotMatch(s, /All selected checks passed/);
   assert.match(s, /not a pass/);
-  // Tests ran but their counts couldn't be read: not a clean pass either.
+  // Tests ran but their counts couldn't be read: not a clean pass either, and said as what it is.
   const unknown = [{ id: "unit-tests", status: "pass", counts: null }];
-  assert.equal(verdict(plan, unknown), "incomplete");
+  assert.equal(verdict(plan, unknown), "counts-unknown");
+  assert.doesNotMatch(renderSummary({ plan, results: unknown }), /All selected checks passed|Incomplete/);
+  assert.match(renderSummary({ plan, results: unknown }), /Ran, exit 0, counts unknown\..*This is not a pass/);
   assert.match(renderSummary({ plan, results: unknown }), /tests ran, counts unknown/);
 });
 

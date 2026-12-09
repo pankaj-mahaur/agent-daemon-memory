@@ -1,12 +1,12 @@
 ---
-name: verify
-description: "Routes verification: picks which checks fit the change and how to prove it works. Use before saying done, fixed or passing; after changing code; when asked which checks to run, to verify this change, test it or prove it works. Runs the verify engine's plan, reads it, then sends each technique to the right verify-* pack skill and reference."
-when_to_use: "Code changed this session and nothing has verified it since; about to claim done, fixed, passing or ready; the user asks which checks to run, what to test, verify this change, check it, prove it, is it safe to ship; unsure which verify-* skill fits."
+name: verify-change
+description: "Routes verification: picks which checks fit the change and how to prove it works. Use before saying done, fixed or passing; after changing code; when asked which checks to run, to verify this change, test it or prove it works. Runs the verify engine's plan, reads it, then reads the technique skill (verify-tests, verify-quality, verify-security, verify-ui, verify-ship) and reference that carries each technique."
+when_to_use: "Code changed this session and nothing has verified it since; about to claim done, fixed, passing or ready; the user asks which checks to run, what to test, verify this change, check it, prove it, is it safe to ship; unsure which technique fits."
 ---
 
-# Verify (router)
+# Verify change (router)
 
-The entry point for verification. Plan first, then route each technique to the pack skill that carries it. The pack skills hold the how; this skill holds the order and the honesty rules.
+The entry point for verification, and the only model-invocable skill of the pack (so the skill list stays short). Plan first, then route each technique to the technique skill that carries it. The technique skills hold the how; this skill holds the order and the honesty rules.
 
 ## 1. Plan (runs nothing)
 
@@ -16,7 +16,7 @@ Run the engine's plan from the project folder, once:
 node "${CLAUDE_PLUGIN_ROOT}/server/verify.mjs" plan
 ```
 
-(Without the plugin: `npx -y agent-daemon-memory verify plan`. The user can type the `verify-plan` command for the same output.)
+(Without the plugin: `npx -y agent-daemon-memory verify plan`. The user can type the `verify-plan` command for the same output; where the memory MCP server is connected, the read-only `verify_plan` tool prints it too.)
 
 Read the plan: the techniques that fit the diff, the ones skipped and why, the budget and the work mode. If the plan says "No applicable technique", say so: that is not a pass.
 
@@ -41,7 +41,7 @@ No mode grants permission to deploy, publish, spend, or touch a shared environme
 - Tests changed in this diff? Run the trust gate: `verify.mjs trust` (or the `verify-trust` command). It flags weakened, skipped or deleted tests and mutation-tests changed lines when a mutation tool is already installed. A trust flag blocks a "done" until explained.
 - The last summary: `verify.mjs report` (or `verify-report`).
 
-Which pack skill:
+Which technique skill (the model does not list these; open the file next to this skill's folder, `../<name>/SKILL.md`, then the reference it names):
 
 - **verify-tests**: unit, functional, component, regression (red then green), smoke, coverage, mutation, property-based, fuzz.
 - **verify-quality**: static analysis and lint, formal verification, benchmarks, contract, performance.

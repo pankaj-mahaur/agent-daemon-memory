@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { redactSecrets } from "../security/secret-patterns.mjs";
 import { STATE_FORMAT, verifyDir, writePrivate } from "./state.mjs";
+import { isCause } from "./causes.mjs";
 
 export const EVIDENCE_DAYS = 14;
 const DAY = 24 * 60 * 60 * 1000;
@@ -24,10 +25,13 @@ export function scrubCommand(argv) {
 /** The record stored for one technique result: fixed fields only. */
 export function evidenceRecord(r) {
   return {
-    technique: String(r.id),
-    stack: String(r.stack ?? "."),
+    technique: redactSecrets(String(r.id)).text,
+    // A folder name is the project's own, but a secret in one is still never stored.
+    stack: redactSecrets(String(r.stack ?? ".")).text,
     status: String(r.status),
     reason: r.reason ? redactSecrets(String(r.reason)).text : undefined,
+    // A code from the fixed list (causes.mjs), never the output's words.
+    ...(isCause(r.cause) ? { cause: r.cause } : {}),
     exitCode: typeof r.exitCode === "number" ? r.exitCode : null,
     durationMs: Math.round(Number(r.durationMs) || 0),
     counts: r.counts ? { passed: r.counts.passed | 0, failed: r.counts.failed | 0, skipped: r.counts.skipped | 0, total: r.counts.total | 0, runner: String(r.counts.runner ?? "") } : null,

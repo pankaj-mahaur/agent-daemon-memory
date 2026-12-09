@@ -14,9 +14,9 @@
 
 import { PRODUCT, pinnedCommand } from "../product.mjs";
 
-export const COMMANDS = Object.freeze(["remember", "recall", "report", "forget", "restore", "mode", "verify-run", "verify-report", "verify-plan", "verify-trust", "wrap-up"]);
+export const COMMANDS = Object.freeze(["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust"]);
 // The verification commands (verification plan D3): typed names distinct from the
-// model-invocable verify-* entry skills. Each runs the verify engine once.
+// model-invocable verify-change entry skill. Each runs the verify engine once.
 export const VERIFY_COMMANDS = Object.freeze({ "verify-run": "run --budget full", "verify-report": "report", "verify-plan": "plan", "verify-trust": "trust" });
 export const COMMAND_HOSTS = Object.freeze(["claude-code", "codex"]);
 
@@ -74,7 +74,7 @@ const DESCRIPTIONS = {
   mode: (host) => `Shows or sets the work mode for this session (auto, plan-only, read-only, guided, part-by-part, step-through, nonstop, loop, parallel, commit-each, ship). Use when the user types ${invocation(host, "mode")} [name|off].`,
 };
 
-const HINTS = { remember: "<what to remember>", recall: "[topic]", report: "", forget: "<#number or last>", restore: "<#number>", mode: "[name|off]", "verify-run": "", "verify-report": "", "verify-plan": "", "verify-trust": "", "wrap-up": "[skip | --last]" };
+const HINTS = { remember: "<what to remember>", recall: "[topic]", report: "", forget: "<#number or last>", restore: "<#number>", mode: "[name|off]", "wrap-up": "[skip | --last]", "verify-run": "", "verify-report": "", "verify-plan": "", "verify-trust": "" };
 
 function body(host, command, { launcher, cmd }) {
   const typed = invocation(host, command);

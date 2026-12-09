@@ -22,8 +22,11 @@ test("the engine is in both closures: plugin server entries and the npm package 
     assert.deepEqual(c.problems, []);
     for (const f of ["src/verify/detect.mjs", "src/verify/select.mjs", "src/verify/run.mjs", "src/verify/summary.mjs", "src/verify/state.mjs", "src/verify/evidence.mjs", "src/verify/cli.mjs"]) assert.ok(c.files.includes(f), f);
   }
-  // No third-party package in the engine's own closure.
-  assert.deepEqual(mem.closure(["bin/verify.mjs"]).bare, []);
+  // No third-party package in the engine's own closure, but the optional store driver: the
+  // lessons bridge (src/verify/lessons.mjs) opens the memory store only through a dynamic
+  // import behind a try/catch, so a copy without better-sqlite3 runs verify and offers no lessons.
+  assert.deepEqual(mem.closure(["bin/verify.mjs"]).bare.filter((b) => b !== "better-sqlite3"), []);
+  for (const f of ["src/verify/lessons.mjs", "src/verify/causes.mjs", "src/verify/plan.mjs", "src/verify/detect-native.mjs"]) assert.ok(mem.closure().files.includes(f), f);
 });
 
 test("built plugin tree: server/verify.mjs runs the plan on a fixture and prints the summary", () => {
@@ -60,7 +63,7 @@ test("build: the verify pack's references (allowlisted) and agents/*.md are copi
   };
   put("skills/verify/verify-tests/references/unit-tests.md");
   put("skills/verify/verify-tests/references/mutation.md");
-  put("skills/verify/verify/references/router.md");
+  put("skills/verify/verify-change/references/router.md");
   put("skills/verify/verify-tests/references/notes.txt"); // not .md
   put("skills/verify/verify-tests/SKILL.md"); // not under references/
   put("skills/verify/private-pack/references/secret.md"); // not allowlisted
@@ -68,7 +71,7 @@ test("build: the verify pack's references (allowlisted) and agents/*.md are copi
   put("agents/.gitkeep", "");
   const plugin = tmpDir("ad-verify-pack-out-");
   const refs = hosts.writeVerifyPackReferences(plugin, { src: path.join(src, "skills", "verify") });
-  assert.deepEqual(refs.sort(), ["skills/verify-tests/references/mutation.md", "skills/verify-tests/references/unit-tests.md", "skills/verify/references/router.md"]);
+  assert.deepEqual(refs.sort(), ["skills/verify-change/references/router.md", "skills/verify-tests/references/mutation.md", "skills/verify-tests/references/unit-tests.md"]);
   assert.ok(!fs.existsSync(path.join(plugin, "skills", "private-pack")));
   const agents = hosts.writeAgents(plugin, { src: path.join(src, "agents") });
   assert.deepEqual(agents, ["agents/verifier.md"]);
@@ -81,7 +84,7 @@ test("build: the verify pack's references (allowlisted) and agents/*.md are copi
   const v = fs.readFileSync(path.join(plugin2, "agents", "verifier.md"), "utf8");
   assert.match(v, /^name: verifier$/m);
   assert.match(v, /^tools: Read, Grep, Glob$/m, "read-only tools only");
-  assert.deepEqual(hosts.VERIFY_PACK_SKILLS, ["verify", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"]);
+  assert.deepEqual(hosts.VERIFY_PACK_SKILLS, ["verify-change", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"]);
 });
 
 test("build: the real pack ships every entry skill and every reference file", () => {
@@ -89,7 +92,7 @@ test("build: the real pack ships every entry skill and every reference file", ()
   const plugin = tmpDir("ad-verify-pack-real-");
   const skills = hosts.writeVerifyPackSkills(plugin);
   const present = hosts.VERIFY_PACK_SKILLS.filter((s) => fs.existsSync(new URL(`${s}/SKILL.md`, SRC)));
-  for (const s of ["verify", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"]) assert.ok(present.includes(s), `${s} has an entry skill`);
+  for (const s of ["verify-change", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"]) assert.ok(present.includes(s), `${s} has an entry skill`);
   assert.deepEqual(skills.sort(), present.map((s) => `skills/${s}/SKILL.md`).sort());
   const refs = hosts.writeVerifyPackReferences(plugin);
   const expected = hosts.VERIFY_PACK_SKILLS.flatMap((s) => {

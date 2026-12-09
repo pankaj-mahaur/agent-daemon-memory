@@ -98,6 +98,10 @@ const payloads = (project) => [
   [" (correction)", "prompt.submit", { session_id: "s", cwd: project, hook_event_name: "UserPromptSubmit", prompt: "no, actually we use pnpm in this repo, never npm" }],
   [" (large paste)", "prompt.submit", { session_id: "s", cwd: project, hook_event_name: "UserPromptSubmit", prompt: PASTE }],
   ["", "session.start", { session_id: "s", cwd: project, hook_event_name: "SessionStart", source: "startup" }],
+  // The wrap-up loop: an end phrase in the prompt (the state file is written) and a Stop that is no end.
+  [" (end phrase)", "prompt.submit", { session_id: "s", cwd: project, hook_event_name: "UserPromptSubmit", prompt: "ok thanks, bye" }],
+  ["", "stop", { session_id: "s", cwd: project, hook_event_name: "Stop" }],
+  [" (unknown session)", "stop", { session_id: "other", cwd: project, hook_event_name: "Stop" }],
   // Verify P7 (spikes P0e/P0f), all in the tool.before class: the plugin's PreToolUse
   // no-match hot path (no run active: node only), the guard with a run active (a clean
   // test edit: trust.mjs loads and checks), and the opt-in recorder (match and no match).
@@ -105,10 +109,6 @@ const payloads = (project) => [
   [" (verify guard, run active)", "tool.before", { session_id: "g", cwd: project, hook_event_name: "PreToolUse", tool_name: "Edit", tool_input: { file_path: path.join(project, "a.test.js"), old_string: "toBe(1)", new_string: "toBe(1);\n  expect(2).toBe(2)" }, permission_mode: "default" }],
   [" (recorder, no match)", "tool.after", { session_id: "s", cwd: project, hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command: "git status --short" }, tool_response: { stdout: "", exit_code: 0 } }, [], "tool.before"],
   [" (recorder, test run)", "tool.after", { session_id: "s", cwd: project, hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command: "npm test" }, tool_response: { stdout: "# pass 3\n# fail 0\n# tests 3\n", exit_code: 0 } }, [], "tool.before"],
-  // The wrap-up loop: an end phrase in the prompt (the state file is written) and a Stop that is no end.
-  [" (end phrase)", "prompt.submit", { session_id: "s", cwd: project, hook_event_name: "UserPromptSubmit", prompt: "ok thanks, bye" }],
-  ["", "stop", { session_id: "s", cwd: project, hook_event_name: "Stop" }],
-  [" (unknown session)", "stop", { session_id: "other", cwd: project, hook_event_name: "Stop" }],
 ];
 
 /**

@@ -2,6 +2,7 @@
 name: verify-tests
 description: "Proves code changes work with tests that would fail if the code were wrong. Use after changing code, before saying done or fixed, when writing, fixing or reviewing tests, after a bug fix (red then green), or when the user asks to test, verify or check a change. Picks the technique (unit, functional, component, regression, smoke, coverage, mutation, property-based, fuzz), runs the repo's own runner, and reports evidence: command, exit code, counts."
 when_to_use: "Code files changed this session and no test has run since the last edit; a bug fix needs a regression test; tests were added or edited and need a trust check; the user says test it, verify, check, prove it, does it work, run the tests."
+disable-model-invocation: true
 ---
 
 # Verify tests

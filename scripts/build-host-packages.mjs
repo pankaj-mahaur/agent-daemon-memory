@@ -123,7 +123,7 @@ function writeSkill(pluginDir) {
 
 // The verify pack's entry skills whose references/ ship (D17). Only these folders, only
 // references/*.md, only from the repo's source tree.
-export const VERIFY_PACK_SKILLS = ["verify", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"];
+export const VERIFY_PACK_SKILLS = ["verify-change", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"];
 const VERIFY_PACK_SRC = path.join(REPO, "skills", "verify");
 const AGENTS_SRC = path.join(REPO, "agents");
 const mdFiles = (dir) => {

@@ -110,21 +110,23 @@ test("Claude Code: marketplace and plugin manifests, ./ paths, the hooks wrapper
 
 test("Claude Code: the command skills (typed only), the memory skill (model-invocable), README, LICENSE, author, icon", () => {
   const front = (f) => /^---\r?\n([\s\S]*?)\r?\n---/.exec(fs.readFileSync(f, "utf8"))[1];
-  for (const c of ["remember", "recall", "report", "forget", "restore", "mode", "verify-run", "verify-report", "verify-plan", "verify-trust", "wrap-up"]) {
+  for (const c of ["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust"]) {
     const f = path.join(CC_PLUGIN, "skills", c, "SKILL.md");
     assert.match(front(f), /^disable-model-invocation: true$/m, `${c}: only when the user types /${NAME}:${c}`);
     assert.match(front(f), new RegExp(`^name: ${c}$`, "m"));
     assert.ok(fs.readFileSync(f, "utf8").includes(`npx -y ${NAME}@${version} `), `${c}: commands pinned to this version`);
   }
   assert.doesNotMatch(front(path.join(CC_PLUGIN, "skills", NAME, "SKILL.md")), /disable-model-invocation/, "the memory skill stays model-invocable");
-  // The verification pack's entry skills: model-invocable, named for their folder.
-  const PACK = ["verify", "verify-quality", "verify-security", "verify-ship", "verify-tests", "verify-ui"];
+  // The verification pack's skills: the router model-invocable, the techniques not, all named for their folder.
+  const PACK = ["verify-change", "verify-quality", "verify-security", "verify-ship", "verify-tests", "verify-ui"];
   for (const p of PACK) {
     const fm = front(path.join(CC_PLUGIN, "skills", p, "SKILL.md"));
-    assert.doesNotMatch(fm, /disable-model-invocation/, `${p}: the model picks it`);
+    // The router is the pack's one model-invocable skill; the technique skills are read through it (plan v16.2).
+    if (p === "verify-change") assert.doesNotMatch(fm, /disable-model-invocation/, `${p}: the model picks it`);
+    else assert.match(fm, /^disable-model-invocation: true$/m, `${p}: reached through the router`);
     assert.match(fm, new RegExp(`^name: ${p}$`, "m"));
   }
-  assert.deepEqual(fs.readdirSync(path.join(CC_PLUGIN, "skills")).sort(), [NAME, "forget", "recall", "remember", "report", "restore", "mode", "verify-report", "verify-run", "verify-plan", "verify-trust", "wrap-up", ...PACK].sort(), "forget and restore since L5; mode since 3.3.0; the verify commands, the router and the pack entry skills with the verification pack");
+  assert.deepEqual(fs.readdirSync(path.join(CC_PLUGIN, "skills")).sort(), [NAME, "forget", "recall", "remember", "report", "restore", "mode", "wrap-up", "verify-report", "verify-run", "verify-plan", "verify-trust", ...PACK].sort(), "forget and restore since L5; mode since 3.3.0; the verify commands, the router and the pack entry skills with the verification pack");
   // The plugin directory refuses a plugin without a README (40+ words) and a licence; it warns without author and icon.
   const readme = fs.readFileSync(path.join(CC_PLUGIN, "README.md"), "utf8");
   assert.ok(readme.split(/\s+/).filter(Boolean).length >= 40);
