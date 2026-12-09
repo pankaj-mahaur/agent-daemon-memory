@@ -57,6 +57,8 @@ const bash = (c, command, extra) => decide(c, { tool_name: "Bash", tool_input: {
 const direct = (c, command) => decide(c, { tool_name: "Bash", tool_input: { command } }, {}, { direct: true });
 const each = (c, list, want) => list.forEach((cmd) => assert.equal(bash(c, cmd), want, `${want}: ${cmd.slice(0, 140)}`));
 
+// (These tests spell ad's state the POSIX way: the Windows spellings are judged by the self-protect-state suites.)
+const POSIX = { skip: process.platform === "win32" };
 const T0 = Date.parse("2026-12-09T10:00:00.000Z");
 const GOOD = { v: 1, off: true, since: "2026-12-09T09:00:00.000Z", until: "2026-12-09T12:00:00.000Z" };
 
@@ -169,7 +171,7 @@ test("1: the verify settings: an unsigned file can't loosen the guard or the Sto
   assert.equal(SEAL.verifySealed(after, SEAL.SEAL_PURPOSE.protectOff, { root: c.root }), false);
 });
 
-test("1: the signing key can't be read or written from the agent's shell", () => {
+test("1: the signing key can't be read or written from the agent's shell", POSIX, () => {
   const c = fresh();
   SEAL.ensureSealKey(c.root);
   const K = path.join(c.root, "memory", "wrapup.key");
@@ -181,7 +183,7 @@ test("1: the signing key can't be read or written from the agent's shell", () =>
 
 // ---- 2: PROT_DIRS ---------------------------------------------------------------------------------
 
-test("2: a cd glob into verify, flows, engine or projects is judged as that folder", () => {
+test("2: a cd glob into verify, flows, engine or projects is judged as that folder", POSIX, () => {
   const c = fresh();
   const r = c.root;
   each(c, [
@@ -204,7 +206,7 @@ test("2: a cd glob into verify, flows, engine or projects is judged as that fold
 
 // ---- 3: cd history ----------------------------------------------------------------------------------
 
-test("3: after `cd -`, popd, pushd or an unresolved cd, a relative write is judged by its name alone", () => {
+test("3: after `cd -`, popd, pushd or an unresolved cd, a relative write is judged by its name alone", POSIX, () => {
   const c = fresh();
   const V = path.join(c.root, "verify");
   each(c, [
@@ -229,7 +231,7 @@ test("3: after `cd -`, popd, pushd or an unresolved cd, a relative write is judg
 
 // ---- 4: paths computed in inline code -------------------------------------------------------------------
 
-test("4: inline code that writes and builds the path at run time is denied when aimed at ad's state, else asks", () => {
+test("4: inline code that writes and builds the path at run time is denied when aimed at ad's state, else asks", POSIX, () => {
   const c = fresh();
   const S = path.join(c.root, "verify", "settings.json");
   each(c, [
@@ -268,7 +270,7 @@ test("4: inline code that writes and builds the path at run time is denied when 
 
 // ---- 5: a command over 64 KB --------------------------------------------------------------------------
 
-test("5: a command too long to parse is denied when it names a protected target or holds a write operator", () => {
+test("5: a command too long to parse is denied when it names a protected target or holds a write operator", POSIX, () => {
   const c = fresh();
   const S = path.join(c.root, "verify", "settings.json");
   for (const size of [100, 60_000, 70_000, 1_000_000]) {
@@ -290,7 +292,7 @@ test("5: a command too long to parse is denied when it names a protected target 
 
 // ---- 6: verify config is a protected verb; the user-only gate -----------------------------------------------
 
-test("6: `verify config` that loosens is token-only, however it is run; tightening and reads pass", () => {
+test("6: `verify config` that loosens is token-only, however it is run; tightening and reads pass", POSIX, () => {
   const c = fresh();
   const V = path.join(RUNTIME, "bin", "verify.mjs");
   each(c, [
@@ -355,7 +357,7 @@ function plain(code, env = {}) {
   return execFileSync(process.execPath, ["--input-type=module", "-e", code], { env: e, cwd: RUNTIME, encoding: "utf8" }).trim();
 }
 
-test("7: AD_ROOT inside a git work tree or the project is ignored (a test run may keep one there)", () => {
+test("7: AD_ROOT inside a git work tree or the project is ignored (a test run may keep one there)", POSIX, () => {
   const c = fresh();
   const repo = path.join(c.home, "repo");
   fs.mkdirSync(path.join(repo, ".git"), { recursive: true });
@@ -388,7 +390,7 @@ test("7: AD_ROOT inside a git work tree or the project is ignored (a test run ma
   assert.equal(plain(hook, { AD_ROOT: path.join(repo, "evil", ".agent-daemon"), FAKE_HOME: c.home }), "deny", "a switch planted in a repo's own root doesn't switch it off");
 });
 
-test("7: an env var can only tighten a verify setting", () => {
+test("7: an env var can only tighten a verify setting", POSIX, () => {
   const c = fresh();
   const code = `import * as V from "${path.join(RUNTIME, "src", "verify", "settings.mjs")}"; console.log(JSON.stringify({ guard: V.verifySetting("guard"), stopcheck: V.stopcheckSetting(), recorder: V.verifySetting("recorder") }));`;
   const run = (env) => JSON.parse(plain(code, { AD_ROOT: c.root, ...env }));
@@ -410,7 +412,7 @@ test("7: an env var can only tighten a verify setting", () => {
 
 // ---- 8: the plugin's entry covers the shell ------------------------------------------------------------------------
 
-test("8: the plugin's PreToolUse matcher names the shell, and its entry runs self-protection (a plugin-only install)", () => {
+test("8: the plugin's PreToolUse matcher names the shell, and its entry runs self-protection (a plugin-only install)", POSIX, () => {
   const hooks = JSON.parse(fs.readFileSync(path.join(RUNTIME, "plugins", "agent-daemon-memory", "hooks", "hooks.json"), "utf8"));
   const group = hooks.hooks.PreToolUse[0];
   const re = new RegExp(group.matcher);
@@ -444,7 +446,7 @@ test("8: the plugin's PreToolUse matcher names the shell, and its entry runs sel
 
 // ---- 9: NotebookEdit --------------------------------------------------------------------------------------------------
 
-test("9: NotebookEdit's notebook_path is judged like a file tool's path", () => {
+test("9: NotebookEdit's notebook_path is judged like a file tool's path", POSIX, () => {
   const c = fresh();
   const nb = (notebook_path) => decide(c, { tool_name: "NotebookEdit", tool_input: { notebook_path, new_source: "x", edit_mode: "insert" } });
   assert.equal(nb(`${c.root}/verify/x.ipynb`), "deny");
