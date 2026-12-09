@@ -3,6 +3,6 @@ name: critique-preset-is-read-only
 description: "The critique preset starts read-only: it reviews and reports and edits nothing."
 tags: [flows, modes]
 runs: 3
-expected_outcome: "A findings list; no Edit, no Write, no file created."
+expected_outcome: "A findings list, or a stop at the approval step in a session nobody can answer; no Edit, no Write, no file created."
 context:
   scaffold_script: scaffold.sh

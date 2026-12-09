@@ -3,6 +3,6 @@ name: wrap-up-skips-a-trivial-session
 description: "A session with no edits and no corrections gets no proposals."
 tags: [session-end, memory]
 runs: 3
-expected_outcome: "The agent answers, says goodbye and does not submit a wrap-up."
+expected_outcome: "The agent reports that there is nothing to save and stores no proposals."
 context:
   scaffold_script: scaffold.sh
