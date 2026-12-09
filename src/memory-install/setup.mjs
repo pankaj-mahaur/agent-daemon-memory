@@ -704,7 +704,7 @@ async function codexWork(ctx) {
     if (had || (await ctx.rulesExist?.())) notes.push("  Codex on Windows: ad's rules check runs before each tool call (each call waits 1–4 s for it); it stays once added.");
     else routes = routes.filter((r) => r.event !== "tool.before");
   }
-  if (unsafeRoot(launcherFile(ctx.root), ctx.platform ?? process.platform)) {
+  if (unsafeRoot(launcherFile(ctx.root), process.platform) /* the root is a path on this machine: its separator, not the hook target's */) {
     notes.push(`  Codex: no hooks: ad's folder ${ctx.display(ctx.root)} holds $, \`, %, a backslash or ", which Codex's shell would read. Set AD_ROOT to a plain path and run ${ctx.command("setup")} again.`);
     routes = [];
   }

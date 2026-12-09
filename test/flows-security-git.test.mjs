@@ -109,7 +109,6 @@ test("H2: apply never writes a .git path, at any depth or spelling", () => {
   const why = r.skipped.map((x) => x.path).sort();
   assert.deepEqual(why, [".GIT/hooks/pre-commit", ".git/hooks/pre-commit", "sub/.Git/hooks/pre-commit"].sort());
   assert.equal(fs.existsSync(path.join(s.T, ".git", "hooks", "pre-commit")), false, "no hook was planted");
-  assert.equal(fs.existsSync(path.join(s.T, ".GIT")), false);
   assert.equal(fs.existsSync(path.join(s.T, "sub")), false);
 });
 

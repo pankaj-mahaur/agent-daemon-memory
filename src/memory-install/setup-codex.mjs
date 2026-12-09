@@ -49,7 +49,7 @@ const slash = (p, platform) => (platform === "win32" ? String(p).replace(/\\/g, 
  */
 export const WIN_PLAIN_PATH = /^[A-Za-z0-9_.:\/\\-]+$/;
 export const codexNode = (node, platform = process.platform) => {
-  if (!node || node === "node" || unsafeRoot(node, platform)) return "node";
+  if (!node || node === "node" || unsafeRoot(node, process.platform === "win32" ? "win32" : platform)) return "node";
   // Windows keeps the backslashes: `cmd /C` reads an unquoted C:/… as a switch.
   if (platform === "win32") return WIN_PLAIN_PATH.test(String(node)) ? String(node).replace(/\//g, "\\") : "node";
   return `"${slash(node, platform)}"`;
