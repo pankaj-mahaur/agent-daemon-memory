@@ -1,0 +1,71 @@
+{
+  "name": "habits",
+  "plugin": "flow-habits",
+  "description": "Small working habits as typed recipes: spend guard, long-run continuity, progress check, plain-language debrief, backlog grooming, competitor teardown and stakeholder message. None is self-triggering, so none adds to the listing.",
+  "keywords": [
+    "spend",
+    "continuity",
+    "progress",
+    "debrief",
+    "backlog",
+    "teardown"
+  ],
+  "items": [
+    {
+      "id": "spend-guard",
+      "kind": "workflow",
+      "from": "the project's own writing, 2026 (skills/spend-guard)",
+      "origin": "own",
+      "license": "MIT",
+      "note": "rewritten in this product's voice; a skill in the source set, shipped typed (a workflow item) so it never adds to the model's listing"
+    },
+    {
+      "id": "long-run-continuity",
+      "kind": "workflow",
+      "from": "the project's own writing, 2026 (skills/long-run-continuity)",
+      "origin": "own",
+      "license": "MIT",
+      "note": "rewritten in this product's voice; a skill in the source set, shipped typed (a workflow item) so it never adds to the model's listing"
+    },
+    {
+      "id": "progress-check",
+      "kind": "workflow",
+      "from": "the project's own writing, 2026 (skills/status-snapshot)",
+      "origin": "own",
+      "license": "MIT",
+      "note": "rewritten in this product's voice; renamed from status-snapshot: the host has /status and memory has a status verb; a skill in the source set, shipped typed (a workflow item) so it never adds to the model's listing"
+    },
+    {
+      "id": "layman-debrief",
+      "kind": "workflow",
+      "from": "the project's own writing, 2026 (skills/layman-debrief)",
+      "origin": "own",
+      "license": "MIT",
+      "note": "rewritten in this product's voice; a skill in the source set, shipped typed (a workflow item) so it never adds to the model's listing"
+    },
+    {
+      "id": "backlog-grooming",
+      "kind": "workflow",
+      "from": "the project's own writing, 2026 (skills/backlog-grooming)",
+      "origin": "own",
+      "license": "MIT",
+      "note": "rewritten in this product's voice; a skill in the source set, shipped typed (a workflow item) so it never adds to the model's listing"
+    },
+    {
+      "id": "competitor-teardown",
+      "kind": "workflow",
+      "from": "the project's own writing, 2026 (skills/competitor-teardown)",
+      "origin": "own",
+      "license": "MIT",
+      "note": "rewritten in this product's voice; a skill in the source set, shipped typed (a workflow item) so it never adds to the model's listing"
+    },
+    {
+      "id": "stakeholder-message",
+      "kind": "workflow",
+      "from": "the project's own writing, 2026 (skills/stakeholder-message)",
+      "origin": "own",
+      "license": "MIT",
+      "note": "rewritten in this product's voice; a skill in the source set, shipped typed (a workflow item) so it never adds to the model's listing"
+    }
+  ]
+}

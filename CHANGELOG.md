@@ -26,6 +26,14 @@
 - Codex keeps the typed `$agent-daemon-memory-wrap-up` only: no Stop, SessionEnd or PreCompact is
   written for Codex (the W0 results are no-go; documented in docs/session-end.md).
 
+- Flows sources: two new optional packs of typed recipes, `flow-playbooks` (adopt a repo, bake-off,
+  bearings, incident, research, wrap-up, commit-and-ship, nudge loop, recon, spike) and `flow-habits`
+  (spend guard, long-run continuity, progress check, plain-language debrief, backlog grooming,
+  competitor teardown, stakeholder message). None is model-invocable. They merge onto the flows port
+  and need no wiring (`docs/flows-library.md`).
+- New: `npm run check:flows-personal` scans the flows sources for personal content (paths, personal
+  fields, third-person wording, reserved command names) and reads private terms from an untracked
+  file named by `AD_PRIVATE_DENYLIST`.
 - Fix (work modes): the `memory_mode` tool, an agent's call, no longer stamps its changes as the
   user's. It writes `source: "tool"` and may only tighten (`plan-only`, `read-only`, `guided`,
   `part-by-part`, `step-through`): it never relaxes, replaces or clears a mode you set with the mode
@@ -34,7 +42,7 @@
   corrupt everywhere (the verify engine already failed safe; the read-only check now asks before
   writes too). The check before tool calls also covers `NotebookEdit`, as read-only and the trust
   guard already did.
-- Changed (skill listing budget, plan v16.2): the verification router skill is renamed
+- Changed (skill listing budget): the verification router skill is renamed
   `verify-change` (it was `verify`; the typed commands `verify-run`, `verify-report`,
   `verify-plan`, `verify-trust` keep their names). It is now the pack's only model-invocable skill:
   the five technique skills (`verify-tests`, `verify-quality`, `verify-security`, `verify-ui`,
@@ -83,7 +91,28 @@
   tool input are judged as a file tool's when a host routes the call to the check; ad's own entry
   matches the shell and Write/Edit tools only, which `doctor` now says.
 
-- New (verify from flows, S-VX): three MCP tools put the verify engine in an agent's hands.
+- Feature: `install` offers the flow plugin (M6). One line in a terminal, default no; `--flows` opts in
+  in a script and `--no-flows` skips the offer. On Claude Code it runs `claude plugin marketplace add` and
+  `claude plugin install flow@agent-daemon` (or prints the `/plugin` lines with no `claude` or with
+  `AD_SKIP_CLAUDE_CLI=1`) and reads the result from `claude plugin list --json` `errors[]`, never an exit
+  code. On the second host it writes the flows skill folders and TOML agents through flows' own setup (marker and
+  sha, ours only). `doctor` gains `flows.installed`, `flows.version`, `flows.dependency`, `flows.workflows`
+  (conditional on `CLAUDE_CODE_DISABLE_WORKFLOWS`), a row for the second host's files and a "Start here" list of at most 8
+  commands. `uninstall` removes only flow's own entries, skill folders and agent files (a changed or
+  foreign one is kept and reported); `--purge-data` also deletes flows' run data after a typed
+  confirmation. The marketplace build gains `--git-sources <url>`: entries as git sources at
+  `{name}--v{version}` tags (not used by the release yet).
+- Feature: flows, the typed presets for Claude Code (`/flow:build`, `iterate`, `critique`, `parallel`,
+  `fix`, `project`), ships from this repository as a second plugin, `flow`, in the same marketplace and
+  version as `agent-daemon-memory`. It depends on memory (`>=<line>.0-0 <next major`), and memory is
+  unchanged when it is absent: the store version, the default hooks and the default MCP tool list do not
+  move (`test/flows-isolation.test.mjs`). The `flows` verb of the memory CLI holds its settings, run
+  counters and the second host's setup. The plugin keeps its scripts in `scripts/` and runs them by path, so its
+  tree has no `bin/` folder. The release check now asserts that flows is complete.
+- Change: `prove` is a typed alias with no setting, the `debug` slot is `diagnose`, and the six `*-run`
+  workflows say they are started by their preset. A part step on a preset without a part cap no longer
+  stops (and brakes) the run.
+- New (verify from flows): three MCP tools put the verify engine in an agent's hands.
   `verify_run({cwd?, budget?, session?})` runs the checks on the 60-second agent budget and
   returns the verdict and counts; `verify_trust({cwd?, base?, mutate?})` is the trust gate
   against a ref or sha, with mutation only when asked and a tool is already installed (no

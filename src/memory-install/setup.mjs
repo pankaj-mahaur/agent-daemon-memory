@@ -512,7 +512,15 @@ const ACTION_WORD = { add: "added", update: "updated", same: "already there", ad
 const what = (r) => (r.kind === "env" ? "the agent-shell marker (AD_TOOL_SHELL)" : r.kind === "allow" ? `the allow rule ${r.rule}` : `the ${r.event} hook`);
 
 /** One write in install's preview of setup (pendingSetup): a hook, the shell marker or a Codex command skill. */
-export const pendingWhat = (r) => (r.kind === "env" ? "the agent-shell marker" : r.kind === "allow" ? `the allow rule ${r.rule}` : r.kind === "skill-dir" ? `the skill ${r.skill ?? path.basename(String(r.file ?? ""))}` : `the ${r.event} hook`);
+// flows' ledger kinds (F1e, F1j) name their item too, so no preview line ever reads "the undefined hook".
+export const pendingWhat = (r) =>
+  r.kind === "env" ? "the agent-shell marker"
+  : r.kind === "skill-dir" ? `the skill ${r.skill ?? path.basename(String(r.file ?? ""))}`
+  : r.kind === "agent-file" ? `the agent file ${r.locator?.name ?? path.basename(String(r.file ?? ""))}`
+  : r.kind === "allow" ? `the allow rule ${r.rule}`
+  : r.kind === "allow-rule" ? `the allow rule ${r.locator?.rule ?? ""}`.trimEnd()
+  : r.event ? `the ${r.event} hook`
+  : `the ${r.kind ?? "item"} entry`;
 
 /** The /plugin lines (Decision 13): Claude Code's memory route is the plugin. */
 export function pluginLines(command) {

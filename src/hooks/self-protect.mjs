@@ -50,6 +50,7 @@ const WORDS = {
   desktop: "a program started in the user's desktop session or typed into a terminal",
   agent: "a nested agent started with its settings, config or hooks moved",
   agentAsk: "a nested agent or its settings changed",
+  mainThread: "a flows command only the main thread runs, not a run agent",
 };
 
 const deny = (cls, why) => ({ decision: "deny", class: cls, why });
@@ -553,6 +554,8 @@ function resolveProgram(argv, literals) {
 const MEMORY_TOKEN = new Set(["held", "install", "setup", "uninstall", "repair", "promote", "redact", "assign", "migrate"]);
 const HOOK_VERBS = new Set(["hook", "session-start", "user-prompt-extract", "query-retrieve", "bash-pre", "bash-post", "edit-post", "mcp-pre", "session-end-digest", "skill-use", "capability-route-advice"]);
 const LEARNINGS_TOKEN = new Set(["edit", "forget", "export", "import"]);
+// F1j: `flows allow --write|--remove` writes the user's settings (`status --allow` is a flag, so stays a read).
+const FLOWS_WRITES = new Set(["set", "setup", "uninstall", "bind", "allow"]);
 const READS = new Set(["report", "doctor", "status", "serve", "help", "--help", "-h", "--version", "-v", "-V"]);
 const AD_VALUE_OPTIONS = new Set(["--cwd", "--profile", "--home", "--root", "--host", "--project", "--model"]);
 const SUB_VALUE_OPTIONS = new Set(["--days", "--project", "--limit", "--format", "--since", "--cwd", "--host", "--id", "--learning", "--table"]);
@@ -592,7 +595,7 @@ export function verbClass(kind, args, { ps = false } = {}) {
   if (ps && /['"+]/.test(verb)) return { cls: "nonliteral", verb };
   const only = (...shape) => rest.length === shape.length && shape.every((s, k) => rest[k] === s);
   const words = positionals(rest);
-  if (words.some((w) => isExpansion(w, ps) || (lower(verb) === "protect" && /[*?[{]/.test(w))) && ["memory", "learning", "learnings", "rules", "config", "safety", "protect", "consolidate"].includes(lower(verb))) return { cls: "nonliteral", verb: lower(verb) };
+  if (words.some((w) => isExpansion(w, ps) || (lower(verb) === "protect" && /[*?[{]/.test(w))) && ["memory", "learning", "learnings", "rules", "config", "safety", "protect", "consolidate", "flows", "skills"].includes(lower(verb))) return { cls: "nonliteral", verb: lower(verb) };
   const v = lower(verb);
   // report --purge removes what the history import found: the review token's (L8; it refuses itself too).
   if (v === "report" && rest.some((x) => /^--purge(=|$)/i.test(x))) return { cls: "token", verb: "report --purge" };
@@ -643,10 +646,48 @@ export function verbClass(kind, args, { ps = false } = {}) {
       return { cls: words.some((w) => ["on", "off"].includes(lower(w))) ? "token" : "read", verb: v };
     case "mistakes":
       return { cls: rest.includes("--save") ? "variant" : "read", verb: v };
+    case "flows":
+      // F1s: profile set, caps set; F1-full's setup, uninstall, checks set, bind.
+      // prove is a typed alias with nothing to set : it is a read and needs no entry here.
+      // F3: `flows skills scan` (the subcommand only) writes the opt-in skills index; use|evidence|propose
+      // stay open to the presets, whatever the skill is called.
+      // F9: `flows overlay accept|forget` change the accepted overlay; bare, show and lint read.
+      if (lower(words[0] ?? "") === "overlay") return { cls: words.slice(1).some((w) => ["accept", "forget"].includes(lower(w))) ? "token" : "read", verb: v };
+      if (lower(words[0] ?? "") === "skills") return { cls: lower(words[1] ?? "") === "scan" ? "token" : "read", verb: v };
+      // `flows enforce on|off` (wires the Workflow|Agent matcher) and `flows second-opinion on|off` write the config.
+      if (["enforce", "second-opinion"].includes(lower(words[0] ?? ""))) return { cls: words.slice(1).some((w) => ["on", "off"].includes(lower(w))) ? "token" : "read", verb: v };
+      return { cls: words.some((w) => FLOWS_WRITES.has(lower(w))) ? "token" : "read", verb: v };
+    case "skills":
+      // F3's index: scan writes it.
+      return { cls: words.some((w) => lower(w) === "scan") ? "token" : "read", verb: v };
     default:
       if (HOOK_VERBS.has(v)) return { cls: "token", verb: v };
       return { cls: "read", verb: v };
   }
+}
+
+// The verbs only the main thread runs: Apply and undo write the user's files, `state` moves the run's own state.
+// (The pointer check stays open to run agents: it is their first step.)
+const FLOWS_MAIN_VERBS = new Set(["state", "apply", "undo"]);
+
+/**
+ * flows-apply (the plugin's script, however it is run: directly, by `sh`, `bash` or `node`), the plugin server's
+ * `state|apply` verbs, and the launcher or package form `… flows apply|state|undo`.
+ */
+function flowsMainThread(prog, argv) {
+  const base = (x) => lower(String(x)).split(/[\\/]/).pop();
+  if (prog === "flows-apply") return true;
+  const verbAfter = (k) => {
+    const v = argv.slice(k + 1).find((x) => !/^-/.test(String(x)));
+    return FLOWS_MAIN_VERBS.has(lower(v ?? ""));
+  };
+  for (let i = 1; i < argv.length; i++) {
+    const b = base(argv[i]);
+    if (/^flows-apply(?:\.\w+)?$/.test(b)) return true;
+    if (/^flows\.m?js$/.test(b) && verbAfter(i)) return true; // the plugin's server script
+    if (b === "flows" && verbAfter(i)) return true; // `flows apply`, `<package> flows apply`, `node <launcher> flows apply`
+  }
+  return prog === "flows" && verbAfter(0);
 }
 
 /** The ad entry point this word runs, if any: "ad" | "pkg" | null. */
@@ -1232,6 +1273,11 @@ function judgeText(text, ctx, via, depth, joined = false) {
         else out = worst(out, deny("c", "ad's state read into a program that can write it"));
       }
     }
+    // F1s: flows' main-thread commands (flows-apply, `flows state`) never from a run agent.
+    if (ctx.agentCall && flowsMainThread(prog, argv)) {
+      out = worst(out, deny("a", WORDS.mainThread));
+      continue;
+    }
     // An ad command's redirect writes a file too (`ad report > <state file>`).
     if (ctx.state && kind && f.redirects?.some((r) => r.write)) out = worst(out, judgeState({ argv: [], redirects: f.redirects, heredocs: [], assigns: [] }, { ...ctx.state, literals: stateLiterals, line: decoded }, cwd, cwdKnown, { inlineCode }));
     // a: ad's commands.
@@ -1684,6 +1730,8 @@ export function selfProtect(input, { host = "claude", platform = process.platfor
     cwd: call.cwd,
     homeDir: home,
     pathMod,
+    // A run agent's call (Claude Code puts agent_id in a subagent's payload; agent_type alone is an --agent session).
+    agentCall: typeof input?.agent_id === "string" && input.agent_id !== "",
     protectedRoots: [adRoot, pathMod.join(home, ".agent-daemon")],
     folders: () => (cached ??= adFolders({ root: adRoot })),
     clones: () => (cachedClones ??= cloneTrees({ root: adRoot })),

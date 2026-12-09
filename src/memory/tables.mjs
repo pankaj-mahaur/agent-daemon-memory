@@ -77,6 +77,11 @@ export const TABLES = Object.freeze([
   t("memory_settings", { export: "exclude" }),
   // L7 (rules-tables.mjs): the user's rules. Export arrives with L8 (rules travel with their learning).
   t("rules", { export: "exclude", parents: [{ column: "learning_id", table: "learnings" }] }),
+  // F2 (memory/flow-runs.mjs, created on open, no version bump): the flows run ledger and printed-lesson hashes, machine-local.
+  t("flow_runs", { export: "exclude" }),
+  t("flow_lessons", { export: "exclude" }),
+  // F5 (memory/flow-skill-tables.mjs): which skill each flows run used, names only, machine-local.
+  t("flow_skill_uses", { export: "exclude" }),
 ]);
 
 /** Tables that carry project_slug and get a project_id column. */

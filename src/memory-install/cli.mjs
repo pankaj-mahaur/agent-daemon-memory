@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // agent-daemon-memory — ad's memory for other agents (P5.3).
-//   install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--adopt] [--no-plugin] [--no-setup]
+//   install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--adopt] [--no-plugin] [--no-setup] [--flows | --no-flows]
 //   setup [--host claude-code|codex] [--no-plugin] [--allow-wrapup] [--dry-run]   the hooks and the agent-shell marker
 //   doctor [--json]   accept --host claude-code|codex|cursor|vscode|gemini [--surface …] [--recall …] [--out <file>]   repair [--host <id>] [--adopt]   status [--json]
 //   uninstall [--host <id> …] [--purge-data [--force]]
@@ -16,7 +16,7 @@ import { defaultCommandName } from "../memory/command-name.mjs";
 // name: how the user types the commands (the pinned npx command, or "ad memory" from ad).
 const usage = (name) => `${PRODUCT.package}: the agent-daemon memory server for Claude Code, Codex, Cursor, VS Code and Gemini CLI.
 Usage: ${name} <command>
-  install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--no-plugin] [--no-setup]
+  install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--no-plugin] [--no-setup] [--flows | --no-flows]
   setup [--host claude-code|codex] [--no-plugin] [--allow-wrapup] [--dry-run]   the hooks (in your own terminal); --allow-wrapup also lets the automatic wrap-up call its two tools without asking
   doctor [--json]  ·  repair [--host <id>]  ·  status [--json]
   accept --host claude-code|codex|cursor|vscode|gemini [--surface cli|desktop|vscode] [--recall passed|failed] [--out <file>]   write a beta acceptance record
@@ -38,6 +38,7 @@ Usage: ${name} <command>
   report [--days 30] [--weeks 4] [--all-projects] [--json] [--share] [--share-link] [--purge]   is memory working here
   mistakes [--all-projects] [--share | --json] [--yes]   the corrections you keep typing (read-only, offline)
   mistakes --save                                        save them and your instruction files' rules for review (asks first)
+  flows status|profile [set]|caps [set]|helpers|context   the flows preview's settings (set: in your own terminal)
   verify run|plan|report [--budget agent|full] [--cwd <dir>] [--json]   check this diff with the project's own tests and tools
 Hosts: claude-code, codex, cursor, vscode, gemini. Memory stays on this computer.`;
 
@@ -57,6 +58,8 @@ export function parseFlags(argv) {
     else if (a === "--no-plugin") flags.noPlugin = true;
     else if (a === "--allow-wrapup") flags.allowWrapup = true;
     else if (a === "--no-setup") flags.noSetup = true;
+    else if (a === "--flows") flags.flows = true;
+    else if (a === "--no-flows") flags.noFlows = true;
     else return { error: `unknown option ${a}` };
   }
   return flags;
@@ -200,6 +203,13 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
   if (cmd === "rules") {
     const base = await verbBase();
     return (await import("../memory/rules-cli.mjs")).rulesMain(rest, { out: log, env, isTTY, cmdName: base, command: (v) => `${base} ${v}` });
+  }
+  // The flows verb (flows ships with memory): its settings and run helpers. Its set verbs
+  // need the review token, in your own terminal (F1s); it reads and writes only <ad root>/flows.
+  if (cmd === "flows") {
+    // The package version stamps the Codex skill marker and flows' ledger items.
+    const { version } = (await import("./install.mjs")).makeContext({ env, ...ctxOpts });
+    return (await import("../flows/cli.mjs")).flowsMain(rest, { out: log, env, isTTY, name: PRODUCT.package, version });
   }
   // L8: your learnings (memory/learnings-cli.mjs): list, show, edit, forget, export, import.
   // V4: held, assign, consolidate (the same as ad memory held|assign|consolidate).

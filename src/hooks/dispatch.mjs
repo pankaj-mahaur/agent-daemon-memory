@@ -356,6 +356,8 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
         if (modeOut?.systemMessage) receipt = { systemMessage: receipt?.systemMessage ? `${receipt.systemMessage}\n${modeOut.systemMessage}` : modeOut.systemMessage, context: receipt?.context ?? null };
         const parts = receipt?.context ? [receipt.context] : [];
         if (modeOut?.context) parts.push(modeOut.context);
+        // F3: the user's own skills that fit the prompt, from the opt-in index only (no index, one stat).
+        if (source?.typed !== false) parts.push(await quietly(async () => (await import("./flows-skill-hints.mjs")).skillHintContext(input)));
         // Prompt-time recall (plan L6): only into a host that honours it, named by a positive
         // signal; a typed recall already answered.
         if (recallHost !== "unknown" && recallCmd === null && !(await pluginSkips("query-retrieve", host))) {

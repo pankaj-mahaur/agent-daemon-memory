@@ -453,6 +453,33 @@ function planLine(ctx, p) {
  */
 export async function install(opts = {}) {
   const ctx = opts.ctx ?? makeContext(opts);
+  // M6: an explicit --flows that Claude Code can't honour (memory uses its MCP entry) is said before anything
+  // changes, with the way out. With Codex also asked for, memory runs and flow goes to Codex only (exit 2).
+  const FI = await import("./flows-install.mjs");
+  let flowsOpts = opts;
+  let unhonoured = false;
+  const blocked = FI.flowsRouteBlocked(ctx, opts);
+  if (blocked) {
+    ctx.out(blocked);
+    if (!FI.flowsHostsPresent(ctx, opts.hosts).codex) {
+      ctx.out("--flows wasn't honoured and nothing was changed.");
+      return 1;
+    }
+    flowsOpts = { ...opts, hosts: ["codex"] };
+    unhonoured = true;
+  }
+  const code = await installMemory({ ...opts, ctx });
+  // The flow plugin is offered after memory's own steps (a repair never offers it).
+  if (code === 1 || (opts.verb === "repair" && !opts.flows)) return code;
+  const f = await FI.flowsStep(ctx, flowsOpts).catch((e) => {
+    ctx.out(`✗ flow: ${e.message}`);
+    return 2;
+  });
+  return f === 0 && !unhonoured ? code : 2;
+}
+
+async function installMemory(opts) {
+  const ctx = opts.ctx;
   // engines.node, before anything is written: an older node can't run the store (node:sqlite) or the hooks.
   const engines = packageInfo(ctx.packageRoot).engines?.node;
   const nodeVersion = opts.nodeVersion ?? process.versions.node;
@@ -747,11 +774,23 @@ async function applyCli(ctx, p) {
 
 export async function uninstall(opts = {}) {
   const ctx = opts.ctx ?? makeContext(opts);
+  let code;
+  // Before memory's own uninstall takes its records: does ad itself share this folder? (the same test as memory's purge)
+  const adShared = Object.values(readLedger(ctx.root).hosts).some((h) => h.installedBy === "ad") || fs.existsSync(path.join(ctx.root, "engine")) || Boolean(ctx.resolve("ad"));
   try {
-    return await withLedgerLock(ctx, () => uninstallLocked(ctx, opts));
+    code = await withLedgerLock(ctx, () => uninstallLocked(ctx, opts));
   } catch (e) {
     ctx.out(`✗ ${e.message}`);
     return 1;
+  }
+  // M6: what flow added goes too (its own ledger, outside memory's lock): ours only, a changed file kept.
+  try {
+    const { flowsUninstall } = await import("./flows-install.mjs");
+    const f = await flowsUninstall(ctx, { hosts: opts.hosts, purgeData: opts.purgeData, force: opts.force, adShared, now: opts.now });
+    return f === 0 ? code : code === 1 ? 1 : 2;
+  } catch (e) {
+    ctx.out(`✗ flow: ${e.message}`);
+    return code === 1 ? 1 : 2;
   }
 }
 
@@ -778,6 +817,15 @@ async function uninstallLocked(ctx, opts) {
   ]);
   // Items setup wrote (hooks, the marker): removed per item, by content.
   const direct = all.filter((i) => !i.source && (i.kind === "hook" || i.kind === "env" || i.kind === "allow" || i.kind === "skill-dir") && (!wanted || wanted.includes(i.host)));
+  // F3 : the opt-in skills index goes with a whole uninstall.
+  if (!wanted) {
+    const { indexPath } = await import("../hooks/flows-skill-hints.mjs");
+    const idx = indexPath(ctx.root);
+    if (fs.existsSync(idx)) {
+      fs.rmSync(idx, { force: true });
+      out(`Removed the flows skills index (${ctx.display(idx)}).`);
+    }
+  }
   if (!ids.length && !direct.length && !opts.purgeData) {
     out("Nothing to remove: ad's installer didn't set up any host here.");
     return 0;
