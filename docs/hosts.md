@@ -95,6 +95,8 @@ A host gets skills only when ad's memory is installed there. A skill you accepte
 - **The Gemini extension** gets only Gemini's safe variables (HOME, PATH…), so it uses `~/.agent-daemon`. If you set `AD_ROOT`, use the installer, which writes it into the entry. An installer entry and the extension don't run twice: Gemini lets the `settings.json` server of the same name win.
 - **Agent Plugins hosts** start the server in the plugin's folder. It never binds to that folder, or to a repository around it, so it serves no notes unless the host passes a project.
 - **The installer's VS Code entry** goes in `~/.copilot/mcp-config.json`, which the Copilot CLI reads too: there the server runs with `--host vscode` as well. A `~/.copilot` folder made by the CLI alone also counts as VS Code being installed.
+- **Codex shows the packs' session-start lines only after you trust the hook.** A hook Codex has not been told to trust does not run and says nothing: open Codex and run `/hooks` once. Codex has no Stop or PreCompact hook for the packs (no Stop gate, no automatic handoff draft). `doctor` and `packs status` report both; see [packs](packs.md).
+- **An older `ad session-start` entry** that owns session start keeps the launcher's pack lines from showing; the plugin renders them itself when it is installed.
 
 ## Building the packages
 
