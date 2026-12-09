@@ -7,10 +7,10 @@
 // counts it) and, while rules are active, the user gets a notice that the call ran unchecked. Only a check that ran and matched (a rule,
 // self-protection) asks or stops.
 //
-// The plugin's entry (the edit tools and the shell): self-protection, the work mode's read-only ask, then the trust guard. The rules check stays the setup entry's, and
-// so does self-protection when that entry is installed: both pass through when setup's `rules-check` entry runs (D21), so nothing runs
-// twice. A plugin-only install has no other entry, so without this its shell and file tools would reach no check at all. Fails open, like
-// the setup entry (a failure goes to the hook log).
+// The plugin's entry (the edit tools and the shell): self-protection, the work mode's read-only ask, then the trust guard. The rules
+// check stays the setup entry's, and so does self-protection when that entry is installed: both pass through when setup's
+// `rules-check` entry runs (D21), so nothing runs twice. A plugin-only install has no other entry, so without this its shell and
+// file tools would reach no check at all. Fails open, like the setup entry (a failure goes to the hook log).
 
 import { rowsFor } from "../step-table.mjs";
 
@@ -54,7 +54,7 @@ async function runRows(ctx, host, plugin) {
       await row.run(ctx);
     } catch (err) {
       call.failed = true;
-      await ctx.log(plugin ? `verify guard failed (the call ran unasked): ${err?.message ?? err}` : `tool.before failed (it ran unchecked): ${err?.message ?? err}`);
+      await ctx.log(plugin ? `${row.name.replaceAll("-", " ")} failed (the call ran unasked): ${err?.message ?? err}` : `tool.before failed (it ran unchecked): ${err?.message ?? err}`);
       return;
     }
   }

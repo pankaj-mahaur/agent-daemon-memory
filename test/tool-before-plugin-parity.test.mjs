@@ -58,12 +58,28 @@ for (const [name, payload] of READS) {
   });
 }
 
-test("tool-before-plugin-parity: with ad's own entry present, the plugin's copy stands down and ad's entry asks once", async () => {
-  const w = WRITES[0];
-  const plugin = await run(WITH_AD, w[0], w[1], mode("read-only"));
-  assert.equal(plugin.stdout, "{}", "the plugin's entry leaves the ask to ad's");
-  const ad = await run(AD_ENTRY, w[0], w[1], mode("read-only"));
-  assert.equal(asked(ad.stdout).permissionDecision, "ask");
+for (const ad of ["own", "foreign", "legacy"]) {
+  test(`tool-before-plugin-parity: with ad's entry present (${ad}), the plugin's copy stands down and ad's entry asks once`, async () => {
+    const w = WRITES[0];
+    const plugin = await run({ ...WITH_AD, ad }, w[0], w[1], mode("read-only"));
+    assert.equal(plugin.stdout, "{}", "the plugin's entry leaves the ask to ad's");
+    const entry = await run({ ...AD_ENTRY, ad }, w[0], w[1], mode("read-only"));
+    assert.equal(asked(entry.stdout).permissionDecision, "ask");
+  });
+}
+
+test("tool-before-plugin-parity: a row that throws on the plugin's entry is logged under its own name", async () => {
+  const row = STEP_TABLE["tool.before"].find((r) => r.name === "work-mode-ask");
+  const saved = row.run;
+  row.run = async () => { throw new Error("ask broke"); };
+  try {
+    const r = await run(PLUGIN_ONLY, "w", WRITES[0][1], mode("read-only"));
+    assert.equal(r.stdout, "{}");
+    const log = Object.entries(r.files).filter(([k]) => k.endsWith("hook.log")).map(([, v]) => v).join("\n");
+    assert.match(log, /work mode ask failed \(the call ran unasked\): ask broke/);
+  } finally {
+    row.run = saved;
+  }
 });
 
 test("tool-before-plugin-parity: the plugin's copy never runs on ad's entry", async () => {
