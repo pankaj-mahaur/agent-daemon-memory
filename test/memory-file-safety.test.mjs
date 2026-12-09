@@ -265,3 +265,13 @@ test("an append whose folder is swapped after the open is refused before it writ
   }
   assert.equal(read(mine), "# Active context\n", "the file the open reached was not written");
 });
+
+test("without a cwd, a link at any parent level refuses the memory file", () => {
+  const base = fs.mkdtempSync(path.join(world.home, "walk-"));
+  const real = path.join(base, "real");
+  fs.mkdirSync(path.join(real, "a", "b", "c"), { recursive: true });
+  fs.symlinkSync(real, path.join(base, "link"));
+  const file = path.join(base, "link", "a", "b", "c", "MEMORY.md");
+  assert.equal(checkMemoryFile(file, { userFiles: [] }).ok, false);
+  assert.equal(checkMemoryFile(path.join(real, "a", "b", "c", "MEMORY.md"), { userFiles: [] }).ok, true);
+});

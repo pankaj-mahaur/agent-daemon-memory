@@ -96,10 +96,11 @@ export function checkMemoryFile(file, { cwd, env = process.env, roots, userFiles
     return plain(abs, abs, null);
   }
   if (!cwd && !roots) {
-    // No project to judge by (a caller that only has the file): the usual names only, and the file and its two folders no links.
+    // No project to judge by (a caller that only has the file): the usual names only, and the file and every folder above it no links.
     if (!/^(activeContext|MEMORY)\.md$/.test(base)) return { ok: false, why: "not a memory file name" };
-    for (const d of [abs, path.dirname(abs), path.dirname(path.dirname(abs))]) {
+    for (let d = abs; ; d = path.dirname(d)) {
       if (lstat(d)?.isSymbolicLink()) return { ok: false, why: `${d} is a link: a memory file is not written through a link` };
+      if (path.dirname(d) === d) break;
     }
     return plain(abs, abs, null);
   }

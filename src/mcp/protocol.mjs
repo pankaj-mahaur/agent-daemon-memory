@@ -94,6 +94,7 @@ export function dropWhereClosed(schema, args) {
   const out = {};
   for (const [k, v] of Object.entries(args)) {
     if (v === null || v === undefined) continue;
+    if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
     if (schema?.additionalProperties === false && !(k in named)) continue;
     out[k] = v;
   }
