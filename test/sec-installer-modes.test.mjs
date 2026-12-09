@@ -28,11 +28,11 @@ test("backup: file 0o600, folders 0o700, even in a root created by a permissive 
 
 test("backup tightens a backups folder an older version left at 0o755", { skip: !posix }, () => {
   const root = fresh();
-  const dir = path.join(root, "memory", "backups", "codex");
+  const dir = path.join(root, "memory", "backups", "claude-code");
   fs.mkdirSync(dir, { recursive: true, mode: 0o755 });
   fs.chmodSync(dir, 0o755);
   fs.chmodSync(path.dirname(dir), 0o755);
-  backup(root, "codex", "/x/config.toml", Buffer.from("a=1"));
+  backup(root, "claude-code", "/x/config.toml", Buffer.from("a=1"));
   assert.equal(mode(dir), 0o700);
   assert.equal(mode(path.dirname(dir)), 0o700);
 });
