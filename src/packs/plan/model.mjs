@@ -109,8 +109,11 @@ const hashed = (rec) => [rec.title ?? "", rec.goal ?? "", (rec.files ?? []).map(
 
 /** sha256 over the title, goal, files, checklist texts and acceptance: recomputed from the fields, never taken from the record. */
 export const hashOf = (rec) => createHash("sha256").update(`ad-plan-v1\0${JSON.stringify(hashed(rec))}`).digest("hex");
-/** The short form the user types (and the plan shows). */
+/** The short form of a hash (a display aid for ids and logs; what the user types is the keyed code below). */
 export const hash8 = (hash) => String(hash).slice(0, 8);
+
+/** The approve code as shown: 10 hex characters in two groups of 5 (the first 10 of the keyed code, see approval.mjs planCode). */
+export const formatCode = (code) => (typeof code === "string" && code.length >= 10 ? `${code.slice(0, 5)}-${code.slice(5, 10)}` : "");
 
 /** → { done, total } over the checklist. */
 export const progress = (rec) => ({ done: (rec.checklist ?? []).filter((c) => c.done === true).length, total: (rec.checklist ?? []).length });

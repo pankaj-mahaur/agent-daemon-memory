@@ -12,8 +12,8 @@ const FORMS = {
 };
 
 export const PLAN_VERBS = Object.freeze(["submit", "status", "approve", "snooze"]);
-/** The only argument an approve takes: the first 8 (or more) hex digits of the plan's hash, as the plan shows it. */
-export const HASH_PREFIX = /^[0-9a-f]{8,64}$/;
+/** The only argument an approve takes: the plan's approve code, 10 or more hex digits (shown as two groups of 5 with a dash; the dash is optional). */
+export const CODE_RE = /^[0-9a-f]{10,64}$/;
 
 /**
  * → { verb, arg, args } for a typed plan command, or null for any other prompt. `verb` is lower-case ("" when none);
@@ -30,9 +30,9 @@ export function parsePlanCommand(prompt, host) {
   return { verb, arg: rest.slice(first.length).trim(), args: more };
 }
 
-/** The approve command's hash prefix when the line is exactly `approve <hash>`; otherwise null. */
-export function approveHash(cmd) {
+/** The approve command's code (lower case, no dash) when the line is exactly `approve <code>`; otherwise null. */
+export function approveCode(cmd) {
   if (!cmd || cmd.verb !== "approve" || cmd.args.length !== 1) return null;
-  const h = cmd.args[0].toLowerCase();
-  return HASH_PREFIX.test(h) ? h : null;
+  const c = cmd.args[0].toLowerCase().replace(/^([0-9a-f]{5})-/, "$1");
+  return CODE_RE.test(c) ? c : null;
 }

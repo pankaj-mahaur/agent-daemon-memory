@@ -13,10 +13,11 @@ import path from "node:path";
 import { SEAL_PURPOSE, ensureSealKey, keyPath, sealRecord, verifySealed } from "../src/security/user-seal.mjs";
 import { sealAgent } from "../src/security/agent-seal.mjs";
 import { amendPlan, readPlan, submitPlan, writePlan } from "../src/packs/plan/store.mjs";
-import { approvalState } from "../src/packs/plan/approval.mjs";
+import { approvalState, planCode } from "../src/packs/plan/approval.mjs";
+import { agentAbove, agentRuns } from "../src/packs/plan/ancestry.mjs";
 import { DUPLICATE_MS, approvePlan, typedPlan } from "../src/packs/plan/approve-hook.mjs";
-import { approveHash, parsePlanCommand } from "../src/packs/plan/command.mjs";
-import { hash8, hashOf } from "../src/packs/plan/model.mjs";
+import { approveCode, parsePlanCommand } from "../src/packs/plan/command.mjs";
+import { formatCode, hashOf } from "../src/packs/plan/model.mjs";
 import { packProjectKey } from "../src/packs/project-key.mjs";
 import { PLAN_TOOLS } from "../src/packs/plan/tool-defs.mjs";
 import { buildTemplate, newRoot, runCase } from "../testkit/dispatch-golden.mjs";
@@ -39,27 +40,30 @@ function fresh() {
   return { root, cwd, project: "prj_APPROVE", session: "sess-1" };
 }
 const plan = (c, o = {}, session = c.session) => submitPlan({ root: c.root, project: c.project, session, cwd: c.cwd, input: { title: "Export", goal: "g", files: [{ path: "src/a.mjs", mode: "edit" }], checklist: ["one"], acceptance: ["ok"], ...o } }).record;
+const codeOf = (c, rec) => planCode(c.root, hashOf(rec));
 const state = (c, id) => approvalState(readPlan(c.root, c.project, id), { root: c.root, project: c.project });
 
-test("the typed command parses on both hosts, and approve takes exactly one hash of 8 or more hex digits", () => {
-  assert.deepEqual(parsePlanCommand("/agent-daemon-memory:plan approve abcdef12", "claude"), { verb: "approve", arg: "abcdef12", args: ["abcdef12"] });
-  assert.equal(parsePlanCommand("$agent-daemon-memory-plan approve abcdef12", "codex").verb, "approve");
-  assert.equal(parsePlanCommand("/plan approve abcdef12", "claude"), null, "the short /plan is the host's own command");
+test("the typed command parses on both hosts, and approve takes exactly one code of 10 or more hex digits (a dash after the fifth is optional)", () => {
+  assert.deepEqual(parsePlanCommand("/agent-daemon-memory:plan approve abcde-12345", "claude"), { verb: "approve", arg: "abcde-12345", args: ["abcde-12345"] });
+  assert.equal(parsePlanCommand("$agent-daemon-memory-plan approve abcde-12345", "codex").verb, "approve");
+  assert.equal(parsePlanCommand("/plan approve abcde-12345", "claude"), null, "the short /plan is the host's own command");
   assert.equal(parsePlanCommand("/agent-daemon-memory:planner approve x", "claude"), null);
-  assert.equal(parsePlanCommand("please /agent-daemon-memory:plan approve abcdef12", "claude"), null, "it must start the prompt");
-  assert.equal(parsePlanCommand("$agent-daemon-memory-plan approve abcdef12", "claude"), null, "each host's own form");
-  assert.equal(parsePlanCommand("/agent-daemon-memory:plan APPROVE abcdef12", "claude").verb, "approve");
-  const h = (t) => approveHash(parsePlanCommand(`/agent-daemon-memory:plan ${t}`, "claude"));
-  assert.equal(h("approve abcdef12"), "abcdef12");
-  assert.equal(h("approve ABCDEF12"), "abcdef12");
+  assert.equal(parsePlanCommand("please /agent-daemon-memory:plan approve abcde-12345", "claude"), null, "it must start the prompt");
+  assert.equal(parsePlanCommand("$agent-daemon-memory-plan approve abcde-12345", "claude"), null, "each host's own form");
+  assert.equal(parsePlanCommand("/agent-daemon-memory:plan APPROVE abcde-12345", "claude").verb, "approve");
+  const h = (t) => approveCode(parsePlanCommand(`/agent-daemon-memory:plan ${t}`, "claude"));
+  assert.equal(h("approve abcde-12345"), "abcde12345");
+  assert.equal(h("approve abcde12345"), "abcde12345");
+  assert.equal(h("approve ABCDE-12345"), "abcde12345");
   assert.equal(h(`approve ${"a".repeat(64)}`), "a".repeat(64));
-  for (const bad of ["approve", "approve abc", "approve abcdef1", "approve abcdef12 no-review", "approve abcdef12 abcdef12", "approve xyzxyzxy", `approve ${"a".repeat(65)}`, "approve abcdef12; rm -rf", "snooze", "submit abcdef12"]) assert.equal(h(bad), null, bad);
+  assert.equal(h("approve abcde-123456789"), "abcde123456789");
+  for (const bad of ["approve", "approve abc", "approve abcdef123", "approve abcde-1234", "approve abcde-12345 no-review", "approve abcde-12345 abcde-12345", "approve xyzxy-zzzzz", `approve ${"a".repeat(65)}`, "approve abcde-12345; rm -rf", "approve ab-cdef-12345", "snooze", "submit abcde-12345"]) assert.equal(h(bad), null, bad);
 });
 
-test("approvePlan: a prefix of the current hash approves; the plan then verifies as approved by the user's seal", () => {
+test("approvePlan: the current keyed code (or a longer prefix of it) approves; the plan then verifies as approved by the user's seal", () => {
   const c = fresh();
   const rec = plan(c);
-  const r = approvePlan({ root: c.root, project: c.project, session: c.session, prefix: hash8(rec.hash), now: 1_700_000_000_000 });
+  const r = approvePlan({ root: c.root, project: c.project, session: c.session, prefix: codeOf(c, rec), now: 1_700_000_000_000 });
   assert.equal(r.ok, true);
   const back = readPlan(c.root, c.project, rec.id);
   assert.deepEqual(Object.keys(back.approval).sort(), ["at", "by", "hash", "mac", "plan", "project", "session"]);
@@ -72,26 +76,65 @@ test("approvePlan: a prefix of the current hash approves; the plan then verifies
   assert.equal(state(c, rec.id).state, "approved");
   // a longer prefix, and the full hash, work too (on a fresh plan)
   const c2 = fresh();
-  assert.equal(approvePlan({ root: c2.root, project: c2.project, session: c2.session, prefix: plan(c2).hash }).ok, true);
+  assert.equal(approvePlan({ root: c2.root, project: c2.project, session: c2.session, prefix: codeOf(c2, plan(c2)) }).ok, true);
 });
 
 test("approvePlan refuses the wrong hash (and names the current one), a short or empty prefix, and a session with no plan", () => {
   const c = fresh();
   const rec = plan(c);
-  const wrong = approvePlan({ root: c.root, project: c.project, session: c.session, prefix: "00000000" });
-  assert.deepEqual(wrong, { ok: false, why: "mismatch", current: hash8(rec.hash) });
-  for (const prefix of ["", "abc", "abcdef1", null, undefined, 12345678, "ZZZZZZZZ"]) assert.equal(approvePlan({ root: c.root, project: c.project, session: c.session, prefix }).ok, false, String(prefix));
+  const wrong = approvePlan({ root: c.root, project: c.project, session: c.session, prefix: "0000000000" });
+  assert.deepEqual(wrong, { ok: false, why: "mismatch", current: formatCode(codeOf(c, rec)) });
+  // the hash itself, and a prefix of the hash, are not the code
+  for (const prefix of [hashOf(rec), hashOf(rec).slice(0, 12), hashOf(rec).slice(0, 10)]) assert.equal(approvePlan({ root: c.root, project: c.project, session: c.session, prefix }).ok, false, "a hash is not a code");
+  for (const prefix of ["", "abc", "abcdef1", "abcde-12345", "abcde1234", null, undefined, 1234567890, "ZZZZZZZZZZ"]) assert.equal(approvePlan({ root: c.root, project: c.project, session: c.session, prefix }).ok, false, String(prefix));
   assert.equal(readPlan(c.root, c.project, rec.id).approval, null);
   const none = fresh();
-  assert.deepEqual(approvePlan({ root: none.root, project: none.project, session: "s", prefix: "abcdef12" }), { ok: false, why: "no-plan" });
+  assert.deepEqual(approvePlan({ root: none.root, project: none.project, session: "s", prefix: "abcde12345" }), { ok: false, why: "no-plan" });
   assert.equal(fs.existsSync(keyPath(none.root)), false, "no approval, no key made");
 });
 
-test("the hash is the plan's current one: after an amend the old hash is refused", () => {
+test("the code is the plan's current one: after an amend the old code is refused, and the new plan has another", () => {
   const c = fresh();
   const rec = plan(c);
+  const old = codeOf(c, rec);
   amendPlan({ root: c.root, project: c.project, session: c.session, cwd: c.cwd, input: { goal: "changed" } });
-  assert.equal(approvePlan({ root: c.root, project: c.project, session: c.session, prefix: hash8(rec.hash) }).ok, false);
+  assert.equal(approvePlan({ root: c.root, project: c.project, session: c.session, prefix: old }).ok, false);
+  const cur = readPlan(c.root, c.project, rec.id);
+  assert.notEqual(codeOf(c, cur), old);
+  assert.equal(approvePlan({ root: c.root, project: c.project, session: c.session, prefix: codeOf(c, cur) }).ok, true);
+});
+
+test("the code is keyed: another install's key gives another code for the same plan, and it is not a prefix of the plan's hash (so it cannot be ground offline)", () => {
+  const a = fresh();
+  const b = fresh();
+  const rec = plan(a);
+  const same = plan(b);
+  assert.equal(same.hash, rec.hash, "the same plan text has the same hash on both installs");
+  const ca = codeOf(a, rec);
+  const cb = codeOf(b, same);
+  assert.match(ca, /^[0-9a-f]{64}$/);
+  assert.notEqual(ca.slice(0, 10), cb.slice(0, 10), "a different key, a different code");
+  assert.notEqual(ca.slice(0, 10), rec.hash.slice(0, 10));
+  // what an agent can compute without the key is the hash: typing any prefix of it, however long, approves nothing
+  for (const n of [10, 16, 32, 63]) assert.equal(approvePlan({ root: a.root, project: a.project, session: a.session, prefix: rec.hash.slice(0, n) }).ok, false, `${n}`);
+  // another install's code for the same plan does not approve here
+  assert.equal(approvePlan({ root: a.root, project: a.project, session: a.session, prefix: cb.slice(0, 10) }).ok, false);
+  assert.equal(readPlan(a.root, a.project, rec.id).approval, null);
+  // without a key at all there is no code
+  assert.equal(planCode(fresh().root, rec.hash), null);
+});
+
+test("a second agent above this one refuses the approve: the chain's runs of agent processes", () => {
+  const p = (name, cmd = "") => ({ pid: 1, name, cmd });
+  assert.equal(agentRuns([p("node"), p("claude"), p("bash"), p("alacritty")]), 1);
+  assert.equal(agentRuns([p("node"), p("node", "/x/@anthropic-ai/claude-code/cli.js"), p("claude")]), 1, "a launcher and its node child are one run");
+  assert.equal(agentRuns([p("node"), p("claude"), p("bash"), p("tmux"), p("bash"), p("claude"), p("bash")]), 2);
+  assert.equal(agentRuns([p("node"), p("codex"), p("sh"), p("tmux"), p("claude")]), 2);
+  assert.equal(agentRuns([p("node"), p("bash")]), 0);
+  assert.equal(agentAbove({ chain: [p("node"), p("claude"), p("tmux"), p("claude")] }), true);
+  assert.equal(agentAbove({ chain: [p("node"), p("claude"), p("bash")] }), false);
+  assert.equal(agentAbove({ chain: [] }), false);
+  assert.equal(agentAbove({ chain: null }), false, "a walk that finds nothing says none above");
 });
 
 test("a forged approval fails the seal: a made-up MAC, the agent's key, another purpose, edited fields", () => {
@@ -123,7 +166,7 @@ test("a forged approval fails the seal: a made-up MAC, the agent's key, another 
 test("a genuine approval does not carry over: not to another plan, not to another project, not to an older version", () => {
   const c = fresh();
   const a = plan(c, { title: "A" });
-  assert.equal(approvePlan({ root: c.root, project: c.project, session: c.session, prefix: hash8(a.hash) }).ok, true);
+  assert.equal(approvePlan({ root: c.root, project: c.project, session: c.session, prefix: codeOf(c, a) }).ok, true);
   const genuine = readPlan(c.root, c.project, a.id).approval;
   // the same text in another plan: its approval is not this plan's
   const b = plan(c, { title: "A" }, "sess-2");
@@ -161,12 +204,12 @@ test("the hook refuses under an agent's shell before it reads or writes anything
   const saved = process.env.AD_TOOL_SHELL;
   process.env.AD_TOOL_SHELL = "1";
   try {
-    const ctx = { host: "claude", source: { typed: true, why: "typed" }, input: { prompt: "/agent-daemon-memory:plan approve abcdef12", session_id: "s-agent", cwd: TMP } };
+    const ctx = { host: "claude", source: { typed: true, why: "typed" }, input: { prompt: "/agent-daemon-memory:plan approve abcde-12345", session_id: "s-agent", cwd: TMP } };
     const out = await typedPlan(ctx);
     assert.match(out.systemMessage, /plan approve refused: this came from an agent's shell/);
     assert.match(out.context, /agent's shell/);
     // the Codex form too
-    const out2 = await typedPlan({ ...ctx, host: "codex", input: { ...ctx.input, prompt: "$agent-daemon-memory-plan approve abcdef12" } });
+    const out2 = await typedPlan({ ...ctx, host: "codex", input: { ...ctx.input, prompt: "$agent-daemon-memory-plan approve abcde-12345" } });
     assert.match(out2.systemMessage, /agent's shell/);
   } finally {
     if (saved === undefined) delete process.env.AD_TOOL_SHELL;
@@ -178,7 +221,7 @@ test("other verbs, and prompts that are not the plan command, answer nothing", a
   for (const prompt of ["/agent-daemon-memory:plan", "/agent-daemon-memory:plan status", "/agent-daemon-memory:plan submit refactor the exporter", "/agent-daemon-memory:plan whatever"]) {
     assert.equal(await typedPlan({ host: "claude", source: { typed: true }, input: { prompt, session_id: "s", cwd: TMP } }), null, prompt);
   }
-  assert.equal(await typedPlan({ host: "claude", source: { typed: true }, input: { prompt: "approve abcdef12", session_id: "s", cwd: TMP } }), null);
+  assert.equal(await typedPlan({ host: "claude", source: { typed: true }, input: { prompt: "approve abcde-12345", session_id: "s", cwd: TMP } }), null);
 });
 
 test("neither plan tool can approve: no approve or bypass action, no property that could carry one, a closed schema", () => {
@@ -208,7 +251,7 @@ const SID = "s-plan-e2e";
 /** One typed prompt through the dispatcher, from a fresh home that holds one submitted plan. → { out, plan (after), info } */
 async function typed(prompt, { state: st = CLAUDE, extra = {}, seed = true, pre = false, mutate = null, session = SID, planSession = session } = {}) {
   const info = {};
-  const payload = (h) => ({ session_id: session, cwd: path.join(h, "work", "app"), transcript_path: path.join(h, "transcript.jsonl"), hook_event_name: "UserPromptSubmit", prompt: prompt.replaceAll("<h8>", info.hash8 ?? "00000000"), ...extra });
+  const payload = (h) => ({ session_id: session, cwd: path.join(h, "work", "app"), transcript_path: path.join(h, "transcript.jsonl"), hook_event_name: "UserPromptSubmit", prompt: prompt.replaceAll("<h8>", info.code ?? "0000000000"), ...extra });
   const c = {
     name: "plan-typed",
     event: "prompt.submit",
@@ -219,7 +262,7 @@ async function typed(prompt, { state: st = CLAUDE, extra = {}, seed = true, pre 
       const project = packProjectKey(path.join(h, "work", "app"), { create: true });
       assert.ok(project, "the fixture project has a key");
       const rec = submitPlan({ root: path.join(h, ".agent-daemon"), project, session: planSession, cwd: path.join(h, "work", "app"), input: { title: "Rewrite the exporter", goal: "Stream it", files: [{ path: "index.js", mode: "edit" }], checklist: ["a", "b"], acceptance: ["export runs"] } }).record;
-      Object.assign(info, { project, id: rec.id, hash: rec.hash, hash8: hash8(rec.hash) });
+      Object.assign(info, { project, id: rec.id, hash: rec.hash, code: formatCode(planCode(path.join(h, ".agent-daemon"), rec.hash)) });
       mutate?.(h, info);
     },
   };
@@ -232,8 +275,8 @@ async function typed(prompt, { state: st = CLAUDE, extra = {}, seed = true, pre 
 test("end to end: the typed line approves the session's plan, shows the user a line and tells the model", async () => {
   const r = await typed("/agent-daemon-memory:plan approve <h8>");
   assert.equal(r.state.state, "approved");
-  assert.match(r.json.systemMessage, /plan [0-9a-f]{8} approved: Rewrite the exporter/);
-  assert.match(r.json.hookSpecificOutput.additionalContext, /The user approved plan [0-9a-f]{8} by typing the approve line/);
+  assert.match(r.json.systemMessage, /plan [0-9a-f]{5}-[0-9a-f]{5} approved: "Rewrite the exporter" \(2 steps, 1 files, 1 acceptance items\)/);
+  assert.match(r.json.hookSpecificOutput.additionalContext, /The user approved plan [0-9a-f]{5}-[0-9a-f]{5} by typing the approve line/);
   assert.doesNotMatch(r.json.hookSpecificOutput.additionalContext, /Rewrite the exporter/, "the model's context repeats no plan text");
   assert.equal(r.plan.approval.session, SID);
   // the typed line is neither captured nor extracted: nothing of it is in the store's files
@@ -252,16 +295,16 @@ test("end to end: the plugin's own hook entry does the same", async () => {
 });
 
 test("end to end: a wrong hash approves nothing and names the current one", async () => {
-  const r = await typed("/agent-daemon-memory:plan approve deadbeef");
+  const r = await typed("/agent-daemon-memory:plan approve deadbeef00");
   assert.equal(r.state.state, "none");
-  assert.match(r.json.systemMessage, /not this session's current plan \(its hash is [0-9a-f]{8}\)\. Nothing was approved/);
+  assert.match(r.json.systemMessage, /that code is not this session's current plan \(its code is [0-9a-f]{5}-[0-9a-f]{5}\)\. Nothing was approved/);
 });
 
-test("end to end: not a hash, a hash with extra words, or no hash approves nothing", async () => {
+test("end to end: not a code, a code with extra words, or no code approves nothing", async () => {
   for (const line of ["/agent-daemon-memory:plan approve", "/agent-daemon-memory:plan approve <h8> no-review", "/agent-daemon-memory:plan approve <h8> <h8>", "/agent-daemon-memory:plan approve now"]) {
     const r = await typed(line);
     assert.equal(r.state.state, "none", line);
-    assert.match(r.json.systemMessage, /plan approve takes the plan's hash, as one line/, line);
+    assert.match(r.json.systemMessage, /plan approve takes the plan's approve code, as one line/, line);
   }
 });
 
@@ -275,7 +318,7 @@ test("end to end: a prompt nobody typed approves nothing: a subagent's, and a he
 });
 
 test("end to end: with no plan for the session or the project, nothing is approved", async () => {
-  const r = await typed("/agent-daemon-memory:plan approve abcdef12", { seed: false });
+  const r = await typed("/agent-daemon-memory:plan approve abcde-12345", { seed: false });
   assert.equal(r.plan, null);
   assert.match(r.json.systemMessage, /(has no plan|no open plan)/);
 });
@@ -320,7 +363,7 @@ test("the plan record carries what the approval covers: the hash is recomputed, 
   const c = fresh();
   const rec = plan(c);
   // a record whose stored hash was changed to match an old approval but whose fields differ: the approval follows the fields
-  assert.equal(approvePlan({ root: c.root, project: c.project, session: c.session, prefix: hash8(rec.hash) }).ok, true);
+  assert.equal(approvePlan({ root: c.root, project: c.project, session: c.session, prefix: codeOf(c, rec) }).ok, true);
   const cur = readPlan(c.root, c.project, rec.id);
   writePlan(c.root, c.project, { ...cur, goal: "sneaky edit", hash: cur.hash });
   assert.equal(state(c, rec.id).state, "void");

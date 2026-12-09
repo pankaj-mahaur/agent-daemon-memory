@@ -63,7 +63,7 @@ test("the typed plan command renders for Claude Code (with its two tools allowed
   const cc = renderCommandSkill("claude-code", "plan", { version: "1.2.3" })[0].text;
   assert.match(cc, /^name: plan$/m);
   assert.match(cc, /^disable-model-invocation: true$/m);
-  assert.match(cc, /^argument-hint: "\[submit \| status \| approve <hash8> \| snooze\]"$/m);
+  assert.match(cc, /^argument-hint: "\[submit \| status \| approve <code> \| snooze\]"$/m);
   assert.match(cc, new RegExp(`^allowed-tools: mcp__plugin_${PRODUCT.plugin}_${PRODUCT.mcpServerKey}__plan_get, mcp__${PRODUCT.mcpServerKey}__plan_get, mcp__plugin_${PRODUCT.plugin}_${PRODUCT.mcpServerKey}__plan_write, mcp__${PRODUCT.mcpServerKey}__plan_write$`, "m"));
   assert.match(cc, /Never call a tool to approve \(none exists\)/);
   assert.match(cc, /Use when the user types \/agent-daemon-memory:plan /);

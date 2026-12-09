@@ -33,7 +33,7 @@ test("an edit path that does not exist is a warning, and the plan is still ok", 
   const r = lintPlan(plan({ files: [{ path: "src/missing.mjs", mode: "edit" }] }), { cwd });
   assert.deepEqual(rules(r), ["warn:edit-missing"]);
   assert.equal(r.ok, true);
-  assert.match(lintLines(r)[0], /^lint warn: src\/missing\.mjs: marked edit but it does not exist yet$/);
+  assert.match(lintLines(r)[0], /^lint warn: file 1: marked edit but it does not exist yet$/);
 });
 
 test("a new path whose folder is missing, or that already exists, is a warning", () => {

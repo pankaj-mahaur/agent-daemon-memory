@@ -1,6 +1,8 @@
 // plan lint (plugin-packs-2 plan, 4.1): deterministic checks on a plan's structure, run on submit and amend and by `plan_get` check.
 // It looks at the plan and at which paths exist in the project folder; it reads no file's contents and runs nothing.
 //
+// A finding names a file by its number in the plan's list ("file 2"), never by its path: the path is the agent's text, and a lint line is
+// plugin text shown outside the untrusted block (the paths are in the block, one field each: file_2).
 //   error  the plan has no files, no acceptance criteria, a path outside the project, or a new file named by a glob
 //   warn   an `edit` path that does not exist, a `new` path whose folder does not exist (or that already exists), a path listed twice
 //
@@ -51,32 +53,33 @@ export function lintPlan(plan, { cwd = null } = {}) {
   if (!Array.isArray(plan?.acceptance) || !plan.acceptance.length) add("error", "acceptance-missing", "no acceptance criteria: say how the user will know it is done");
   const root = cwd ? path.resolve(cwd) : null;
   const seen = new Set();
-  for (const f of files) {
+  files.forEach((f, i) => {
     const name = f.path ?? f.glob;
-    if (!name) continue;
+    if (!name) return;
+    const at = `file ${i + 1}`;
     const bad = pathProblem(name);
     if (bad) {
-      add("error", "path-outside", `${name} ${bad}`);
-      continue;
+      add("error", "path-outside", `${at} ${bad}`);
+      return;
     }
-    if (seen.has(`${f.mode} ${name}`)) add("warn", "path-twice", `${name} is listed twice`);
+    if (seen.has(`${f.mode} ${name}`)) add("warn", "path-twice", `${at} is listed twice`);
     seen.add(`${f.mode} ${name}`);
     if (f.glob) {
-      if (f.mode === "new") add("error", "new-glob", `${name}: a new file needs its own path, not a pattern`);
-      continue;
+      if (f.mode === "new") add("error", "new-glob", `${at}: a new file needs its own path, not a pattern`);
+      return;
     }
-    if (!root) continue;
+    if (!root) return;
     const abs = path.resolve(root, name);
     if (!isInside(root, abs)) {
-      add("error", "path-outside", `${name} leaves the project`);
-      continue;
+      add("error", "path-outside", `${at} leaves the project`);
+      return;
     }
-    if (f.mode === "edit" && !exists(abs)) add("warn", "edit-missing", `${name}: marked edit but it does not exist yet`);
+    if (f.mode === "edit" && !exists(abs)) add("warn", "edit-missing", `${at}: marked edit but it does not exist yet`);
     if (f.mode === "new") {
-      if (exists(abs)) add("warn", "new-exists", `${name}: marked new but it already exists`);
-      else if (!isDir(path.dirname(abs))) add("warn", "new-parent-missing", `${name}: its folder does not exist yet`);
+      if (exists(abs)) add("warn", "new-exists", `${at}: marked new but it already exists`);
+      else if (!isDir(path.dirname(abs))) add("warn", "new-parent-missing", `${at}: its folder does not exist yet`);
     }
-  }
+  });
   return { ok: !findings.some((x) => x.level === "error"), findings };
 }
 

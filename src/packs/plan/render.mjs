@@ -9,11 +9,12 @@
 
 import { PRODUCT } from "../../product.mjs";
 import { untrustedInline, wrapUntrusted } from "../untrusted.mjs";
-import { hash8, progress } from "./model.mjs";
+import { progress } from "./model.mjs";
 import { lintLines } from "./lint.mjs";
 
 /** What the user types, on each host: the one line that approves this plan version. */
-export const approveCommand = (hash) => `/${PRODUCT.plugin}:plan approve ${hash8(hash)} (Codex: $${PRODUCT.package}-plan approve ${hash8(hash)})`;
+/** `code` is the approve code as shown (approvalState().code). */
+export const approveCommand = (code) => `/${PRODUCT.plugin}:plan approve ${code} (Codex: $${PRODUCT.package}-plan approve ${code})`;
 
 const iso = (t) => (Number.isFinite(t) ? new Date(t).toISOString().slice(0, 16).replace("T", " ") : "?");
 
@@ -25,11 +26,11 @@ export function approvalSentence(state, record) {
     case "approved":
       return `approved by the user at ${iso(state.approval.at)} UTC. It holds while the title, goal, files, checklist and acceptance stay as they are; ticks, notes and risks do not change it.`;
     case "void":
-      return `NOT approved: it was approved in an earlier version, and the title, goal, files, checklist or acceptance changed since. The user approves this version by typing: ${approveCommand(state.hash)}`;
+      return `NOT approved: it was approved in an earlier version, and the title, goal, files, checklist or acceptance changed since. The user approves this version by typing: ${approveCommand(state.code)}`;
     case "forged":
-      return `NOT approved: the record carries an approval that does not verify, so it is ignored. The user approves by typing: ${approveCommand(state.hash)}`;
+      return `NOT approved: the record carries an approval that does not verify, so it is ignored. The user approves by typing: ${approveCommand(state.code)}`;
     default:
-      return `not approved yet. The user approves by typing, on one line: ${approveCommand(state.hash)} (a typed line only the user can send; there is no tool for it, ask them for it and wait)`;
+      return `not approved yet. The user approves by typing, on one line: ${approveCommand(state.code)} (a typed line only the user can send; there is no tool for it, ask them for it and wait)`;
   }
 }
 
@@ -47,7 +48,7 @@ function fields(rec) {
 /** The text of a plan answer. `state` is approvalState(record); `lint` is lintPlan(record). */
 export function planView(rec, state, lint = null, { header = "" } = {}) {
   const p = progress(rec);
-  const head = [`${header ? `${header} ` : ""}Plan ${hash8(state.hash)} (id ${rec.id}): ${approvalSentence(state, rec)}`, `Progress ${p.done}/${p.total} checklist item${p.total === 1 ? "" : "s"}; ${(rec.files ?? []).length} file${(rec.files ?? []).length === 1 ? "" : "s"} listed.`];
+  const head = [`${header ? `${header} ` : ""}Plan ${state.code} (id ${rec.id}): ${approvalSentence(state, rec)}`, `Progress ${p.done}/${p.total} checklist item${p.total === 1 ? "" : "s"}; ${(rec.files ?? []).length} file${(rec.files ?? []).length === 1 ? "" : "s"} listed.`];
   const block = wrapUntrusted("plan", fields(rec), { maxChars: 7000, perField: 240 });
   const tail = lint ? lintLines(lint) : [];
   return [...head, block, ...tail].join("\n");
@@ -55,7 +56,7 @@ export function planView(rec, state, lint = null, { header = "" } = {}) {
 
 /** The session-start line, in a full and a short form: { full, short }. */
 export function planLine(rec, state) {
-  const h = hash8(state.hash);
+  const h = state.code;
   const p = progress(rec);
   const prog = p.total ? ` ${p.done}/${p.total}` : "";
   const word = STATE_WORD[state.state] ?? STATE_WORD.none;
@@ -67,11 +68,11 @@ export function planLine(rec, state) {
 export function planSummary(rec, state, lint = null) {
   const p = progress(rec);
   const line = (s) => String(s ?? "").replace(/[\p{Cc}\p{Cf}]/gu, " ").replace(/\s+/g, " ").trim();
-  const out = [`${hash8(state.hash)}  ${STATE_WORD[state.state]}  ${p.total ? `${p.done}/${p.total}  ` : ""}${line(rec.title)}`, `  goal: ${line(rec.goal)}`];
+  const out = [`${state.code}  ${STATE_WORD[state.state]}  ${p.total ? `${p.done}/${p.total}  ` : ""}${line(rec.title)}`, `  goal: ${line(rec.goal)}`];
   for (const x of rec.files ?? []) out.push(`  ${x.mode.padEnd(4)} ${line(x.path ?? x.glob)}`);
   (rec.checklist ?? []).forEach((x, i) => out.push(`  ${i + 1}. [${x.done ? "x" : " "}] ${line(x.text)}`));
   (rec.acceptance ?? []).forEach((x) => out.push(`  accept: ${line(x)}`));
   if (lint) out.push(...lintLines(lint).map((l) => `  ${l}`));
-  if (state.state !== "approved") out.push(`  approve it: type ${approveCommand(state.hash)} in your coding agent`);
+  if (state.state !== "approved") out.push(`  approve it: type ${approveCommand(state.code)} in your coding agent`);
   return out;
 }

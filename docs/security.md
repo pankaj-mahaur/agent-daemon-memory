@@ -119,18 +119,17 @@ still verifies: it says "this install wrote a record here", not how new it is. A
 replayed (the plan gate) carries a sealed counter of its own, planned for PL3; a plan approval needs none, because it is bound to the plan's id and hash.
 
 **Plan approval** ([plan](plan.md)). An approval is a user-seal record (purpose `plan-approve`) inside the plan, and the one module that makes
-it is `packs/plan/approve-hook.mjs`, run by the prompt hook for the typed line `plan approve <hash8>`. It signs only when the prompt is
+it is `packs/plan/approve-hook.mjs`, run by the prompt hook for the typed line `plan approve <code>`. It signs only when the prompt is
 what a person typed (not a subagent's, headless or scheduled prompt, nor a recorded cron or wakeup text), when `AD_TOOL_SHELL` is not set
 (an agent's shell, and a `claude -p` it starts, are refused before anything is read), and when the hash is a prefix of the hash of this
-session's current plan worked out again from the plan's fields. No tool has an approve, bypass or waive action, and the tool schemas are
+session's current plan worked out again from the plan's fields. What the user types is a keyed code of the plan's full hash (HMAC under the agent key), not a hash prefix: a 32-bit prefix can be ground offline (show plan A, find a hostile plan B with the same prefix, amend to B), a keyed code cannot, and it changes on every amend; the reply echoes the title and the counts of steps, files and acceptance items. A second agent above the host (`tmux ... claude` started by an agent, typing into the pty) is refused by a process-chain check made for this line only; that check is a second layer, not a proof (it fails open, and does not see an agent outside its list or one driving a real terminal's own input). No tool has an approve, bypass or waive action, and the tool schemas are
 closed. Every reader decides "approved" itself (`packs/plan/approval.mjs`): the seal must verify with the user's key for that purpose,
 name this plan and project, and carry the hash of the plan as it is now, so a forged or copied approval, one from another plan, project
 or key, and one for an older version of the plan all read as not approved; an amend of the title, goal, files, checklist text or
 acceptance changes the hash and removes the approval, while ticks, notes and risks do not. `test/packs-seal-callers.test.mjs` pins the
 import graph: only `hooks/core/pack-typed.mjs` loads the approve module, and neither the MCP server nor any pack code reaches it.
-**Known limits:** a process with your file permissions can still read both key files (the Read tool is not in the plugin's matcher) and
-could sign; a typed approval means you typed the line for that version, not that the plan is good; the server's session id on Claude
-Code can be stale after a `/clear` (a SessionStart pointer covers it, not yet tried against a live `/clear`).
+**Known limits:** a process with your file permissions can still read both key files (the Read tool is not in the plugin's matcher), so it could sign, and could compute the approve code of a plan it writes; a typed approval means you typed the line for that version, not that the plan is good; the server's session id on Claude
+Code can be stale after a `/clear` (a SessionStart pointer written by the same host process covers it, not yet tried against a live `/clear`); approve and amend can race, and lose an update in the safe direction (see docs/plan.md).
 
 The pack switches (`plan.gate`, `packs.enabled`, `handoff.*`, `map.inject`, `evolve.*`) are sealed by the
 user's signer in `memory/pack-settings.json`, with a sealed counter in `hooks/pack-settings-epoch.json`

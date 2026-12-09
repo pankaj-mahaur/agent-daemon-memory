@@ -46,16 +46,20 @@ test("after a /clear or a /resume start newer than the server, the pointer's ses
   const env = { CLAUDE_CODE_SESSION_ID: "old-session" };
   const start = 1_000_000;
   for (const source of ["clear", "resume"]) {
-    writeCurrentSession(root, "prj_P", { session: "new-session", source }, start + 5000);
-    assert.equal(resolveSession({ env, root, project: "prj_P", serverStart: start }).session, "new-session", source);
+    writeCurrentSession(root, "prj_P", { session: "new-session", source, ppid: 4242 }, start + 5000);
+    assert.equal(resolveSession({ env, root, project: "prj_P", serverStart: start, ppid: 4242 }).session, "new-session", source);
   }
-  writeCurrentSession(root, "prj_P", { session: "second-terminal", source: "startup" }, start + 5000);
-  assert.equal(resolveSession({ env, root, project: "prj_P", serverStart: start }).session, "old-session", "a startup in another terminal does not move this server");
-  writeCurrentSession(root, "prj_P", { session: "new-session", source: "clear" }, start - 5000);
-  assert.equal(resolveSession({ env, root, project: "prj_P", serverStart: start }).session, "old-session", "a pointer older than the server is not about this server");
+  writeCurrentSession(root, "prj_P", { session: "second-terminal", source: "startup", ppid: 4242 }, start + 5000);
+  assert.equal(resolveSession({ env, root, project: "prj_P", serverStart: start, ppid: 4242 }).session, "old-session", "a startup in another terminal does not move this server");
+  writeCurrentSession(root, "prj_P", { session: "new-session", source: "clear", ppid: 4242 }, start - 5000);
+  assert.equal(resolveSession({ env, root, project: "prj_P", serverStart: start, ppid: 4242 }).session, "old-session", "a pointer older than the server is not about this server");
+  writeCurrentSession(root, "prj_P", { session: "new-session", source: "clear", ppid: 4242 }, start + 5000);
+  assert.equal(resolveSession({ env, root, project: "prj_Q", serverStart: start, ppid: 4242 }).session, "old-session", "another project's pointer is not read");
+  assert.equal(resolveSession({ env: {}, root, project: "prj_P", serverStart: start, ppid: 4242 }).session, "new-session", "with no env id the pointer is the only signal there is");
+  // another terminal's /clear (another host process) never moves this server; nor does a pointer that names no host process
+  assert.equal(resolveSession({ env, root, project: "prj_P", serverStart: start, ppid: 9999 }).session, "old-session", "the hook's parent is not this server's parent");
   writeCurrentSession(root, "prj_P", { session: "new-session", source: "clear" }, start + 5000);
-  assert.equal(resolveSession({ env, root, project: "prj_Q", serverStart: start }).session, "old-session", "another project's pointer is not read");
-  assert.equal(resolveSession({ env: {}, root, project: "prj_P", serverStart: start }).session, "new-session", "with no env id the pointer is the only signal there is");
+  assert.equal(resolveSession({ env, root, project: "prj_P", serverStart: start, ppid: 4242 }).session, "old-session", "no host process recorded: not used");
   assert.deepEqual(readCurrentSession(root, "prj_P").session, "new-session");
 });
 
@@ -101,9 +105,9 @@ test("server, Claude Code: plan_write uses CLAUDE_CODE_SESSION_ID: the plan is t
   const first = await p.ask("claude-sess-1", [call(2, "plan_write", PLAN)]);
   assert.match(text(first[2]), /^Plan recorded\./);
   assert.match(text(first[2]), /not approved yet/);
-  assert.match(text(first[2]), /approve [0-9a-f]{8}/);
+  assert.match(text(first[2]), /approve [0-9a-f]{5}-[0-9a-f]{5}/);
   const same = await p.ask("claude-sess-1", [call(2, "plan_get", {})]);
-  assert.match(text(same[2]), /Plan [0-9a-f]{8} \(id p-/);
+  assert.match(text(same[2]), /Plan [0-9a-f]{5}-[0-9a-f]{5} \(id p-/);
   assert.doesNotMatch(text(same[2]), ADOPTED, "bound to this session by its pointer");
   const other = await p.ask("claude-sess-2", [call(2, "plan_get", {})]);
   assert.match(text(other[2]), ADOPTED, "another session sees it as an earlier session's");

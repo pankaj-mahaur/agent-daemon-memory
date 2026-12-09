@@ -17,7 +17,7 @@ export async function planSessionLine(ctx) {
   const project = packProjectKey(ctx.cwd, { create: false, env });
   if (!project) return null;
   // The pointer is for the plan tools after a /clear or a resume, so a project that has never had a plan gets none: a start there leaves no file.
-  if (validSession(ctx.sessionId) && listRecords(root, STORE, project, { limit: 1 }).length) writeCurrentSession(root, project, { session: ctx.sessionId, source: ctx.source ?? null }, ctx.now);
+  if (validSession(ctx.sessionId) && listRecords(root, STORE, project, { limit: 1 }).length) writeCurrentSession(root, project, { session: ctx.sessionId, source: ctx.source ?? null, ppid: process.ppid }, ctx.now);
   const cur = currentPlan(root, project, ctx.sessionId ?? null, { adopt: true, now: ctx.now });
   if (!cur || isComplete(cur.record)) return null;
   return planLine(cur.record, approvalState(cur.record, { root, project }));

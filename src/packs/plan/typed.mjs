@@ -6,13 +6,13 @@ import { PRODUCT } from "../../product.mjs";
 
 export const PLAN_COMMAND = Object.freeze({
   command: "plan",
-  hint: "[submit | status | approve <hash8> | snooze]",
+  hint: "[submit | status | approve <code> | snooze]",
   tools: Object.freeze(["plan_get", "plan_write"]),
-  describe: (host, h) => `Writes, shows and approves the plan for a big change: submit writes it, status shows it, approve <hash8> is the user's one typed line that approves it, snooze quiets the nudge for this session. Use when the user types ${h.typed} [submit|status|approve <hash8>|snooze].`,
+  describe: (host, h) => `Writes, shows and approves the plan for a big change: submit writes it, status shows it, approve <code> is the user's one typed line that approves it, snooze quiets the nudge for this session. Use when the user types ${h.typed} [submit|status|approve <code>|snooze].`,
   body: (host, h) => [
     `# ${PRODUCT.displayName}: plan`,
     "",
-    `The user typed ${h.typed}, then submit, status, approve <hash8> or snooze.`,
+    `The user typed ${h.typed}, then submit, status, approve <code> or snooze.`,
     "",
     "Cost: a submit is about 1 turn and 1.5k tokens; approve and snooze are one typed line and no model turn.",
     "",

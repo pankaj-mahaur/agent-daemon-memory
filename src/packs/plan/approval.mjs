@@ -11,17 +11,26 @@
 // that does not verify: reads as no approval at all, and is said so).
 
 import { SEAL_PURPOSE, verifySealed } from "../../security/user-seal.mjs";
-import { hashOf } from "./model.mjs";
+import { keyedCode } from "../../security/agent-seal.mjs";
+import { formatCode, hashOf } from "./model.mjs";
 
-/** → { state: "none"|"approved"|"void"|"forged", approval, hash } */
+/**
+ * The code the user types to approve this version of the plan: a keyed code (HMAC under the agent key) of the plan's FULL hash, so an agent
+ * cannot grind a second plan to share it (a hash prefix is 32 bits and can be ground in minutes). Worked out again from the plan as it is
+ * now, so an amend changes it. → the full hex code, or null when this install has no agent key yet.
+ */
+export const planCode = (root, hash) => keyedCode(hash, { root, domain: "plan-approve-code" });
+
+/** → { state: "none"|"approved"|"void"|"forged", approval, hash, code (the approve code as shown, "" without a key) } */
 export function approvalState(record, { root, project } = {}) {
   const hash = hashOf(record ?? {});
+  const code = formatCode(planCode(root, hash));
   const a = record?.approval;
-  if (!a || typeof a !== "object") return { state: "none", approval: null, hash };
-  if (!verifySealed(a, SEAL_PURPOSE.planApprove, { root })) return { state: "forged", approval: null, hash };
+  if (!a || typeof a !== "object") return { state: "none", approval: null, hash, code };
+  if (!verifySealed(a, SEAL_PURPOSE.planApprove, { root })) return { state: "forged", approval: null, hash, code };
   const ours = a.plan === record.id && a.project === project && a.by === "user" && typeof a.session === "string";
-  if (!ours || a.hash !== hash) return { state: "void", approval: a, hash };
-  return { state: "approved", approval: a, hash };
+  if (!ours || a.hash !== hash) return { state: "void", approval: a, hash, code };
+  return { state: "approved", approval: a, hash, code };
 }
 
 export const isApproved = (record, o) => approvalState(record, o).state === "approved";

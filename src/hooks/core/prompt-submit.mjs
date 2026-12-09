@@ -14,8 +14,14 @@ export async function runPromptSubmit(ctx) {
   ctx.suppress = false;
   ctx.typedOut = null;
   const prompt = String(ctx.input?.prompt ?? "");
-  const { packTypedHandlers } = await import("./pack-typed.mjs");
-  for (const h of [...PHASES["prompt.submit"].typedHandlers, ...(await packTypedHandlers())]) {
+  // (a pack handler that cannot load leaves the old handler list: the prompt goes the old way)
+  let packHandlers = [];
+  try {
+    packHandlers = await (await import("./pack-typed.mjs")).packTypedHandlers();
+  } catch {
+    packHandlers = [];
+  }
+  for (const h of [...PHASES["prompt.submit"].typedHandlers, ...packHandlers]) {
     // The plugin's copy leaves a handler to ad's own entry when that entry runs its step (own or not: the entry decides, not the handler).
     if (await ctx.pluginSkips(h.name, ctx.host)) continue;
     let claims = false;

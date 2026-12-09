@@ -25,9 +25,9 @@ export const packSkills = () =>
 /** The names of the model-invocable pack skills (the routers). */
 export const packRouters = () => packSkills().filter((s) => s.router).map((s) => s.name);
 
-/** Where a skill's files are under a root: the package's own `pack-skills/<name>` (the npm dist), else the repo's folder. → the folder, or null. */
-export function packSkillSource(root, skill) {
-  return [path.join(root, "pack-skills", skill.name), path.join(root, skill.dir)].find((d) => fs.existsSync(path.join(d, "SKILL.md"))) ?? null;
+/** Where a skill's files are under a package or clone folder: the package's own `pack-skills/<name>` (the npm dist), else the repo's folder. → the folder, or null. */
+export function packSkillSource(pkg, skill) {
+  return [path.join(pkg, "pack-skills", skill.name), path.join(pkg, skill.dir)].find((d) => fs.existsSync(path.join(d, "SKILL.md"))) ?? null;
 }
 
 /** SKILL.md, then references/*.md → [{ path (relative), text }]. */

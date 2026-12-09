@@ -9,7 +9,7 @@ import path from "node:path";
 import { amendPlan, readPlan, submitPlan, writePlan } from "../src/packs/plan/store.mjs";
 import { approvalState } from "../src/packs/plan/approval.mjs";
 import { approvePlan } from "../src/packs/plan/approve-hook.mjs";
-import { hash8 } from "../src/packs/plan/model.mjs";
+import { planCode } from "../src/packs/plan/approval.mjs";
 
 const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "plan-amend-")));
 after(() => fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 30, retryDelay: 100 }));
@@ -23,7 +23,7 @@ function approved() {
   fs.writeFileSync(path.join(cwd, "src", "a.mjs"), "x\n");
   const c = { root, cwd, project: "prj_AMEND", session: "s-1" };
   const { record } = submitPlan({ root, project: c.project, session: c.session, cwd, input: { title: "T", goal: "G", files: [{ path: "src/a.mjs", mode: "edit" }], checklist: ["one", "two", "three"], acceptance: ["ok"], risks: ["r"] } });
-  const r = approvePlan({ root, project: c.project, session: c.session, prefix: hash8(record.hash) });
+  const r = approvePlan({ root, project: c.project, session: c.session, prefix: planCode(root, record.hash) });
   assert.equal(r.ok, true);
   return { ...c, id: record.id, state: () => approvalState(readPlan(root, c.project, record.id), { root, project: c.project }), amend: (input) => amendPlan({ root, project: c.project, session: c.session, cwd, input }) };
 }
@@ -72,9 +72,9 @@ test("after a void, a new approval of the new version works, and the old hash no
   const p = approved();
   const oldHash = readPlan(p.root, p.project, p.id).hash;
   p.amend({ goal: "G2" });
-  assert.equal(approvePlan({ root: p.root, project: p.project, session: p.session, prefix: hash8(oldHash) }).ok, false, "the old hash is refused");
+  assert.equal(approvePlan({ root: p.root, project: p.project, session: p.session, prefix: planCode(p.root, oldHash) }).ok, false, "the old hash is refused");
   const cur = readPlan(p.root, p.project, p.id);
-  assert.equal(approvePlan({ root: p.root, project: p.project, session: p.session, prefix: hash8(cur.hash) }).ok, true);
+  assert.equal(approvePlan({ root: p.root, project: p.project, session: p.session, prefix: planCode(p.root, cur.hash) }).ok, true);
   assert.equal(p.state().state, "approved");
 });
 

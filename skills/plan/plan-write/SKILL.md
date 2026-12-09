@@ -27,4 +27,4 @@ A plan with no files or no acceptance criteria is refused. A path that leaves th
 
 ## After the call
 
-The tool returns the plan with a short hash and the one line the user types to approve it. Show both to the user, say what the plan covers in a sentence, and stop. You cannot approve a plan: only the user's typed line does, and there is no tool for it. The plan is not approved until they type it; do not say it is, and do not start the work as if it were.
+The tool returns the plan with its approve code and the one line the user types to approve it. Show both to the user, say what the plan covers in a sentence, and stop. You cannot approve a plan: only the user's typed line does, and there is no tool for it. The plan is not approved until they type it; do not say it is, and do not start the work as if it were.

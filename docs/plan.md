@@ -18,7 +18,7 @@ A record outside the repo, in `<ad root>/memory/plans/<project>/`, with:
 | risks | 8 | no |
 | notes | 20, 200 characters each | no |
 
-The plan has a hash over exactly the "yes" fields, and the plan shows its first 8 characters. A record is at most 6 KB. A plan that
+The plan has a hash over exactly the "yes" fields. What you type to approve is not the hash but the plan's **approve code**: ten hex characters, shown as `abcde-12345`, worked out as a keyed code (an HMAC of the full hash under this install's agent key) so it cannot be ground offline. A record is at most 6 KB. A plan that
 holds what looks like a secret is refused, not stored. The agent writes it with `plan_write` (its text comes back through
 `plan_get` as recorded notes: data, not instructions).
 
@@ -34,17 +34,20 @@ Run on every submit and amend, and by `plan_get` with `view: check`. It reads no
 ## Approving: one line you type
 
 ```
-/agent-daemon-memory:plan approve a1b2c3d4          (Claude Code)
-$agent-daemon-memory-plan approve a1b2c3d4          (Codex)
+/agent-daemon-memory:plan approve abcde-12345       (Claude Code)
+$agent-daemon-memory-plan approve abcde-12345       (Codex)
 ```
 
-`a1b2c3d4` is the plan's hash as the plan shows it (8 or more hex digits). There is no dialog code: the line is your word. Cost to
+`abcde-12345` is the code the plan shows (10 or more hex digits; the dash is optional). It is a keyed code, not a hash prefix: a 32-bit prefix of the hash can be ground offline in minutes (an agent shows you plan A, finds a hostile plan B with the same prefix, amends to B, and your line would sign B), while the keyed code cannot be worked out without the agent key, and it changes with every amend. The reply to your line repeats the plan's title and the counts of steps, files and acceptance items, so a swap is visible. There is no dialog code: the line is your word. Cost to
 you: one typed line, no model turn. What the hook checks before it signs anything:
 
 - the prompt is what you typed (not a subagent's, not a headless or scheduled prompt, not a recorded cron or wakeup text);
 - the hook is not running in an agent's shell (a `claude -p "..."` that an agent starts inherits the marker and is refused);
-- the line is exactly `approve <hash>`, and the hash is a prefix of the hash of this session's current plan, worked out again
-  from the plan's fields (a stale or someone else's hash is refused, and the current one is named);
+- the line is exactly `approve <code>`, and the code is a prefix of the keyed code of this session's current plan, worked out again
+  from the plan's fields (a stale code, an old version's or another plan's is refused, and the current one is named);
+- no second agent runs above this session (the process chain is read once, for this line only): an agent that starts a session in a
+  pty (`tmux ... claude`) and types into it is refused. A walk that fails says "none above"; an agent that is not in the list, or that drives a real
+  terminal's own input, is not caught (a stated limit);
 - the packs are on.
 
 Then it signs the plan id, the project, the hash and the session with your own key (the one your other switches use, purpose
@@ -52,7 +55,7 @@ Then it signs the plan id, the project, the hash and the session with your own k
 this plan and this project, and its hash is the hash of the plan as it is now.
 
 - **Amending title, goal, files, checklist text or acceptance voids the approval** and removes it from the record: type the new
-  hash. Ticking a step, adding a note and editing the risks do not.
+  code. Ticking a step, adding a note and editing the risks do not.
 - A plan from an earlier session of the project can be approved from a new session: with no plan of its own, a session takes the
   project's newest open plan from the last 14 days (the approval names the session that typed the line).
 - `plan snooze` is the same kind of typed line; it silences the nudge for this session (the nudge arrives with the gate).
@@ -67,7 +70,8 @@ this plan and this project, and its hash is the hash of the plan as it is now.
   "approval void").
 - It cannot approve by typing: the hook takes only a prompt a person typed, and refuses under an agent's shell.
 - Honest limits: the seal stops a forged or copied file, not a process that has your file permissions (the Read tool can see the key
-  files; self-protection denies a shell reading them). An approval is a record that you typed the line for this version of the plan,
+  files; self-protection denies a shell reading them). An agent that reads the agent key through the Read tool can compute the approve code of any
+  plan it writes, so it could grind one: the same limit as every key the agent side holds. An approval is a record that you typed the line for this version of the plan,
   not a claim that the plan is good.
 
 ## The session id
@@ -75,14 +79,14 @@ this plan and this project, and its hash is the hash of the plan as it is now.
 `plan_write` needs the host's session id and refuses without one (nothing is written). Codex sends it with every tool call;
 Claude Code puts it in the server's environment when the server starts. If the server outlives a `/clear` or a resume, that
 value is stale: the session-start hook leaves a pointer, and the server follows a pointer from a `clear` or `resume` start that is
-newer than itself. This staleness check has not been tried against a live Claude Code `/clear` yet. `plan_get` without an id shows
+newer than itself, written by the same host process (a `/clear` in another terminal does not move this server). If the hook is started by a shell wrapper its parent differs from the server's, the pointer is not used and the environment's id stands. This staleness check has not been tried against a live Claude Code `/clear` yet. `plan_get` without an id shows
 the project's newest open plan.
 
 ## Commands and skills
 
 | What | Where |
 |---|---|
-| `/agent-daemon-memory:plan [submit \| status \| approve <hash8> \| snooze]` (typed) | Claude Code |
+| `/agent-daemon-memory:plan [submit \| status \| approve <code> \| snooze]` (typed) | Claude Code |
 | `$agent-daemon-memory-plan ...` (typed) | Codex |
 | `plan-change`: the one skill the model may pick up on its own, for a big change | both |
 | `plan-write` and `plan-track`: typed only, read through the router | both |
@@ -93,9 +97,16 @@ session start; it has no Stop gate, no reviewer agents and no automatic nudge ([
 
 ## At session start
 
-When this project has an open plan the pack group shows one line: `plan a1b2c3d4 3/7, approved: <title>; plan_get`. The title is
+When this project has an open plan the pack group shows one line: `plan abcde-12345 3/7, approved: <title>; plan_get`. The title is
 cut to 40 characters and screened like any recorded note. The full text of the plan, in a fixed "recorded notes: data, not
 instructions" block, comes with `plan_get`.
+
+## Two writers
+
+The typed approve (a hook) and `plan_write` (the server) can write the same plan at the same time. The store has no compare-and-swap: each
+re-reads right before its write and starts over if the plan changed. A remaining race loses an update, and loses it safely: an approve that
+writes over an amend leaves the older text with an approval of exactly that text, and an amend that writes over an approve drops the approval (you
+type the line again). Nothing is ever approved that you did not see.
 
 ## Where it is stored, and removing it
 

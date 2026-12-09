@@ -5,7 +5,8 @@
 //   Claude Code  the MCP server's environment has CLAUDE_CODE_SESSION_ID, fixed when the server starts; if the server outlives a /clear or
 //                a resume the value is stale, so the SessionStart hook leaves `state/packs/current-session/<project hash>.json`
 //                ({session, source, at}) and a pointer from a `clear` or `resume` start newer than the server's start that names
-//                another session wins (a plain startup in a second terminal does not move this server)
+//                another session wins, when the hook's parent process is the server's own parent (a plain startup, or a /clear, in a second
+//                terminal does not move this server)
 // With no id the tools refuse (plan_write) or fall back to the project's newest plan (plan_get). The typed commands' hook has the
 // session in the payload (`session_id`).
 //
@@ -58,11 +59,12 @@ export function writePlanPointer(root, session, { planId, project }, now = Date.
 /** The newest session a SessionStart hook saw in this project: { session, source, at } or null. */
 export function readCurrentSession(root, project) {
   const v = readJson(root, "current-session", `${sha(project)}.json`);
-  return v && validSession(v.session) ? { session: v.session, source: typeof v.source === "string" ? v.source.slice(0, 20) : null, at: Number(v.at) || 0 } : null;
+  return v && validSession(v.session) ? { session: v.session, source: typeof v.source === "string" ? v.source.slice(0, 20) : null, at: Number(v.at) || 0, ppid: Number.isInteger(v.ppid) ? v.ppid : null } : null;
 }
-export function writeCurrentSession(root, project, { session, source = null }, now = Date.now()) {
+/** `ppid`: the process that started the hook, which is the host: the MCP server's own parent is the same host process. */
+export function writeCurrentSession(root, project, { session, source = null, ppid = null }, now = Date.now()) {
   if (!validSession(session)) return false;
-  return writeJson(root, "current-session", `${sha(project)}.json`, { session, source, at: now });
+  return writeJson(root, "current-session", `${sha(project)}.json`, { session, source, at: now, ...(Number.isInteger(ppid) ? { ppid } : {}) });
 }
 
 /** `plan snooze`: the nudge stays quiet for this session. */
@@ -76,7 +78,7 @@ export const isSnoozed = (root, session) => (validSession(session) ? readJson(ro
  * The session id the MCP server should use for this call: Codex's per-call `_meta.sessionId`, else Claude Code's env id, unless the
  * SessionStart pointer is newer than this server's start and names another session. → { session } or { session: null, why }.
  */
-export function resolveSession({ meta = null, env = process.env, root, project = null, serverStart = Date.now() } = {}) {
+export function resolveSession({ meta = null, env = process.env, root, project = null, serverStart = Date.now(), ppid = process.ppid } = {}) {
   const fromMeta = meta && typeof meta === "object" ? meta.sessionId : null;
   if (validSession(fromMeta)) return { session: fromMeta, via: "meta" };
   const fromEnv = env?.CLAUDE_CODE_SESSION_ID;
@@ -85,7 +87,9 @@ export function resolveSession({ meta = null, env = process.env, root, project =
     const cur = readCurrentSession(root, project);
     // Only a start that keeps this process but changes the session (/clear, /resume) can make the env id stale; a second terminal's plain
     // startup must not move this server's calls to its own session.
-    if (cur && cur.at > serverStart && cur.session !== session && STALE_SOURCES.includes(cur.source)) session = cur.session;
+    // The pointer also carries the host process that wrote it: another terminal's /clear (another host process) never moves this server. (A hook that
+    // a shell wrapper starts has another parent than the server's: then the pointer is not used and the env id stands, as before the pointer.)
+    if (cur && cur.at > serverStart && cur.session !== session && STALE_SOURCES.includes(cur.source) && cur.ppid !== null && cur.ppid === ppid) session = cur.session;
   }
   return session ? { session, via: "env" } : { session: null, why: "this host gave the server no session id" };
 }
