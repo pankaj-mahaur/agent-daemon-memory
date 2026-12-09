@@ -8,14 +8,17 @@ import { argsText } from "./args-contract.mjs";
 import { EXTRA_FAMILIES, tierTable } from "./tiers.mjs";
 import { PRODUCT } from "../product.mjs";
 import { CORE_PRESETS, MODE_PRESETS, modeVars } from "./modes.mjs";
-import { HARD_RULE, MODE_NAMES } from "../work-mode-core.mjs";
+import { HARD_RULE, MODE_NAMES, PACES, STRICTNESS, WRITERS } from "../work-mode-core.mjs";
 
 /** The plugin's name and command prefix: /flow:build. */
 export const PREFIX = "flow";
 
 /** The injected `flows context` command: arguments only, no env. */
 export const contextCommand = (section, preset = null) =>
-  `!\`node "\${CLAUDE_PLUGIN_ROOT}/server/flows.mjs" context --host claude-code --project "\${CLAUDE_PROJECT_DIR}"${section ? ` --section ${section}` : ""}${preset ? ` --preset ${preset}` : ""}\``;
+  `!\`node "\${CLAUDE_PLUGIN_ROOT}/server/flows.mjs" context --host claude-code --project "\${CLAUDE_PROJECT_DIR}"${section ? ` --section ${section}` : ""}${preset ? ` --session "\${CLAUDE_SESSION_ID}" --preset ${preset}` : ""}\``;
+
+/** The same command, to run once more with a one-word work-mode override (the model runs it; the code applies the word). */
+export const overrideCommand = (preset) => `node "\${CLAUDE_PLUGIN_ROOT}/server/flows.mjs" context --host claude-code --project "\${CLAUDE_PROJECT_DIR}" --session "\${CLAUDE_SESSION_ID}" --preset ${preset} --override <name>`;
 
 /** The one allowed-tools entry a skill with an injection may carry (scoped to the command). */
 export const CONTEXT_ALLOWED_TOOLS = 'Bash(node "${CLAUDE_PLUGIN_ROOT}/server/flows.mjs" context:*)';
@@ -65,6 +68,9 @@ export function workflowConstants(table, preset) {
     `  profiles: ${JSON.stringify(profiles)},`,
     `  modes: ${JSON.stringify(MODE_NAMES.filter((m) => m !== "auto"))},`,
     `  modeRule: ${JSON.stringify(HARD_RULE)},`,
+    `  modeWriters: ${JSON.stringify([...WRITERS])},`,
+    `  modePaces: ${JSON.stringify([...PACES])},`,
+    `  modeRank: ${JSON.stringify(STRICTNESS)},`,
     `  caps: Object.freeze(${JSON.stringify(caps)}),`,
     "  tiers: {",
   ];
@@ -141,7 +147,7 @@ export function renderClaude(src) {
         "args-docs": args.docs,
         caps: table.presets[preset] ? capsText(table, preset) : "",
         "context-command": contextCommand(s.front.context === true ? null : s.front.context || null, CORE_PRESETS.includes(preset) ? preset : null),
-        ...(MODE_PRESETS.includes(preset) ? modeVars(preset) : {}),
+        ...(MODE_PRESETS.includes(preset) ? modeVars(preset, { overrideCommand: CORE_PRESETS.includes(preset) ? overrideCommand(preset) : "" }) : {}),
       };
       put(`skills/${s.front.name}/SKILL.md`, tidy(skillFront(item, vars) + compose(s.body, { parts: src.parts, vars })));
     }

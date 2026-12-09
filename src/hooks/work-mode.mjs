@@ -48,6 +48,8 @@ const NEGATED = /(?:\bdon'?t|\bdo not|\bnever|\bnot)\s+(?:\w+\s+)?$/;
 
 const PHRASES_FILE = "work-mode-phrases.json";
 const MAX_USER_PHRASES = 60;
+/** The user's file is read on every typed prompt: a file over this size adds nothing. */
+export const MAX_PHRASES_BYTES = 64 * 1024;
 
 /**
  * The user's own extra trigger phrases, from <ad root>/work-mode-phrases.json → [[mode, [phrase…]]…]
@@ -57,7 +59,9 @@ const MAX_USER_PHRASES = 60;
 export function loadUserPhrases({ root = adRoot() } = {}) {
   let raw;
   try {
-    raw = JSON.parse(fs.readFileSync(path.join(root, PHRASES_FILE), "utf8"));
+    const f = path.join(root, PHRASES_FILE);
+    if (fs.statSync(f).size > MAX_PHRASES_BYTES) return [];
+    raw = JSON.parse(fs.readFileSync(f, "utf8"));
   } catch {
     return [];
   }
@@ -184,7 +188,7 @@ export function contextLines(modes, { changed = false } = {}) {
 
 /** The line the user sees after the command. */
 export function statusLine(modes, { source = null, note = null } = {}) {
-  const from = source === "detected" ? " (noticed in your prompt: a suggestion until you set it)" : source === "user" ? " (set by you)" : "";
+  const from = source === "detected" ? " (noticed in your prompt: a suggestion until you set it)" : source === "tool" ? " (set through the memory_mode tool, not by your command: it can only tighten a preset)" : source === "user" ? " (set by you)" : "";
   return `${PRODUCT.displayName}: work mode ${label(modes)}${from}: ${meaning(modes)}${note ? ` (${note})` : ""}.`;
 }
 
@@ -258,21 +262,28 @@ export function readOnlyReason(input, commandText, { root = adRoot(), host = "cl
 /* ------------------------------------------------------------------ */
 
 /**
- * get / set the mode of the newest session the prompt hook saw in this project folder.
- * A set never lifts a read-only the user set with the command: only the user's own
- * /mode off (or a new session) does.
+ * get / set the mode of a session. `session` is the caller's own session id when the host
+ * gives the server one (CLAUDE_CODE_SESSION_ID); otherwise it is the newest session the prompt
+ * hook saw in this project folder, which with two sessions open in one folder may be the other
+ * one (a known limit). A set from a session that isn't the folder's current one is refused:
+ * the tool has no way to know which of two sessions its caller is without the id.
+ * A set is stamped "tool", not "user": presets act on a mode the user set and take a tool's
+ * only as tighten-only. A set never lifts a read-only the user set with the command: only the
+ * user's own /mode off (or a new session) does.
  */
-export function modeTool(args, { cwd, root = adRoot(), now = Date.now() } = {}) {
-  const session = currentSession(cwd, { root });
+export function modeTool(args, { cwd, session: caller = null, root = adRoot(), now = Date.now() } = {}) {
+  const current = currentSession(cwd, { root });
+  const session = caller || current;
   if (!session) return "No session recorded for this project yet: the prompt hook sets one on the next prompt (work mode: auto).";
   const before = readMode(session, { root });
   if ((args.action ?? "get") === "get" || !args.mode) return statusLine(before.modes, { source: before.source });
+  if (caller && current && caller !== current) return "Work mode unchanged: another session is the current one in this folder, so this session's tool call can't set it. Set it with the mode command in the session you mean.";
   const p = parseModeArgs(args.mode);
   if (p.action === "set" && !p.modes.length) return `Unknown work mode ${p.bad.join(", ")}. Modes: ${MODE_NAMES.join(", ")}, or off.`;
   const next = p.action === "off" ? [] : combine(p.modes).modes;
   if (before.source === "user" && before.modes.includes("read-only") && !next.includes("read-only")) {
     return `Work mode stays ${label(before.modes)}: the user set read-only; only the user's own mode command can end it.`;
   }
-  writeMode(session, next, "user", { root, now });
-  return statusLine(next, { note: p.action === "set" ? combine(p.modes).note : null });
+  writeMode(session, next, "tool", { root, now });
+  return statusLine(next, { source: next.length ? "tool" : null, note: p.action === "set" ? combine(p.modes).note : null });
 }

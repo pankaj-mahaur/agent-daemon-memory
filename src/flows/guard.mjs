@@ -51,8 +51,12 @@ export function realOf(p) {
   return p;
 }
 
-/** Check a pointer's shape; → the pointer or throws. */
-export function checkPointer(ptr) {
+/** Where a run's edits go: its `workspace` setting (older runs and pointers wrote it as `mode`). */
+export const workspaceOf = (o) => o?.workspace ?? o?.mode;
+
+/** Check a pointer's shape; → the pointer (with `workspace` set, whichever key it was written with) or throws. */
+export function checkPointer(raw) {
+  const ptr = raw && typeof raw === "object" && raw.workspace === undefined && raw.mode !== undefined ? { ...raw, workspace: raw.mode } : raw;
   const abs = (s) => typeof s === "string" && path.isAbsolute(s) && !/[\0\n\r]/.test(s);
   if (!ptr || ptr.v !== 1) throw new Error("pointer version");
   if (!RUN_ID.test(ptr.runId ?? "")) throw new Error("pointer run id");

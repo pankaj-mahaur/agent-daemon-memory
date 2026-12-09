@@ -43,7 +43,7 @@ test("presets inject flows context with the scoped allowed-tools, and carry the 
   for (const name of PRESETS) {
     const text = TREE[`skills/${name}/SKILL.md`];
     assert.equal(parseFrontmatter(text).front["allowed-tools"], CONTEXT_ALLOWED_TOOLS);
-    assert.ok(text.includes(`\`\`\`flows-context\n!\`node "\${CLAUDE_PLUGIN_ROOT}/server/flows.mjs" context --host claude-code --project "\${CLAUDE_PROJECT_DIR}" --preset ${name}\`\n\`\`\``), name);
+    assert.ok(text.includes(`\`\`\`flows-context\n!\`node "\${CLAUDE_PLUGIN_ROOT}/server/flows.mjs" context --host claude-code --project "\${CLAUDE_PROJECT_DIR}" --session "\${CLAUDE_SESSION_ID}" --preset ${name}\`\n\`\`\``), name);
     assert.match(text, /\| sonnet \| haiku\/low \| -\/high \|/);
     assert.doesNotMatch(text, /\| sonnet \|[^\n]*opus/, "the fallback table never puts opus on a Sonnet session");
   }

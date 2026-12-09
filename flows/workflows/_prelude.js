@@ -26,7 +26,16 @@ const family = FLOWS.families.includes(A.session) ? A.session : 'unknown'
 const profile = FLOWS.profiles.includes(A.profile) ? A.profile : 'default'
 // The work mode the main thread decided (12 M3): workflow agents never read the mode themselves, so it arrives as an
 // arg (a list of mode names, or one string). Only known names pass; it goes into every agent's brief.
-const wmodes = (Array.isArray(A.mode) ? A.mode : typeof A.mode === 'string' ? A.mode.split(/[\s+,]+/) : []).filter((m) => FLOWS.modes.includes(m)).slice(0, 5)
+// The names are merged by the same rules as the work-mode core (read-only drops the writers, guided and read-only drop nonstop,
+// among the paces only the strictest rank stays), so an arg can't name a looser run than the stricter-wins rule allows.
+const wmodes = ((list) => {
+  let m = [...new Set(list.filter((x) => FLOWS.modes.includes(x)))]
+  if (m.includes('read-only')) m = m.filter((x) => !FLOWS.modeWriters.includes(x))
+  if (m.includes('nonstop') && (m.includes('guided') || m.includes('read-only'))) m = m.filter((x) => x !== 'nonstop')
+  if (m.includes('step-through') && m.includes('part-by-part')) m = m.filter((x) => x !== 'part-by-part')
+  const top = Math.max(0, ...m.filter((x) => FLOWS.modePaces.includes(x)).map((x) => FLOWS.modeRank[x]))
+  return FLOWS.modes.filter((x) => m.includes(x) && (!FLOWS.modePaces.includes(x) || FLOWS.modeRank[x] === top))
+})((Array.isArray(A.mode) ? A.mode : typeof A.mode === 'string' ? A.mode.split(/[\s+,]+/) : []).slice(0, 12))
 const usage = []
 const text = (v) => (typeof v === 'string' ? v : JSON.stringify(v ?? ''))
 // Windows paths travel with forward slashes (C:/dir/...), as templates.mjs writes them.

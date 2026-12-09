@@ -440,13 +440,13 @@ export const LINE_PATTERNS = Object.freeze([
 export const offGrammar = (lines) => lines.filter((l) => !LINE_PATTERNS.some((re) => re.test(l)));
 
 /** Compute the context for a project: { lines, readinessMs }. Never throws for a bad repo. */
-export function computeContext({ project, host = "claude-code", section = null, preset = null, env = process.env, home = os.homedir(), root = adRoot({ env }), serverDir = null, git, now = () => Date.now(), measured }) {
+export function computeContext({ project, host = "claude-code", section = null, preset = null, session = null, override = null, env = process.env, home = os.homedir(), root = adRoot({ env }), serverDir = null, git, now = () => Date.now(), measured }) {
   const g = gitFacts(project, { git: git ?? gitRunner(project, { env }), now });
   const t0 = now();
   const r = readinessFacts({ project, top: g.top ?? null, env, home, root, serverDir });
   const readinessMs = now() - t0;
   // The work mode (12 M3): the session's mode as the memory_mode tool reads it, this preset's default, and the stricter of the two.
-  const modeRows = preset && CORE_PRESETS.includes(preset) ? contextRows({ preset, session: readSessionMode(project, { root }) }) : [];
+  const modeRows = preset && CORE_PRESETS.includes(preset) ? contextRows({ preset, session: readSessionMode(project, { root, session }), override }) : [];
   const lines = formatContext({ host, g, r, section, measured: measured === undefined ? readMeasuredFor(serverDir) : measured, modeRows });
   return offGrammar(lines).length ? { lines: ["flows-context: error internal"], readinessMs } : { lines, readinessMs };
 }

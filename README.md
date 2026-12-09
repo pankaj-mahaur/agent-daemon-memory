@@ -138,11 +138,19 @@ say "continue".
 - **Presets read it.** Each flows preset has a default mode (`/flow:critique` and
   `tidy` start `read-only`, `/flow:iterate` is a `loop`, `/flow:project` is `plan-only`
   until you approve the plan and then `part-by-part`, and so on) and runs in the stricter
-  of that default and the mode you set. It acts only on a mode you set (your command or
-  the `memory_mode` tool); a mode noticed in your prompt is shown as a suggestion and not
-  applied. The first line of every run says the active mode and where it came from. A
-  one-word override, `mode:<name>` as the first word of the arguments, applies to that
-  run only: it is never saved, and it can only make the run stricter.
+  of that default and the mode you set. It acts only on a mode you set with your own
+  command; a mode the agent set through the `memory_mode` tool counts only when it holds
+  the agent back more (a gate or a pace, never `commit-each`, `ship` or `nonstop`), and a
+  mode noticed in your prompt is shown as a suggestion and not applied. The first line of
+  every run says the active mode and where it came from. A one-word override,
+  `mode:<name>` as the first word of the arguments, applies to that run only: it is never
+  saved, it can only make the run stricter, and `commit-each`, `ship` and `nonstop` are
+  refused (an argument can't say you asked to commit, push or never wait).
+- **Which session.** A preset reads its own session's mode when the host gives it the
+  session id. Without one, the `memory_mode` tool and the fallback read the newest session
+  in the folder, which with two sessions open in one folder can be the other one: set the
+  mode in the session you mean. The tool refuses a write from a session that isn't the
+  folder's current one when it knows its own id.
 - **No mode grants anything.** No mode is permission to commit, push, deploy, delete or
   spend: `commit-each` and `ship` only record that you said so in this task, the agent still
   names each such action, and every rule and self-protection check still applies.

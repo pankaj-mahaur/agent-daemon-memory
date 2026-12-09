@@ -28,7 +28,7 @@ export const MODES = Object.freeze({
 });
 
 export const MODE_NAMES = Object.freeze(Object.keys(MODES));
-const WRITERS = new Set(["part-by-part", "step-through", "nonstop", "loop", "parallel", "commit-each", "ship"]);
+export const WRITERS = new Set(["part-by-part", "step-through", "nonstop", "loop", "parallel", "commit-each", "ship"]);
 
 /** Every mode, every time: no mode is permission to commit, push, deploy, delete or spend. */
 export const HARD_RULE = "No mode grants permission to commit, push, deploy, delete or spend: name each such action and follow the usual rules.";
@@ -61,7 +61,7 @@ export function combine(list) {
  * back. The order is the one the presets print.
  */
 export const STRICTNESS = Object.freeze({ auto: 0, ship: 0, "commit-each": 0, nonstop: 1, loop: 2, parallel: 2, "part-by-part": 2, "step-through": 3, "plan-only": 4, guided: 5, "read-only": 6 });
-const PACES = new Set(["nonstop", "loop", "parallel", "part-by-part", "step-through"]);
+export const PACES = new Set(["nonstop", "loop", "parallel", "part-by-part", "step-through"]);
 
 /**
  * The strictest reading of a list of modes: combine()'s rules, then among the paces only the
@@ -119,27 +119,51 @@ export const readJson = (f) => {
     return null;
   }
 };
-/** This session's mode record → { modes, source: "user"|"detected"|null, at }. */
+/**
+ * Where a session's mode came from: "user" (their command), "tool" (the memory_mode tool,
+ * which the agent calls), "detected" (a phrase noticed in their typed prompt).
+ */
+export const SOURCES = Object.freeze(["user", "tool", "detected"]);
+
+/**
+ * The modes that can only hold the agent back: the gates and the paces except nonstop. A mode
+ * a tool call or an override names counts only if it is one of these; commit-each, ship and
+ * nonstop are the user's own words and are never taken from anything else.
+ */
+export const TIGHTENING = Object.freeze(["plan-only", "read-only", "guided", "part-by-part", "step-through", "loop", "parallel"]);
+export const isTightening = (m) => TIGHTENING.includes(m);
+
+/** This session's mode record → { modes, source: "user"|"tool"|"detected"|null, at }. A name this version doesn't know is dropped. */
 export function readMode(session, { root = adRoot() } = {}) {
   const empty = { modes: [], source: null, at: null };
   if (!session) return empty;
   const r = readJson(fileOf(session, root));
   if (!r || !Array.isArray(r.modes)) return empty;
-  return { modes: combine(r.modes).modes, source: r.source === "user" || r.source === "detected" ? r.source : null, at: r.at ?? null };
+  return { modes: combine(r.modes).modes, source: SOURCES.includes(r.source) ? r.source : null, at: r.at ?? null };
 }
 
 /**
- * The mode of the newest session in this project folder, as the memory_mode tool reads it
- * → { session, modes, source: "user"|"detected"|"none", readable }. Presets call this (flows
- * context) or the tool and act only on source "user". No session recorded, or an unreadable
- * record, is readable: false with no modes (a preset then runs on its own default).
+ * A session's mode, as the memory_mode tool reads it → { session, modes, source:
+ * "user"|"tool"|"detected"|"none", readable, scope: "session"|"folder" }. Presets call this
+ * (flows context) and act only on source "user" (and take "tool" as tighten-only).
+ * `session`: the real session id when the caller has it, read exactly (a session with no
+ * record is auto). Without it, the newest session the prompt hook saw in this folder: with
+ * two sessions open in one folder that can be the other one (scope "folder"). No session
+ * recorded, or a record that isn't JSON, is readable: false with no modes (a preset then runs
+ * on its own default). A mode name this version doesn't know is dropped, as readMode does.
  */
-export function readSessionMode(cwd, { root = adRoot() } = {}) {
-  const session = currentSession(cwd, { root });
-  if (!session) return { session: null, modes: [], source: "none", readable: false };
-  if (modeRecordState(session, { root }) === "corrupt") return { session, modes: [], source: "none", readable: false };
-  const r = readMode(session, { root });
-  return { session, modes: r.modes, source: r.modes.length ? r.source ?? "none" : "none", readable: true };
+export function readSessionMode(cwd, { root = adRoot(), session = null } = {}) {
+  const exact = typeof session === "string" && session !== "";
+  const id = exact ? session : currentSession(cwd, { root });
+  const scope = exact ? "session" : "folder";
+  if (!id) return { session: null, modes: [], source: "none", readable: false, scope };
+  const f = fileOf(id, root);
+  if (fs.existsSync(f)) {
+    const r = readJson(f);
+    if (!r || !Array.isArray(r.modes)) return { session: id, modes: [], source: "none", readable: false, scope };
+  }
+  const r = readMode(id, { root });
+  return { session: id, modes: r.modes, source: r.modes.length ? r.source ?? "none" : "none", readable: true, scope };
 }
 
 /** Whether this session's mode record is missing, readable, or present but corrupt (callers fail safe on corrupt). */

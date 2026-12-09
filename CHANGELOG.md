@@ -4,11 +4,15 @@
 
 - Feature: work modes drive the flows presets. Every preset (the six `/flow:*` ones and the
   pack recipes) declares a default work mode, reads the session's mode and runs in the
-  stricter of the two. It acts only on a mode the user set (their command or the
-  `memory_mode` tool); a mode noticed in a prompt is shown as a suggestion and not applied.
+  stricter of the two. It acts only on a mode the user set with their own command; a mode set
+  through the `memory_mode` tool (stamped `tool`, no longer `user`) counts only when it
+  tightens, and a mode noticed in a prompt is shown as a suggestion and not applied. A preset
+  reads its own session's mode when the host gives the session id (`flows context --session`),
+  and the tool refuses a write from a session that isn't the folder's current one.
   The first line of each run states the active mode and where it came from, and a one-word
-  override (`mode:<name>` first in the arguments) applies to that run only and is never
-  saved. `plan-only` + `loop` and `part-by-part` + `commit-each` now have their own
+  override (`mode:<name>` first in the arguments, applied by `flows context --override`)
+  applies to that run only, is never saved, and takes only a gate or a pace: `commit-each`,
+  `ship` and `nonstop` are refused. `plan-only` + `loop` and `part-by-part` + `commit-each` now have their own
   meanings. `flows context` takes `--preset <name>` and adds the session's mode as rows of
   the facts block; the workflows take the final modes as a `mode` argument. The
   `memory_mode` answer now says whether the mode was set by you or noticed in your prompt.
@@ -16,9 +20,10 @@
 - Change: the built-in work-mode phrase table is plain English only. Your own phrasings go
   in `~/.agent-daemon/work-mode-phrases.json` (mode names as keys, a list of phrases each).
 - Change: flows' own word for where a run's edits go is "workspace" everywhere: `flows state
-  init` takes `--workspace workspace|critique|main-thread` (was `--mode`), and the run
-  pointer's key is `workspace`.
-- Changed (skill listing budget, plan v16.2): the verification router skill is renamed
+  init` takes `--workspace workspace|critique|main-thread` (was `--mode`, now refused with a
+  message), and the run pointer's and record's key is `workspace`; older pointers and run
+  records written with `mode` still read.
+- Changed (skill listing budget): the verification router skill is renamed
   `verify-change` (it was `verify`; the typed commands `verify-run`, `verify-report`,
   `verify-plan`, `verify-trust` keep their names). It is now the pack's only model-invocable skill:
   the five technique skills (`verify-tests`, `verify-quality`, `verify-security`, `verify-ui`,
@@ -77,7 +82,7 @@
 - Change: `prove` is a typed alias with no setting, the `debug` slot is `diagnose`, and the six `*-run`
   workflows say they are started by their preset. A part step on a preset without a part cap no longer
   stops (and brakes) the run.
-- New (verify from flows, S-VX): three MCP tools put the verify engine in an agent's hands.
+- New (verify from flows): three MCP tools put the verify engine in an agent's hands.
   `verify_run({cwd?, budget?, session?})` runs the checks on the 60-second agent budget and
   returns the verdict and counts; `verify_trust({cwd?, base?, mutate?})` is the trust gate
   against a ref or sha, with mutation only when asked and a tool is already installed (no

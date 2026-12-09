@@ -23,7 +23,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { adRoot } from "../ad-root.mjs";
 import { gitRunner, must, STATUS_ARGS } from "./git.mjs";
-import { canaryName, flowsDir, pointerFile, RUN_ID, SESSION_ID, checkPointer, realOf } from "./guard.mjs";
+import { canaryName, flowsDir, pointerFile, RUN_ID, SESSION_ID, checkPointer, realOf, workspaceOf } from "./guard.mjs";
 import { META_DIR, baseLines } from "./templates.mjs";
 import { diffFingerprints, fingerprint, verifyTree } from "./verify.mjs";
 import { usedModels } from "./transcripts.mjs";
@@ -61,7 +61,12 @@ export function findRun(root, runId) {
   } catch {}
   for (const r of repos) {
     const f = runFile(root, r, runId);
-    if (fs.existsSync(f)) return { file: f, run: readJson(f) };
+    if (fs.existsSync(f)) {
+      // A run written before the rename keeps its setting under `mode`: read it as `workspace`.
+      const run = readJson(f);
+      if (run && run.workspace === undefined && workspaceOf(run) !== undefined) run.workspace = workspaceOf(run);
+      return { file: f, run };
+    }
   }
   fail(`no run ${runId}`);
 }
@@ -119,6 +124,7 @@ const verbs = {
     const project = opt(args, "--project");
     const session = opt(args, "--session");
     const preset = opt(args, "--preset");
+    if (args.includes("--mode")) fail("--mode is now --workspace: flows state init --workspace workspace|critique|main-thread (where the run's edits go; a work mode is a different setting)");
     const workspace = opt(args, "--workspace") ?? (preset === "critique" || preset === "project" ? "critique" : "workspace");
     if (!project || !path.isAbsolute(project)) fail("--project <absolute dir>");
     if (!SESSION_ID.test(session ?? "")) fail("--session <id>");

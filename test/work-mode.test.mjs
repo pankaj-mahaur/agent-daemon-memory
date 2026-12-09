@@ -165,6 +165,8 @@ test("spawned MCP server: memory_mode is listed, and get/set reach the session t
   runHook("prompt.submit", { session_id: "mcp-1", cwd, prompt: "hello there" }, { home, args: ["--host", "codex"] });
   const env = { ...process.env, HOME: home, USERPROFILE: home, AD_ROOT: path.join(home, ".agent-daemon") };
   delete env.CLAUDE_PROJECT_DIR;
+  delete env.CLAUDE_CODE_SESSION_ID;
+  delete env.AD_SESSION_ID;
   const msgs = [
     { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } },
     { jsonrpc: "2.0", method: "notifications/initialized" },
