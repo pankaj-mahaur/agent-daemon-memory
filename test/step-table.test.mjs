@@ -45,7 +45,7 @@ test("step-table: the table module imports only the packs' data-only row manifes
   const src = fs.readFileSync(new URL("../src/hooks/step-table.mjs", import.meta.url), "utf8");
   assert.deepEqual(src.match(/^import .*$/gm), ['import { PACK_ROWS, PACK_TYPED_HANDLERS } from "../packs/step-rows.mjs";'], "one static import: the manifest");
   const rows = fs.readFileSync(new URL("../src/packs/step-rows.mjs", import.meta.url), "utf8");
-  assert.deepEqual(rows.match(/^import .*$/gm), ['import { PRODUCT } from "../product.mjs";'], "the manifest imports only the product's names");
+  assert.equal(rows.match(/^import\s/gm), null, "the manifest has no static import: every hook event reads it, tool.before included");
   for (const m of rows.matchAll(/import\(["']([^"']+)["']\)/g)) assert.match(m[1], /^\.\.?\//, "a lazy import of a project file");
   for (const m of src.matchAll(/import\(["']([^"']+)["']\)/g)) assert.match(m[1], /^\.\.?\//, "a lazy import of a project file");
 });

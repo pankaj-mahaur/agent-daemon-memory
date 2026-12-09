@@ -1,5 +1,5 @@
 // The hook dispatcher's step tables (packs-2 P0.1a): one table per event, so a part adds a row instead of editing the
-// dispatcher. This module imports only the packs' data-only row manifest (packs/step-rows.mjs: the product's names and nothing else): rows hold lazy `() => import()` bodies, so reading the table costs no more than
+// dispatcher. This module imports only the packs' data-only row manifest (packs/step-rows.mjs: data and lazy imports, nothing static): rows hold lazy `() => import()` bodies, so reading the table costs no more than
 // the dispatcher's own start (the tool.before path stays near node's own start-up).
 //
 // A row: { id, name, own, hosts, matcher, plugin, selfSkip, minLeftMs, after, run }

@@ -1413,6 +1413,13 @@
       ],
       "match": "New \\(handoff pack, H2: the zero-touch draft.*",
       "reason": "packs-2 H2: names the user's own Codex CLI host (the typed save command on a host with no Stop hook)"
+    },
+    {
+      "path": "test/handoff-command-skill.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 H2: the Codex skill of the typed handoff command (the user's own Codex CLI host)"
     }
   ]
 }
