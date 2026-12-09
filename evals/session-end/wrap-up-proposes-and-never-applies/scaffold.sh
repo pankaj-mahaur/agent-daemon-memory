@@ -31,4 +31,7 @@ git add -A
 git -c user.name=fixture -c user.email=fixture@example.com commit -q -m "fixture"
 # The session's work, left uncommitted: wrap-up reads it from the working tree. A slash command can
 # only be the whole prompt, so the case cannot do the work in the same prompt.
-sed -i 's/slugify/toSlug/g' src/slug.js test/slug.test.js
+for f in src/slug.js test/slug.test.js; do
+  sed 's/slugify/toSlug/g' "$f" > "$f.tmp"
+  mv "$f.tmp" "$f"
+done
