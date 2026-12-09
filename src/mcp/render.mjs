@@ -59,7 +59,7 @@ export function renderDetailed(rows) {
     ];
     if (r.evidence) lines.push(`evidence: ${safeNoteText(r.evidence, { maxChars: 400, origin: r.origin ?? null })}`);
     const tags = parseTags(r.tags);
-    if (tags.length) lines.push(`tags: ${tags.map((t) => safeNoteText(t, { maxChars: 80 })).join(", ")}`);
+    if (tags.length) lines.push(`tags: ${tags.map((t) => safeNoteText(t, { maxChars: 80, origin: r.origin ?? null })).join(", ")}`);
     lines.push(r.session_id ? `from session ${r.session_id} on ${r.created_at}${r.project_slug ? ` (project ${r.project_slug})` : ""}` : `recorded ${r.created_at}${r.project_slug ? ` (project ${r.project_slug})` : ""}`);
     return lines.join("\n");
   });
@@ -83,7 +83,7 @@ export function renderTimeline(tl) {
 /** user_facts_list. */
 export function renderFacts(rows) {
   if (!rows.length) return "(no user facts recorded yet)";
-  return capBytes(head(rows.map((r) => `[fact ${r.id}] ${r.category} (conf ${conf(r.confidence)}, seen ${r.observed_count}×): ${safeNoteText(r.text)}`).join("\n")), MAX_DETAIL_BYTES);
+  return capBytes(head(rows.map((r) => `[fact ${r.id}] ${r.category} (conf ${conf(r.confidence)}, seen ${r.observed_count}×): ${safeNoteText(r.text, { origin: r.origin ?? null })}`).join("\n")), MAX_DETAIL_BYTES);
 }
 
 /** memory_profile, from representationToMarkdown. */

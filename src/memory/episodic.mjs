@@ -912,7 +912,7 @@ export async function listUserFacts({ projectKeys, limit = 20 } = {}) {
   if (!handle) return [];
   const vis = factVisibility("", keysOf({ projectKeys }) ?? []);
   return handle.all(
-    `SELECT id, category, text, confidence, observed_count, last_observed_at
+    `SELECT id, category, text, confidence, observed_count, last_observed_at, origin
        FROM user_facts WHERE ${acceptedSql()} AND ${vis.sql}
       ORDER BY confidence DESC, observed_count DESC LIMIT ?`,
     [...vis.params, limit]

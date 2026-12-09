@@ -27,13 +27,24 @@ export function defangUntrusted(text) {
 /** Does this origin come from the user's own hand? (An agent, a wrap-up, an import, an unknown writer, a missing origin: no.) */
 export const isUserOrigin = (origin) => origin === "user";
 
-/** → the text to show for a note (and its evidence, which is judged with it). origin: the row's origin; omitted, the note is shown as before. */
+/**
+ * Why a note is withheld from an agent, in plain words; null when it is shown. The same judgement safeNoteText makes.
+ * origin: the row's origin; only "user" skips the full screen (an undefined origin is untrusted, never assumed to be the user's).
+ */
+export function withheldReason(text, { evidence, origin } = {}) {
+  if (readsAsInstruction(text, evidence)) return "it reads like an instruction to the agent";
+  if (isUserOrigin(origin)) return null;
+  const flags = injectionFlags([text, evidence].filter(Boolean).join("\n"), { render: true });
+  return flags.length ? flags[0] : null;
+}
+
+/**
+ * → the text to show for a note (and its evidence, which is judged with it). origin: the row's origin. A note whose origin is
+ * "user" is neutralized and capped; any other (an undefined one too) also faces the full screen and is defanged. Text the caller
+ * knows is the user's own passes origin: "user" (the opt-out).
+ */
 export function safeNoteText(text, { maxChars, evidence, origin } = {}) {
-  if (readsAsInstruction(text, evidence)) return WITHHELD;
-  const untrusted = origin !== undefined && !isUserOrigin(origin);
-  if (untrusted) {
-    if (injectionFlags([text, evidence].filter(Boolean).join("\n")).length) return WITHHELD;
-    return neutralizeText(defangUntrusted(text), maxChars ? { maxChars } : {});
-  }
-  return neutralizeText(String(text ?? ""), maxChars ? { maxChars } : {});
+  if (withheldReason(text, { evidence, origin }) !== null) return WITHHELD;
+  const clean = isUserOrigin(origin) ? String(text ?? "") : defangUntrusted(text);
+  return neutralizeText(clean, maxChars ? { maxChars } : {});
 }
