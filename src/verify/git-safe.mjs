@@ -111,6 +111,21 @@ function baseConfigFiles(dir, env) {
  * Throws when the list can't be read or parsed (fail closed).
  */
 function readConfig(resolved, dir, env, timeout) {
+  // Quick answer without a git process: a filter driver needs the word "filter" in a config file, and a file git pulls in
+  // needs "include" (include.path, includeIf). Neither word anywhere in the config files git reads (case aside) means no
+  // filter exists; any other case asks git. (A substring test, not a parse: it can only over-ask.)
+  const base = baseConfigFiles(dir, env);
+  let possible = false;
+  for (const f of base) {
+    let text = "";
+    try {
+      const st = fs.statSync(f);
+      if (st.size > 4 * 1024 * 1024) possible = true;
+      else text = fs.readFileSync(f, "utf8");
+    } catch {}
+    if (/filter|include/i.test(text)) possible = true;
+  }
+  if (!possible) return { names: new Set(), files: base };
   const [cmd, argv] = resolvedArgv(resolved, [...READ_CONFIG, "config", "-z", "--list", "--includes", "--show-origin"]);
   let out;
   try {
