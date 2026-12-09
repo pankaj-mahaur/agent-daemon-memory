@@ -13,6 +13,8 @@ Goal: $ARGUMENTS
 
 {{> context}}
 
+{{> mode}}
+
 ## Steps
 
 This preset is for work with several parts and real unknowns: a new subsystem, a front end, a rewrite, a migration. If one `/{{f}}:build` would finish it, say so and stop.

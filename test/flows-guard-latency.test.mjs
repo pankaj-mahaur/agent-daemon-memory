@@ -72,7 +72,7 @@ test("no run: the guard's cost in every session", () => {
 
 test("a live run: screening a Bash line and an Edit", () => {
   fs.mkdirSync(path.dirname(pointerFile(ROOT, "live")), { recursive: true });
-  fs.writeFileSync(pointerFile(ROOT, "live"), JSON.stringify({ v: 1, runId: "r251128-abcd1234", session: "live", mode: "workspace", T, runDir: RUN_DIR, meta: path.join(W, ".flows-meta"), writeRoots: [W], readRoots: [], nonce: "0123456789abcdef0123" }));
+  fs.writeFileSync(pointerFile(ROOT, "live"), JSON.stringify({ v: 1, runId: "r251128-abcd1234", session: "live", workspace: "workspace", T, runDir: RUN_DIR, meta: path.join(W, ".flows-meta"), writeRoots: [W], readRoots: [], nonce: "0123456789abcdef0123" }));
   const bash = payload("live", "Bash", { command: `env GIT_INDEX_FILE="${W}/.flows-meta/end-1.index" git -C "${W}" add -A -- ':/' ':(exclude,literal).flows-meta'` });
   assert.equal(time([SERVER, "guard"], bash).out, "");
   gate("live run, Bash", measure(bash));

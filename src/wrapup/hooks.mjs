@@ -7,8 +7,8 @@
 // Every step never throws: a failure answers "nothing" and the session goes on.
 
 import path from "node:path";
-import { createHash } from "node:crypto";
 import { adRoot } from "../ad-root.mjs";
+import { fileOf } from "../work-mode-core.mjs";
 import { effectiveMode, ensureConfig } from "./config.mjs";
 import { wrapupReason } from "../hooks/generated-prompts.mjs";
 import { otherBlockPending } from "../hooks/stop-state.mjs";
@@ -48,11 +48,10 @@ export function sessionKind(env = process.env, input = {}) {
   };
 }
 
-/** The session's work modes (hooks/work-mode.mjs keeps them in <root>/state/work-modes/); none when unreadable. */
+/** The session's work modes, read where work-mode-core keeps them; none when unreadable. */
 export function readWorkModes(session, { root = adRoot() } = {}) {
   if (!session) return [];
-  const key = createHash("sha256").update(String(session)).digest("hex").slice(0, 32);
-  const r = readJson(path.join(root, "state", "work-modes", `${key}.json`));
+  const r = readJson(fileOf(session, root));
   return Array.isArray(r?.modes) ? r.modes.filter((m) => typeof m === "string").slice(0, 8) : [];
 }
 

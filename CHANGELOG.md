@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- Feature: work modes drive the flows presets. Every preset (the six `/flow:*` ones and the
+  pack recipes) declares a default work mode, reads the session's mode and runs in the
+  stricter of the two. It acts only on a mode the user set with their own command; a mode set
+  through the `memory_mode` tool (stamped `tool`, no longer `user`) counts only when it
+  tightens, and a mode noticed in a prompt is shown as a suggestion and not applied. A preset
+  reads its own session's mode when the host gives the session id (`flows context --session`),
+  and the tool refuses a write from a session that isn't the folder's current one.
+  The first line of each run states the active mode and where it came from, and a one-word
+  override (`mode:<name>` first in the arguments, applied by `flows context --override`)
+  applies to that run only, is never saved, and takes only a gate or a pace: `commit-each`,
+  `ship` and `nonstop` are refused. `plan-only` + `loop` and `part-by-part` + `commit-each` now have their own
+  meanings. `flows context` takes `--preset <name>` and adds the session's mode as rows of
+  the facts block; the workflows take the final modes as a `mode` argument. The
+  `memory_mode` answer now says whether the mode was set by you or noticed in your prompt.
+  `scripts/flows-modes-mutation.mjs` checks the user-set-only and stricter-wins guards.
+- Change: the built-in work-mode phrase table is plain English only. Your own phrasings go
+  in `~/.agent-daemon/work-mode-phrases.json` (mode names as keys, a list of phrases each).
+- Change: flows' own word for where a run's edits go is "workspace" everywhere: `flows state
+  init` takes `--workspace workspace|critique|main-thread` (was `--mode`, now refused with a
+  message), and the run pointer's and record's key is `workspace`; older pointers and run
+  records written with `mode` still read.
+- Changed (skill listing budget): the verification router skill is renamed
 - Flows sources: two new optional packs of typed recipes, `flow-playbooks` (adopt a repo, bake-off,
   bearings, incident, research, wrap-up, commit-and-ship, nudge loop, recon, spike) and `flow-habits`
   (spend guard, long-run continuity, progress check, plain-language debrief, backlog grooming,

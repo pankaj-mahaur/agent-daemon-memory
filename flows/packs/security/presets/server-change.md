@@ -10,7 +10,7 @@ Target: $ARGUMENTS
 **Use when** something on a server has to change on purpose: a runtime upgrade, a config change, a new service, a resource limit, a cleanup.
 **Not when** the server is already broken for users (stabilise that first as an outage) or it is an application release.
 
-Start read-only. Leave that mode only when you say go.
+Start read-only (the work mode below). Leave it only when you say go.
 
 ## Phases
 

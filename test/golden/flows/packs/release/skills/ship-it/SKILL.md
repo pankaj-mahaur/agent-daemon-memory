@@ -6,6 +6,21 @@ disable-model-invocation: true
 ---
 # Ship it: from done to live, with proof
 
+## Work mode (read first)
+
+This recipe's default work mode: read-only until the confirm step, then ship. Read-only until the confirm step; each push or deploy still needs its own yes.
+
+Call the `memory_mode` tool (get) once, before anything else. Act only on a mode the user set: its answer says "set by you". A mode it says is "from your prompt" was only noticed in a prompt: it is a suggestion, offer it in one line and do not act on it. A mode it says was "set by the agent" counts only if it holds you back more (${TIGHTENING.join(
+)}); anything else from the tool is a suggestion too. If the tool is missing, run on the default above and say so.
+
+The stricter mode wins (strictest first: read-only > guided > plan-only > step-through > part-by-part, loop and parallel (equal) > nonstop; commit-each and ship hold nothing back). The default never loosens a mode the user set, and a mode the user set never loosens the default.
+
+Your reply's first line states the active mode and where it came from, for example: `Mode: read-only (from the preset default)`.
+
+One-word override: when the arguments start with `mode:<name>` and <name> is one of plan-only, read-only, guided, part-by-part, step-through, apply that mode to this run only, never looser than the above. Never commit-each, ship or nonstop: those say the user asked to commit, push or never wait, and an argument can't say that for them. It is not saved, so it ends with the run.
+
+No mode grants permission to commit, push, deploy, delete or spend: name each such action and follow the usual rules.
+
 Target: $ARGUMENTS
 
 **Use when** the work is finished and verified locally, and it has to go somewhere: a remote branch, a PR, staging, production.

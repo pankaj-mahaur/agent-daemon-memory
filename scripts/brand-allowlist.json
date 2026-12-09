@@ -1144,6 +1144,13 @@
         "A"
       ],
       "reason": "the session-end page names the hosts: what Codex does not have yet"
+    },
+    {
+      "path": "test/flows-modes.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "work modes x presets: the preset text rendered for the user's own Codex CLI, in the skill-only fallback leg"
     }
   ]
 }
