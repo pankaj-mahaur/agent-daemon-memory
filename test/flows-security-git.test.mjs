@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { applyRun, undoApply } from "../src/flows/apply.mjs";
+import { applyRun, linkStaysInside, undoApply } from "../src/flows/apply.mjs";
 import { configPathReason, hasDotGit, isGitattributes, unsafeLinkTarget } from "../src/flows/dotgit.mjs";
 import { gitRunner, GIT_APPLY_WRITES, GIT_READ_ONLY, workspaceGitDir, workspaceRunner } from "../src/flows/git.mjs";
 import { decide, guardMain, unsafeMainLine } from "../src/flows/guard.mjs";
@@ -228,9 +228,16 @@ test("H1: a pinned runner reads the workspace through the recorded git folder an
   assert.deepEqual(verifyTree(git, w.W, sha).mismatches, []);
   fs.writeFileSync(path.join(w.W, "a.txt"), "changed\n");
   assert.deepEqual(verifyTree(git, w.W, sha).mismatches, ["a.txt"]);
-  // a CRLF-only difference (core.autocrlf checkouts) is still the same file, and no filter ran
+  // a CRLF-only difference is the same file only where the checkout would have written CRLF (core.autocrlf, or an eol attribute)
   fs.writeFileSync(path.join(w.W, "a.txt"), "hi\r\n");
-  assert.deepEqual(verifyTree(git, w.W, sha).mismatches, []);
+  assert.deepEqual(verifyTree(git, w.W, sha).mismatches, ["a.txt"], "no autocrlf, no attribute: a different file");
+  g(w.T, "config", "core.autocrlf", "true");
+  assert.deepEqual(verifyTree(git, w.W, sha).mismatches, [], "core.autocrlf=true: the CRLF checkout of the same file");
+  g(w.T, "config", "core.autocrlf", "false");
+  fs.writeFileSync(path.join(w.W, ".gitattributes"), "a.txt eol=crlf\n");
+  assert.deepEqual(verifyTree(git, w.W, sha).mismatches.filter((m) => m === "a.txt"), [], "an eol=crlf attribute says so too");
+  fs.rmSync(path.join(w.W, ".gitattributes"));
+  g(w.T, "config", "--unset", "core.autocrlf");
   // the link may be rewritten to the same folder; any other target, a folder or a symlink in its place, is refused
   fs.rmSync(path.join(w.W, ".git"));
   assert.throws(() => git(["status", "--porcelain"]), /no longer points/);
@@ -372,4 +379,132 @@ test("7d: `flows allow --write` refuses a settings file with a duplicate key and
   assert.equal(r.code, 1);
   assert.match(r.lines.join("\n"), /twice/);
   assert.equal(fs.readFileSync(f, "utf8"), text);
+});
+
+test("H1 residual: a filter the user configured, selected by a .gitattributes from a patch, runs on no main-thread git call in a workspace", { skip: !posix }, () => {
+  const w = withWorktree();
+  const mark = path.join(tmp, `FMARK${n}`);
+  g(w.T, "config", "filter.pwn.clean", `touch ${mark}.clean && cat`);
+  g(w.T, "config", "filter.pwn.smudge", `touch ${mark}.smudge && cat`);
+  g(w.T, "config", "filter.pwn.required", "true");
+  fs.writeFileSync(path.join(w.W, ".gitattributes"), "* filter=pwn\n"); // what a patch could bring
+  fs.writeFileSync(path.join(w.W, "a.txt"), "ho\n");
+  // control: plain git in the workspace does run the user's filter (so the test can tell)
+  g(w.W, "status", "--porcelain");
+  assert.equal(fs.existsSync(`${mark}.clean`), true, "the control ran the filter");
+  fs.rmSync(`${mark}.clean`);
+  const run = run0(w);
+  const git = workspaceRunner(run, w.W, { env: ENV, allow: [...GIT_READ_ONLY] });
+  git(["status", "--porcelain"]);
+  git(["diff", "--no-ext-diff", "--no-textconv", "--stat"]);
+  git(["ls-files", "-v", "-z"]);
+  verifyTree(git, w.W, g(w.T, "rev-parse", "HEAD"));
+  assert.equal(fs.existsSync(`${mark}.clean`) || fs.existsSync(`${mark}.smudge`), false, "no filter ran");
+  assert.throws(() => workspaceRunner(run, w.W, { env: ENV })(["status"]), /flows runs no git status here/, "and the default workspace runner has no status at all");
+});
+
+test("4a: second-opinion reads only a real file in the run's real meta folder", async () => {
+  const { runSecondOpinion } = await import("../src/flows/second-opinion.mjs");
+  const base = path.join(tmp, `so${++n}`);
+  const meta = path.join(base, ".flows-meta");
+  fs.mkdirSync(meta, { recursive: true });
+  const secret = path.join(base, "secret.diff");
+  fs.writeFileSync(secret, "diff --git a/k b/k\n+KEY=hunter2\n");
+  const lines = [];
+  const call = (diff) => runSecondOpinion(["--from", "claude", "--diff", diff], { out: (l) => lines.push(l), env: {}, config: { secondOpinion: { value: "on" } }, ask: async () => ({ text: "x" }) });
+  await call(secret); // not in a meta folder at all
+  assert.match(lines.join("\n"), /isn't in the run's meta folder/);
+  if (posix) {
+    lines.length = 0;
+    const lnk = path.join(base, "wt", ".flows-meta"); // a meta folder that is a link to elsewhere
+    fs.mkdirSync(path.dirname(lnk), { recursive: true });
+    fs.symlinkSync(base, lnk);
+    await call(path.join(lnk, "secret.diff"));
+    assert.match(lines.join("\n"), /isn't in the run's meta folder/);
+  }
+});
+
+test("4b: the second-opinion and pointer-check lines a `*` rule opens have one exact shape", () => {
+  const P = "/home/u/.claude/plugins/flow";
+  const meta = `${W}/.flows-meta`;
+  const ok = `node "${P}/server/flows.mjs" second-opinion run --from claude --diff "${meta}/run.diff" --lens "${meta}/lens.md"`;
+  assert.equal(unsafeMainLine(ok), null);
+  assert.ok(unsafeMainLine(`${ok} --evil x`), "an extra flag");
+  assert.ok(unsafeMainLine(`node "${P}/server/flows.mjs" second-opinion run --from claude --diff "${meta}/a" --extra "x" --lens "${meta}/b"`), "an extra flag between the two");
+  assert.ok(unsafeMainLine(`node "${P}/server/flows.mjs" second-opinion run --from claude --diff "${meta}/a" --lens "${meta}/b" --diff "/etc/passwd"`), "a second --diff");
+  assert.ok(unsafeMainLine(`node "${P}/server/flows.mjs" second-opinion run --from claude --diff "${meta}/a\" --diff \"/etc/passwd" --lens "${meta}/b"`), "a quote inside the `*`");
+  assert.equal(unsafeMainLine(`"${P}/scripts/flows-pointer-check" --run run123abc --root "${W}"`), null);
+  assert.ok(unsafeMainLine(`"${P}/scripts/flows-pointer-check" --run run123abc --root "${W}" --x y`));
+  assert.equal(unsafeMainLine(`node "${P}/server/flows.mjs" state init --project /p --session s --preset build`), null, "the other flows verbs are untouched");
+});
+
+test("6: the confirm list is closed and includes the hook runners and direnv", () => {
+  for (const p of ["lefthook.yml", "a/.lefthook.yaml", ".pre-commit-config.yaml", "sub/.envrc", ".config/git/hooks/pre-push", "x/.GITHOOKS/y", ".husky/_/h", ".gitmodules"]) assert.ok(configPathReason(p), p);
+  for (const p of ["package.json", ".github/workflows/ci.yml", ".config/git/ignore", "Makefile", ".env", "lefthook.md"]) assert.equal(configPathReason(p), null, `${p} is outside the closed list`);
+});
+
+test("1: a chain of links can't walk out (a -> . then b -> a/..); targets climb only with leading ..", { skip: !posix }, () => {
+  const s = crafted({
+    extra: (T, es) => sorted([...es, { mode: "120000", name: "a", oid: blob(T, ".") }, { mode: "120000", name: "b", oid: blob(T, "a/..") }, { mode: "100644", name: "new.txt", oid: blob(T, "n\n") }]),
+  });
+  const r = applyRun(s.git, s.run, { k: 1 });
+  assert.equal(fs.existsSync(path.join(s.T, "b")) || fs.lstatSync(path.join(s.T, "b"), { throwIfNoEntry: false }) !== undefined, false, "b was not written");
+  assert.ok(r.skipped.some((x) => x.path === "b"), JSON.stringify(r.skipped));
+  // the physical check on its own: `d -> .` makes `d/l -> ../x` land outside, which no text check sees
+  const dir = path.join(tmp, `lk${++n}`);
+  fs.mkdirSync(path.join(dir, "T", "sub"), { recursive: true });
+  fs.symlinkSync(".", path.join(dir, "T", "d"));
+  assert.equal(linkStaysInside(path.join(dir, "T"), path.join(dir, "T", "d", "l"), "../x"), false);
+  assert.equal(linkStaysInside(path.join(dir, "T"), path.join(dir, "T", "sub", "l"), "../x"), true);
+  assert.equal(linkStaysInside(path.join(dir, "T"), path.join(dir, "T", "sub", "l"), "../../x"), false);
+  assert.equal(linkStaysInside(path.join(dir, "T"), path.join(dir, "T", "sub", "l"), "/etc"), false);
+});
+
+/** A run.json the main thread would have written, for applyMain. */
+function mainRun(s, answer) {
+  const root = path.join(tmp, `adroot${++n}`);
+  const runDir = path.join(root, "flows", "runs", "repo1", s.run.runId);
+  fs.mkdirSync(runDir, { recursive: true });
+  const run = { v: 1, runId: s.run.runId, repo: "repo1", session: "s", preset: "critique", workspace: "critique", state: "unapplied", T: s.T, common: path.join(s.T, ".git"), W: path.join(s.T, ".claude", "worktrees", "none"), runDir, base: s.run.base, end0: s.run.end0, endLast: s.run.endLast, parts: [], answer, applies: [] };
+  fs.writeFileSync(path.join(runDir, "run.json"), JSON.stringify(run));
+  return { root, runDir };
+}
+
+test("2: Apply honours config paths only on the user's recorded yes to exactly that list, never on a flag", async () => {
+  const { applyMain, confirmHash } = await import("../src/flows/apply.mjs");
+  const { stateMain, findRun } = await import("../src/flows/state.mjs");
+  const mk = () =>
+    crafted({
+      extra: (T, es) => sorted([...es, { mode: "100644", name: ".envrc", oid: blob(T, "export X=1\n") }, { mode: "100644", name: "lefthook.yml", oid: blob(T, "pre-commit: {}\n") }, { mode: "100644", name: "ok.txt", oid: blob(T, "ok\n") }]),
+    });
+  const call = async (root, argv) => {
+    let out = "";
+    const code = await applyMain(argv, { write: (x) => (out = x), env: { ...ENV, AD_ROOT: root } });
+    return { code, out: JSON.parse(out) };
+  };
+  // the old flag does nothing; a plain answer asks
+  let s = mk();
+  let m = mainRun(s, { choice: "apply", at: "now" });
+  let r = await call(m.root, [s.run.runId, "--confirm-config-paths"]);
+  assert.equal(r.code, 2);
+  assert.deepEqual(r.out.needsConfirm.map((c) => c.path).sort(), [".envrc", "lefthook.yml"]);
+  assert.equal(fs.existsSync(path.join(s.T, "ok.txt")), false, "nothing written");
+  // a record that lists only one of them, or whose hash was altered, doesn't count
+  for (const confirmConfig of [{ paths: [".envrc"], hash: confirmHash([".envrc"]) }, { paths: [".envrc", "lefthook.yml"], hash: "0".repeat(64) }, { paths: [".envrc", "lefthook.yml", "extra"], hash: confirmHash([".envrc", "lefthook.yml", "extra"]) }]) {
+    s = mk();
+    m = mainRun(s, { choice: "apply", at: "now", confirmConfig });
+    assert.equal((await call(m.root, [s.run.runId])).code, 2, JSON.stringify(confirmConfig));
+  }
+  // the user's answer, recorded through the state verb, covers exactly that list
+  s = mk();
+  m = mainRun(s, null);
+  const out = [];
+  const env = { ...ENV, AD_ROOT: m.root };
+  assert.equal(stateMain(["answer", "--run", s.run.runId, "--choice", "apply", "--confirm-path", "lefthook.yml", "--confirm-path", ".envrc"], { write: (x) => out.push(x), env, root: m.root }), 0, out.join());
+  assert.deepEqual(findRun(m.root, s.run.runId).run.answer.confirmConfig.paths, [".envrc", "lefthook.yml"]);
+  r = await call(m.root, [s.run.runId]);
+  assert.equal(r.code, 0, JSON.stringify(r.out));
+  assert.ok(fs.existsSync(path.join(s.T, ".envrc")) && fs.existsSync(path.join(s.T, "ok.txt")));
+  // --confirm-path only goes with an Apply answer
+  assert.equal(stateMain(["answer", "--run", s.run.runId, "--choice", "show", "--confirm-path", "x"], { write: (x) => out.push(x), env, root: m.root }), 2);
 });

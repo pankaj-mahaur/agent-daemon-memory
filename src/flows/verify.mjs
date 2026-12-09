@@ -36,6 +36,25 @@ export function skippedEntries(git) {
   return out;
 }
 
+/**
+ * The paths a checkout would have written with CRLF line ends: `core.autocrlf=true` (unless the path's `text`
+ * attribute is unset) or an `eol=crlf` attribute. Only for these is a CRLF-only difference the same file.
+ */
+function crlfPaths(git, paths) {
+  const auto = git(["config", "--get", "core.autocrlf"]);
+  const autocrlf = auto.status === 0 && auto.out.toString("utf8").trim().toLowerCase() === "true";
+  const r = git(["check-attr", "-z", "text", "eol", "--", ...paths]);
+  const attrs = new Map();
+  if (r.status === 0) {
+    const f = split0(r.out);
+    for (let i = 0; i + 2 < f.length; i += 3) {
+      if (!attrs.has(f[i])) attrs.set(f[i], {});
+      attrs.get(f[i])[f[i + 1]] = f[i + 2];
+    }
+  }
+  return new Set(paths.filter((p) => attrs.get(p)?.eol === "crlf" || (autocrlf && attrs.get(p)?.text !== "unset" && attrs.get(p)?.eol !== "lf")));
+}
+
 /** A file whose only difference from the blob is CRLF line ends (core.autocrlf checkouts): hashed with the CRLFs folded, no filter run. */
 function sameButCrlf(git, abs, oid) {
   try {
@@ -88,9 +107,9 @@ export function verifyTree(git, dir, commit, { filters = false } = {}) {
   }
   if (regular.length) {
     const oids = must(git, ["hash-object", ...noFilters, "--stdin-paths"], { input: regular.map((e) => e.path).join("\n") + "\n" }).split("\n");
-    regular.forEach((e, i) => {
-      if (oids[i] !== e.oid && (filters || !sameButCrlf(git, path.join(dir, e.path), e.oid))) mismatches.push(e.path);
-    });
+    const off = regular.filter((e, i) => oids[i] !== e.oid);
+    const crlf = filters || !off.length ? new Set() : crlfPaths(git, off.map((e) => e.path));
+    for (const e of off) if (!(crlf.has(e.path) && sameButCrlf(git, path.join(dir, e.path), e.oid))) mismatches.push(e.path);
   }
   return { ok: mismatches.length === 0, mismatches: mismatches.sort(), skipped, gitlinks };
 }

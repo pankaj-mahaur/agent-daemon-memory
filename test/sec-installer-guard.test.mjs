@@ -61,3 +61,21 @@ test("a manifest that doesn't list the hook, or lists a path out of the copy, fa
   fs.writeFileSync(mf, noHook);
   assert.equal(await guardIntact({ ...f.g, manifestSha256: createHash("sha256").update(noHook).digest("hex") }), false);
 });
+
+test("the stat cache: a second pass hashes nothing, and a file changed behind it (even with its mtime put back) still fails", async () => {
+  const { root, dir, g } = fixture();
+  assert.equal(await guardIntact(g), true);
+  const cacheFile = path.join(root, "memory", "launch", "guard-verified.json");
+  assert.ok(fs.existsSync(cacheFile), "the first full pass wrote the cache");
+  if (process.platform !== "win32") assert.equal(fs.statSync(cacheFile).mode & 0o777, 0o600);
+  assert.equal(await guardIntact(g), true);
+  const f = path.join(dir, "src", "a.mjs");
+  const st = fs.statSync(f);
+  fs.writeFileSync(f, "export const a = 9;\n"); // same size
+  fs.utimesSync(f, st.atime, st.mtime); // mtime back, as a careful writer would
+  assert.equal(await guardIntact(g), false, "ctime and the hash still catch it");
+  // a cache for another manifest or another path is ignored
+  fs.writeFileSync(cacheFile, JSON.stringify({ v: 1, path: "/elsewhere", manifestSha256: "0".repeat(64), files: { "src/a.mjs": [1, 1, 1, 1, "0".repeat(64)] } }));
+  fs.writeFileSync(f, "export const a = 1;\n");
+  assert.equal(await guardIntact(g), true);
+});

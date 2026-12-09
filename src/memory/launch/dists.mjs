@@ -184,15 +184,45 @@ export async function guardIntact(g) {
   if (!files || typeof files !== "object" || Array.isArray(files)) return false;
   const rels = Object.keys(files);
   if (!rels.includes("bin/hook.mjs")) return false;
+  // Hashing the whole copy on every tool call costs ~80 ms. A file whose mtime, ctime, size and inode are
+  // what they were when it last hashed right is not hashed again; the stat is read on every call, so a
+  // changed file is. (ctime can't be set back by a writer that doesn't hold the clock.) The cache sits
+  // beside the guard record and is written only after a full pass. It is not a defence against the same
+  // user rewriting both: nothing here is.
+  const cacheFile = path.basename(path.dirname(g.path)) === "dist" ? path.join(path.dirname(path.dirname(g.path)), "launch", "guard-verified.json") : null;
+  let cache = {};
+  try {
+    const c = cacheFile ? JSON.parse(fs.readFileSync(cacheFile, "utf8")) : null;
+    if (c && c.manifestSha256 === g.manifestSha256 && c.path === g.path && c.files && typeof c.files === "object") cache = c.files;
+  } catch {}
+  const next = {};
+  let hashed = 0;
   for (const rel of rels) {
     const want = files[rel];
     if (typeof want !== "string" || !/^[0-9a-f]{64}$/.test(want) || rel.split("/").some((seg) => seg === ".." || seg === "")) return false;
     const abs = path.join(g.path, ...rel.split("/"));
     try {
-      if (!fs.lstatSync(abs).isFile() || sha(fs.readFileSync(abs)) !== want) return false;
+      const st = fs.lstatSync(abs);
+      if (!st.isFile()) return false;
+      const key = [st.mtimeMs, st.ctimeMs, st.size, st.ino];
+      const hit = cache[rel];
+      if (Array.isArray(hit) && hit.length === 5 && hit[4] === want && key.every((v, i) => hit[i] === v)) {
+        next[rel] = hit;
+        continue;
+      }
+      if (sha(fs.readFileSync(abs)) !== want) return false;
+      hashed++;
+      next[rel] = [...key, want];
     } catch {
       return false;
     }
+  }
+  if (cacheFile && hashed) {
+    try {
+      const tmp = `${cacheFile}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify({ v: 1, path: g.path, manifestSha256: g.manifestSha256, files: next }), { mode: 0o600 });
+      fs.renameSync(tmp, cacheFile);
+    } catch {}
   }
   return true;
 }

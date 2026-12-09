@@ -29,10 +29,12 @@ function home({ on = false } = {}) {
   if (on) fs.writeFileSync(path.join(root, "flows", "config.json"), JSON.stringify({ secondOpinion: { value: "on", saved: "2026-12-06T00:00:00.000Z" } }));
   const bin = path.join(h, "bin");
   fs.mkdirSync(bin);
-  const diff = path.join(h, "run.diff");
+  const meta = path.join(h, "wt", ".flows-meta");
+  fs.mkdirSync(meta, { recursive: true });
+  const diff = path.join(meta, "run.diff");
   // A diff that carries a secret: it must never reach the other CLI.
   fs.writeFileSync(diff, "diff --git a/x.js b/x.js\n+const key = \"ghp_" + "a".repeat(36) + "\";\n+if (a = b) go();\n");
-  const lens = path.join(h, "lens.md");
+  const lens = path.join(meta, "lens.md");
   fs.writeFileSync(lens, "correctness: assignments in conditions\n");
   return { h, root, bin, diff, lens };
 }

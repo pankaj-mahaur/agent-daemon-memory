@@ -14,7 +14,7 @@
 //   canary   --run <id> [--check <path>]    a wave's canary path, or check it hit the guard
 //   reconcile --run <id>                    post-hook calls the guard never decided
 //   end      --run <id> [--state done|paused|interrupted]   clear the pointer, the leak check
-//   answer   --run <id> --choice apply|apply-merge|show|not-now
+//   answer   --run <id> --choice apply|apply-merge|show|not-now [--confirm-path <p>…]   (the paths: the user's yes to config files)
 //   models   --run <id> --transcripts <dir> --session <family>   the run table's used models
 //   verify   --run <id> --ref <end-N|part-N> [--root <dir>]
 
@@ -24,6 +24,7 @@ import path from "node:path";
 import { adRoot } from "../ad-root.mjs";
 import { gitRunner, must, STATUS_ARGS, workspaceGitDir, workspaceRunner } from "./git.mjs";
 import { canaryName, flowsDir, pointerFile, RUN_ID, SESSION_ID, checkPointer, realOf, workspaceOf } from "./guard.mjs";
+import { confirmHash } from "./apply.mjs";
 import { META_DIR, baseLines } from "./templates.mjs";
 import { diffFingerprints, fingerprint, verifyTree } from "./verify.mjs";
 import { usedModels } from "./transcripts.mjs";
@@ -263,7 +264,11 @@ const verbs = {
     const choice = opt(args, "--choice");
     if (!["apply", "apply-merge", "show", "not-now"].includes(choice)) fail("--choice apply|apply-merge|show|not-now");
     if (!["unapplied", "done"].includes(run.state)) fail(`the run is ${run.state}`);
-    save({ ...run, answer: { choice, at: new Date().toISOString() } });
+    // the user's yes to config paths (.gitmodules, hooks…) is its own answer: the exact list, and its hash
+    const paths = [...new Set(opts(args, "--confirm-path"))].sort();
+    if (paths.some((p) => typeof p !== "string" || !p || p.includes("\0"))) fail("--confirm-path <path>");
+    if (paths.length && !["apply", "apply-merge"].includes(choice)) fail("--confirm-path goes with --choice apply|apply-merge");
+    save({ ...run, answer: { choice, at: new Date().toISOString(), ...(paths.length ? { confirmConfig: { paths, hash: confirmHash(paths), at: new Date().toISOString() } } : {}) } });
     return { ok: true };
   },
 

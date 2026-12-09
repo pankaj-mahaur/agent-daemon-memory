@@ -170,14 +170,27 @@ git runs are kept out of its reach, and the main thread never trusts what the wo
   (`flows state verify`, `flows-apply`) passes `--git-dir` and `--work-tree` explicitly, takes no
   attributes file or system attributes, and first checks that `W/.git` still holds that one `gitdir:`
   line; if not, it refuses. Verify hashes with `--no-filters`, and diffs run with `--no-ext-diff
-  --no-textconv`. Limit: a workspace whose files match the commit only through a clean filter (git-lfs)
-  reports a mismatch and Apply refuses; line-ending-only differences (`core.autocrlf`) are tolerated.
+  --no-textconv`. The runner also blanks `clean`, `smudge`, `process` and `required` of every
+  `filter.<name>` the configuration defines (read with `config --list`, which runs no filter), and has no
+  `status`: a `.gitattributes` that arrived in a patch can name a filter the user configured for their own
+  files. What remains: the user's own tree is read with their configuration as it is, and a run agent's
+  own `git` calls in its workspace are the agent's. Limits: a workspace whose files match the commit only
+  through a clean filter (git-lfs) reports a mismatch and Apply refuses; a CRLF-only difference counts as
+  the same file only where `core.autocrlf=true` or an `eol=crlf` attribute says the checkout writes CRLF.
 - **Apply and undo screen every path.** A path with a `.git` component (case-insensitive, on every host),
-  a submodule entry (mode 160000, or a file that became one, and anything under it), and a link whose
-  target is absolute or leaves the tree are never written, deleted or restored; they are listed as
-  skipped. `.gitmodules`, `.githooks` and `.husky` set what git or a hook runner runs: if a run
-  changes one, Apply writes nothing and prints them as `needsConfirm`; only the user's yes lets the main
-  thread run it again with `--confirm-config-paths`.
+  a submodule entry (mode 160000, or a file that became one, and anything under it) and a link are never
+  written, deleted or restored as such. A link's target must be relative, may climb with `..` only as a
+  leading run, and must land inside the tree *physically*: Apply resolves the link's folder through the
+  links already on disk, joins the target, resolves that, and checks it against the real tree before
+  the link is put in place, right after, and once more when the run's last file is down (so `a -> .`
+  then `b -> a/..` is refused). Refused paths are skipped and listed.
+- **The config list is closed.** `.gitmodules`, `.githooks`, `.husky`, `lefthook.yml`, `.pre-commit-config.yaml`
+  (and the `.yaml`/`.yml`/dot variants), `.envrc` and `.config/git/hooks` (any depth, any case) set what
+  git, a hook runner or the shell runs next. If a run changes one, Apply writes nothing and prints them as
+  `needsConfirm`. The user's yes is its own recorded answer, `run.answer.confirmConfig` (the exact sorted
+  list and its hash, written by `flows state answer --choice apply --confirm-path <p>`, main thread only);
+  Apply honours it only when it equals the current list exactly, and no command-line flag counts. Anything
+  outside this list (a build file, a CI workflow, a package script) is ordinary diff the user reads.
 - **In-place runs (the second host).** `flows inplace` refuses a `.git` component at any depth. `undo` before `end`
   leaves each changed file as it is (there is no recorded post-run state to tell the run's bytes from your
   later edits); run `flows inplace end --id <id>` first to record them, then undo. When that host can't make
@@ -186,6 +199,9 @@ git runs are kept out of its reach, and the main thread never trusts what the wo
 - **`flows context` names nothing from the repository.** `branch:` is `none|ok|hidden`, `bound:` shows
   a short hash of each bound skill's name, `repo-skills:` a count: a branch or skill name is text the
   repository's author chose and the model would read.
+- **`flows second-opinion run`** reads its diff and lens only from a real file in a real meta folder
+  (`.flows-meta` or `meta`, resolved through links), and the guard denies the main thread's
+  second-opinion and pointer-check lines unless they have exactly the named flags with each path quoted once.
 - **Allow rules are not a boundary.** `flows allow` rules hold a `*` where a run id or SHA goes, and a
   host's `*` also matches `..` and extra flags. The rules for the plugin's own files name its absolute
   path (re-run `flows allow --write` after a plugin update), and the guard denies, for the main thread
@@ -202,8 +218,10 @@ git runs are kept out of its reach, and the main thread never trusts what the wo
 - **Release artifacts** come with `SHA256SUMS`.
 - **The guard copy** the launcher runs is verified file by file: `guardIntact` hashes every file its
   manifest lists (regular files only; a link, a `..` entry or a changed file fails) and the hook must be
-  listed; a mismatch refuses to load it. A process running as the same user can still rewrite the copy,
-  its manifest and the record together: that protection depends on the host's sandbox, not on this check.
+  listed; a mismatch refuses to load it. A file whose mtime, ctime, size and inode are as they were at its
+  last good hash is not hashed again (`memory/launch/guard-verified.json`, written after a full pass; ~15 ms
+  warm against ~70 ms cold). A process running as the same user can still rewrite the copy, its manifest,
+  the record and that cache together: that protection depends on the host's sandbox, not on this check.
 - **The second host's hook root** may not hold a backslash on POSIX (Windows keeps it as the separator).
 - **The release build** installs with `npm ci --ignore-scripts` (no dependency install script runs while
   the tarball is built), and every GitHub Action in the workflows is pinned to a full commit SHA.

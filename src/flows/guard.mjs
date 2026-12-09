@@ -99,6 +99,10 @@ export function unsafeMainLine(cmd, { live = false } = {}) {
   if (!/\bgit\b|GIT_INDEX_FILE|flows-pointer-check|flows\.mjs/.test(cmd)) return null;
   const dotdot = /(^|[\\/"'=\s])\.\.([\\/"'\s]|$)/;
   if (dotdot.test(cmd) && /\.claude[\\/]worktrees[\\/]flows-|[\\/]flows[\\/]runs[\\/]|GIT_INDEX_FILE|flows-pointer-check|flows\.mjs/.test(cmd)) return "a `..` step in a flows path: flows lines name their folders in full";
+  // The two lines a `*` rule opens up (second opinion, pointer check) have one exact shape each: the plugin's file,
+  // the named flags, quoted paths with no quote or `..` in them. An extra flag or a `"` inside the `*` is a different command.
+  if (/second-opinion\s+run\b/.test(cmd) && !/^node "[^"]+flows\.mjs" second-opinion run --from [a-z]+ --diff "[^"]+"( --lens "[^"]+")?\s*$/.test(cmd.trim())) return "a second-opinion line has exactly --from, --diff and --lens, each path quoted once";
+  if (/flows-pointer-check/.test(cmd) && !/^"[^"]+flows-pointer-check" --run [A-Za-z0-9-]+( --root "?[^"\s]+"?)?\s*$/.test(cmd.trim())) return "a pointer-check line has exactly --run and --root";
   if (!live) return null; // the rest only while a run is live: it would bar ordinary `git -C ../other` in every session
   if (/--unsafe-paths\b/.test(cmd)) return "git apply --unsafe-paths is never part of a run's lines";
   if (/(^|\s)-C\s+("[^"]*|'[^']*|\S*)\.\.([\\/"']|\s|$)/.test(cmd)) return "a `..` step in a `git -C` folder: a run's lines name their folders in full";

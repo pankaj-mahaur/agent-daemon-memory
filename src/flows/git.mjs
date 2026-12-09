@@ -14,7 +14,7 @@ export const STATUS_ARGS = Object.freeze(["status", "--porcelain=v2", "--branch"
 export const HARDENED = Object.freeze(["--no-optional-locks", "-c", "core.fsmonitor=false"]);
 
 /** Read-only subcommands: context, state, verify and the leak check. */
-export const GIT_READ_ONLY = Object.freeze(["status", "rev-parse", "check-ignore", "ls-tree", "version", "ls-files", "for-each-ref", "log", "cat-file", "hash-object", "diff", "var", "config"]);
+export const GIT_READ_ONLY = Object.freeze(["status", "rev-parse", "check-ignore", "ls-tree", "version", "ls-files", "for-each-ref", "log", "cat-file", "hash-object", "diff", "var", "config", "check-attr"]);
 /** What `flows-apply` adds: temp-index snapshots, create-only refs, merge-file. */
 export const GIT_APPLY_WRITES = Object.freeze(["read-tree", "add", "write-tree", "commit-tree", "update-ref", "merge-file"]);
 
@@ -87,7 +87,10 @@ export function workspaceGitDir(dir, common, { real = fs.realpathSync } = {}) {
  */
 export function gitRunner(dir, { env = process.env, resolve = resolveGit, allow = GIT_READ_ONLY, timeout = 15000, workspace = null } = {}) {
   let resolved;
+  let overrides = null;
   const base = cleanGitEnv(env);
+  // Every filter the user's configuration defines is switched off for this runner (see filterEnv).
+  const filterOverrides = (names) => (overrides ??= filterEnv(names()));
   // A run agent can write inside its workspace, so the main thread never lets git discover the repository
   // from it: `workspace: { gitDir }` pins `--git-dir`/`--work-tree` to the folder `flows state pointer`
   // recorded, takes no attributes file but the tree's own, and first checks that `.git` still says so.
@@ -102,7 +105,8 @@ export function gitRunner(dir, { env = process.env, resolve = resolveGit, allow 
     const pin = workspace ? ["-c", "core.attributesFile=/dev/null", "-C", dir, `--git-dir=${workspace.gitDir}`, `--work-tree=${dir}`] : ["-C", dir];
     const full = [...HARDENED, ...cfg, ...pin, ...args];
     const [cmd, argv] = resolvedArgv(resolved, full);
-    const e2 = indexFile ? { ...base, GIT_INDEX_FILE: indexFile } : base;
+    let e2 = indexFile ? { ...base, GIT_INDEX_FILE: indexFile } : base;
+    if (workspace) e2 = { ...e2, ...filterOverrides(() => listFilterNames(resolved, [...HARDENED, "-c", "core.attributesFile=/dev/null", "-C", dir, `--git-dir=${workspace.gitDir}`, `--work-tree=${dir}`], base)) };
     if (typeof input === "string") input = Buffer.from(input, "utf8");
     try {
       return { status: 0, out: execFileSyncNoShell(cmd, argv, { env: e2, encoding: "buffer", input, stdio: [input === undefined ? "ignore" : "pipe", "pipe", "ignore"], timeout, maxBuffer: 256 * 1024 * 1024 }) };
@@ -116,13 +120,54 @@ export function gitRunner(dir, { env = process.env, resolve = resolveGit, allow 
 }
 
 /**
+ * The names of every `filter.<name>.*` the configuration defines (read with `config --list`, which runs no filter).
+ */
+function listFilterNames(resolved, pin, env) {
+  const [cmd, argv] = resolvedArgv(resolved, [...pin, "config", "-z", "--list", "--includes"]);
+  let out;
+  try {
+    out = execFileSyncNoShell(cmd, argv, { env, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 15000 });
+  } catch {
+    return [];
+  }
+  const names = new Set();
+  for (const rec of out.split("\0")) {
+    const key = rec.split("\n")[0];
+    const m = /^filter\.(.+)\.(clean|smudge|process|required)$/i.exec(key);
+    if (m) names.add(m[1]);
+  }
+  return [...names];
+}
+
+/**
+ * Environment that blanks every named filter's commands (`filter.<name>.clean`, `smudge`, `process`) and
+ * its `required` flag, through GIT_CONFIG_COUNT/KEY_n/VALUE_n: an empty command runs nothing. A workspace's
+ * `.gitattributes` can come from a patch an agent wrote, and may name a filter the user configured for
+ * their own files; this keeps git from running it on the main thread.
+ */
+export function filterEnv(names) {
+  const env = {};
+  let n = 0;
+  for (const name of names) {
+    for (const [k, v] of [["clean", ""], ["smudge", ""], ["process", ""], ["required", "false"]]) {
+      env[`GIT_CONFIG_KEY_${n}`] = `filter.${name}.${k}`;
+      env[`GIT_CONFIG_VALUE_${n}`] = v;
+      n++;
+    }
+  }
+  if (n) env.GIT_CONFIG_COUNT = String(n);
+  return env;
+}
+
+/**
  * A runner for a run's workspace or part folder (`dir`), pinned to the git folder the run recorded
  * (`run.wtGitDirs[dir]`, written by `flows state pointer`; a run from before that derives
  * `<common>/worktrees/<name>`).
  */
 export function workspaceRunner(run, dir, opts = {}) {
   const gitDir = run.wtGitDirs?.[dir] ?? path.join(run.common, "worktrees", path.basename(dir));
-  return gitRunner(dir, { ...opts, workspace: { gitDir } });
+  // no `status` here: it runs clean filters to compare files; verify and the leak check use ls-files and hash-object --no-filters
+  return gitRunner(dir, { allow: GIT_READ_ONLY.filter((c) => c !== "status"), ...opts, workspace: { gitDir } });
 }
 
 /** Run and return trimmed stdout, or throw with the subcommand named. */

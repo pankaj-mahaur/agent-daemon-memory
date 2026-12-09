@@ -110,6 +110,9 @@ export function askOther({ cli, overrideVar, prompt, env, timeoutMs, outBytes })
   });
 }
 
+/** The run's meta folders: `.flows-meta` in a workspace, `meta` in a critique run's state folder. */
+const META_NAMES = [".flows-meta", "meta"];
+
 function readCapped(file, max) {
   let st;
   try {
@@ -119,6 +122,17 @@ function readCapped(file, max) {
     return { error: "can't be read" };
   }
   if (!st.isFile()) return { error: "isn't a file" };
+  // lstat looks at the last name only: a link higher up (the meta folder itself) could still lead elsewhere. The
+  // file must really sit inside a meta folder that is really that folder.
+  try {
+    const meta = path.dirname(file);
+    const realMeta = fs.realpathSync(meta);
+    const realFile = fs.realpathSync(file);
+    const rel = path.relative(realMeta, realFile);
+    if (!META_NAMES.includes(path.basename(meta)) || path.basename(realMeta) !== path.basename(meta) || rel === "" || rel.startsWith("..") || path.isAbsolute(rel)) return { error: "isn't in the run's meta folder" };
+  } catch {
+    return { error: "can't be read" };
+  }
   if (st.size > max) return { error: `is ${st.size} bytes, over the ${max}-byte budget` };
   return { text: fs.readFileSync(file, "utf8") };
 }

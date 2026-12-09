@@ -67,9 +67,45 @@ function resolvesInside(T, abs) {
   }
 }
 
+/** The real path of `p`, judged by its nearest existing ancestor (the rest is spelled as given). */
+function realNearest(p) {
+  let cur = p;
+  const rest = [];
+  for (;;) {
+    try {
+      const r = fs.realpathSync(cur);
+      return rest.length ? path.join(r, ...rest.reverse()) : r;
+    } catch {
+      const up = path.dirname(cur);
+      if (up === cur) return p;
+      rest.push(path.basename(cur));
+      cur = up;
+    }
+  }
+}
+
+/**
+ * Where would a link at `abs` with this target physically point? Its folder is resolved through the
+ * links already on disk, the target is joined to that real folder, and the result is resolved the same
+ * way: it must sit inside the real tree. (The text alone can't say: with `a -> .`, `a/..` is the
+ * tree's parent.)
+ */
+export function linkStaysInside(T, abs, target) {
+  let realT;
+  try {
+    realT = fs.realpathSync(T);
+  } catch {
+    return false;
+  }
+  const dest = realNearest(path.resolve(realNearest(path.dirname(abs)), target));
+  const rel = path.relative(realT, dest);
+  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+}
+
 /** A write or delete of `abs` must stay inside the user's tree and never go through a linked folder. */
 const reaches = (T, abs) => !linkedAncestor(T, abs) && resolvesInside(T, abs);
 const LINKED = "a link in your tree";
+const LINKED_OUT = "a link that would point outside the tree";
 
 /** The working-tree bytes of `commit:p`, or null when the path isn't in that commit. */
 export function wform(git, commit, p) {
@@ -100,12 +136,19 @@ function writeChecked(abs, bytes, mode, expectHash, { symlink = false, T } = {})
   const tmp = path.join(dir, `.flows-tmp-${crypto.randomBytes(6).toString("hex")}`);
   try {
     writeTmp(tmp, bytes, mode, symlink);
+    const asLink = symlink && fs.lstatSync(tmp).isSymbolicLink();
+    // a link is judged by where it physically lands, before it is put in place and again once it is there
+    if (T && asLink && !linkStaysInside(T, abs, bytes.toString("utf8"))) throw new Error(LINKED_OUT);
     if (current(abs).hash !== expectHash) {
       fs.rmSync(tmp, { force: true });
       return false;
     }
     if (T && !reaches(T, abs)) throw new Error(LINKED);
     fs.renameSync(tmp, abs);
+    if (T && asLink && !linkStaysInside(T, abs, fs.readlinkSync(abs))) {
+      fs.rmSync(abs, { force: true });
+      throw new Error(LINKED_OUT);
+    }
     return true;
   } catch (e) {
     fs.rmSync(tmp, { force: true });
@@ -165,16 +208,16 @@ function createRef(git, ref, sha) {
  * Plan and apply a run's change to the user's tree.
  * @param git a runner for T allowing GIT_APPLY_WRITES (git.dir = T)
  * @param run { runId, base, end0, endLast, runDir }
- * @param opts { merge: false, k, confirmConfig: false } — `confirmConfig`: the user said yes to writing
- *   .gitmodules, .githooks and .husky paths; without it a run that holds one writes nothing and
- *   throws an error whose `needsConfirm` lists them
+ * @param opts { merge: false, k, confirmConfig: [] } — `confirmConfig`: the paths the user said yes to
+ *   (a list; `true` = whatever is asked). A run that holds a path of dotgit.mjs's closed config list writes
+ *   nothing and throws an error whose `needsConfirm` lists them, unless `confirmConfig` is exactly that list
  * → { k, pre, applied, written: [{path, hash, mode}], skipped: [{path, why}], setup: [path] }
  *
  * Never written, whatever the run holds: any path with a `.git` component (git's own state), a
  * submodule entry (mode 160000, or a file that became one), a link whose target is absolute or
  * leaves the tree.
  */
-export function applyRun(git, run, { merge = false, k = 1, confirmConfig = false } = {}) {
+export function applyRun(git, run, { merge = false, k = 1, confirmConfig = [] } = {}) {
   for (const s of [run.base, run.end0, run.endLast]) if (!SHA.test(s ?? "")) throw new Error("the run's snapshot SHAs are missing");
   const T = git.dir;
   const scratch = path.join(run.runDir, `apply-${k}`);
@@ -202,10 +245,7 @@ export function applyRun(git, run, { merge = false, k = 1, confirmConfig = false
       continue;
     }
     const cfgWhy = configPathReason(p);
-    if (cfgWhy && !confirmConfig) {
-      needsConfirm.push({ path: p, why: cfgWhy });
-      continue;
-    }
+    if (cfgWhy) needsConfirm.push({ path: p, why: cfgWhy });
     if (git(["check-ignore", "-q", "--", p]).status === 0) {
       skipped.push({ path: p, why: "ignored" });
       continue;
@@ -260,10 +300,15 @@ export function applyRun(git, run, { merge = false, k = 1, confirmConfig = false
     }
     plan.push({ p, abs, expect: cur.hash, next, mode: e?.mode ?? null, userMode: cur.kind === "file" ? cur.mode & 0o777 : null });
   }
-  if (needsConfirm.length) {
-    const e = new Error(`the run changes files that set what git or a hook runner runs (${needsConfirm.map((c) => c.path).join(", ")}); nothing was applied`);
-    e.needsConfirm = needsConfirm;
-    throw e;
+  if (needsConfirm.length && confirmConfig !== true) {
+    // the yes must be to exactly this list: one that was asked about an earlier run, or an earlier diff, doesn't cover it
+    const asked = [...(Array.isArray(confirmConfig) ? confirmConfig : [])].sort();
+    const now = needsConfirm.map((c) => c.path).sort();
+    if (asked.length !== now.length || asked.some((a, i) => a !== now[i])) {
+      const e = new Error(`the run changes files that set what git, a hook runner or the shell runs (${now.join(", ")}); nothing was applied`);
+      e.needsConfirm = needsConfirm;
+      throw e;
+    }
   }
   const pre = snapshotPaths(git, { index: path.join(scratch, "pre.index"), from: "HEAD", parent: "HEAD", paths: plan.map((x) => x.p), message: `pre-apply-${k}` });
   createRef(git, `refs/flows/${run.runId}/pre-apply-${k}`, pre);
@@ -279,7 +324,7 @@ export function applyRun(git, run, { merge = false, k = 1, confirmConfig = false
         ok = writeChecked(x.abs, x.next, fileMode, x.expect, { symlink: x.mode === "120000", T });
       }
     } catch (e) {
-      skipped.push({ path: x.p, why: e?.message === LINKED ? LINKED : `could not write (${String(e?.code ?? e?.message ?? "error").slice(0, 40)})` });
+      skipped.push({ path: x.p, why: e?.message === LINKED || e?.message === LINKED_OUT ? e.message : `could not write (${String(e?.code ?? e?.message ?? "error").slice(0, 40)})` });
       continue;
     }
     if (!ok) {
@@ -288,6 +333,21 @@ export function applyRun(git, run, { merge = false, k = 1, confirmConfig = false
     }
     const now = current(x.abs);
     written.push({ path: x.p, hash: now.hash, mode: x.mode ?? "absent" });
+  }
+  // Links written in this run can chain (`a -> .`, then `a/..`): once everything is down, each must still land inside the tree.
+  for (let i = written.length - 1; i >= 0; i--) {
+    const w = written[i];
+    if (w.mode !== "120000") continue;
+    const abs = path.join(T, w.path);
+    let bad = false;
+    try {
+      bad = fs.lstatSync(abs).isSymbolicLink() && !linkStaysInside(T, abs, fs.readlinkSync(abs));
+    } catch {}
+    if (bad) {
+      fs.rmSync(abs, { force: true });
+      written.splice(i, 1);
+      skipped.push({ path: w.path, why: LINKED_OUT });
+    }
   }
   // The record is made for whatever was written, even if the applied snapshot can't be (undo needs only `pre`).
   let applied = null;
@@ -338,6 +398,14 @@ export function undoApply(git, runId, record) {
   return { restored, left };
 }
 
+/** The user's recorded yes to config paths (`flows state answer --confirm-path`), only when its hash still matches its list. */
+export const confirmHash = (paths) => sha256(Buffer.from([...paths].sort().join("\0"), "utf8"));
+function confirmedPaths(answer) {
+  const c = answer?.confirmConfig;
+  if (!c || !Array.isArray(c.paths) || !c.paths.every((p) => typeof p === "string")) return [];
+  return c.hash === confirmHash(c.paths) ? c.paths : [];
+}
+
 // ------------------------------------------------------------------ the bin/ entries
 
 /**
@@ -374,11 +442,11 @@ export async function applyMain(argv, { write = (s) => process.stdout.write(s), 
       if (!v.ok) return out({ ok: false, error: "the workspace no longer matches end-last", mismatches: v.mismatches.slice(0, 20) }, 2);
     }
     const k = run.applies.length + 1;
-    const r = applyRun(git, run, { merge: run.answer.choice === "apply-merge" || argv.includes("--merge"), k, confirmConfig: argv.includes("--confirm-config-paths") });
+    const r = applyRun(git, run, { merge: run.answer.choice === "apply-merge" || argv.includes("--merge"), k, confirmConfig: confirmedPaths(run.answer) });
     save({ ...run, state: "applied", applies: [...run.applies, r] });
     return out({ ok: true, k, written: r.written.length, skipped: r.skipped, setup: r.setup });
   } catch (e) {
-    if (e?.needsConfirm) return out({ ok: false, error: String(e.message).slice(0, 300), needsConfirm: e.needsConfirm, hint: "show the user these paths; only if they say yes, run flows-apply again with --confirm-config-paths" }, 2);
+    if (e?.needsConfirm) return out({ ok: false, error: String(e.message).slice(0, 300), needsConfirm: e.needsConfirm, hint: "show the user these paths; only if they say yes, record it (flows state answer --run <id> --choice apply --confirm-path <path> for each, exactly these), then run flows-apply again" }, 2);
     return out({ ok: false, error: String(e?.message ?? e).slice(0, 300) }, 2);
   }
 }
