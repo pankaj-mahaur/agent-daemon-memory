@@ -8,7 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { EventEmitter } from "node:events";
 
 const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad-secdlg-")));
@@ -158,7 +158,7 @@ test("setup's tool.before entry stops a Read of wrapup.key (when a host routes t
 test("ensureSealKey makes the key once, whoever races: no empty or half-written key is ever read", async () => {
   const { spawn } = await import("node:child_process");
   const c = fresh();
-  const code = `import { ensureSealKey } from "${path.join(RUNTIME, "src", "security", "user-seal.mjs")}"; console.log(ensureSealKey(process.argv[1]));`;
+  const code = `import { ensureSealKey } from ${JSON.stringify(pathToFileURL(path.join(RUNTIME, "src", "security", "user-seal.mjs")).href)}; console.log(ensureSealKey(process.argv[1]));`;
   const runOne = () => new Promise((resolve, reject) => {
     const p = spawn(process.execPath, ["--input-type=module", "-e", code, c.root], { stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
@@ -195,7 +195,7 @@ test("the shared creator waits for a file that is there but still empty (a write
 
 test("wrapup's signer and the user-seal use the same creator and format: one key between them", async () => {
   const c = fresh();
-  const code = `import { signJson } from "${path.join(RUNTIME, "src", "wrapup", "sign.mjs")}"; import { readSealKey } from "${path.join(RUNTIME, "src", "security", "user-seal.mjs")}"; signJson({ a: 1 }); console.log(readSealKey(process.env.AD_ROOT));`;
+  const code = `import { signJson } from ${JSON.stringify(pathToFileURL(path.join(RUNTIME, "src", "wrapup", "sign.mjs")).href)}; import { readSealKey } from ${JSON.stringify(pathToFileURL(path.join(RUNTIME, "src", "security", "user-seal.mjs")).href)}; signJson({ a: 1 }); console.log(readSealKey(process.env.AD_ROOT));`;
   const e = { ...process.env, AD_ROOT: c.root, HOME: c.home, USERPROFILE: c.home };
   const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], { env: e, encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
