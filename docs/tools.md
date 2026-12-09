@@ -216,7 +216,7 @@ Annotations: writes, not idempotent, local only.
 
 ### `wrapup_submit` — Submit wrap-up proposals
 
-Only after wrapup_brief: stores up to 8 proposals (skills, doc edits, notes, a handoff, test gaps) for the user's review. They are validated, scrubbed and checked in code; nothing is applied until the user accepts it in their own terminal.
+Only after wrapup_brief: stores up to 8 proposals for the user's review. Kinds: skill-new, skill-update, skill-lesson, skill-retire, doc-update, doc-new, learning, handoff, test-gap, rule-suggest, memory-file, recurring-mistake, memory-stale, backlog-item, eval-case, setup-hint. They are validated, scrubbed and checked in code; nothing is applied until the user accepts it in their own terminal.
 
 Annotations: writes, not idempotent, local only.
 
