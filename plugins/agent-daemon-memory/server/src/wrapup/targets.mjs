@@ -3,7 +3,7 @@
 // Read-only. Used by the sweep at session start and at review.
 
 import fs from "node:fs";
-import { KINDS } from "./kinds.mjs";
+import { KINDS, slotOf } from "./kinds.mjs";
 import { skillsDir } from "./skills.mjs";
 import { planRule } from "./instr.mjs";
 import { backlogLine, evalText, resolveBacklog, resolveEval, resolveRetire, retireDiff } from "./places.mjs";
@@ -24,6 +24,9 @@ const shaOf = (file) => {
  * doesn't exist (and a hash once it does, which differs from the null base). undefined: nothing to check.
  */
 export function currentBase(cwd, p, env = process.env) {
+  // A kind whose row has a target slot (a pack's) answers for itself; the core kinds below stay as they were.
+  const own = slotOf(p.kind, "target")?.base;
+  if (own) return own(cwd, p, env);
   const fam = KINDS[p.kind]?.family;
   if (p.kind === "skill-retire") {
     const r = resolveRetire(cwd, p.target, p.scope ?? "project", env);
@@ -47,6 +50,8 @@ export function currentBase(cwd, p, env = process.env) {
 
 /** The target file's current text (an edit's file), or null. */
 export function targetText(cwd, p, env = process.env) {
+  const own = slotOf(p.kind, "target")?.text;
+  if (own) return own(cwd, p, env);
   const fam = KINDS[p.kind]?.family;
   try {
     if (fam === "skill" && p.kind !== "skill-new") return readExact(path.join(skillsDir(p.scope ?? "project", cwd, env), p.target, "SKILL.md")).text ?? null;
@@ -67,6 +72,8 @@ export function targetText(cwd, p, env = process.env) {
  * @returns {{text:string, lines:number, tooLarge:boolean}|null}
  */
 export function expectedDiff(cwd, p, env = process.env) {
+  const own = slotOf(p.kind, "target")?.diff;
+  if (own) return own(cwd, p, env);
   const fam = KINDS[p.kind]?.family;
   if (p.kind === "skill-retire") {
     const r = resolveRetire(cwd, p.target, p.scope ?? "project", env);
@@ -91,6 +98,8 @@ export function expectedDiff(cwd, p, env = process.env) {
  * → { ok:true, text } or { ok:false, why }
  */
 export function previewAppend(cwd, p) {
+  const own = slotOf(p.kind, "target")?.preview;
+  if (own) return own(cwd, p);
   if (p.kind === "rule-suggest") {
     const plan = planRule(cwd, p);
     if (!plan.ok) return plan;

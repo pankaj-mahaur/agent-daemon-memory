@@ -143,3 +143,30 @@ export function wrapUntrusted(kind, fields, { maxChars = DEFAULT_MAX, perField =
   if (cut) lines.push(`[${cut} more field${cut === 1 ? "" : "s"} not shown]`);
   return [UNTRUSTED_HEADER, `<untrusted kind="${kind}" origin="${pinned}">`, ...lines, "</untrusted>"].join("\n");
 }
+
+/**
+ * One recorded value for a single line the plugin writes itself (the session-start group: a branch name, a plan title), under the same
+ * rules as a wrapped field: instruction-shaped text is dropped (→ ""), control and format characters are stripped, block markers are
+ * defanged, and the text is capped at `maxChars`. The origin is the kind's pinned one. A value that is a collected fact by shape (a
+ * branch, a count) passes with `fact: true`, as `facts` does in wrapUntrusted; a plan title or a reviewer's text never does.
+ */
+export function untrustedInline(kind, value, { maxChars = 40, fact = false } = {}) {
+  if (!Object.hasOwn(UNTRUSTED_ORIGINS, kind)) throw new Error(`untrustedInline: unknown kind ${JSON.stringify(String(kind)).slice(0, 40)}`);
+  if (fact && NO_FACTS.has(kind)) throw new Error(`untrustedInline: ${kind} text is free text, it has no fact fields`);
+  const { text } = oneField(value, { perField: maxChars, origin: UNTRUSTED_ORIGINS[kind], screen: !(fact && isFactValue(value)) });
+  return text.slice(0, maxChars);
+}
+
+/**
+ * A whole line a pack composed (the session-start group), screened once more by the renderer: control, format and bidi characters become
+ * spaces, block markers are defanged and angle brackets neutralised, an instruction-shaped line (render-safe's and the pack patterns') is
+ * dropped (→ ""), and the length is capped. `origin` is the pinned one for the slot; none (the plugin's own notice) skips the instruction
+ * screen but not the rest.
+ */
+export function screenLine(value, { origin, maxChars = 200 } = {}) {
+  const raw = String(value ?? "").replace(STRIP, " ").replace(/\s+/g, " ").trim();
+  if (!raw) return "";
+  if (origin && (withheldReason(raw, { origin }) !== null || PACK_INSTRUCTION_PATTERNS.some((re) => re.test(raw)))) return "";
+  const clean = defangUntrusted(raw).replace(/</g, "\u{2039}").replace(/>/g, "\u{203a}");
+  return clean.length <= maxChars ? clean : `${clean.slice(0, Math.max(0, maxChars - 1)).trimEnd()}\u{2026}`;
+}

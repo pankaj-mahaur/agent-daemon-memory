@@ -34,6 +34,19 @@ Then one step in your own terminal, `npx -y agent-daemon-memory@<version> setup`
   - prompts the model schedules (CronCreate, ScheduleWakeup) and subagents' reports are remembered (`tool.after`, `subagent.stop`), so when they come back as prompts they aren't taken as the user's words.
 
   There is no end-of-session digest, routing advice or rules check: those need ad itself.
+- **Hook events and time limits.** One dispatcher serves every event; each event is a table of steps (`src/hooks/step-table.mjs`), and `src/hooks/routes.mjs` says which host events reach which table. The limit is what the route asks of Claude Code; a step that is still running near it is cut off by the host and the call goes on unchecked, so the Stop steps share one deadline of 4.2 s counted from the process start. Codex runs the same routes with a limit of at least 10 s (SessionEnd 3 s).
+
+  | Host event | Dispatcher event | Time limit |
+  |---|---|---|
+  | `SessionStart` | `session.start` | 10 s |
+  | `UserPromptSubmit` | `prompt.submit` | 10 s |
+  | `PreToolUse` | `tool.before` | 5 s |
+  | `PostToolUse` | `tool.after` | 5 s |
+  | `SubagentStop` | `subagent.stop` | 5 s |
+  | `Stop` | `stop` | 5 s |
+  | `SessionEnd` | `session.mark` | 3 s |
+  | `PreCompact` | `pre.compact` | 5 s |
+
 - **Where capture files go:** ad's own folder (`~/.agent-daemon/projects/<project>/`), so a repository without `ad init` gets no folder.
 - **No double capture.** If `ad init` already put ad's own hook for a step in Claude Code's settings (`~/.claude/settings.json`, or the project's `.claude/settings.json` or `settings.local.json`), the plugin's hook for that step does nothing.
   - Only ad's own entries count: its dispatcher (`bin/hook.mjs <event>`) or its older commands (`ad …`, `agent-daemon …`, or node with ad's `src/cli.mjs`), never another tool's `session-start.sh` or `hook.mjs`.
@@ -50,12 +63,14 @@ Then one step in your own terminal, `npx -y agent-daemon-memory@<version> setup`
 - **Work modes** (see the README): `/agent-daemon-memory:mode [name|off]` in Claude Code
   (from the plugin's next release), `$agent-daemon-memory-mode [name|off]` in Codex (setup
   writes the skill), the `memory_mode` tool on every host (it only tightens, so an agent can't loosen or clear your mode). The prompt hook sets and injects the
-  mode; read-only's ask before writes needs `tool.before` (setup), so hosts with the record
+  mode; read-only's ask before writes needs `tool.before`: setup's entry, or on Claude Code the
+  plugin's own PreToolUse entry (so a plugin-only install asks too, with the same words and the same
+  writes, and the plugin's copy stands down when setup's entry is there). Hosts with the record
   tools only get the mode as guidance through `memory_mode`.
 
 | Host | Choose a mode | Mode noticed in prompts | read-only asks before writes |
 |---|---|---|---|
-| Claude Code | `/agent-daemon-memory:mode`, `memory_mode` | yes (prompt hook) | yes, with setup's `tool.before` |
+| Claude Code | `/agent-daemon-memory:mode`, `memory_mode` | yes (prompt hook) | yes: setup's `tool.before`, or the plugin's own PreToolUse entry |
 | Codex | `$agent-daemon-memory-mode`, `memory_mode` | yes (prompt hook) | yes, with setup's `tool.before` |
 | Cursor, VS Code, Gemini CLI, others | `memory_mode` | no (no prompt hook) | no |
 
@@ -82,6 +97,8 @@ A host gets skills only when ad's memory is installed there. A skill you accepte
 - **The Gemini extension** gets only Gemini's safe variables (HOME, PATH…), so it uses `~/.agent-daemon`. If you set `AD_ROOT`, use the installer, which writes it into the entry. An installer entry and the extension don't run twice: Gemini lets the `settings.json` server of the same name win.
 - **Agent Plugins hosts** start the server in the plugin's folder. It never binds to that folder, or to a repository around it, so it serves no notes unless the host passes a project.
 - **The installer's VS Code entry** goes in `~/.copilot/mcp-config.json`, which the Copilot CLI reads too: there the server runs with `--host vscode` as well. A `~/.copilot` folder made by the CLI alone also counts as VS Code being installed.
+- **Codex shows the packs' session-start lines only after you trust the hook.** A hook Codex has not been told to trust does not run and says nothing: open Codex and run `/hooks` once. Codex has no Stop or PreCompact hook for the packs (no Stop gate, no automatic handoff draft). `doctor` and `packs status` report both; see [packs](packs.md).
+- **An older `ad session-start` entry** that owns session start keeps the launcher's pack lines from showing; the plugin renders them itself when it is installed.
 
 ## Building the packages
 

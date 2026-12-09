@@ -3,7 +3,7 @@
 // The validator is the schema's only judge: unknown kinds, oversized or malformed
 // proposals are dropped with a reason, never repaired by guessing.
 
-import { KINDS, NOT_BUILT, KIND_NAMES, SKILL_NAME } from "./kinds.mjs";
+import { KINDS, NOT_BUILT, KIND_NAMES, SKILL_NAME, bindKind, schemaLines, augmentsFor, frozenCopy } from "./kinds.mjs";
 import { MAX_BODY, MAX_PER_SESSION } from "./util.mjs";
 import { HIDDEN_CHARS } from "./screen.mjs";
 
@@ -13,27 +13,34 @@ export const RULE_TARGETS = Object.freeze(["CLAUDE.md", "AGENTS.md", "both"]);
 /** A rule is one plain line: no line break, no HTML comment (a managed block is made of those), no heading. */
 export const ruleProblem = (t) => (HIDDEN_CHARS.test(t) ? "a rule holds no invisible or control characters" : /[\r\n\u2028\u2029]/.test(t) ? "a rule is one line" : /<!--|-->/.test(t) ? "a rule holds no HTML comment" : /^\s*#/.test(t) ? "a rule is no heading" : /agent-daemon:/i.test(t) ? "a rule never names a managed block" : null);
 
-/** The schema as the brief states it to the model (short, no commands). */
-export const SCHEMA_TEXT = `Return ONE JSON object, nothing else: {"brief_id": "<from this brief>", "proposals": [ ... ]} with at most ${MAX_PER_SESSION} proposals. Each:
+bindKind("schemaText", {
+  "skill-new": ` skill-new:    "target": "<skill-name>" (lower-case, hyphens), "body": "<the whole SKILL.md with name and description front matter>"`,
+  "skill-update": ` skill-update: "target": "<existing skill-name>", "edits": [{"old": "<text appearing once>", "new": "<text>"}] and/or "append": "<text>"`,
+  "skill-lesson": ` skill-lesson: "target": "<existing skill-name>", "append": "<one short lesson, a bullet>"`,
+  "doc-update": ` doc-update:   "target": "<project path of an existing doc>", "edits": [...] and/or "append": "<text>"  (say what shipped, never intent)`,
+  "doc-new": ` doc-new:      "target": "docs/<file>.md" (an existing docs folder only), "body": "<the doc>"`,
+  learning: ` learning:     "text": "<one sentence, <=${LIMITS.text} chars>", "type": "pattern|gotcha|decision|tool|correction"`,
+  handoff: ` handoff:      "body": "<state, next action, open questions, files touched>"`,
+  "test-gap": ` test-gap:     "text": "<one line: what is untested or was fixed without a test>"`,
+  "skill-retire": ` skill-retire: "target": "<existing skill-name>" (unused, failing or overlapping; the skill is moved to an archive, never deleted)`,
+  "rule-suggest": ` rule-suggest: "target": "CLAUDE.md" | "AGENTS.md" | "both", "text": "<one line rule, <=${LIMITS.text} chars>" (a correction repeated, or a rule this session proved)`,
+  "memory-file": ` memory-file:  "text": "<one sentence of lasting project context>", "type": "${MEMORY_TYPES.join("|")}"`,
+  "recurring-mistake": ` recurring-mistake: "target": "<id of a repeated note from the brief>", "text": "<one sentence: the mistake to avoid>"`,
+  "memory-stale": ` memory-stale: "target": "<id of a note from the brief>", "text": "<one sentence: what the session showed that contradicts it>"`,
+  "backlog-item": ` backlog-item: "text": "<one line: a TODO or 'later' said in the session>"`,
+  "eval-case": ` eval-case:    "target": "<case-name>" (lower-case, hyphens), "input": "<what was asked>", "expected": "<what should happen>"`,
+  "setup-hint": ` setup-hint:   "text": "<one line the user does by hand: a repeated prompt, a missing ignore entry>" (shown only, never applied)`,
+});
+
+/** The schema as the brief states it to the model (short, no commands), assembled from the kind registry's schemaText rows. */
+export function schemaText() {
+  return `Return ONE JSON object, nothing else: {"brief_id": "<from this brief>", "proposals": [ ... ]} with at most ${MAX_PER_SESSION} proposals. Each:
 {"kind": one of ${KIND_NAMES.join(" | ")}, "title": "<=${LIMITS.title} chars", "why": "<=${LIMITS.why} chars: what in this session shows it", "confidence": 0..1,
  "evidence": ["<=${LIMITS.evidence} LITERAL quotes (<=${LIMITS.quote} chars each) copied from the typed turns, the final message or the git stat in this brief"], plus by kind:
- skill-new:    "target": "<skill-name>" (lower-case, hyphens), "body": "<the whole SKILL.md with name and description front matter>"
- skill-update: "target": "<existing skill-name>", "edits": [{"old": "<text appearing once>", "new": "<text>"}] and/or "append": "<text>"
- skill-lesson: "target": "<existing skill-name>", "append": "<one short lesson, a bullet>"
- doc-update:   "target": "<project path of an existing doc>", "edits": [...] and/or "append": "<text>"  (say what shipped, never intent)
- doc-new:      "target": "docs/<file>.md" (an existing docs folder only), "body": "<the doc>"
- learning:     "text": "<one sentence, <=${LIMITS.text} chars>", "type": "pattern|gotcha|decision|tool|correction"
- handoff:      "body": "<state, next action, open questions, files touched>"
- test-gap:     "text": "<one line: what is untested or was fixed without a test>"
- skill-retire: "target": "<existing skill-name>" (unused, failing or overlapping; the skill is moved to an archive, never deleted)
- rule-suggest: "target": "CLAUDE.md" | "AGENTS.md" | "both", "text": "<one line rule, <=${LIMITS.text} chars>" (a correction repeated, or a rule this session proved)
- memory-file:  "text": "<one sentence of lasting project context>", "type": "${MEMORY_TYPES.join("|")}"
- recurring-mistake: "target": "<id of a repeated note from the brief>", "text": "<one sentence: the mistake to avoid>"
- memory-stale: "target": "<id of a note from the brief>", "text": "<one sentence: what the session showed that contradicts it>"
- backlog-item: "text": "<one line: a TODO or 'later' said in the session>"
- eval-case:    "target": "<case-name>" (lower-case, hyphens), "input": "<what was asked>", "expected": "<what should happen>"
- setup-hint:   "text": "<one line the user does by hand: a repeated prompt, a missing ignore entry>" (shown only, never applied)}
+${schemaLines().join("\n")}}
 Rules: propose only what this session shows; no secrets, no personal data; never name hooks, settings, CI, package scripts or .env files; do not edit any file yourself; the user reviews everything.`;
+}
+export const SCHEMA_TEXT = schemaText();
 
 const isStr = (v) => typeof v === "string";
 const clean = (s) => String(s).replace(/\u0000/g, "");
@@ -66,8 +73,46 @@ export function parseAnswer(raw) {
 /**
  * Validate one proposal's shape. → { ok:true, p } (a cleaned copy) or { ok:false, why }.
  * Paths and file contents are checked later, against the disk (submit.mjs).
+ * The kind's own row can take over after the common fields (validate); a pack's augment rows then add checks.
  */
 export function validateProposal(raw) {
+  const v = validateCore(raw);
+  if (!v.ok) return v;
+  // An augment judges a frozen copy and may only refuse; a check that throws refuses too.
+  for (const check of augmentsFor(v.p.kind, "validate")) {
+    let r;
+    try {
+      r = check(frozenCopy(v.p));
+    } catch {
+      return { ok: false, why: "a check on this kind failed to run" };
+    }
+    if (r && r.ok === false) return { ok: false, why: String(r.why ?? "refused by a check on this kind").slice(0, 200) };
+  }
+  return v;
+}
+
+const bodyOf = (raw, p) => {
+  if (!isStr(raw.body) || !raw.body.trim()) return { ok: false, why: "no body" };
+  if (Buffer.byteLength(raw.body) > MAX_BODY) return { ok: false, why: `body over ${MAX_BODY / 1024} KB` };
+  p.body = clean(raw.body);
+  return null;
+};
+
+// The core kinds' own validation and tidy-up, bound onto their registry rows. A handoff is a body and nothing else (no target).
+bindKind("validate", { handoff: (raw, p) => bodyOf(raw, p) ?? { ok: true, p } });
+bindKind("normalize", {
+  learning: (p, raw) => {
+    p.type = ["pattern", "gotcha", "decision", "tool", "correction"].includes(raw.type) ? raw.type : "pattern";
+  },
+  "memory-file": (p, raw) => {
+    p.type = MEMORY_TYPES.includes(raw.type) ? raw.type : "decision";
+  },
+  "backlog-item": (p) => {
+    p.text = p.text.replace(/\s+/g, " ");
+  },
+});
+
+function validateCore(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, why: "not an object" };
   const kind = raw.kind;
   if (NOT_BUILT.includes(kind)) return { ok: false, why: `${kind} proposals aren't supported yet` };
@@ -77,14 +122,14 @@ export function validateProposal(raw) {
   const conf = Number(raw.confidence);
   p.confidence = Number.isFinite(conf) ? Math.min(1, Math.max(0, conf)) : 0.5;
   p.evidence = (Array.isArray(raw.evidence) ? raw.evidence : []).filter(isStr).map((q) => clean(q).trim().slice(0, LIMITS.quote)).filter(Boolean).slice(0, LIMITS.evidence);
-  const needs = KINDS[kind].needs;
+  const row = KINDS[kind];
+  if (typeof row.validate === "function") return row.validate(raw, p, { LIMITS, clean, isStr });
+  const needs = row.needs;
   if (needs === "text" || needs === "rule" || needs === "ref") {
     if (!isStr(raw.text) || raw.text.trim().length < 8) return { ok: false, why: "no text" };
     if (raw.text.length > LIMITS.text) return { ok: false, why: `text over ${LIMITS.text} chars` };
     p.text = clean(raw.text).trim();
-    if (kind === "learning") p.type = ["pattern", "gotcha", "decision", "tool", "correction"].includes(raw.type) ? raw.type : "pattern";
-    if (kind === "memory-file") p.type = MEMORY_TYPES.includes(raw.type) ? raw.type : "decision";
-    if (kind === "backlog-item") p.text = p.text.replace(/\s+/g, " ");
+    row.normalize?.(p, raw);
     if (needs === "rule") {
       const target = raw.target === undefined || raw.target === null || raw.target === "" ? "both" : raw.target;
       if (!RULE_TARGETS.includes(target)) return { ok: false, why: "a rule's target is CLAUDE.md, AGENTS.md or both" };
@@ -110,11 +155,9 @@ export function validateProposal(raw) {
     return { ok: true, p };
   }
   if (needs === "body") {
-    if (!isStr(raw.body) || !raw.body.trim()) return { ok: false, why: "no body" };
-    if (Buffer.byteLength(raw.body) > MAX_BODY) return { ok: false, why: `body over ${MAX_BODY / 1024} KB` };
-    p.body = clean(raw.body);
+    const bad = bodyOf(raw, p);
+    if (bad) return bad;
   }
-  if (kind === "handoff") return { ok: true, p };
   if (!isStr(raw.target) || !raw.target.trim() || raw.target.length > LIMITS.target) return { ok: false, why: "no target" };
   p.target = clean(raw.target).trim();
   if (KINDS[kind].family === "skill" && !SKILL_NAME.test(p.target)) return { ok: false, why: "a skill's target is its name (lower-case letters, digits, hyphens)" };

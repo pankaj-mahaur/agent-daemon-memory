@@ -1,0 +1,51 @@
+// doctor's rows for the packs (plan, handoff, map, skills; packs-2 plan 3.6), kept apart from doctor.mjs. Each row is
+// { code, ok, note, host?, advice? } and its note ends with what to do about it. Reads the packs' own settings and data under adRoot
+// and the hook entries of the hosts; nothing of the project being worked on.
+//
+//   packs.switches   packs on or off, and every switch that is not at its default
+//   packs.settings   a settings file whose loosening values are being ignored (not sealed, or copied from another install)
+//   packs.integrity  the stored records verify with this install's key ("integrity failed, key changed")
+//   packs.lines      the session-start pack lines can show here (an older `ad session-start` entry owns session start: they cannot)
+//   packs.codex      Codex shows them only once the plugin's hooks are trusted in /hooks; what Codex does not get
+
+import { claudePluginEnabled } from "./hosts.mjs";
+import { packSettingsFileNote, packSettingsView } from "../packs/settings.mjs";
+import { CODEX_LIMITS, CODEX_TRUST_NOTE, LINE_CONDITIONS, NO_LINES_YET, packGroupSurface } from "../packs/group-state.mjs";
+import { storeIntegrity } from "../packs/stores.mjs";
+
+/**
+ * @param {object} ctx   the installer's context (root, home, env)
+ * @param {{ cwd?: string, codexTrust?: {state: string, item?: {locator?: {event?: string}}}[], codexSet?: boolean }} [o]
+ *   codexTrust: the trust rows doctor already computed for Codex's hooks (setup.mjs codexTrust); codexSet: Codex has hooks set up here
+ */
+export async function packsChecks(ctx, { cwd = process.cwd(), codexTrust = [], codexSet = codexTrust.length > 0 } = {}) {
+  const rows = [];
+  const add = (code, ok, note, host, advice) => rows.push({ code, ok, note, ...(host ? { host } : {}), ...(advice ? { advice: true } : {}) });
+  const env = ctx.env ?? process.env;
+
+  const view = packSettingsView({ env });
+  const enabled = view.find((s) => s.key === "packs.enabled")?.value !== "off";
+  const changed = view.filter((s) => s.key !== "packs.enabled" && s.value !== s.default).map((s) => `${s.key}=${s.value}`);
+  add("packs.switches", true, `${enabled ? "packs on" : "packs OFF (packs.enabled=off: no pack runs; turn them on with `packs config packs.enabled=on`)"}${changed.length ? `; not at the default: ${changed.join(", ")}` : "; every switch at its default"} (\`packs status\` lists them)`);
+
+  const note = packSettingsFileNote({ env });
+  if (note) add("packs.settings", false, `the settings file ${note === "bad-seal" ? "does not verify (copied from another install, or altered)" : "is not sealed"}: its loosening values are ignored and read as the defaults; run \`packs config\` in your own terminal to write it again`, undefined, true);
+
+  try {
+    const i = storeIntegrity(ctx.root);
+    if (i.status === "ok" || i.status === "empty") add("packs.integrity", true, i.status === "ok" ? `${i.total} record${i.total === 1 ? "" : "s"} verify` : "nothing recorded yet");
+    else add("packs.integrity", false, `${i.message}: records that do not verify are not shown or used (new records verify)`, undefined, true);
+  } catch (e) {
+    add("packs.integrity", false, `the records could not be read (${e.message}): \`packs status\` says the same`, undefined, true);
+  }
+
+  if (enabled) {
+    const s = await packGroupSurface({ env, home: ctx.home, cwd, pluginEnabled: Boolean(claudePluginEnabled(ctx.home, env)) });
+    add("packs.lines", s.claude.state !== "cannot-show", `Claude Code: ${s.claude.note}. ${LINE_CONDITIONS}`, "claude-code", s.claude.state === "cannot-show" || s.claude.state === "not-set-up");
+    const untrusted = codexTrust.filter((t) => ["pending", "modified", "unknown", "disabled"].includes(t.state) && /session/i.test(t.item?.locator?.event ?? "")).length > 0;
+    if (s.codex.state === "cannot-show") add("packs.codex", false, s.codex.note, "codex", true);
+    else if (codexSet) add("packs.codex", !untrusted, untrusted ? `pack lines cannot show on Codex yet: ${CODEX_TRUST_NOTE}` : `the session-start hook is trusted${(await import("../packs/session-group.mjs")).hasPackLines() ? ", so the pack lines show" : ` (${NO_LINES_YET})`}`, "codex", untrusted);
+    if (codexSet) add("packs.codex.limits", true, CODEX_LIMITS.join(" "), "codex");
+  }
+  return rows;
+}

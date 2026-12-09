@@ -1,0 +1,1154 @@
+{
+ "EVENTS": [
+  "bash.guard",
+  "mcp.audit",
+  "pre.compact",
+  "prompt.submit",
+  "session.end",
+  "session.mark",
+  "session.start",
+  "skill.use",
+  "stop",
+  "subagent.stop",
+  "tool.after",
+  "tool.before"
+ ],
+ "OWN_ONLY_STEPS": [
+  "verify-guard",
+  "verify-recorder",
+  "wrapup-mark",
+  "wrapup-snapshot",
+  "wrapup-stop"
+ ],
+ "WRAPUP_STEPS": [
+  "wrapup-mark",
+  "wrapup-snapshot",
+  "wrapup-stop"
+ ],
+ "AD_STEPS": [
+  "bash-post-log",
+  "bash-pre-guard",
+  "capability-route-advice",
+  "edit-post-lint",
+  "mcp-pre-audit",
+  "session-end",
+  "skill-use",
+  "slash-command-use"
+ ],
+ "ALWAYS_STEPS": {
+  "claude": [
+   "rules-check",
+   "verify-guard",
+   "scheduled-hashes",
+   "subagent-hashes"
+  ],
+  "codex": [
+   "rules-check",
+   "verify-guard"
+  ]
+ },
+ "ROUTES": [
+  {
+   "event": "session.start",
+   "hostEvent": "SessionStart",
+   "steps": [
+    "session-start"
+   ],
+   "timeout": 10
+  },
+  {
+   "ad": true,
+   "event": "session.end",
+   "hostEvent": "SessionEnd",
+   "steps": [
+    "session-end"
+   ],
+   "timeout": 10
+  },
+  {
+   "event": "prompt.submit",
+   "hostEvent": "UserPromptSubmit",
+   "steps": [
+    "user-prompt-extract",
+    "capability-route-advice",
+    "query-retrieve"
+   ],
+   "timeout": 10
+  },
+  {
+   "event": "tool.before",
+   "hostEvent": "PreToolUse",
+   "matcher": [
+    "Bash",
+    "PowerShell",
+    "Write",
+    "Edit",
+    "MultiEdit",
+    "NotebookEdit"
+   ],
+   "steps": [
+    "rules-check",
+    "verify-guard"
+   ],
+   "stepMatchers": {
+    "flows-profile-check": [
+     "Workflow",
+     "Agent"
+    ]
+   },
+   "timeout": 5
+  },
+  {
+   "ad": true,
+   "event": "bash.guard",
+   "hostEvent": "PreToolUse",
+   "matcher": [
+    "Bash"
+   ],
+   "steps": [
+    "bash-pre-guard"
+   ],
+   "timeout": 5
+  },
+  {
+   "ad": true,
+   "event": "mcp.audit",
+   "hostEvent": "PreToolUse",
+   "matcher": [
+    "mcp__.*"
+   ],
+   "steps": [
+    "mcp-pre-audit"
+   ],
+   "timeout": 5
+  },
+  {
+   "ad": true,
+   "event": "skill.use",
+   "hostEvent": "PreToolUse",
+   "matcher": [
+    "Skill"
+   ],
+   "steps": [
+    "skill-use"
+   ],
+   "hosts": [
+    "claude"
+   ],
+   "timeout": 5
+  },
+  {
+   "ad": true,
+   "event": "skill.use",
+   "hostEvent": "UserPromptExpansion",
+   "steps": [
+    "slash-command-use"
+   ],
+   "hosts": [
+    "claude"
+   ],
+   "timeout": 5
+  },
+  {
+   "event": "tool.after",
+   "hostEvent": "PostToolUse",
+   "steps": [],
+   "stepMatchers": {
+    "scheduled-hashes": [
+     "CronCreate",
+     "ScheduleWakeup"
+    ],
+    "bash-post-log": [
+     "Bash"
+    ],
+    "edit-post-lint": [
+     "Edit",
+     "Write",
+     "MultiEdit"
+    ],
+    "verify-recorder": [
+     "Bash"
+    ]
+   },
+   "timeout": 5
+  },
+  {
+   "event": "subagent.stop",
+   "hostEvent": "SubagentStop",
+   "steps": [
+    "subagent-hashes"
+   ],
+   "hosts": [
+    "claude"
+   ],
+   "timeout": 5
+  },
+  {
+   "event": "stop",
+   "hostEvent": "Stop",
+   "steps": [
+    "wrapup-stop"
+   ],
+   "timeout": 5
+  },
+  {
+   "event": "session.mark",
+   "hostEvent": "SessionEnd",
+   "steps": [
+    "wrapup-mark"
+   ],
+   "timeout": 3
+  },
+  {
+   "event": "pre.compact",
+   "hostEvent": "PreCompact",
+   "steps": [
+    "wrapup-snapshot"
+   ],
+   "hosts": [
+    "claude"
+   ],
+   "timeout": 5
+  }
+ ],
+ "adEvent": {
+  "bash-post-log @ SessionStart": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "bash-post-log @ SessionEnd": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "bash-post-log @ UserPromptSubmit": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "bash-post-log @ PreToolUse": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "bash-post-log @ UserPromptExpansion": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "bash-post-log @ PostToolUse": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "bash-post-log @ SubagentStop": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "bash-post-log @ Stop": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "bash-post-log @ PreCompact": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "bash-post-log @ NoSuchEvent": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "bash-pre-guard @ SessionStart": {
+   "event": "bash.guard",
+   "timeout": 5
+  },
+  "bash-pre-guard @ SessionEnd": {
+   "event": "bash.guard",
+   "timeout": 5
+  },
+  "bash-pre-guard @ UserPromptSubmit": {
+   "event": "bash.guard",
+   "timeout": 5
+  },
+  "bash-pre-guard @ PreToolUse": {
+   "event": "bash.guard",
+   "timeout": 5
+  },
+  "bash-pre-guard @ UserPromptExpansion": {
+   "event": "bash.guard",
+   "timeout": 5
+  },
+  "bash-pre-guard @ PostToolUse": {
+   "event": "bash.guard",
+   "timeout": 5
+  },
+  "bash-pre-guard @ SubagentStop": {
+   "event": "bash.guard",
+   "timeout": 5
+  },
+  "bash-pre-guard @ Stop": {
+   "event": "bash.guard",
+   "timeout": 5
+  },
+  "bash-pre-guard @ PreCompact": {
+   "event": "bash.guard",
+   "timeout": 5
+  },
+  "bash-pre-guard @ NoSuchEvent": {
+   "event": "bash.guard",
+   "timeout": 5
+  },
+  "capability-route-advice @ SessionStart": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "capability-route-advice @ SessionEnd": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "capability-route-advice @ UserPromptSubmit": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "capability-route-advice @ PreToolUse": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "capability-route-advice @ UserPromptExpansion": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "capability-route-advice @ PostToolUse": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "capability-route-advice @ SubagentStop": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "capability-route-advice @ Stop": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "capability-route-advice @ PreCompact": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "capability-route-advice @ NoSuchEvent": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "edit-post-lint @ SessionStart": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "edit-post-lint @ SessionEnd": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "edit-post-lint @ UserPromptSubmit": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "edit-post-lint @ PreToolUse": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "edit-post-lint @ UserPromptExpansion": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "edit-post-lint @ PostToolUse": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "edit-post-lint @ SubagentStop": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "edit-post-lint @ Stop": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "edit-post-lint @ PreCompact": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "edit-post-lint @ NoSuchEvent": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "flows-profile-check @ SessionStart": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "flows-profile-check @ SessionEnd": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "flows-profile-check @ UserPromptSubmit": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "flows-profile-check @ PreToolUse": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "flows-profile-check @ UserPromptExpansion": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "flows-profile-check @ PostToolUse": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "flows-profile-check @ SubagentStop": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "flows-profile-check @ Stop": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "flows-profile-check @ PreCompact": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "flows-profile-check @ NoSuchEvent": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "mcp-pre-audit @ SessionStart": {
+   "event": "mcp.audit",
+   "timeout": 5
+  },
+  "mcp-pre-audit @ SessionEnd": {
+   "event": "mcp.audit",
+   "timeout": 5
+  },
+  "mcp-pre-audit @ UserPromptSubmit": {
+   "event": "mcp.audit",
+   "timeout": 5
+  },
+  "mcp-pre-audit @ PreToolUse": {
+   "event": "mcp.audit",
+   "timeout": 5
+  },
+  "mcp-pre-audit @ UserPromptExpansion": {
+   "event": "mcp.audit",
+   "timeout": 5
+  },
+  "mcp-pre-audit @ PostToolUse": {
+   "event": "mcp.audit",
+   "timeout": 5
+  },
+  "mcp-pre-audit @ SubagentStop": {
+   "event": "mcp.audit",
+   "timeout": 5
+  },
+  "mcp-pre-audit @ Stop": {
+   "event": "mcp.audit",
+   "timeout": 5
+  },
+  "mcp-pre-audit @ PreCompact": {
+   "event": "mcp.audit",
+   "timeout": 5
+  },
+  "mcp-pre-audit @ NoSuchEvent": {
+   "event": "mcp.audit",
+   "timeout": 5
+  },
+  "query-retrieve @ SessionStart": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "query-retrieve @ SessionEnd": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "query-retrieve @ UserPromptSubmit": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "query-retrieve @ PreToolUse": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "query-retrieve @ UserPromptExpansion": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "query-retrieve @ PostToolUse": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "query-retrieve @ SubagentStop": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "query-retrieve @ Stop": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "query-retrieve @ PreCompact": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "query-retrieve @ NoSuchEvent": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "rules-check @ SessionStart": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "rules-check @ SessionEnd": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "rules-check @ UserPromptSubmit": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "rules-check @ PreToolUse": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "rules-check @ UserPromptExpansion": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "rules-check @ PostToolUse": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "rules-check @ SubagentStop": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "rules-check @ Stop": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "rules-check @ PreCompact": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "rules-check @ NoSuchEvent": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "scheduled-hashes @ SessionStart": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "scheduled-hashes @ SessionEnd": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "scheduled-hashes @ UserPromptSubmit": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "scheduled-hashes @ PreToolUse": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "scheduled-hashes @ UserPromptExpansion": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "scheduled-hashes @ PostToolUse": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "scheduled-hashes @ SubagentStop": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "scheduled-hashes @ Stop": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "scheduled-hashes @ PreCompact": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "scheduled-hashes @ NoSuchEvent": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "session-end @ SessionStart": {
+   "event": "session.end",
+   "timeout": 10
+  },
+  "session-end @ SessionEnd": {
+   "event": "session.end",
+   "timeout": 10
+  },
+  "session-end @ UserPromptSubmit": {
+   "event": "session.end",
+   "timeout": 10
+  },
+  "session-end @ PreToolUse": {
+   "event": "session.end",
+   "timeout": 10
+  },
+  "session-end @ UserPromptExpansion": {
+   "event": "session.end",
+   "timeout": 10
+  },
+  "session-end @ PostToolUse": {
+   "event": "session.end",
+   "timeout": 10
+  },
+  "session-end @ SubagentStop": {
+   "event": "session.end",
+   "timeout": 10
+  },
+  "session-end @ Stop": {
+   "event": "session.end",
+   "timeout": 10
+  },
+  "session-end @ PreCompact": {
+   "event": "session.end",
+   "timeout": 10
+  },
+  "session-end @ NoSuchEvent": {
+   "event": "session.end",
+   "timeout": 10
+  },
+  "session-start @ SessionStart": {
+   "event": "session.start",
+   "timeout": 10
+  },
+  "session-start @ SessionEnd": {
+   "event": "session.start",
+   "timeout": 10
+  },
+  "session-start @ UserPromptSubmit": {
+   "event": "session.start",
+   "timeout": 10
+  },
+  "session-start @ PreToolUse": {
+   "event": "session.start",
+   "timeout": 10
+  },
+  "session-start @ UserPromptExpansion": {
+   "event": "session.start",
+   "timeout": 10
+  },
+  "session-start @ PostToolUse": {
+   "event": "session.start",
+   "timeout": 10
+  },
+  "session-start @ SubagentStop": {
+   "event": "session.start",
+   "timeout": 10
+  },
+  "session-start @ Stop": {
+   "event": "session.start",
+   "timeout": 10
+  },
+  "session-start @ PreCompact": {
+   "event": "session.start",
+   "timeout": 10
+  },
+  "session-start @ NoSuchEvent": {
+   "event": "session.start",
+   "timeout": 10
+  },
+  "skill-use @ SessionStart": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "skill-use @ SessionEnd": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "skill-use @ UserPromptSubmit": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "skill-use @ PreToolUse": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "skill-use @ UserPromptExpansion": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "skill-use @ PostToolUse": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "skill-use @ SubagentStop": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "skill-use @ Stop": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "skill-use @ PreCompact": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "skill-use @ NoSuchEvent": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "slash-command-use @ SessionStart": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "slash-command-use @ SessionEnd": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "slash-command-use @ UserPromptSubmit": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "slash-command-use @ PreToolUse": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "slash-command-use @ UserPromptExpansion": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "slash-command-use @ PostToolUse": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "slash-command-use @ SubagentStop": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "slash-command-use @ Stop": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "slash-command-use @ PreCompact": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "slash-command-use @ NoSuchEvent": {
+   "event": "skill.use",
+   "timeout": 5
+  },
+  "subagent-hashes @ SessionStart": {
+   "event": "subagent.stop",
+   "timeout": 5
+  },
+  "subagent-hashes @ SessionEnd": {
+   "event": "subagent.stop",
+   "timeout": 5
+  },
+  "subagent-hashes @ UserPromptSubmit": {
+   "event": "subagent.stop",
+   "timeout": 5
+  },
+  "subagent-hashes @ PreToolUse": {
+   "event": "subagent.stop",
+   "timeout": 5
+  },
+  "subagent-hashes @ UserPromptExpansion": {
+   "event": "subagent.stop",
+   "timeout": 5
+  },
+  "subagent-hashes @ PostToolUse": {
+   "event": "subagent.stop",
+   "timeout": 5
+  },
+  "subagent-hashes @ SubagentStop": {
+   "event": "subagent.stop",
+   "timeout": 5
+  },
+  "subagent-hashes @ Stop": {
+   "event": "subagent.stop",
+   "timeout": 5
+  },
+  "subagent-hashes @ PreCompact": {
+   "event": "subagent.stop",
+   "timeout": 5
+  },
+  "subagent-hashes @ NoSuchEvent": {
+   "event": "subagent.stop",
+   "timeout": 5
+  },
+  "user-prompt-extract @ SessionStart": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "user-prompt-extract @ SessionEnd": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "user-prompt-extract @ UserPromptSubmit": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "user-prompt-extract @ PreToolUse": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "user-prompt-extract @ UserPromptExpansion": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "user-prompt-extract @ PostToolUse": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "user-prompt-extract @ SubagentStop": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "user-prompt-extract @ Stop": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "user-prompt-extract @ PreCompact": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "user-prompt-extract @ NoSuchEvent": {
+   "event": "prompt.submit",
+   "timeout": 10
+  },
+  "verify-guard @ SessionStart": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "verify-guard @ SessionEnd": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "verify-guard @ UserPromptSubmit": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "verify-guard @ PreToolUse": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "verify-guard @ UserPromptExpansion": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "verify-guard @ PostToolUse": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "verify-guard @ SubagentStop": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "verify-guard @ Stop": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "verify-guard @ PreCompact": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "verify-guard @ NoSuchEvent": {
+   "event": "tool.before",
+   "timeout": 5
+  },
+  "verify-recorder @ SessionStart": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "verify-recorder @ SessionEnd": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "verify-recorder @ UserPromptSubmit": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "verify-recorder @ PreToolUse": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "verify-recorder @ UserPromptExpansion": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "verify-recorder @ PostToolUse": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "verify-recorder @ SubagentStop": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "verify-recorder @ Stop": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "verify-recorder @ PreCompact": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "verify-recorder @ NoSuchEvent": {
+   "event": "tool.after",
+   "timeout": 5
+  },
+  "wrapup-mark @ SessionStart": {
+   "event": "session.mark",
+   "timeout": 3
+  },
+  "wrapup-mark @ SessionEnd": {
+   "event": "session.mark",
+   "timeout": 3
+  },
+  "wrapup-mark @ UserPromptSubmit": {
+   "event": "session.mark",
+   "timeout": 3
+  },
+  "wrapup-mark @ PreToolUse": {
+   "event": "session.mark",
+   "timeout": 3
+  },
+  "wrapup-mark @ UserPromptExpansion": {
+   "event": "session.mark",
+   "timeout": 3
+  },
+  "wrapup-mark @ PostToolUse": {
+   "event": "session.mark",
+   "timeout": 3
+  },
+  "wrapup-mark @ SubagentStop": {
+   "event": "session.mark",
+   "timeout": 3
+  },
+  "wrapup-mark @ Stop": {
+   "event": "session.mark",
+   "timeout": 3
+  },
+  "wrapup-mark @ PreCompact": {
+   "event": "session.mark",
+   "timeout": 3
+  },
+  "wrapup-mark @ NoSuchEvent": {
+   "event": "session.mark",
+   "timeout": 3
+  },
+  "wrapup-snapshot @ SessionStart": {
+   "event": "pre.compact",
+   "timeout": 5
+  },
+  "wrapup-snapshot @ SessionEnd": {
+   "event": "pre.compact",
+   "timeout": 5
+  },
+  "wrapup-snapshot @ UserPromptSubmit": {
+   "event": "pre.compact",
+   "timeout": 5
+  },
+  "wrapup-snapshot @ PreToolUse": {
+   "event": "pre.compact",
+   "timeout": 5
+  },
+  "wrapup-snapshot @ UserPromptExpansion": {
+   "event": "pre.compact",
+   "timeout": 5
+  },
+  "wrapup-snapshot @ PostToolUse": {
+   "event": "pre.compact",
+   "timeout": 5
+  },
+  "wrapup-snapshot @ SubagentStop": {
+   "event": "pre.compact",
+   "timeout": 5
+  },
+  "wrapup-snapshot @ Stop": {
+   "event": "pre.compact",
+   "timeout": 5
+  },
+  "wrapup-snapshot @ PreCompact": {
+   "event": "pre.compact",
+   "timeout": 5
+  },
+  "wrapup-snapshot @ NoSuchEvent": {
+   "event": "pre.compact",
+   "timeout": 5
+  },
+  "wrapup-stop @ SessionStart": {
+   "event": "stop",
+   "timeout": 5
+  },
+  "wrapup-stop @ SessionEnd": {
+   "event": "stop",
+   "timeout": 5
+  },
+  "wrapup-stop @ UserPromptSubmit": {
+   "event": "stop",
+   "timeout": 5
+  },
+  "wrapup-stop @ PreToolUse": {
+   "event": "stop",
+   "timeout": 5
+  },
+  "wrapup-stop @ UserPromptExpansion": {
+   "event": "stop",
+   "timeout": 5
+  },
+  "wrapup-stop @ PostToolUse": {
+   "event": "stop",
+   "timeout": 5
+  },
+  "wrapup-stop @ SubagentStop": {
+   "event": "stop",
+   "timeout": 5
+  },
+  "wrapup-stop @ Stop": {
+   "event": "stop",
+   "timeout": 5
+  },
+  "wrapup-stop @ PreCompact": {
+   "event": "stop",
+   "timeout": 5
+  },
+  "wrapup-stop @ NoSuchEvent": {
+   "event": "stop",
+   "timeout": 5
+  }
+ },
+ "routed": {
+  "claude": [
+   {
+    "event": "session.start",
+    "hostEvent": "SessionStart",
+    "matcher": null,
+    "steps": [
+     "session-start"
+    ],
+    "timeout": 10
+   },
+   {
+    "event": "prompt.submit",
+    "hostEvent": "UserPromptSubmit",
+    "matcher": null,
+    "steps": [
+     "user-prompt-extract",
+     "query-retrieve"
+    ],
+    "timeout": 10
+   },
+   {
+    "event": "tool.before",
+    "hostEvent": "PreToolUse",
+    "matcher": "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit|Workflow|Agent",
+    "steps": [
+     "rules-check",
+     "verify-guard",
+     "flows-profile-check"
+    ],
+    "timeout": 5
+   },
+   {
+    "event": "tool.after",
+    "hostEvent": "PostToolUse",
+    "matcher": "CronCreate|ScheduleWakeup|Bash",
+    "steps": [
+     "scheduled-hashes",
+     "verify-recorder"
+    ],
+    "timeout": 5
+   },
+   {
+    "event": "subagent.stop",
+    "hostEvent": "SubagentStop",
+    "matcher": null,
+    "steps": [
+     "subagent-hashes"
+    ],
+    "timeout": 5
+   },
+   {
+    "event": "stop",
+    "hostEvent": "Stop",
+    "matcher": null,
+    "steps": [
+     "wrapup-stop"
+    ],
+    "timeout": 5
+   },
+   {
+    "event": "session.mark",
+    "hostEvent": "SessionEnd",
+    "matcher": null,
+    "steps": [
+     "wrapup-mark"
+    ],
+    "timeout": 3
+   },
+   {
+    "event": "pre.compact",
+    "hostEvent": "PreCompact",
+    "matcher": null,
+    "steps": [
+     "wrapup-snapshot"
+    ],
+    "timeout": 5
+   }
+  ],
+  "codex": [
+   {
+    "event": "session.start",
+    "hostEvent": "SessionStart",
+    "matcher": null,
+    "steps": [
+     "session-start"
+    ],
+    "timeout": 10
+   },
+   {
+    "event": "prompt.submit",
+    "hostEvent": "UserPromptSubmit",
+    "matcher": null,
+    "steps": [
+     "user-prompt-extract",
+     "query-retrieve"
+    ],
+    "timeout": 10
+   },
+   {
+    "event": "tool.before",
+    "hostEvent": "PreToolUse",
+    "matcher": "Bash|Write|Edit",
+    "steps": [
+     "rules-check",
+     "verify-guard"
+    ],
+    "timeout": 10
+   },
+   {
+    "event": "tool.after",
+    "hostEvent": "PostToolUse",
+    "matcher": "Bash",
+    "steps": [
+     "verify-recorder"
+    ],
+    "timeout": 10
+   },
+   {
+    "event": "stop",
+    "hostEvent": "Stop",
+    "matcher": null,
+    "steps": [
+     "wrapup-stop"
+    ],
+    "timeout": 10
+   },
+   {
+    "event": "session.mark",
+    "hostEvent": "SessionEnd",
+    "matcher": null,
+    "steps": [
+     "wrapup-mark"
+    ],
+    "timeout": 3
+   }
+  ]
+ }
+}

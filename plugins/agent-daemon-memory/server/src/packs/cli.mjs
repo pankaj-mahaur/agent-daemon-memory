@@ -1,0 +1,192 @@
+// The packs' command line (packs-2 plan 3.6, decision D8): `agent-daemon-memory packs status|off|config`.
+// (bin/packs.mjs, the plugin's server/packs.mjs and the launcher's `packs` verb all run this.)
+//
+//   status [--json]        every switch: its value, its default and the command that turns it off; whether the data verifies
+//                          ("integrity failed, key changed"); whether the session-start lines can show here; the Codex limits
+//   off                    the master switch (packs.enabled=off): user-only, sealed, and it asks for the dialog code
+//   config [k=v …]         set a switch; a loosening (a value looser than its default) asks for the same code, tightening is free;
+//                          with no argument, the current values
+//
+// The sealed write is settings-write.mjs (the only module that seals; this CLI is one of its two user-only callers). Reading goes
+// through settings.mjs. Nothing here runs from a hook.
+
+import os from "node:os";
+import { adRoot } from "../ad-root.mjs";
+import { PRODUCT, command as productCommand } from "../product.mjs";
+import { PACK_SETTING_DEFS, PACK_SETTING_KEYS, loosensPackSetting, packSettingsFileNote, packSettingsView, validValue } from "./settings.mjs";
+import { CODEX_LIMITS, LINE_CONDITIONS, packGroupSurface } from "./group-state.mjs";
+import { storeIntegrity, uninstallLeftovers } from "./stores.mjs";
+
+export const PACKS_USAGE = [
+  "usage: packs <command>",
+  "  status [--json]          every switch with its default and how to turn it off, whether the data verifies, whether the session-start lines can show",
+  "  off                      turn every pack off (your own terminal; asks for the code from a dialog)",
+  "  config [<key>=<value>…]  set a switch; loosening one asks for the same code, tightening is free; no argument shows the values",
+].join("\n");
+
+/** The command that turns one switch off, as a user types it in their own terminal. */
+export const optOutCommand = (key) => (key === "packs.enabled" ? "packs off" : `packs config ${key}=${PACK_SETTING_DEFS[key].values.includes("off") ? "off" : PACK_SETTING_DEFS[key].values.at(-1)}`);
+
+/** Everything `status` reports, as data. */
+export async function packsStatus({ env = process.env, home = os.homedir(), cwd = process.cwd(), pluginEnabled } = {}) {
+  const root = adRoot({ env });
+  const switches = packSettingsView({ env }).map((s) => ({ ...s, optOut: optOutCommand(s.key) }));
+  let integrity;
+  try {
+    integrity = storeIntegrity(root);
+  } catch (e) {
+    integrity = { ok: false, status: "unreadable", message: `the data could not be read (${e?.message ?? e})`, total: 0, failed: 0, keyPresent: false };
+  }
+  let leftovers = [];
+  try {
+    leftovers = uninstallLeftovers(root);
+  } catch {
+    leftovers = [];
+  }
+  const surface = await packGroupSurface({ env, home, cwd, ...(pluginEnabled !== undefined ? { pluginEnabled } : {}) });
+  return {
+    enabled: switches.find((s) => s.key === "packs.enabled")?.value !== "off",
+    switches,
+    settingsNote: packSettingsFileNote({ env }),
+    integrity,
+    leftovers,
+    surface,
+    codexLimits: CODEX_LIMITS,
+  };
+}
+
+const SETTINGS_NOTES = {
+  unsigned: "the settings file is not sealed: its loosening values are ignored (they read as the defaults)",
+  "bad-seal": "the settings file does not verify (copied from another install, or altered): its loosening values are ignored (they read as the defaults)",
+};
+
+const integrityLine = (i) => {
+  if (i.status === "ok") return `ok (${i.total} record${i.total === 1 ? "" : "s"} verify)`;
+  if (i.status === "empty") return "nothing recorded yet";
+  if (i.status === "integrity-failed") return `${i.message}: none of the ${i.total} record${i.total === 1 ? "" : "s"} verifies with this install's key, so none is shown or used (new records verify)`;
+  return i.message;
+};
+
+const pad = (s, n) => String(s).padEnd(n);
+
+/** The switch table: one row per switch, then what each one is. */
+export function renderSwitches(s) {
+  const w = Math.max(...s.switches.map((x) => x.key.length)) + 2;
+  const lines = [`${pad("switch", w)}${pad("value", 12)}${pad("default", 10)}turn it off (your own terminal)`];
+  for (const x of s.switches) lines.push(`${pad(x.key, w)}${pad(x.value + (x.source === "default" ? "" : ` (${x.source})`), 12)}${pad(x.default, 10)}${x.optOut}`);
+  lines.push("", ...s.switches.map((x) => `  ${x.key}: ${x.what}`));
+  return lines;
+}
+
+/** The human form of packsStatus. */
+export function renderStatus(s) {
+  const lines = [`${PRODUCT.displayName} packs: ${s.enabled ? "on" : "OFF (packs.enabled=off: no pack runs)"}`, "", ...renderSwitches(s)];
+  lines.push("", `Data: ${integrityLine(s.integrity)}`);
+  if (s.settingsNote) lines.push(`Settings: ${SETTINGS_NOTES[s.settingsNote] ?? s.settingsNote}`);
+  lines.push("", "Session-start lines:", `  Claude Code: ${s.surface.claude.note}`, `  Codex: ${s.surface.codex.note}`, `  ${LINE_CONDITIONS}`);
+  lines.push("", "Codex limits:", ...s.codexLimits.map((l) => `  ${l}`));
+  lines.push("", `Run these in your own terminal, e.g. \`${productCommand("packs off")}\`. A loosening asks for a code from a dialog; the agent's own shell cannot.`);
+  return lines.join("\n");
+}
+
+const argsOf = (argv) => {
+  const o = { json: false, rest: [] };
+  for (const a of argv) {
+    if (a === "--json") o.json = true;
+    else o.rest.push(a);
+  }
+  return o;
+};
+
+/** The user-only gate: the refusals and the dialog code. → { ok: true, proof } | { ok: false, text } */
+async function confirm({ env, gate, err }) {
+  const { userOnlyConfirm } = await import("../security/user-only.mjs");
+  return userOnlyConfirm({ env, isTTY: gate.isTTY, ancestry: gate.ancestry, dialog: gate.dialog, ...(gate.ask ? { ask: gate.ask } : {}), out: err });
+}
+
+/**
+ * @param {string[]} argv
+ * @param {{ out?: Function, err?: Function, env?: object, gate?: object, home?: string, cwd?: string }} [o]
+ *   gate: test stand-ins for the terminal, the process-chain probe, the dialog and the typed code (they count only under node's test runner)
+ * @returns {Promise<number>} exit code: 0 done, 1 not done, 2 usage or refused
+ */
+export async function packsMain(argv = process.argv.slice(2), { out = (l) => console.log(l), err = (l) => console.error(l), env = process.env, gate = {}, home = os.homedir(), cwd = process.cwd() } = {}) {
+  if (!argv.length || ["help", "--help", "-h"].includes(argv[0])) {
+    out(PACKS_USAGE);
+    return argv.length ? 0 : 2;
+  }
+  const [cmd, ...rest] = argv;
+  if (cmd === "status") {
+    const a = argsOf(rest);
+    if (a.rest.length) {
+      err(`packs status takes only --json\n${PACKS_USAGE}`);
+      return 2;
+    }
+    const s = await packsStatus({ env, home, cwd });
+    out(a.json ? JSON.stringify(s, null, 2) : renderStatus(s));
+    return 0;
+  }
+  if (cmd === "off") {
+    if (rest.length) {
+      err(`packs off takes no argument\n${PACKS_USAGE}`);
+      return 2;
+    }
+    return setSwitches([["packs.enabled", "off"]], { env, gate, out, err });
+  }
+  if (cmd === "config") {
+    if (!rest.length) {
+      out(renderSwitches(await packsStatus({ env, home, cwd })).join("\n"));
+      return 0;
+    }
+    const sets = [];
+    for (const a of rest) {
+      const eq = a.indexOf("=");
+      if (eq < 1) {
+        err(`packs config: ${JSON.stringify(a.slice(0, 40))} is not key=value\n${PACKS_USAGE}`);
+        return 2;
+      }
+      const key = a.slice(0, eq);
+      const value = a.slice(eq + 1);
+      if (!Object.hasOwn(PACK_SETTING_DEFS, key)) {
+        err(`packs config: unknown switch ${JSON.stringify(key.slice(0, 40))} (${PACK_SETTING_KEYS.join(", ")})`);
+        return 2;
+      }
+      if (validValue(key, value) === null) {
+        err(`packs config: ${key} takes ${PACK_SETTING_DEFS[key].values.join(", ")}`);
+        return 2;
+      }
+      sets.push([key, validValue(key, value)]);
+    }
+    return setSwitches(sets, { env, gate, out, err });
+  }
+  err(`packs: unknown command ${JSON.stringify(String(cmd).slice(0, 40))}\n${PACKS_USAGE}`);
+  return 2;
+}
+
+async function setSwitches(sets, { env, gate, out, err }) {
+  const { setPackSettings } = await import("./settings-write.mjs");
+  try {
+    // A loosening is the user's decision: the refusals (agent shell, no terminal, an agent above) and the dialog code come first.
+    let proof;
+    if (sets.some(([k, v]) => loosensPackSetting(k, v))) {
+      const c = await confirm({ env, gate, err });
+      if (!c.ok) {
+        err(`packs: nothing changed: ${c.text}`);
+        return 2;
+      }
+      proof = c.proof;
+    }
+    // One sealed write for the whole call: all of the pairs apply, or none.
+    setPackSettings(sets, { env, interactive: gate.isTTY ? true : Boolean(process.stdin.isTTY && process.stdout.isTTY), ancestry: gate.ancestry, proof });
+  } catch (e) {
+    err(`packs: ${e.message}`);
+    return 2;
+  }
+  const now = packSettingsView({ env });
+  for (const [k] of sets) {
+    const x = now.find((v) => v.key === k);
+    out(`${k}=${x.value}${x.value === sets.find(([key]) => key === k)[1] ? "" : ` (the ${x.source} says ${x.value}: that is tighter, so it stays)`}`);
+  }
+  if (sets.some(([k, v]) => k === "packs.enabled" && v === "off")) out("Every pack is off. Turn them back on with: packs config packs.enabled=on");
+  return 0;
+}

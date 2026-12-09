@@ -89,13 +89,9 @@ export const flat = (t) => String(t ?? "").replace(/["'\\^`]/g, "");
 export const unquoted = (t) => String(t ?? "").replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, (m) => " ".repeat(m.length));
 /** 'a'+'d' → 'ad': string concatenation (PowerShell, JavaScript) joined before the words are read. */
 function joinConcat(t) {
-  let s = String(t ?? "");
-  for (let i = 0; i < 20; i++) {
-    const next = s.replace(/(['"])([^'"]*)\1\s*\+\s*(['"])([^'"]*)\3/g, "$1$2$4$1");
-    if (next === s) break;
-    s = next;
-  }
-  return s;
+  // One pass: every `'+'` junction goes, however many pieces are chained (a loop of pair replacements stopped at its round limit, and a longer chain got
+  // through); the quotes left at the ends are flat()'s to strip.
+  return String(t ?? "").replace(/['"]\s*\+\s*['"]/g, "");
 }
 /** Words as the shell may join them at run time: escapes, concatenations, operators and brackets as spaces. */
 const mentionText = (t) => flat(joinConcat(t).replace(/\\[ntr0]|\^M|\{ENTER\}/gi, " ")).replace(/[+,()[\]{};|&<>=]/g, " ");
@@ -118,8 +114,9 @@ const NOT_RUNNERS = new Set([...READERS, "cp", "mv", "rm", "ln", "mkdir", "touch
 
 /** Does a sed command line run a command (the `e` command, or the `e` flag of `s`)? */
 const SED_ADDR = String.raw`(?:[\d$~+]+|\/(?:\\.|[^/\n])*\/[IM]*)`;
-const SED_E = new RegExp(String.raw`(?:^|[;\n{}])\s*(?:${SED_ADDR}(?:\s*,\s*${SED_ADDR})?)?\s*!?\s*e(?:\s|$)`);
-const SED_S_E = new RegExp(String.raw`(?:^|[;\n{}])\s*(?:${SED_ADDR}(?:\s*,\s*${SED_ADDR})?)?\s*!?\s*s([^\\\n])(?:\\.|(?!\1).)*\1(?:\\.|(?!\1).)*\1[a-zA-Z0-9]*e`);
+// (Blanks other than a newline, `[^\S\n]`, not \s, after a start that can itself be a newline: `\n\s*` rescans a run of blank lines from every newline, which is quadratic. A form feed, a vertical tab and a CR still count as blanks: sed skips them.)
+const SED_E = new RegExp(String.raw`(?:^|[;\n{}])[^\S\n]*(?:${SED_ADDR}(?:[^\S\n]*,[^\S\n]*${SED_ADDR})?)?[^\S\n]*!?[^\S\n]*e(?:\s|$)`);
+const SED_S_E = new RegExp(String.raw`(?:^|[;\n{}])[^\S\n]*(?:${SED_ADDR}(?:[^\S\n]*,[^\S\n]*${SED_ADDR})?)?[^\S\n]*!?[^\S\n]*s([^\\\n])(?:\\.|(?!\1).)*\1(?:\\.|(?!\1).)*\1[a-zA-Z0-9]*e`);
 const sedRuns = (argv) => argv.slice(1).map((a) => a.replace(/^--expression=/, "")).some((a) => SED_E.test(a) || SED_S_E.test(a));
 
 /**
@@ -251,6 +248,9 @@ function dataStripped(text, found, ps = false, deadline = Infinity) {
   return out.replace(/(^|\s)#[^\n]*/g, "$1");
 }
 
+/** Characters that end a word, open a quote or substitution, or escape: none of them (so a run of anything else is plain word text). */
+const PLAIN_RUN = /[^\s;|&()<>'"`\\$]+/y;
+
 /** The line's words with their unquoted text and where they sit (redirect targets left out). */
 function wordSpans(t, ps) {
   const out = [];
@@ -265,8 +265,8 @@ function wordSpans(t, ps) {
       i += 2; // a line continuation joins the lines
       continue;
     }
-    if (c === " " || c === "\t" || c === "\r") {
-      i++;
+    if (c !== "\n" && /\s/.test(c)) {
+      i++; // any blank the word loop below stops at (a form feed, a vertical tab, a no-break space, U+2028 ...) is skipped here: a narrower set here never advanced
       continue;
     }
     if (c === "\n" || c === ";" || c === "|" || c === "&" || c === "(" || c === ")" || c === "{" || c === "}") {
@@ -283,7 +283,16 @@ function wordSpans(t, ps) {
     const start = i;
     let v = "";
     let sub = false;
+    if (!/[^\s;|&()<>]/.test(c)) { i++; continue; } // (a character no branch above took and the word loop would not either: always advance)
     while (i < n && !/[\s;|&()<>]/.test(t[i])) {
+      // A run of plain characters in one step (a 64 KB word cost ~30 ms a character at a time in a cold process).
+      PLAIN_RUN.lastIndex = i;
+      const run = PLAIN_RUN.exec(t);
+      if (run) {
+        v += run[0];
+        i += run[0].length;
+        continue;
+      }
       const ch = t[i];
       if (ch === esc && t[i + 1] === "\n") {
         i += 2;
@@ -505,7 +514,7 @@ const AGENT_WORD = String.raw`(?:npx\s+(?:-\S+\s+)*)?(?:claude|codex|@anthropic-
 function agentHomeMoved(stripped, vars) {
   const t = flat(stripped);
   if (vars.clears) return true;
-  if (new RegExp(String.raw`(?:^|[;&|\n(]\s*)(?:env\s+(?:-\S+\s+)*)?(?:[A-Za-z_]\w*=\S*\s+)*(?:${AGENT_HOME})=\S*\s+(?:[A-Za-z_]\w*=\S*\s+)*${AGENT_WORD}`, "i").test(t)) return true;
+  if (new RegExp(String.raw`(?:^|[;&|\n(][^\S\n]*)(?:env\s+(?:-\S+\s+)*)?(?:[A-Za-z_]\w*=\S*\s+)*(?:${AGENT_HOME})=\S*\s+(?:[A-Za-z_]\w*=\S*\s+)*${AGENT_WORD}`, "i").test(t)) return true;
   return new RegExp(String.raw`\b(?:export|declare\s+-x|typeset\s+-x|set|setx)\s+(?:${AGENT_HOME})\b|\$\{?env:(?:${AGENT_HOME})\}?\s*=`, "i").test(t);
 }
 
@@ -1160,29 +1169,87 @@ const OVERSIZE_VERB = new RegExp(`(?<![\\w$-])(?:${ENTRY_RE})(?:@[^\\s@]{0,64})?
 // What a command past 64 KB can name that stops it: ad's own state and the switches (a path, not a bare word).
 const OVERSIZE_DENY = /\.agent-daemon|agent-~|agent-\{|AD_ROOT|AD_TOOL_SHELL|AD_MEMORY_DB|CLAUDE_ENV_FILE|session-env|disableAllHooks|wrapup\.key|pack-agent\.key|self-protect-off|ad-roots\.json|(?<![\w-])(?:run|hook)\.mjs(?![\w-])|\.claude[\\/]+settings(?:\.local)?\.json|\.codex[\\/]|hooks\.json/i;
 // The first word of a command (after a separator, `(`, `$(` or `NAME=value`) when it is built at run time: an expansion, a substitution, a brace, a glob, a group.
-const COMMAND_START = /(?:^|[;&|\n({]|\$\()[ \t]*(?:[A-Za-z_]\w*=\S*[ \t]+)*([^\s;&|()<>]*)/g;
+const COMMAND_START = /(?:^|[;&|\n({]|\$\()[^\S\n]*(?:[A-Za-z_]\w*=\S*[ \t]+)*([^\s;&|()<>]*)/g;
 const BUILT = /[$`{*?[]/;
+// The test builtins: their words hold `[`, `$x` and the like as arguments, not as a command being built.
+const TEST_WORDS = new Set(["[", "[[", "test", "]", "]]"]);
+// The general rule, wherever the word sits (a case pattern, a redirect prefix, find -exec, flock, unshare, an alias): a word with a `$`, a
+// backtick, a brace, a glob or a bracket in it, directly followed by one of ad's verbs. One sticky scan; each word is read once.
+// Past 64 KB the whole verb list (what can't be told from a command); the short check, where a variable followed by `config` or `memory` is
+// usually an ordinary argument (`cp $f config`), only the verbs that change what is remembered or enforced, and not a word that is a file name's start (`setup.py`).
+const WIDE_VERBS = `${VERB_RE}|trust|promote|redact|assign|migrate|held|flows|packs|skills`;
+const NARROW_VERBS = `${H_VERBS}|trust|promote|redact|assign|migrate`;
+// (A lookahead finds the marker and one plain run takes the word: two stars around the marker would be quadratic on a long word like `$($($(…`.)
+const builtBeforeVerb = (verbs, marks) => new RegExp(`(?<![^\\s;&|])(?=[^\\s;&|]*[${marks}])[^\\s;&|]+[ \\t]+(?:-\\S{1,64}[ \\t]+){0,2}(?:${verbs})(?![\\w.-])`, "i");
+// (The short check leaves the backtick and the bracket out: the parser reads command substitutions itself, `ad review` in a README is markdown, which a sed or a heredoc edits all day, and `d['ad review']` is a subscript in code.)
+const BUILT_BEFORE_VERB_WIDE = builtBeforeVerb(WIDE_VERBS, "$`{*?\\[");
+const BUILT_BEFORE_VERB_NARROW = builtBeforeVerb(NARROW_VERBS, "${*?");
+// An alias whose value is built (`alias q=${A}d; q review …`): the name that runs it is plain.
+const ALIAS_BUILT = /(?<![^\s;&|])alias[ \t]+[A-Za-z_][\w-]*=[^\s;&|]*[$`{*?[]/;
 // Programs that run the command after them: the word that follows can be the built one.
 const WRAPPERS = new Set(["command", "builtin", "env", "sudo", "doas", "nohup", "timeout", "time", "nice", "ionice", "exec", "setsid", "stdbuf", "xargs", "chroot", "unbuffer", "watch", "strace", "ltrace", "nsenter", "su", "runuser", "chrt", "taskset", "caffeinate", "eval", "start", "start-process", "invoke-expression", "iex"]);
-/** Does a command in the text start with a word that isn't a plain literal? (`${A}d review`, `$(echo a)d`, `a*d`, PowerShell's `& ('a'+'d')`.) One pass. */
-function hasBuiltCommandWord(t) {
+// Shell keywords after which a command starts again (`! cmd`, `if cmd; then cmd; fi`, `while cmd; do cmd; done`).
+const KEYWORDS = new Set(["!", "if", "then", "do", "while", "elif", "until", "else", "{", "coproc"]);
+const NEXT_WORD = /[ \t]+([^\s;&|]+)/y;
+const ASSIGNMENT = /^[A-Za-z_]\w*=/;
+const VERB_WORD = new RegExp(`^(?:${H_VERBS})$`, "i");
+const DURATION = /^\d+[smhd]?$/;
+/**
+ * Does a command in the text start with a word that isn't a plain literal? (`${A}d review`, `$(echo a)d`, `a*d`, PowerShell's `& ('a'+'d')`.)
+ * One pass. After a keyword (`!`, `if`, `then`, `do`, `while`, `elif`, `until`) or a wrapper (`command`, `env`, `sudo`…) the words that follow, however
+ * many wrappers are chained, are the command's own: the chain is walked to its end (a literal word that isn't an option's value, an assignment or
+ * another wrapper) and any built word on the way is built command.
+ * verbOnly (the short-command path): only a built word, after a chain of 9 or more words, whose next word is one of ad's verbs: the parser reads
+ * shorter chains itself and stops reading at about 12, so a longer one hid it (`env env env … ${A}d review`).
+ */
+function hasBuiltCommandWord(t, { verbOnly = false } = {}) {
   COMMAND_START.lastIndex = 0;
   for (let m = COMMAND_START.exec(t); m; m = COMMAND_START.exec(t)) {
-    if (m[1] && BUILT.test(m[1])) return true;
-    // after a wrapper (`command ${A}d …`, `env X=1 …`, `sudo -u u …`, `timeout 5 …`): one of the next few words of the line is built
-    if (m[1] && WRAPPERS.has(m[1].toLowerCase())) {
-      const rest = t.slice(m.index + m[0].length, m.index + m[0].length + 400);
-      const line = rest.slice(0, rest.search(/[\n;&|]|$/));
-      let n = 0;
-      for (const w of line.split(/\s+/)) {
-        if (!w) continue;
-        if (BUILT.test(w)) return true;
-        if (++n >= 8) break;
+    const first = m[1];
+    if (first && TEST_WORDS.has(first)) continue; // [ -f x ] and test: arguments, not a built command
+    // (`{` and `}` are the group's own words: the keyword walk below handles the `{`.)
+    if (first && first !== "{" && first !== "}" && BUILT.test(first) && !verbOnly) return true;
+    const lower = first ? first.toLowerCase() : "";
+    if (lower && (WRAPPERS.has(lower) || KEYWORDS.has(lower))) {
+      // The words after it on the same command (to the next ; & | or newline, at most 4 KB on): a sticky word match each, no slice or split.
+      let skipValue = false;
+      let pos = m.index + m[0].length;
+      const stop = pos + 4096;
+      let n = 1;
+      for (;;) {
+        NEXT_WORD.lastIndex = pos;
+        const w = NEXT_WORD.exec(t);
+        if (!w || w.index !== pos || w.index > stop) break;
+        pos = w.index + w[0].length;
+        const word = w[1];
+        if (TEST_WORDS.has(word)) break; // `if [ "$(pwd)" = x ]`: the test's own words follow
+        n++;
+        if (BUILT.test(word)) {
+          if (!verbOnly) return true;
+          NEXT_WORD.lastIndex = pos;
+          const nx = NEXT_WORD.exec(t);
+          if (n >= 9 && nx && nx.index === pos && VERB_WORD.test(nx[1])) return true;
+          continue;
+        }
+        const wl = word.toLowerCase();
+        if (WRAPPERS.has(wl) || KEYWORDS.has(wl) || ASSIGNMENT.test(word) || DURATION.test(word)) {
+          skipValue = false;
+          continue;
+        }
+        if (word.startsWith("-")) {
+          skipValue = true; // an option, which may take the next word as its value (`sudo -u root`, `nice -n 5`, `env -C dir`)
+          continue;
+        }
+        if (skipValue) {
+          skipValue = false;
+          continue;
+        }
+        break; // a literal word that is the command itself
       }
+      // The words walked are done: the next start is searched after them (a run of `{ { { …` would otherwise walk the same line from every `{`).
+      if (pos > COMMAND_START.lastIndex) COMMAND_START.lastIndex = pos;
     }
-    // a group or a call operator followed by a parenthesised or $-word: `& ('a'+'d')`, `& $x`
-    const at = m.index + m[0].length;
-    if (!m[1] && (t[at] === "(" || t[at] === "$") && /[&;|\n(]/.test(m[0] ?? "")) return true;
+    // (PowerShell's call operator on a parenthesised or $-word, `& ('a'+'d')`, is oversizeScan's own check: a subshell `(cd x)` is not it.)
     if (m[0].length === 0) COMMAND_START.lastIndex++;
   }
   return false;
@@ -1210,9 +1277,10 @@ export function oversizeScan(text, ps) {
   const decoded = decodeAnsiCQuotes(text);
   if (decoded !== text) views.push(decoded);
   // PowerShell joins 'a'+'d' at run time; so does JavaScript's concat in code: the joined text is a view too.
-  if (/['"]\s*\+\s*['"]/.test(text)) views.push(joinConcat(decoded));
+  const joined = /['"]\s*\+\s*['"]/.test(text) ? joinConcat(decoded) : null;
+  if (joined) views.push(joined);
   // The shell drops quotes, backslashes and $ before a quote ("ad", a''d, $"ad", a\d): the quote-stripped text is a view too.
-  const stripped = flat(decoded.replace(/\$(?=["'])/g, ""));
+  const stripped = flat((joined ?? decoded).replace(/\$(?=["'])/g, ""));
   // (Only the deny pass reads it: the later passes strip quotes themselves or don't care, and each extra view is another pass over the text.)
   const denyViews = stripped !== decoded ? [...views, stripped] : views;
   const late = () => Date.now() - t0 > OVERSIZE_BUDGET_MS;
@@ -1225,7 +1293,7 @@ export function oversizeScan(text, ps) {
     if (late()) return ask1();
   }
   for (const v of views) {
-    if (strongTrigger(v) || PROTECTED_WORDS.test(v) || hasBuiltCommandWord(v) || (ps && /(?:^|[;&|\n])\s*&\s*[($]/.test(v))) return ask1();
+    if (strongTrigger(v) || PROTECTED_WORDS.test(v) || BUILT_BEFORE_VERB_WIDE.test(v) || ALIAS_BUILT.test(v) || hasBuiltCommandWord(v) || (ps && /(?:^|[;&|\n])[^\S\n]*&\s*[($]/.test(v))) return ask1();
     if (late()) return ask1();
   }
   for (const v of views) {
@@ -1261,7 +1329,7 @@ function judgeText(text, ctx, via, depth, joined = false) {
   // asks; the file tools take a long write, and a long command that only reads passes.)
   if (found.incomplete) {
     if (OVERSIZE_DENY.test(decoded)) return deny("a", WORDS.nonliteral);
-    if (strongTrigger(decoded) || PROTECTED_WORDS.test(decoded) || hasBuiltCommandWord(decoded) || execSignalPlus(decoded)) return ask("a", WORDS.nonliteral);
+    if (strongTrigger(decoded) || PROTECTED_WORDS.test(decoded) || BUILT_BEFORE_VERB_WIDE.test(decoded) || ALIAS_BUILT.test(decoded) || hasBuiltCommandWord(decoded) || execSignalPlus(decoded)) return ask("a", WORDS.nonliteral);
   }
   // A work budget: a line too costly to look through is decided without the detail (a hook
   // that times out lets the call run).
@@ -1313,6 +1381,8 @@ function judgeText(text, ctx, via, depth, joined = false) {
   let out = ps ? psCallGroups(decoded) : null;
   let cwd = ctx.cwd;
   let cwdKnown = true;
+  // A long wrapper chain the parser stopped reading (about 12 deep): a built command word and one of ad's verbs at the end of it asks. One scan per text.
+  if (decoded.length > 20 && /[$`{*?[]/.test(decoded) && (hasBuiltCommandWord(decoded, { verbOnly: true }) || BUILT_BEFORE_VERB_NARROW.test(decoded) || ALIAS_BUILT.test(decoded))) out = worst(out, ask("h", WORDS.built));
   const readers = new Set(); // commands reading ad's state (a pipe from one into a writer is a write)
   // Command substitutions: what runs inside one gets the line-level checks of its own (its
   // quotes hide it from them here).
@@ -1832,7 +1902,7 @@ const MCP_READ = /^(?:read|get|list|search|stat|info|view|show|find|query|fetch|
  * @param {object} input  the hook payload ({tool_name, tool_input, cwd, …})
  * @param {{host?: string, platform?: string, home?: string, root?: string, folders?: string[]}} [opts]
  */
-export function selfProtect(input, { host = "claude", platform = process.platform, home = os.homedir(), root, folders, env = process.env, uid = process.getuid?.() ?? 0, realpath, now = Date.now(), onOff } = {}) {
+function selfProtectOne(input, { host = "claude", platform = process.platform, home = os.homedir(), root, folders, env = process.env, uid = process.getuid?.() ?? 0, realpath, now = Date.now(), onOff } = {}) {
   const call = callOf(input, { host, platform });
   const fileTool = /^(?:write|edit|multiedit|notebookedit|apply_patch)$/i.test(call.tool);
   // Any other tool that takes a path (an MCP file server's write_file): its path-like strings are judged as a file tool's.
@@ -1906,4 +1976,21 @@ export function selfProtect(input, { host = "claude", platform = process.platfor
     return judgeText(String(c.at(-1)), { ...ctx, dialect: pwsh ? "powershell" : "bash" }, [], 0);
   }
   return judgeText(text, ctx, [], 0);
+}
+
+/**
+ * Blanks other shells and parsers split on that bash does not (a form feed, a vertical tab, a no-break space, U+2028/9 ...). A shell that does not split
+ * on one reads `rm -rf ~/.agent-daemon<FF>` as a different name; PowerShell, cmd, sed and a model-written script do read it as the same words. So a command
+ * that holds one is judged twice, as written and with each such blank made a space, and the stricter answer stands: it can only add a deny or an ask.
+ */
+const EXOTIC_BLANK = /[\f\v\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]/;
+const blankStrings = (v, depth = 0) => (typeof v === "string" ? v.replace(new RegExp(EXOTIC_BLANK.source, "g"), " ") : depth < 6 && Array.isArray(v) ? v.map((x) => blankStrings(x, depth + 1)) : depth < 6 && v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, blankStrings(x, depth + 1)])) : v);
+const hasExoticBlank = (v, depth = 0) => (typeof v === "string" ? EXOTIC_BLANK.test(v) : depth < 6 && Array.isArray(v) ? v.some((x) => hasExoticBlank(x, depth + 1)) : depth < 6 && v && typeof v === "object" ? Object.values(v).some((x) => hasExoticBlank(x, depth + 1)) : false);
+const STRICTNESS = { deny: 2, ask: 1 };
+
+export function selfProtect(input, opts = {}) {
+  const first = selfProtectOne(input, opts);
+  if (first?.decision === "deny" || !hasExoticBlank(input?.tool_input) || !SHELL_TOOLS.test(callOf(input, { host: opts.host ?? "claude", platform: opts.platform ?? process.platform }).tool)) return first;
+  const second = selfProtectOne({ ...input, tool_input: blankStrings(input.tool_input) }, opts);
+  return (STRICTNESS[second?.decision] ?? 0) > (STRICTNESS[first?.decision] ?? 0) ? second : first;
 }

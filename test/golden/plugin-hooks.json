@@ -1,0 +1,151 @@
+{
+  "description": "agent-daemon-memory: capture the user's corrections, recall notes for the prompt, show this project's notes at session start.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs",
+              "prompt.submit",
+              "--host",
+              "claude-code",
+              "--plugin"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs",
+              "session.start",
+              "--host",
+              "claude-code",
+              "--plugin"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^(Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs",
+              "tool.before",
+              "--host",
+              "claude-code",
+              "--plugin"
+            ],
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "CronCreate|ScheduleWakeup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs",
+              "tool.after",
+              "--host",
+              "claude-code",
+              "--plugin"
+            ],
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs",
+              "subagent.stop",
+              "--host",
+              "claude-code",
+              "--plugin"
+            ],
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs",
+              "stop",
+              "--host",
+              "claude-code",
+              "--plugin"
+            ],
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs",
+              "session.mark",
+              "--host",
+              "claude-code",
+              "--plugin"
+            ],
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs",
+              "pre.compact",
+              "--host",
+              "claude-code",
+              "--plugin"
+            ],
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

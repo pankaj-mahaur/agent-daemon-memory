@@ -300,8 +300,9 @@ versions of the package.
 
 An `npx agent-daemon-memory@beta install` of a newer version updates the copy the
 launcher starts, even when every host is already set up. `--purge-data` also deletes the memory database and the verification state
-(`~/.agent-daemon/verify`: summaries, evidence, settings) after you
-type `delete my memory`; it refuses while ad itself uses the same memory,
+(`~/.agent-daemon/verify`: summaries, evidence, settings) and the plan, handoff, map and skill
+records the packs kept (their stores under `memory/`, their key and their switches; uninstall alone lists them
+under "Left on disk" and keeps them) after you type `delete my memory`; it refuses while ad itself uses the same memory,
 unless you add `--force`. Without it the verification state stays and uninstall lists it
 under "Left on disk". Uninstall also takes back what the flow plugin added (above), and with `--purge-data`
 asks a second question for flows' run data.

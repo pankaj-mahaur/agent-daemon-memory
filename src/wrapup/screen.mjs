@@ -11,7 +11,7 @@
 
 import { screenPrompt, FLAG_PHRASES } from "../memory/prompt-screen.mjs";
 import { screenLearning } from "../digest/sanitize.mjs";
-import { KINDS } from "./kinds.mjs";
+import { bindKind, slotOf } from "./kinds.mjs";
 import { parseFrontMatter } from "./frontmatter.mjs";
 
 /** Every text a proposal carries that reaches the user or a file. */
@@ -49,9 +49,13 @@ const FRAGMENT_POWERS = [
 /** The front matter of a new skill, read strictly (frontmatter.mjs); null for anything else. */
 const frontMatterOf = (p) => (p.kind === "skill-new" ? parseFrontMatter(p.body) : null);
 
-/** The powers a skill proposal adds, by name: ["allowed-tools", "hooks", "context", "agent", "shell", "inline shell"]. */
+/** The powers a proposal adds, by name: ["allowed-tools", "hooks", "context", "agent", "shell", "inline shell"]. Only a kind whose row has a screen slot (the skill kinds) has any. */
 export function skillRisks(p) {
-  if (KINDS[p.kind]?.family !== "skill") return [];
+  return slotOf(p.kind, "screen")?.(p).risks ?? [];
+}
+
+/** The powers a skill proposal adds (the screen slot's risks). */
+function skillPowers(p) {
   const t = skillText(p);
   const found = new Set();
   const fm = frontMatterOf(p);
@@ -108,7 +112,12 @@ export function contentFlags(p) {
   const flags = [...injectionFlags(texts(p).join("\n"))];
   if (texts(p).some(hasHidden)) flags.push("invisible or control characters (they would be written to a file but not shown to you)");
   if (texts(p).some(hasLoneCR)) flags.push("a bare carriage return (it can overwrite what you read in a terminal)");
-  for (const r of skillRisks(p)) flags.push(`a skill that adds ${r}`);
-  flags.push(...frontMatterFlags(p));
+  const sc = slotOf(p.kind, "screen")?.(p);
+  for (const r of sc?.risks ?? []) flags.push(`a skill that adds ${r}`);
+  flags.push(...(sc?.flags ?? []));
   return [...new Set(flags)];
 }
+
+// The four skill kinds are screened for the powers they add and, for a new skill, its front matter.
+const skillScreen = (p) => ({ risks: skillPowers(p), flags: frontMatterFlags(p) });
+bindKind("screen", { "skill-new": skillScreen, "skill-update": skillScreen, "skill-lesson": skillScreen, "skill-retire": skillScreen });

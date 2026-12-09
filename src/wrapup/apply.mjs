@@ -34,7 +34,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { isReviewToken } from "../memory/review-service.mjs";
 import { projectDataDir } from "../memory/project-dir.mjs";
-import { KINDS, SKILL_NAME, refusedPath } from "./kinds.mjs";
+import { KINDS, SKILL_NAME, refusedPath, bindKind, slotOf, augmentsFor, frozenCopy } from "./kinds.mjs";
 import { INSTRUCTION_FILES, openContext, planRule, removeRule, ruleLine } from "./instr.mjs";
 import { archiveRoot, backlogLine, evalText, memoryTarget, resolveBacklog, resolveEval, resolveRetire, skillTree } from "./places.mjs";
 import { notesById } from "./notes.mjs";
@@ -229,6 +229,61 @@ export function rereviewProposal(cwd, id, { token, now = Date.now() } = {}) {
   return { ok: true };
 }
 
+// The core kinds' apply functions, bound onto their registry rows (apply.mjs is the module that owns this code).
+bindKind("apply", {
+  "skill-new": (ctx) => applySkillNew(ctx),
+  "skill-update": (ctx) => applySkillEdit(ctx),
+  "skill-lesson": (ctx) => applySkillEdit(ctx),
+  "doc-update": (ctx) => applyDocEdit(ctx),
+  "doc-new": (ctx) => applyDocNew(ctx),
+  handoff: (ctx) => applyHandoff(ctx),
+  "test-gap": (ctx) => applyTestGap(ctx),
+  learning: (ctx, token) => applyLearning(ctx, token),
+  "skill-retire": (ctx) => applySkillRetire(ctx),
+  "rule-suggest": (ctx) => applyRule(ctx),
+  "memory-file": (ctx) => applyMemoryFile(ctx),
+  "recurring-mistake": (ctx, token) => applyRecurring(ctx, token),
+  "memory-stale": (ctx, token) => applyStale(ctx, token),
+  "backlog-item": (ctx) => applyBacklog(ctx),
+  "eval-case": (ctx) => applyEval(ctx),
+  "setup-hint": () => ({ ok: false, why: "a setup hint is text only and is never applied: do it by hand, then reject it (x) to clear it" }),
+});
+
+// What differs in an undo, per kind: strictSig (a record signed before the kind was part of the signature is refused),
+// allowRefused(rel) (a protected project file the undo may still restore), extraRoot(cwd, real, env) (one more place it may write),
+// ourLine(cur, op) (the text with only this proposal's own line taken out, when the file changed since) and write (how a file is put back).
+bindKind("undo", {
+  "rule-suggest": { strictSig: true, allowRefused: (rel) => INSTRUCTION_FILES.includes(rel), ourLine: (cur, op) => (typeof op.rule === "string" ? removeRule(cur, op.rule) : null) },
+  "memory-file": {
+    strictSig: true,
+    extraRoot: (cwd, real, env) => {
+      const t = memoryTarget(cwd, env);
+      return t.ok && realOrResolved(t.file) === real ? t.root : null;
+    },
+    write: (op, text, expectSha, { cwd, env }) => replaceMemoryFile(op.path, text, { cwd, env, expectSha }),
+  },
+  "backlog-item": { ourLine: (cur, op) => (typeof op.line === "string" ? removeLineOnce(cur, op.line) : null) },
+});
+
+/**
+ * A pack's post-apply steps (augment rows, afterApply). The write is already done, so an augment can only add to the result:
+ * it gets a frozen copy of the proposal and of the result, may return {ok:true, text} (the text is appended to the line the user
+ * sees, at most 300 characters), and can change nothing else: not the ops the undo record is made from, not the status. An error
+ * or a bad return is logged to stderr and dropped; it never fails an apply that was written.
+ */
+export async function runAfterApply(ctx, result) {
+  let r = result;
+  for (const aug of augmentsFor(ctx.p.kind, "afterApply")) {
+    try {
+      const more = await aug({ ...ctx, p: frozenCopy(ctx.p) }, frozenCopy(r));
+      if (more && more.ok === true && typeof more.text === "string" && more.text.trim()) r = { ...r, text: `${r.text} ${more.text.replace(/\s+/g, " ").trim().slice(0, 300)}` };
+    } catch (e) {
+      process.stderr.write(`wrap-up: a pack's post-apply step for ${ctx.p.kind} failed and was skipped (${String(e?.message ?? e).slice(0, 160)})\n`);
+    }
+  }
+  return r;
+}
+
 async function applyLocked(cwd, id, { token, scope, env, now }) {
   const p = getProposal(cwd, id);
   if (!p) return { ok: false, why: "no such proposal" };
@@ -259,57 +314,10 @@ async function applyLocked(cwd, id, { token, scope, env, now }) {
     }
   }
   const ctx = { cwd, id, p, scope, env, now };
-  let r;
-  switch (p.kind) {
-    case "skill-new":
-      r = applySkillNew(ctx);
-      break;
-    case "skill-update":
-    case "skill-lesson":
-      r = applySkillEdit(ctx);
-      break;
-    case "doc-update":
-      r = applyDocEdit(ctx);
-      break;
-    case "doc-new":
-      r = applyDocNew(ctx);
-      break;
-    case "handoff":
-      r = applyHandoff(ctx);
-      break;
-    case "test-gap":
-      r = applyTestGap(ctx);
-      break;
-    case "learning":
-      r = await applyLearning(ctx, token);
-      break;
-    case "skill-retire":
-      r = applySkillRetire(ctx);
-      break;
-    case "rule-suggest":
-      r = applyRule(ctx);
-      break;
-    case "memory-file":
-      r = applyMemoryFile(ctx);
-      break;
-    case "recurring-mistake":
-      r = await applyRecurring(ctx, token);
-      break;
-    case "memory-stale":
-      r = await applyStale(ctx, token);
-      break;
-    case "backlog-item":
-      r = applyBacklog(ctx);
-      break;
-    case "eval-case":
-      r = applyEval(ctx);
-      break;
-    case "setup-hint":
-      r = { ok: false, why: "a setup hint is text only and is never applied: do it by hand, then reject it (x) to clear it" };
-      break;
-    default:
-      r = { ok: false, why: "not applied in this version" };
-  }
+  // The kind's own row does it (apply); a kind with none is not applied. A pack's augment rows add post-apply steps (they never refuse: the write is done).
+  const run = slotOf(p.kind, "apply");
+  let r = run ? await run(ctx, token) : { ok: false, why: "not applied in this version" };
+  if (r.ok) r = await runAfterApply(ctx, r);
   if (r.outdated) {
     updateProposal(cwd, id, { status: "outdated", outdated_at: now, updated_at: now });
     return r;
@@ -600,17 +608,15 @@ export function rejectProposal(cwd, id, { token, now = Date.now() } = {}) {
  * Two kinds have one more place each, and only for their own record: a rule's undo may restore CLAUDE.md and AGENTS.md at the
  * project's root, a memory file's undo may restore the project's memory file. → root or null.
  */
-function undoRoot(cwd, file, env, kind = null) {
+export function undoRoot(cwd, file, env, kind = null) {
   const real = realOrResolved(file);
   const project = realOrResolved(cwd);
   if (inside(project, real)) {
     const rel = path.relative(project, real).split(path.sep).join("/");
-    if (!refusedPath(rel) || (kind === "rule-suggest" && INSTRUCTION_FILES.includes(rel))) return path.resolve(cwd);
+    if (!refusedPath(rel) || slotOf(kind, "undo")?.allowRefused?.(rel)) return path.resolve(cwd);
   }
-  if (kind === "memory-file") {
-    const t = memoryTarget(cwd, env);
-    if (t.ok && realOrResolved(t.file) === real) return t.root;
-  }
+  const extra = slotOf(kind, "undo")?.extraRoot?.(cwd, real, env);
+  if (extra) return extra;
   // The project's data folder sits inside the project for an own-folder repository: it is only for handoffs.
   const data = projectDataDir(cwd);
   if (inside(realOrResolved(data), real) && path.relative(realOrResolved(data), real).split(path.sep)[0] === "handoffs") return data;
@@ -630,7 +636,7 @@ export async function undoProposal(cwd, id, { token, env = process.env, now = Da
   const p = getProposal(cwd, id);
   if (!rec || !p || p.status !== "applied") return { ok: false, why: "that proposal isn't applied (or has no undo record)" };
   // Signed with its kind; a record from before the kind was signed is honoured only for kinds whose paths don't depend on it.
-  const legacyOk = !["rule-suggest", "memory-file"].includes(rec.kind) && verifyJson({ id: rec.id, ops: rec.ops }, rec.sig);
+  const legacyOk = !slotOf(rec.kind, "undo")?.strictSig && verifyJson({ id: rec.id, ops: rec.ops }, rec.sig);
   if (!Array.isArray(rec.ops) || !(verifyJson({ id: rec.id, kind: rec.kind, ops: rec.ops }, rec.sig) || legacyOk)) return { ok: false, why: "the undo record wasn't made by this install: nothing was undone" };
   // Check first, change after: any file that moved on, or a path outside the allowed folders, blocks the whole undo.
   const roots = new Map();
@@ -660,8 +666,7 @@ export async function undoProposal(cwd, id, { token, env = process.env, now = Da
     }
     // Changed since (another rule or item was added after, a line of yours): our own line comes out if it is still there exactly once.
     let text = null;
-    if (op.type === "modify" && typeof op.rule === "string" && rec.kind === "rule-suggest") text = removeRule(cur, op.rule);
-    else if (op.type === "modify" && typeof op.line === "string" && rec.kind === "backlog-item") text = removeLineOnce(cur, op.line);
+    if (op.type === "modify") text = slotOf(rec.kind, "undo")?.ourLine?.(cur, op) ?? null;
     if (text === null) {
       const ours = typeof op.rule === "string" || typeof op.line === "string";
       return { ok: false, why: ours ? `${op.display ?? op.path} changed since, and the line this added isn't there exactly once any more (outside ad's blocks): nothing was undone. If a later rule sits on it, undo that one first, or take the line out by hand.` : `${op.display ?? op.path} changed since: nothing was undone` };
@@ -681,7 +686,8 @@ export async function undoProposal(cwd, id, { token, env = process.env, now = Da
       if (handle) rs.reviveArchived(handle, token, op.id, ep.projectSlug(path.resolve(cwd)));
       done.push(op.display);
     } else if (op.type === "modify") {
-      if (rec.kind === "memory-file") replaceMemoryFile(op.path, back.get(op).text, { cwd, env, expectSha: back.get(op).expect });
+      const put = slotOf(rec.kind, "undo")?.write;
+      if (put) put(op, back.get(op).text, back.get(op).expect, { cwd, env });
       else writeInside(roots.get(op), op.path, back.get(op).text, { expectSha: back.get(op).expect });
       done.push(op.display);
     } else if (op.type === "create") {
