@@ -35,6 +35,7 @@ export async function sessionStart(ctx) {
       const { contextHost } = await import("../host-capabilities.mjs");
       const recallHost = contextHost(input, { flag: hostFlag, plugin });
       return G.renderPackGroup({
+        early: true, // one of two renderers of a mixed install: it claims the start even without a session id
         cwd: early,
         source: typeof input?.source === "string" ? input.source : null,
         sessionId: input?.session_id ?? null,

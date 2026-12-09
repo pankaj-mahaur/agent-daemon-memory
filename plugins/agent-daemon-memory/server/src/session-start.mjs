@@ -191,10 +191,12 @@ export async function runSessionStart(opts) {
   let out = combined;
   for (const hook of opts.tail ?? SESSION_START_TAIL) {
     let timer;
+    // Each hook has a time cap (TAIL_HOOK_MAX_MS): a slow one adds nothing. The cap also aborts `signal`, so a hook that is still
+    // running (the pack group claims a marker and marks its notice shown) does neither once its output has been dropped.
+    const ctrl = new AbortController();
     try {
-      // Each hook has a time cap (TAIL_HOOK_MAX_MS): a slow one adds nothing.
-      const cap = new Promise((resolve) => (timer = setTimeout(resolve, TAIL_HOOK_MAX_MS, null)));
-      const more = await Promise.race([hook.run({ opts, text: out, recallOff: modeOff || opts.recall === false }), cap]);
+      const cap = new Promise((resolve) => (timer = setTimeout(() => (ctrl.abort(), resolve(null)), TAIL_HOOK_MAX_MS)));
+      const more = await Promise.race([hook.run({ opts, text: out, recallOff: modeOff || opts.recall === false, signal: ctrl.signal }), cap]);
       if (typeof more === "string" && more.trim()) out = out ? `${out}\n${more}` : more;
     } catch {
       // a tail hook never breaks session start

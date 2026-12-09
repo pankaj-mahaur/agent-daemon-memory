@@ -824,7 +824,7 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
   // sed's w, W and e commands (an address may come first) and s///w write or run.
   if (prog === "sed") {
     for (const a of args) {
-      for (const m of String(a).matchAll(/(?:^|[;\n{}])[ \t]*(?:[\d$]+|\/(?:\\.|[^/\n])*\/)?(?:[ \t]*,[ \t]*(?:[\d$]+|\/(?:\\.|[^/\n])*\/))?[ \t]*!?[ \t]*([wWe])[ \t]+([^;\n}]+)/g)) {
+      for (const m of String(a).matchAll(/(?:^|[;\n{}])[^\S\n]*(?:[\d$]+|\/(?:\\.|[^/\n])*\/)?(?:[^\S\n]*,[^\S\n]*(?:[\d$]+|\/(?:\\.|[^/\n])*\/))?[^\S\n]*!?[^\S\n]*([wWe])[^\S\n]+([^;\n}]+)/g)) {
         if (m[1] === "e") {
           // e runs a shell command: a delete or move of a folder that holds ad's state in it counts.
           for (const word of pathsInCode(m[2])) {
