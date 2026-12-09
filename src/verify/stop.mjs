@@ -207,10 +207,15 @@ export const DEADLINE_MS = 2500;
 const MIN_LEFT_MS = 150;
 const BIG_MS = 10 * 60 * 1000;
 
-export async function stopStep({ input, cwd, env = process.env, now = Date.now() }) {
+export async function stopStep({ input, cwd, env = process.env, now = Date.now(), deadline: shared = Infinity, treeOf: memoTreeOf = null }) {
   const t0 = Date.now(); // the real clock: `now` is the record's time and a test can fix it
-  const deadline = t0 + DEADLINE_MS;
+  // Its own 2.5 s, or what is left of the Stop's shared deadline (hooks/stop-steps.mjs), whichever ends first.
+  const own = t0 + DEADLINE_MS;
+  const deadline = Math.min(own, shared);
+  // When the shared deadline is what binds, "out of time" says nothing about the folder: a cut-short run is never remembered as too big.
+  const sharedBinds = shared < own;
   try {
+    if (sharedBinds && deadline - t0 < MIN_LEFT_MS) return null; // too little left to fingerprint: skip cleanly
     if (input?.stop_hook_active === true) return null; // inside a block already: this turn's say was had
     if (input?.agent_id || input?.agent_type) return null;
     if (endsWithQuestion(input?.last_assistant_message)) return null; // a pure question: the turn isn't over
@@ -230,10 +235,10 @@ export async function stopStep({ input, cwd, env = process.env, now = Date.now()
     // Only a session of reads alone is skipped: any Bash, MCP or unknown tool call, or no readable transcript, goes to the tree.
     if (seen && !seen.opaque && seen.files.size === 0) return null;
     const { treeOf, changedPaths } = await import("./fingerprint.mjs");
-    const tree = treeOf(cwd, { env, deadline });
+    const tree = await (memoTreeOf ?? treeOf)(cwd, { env, deadline });
     if (!tree) {
       // not a git folder, or git failed (no claim to check); out of time means too big: remember it
-      if (deadline - Date.now() < MIN_LEFT_MS) remember(cwd, sid, env, { big: true, bigAt: now }, now);
+      if (!sharedBinds && deadline - Date.now() < MIN_LEFT_MS) remember(cwd, sid, env, { big: true, bigAt: now }, now);
       return null;
     }
     if (state.tree === tree) return null; // fired for this tree already
@@ -253,7 +258,7 @@ export async function stopStep({ input, cwd, env = process.env, now = Date.now()
       base = /^[0-9a-f]{40,64}$/.test(sess?.tree0 ?? "") ? sess.tree0 : /^[0-9a-f]{40,64}$/.test(head ?? "") ? head : "HEAD";
     }
     const tooBig = () => {
-      remember(cwd, sid, env, { big: true, bigAt: now }, now);
+      if (!sharedBinds) remember(cwd, sid, env, { big: true, bigAt: now }, now);
       return null;
     };
     if (deadline - Date.now() < MIN_LEFT_MS) return tooBig();

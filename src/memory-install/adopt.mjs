@@ -180,7 +180,7 @@ export function entries(ctx, { host = "claude-code" } = {}) {
 }
 
 // ad's dispatcher event for one of ad's steps (on this host event when one serves it there).
-function adEventOf(step, hostEvent) {
+export function adEventOf(step, hostEvent) {
   const serves = (r) => r.steps.includes(step) || Boolean(r.stepMatchers?.[step]);
   if (step === "slash-command-use") return { event: "skill.use", timeout: 5 };
   const r = ROUTES.find((x) => serves(x) && x.hostEvent === hostEvent) ?? ROUTES.find(serves);

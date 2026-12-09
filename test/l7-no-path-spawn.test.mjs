@@ -26,6 +26,10 @@ function graph(starts) {
     const src = fs.readFileSync(f, "utf8");
     for (const m of src.matchAll(/(?:^|\n)\s*(?:import|export)\s[^;]*?from\s+["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']\s*\)|(?:^|\n)\s*import\s+["']([^"']+)["']/g)) {
       const spec = m[1] ?? m[2] ?? m[3];
+      // The step tables name every event's rows lazily (packs-2 P0.1a); tool.before loads only its own rows' module, so only that one is followed.
+      if (rel(f) === "src/hooks/step-table.mjs" && !/\/core\/tool-before\.mjs$/.test(spec ?? "")) continue;
+      // The trust guard (verify) was the dispatcher's own lazy import, never part of this graph; it moved with its row, and stays out.
+      if (rel(f) === "src/hooks/core/tool-before.mjs" && /^\.\.\/\.\.\/verify\//.test(spec ?? "")) continue;
       if (spec?.startsWith(".")) queue.push(path.resolve(path.dirname(f), spec));
     }
   }

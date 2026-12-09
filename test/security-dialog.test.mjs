@@ -231,8 +231,8 @@ test("an adversarial 1 MB line is scanned in under 200 ms and judged in a few se
   // The limits are for a machine as fast as the one this was written on; a slower one (a shared CI runner) gets them scaled by how much slower
   // a plain linear pass over a megabyte runs there (about 27 ms here).
 const refOnce = () => Math.min(...[0, 1, 2].map(() => { const t = performance.now(); const s = "ab c".repeat(262144); s.replace(/[b'"]/g, ""); /(?<![\w-])zzz(?![\w-])/i.test(s); return performance.now() - t; }));
-  // (Measured again for each shape: a parallel test run's load comes and goes. A Windows runner is slower at regex passes over a megabyte than at the
-  // plain pass the reference is, so it gets room on top: this test is about growth, not about the runner.)
+  // (Measured again for each shape: a parallel test run's load comes and goes.)
+  // (A Windows runner is slower at regex passes over a megabyte than at the plain pass the reference is: this test is about growth, not the runner.)
   const slack = process.platform === "win32" ? 2.5 : 1;
   let scale = 1;
   const shapes = {
@@ -240,17 +240,19 @@ const refOnce = () => Math.min(...[0, 1, 2].map(() => { const t = performance.no
     "sh": (n) => rep("sh ", n), "git": (n) => rep("git ", n), "git -c": (n) => rep("git -c a=b ", n), "curl": (n) => rep("curl -x ", n), "wget": (n) => rep("wget a ", n), "tar": (n) => rep("tar ", n),
     "$(": (n) => rep("$(", n), "quotes": (n) => rep("'\"", n), "backslash-newline": (n) => rep("\\\n", n), "agent-": (n) => rep("agent-", n), ".agent-d": (n) => rep(".agent-d", n),
     "settings": (n) => rep("settings-json.", n), "settings (bare)": (n) => rep("settings", n), "wrapup.": (n) => rep("wrapup.", n), "$a": (n) => rep("$a", n), "> ": (n) => rep("> ", n), "cd ": (n) => rep("cd ", n), "heredoc": (n) => rep("<<EOF\n", n),
-    "assignments": (n) => rep("a=b ", n), "separators": (n) => rep(";", n), "groups": (n) => rep("(", n), "& (": (n) => rep("& (", n), "'a'+'b'": (n) => rep("'a'+'b' ", n), "blank lines": (n) => "\n".repeat(n), "newline, blank, tab": (n) => rep("\n \t", n), "newline, space": (n) => rep("\n ", n), "; and blank lines": (n) => rep(";\n\n", n), "~/": (n) => rep("~/", n), "{a,b}": (n) => rep("{a,b}", n),
+    "assignments": (n) => rep("a=b ", n), "echo lines": (n) => rep("echo hi\n", n), "newlines": (n) => "\n".repeat(n), "newline, blank, tab": (n) => rep("\n \t", n), "newline, space": (n) => rep("\n ", n), "; and blank lines": (n) => rep(";\n\n", n), "if lines": (n) => rep("if x; then\n", n), "do lines": (n) => rep("do x\n", n), ";if": (n) => rep(";if ", n), "sudo run": (n) => rep("sudo ", n), "! run": (n) => rep("! ", n), "wrapper lines": (n) => rep("sudo env x\n", n), "separators": (n) => rep(";", n), "groups": (n) => rep("(", n), "& (": (n) => rep("& (", n), "'a'+'b'": (n) => rep("'a'+'b' ", n), "~/": (n) => rep("~/", n), "{a,b}": (n) => rep("{a,b}", n),
   };
-  const best = (f) => Math.min(...[0, 1, 2].map(() => { const t = performance.now(); f(); return performance.now() - t; }));
+  const best = (f, runs = 3) => Math.min(...Array.from({ length: runs }, () => { const t = performance.now(); f(); return performance.now() - t; }));
   for (const [label, make] of Object.entries(shapes)) {
     const command = `git push --force origin ${make(1024 * 1024)}`;
-    scale = Math.max(1, refOnce() / 30) * slack;
-    const scan = best(() => oversizeScan(command, false));
+    const refBefore = refOnce();
+    const scan = best(() => oversizeScan(command, false), 6); // (the minimum of six: a load burst that spans three runs is rare)
     // PowerShell has a test of its own (the call operator after a newline): a run of blank lines was quadratic in it
-    const psScan = best(() => oversizeScan(command, true));
+    const psScan = best(() => oversizeScan(command, true), 6);
+    // (The limit comes from a reference taken right before and right after the timing: a load that comes and goes during it counts.)
+    scale = Math.max(1, refBefore / 30, refOnce() / 30) * slack;
+    assert.ok(scan < 200 * scale, `${label}: the scan took ${scan.toFixed(0)} ms (limit ${(200 * scale).toFixed(0)})`);
     assert.ok(psScan < 200 * scale, `${label}: the PowerShell scan took ${psScan.toFixed(0)} ms`);
-    assert.ok(scan < 200 * scale, `${label}: the scan took ${scan.toFixed(0)} ms`);
     const trig = best(() => selfProtectTriggered(call(command)));
     assert.ok(trig < 200 * scale, `${label}: the fast path took ${trig.toFixed(0)} ms`);
     const whole = Math.min(...[0, 1].map(() => { const t = performance.now(); judge(command); return performance.now() - t; }));
@@ -316,14 +318,12 @@ test("the wrap-up signer and the seal's creator racing on one fresh root agree o
   const one = (code) => new Promise((resolve, reject) => {
     const p = spawn(process.execPath, ["--input-type=module", "-e", code], { env, stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
-    let err = "";
     p.stdout.on("data", (d) => (out += d));
-    p.stderr.on("data", (d) => (err += d));
     p.on("error", reject);
-    p.on("close", (status) => resolve({ status, out: out.trim(), err }));
+    p.on("close", (status) => resolve({ status, out: out.trim() }));
   });
   const all = await Promise.all([sign, ensure, sign, ensure, sign, ensure, sign, ensure].map(one));
-  for (const r of all) assert.equal(r.status, 0, r.err);
+  for (const r of all) assert.equal(r.status, 0);
   assert.equal(new Set(all.map((r) => r.out)).size, 1);
   assert.match(all[0].out, /^[0-9a-f]{64}$/);
 });

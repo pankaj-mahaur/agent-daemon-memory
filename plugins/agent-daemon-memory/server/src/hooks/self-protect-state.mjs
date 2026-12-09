@@ -824,7 +824,7 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
   // sed's w, W and e commands (an address may come first) and s///w write or run.
   if (prog === "sed") {
     for (const a of args) {
-      for (const m of String(a).matchAll(/(?:^|[;\n{}])\s*(?:[\d$]+|\/(?:\\.|[^/\n])*\/)?(?:\s*,\s*(?:[\d$]+|\/(?:\\.|[^/\n])*\/))?\s*!?\s*([wWe])\s+([^;\n}]+)/g)) {
+      for (const m of String(a).matchAll(/(?:^|[;\n{}])[ \t]*(?:[\d$]+|\/(?:\\.|[^/\n])*\/)?(?:[ \t]*,[ \t]*(?:[\d$]+|\/(?:\\.|[^/\n])*\/))?[ \t]*!?[ \t]*([wWe])[ \t]+([^;\n}]+)/g)) {
         if (m[1] === "e") {
           // e runs a shell command: a delete or move of a folder that holds ad's state in it counts.
           for (const word of pathsInCode(m[2])) {
@@ -1309,7 +1309,7 @@ export function sealKeyRule(f, s, cwd, cwdKnown) {
 /** A `for x in <words>; do` list: a word that can be the signing key (the loop reads it). */
 export function sealKeyInLoops(text, s, cwd, cwdKnown) {
   if (!/\bfor\s/.test(text) || !MAYBE_KEY.test(text)) return null;
-  for (const m of String(text).matchAll(/\bfor\s+\w+\s+in\s+([^;\n]+?)\s*(?:;|\n)\s*do\b/g)) {
+  for (const m of String(text).matchAll(/\bfor\s+\w+\s+in\s+([^;\n]+)(?:;|\n)\s*do\b/g)) {
     for (const word0 of m[1].split(/\s+/)) {
       for (const word of braces(word0)) {
         const w = word && pathOf(word, s, cwd, cwdKnown);

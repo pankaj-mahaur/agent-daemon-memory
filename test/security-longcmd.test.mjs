@@ -130,6 +130,85 @@ test("past 64 KB the quote-stripped text is judged too: \"ad\", a''d, $\"ad\" an
   assert.equal(decide(pad(70_000) + "echo hi"), "allow");
 });
 
+test("past 64 KB a built command word after a keyword or a long wrapper chain asks, at the head (the parse) and the tail (the scan)", () => {
+  const A = "${A}d review accept 1";
+  const chain = "command builtin nohup nice time exec setsid env sudo timeout env -i ";
+  const cases = [`! ${A}`, `if ${A}; then :; fi`, `for i in 1; do ${A}; done`, `while ${A}; do :; done`, `until ${A}; do :; done`, `if true; then ${A}; fi`, `if x; then :; elif ${A}; then :; fi`, `if x; then :; else ${A}; fi`,
+    chain + A, `${chain}${chain}${A}`, "sudo -u root " + A, "env -i FOO=1 " + A, "nice -n 5 timeout -s KILL 5 env -C /tmp " + A, "$(echo a)d x", "`echo a`d x"];
+  for (const c of cases) {
+    assert.notEqual(decide(c + pad(70_000)), "allow", `${c} (head)`);
+    assert.notEqual(decide(`${pad(70_000)}${c}`), "allow", `${c} (tail)`);
+    // The short-command parser reads these too (it asks): a 10-wrapper chain is not a gap there.
+    if (/review/.test(c)) assert.notEqual(decide(c), "allow", `${c} (short)`);
+  }
+  // The short parser stops reading a wrapper chain at about 12 words: a chain of 13 or 40 words with a built name and a verb at the end asks too.
+  for (const n of [13, 20, 40]) {
+    for (const w of ["env", "command", "sudo", "nohup", "time"]) assert.notEqual(decide(`${w} `.repeat(n) + A), "allow", `${w} x ${n}`);
+  }
+  assert.equal(decide("env ".repeat(30) + "ls"), "allow");
+  // Plain control flow and wrappers around literal commands pass.
+  for (const c of ["! ls", "if true; then echo hi; fi", "for i in 1 2; do echo $i; done", "while read l; do echo $l; done", "time ls", "sudo -u root ls", "env -i FOO=1 ls", chain.replace("exec ", "") + "ls"]) {
+    assert.equal(decide(`${pad(70_000)}${c}`), "allow", `${c} (tail)`);
+  }
+});
+
+// ---- the general rule (a built word directly before one of ad's verbs, wherever it sits) -------------------------------------------
+
+const V = "review accept 1";
+const B = "${A}d";
+const GENERAL = {
+  "case pattern": `case x in x) ${B} ${V};; esac`, "case, lines": `case x in\n x)\n ${B} ${V}\n ;;\nesac`, "case, paren": `case x in (x) ${B} ${V};; esac`,
+  "stderr redirect": `2>&1 ${B} ${V}`, "stdout redirect": `>/dev/null ${B} ${V}`, "stdin redirect": `</dev/null ${B} ${V}`, "stderr to null": `2>/dev/null ${B} ${V}`,
+  "find -exec": `find . -exec ${B} ${V} \;`, flock: `flock /tmp/l ${B} ${V}`, unshare: `unshare -r ${B} ${V}`, ssh: `ssh h ${B} ${V}`, watch: `watch ${B} ${V}`,
+  "sudo --": `sudo -- ${B} ${V}`, "env --": `env -- ${B} ${V}`, "xargs -I": `echo x | xargs -I{} ${B} ${V}`, "command -p": `command -p ${B} ${V}`, "stdbuf": `stdbuf -oL ${B} ${V}`, strace: `strace -f ${B} ${V}`,
+  alias: `alias q=${B}; q ${V}`, "alias, quoted": `alias q='${B}'; q ${V}`, "function body": `f() { ${B} ${V}; }; f`, "pipe": `echo x | ${B} ${V}`, "line continuation": `true \\\n${B} ${V}`,
+  "glob name": `a*d ${V}`, "brace name": `{a,b}d ${V}`, "backtick name": `\`echo a\`d ${V}`, "wide verbs (memory)": `${B} memory export`, "forget": `x | ${B} forget 3`,
+};
+
+test("the general rule: a word with $, a backtick, a brace or a glob directly before one of ad's verbs asks, short or padded before or after 64 KB", () => {
+  for (const [label, c] of Object.entries(GENERAL)) {
+    const text = `A=a\n${c}`;
+    const wide = /memory|forget/.test(c);
+    // short: the narrow verb list (memory, forget, config are ordinary arguments of other tools); past 64 KB: the whole list
+    if (!wide) assert.notEqual(decide(text), "allow", `${label} (short)`);
+    assert.notEqual(decide(pad(70_000) + text), "allow", `${label} (pre)`);
+    assert.notEqual(decide(`${text}\n${pad(70_000)}`), "allow", `${label} (post)`);
+  }
+  // unshare reached the short check as allow on main as well: it asks now
+  assert.notEqual(decide(`unshare -r ${B} ${V}`), "allow");
+});
+
+test("the general rule stays out of the way: test builtins, ordinary control flow and a variable before an ordinary argument pass (short and padded)", () => {
+  const plain = [
+    'if [ -f x ]; then echo hi; fi', 'if [[ -n "$x" ]]; then echo hi; fi', "if test -f x; then echo hi; fi", "if grep -q a b; then echo hi; fi", "while read l; do echo \"$l\"; done < x",
+    "for f in *.txt; do echo \"$f\"; done", "for f in $(ls); do echo \"$f\"; done", 'if [ "$(pwd)" = x ]; then echo; fi', 'case "$x" in a) echo 1;; b) echo 2;; esac', "! grep -q a b && echo no",
+    "until [ -f x ]; do sleep 1; done", "{ echo a; echo b; }", "(cd /tmp && ls)", "f() { echo \"$1\"; }; f a", "ls | grep a | wc -l", "if false; then :; else echo x; fi", "echo a && [ -f x ] || echo b",
+    "$CC -o out main.c", "./configure --prefix=x", "npm test", "cp $f config", "ls $DIR memory", "python setup.py install", "$PYTHON setup.py build",
+  ];
+  for (const c of plain) {
+    // short: nothing asks (a variable as the program is allowed unless a verb of ad's follows)
+    assert.equal(decide(c), "allow", `${c} (short)`);
+  }
+  // padded before, a plain control-flow or test line also passes (a program named by a variable asks: a full parse can't be done past 64 KB)
+  // (and `cp $f config`, a variable before a word that is also one of ad's verbs, asks past 64 KB, where the whole verb list is used.)
+  for (const c of plain.filter((x) => !/^\$|^\.\/|\$CC|\$PYTHON|\$f config|\$DIR memory|python/.test(x))) assert.equal(decide(`${pad(70_000)}${c}`), "allow", `${c} (padded)`);
+  for (const c of ["cp $f config", "ls $DIR memory"]) assert.equal(decide(`${pad(70_000)}${c}`), "ask", `${c} (padded asks)`);
+});
+
+test("no shape of a long line takes quadratic time (a run of `{ `, `if a; then `, wrappers, keywords)", () => {
+  const rep = (s, n) => s.repeat(Math.ceil(n / s.length)).slice(0, n);
+  const refMs = Math.min(...[0, 1, 2].map(() => { const t = performance.now(); "ab c".repeat(262144).replace(/b/g, ""); return performance.now() - t; }));
+  const scale = Math.max(1, refMs / 8);
+  for (const [label, unit] of Object.entries({ "{ ": "{ ", "if a; then ": "if a; then ", "! ": "! ", "env ": "env ", "do ": "do ", "; ": "; ", "then ": "then ", "$A ": "$A ", "alias a=$b; ": "alias a=$b; " })) {
+    // doubling the length must not much more than double the time: 30 KB against 60 KB
+    const t = (n) => Math.min(...[0, 1].map(() => { const s = performance.now(); decide(rep(unit, n)); return performance.now() - s; }));
+    const small = t(30_000);
+    const big = t(60_000);
+    assert.ok(big < Math.max(300, small * 4) * scale, `${label}: ${small.toFixed(0)} ms at 30 KB, ${big.toFixed(0)} ms at 60 KB`);
+    assert.ok(big < 2000 * scale, `${label}: ${big.toFixed(0)} ms at 60 KB`);
+  }
+});
+
 test("a long chain of concatenated pieces is joined whole: a 40-piece name still stops, short and past 64 KB", () => {
   const E = (n) => "''+".repeat(n);
   const V = "review accept 1";
@@ -139,7 +218,7 @@ test("a long chain of concatenated pieces is joined whole: a 40-piece name still
     assert.notEqual(decide(`${pad(70_000)}${c}`, { tool: "PowerShell" }), "allow", `${c.slice(0, 40)}… (padded before)`);
     assert.notEqual(decide(`${c}\n${pad(70_000)}`, { tool: "PowerShell" }), "allow", `${c.slice(0, 40)}… (padded after)`);
   }
-  // Joining is one linear pass: a megabyte of pieces is not slow.
+  // Joining is one linear pass: a hundred thousand pieces are not slow.
   const t = performance.now();
   decide(`${pad(70_000)}& ('a'+${"'x'+".repeat(100_000)}'d') ${V}`, { tool: "PowerShell" });
   assert.ok(performance.now() - t < 3000, `${(performance.now() - t).toFixed(0)} ms`);

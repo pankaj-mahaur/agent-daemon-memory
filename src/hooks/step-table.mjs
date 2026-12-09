@@ -1,0 +1,98 @@
+// The hook dispatcher's step tables (packs-2 P0.1a): one table per event, so a part adds a row instead of editing the
+// dispatcher. This module imports nothing: rows hold lazy `() => import()` bodies, so reading the table costs no more than
+// the dispatcher's own start (the tool.before path stays near node's own start-up).
+//
+// A row: { id, name, own, hosts, matcher, plugin, selfSkip, minLeftMs, after, run }
+//   id         "core.<name>": every row today is the dispatcher's own (core); a pack's rows will carry its pack name
+//   name       the step's name: what `pluginSkips` is asked, what the stop-state file is keyed by, and what ROUTES names
+//   own        only this package's own entries run it: the plugin credits no older dispatcher with it (OWN_ONLY_STEPS)
+//   hosts      null = every host (the dispatcher never filtered by host; the install decides who gets the route)
+//   matcher    null = every call; else the tool names the row runs for (tool.after)
+//   plugin     null = on both entries; true = only the plugin's own entry; false = only ad's / the launcher's
+//   selfSkip   the body asks `pluginSkips` itself (at its own point), so the runner does not
+//   minLeftMs  Stop only: skipped when less than this is left of the shared deadline (STOP_DEADLINE_MS from process start)
+//   after      Stop only: runs after the chain even when an earlier row blocked; cannot block, its message is dropped
+//   run        async (ctx) => result; never throws out of the dispatcher (the runner catches where the old body did)
+//
+// Two events are not row lists: prompt.submit shares locals across its body and a typed command blanks the prompt for the
+// extractor, and session.start is one long body. They get phases (PHASES), not rows.
+//
+// The tables are the source of OWN_ONLY_STEPS (hooks/routes.mjs). ROUTES and EVENTS stay literal there: they carry the host
+// config (host events, matchers, timeouts) and ad's own rows, which no table can derive; test/routes-set-equality.test.mjs
+// holds them to what they were and test/step-table.test.mjs checks the two agree.
+
+/** Stop's shared deadline: this long after the hook process started (the host's limit is 5 s; spike S5, docs/plans). */
+export const STOP_DEADLINE_MS = 4200;
+
+const core = (name, o = {}) => ({ id: `core.${name}`, name, own: false, hosts: null, matcher: null, plugin: null, selfSkip: false, minLeftMs: 0, after: false, ...o });
+
+export const STEP_TABLE = Object.freeze({
+  // One table for both entries: ad's (the rules check, then the trust guard) and the plugin's (self-protection, then the guard).
+  "tool.before": Object.freeze([
+    core("rules-check", { selfSkip: true, run: (ctx) => import("./core/tool-before.mjs").then((m) => m.rulesCheck(ctx)) }),
+    core("verify-guard", { own: true, selfSkip: true, run: (ctx) => import("./core/tool-before.mjs").then((m) => m.verifyGuard(ctx)) }),
+  ]),
+  "tool.after": Object.freeze([
+    core("scheduled-hashes", { matcher: Object.freeze(["CronCreate", "ScheduleWakeup"]), run: (ctx) => import("./core/tool-after.mjs").then((m) => m.scheduledHashes(ctx)) }),
+    core("verify-recorder", { own: true, selfSkip: true, matcher: Object.freeze(["Bash"]), run: (ctx) => import("./core/tool-after.mjs").then((m) => m.verifyRecorder(ctx)) }),
+  ]),
+  "subagent.stop": Object.freeze([core("subagent-hashes", { run: (ctx) => import("./core/subagent-stop.mjs").then((m) => m.subagentHashes(ctx)) })]),
+  // Verification's Stop step goes first: a block it sends beats the wrap-up's (hooks/stop-steps.mjs).
+  stop: Object.freeze([
+    core("verify-stop", { run: (ctx) => import("../verify/stop.mjs").then((m) => m.stopStep(ctx)) }),
+    core("wrapup-stop", { own: true, run: (ctx) => import("../wrapup/hooks.mjs").then((m) => m.stopStep(ctx)) }),
+  ]),
+  "pre.compact": Object.freeze([core("wrapup-snapshot", { own: true, run: (ctx) => import("./core/wrapup.mjs").then((m) => m.preCompact(ctx)) })]),
+  "session.mark": Object.freeze([core("wrapup-mark", { own: true, run: (ctx) => import("./core/wrapup.mjs").then((m) => m.sessionMark(ctx)) })]),
+  // ad's own dispatcher serves it today; reserved here so a pack's skill-use row has a table to join.
+  "skill.use": Object.freeze([]),
+});
+
+/**
+ * Typed-command handlers: the prompt.submit phase before the core row. { name, own, match(prompt, host, source), run(ctx) }.
+ * The first that claims the prompt sets ctx.suppress, which core treats exactly as a typed /mode: no capture, an empty prompt
+ * for the extractor. `run` answers { systemMessage?, context? }, which joins the output. Empty until a pack registers one.
+ * (Mutable on purpose: a pack's index fills it, a test injects a dummy and takes it out.)
+ */
+export const TYPED_HANDLERS = [];
+
+/** The most one tail hook may take; a slower one adds nothing (session start must stay inside its host limit). */
+export const TAIL_HOOK_MAX_MS = 800;
+
+/**
+ * session.start's tail hooks: { name, run({opts, text}) => string|null }, appended after the token budget (session-start.mjs).
+ * They run inside runSessionStart, so they do not run when ad's own entry owns session start (the plugin's early branch returns
+ * before it): that mixed-install case is the plugin's own renderer's job (packs-2 P0.1b / P0.3).
+ */
+export const SESSION_START_TAIL = [];
+
+export const PHASES = Object.freeze({
+  "prompt.submit": Object.freeze({ typedHandlers: TYPED_HANDLERS, core: core("prompt-submit", { selfSkip: true, run: (ctx) => import("./core/prompt-submit.mjs").then((m) => m.promptSubmit(ctx)) }) }),
+  "session.start": Object.freeze({ tail: SESSION_START_TAIL, core: core("session-start", { selfSkip: true, run: (ctx) => import("./core/session-start.mjs").then((m) => m.sessionStart(ctx)) }) }),
+});
+
+/** Every row of every table, once. */
+export const allRows = () => [...Object.values(STEP_TABLE).flat(), ...Object.values(PHASES).map((p) => p.core)];
+
+/**
+ * The rows of an event that apply to this call. `tool` is the payload's tool_name (tool.after rows carry a matcher);
+ * `plugin` is whether this is the plugin's own entry.
+ */
+export function rowsFor(event, { host = null, plugin = false, tool = null } = {}) {
+  return (Object.hasOwn(STEP_TABLE, event) ? STEP_TABLE[event] : []).filter((r) => (r.hosts === null || r.hosts.includes(host)) && (r.matcher === null || r.matcher.includes(tool)) && (r.plugin === null || r.plugin === plugin));
+}
+
+/**
+ * Run a row list in order (tool.after, subagent.stop, session.mark, pre.compact). Unless the row asks `pluginSkips` itself, a row
+ * the plugin's copy leaves to ad's own entry (ad's entry runs the step) is skipped. A row's own throw goes to the dispatcher's catch,
+ * as the bodies' did before the tables.
+ */
+export async function runRows(rows, ctx) {
+  for (const row of rows) {
+    if (!row.selfSkip && (await ctx.pluginSkips(row.name, ctx.host))) continue;
+    await row.run(ctx);
+  }
+}
+
+/** The steps only this package's own entries run (own: true rows): the plugin credits no other dispatcher with them. */
+export const ownOnlySteps = () => [...new Set(allRows().filter((r) => r.own).map((r) => r.name))];
