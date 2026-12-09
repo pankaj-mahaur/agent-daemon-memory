@@ -254,7 +254,7 @@ test("the release job dispatches CI on main after the tree commit (GITHUB_TOKEN 
   assert.match(body, /already open"; dispatch_ci; exit 0/, "after the fallback branch, existing PR");
   assert.match(body, /to start the checks\."; then dispatch_ci; exit 0/, "after the fallback PR is opened");
   for (const wf of ["test.yml", "validate-plugin.yml"]) {
-    const y = fs.readFileSync(path.join(RUNTIME, ".github", "workflows", wf), "utf8");
+    const y = fs.readFileSync(path.join(RUNTIME, ".github", "workflows", wf), "utf8").replace(/\r\n/g, "\n");
     assert.match(y, /\non:\n(?: {2}.*\n)*? {2}workflow_dispatch:/, `${wf} accepts workflow_dispatch`);
   }
 });
