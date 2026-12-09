@@ -95,6 +95,20 @@ read would cost each user about 65 ms for little gain, since a script the agent 
 key anyway); the check judges them, and an MCP file server's read and search tools, only where a
 host routes them to it.
 
+The plan, handoff, project-map and skill packs have their own signer, apart from the user's: the
+agent-side `security/agent-seal.mjs`, with its own key (`memory/pack-agent.key`, 0600, made once on
+first use, never exported), its own MAC domain and its own frozen list of purposes, none of them a
+user-seal purpose, so a MAC made by one never verifies as the other. Its MAC means "this install
+wrote this record": integrity, not review or approval (what the user approves is sealed by the
+user's signer, only from a user-only path). self-protect denies an agent's shell the same reads and
+writes of `pack-agent.key` as of `wrapup.key` (path, glob, redirect, loop, recursive reader) and
+inline code that names the key or `agent-seal`. **Known limit:** the Read tool is not in the plugin's
+PreToolUse matcher (`Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell`), so a Read of either key
+never reaches the check; the check judges it only where a host routes it. The seal stops a forged,
+copied or moved record, not a process with your file permissions. Records that stop verifying under
+the key now in place (a swapped or missing key) read as absent, and `storeIntegrity` reports
+"integrity failed, key changed"; forget and purge never delete the key while its records remain.
+
 The switch is also bound to an epoch: a counter that `protect on` raises and every `protect
 off` record carries in its seal, so an old sealed "off" record, copied back, reads as on. The
 epoch is kept as two records sealed with the key, one in `memory/` and one in `hooks/`

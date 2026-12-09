@@ -1,0 +1,103 @@
+// The signer for what the agent's own processes write (the packs: handoff, plan, project map, skill evals). The MCP server,
+// the hook steps and the engine can all reach this module, so it is NOT the user's signer and it holds no user authority:
+//
+//   sealAgent(rec, purpose, { root, bind })    → rec with a `mac`; creates the key on first use
+//   verifyAgent(rec, purpose, { root, bind })  → true only for a record this install's agent key sealed for that purpose (and place)
+//
+// What its MAC means: "this install's engine wrote this record". Integrity, nothing more: not review, not approval, not quality.
+// Docs and UI say "recorded". A typed approval or an accepted map is a user-seal record (security/user-seal.mjs), never this one.
+//
+// Kept apart from security/user-seal.mjs on purpose:
+//   - its own key file <root>/memory/pack-agent.key (0600, made once by security/read-or-create.mjs, never exported)
+//   - its own MAC domain tag "ad-agent-seal-v1" (user-seal's is "ad-seal-v1")
+//   - its own purposes: a frozen enum below. A name outside it throws, and none of its values is a user-seal purpose, so a MAC made
+//     here never verifies as a user seal and a user seal never verifies here (a different key and a different domain, twice).
+// It imports nothing from user-seal and names no user-seal purpose (a test reads this file's text to keep it so).
+// Same honest limit as user-seal: a process with the user's file permissions is out of scope. self-protect denies an agent shell
+// the key file and this module's name (hooks/self-protect-state.mjs); the Read tool is not in the hook matcher (docs/security.md).
+// Node built-ins only: hooks load it.
+
+import fs from "node:fs";
+import path from "node:path";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { readOrCreate, newKey } from "./read-or-create.mjs";
+
+export const AGENT_KEY_FILE = "pack-agent.key";
+const KEY_RE = /^[0-9a-f]{64}$/;
+const DOMAIN = "ad-agent-seal-v1";
+
+/** The purposes an agent-side seal is made for. Frozen: a new pack record kind is added here, in review. */
+export const AGENT_SEAL_PURPOSE = Object.freeze({
+  handoffRecord: "handoff-record",
+  planRecord: "plan-record",
+  planRound: "plan-round",
+  mapIndex: "map-index",
+  skillEvals: "skill-evals",
+});
+const PURPOSES = new Set(Object.values(AGENT_SEAL_PURPOSE));
+
+const need = (purpose) => {
+  if (!PURPOSES.has(purpose)) throw new Error(`agent-seal: ${JSON.stringify(String(purpose)).slice(0, 40)} is not an agent seal purpose`);
+};
+
+/** Where the agent key is kept: ad's protected `memory/` folder, beside (and apart from) the user's key. */
+export const agentKeyPath = (root) => path.join(root, "memory", AGENT_KEY_FILE);
+
+/** The key, or null when there is none (or it isn't a regular file of the right shape). Never creates it. */
+export function readAgentKey(root, { fsx = fs } = {}) {
+  try {
+    const file = agentKeyPath(root);
+    const st = fsx.lstatSync(file);
+    if (!st.isFile() || st.size > 256) return null;
+    const k = fsx.readFileSync(file, "utf8").trim();
+    return KEY_RE.test(k) ? k : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The key, made once when there is none. Refuses a link or anything that isn't a well-formed key file (never trusts one). */
+export function ensureAgentKey(root) {
+  const file = agentKeyPath(root);
+  let st = null;
+  try {
+    st = fs.lstatSync(file);
+  } catch (e) {
+    if (e.code !== "ENOENT") throw e;
+  }
+  if (st && (!st.isFile() || st.size > 256)) throw new Error("the agent key in ad's folder isn't a plain file");
+  const k = readOrCreate(file, newKey);
+  // Read back through the checking reader: a file that appeared as a link or with a bad shape is refused, not used.
+  const back = readAgentKey(root);
+  if (!back || back !== k) throw new Error("the agent key in ad's folder isn't readable");
+  return back;
+}
+
+// Key order never changes a signature: the fields are signed sorted by name. `bind` ties the record to where it lives
+// (store, project and name), so a valid record copied to another place or another project does not verify there.
+const canonical = (rec) => JSON.stringify(Object.keys(rec).filter((k) => k !== "mac").sort().map((k) => [k, rec[k]]));
+const macOf = (rec, purpose, bind, key) => createHmac("sha256", key).update(`${DOMAIN}\0${purpose}\0${String(bind ?? "")}\0${canonical(rec)}`).digest("hex");
+
+/** The record with its `mac`. Creates the key on first use. */
+export function sealAgent(rec, purpose, { root, bind = "" } = {}) {
+  need(purpose);
+  const key = ensureAgentKey(root);
+  const body = { ...rec };
+  delete body.mac;
+  return { ...body, mac: macOf(body, purpose, bind, key) };
+}
+
+/** Was this record sealed by this install's agent key for this purpose and place, and not changed since? Never creates the key. */
+export function verifyAgent(rec, purpose, { root, bind = "" } = {}) {
+  try {
+    need(purpose);
+    if (!rec || typeof rec !== "object" || Array.isArray(rec) || typeof rec.mac !== "string" || !/^[0-9a-f]{64}$/.test(rec.mac)) return false;
+    const key = readAgentKey(root);
+    if (!key) return false;
+    const want = Buffer.from(macOf(rec, purpose, bind, key), "hex");
+    const got = Buffer.from(rec.mac, "hex");
+    return want.length === got.length && timingSafeEqual(want, got);
+  } catch {
+    return false;
+  }
+}

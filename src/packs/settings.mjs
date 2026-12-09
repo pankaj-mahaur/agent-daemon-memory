@@ -1,0 +1,101 @@
+// The packs' switches, read on the hook path: node only (no SQLite, no git).
+//   <adRoot>/packs/settings.json   {"packs.enabled": "on", "plan.gate": "auto", ..., "mac": "<hex>"}   sealed with security/user-seal.mjs
+//   env AD_PACKS_<NAME>            may only TIGHTEN a switch (never loosen it)
+// Defaults (decisions D3, D4, D8): packs on; plan gate "auto" (a one-line nudge, a block only in plan-only mode, once per session);
+// handoff draft and inject on; map inject on; usage log "on" (hashes, skill names and outcome codes only); research "local".
+//
+// Every value of a switch is ranked from tightest to loosest, and the default has a rank. A value LOOSER than the default needs the
+// user: it is written only by the user-only path (settings-write.mjs: the dialog code), and read only from a sealed file. So a file
+// that is forged, copied from another install, or unsealed can only say the default or tighter: its loosening values read as the
+// default (settingsFileNote tells doctor so). The environment is the agent's own to set, so it is never a way to loosen.
+//
+// This module only READS (verifySealed): it never seals and never makes the key. The sealing half is settings-write.mjs, which only
+// user-only commands import (a test keeps it out of the MCP server, the store and the hook steps).
+
+import fs from "node:fs";
+import path from "node:path";
+import { adRoot } from "../ad-root.mjs";
+import { SEAL_PURPOSE, verifySealed } from "../security/user-seal.mjs";
+
+/**
+ * key → { values: tightest first, default, env, what }. "Tighter" means less reach: the guard stricter, less data kept or shown,
+ * no network. A privacy switch (handoff.draft, map.inject) is tightest when off and costs nothing to turn off.
+ */
+export const PACK_SETTING_DEFS = Object.freeze({
+  "packs.enabled": Object.freeze({ values: Object.freeze(["on", "off"]), default: "on", env: "AD_PACKS_ENABLED", what: "the packs (plan, handoff, map, skills); off also removes the plan guard" }),
+  "plan.gate": Object.freeze({ values: Object.freeze(["block", "auto", "warn", "off"]), default: "auto", env: "AD_PLAN_GATE", what: "the plan gate: auto nudges, and blocks only in plan-only mode, once per session" }),
+  "handoff.draft": Object.freeze({ values: Object.freeze(["off", "on"]), default: "on", env: "AD_HANDOFF_DRAFT", what: "the facts-only handoff draft at the end of a session" }),
+  "handoff.inject": Object.freeze({ values: Object.freeze(["off", "on"]), default: "on", env: "AD_HANDOFF_INJECT", what: "the one-line handoff state at session start" }),
+  "map.inject": Object.freeze({ values: Object.freeze(["off", "on"]), default: "on", env: "AD_MAP_INJECT", what: "the one-line project map index at session start" }),
+  "evolve.log": Object.freeze({ values: Object.freeze(["off", "on", "snippets"]), default: "on", env: "AD_EVOLVE_LOG", what: "the skill usage log: on keeps hashes, skill names and outcome codes; snippets also keeps prompt text" }),
+  "evolve.research": Object.freeze({ values: Object.freeze(["off", "local", "web"]), default: "local", env: "AD_EVOLVE_RESEARCH", what: "research for skills: local uses repo files and results; web adds cited web research" }),
+});
+export const PACK_SETTING_KEYS = Object.freeze(Object.keys(PACK_SETTING_DEFS));
+
+const rankOf = (key, v) => PACK_SETTING_DEFS[key].values.indexOf(v);
+const norm = (v) => String(v ?? "").trim().toLowerCase();
+/** The value if it is one this switch takes, else null. */
+export const validValue = (key, v) => (Object.hasOwn(PACK_SETTING_DEFS, key) && PACK_SETTING_DEFS[key].values.includes(norm(v)) ? norm(v) : null);
+
+/** Is `value` looser than the switch's default (so setting it is the user's decision: the dialog code)? */
+export const loosensPackSetting = (key, value) => {
+  const v = validValue(key, value);
+  return v !== null && rankOf(key, v) > rankOf(key, PACK_SETTING_DEFS[key].default);
+};
+
+export const packSettingsPath = ({ env = process.env } = {}) => path.join(adRoot({ env }), "packs", "settings.json");
+
+/** The raw file: { rec, signed, present } (rec is {} when missing or unreadable). */
+function readRaw(env) {
+  try {
+    const v = JSON.parse(fs.readFileSync(packSettingsPath({ env }), "utf8"));
+    if (!v || typeof v !== "object" || Array.isArray(v)) return { rec: {}, signed: false, present: true };
+    return { rec: v, signed: verifySealed(v, SEAL_PURPOSE.packSettings, { root: adRoot({ env }) }), present: true };
+  } catch (e) {
+    return { rec: {}, signed: false, present: e?.code !== "ENOENT" };
+  }
+}
+
+/** The file's values that count: all valid ones when it is sealed, otherwise only the default or tighter. */
+export function readPackSettingsFile(env = process.env) {
+  const { rec, signed } = readRaw(env);
+  const out = {};
+  for (const key of PACK_SETTING_KEYS) {
+    const v = validValue(key, rec[key]);
+    if (v === null) continue;
+    if (signed || rankOf(key, v) <= rankOf(key, PACK_SETTING_DEFS[key].default)) out[key] = v;
+  }
+  return out;
+}
+
+/**
+ * Is there a settings file whose loosening values are being ignored? → "unsigned" | "bad-seal" | null
+ * (doctor says so: the file counts as the defaults until `packs config` writes it again).
+ */
+export function packSettingsFileNote({ env = process.env } = {}) {
+  const { rec, signed, present } = readRaw(env);
+  if (!present || signed) return null;
+  const loosens = PACK_SETTING_KEYS.some((k) => validValue(k, rec[k]) !== null && loosensPackSetting(k, rec[k]));
+  if (!loosens) return null;
+  return typeof rec.mac === "string" ? "bad-seal" : "unsigned";
+}
+
+/** One switch's value: the file (sealed, or tighter than the default), then the default; env may only tighten. */
+export function packSetting(key, { env = process.env } = {}) {
+  if (!Object.hasOwn(PACK_SETTING_DEFS, key)) throw new Error(`unknown pack setting ${key}`);
+  const def = PACK_SETTING_DEFS[key];
+  const base = readPackSettingsFile(env)[key] ?? def.default;
+  const fromEnv = validValue(key, env[def.env]);
+  return fromEnv !== null && rankOf(key, fromEnv) < rankOf(key, base) ? fromEnv : base;
+}
+
+/** Every switch as { key, value, default, source, optOut } for `packs status` and doctor. source: "default" | "settings" | "env". */
+export function packSettingsView({ env = process.env } = {}) {
+  const file = readPackSettingsFile(env);
+  return PACK_SETTING_KEYS.map((key) => {
+    const def = PACK_SETTING_DEFS[key];
+    const value = packSetting(key, { env });
+    const source = value === (file[key] ?? def.default) ? (key in file ? "settings" : "default") : "env";
+    return { key, value, default: def.default, source, optOut: "off", what: def.what };
+  });
+}

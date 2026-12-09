@@ -322,7 +322,7 @@ function byText(text, s) {
 }
 
 // ad's own file names, in any folder: where the line's folder isn't known, a write to one of them stops.
-const STATE_NAMES = /^(?:guards[^/]*\.json|guards\.active|episodic\.db[^/]*|install-ledger\.json|projects\.json|rule-events\.jsonl|wrapup\.key|learning-journal[^/]*\.jsonl)$/;
+const STATE_NAMES = /^(?:guards[^/]*\.json|guards\.active|episodic\.db[^/]*|install-ledger\.json|projects\.json|rule-events\.jsonl|wrapup\.key|pack-agent\.key|learning-journal[^/]*\.jsonl)$/;
 
 /**
  * A relative name written from a folder the check can't resolve: the bare-name rules. The switch file's name, ad's
@@ -1196,8 +1196,10 @@ export function readsState(f, s, cwd, cwdKnown) {
     return Boolean(w?.path ? stateRule(w.path, s) || holdsProtected(w.path, s) : w ? byText(w.text ?? "", s) : null);
   }));
 }
-const SEAL_KEY = "wrapup.key";
-const SEAL_TEXT = /wrapup\.key|user-seal|\b(?:sealRecord|ensureSealKey|readSealKey|verifySealed)\b|\bsetVerifySetting\b|protect-cli/i;
+// ad's two signing keys: the user's (wrap-up proposals and the user's switches) and the agent signer's (the packs' records).
+const SEAL_KEYS = Object.freeze(["wrapup.key", "pack-agent.key"]);
+const isSealKeyName = (name) => SEAL_KEYS.includes(name);
+const SEAL_TEXT = /wrapup\.key|pack-agent\.key|user-seal|agent-seal|plan-approve-hook|approve-hook\.mjs|packs[\\/]settings-write|\b(?:sealRecord|ensureSealKey|readSealKey|verifySealed|sealAgent|ensureAgentKey|readAgentKey|verifyAgent)\b|\bsetVerifySetting\b|\bsetPackSetting\b|protect-cli/i;
 
 /** Inline code that names the signing key or the code that seals the user's switches. → a rule or null */
 export function sealCodeRule(code) {
@@ -1211,12 +1213,14 @@ const RECURSIVE_FLAGGED = new Set(["grep", "egrep", "fgrep", "cp", "mv", "instal
 const FLAGS_RECURSE = /^(?:-[A-Za-z]*[rRaAd][A-Za-z]*|--recursive|--archive|--dereference-recursive|--directories=recurse)$/;
 const KEY_READERS = new Set(["cat", "tac", "head", "tail", "less", "more", "nl", "od", "xxd", "hexdump", "base64", "strings", "cp", "mv", "tee", "sort", "uniq", "cut", "paste", "grep", "egrep", "fgrep", "rg", "ag", "sed", "awk", "wc", "diff", "cmp", "dd", "rev", "fold", "fmt", "zcat", "bat", "jq", "python", "python3", "node", "perl", "ruby", "sha256sum", "md5sum", "sum", "cksum", "split", "install", "ln", "rsync", "scp", "tar", "zip"]);
 
-/** Does this path (a glob allowed) name <root>/memory/wrapup.key, for any root? */
+/** Does this path (a glob allowed) name one of ad's signing keys (<root>/memory/wrapup.key, <root>/memory/pack-agent.key), for any root? */
 function namesSealKey(p, s) {
   const segs = segsOf(p, s);
   return s.roots.some((root) => {
-    const want = [...segsOf(root, s), "memory", SEAL_KEY];
-    return segs.length === want.length && want.every((seg, i) => segMayMatch(segs[i], seg, s));
+    return SEAL_KEYS.some((key) => {
+      const want = [...segsOf(root, s), "memory", key];
+      return segs.length === want.length && want.every((seg, i) => segMayMatch(segs[i], seg, s));
+    });
   });
 }
 /** Is this path ad's root itself, or its memory/ folder or something below it (what a search of the root reaches first)? */
@@ -1235,7 +1239,7 @@ function reachesMemory(p, s) {
 }
 
 /**
- * A command that names ad's signing key (<root>/memory/wrapup.key: it seals the user's switches), or reads the folder that
+ * A command that names one of ad's signing keys (<root>/memory/wrapup.key seals the user's switches, pack-agent.key the packs' records), or reads the folder that
  * holds it in bulk. The key by path, by a glob that can match it, or by its bare name when the folder is ad's memory/ or unknown;
  * a recursive reader, copier or archiver (grep -r, rg, cp -r, rsync, tar, zip, find -exec) given the root, its memory/ folder or
  * a folder above them; an expansion or a glob as an argument of a reader while the folder is ad's memory/; a path built at run time
@@ -1257,7 +1261,7 @@ export function sealKeyRule(f, s, cwd, cwdKnown) {
   if (["tar", "bsdtar"].includes(prog) && !tarMake) sources.length = 0;
   // find: a name filter that can't match the key's name leaves it alone.
   const findNames = [...args.join(" ").matchAll(/-(i?name)\s+(?:'([^']*)'|"([^"]*)"|(\S+))/g)].map((m) => ({ ci: m[1] === "iname", pat: m[2] ?? m[3] ?? m[4] }));
-  const findFiltered = findNames.length > 0 && findNames.every((n) => !segMayMatch(n.ci ? n.pat.toLowerCase() : n.pat, SEAL_KEY, { ...s, windows: n.ci, os: n.ci ? "macos" : s.os }));
+  const findFiltered = findNames.length > 0 && findNames.every((n) => SEAL_KEYS.every((key) => !segMayMatch(n.ci ? n.pat.toLowerCase() : n.pat, key, { ...s, windows: n.ci, os: n.ci ? "macos" : s.os })));
   const words = [...sources, ...(f.redirects ?? []).map((r) => r.target)].filter((x) => typeof x === "string" && x);
   // tar -C <dir> <names>: the names are under the dir.
   const tarDir = tarMake ? args[args.findIndex((a) => a === "-C" || a === "--directory") + 1] : null;
@@ -1280,7 +1284,7 @@ export function sealKeyRule(f, s, cwd, cwdKnown) {
         if (s.roots.some((r) => t.startsWith(`${s.fold(r)}/memory/`)) || /\.agent-daemon[\\/]+memory[\\/]+[^\s]*[$`]/.test(t)) return KEY_DENY();
         if (inMemory && reader) return KEY_DENY();
       } else {
-        if (segsOf(w.text ?? "", s).at(-1) === SEAL_KEY) return KEY_DENY();
+        if (isSealKeyName(segsOf(w.text ?? "", s).at(-1))) return KEY_DENY();
         if (inMemory && reader && /[*?[]/.test(w.text ?? "")) return KEY_DENY();
       }
     }
@@ -1299,7 +1303,7 @@ export function sealKeyInLoops(text, s, cwd, cwdKnown) {
       for (const word of braces(word0)) {
         const w = word && pathOf(word, s, cwd, cwdKnown);
         if (w?.path && namesSealKey(w.path, s)) return KEY_DENY();
-        if (w?.text && segsOf(w.text, s).at(-1) === SEAL_KEY) return KEY_DENY();
+        if (w?.text && isSealKeyName(segsOf(w.text, s).at(-1))) return KEY_DENY();
       }
     }
   }
@@ -1325,9 +1329,9 @@ export function judgeReadTool(tool, input, s, cwd) {
       const w = pathOf(word, s, cwd, true);
       if (!w) continue;
       const text = w.path ?? w.text ?? "";
-      if (w.path ? namesSealKey(w.path, s) : segsOf(text, s).at(-1) === SEAL_KEY) return KEY_DENY();
+      if (w.path ? namesSealKey(w.path, s) : isSealKeyName(segsOf(text, s).at(-1))) return KEY_DENY();
       if (w.path && tree && inRootTree(w.path.replace(/[\\/][^\\/]*[*?[{].*$/, ""), s)) return KEY_DENY();
-      if (tree && /wrapup/i.test(text)) return KEY_DENY();
+      if (tree && /wrapup|pack-agent/i.test(text)) return KEY_DENY();
     }
   }
   return null;
