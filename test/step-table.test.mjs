@@ -31,9 +31,10 @@ test("step-table: every row has the documented shape, a core id and a unique nam
   for (const [event, phase] of Object.entries(PHASES)) assert.equal(phase.core.id, `core.${event === "prompt.submit" ? "prompt-submit" : "session-start"}`);
 });
 
-test("step-table: the typed handlers and the session-start tail are empty until a pack registers", () => {
+test("step-table: the typed handlers are empty until a pack registers; the session-start tail holds the pack group", () => {
   assert.deepEqual(TYPED_HANDLERS, []);
-  assert.deepEqual(SESSION_START_TAIL, []);
+  assert.deepEqual(SESSION_START_TAIL.map((h) => h.name), ["packs-group"]);
+  assert.ok(SESSION_START_TAIL.every((h) => typeof h.run === "function"));
   assert.equal(PHASES["prompt.submit"].typedHandlers, TYPED_HANDLERS);
   assert.equal(PHASES["session.start"].tail, SESSION_START_TAIL);
 });

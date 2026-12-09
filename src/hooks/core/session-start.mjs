@@ -24,9 +24,25 @@ export async function sessionStart(ctx) {
     });
   };
   if (plugin && (await pluginSkips("session-start", host))) {
-    const line = await wrapupLine(String(input?.cwd || projectDir(input, host) || process.cwd()));
+    const early = String(input?.cwd || projectDir(input, host) || process.cwd());
+    const line = await wrapupLine(early);
     const both = [pluginNote, line].filter(Boolean).join("\n");
-    print(both ? { systemMessage: both } : {});
+    // The pack group (packs-2 3.5): ad's own entry runs the session start, so the plugin renders the group itself and sends it as context
+    // (ours alone, like the wrap-up line). A `wx` marker in renderPackGroup keeps a second renderer of this start from adding it again.
+    const group = await quietly(async () => {
+      const G = await import("../../packs/session-group.mjs");
+      if (!G.hasPackLines()) return null;
+      const { contextHost } = await import("../host-capabilities.mjs");
+      const recallHost = contextHost(input, { flag: hostFlag, plugin });
+      return G.renderPackGroup({
+        cwd: early,
+        source: typeof input?.source === "string" ? input.source : null,
+        sessionId: input?.session_id ?? null,
+        host: recallHost === "unknown" ? null : recallHost,
+        recallOff: await G.packGroupRecallOff({ cwd: early, recall: recallHost !== "unknown" }),
+      });
+    });
+    print({ ...(both ? { systemMessage: both } : {}), ...(group ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: group } } : {}) });
     return 0;
   }
   // L7 (D3): the rules snapshot's refresh, detached through the launcher, while rules may exist.

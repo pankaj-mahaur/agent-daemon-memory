@@ -68,7 +68,10 @@ export const TAIL_HOOK_MAX_MS = 800;
  * They run inside runSessionStart, so they do not run when ad's own entry owns session start (the plugin's early branch returns
  * before it): that mixed-install case is the plugin's own renderer's job (packs-2 P0.1b / P0.3).
  */
-export const SESSION_START_TAIL = [];
+export const SESSION_START_TAIL = [
+  // The pack group (packs-2 3.5): the packs' one-line states, after the budget. Empty (and free) while no pack has a line.
+  { name: "packs-group", run: (a) => import("../packs/session-group.mjs").then((m) => m.packGroupTail(a)) },
+];
 
 export const PHASES = Object.freeze({
   "prompt.submit": Object.freeze({ typedHandlers: TYPED_HANDLERS, core: core("prompt-submit", { selfSkip: true, run: (ctx) => import("./core/prompt-submit.mjs").then((m) => m.promptSubmit(ctx)) }) }),

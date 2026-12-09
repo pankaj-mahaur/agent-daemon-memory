@@ -241,6 +241,7 @@ say "continue".
 | `view [--all-projects]` | write a read-only HTML page of your learnings, rules and weekly numbers |
 | `report [--days 30] [--weeks 4] [--all-projects] [--json] [--share]` | is memory working here: week by week, what it captured, what waits, what it recalled, how often a rule asked or stopped |
 | `mistakes [--save]` | the corrections you keep typing (read-only, offline); `--save` puts them up for review |
+| `packs status\|off\|config [<key>=<value>]` | the packs' switches: every switch with its default and how to turn it off, whether the stored records verify, whether the session-start lines can show; `off` and a looser value ask for a code in your own terminal. [Details](docs/packs.md) |
 
 
 ## Verification
@@ -255,7 +256,7 @@ skill routes the agent to the right checks and follows your work mode. Details: 
 ## Docs
 
 [Start here](docs/README.md) · [install](docs/install.md) · [hosts](docs/hosts.md) ·
-[support matrix](docs/support-matrix.md) · [review](docs/review.md) ·
+[support matrix](docs/support-matrix.md) · [review](docs/review.md) · [packs](docs/packs.md) ·
 [rules](docs/rules.md) · [FAQ](docs/faq.md) · [known limits](docs/known-limits.md)
 
 Part of [agent-daemon](https://github.com/pankaj-mahaur/Agent-Daemon).

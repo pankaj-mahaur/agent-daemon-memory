@@ -33,3 +33,17 @@ export function sealEpoch(root, epoch = 0) {
     fs.writeFileSync(file, rec, { mode: 0o600 });
   }
 }
+
+/**
+ * Test helper: the packs' settings file and its epoch record, sealed as `packs config` writes them (security/user-seal.mjs), so a test
+ * can start from a user-set loosening (packs.enabled=off) without the dialog. → the settings file's path. `env`-less: `root` is the ad root.
+ */
+export function writeSealedPackSettings(root, values, epoch = 1) {
+  ensureSealKey(root);
+  const settings = path.join(root, "memory", "pack-settings.json");
+  const epochFile = path.join(root, "hooks", "pack-settings-epoch.json");
+  for (const f of [settings, epochFile]) fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(epochFile, `${JSON.stringify(sealRecord({ v: 1, epoch }, SEAL_PURPOSE.packSettingsEpoch, { root }))}\n`, { mode: 0o600 });
+  fs.writeFileSync(settings, `${JSON.stringify(sealRecord({ ...values, epoch, hwm: epoch }, SEAL_PURPOSE.packSettings, { root }), null, 2)}\n`, { mode: 0o600 });
+  return settings;
+}
