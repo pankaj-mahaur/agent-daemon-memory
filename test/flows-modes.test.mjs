@@ -16,7 +16,7 @@ import { renderCodex } from "../src/flows/render-codex.mjs";
 import { loadPack, renderPack, PACK_NAMES, PACKS_DIR } from "../src/flows/packs.mjs";
 import { computeContext, offGrammar } from "../src/flows/context.mjs";
 import { CORE_PRESETS, MODE_PRESETS, PRESET_MODES, STRICTNESS_ORDER, contextRows, parseOverride, resolveRunMode } from "../src/flows/modes.mjs";
-import { MODES, MODE_NAMES, STRICTNESS, TIGHTENING, combinedMeaning, isTightening, label, meaning, strictest } from "../src/work-mode-core.mjs";
+import { MODES, MODE_NAMES, STRICTNESS, TIGHTENING, combinedMeaning, label, meaning, strictest } from "../src/work-mode-core.mjs";
 import * as WM from "../src/hooks/work-mode.mjs";
 import { personalHits } from "../src/flows/packs.mjs";
 import { PRODUCT } from "../src/product.mjs";
@@ -27,6 +27,9 @@ const TREE = renderClaude(SRC);
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "flows-modes-"));
 const MODES_ONLY = MODE_NAMES.filter((m) => m !== "auto");
 const SOURCES = ["user", "tool", "detected", "none"];
+/** The modes an override or a tool call may name, written out: a gate or a pace that only holds the agent back. */
+const TIGHT = ["plan-only", "read-only", "guided", "part-by-part", "step-through"];
+const tight = (m) => TIGHT.includes(m);
 const rank = (modes) => Math.max(0, ...modes.map((m) => STRICTNESS[m] ?? 0));
 
 // ---- the mapping (11 §4) --------------------------------------------------------------------
@@ -73,7 +76,7 @@ test("every shipped preset has a default, and its text carries it", () => {
     const b = d.then.length ? d.then.join(" + ") : "auto";
     assert.ok(text.includes(`Default for this preset: ${a === b ? a : d.gate ? `${a} until ${d.gate}, then ${b}` : `${a}, then ${b}`}.`), `${p}: the default line`);
     assert.ok(text.includes("work-mode-line:"), `${p}: reads the line`);
-    assert.ok(text.includes(`--session "\${CLAUDE_SESSION_ID}" --preset ${p}`), `${p}: the facts command carries the real session id`);
+    assert.ok(text.includes(`!\`node "\${CLAUDE_PLUGIN_ROOT}/server/flows.mjs" context --host claude-code --project "\${CLAUDE_PROJECT_DIR}" --session "\${CLAUDE_SESSION_ID}" --preset ${p}\``), `${p}: the facts command carries the real session id`);
     assert.ok(text.includes("`memory_mode`"), `${p}: the tool fallback`);
   }
   for (const name of PACK_NAMES) {
@@ -105,14 +108,14 @@ test("matrix: every preset x session mode x source x readable leg obeys the thre
           const tag = `${preset} / ${modes.join("+") || "auto"} / ${source} / ${readable ? "read" : "fallback"}`;
           assert.match(r.line, /^Mode: /, tag);
           // user-set only: a user's mode is acted on in full; a tool call's only when it tightens (a gate or a pace but nonstop); a detected or unread one never
-          const actedModes = !readable ? [] : source === "user" ? modes : source === "tool" ? modes.filter(isTightening) : [];
+          const actedModes = !readable ? [] : source === "user" ? modes : source === "tool" ? modes.filter(tight) : [];
           const acted = actedModes.length > 0;
           if (!acted) {
             assert.deepEqual(r.phases.map((p) => p.modes), none.phases.map((p) => p.modes), `${tag}: only the default`);
             assert.equal(r.line.replace(/ \(.*$/, ""), none.line.replace(/ \(.*$/, ""), `${tag}: the same words`);
           }
           // the suggestion shows for a detected mode, and only then
-          const toSuggest = !readable ? [] : source === "detected" ? modes : source === "tool" ? modes.filter((m) => !isTightening(m)) : [];
+          const toSuggest = !readable ? [] : source === "detected" ? modes : source === "tool" ? modes.filter((m) => !tight(m)) : [];
           assert.equal(r.suggestion !== null, toSuggest.length > 0, `${tag}: suggestion`);
           if (r.suggestion) {
             assert.deepEqual(r.suggestion, toSuggest, tag);
@@ -566,9 +569,10 @@ test("the command sets the user source, the memory_mode tool sets tool, a notice
 // ---- the override is applied by code, and only a tightening word applies --------------------------
 
 test("an override word applies only if it tightens: an agent can't claim a commit, a push or no waiting through the arguments", () => {
+  assert.deepEqual([...TIGHTENING], TIGHT, "the list of words an override or a tool call may name");
   for (const w of MODE_NAMES) {
     const r = resolveRunMode({ preset: "build", override: w });
-    const applied = TIGHTENING.includes(w);
+    const applied = tight(w);
     assert.deepEqual(r.phases.map((p) => p.modes), applied ? [[w], [w]] : [[], []], w);
     assert.equal(r.overrideIgnored, applied ? null : "not-tightening", w);
     if (!applied) assert.match(r.line, /the override word was not applied, an override only tightens and is never commit-each, ship or nonstop/, w);

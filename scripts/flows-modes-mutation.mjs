@@ -81,10 +81,10 @@ const MUTANTS = [
   ["stricter wins", WORKFLOW, "workflow arg: the strictest pace no longer filters", "FLOWS.modeRank[x] === top))", "true))"],
   ["stricter wins", WORKFLOW, "workflow arg: guided and read-only no longer drop nonstop", "if (m.includes('nonstop') && (m.includes('guided') || m.includes('read-only'))) m = m.filter((x) => x !== 'nonstop')", ""],
   // ---- override tightens only
-  ["override tightens only", CORE, "an override may name ship", '"part-by-part", "step-through"]);', '"part-by-part", "step-through", "ship"]);'],
-  ["override tightens only", CORE, "an override may name commit-each", '"part-by-part", "step-through"]);', '"part-by-part", "step-through", "commit-each"]);'],
-  ["override tightens only", CORE, "an override may name nonstop", '"part-by-part", "step-through"]);', '"part-by-part", "step-through", "nonstop"]);'],
-  ["override tightens only", CORE, "an override may name loop", '"part-by-part", "step-through"]);', '"part-by-part", "step-through", "loop"]);'],
+  ["override tightens only", CORE, "an override may name ship", '"guided", "part-by-part", "step-through"]);', '"guided", "part-by-part", "step-through", "ship"]);'],
+  ["override tightens only", CORE, "an override may name commit-each", '"guided", "part-by-part", "step-through"]);', '"guided", "part-by-part", "step-through", "commit-each"]);'],
+  ["override tightens only", CORE, "an override may name nonstop", '"guided", "part-by-part", "step-through"]);', '"guided", "part-by-part", "step-through", "nonstop"]);'],
+  ["override tightens only", CORE, "an override may name loop", '"guided", "part-by-part", "step-through"]);', '"guided", "part-by-part", "step-through", "loop"]);'],
   ["override tightens only", MODES, "any real mode is an override", "typeof w === \"string\" && isTightening(w);", "typeof w === \"string\" && MODE_NAMES.includes(w);"],
   ["override tightens only", MODES, "the override is ignored", "const ov = isOverrideWord(override) ? [override] : [];", "const ov = [];"],
   ["override tightens only", MODES, "a refused word is not said", 'if (r.overrideIgnored === "not-tightening") notes.push(', "if (false) notes.push("],
@@ -92,7 +92,7 @@ const MUTANTS = [
   ["override tightens only", MODES, "the override row is not in the facts block", "if (override) rows.push(", "if (false) rows.push("],
   ["override tightens only", CONTEXT, "the facts block drops the override", "session: readSessionMode(project, { root, session }), override })", "session: readSessionMode(project, { root, session }), override: null })"],
   ["override tightens only", CLI, "the CLI ignores --override", 'override = /^[A-Za-z][A-Za-z-]{0,19}$/.test(v) ? v.toLowerCase() : "invalid";', "override = null;"],
-  ["override tightens only", CLI, "the CLI takes an odd word as a real one", ': "invalid";', ': "ship";'],
+  ["override tightens only", CLI, "the CLI takes an odd word as a real one", ': "invalid";', ': "plan-only";'],
   // ---- the session is the real one
   ["real session", CORE, "the session id is ignored (newest in the folder)", 'const exact = typeof session === "string" && session !== "";', "const exact = false;"],
   ["real session", CORE, "a session with no record falls back to the folder", "const id = exact ? session : currentSession(cwd, { root });", "const id = (exact && fs.existsSync(fileOf(session, root))) ? session : currentSession(cwd, { root });"],
@@ -115,8 +115,8 @@ const MUTANTS = [
 
 const originals = new Map([...new Set(MUTANTS.map((m) => m[1]))].map((f) => [f, fs.readFileSync(f, "utf8")]));
 if (process.argv.includes("--check")) {
-  const missing = MUTANTS.filter(([, file, , from]) => !originals.get(file).includes(from)).map((m) => m[2]);
-  console.log(missing.length ? `anchors missing: ${missing.join("; ")}` : `${MUTANTS.length} anchors found`);
+  const missing = MUTANTS.filter(([, file, , from]) => originals.get(file).split(from).length !== 2).map((m) => m[2]);
+  console.log(missing.length ? `anchors missing or not unique: ${missing.join("; ")}` : `${MUTANTS.length} anchors found`);
   process.exit(missing.length ? 1 : 0);
 }
 const restore = () => {
