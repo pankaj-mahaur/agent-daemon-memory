@@ -35,6 +35,8 @@ Implement (`implementer`, `balanced`) → verify and write the run's diff (`test
 
 {{> workflow}}
 
+{{> verify-steps}}
+
 {{> finish}}
 
 The approval also offers "then iterate": after Apply, `/{{f}}:iterate --plan` loops on the same plan until the checks pass the bar.

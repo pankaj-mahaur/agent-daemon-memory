@@ -2,6 +2,8 @@
 // skill names no flows name may take (`prove` is a typed alias).
 // Data only; the checks in validate.mjs and budgets.mjs read it.
 
+import { PRODUCT } from "../product.mjs";
+
 /** The F1-lite presets, and the ones only F1-full ships (an install with both is a full version). */
 export const LITE_PRESETS = Object.freeze(["build", "iterate", "critique", "parallel"]);
 export const FULL_PRESETS = Object.freeze(["fix", "project"]);
@@ -40,3 +42,13 @@ export const HOST_BUNDLED = Object.freeze([
   "schedule", "init", "security-review", "review", "ship", "steward", "update-config",
   "keybindings-help", "claude-api", "workflow-authoring", "plugin-authoring", "fewer-permission-prompts",
 ]);
+
+/**
+ * The memory server's verify tools (the verify pack's MCP API): the only memory-package capability a run role
+ * has, and only these two roles. A plugin's MCP tools are mcp__plugin_<plugin>_<server>__<tool> and an installed
+ * server's are mcp__<server>__<tool>, so a role lists both spellings (an unknown name in `tools:` is ignored).
+ */
+export const VERIFY_TOOLS = Object.freeze(["verify_run", "verify_trust", "verify_status"]);
+export const VERIFY_ROLES = Object.freeze(["tester", "validator"]);
+export const verifyToolNames = () =>
+  VERIFY_TOOLS.flatMap((t) => [`mcp__plugin_${PRODUCT.plugin}_${PRODUCT.mcpServerKey}__${t}`, `mcp__${PRODUCT.mcpServerKey}__${t}`]);

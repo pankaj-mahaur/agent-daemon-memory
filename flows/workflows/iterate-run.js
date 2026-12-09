@@ -9,20 +9,22 @@ const baseline = await call('tester', ['Baseline: run these checks once and reco
 let rounds = 0
 let verdict = 'CONTINUE'
 let last = ''
+let proof = verification('')
 while (rounds < caps.rounds) {
   rounds++
   if (rounds > 1) newRound()
   const start = usage.length
   const room = () => caps.perRound - (usage.length - start)
   await call(builder, [rounds === 1 ? 'Build:' : 'Fix what the last round found:', A.task, A.plan ? 'Plan:\n' + A.plan : '', last], 'build-' + rounds)
-  const v = await call('tester', ['Run these checks, compare with the baseline, then snapshot and write the run diff:', ...checks, 'Baseline:', text(baseline)], 'verify-' + rounds, { snapshot: true })
+  const v = await call('tester', ['Run these checks, compare with the baseline, then snapshot and write the run diff:', ...checks, ...verifyAsk(), 'Baseline:', text(baseline)], 'verify-' + rounds, { snapshot: true })
+  proof = verification(v)
   if (room() >= 2) {
-    const r = await call('reviewer', ['Lens: correctness. Review the run diff in the meta folder. Bar: ' + bar], 'review-' + rounds)
+    const r = await call('reviewer', ['Lens: correctness. Review the run diff in the meta folder. Bar: ' + bar, ...verifyNote(proof)], 'review-' + rounds)
     last = text(await call('validator', ['Validate these findings. End with CONFIRMED-BLOCKING: <count of confirmed findings at or above the bar>.', text(r)], 'validate-' + rounds))
   }
   if (blocking(last) === 0 && room() >= 1) {
-    verdict = /^\s*STOP\b/.test(text(await call('evaluator', ['Exit bar: ' + bar + ', no new failures against the baseline.', 'Checks:', text(v), 'Findings:', last], 'exit-' + rounds))) ? 'STOP' : 'CONTINUE'
+    verdict = /^\s*STOP\b/.test(text(await call('evaluator', ['Exit bar: ' + bar + ', no new failures against the baseline.', 'Checks:', text(v), ...verifyNote(proof), 'Findings:', last], 'exit-' + rounds))) ? 'STOP' : 'CONTINUE'
     if (verdict === 'STOP') break
   }
 }
-return done({ rounds, verdict, residual: last })
+return done({ rounds, verdict, residual: last, verification: proof })

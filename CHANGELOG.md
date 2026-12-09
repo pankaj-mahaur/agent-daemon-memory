@@ -59,6 +59,16 @@
   tool input are judged as a file tool's when a host routes the call to the check; ad's own entry
   matches the shell and Write/Edit tools only, which `doctor` now says.
 
+- New (verify x flows): the flows `tester` and `validator` roles list the memory server's `verify_run`,
+  `verify_trust` and `verify_status` tools (both MCP prefixes) and nothing else of the memory package: the
+  rule that run roles never run the package's commands or `ad` stays, with these three tools as its only
+  exception. A run's test step calls `verify_run` in the run's workspace on the agent budget and
+  `verify_trust` against the run's base snapshot; the verdict and trust flags go into the review input and
+  the run result's `verification`. Only the verdict `pass` is a pass (`counts-unknown`, `incomplete`,
+  `not-run`, `nothing`, `no-tests`, a missing line or an odd word are not), and without the memory
+  server flows says verification was not run. `read-only` and `plan-only` runs skip `verify_run`
+  (the engine answers `not-run`). `prove` is a typed alias of `verify-change` with no router of its own, and
+  `next` lists it. See [verification](docs/verification.md#flows-runs-and-verification).
 - Feature: flows, the typed presets for Claude Code (`/flow:build`, `iterate`, `critique`, `parallel`,
   `fix`, `project`), ships from this repository as a second plugin, `flow`, in the same marketplace and
   version as `agent-daemon-memory`. It depends on memory (`>=<line>.0-0 <next major`), and memory is

@@ -3,7 +3,7 @@
 // agent() call with an agentType. Pure: { path: text } in, findings out.
 
 import { parseFrontmatter } from "./sources.mjs";
-import { HOST_BUNDLED, MEMORY_AGENTS, MODEL_SKILLS, PRESETS, READ_ONLY_ROLES, READ_TOOLS, SKILL_ROLE, TYPED_BLOCKS, LATER_BLOCKS, WEB_ROLES, WEB_TOOLS } from "./catalog.mjs";
+import { HOST_BUNDLED, MEMORY_AGENTS, MODEL_SKILLS, PRESETS, READ_ONLY_ROLES, READ_TOOLS, SKILL_ROLE, TYPED_BLOCKS, LATER_BLOCKS, VERIFY_ROLES, WEB_ROLES, WEB_TOOLS, verifyToolNames } from "./catalog.mjs";
 import { CONTEXT_ALLOWED_TOOLS } from "./render-claude.mjs";
 
 const META = /^export const meta = \{ name: '([a-z][a-z0-9-]*)', description: '([^'\\\n]*)' \}$/;
@@ -60,10 +60,20 @@ export function validateTree(tree) {
       if ("model" in front) add(file, "agent-model", "a role file carries no model: the run passes a per-call alias only where the tier rule gives one");
       const tools = String(front.tools ?? "").split(",").map((t) => t.trim()).filter(Boolean);
       if (!tools.length) add(file, "tools", "a role lists its tools");
+      // The memory server's three verify tools belong to the tester and the validator, exactly those, and no other MCP tool to any role.
+      const verifyNames = verifyToolNames();
+      const mcp = tools.filter((t) => t.startsWith("mcp__"));
+      if (VERIFY_ROLES.includes(role)) {
+        const missing = verifyNames.filter((t) => !tools.includes(t));
+        if (missing.length) add(file, "verify-tools", `${role} lists the three verify tools by both prefixes; missing ${missing.join(", ")}`);
+      }
+      const strayMcp = mcp.filter((t) => !(VERIFY_ROLES.includes(role) && verifyNames.includes(t)));
+      if (strayMcp.length) add(file, "mcp-tools", `${role} gets no MCP tool but the memory server's verify tools on the tester and the validator, not ${strayMcp.join(", ")}`);
       if (READ_ONLY_ROLES.includes(role)) {
         // A web role reads the web only: web tools and repo-reading tools never meet in one role.
         const allowed = WEB_ROLES.includes(role) ? WEB_TOOLS : READ_TOOLS;
-        const extra = tools.filter((t) => !allowed.includes(t));
+        // The validator's verify tools are the one read-only exception (they check findings; verify_status and verify_trust write nothing).
+        const extra = tools.filter((t) => !allowed.includes(t) && !(VERIFY_ROLES.includes(role) && verifyNames.includes(t)));
         if (extra.length) add(file, "read-only", `a read-only role gets only ${allowed.join(", ")}, not ${extra.join(", ")}`);
       } else if (tools.some((t) => WEB_TOOLS.includes(t))) {
         add(file, "web-tools", `only ${WEB_ROLES.join(", ")} gets web tools`);

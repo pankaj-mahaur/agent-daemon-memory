@@ -131,6 +131,17 @@ for you (`/agent-daemon-memory:verify-run`).
   scanning folders. A run that did not record `worktreeOf` is not listed.
 - Results are scrubbed of secret-shaped text. One run per folder at a time.
 
+## Flows runs and verification
+
+A flows run (`/flow:build`, `iterate`, `fix`, `parallel`) uses the three tools above, so a run's tests carry the same evidence as a change you verify yourself. There is one verification surface: the flows `prove` command is a typed alias of `verify-change` and has no router of its own.
+
+- **Who has the tools.** Only the flows `tester` and `validator` roles list `verify_run`, `verify_trust` and `verify_status`, under both MCP prefixes (`mcp__plugin_agent-daemon-memory_agent-daemon-memory__<tool>` for the plugin, `mcp__agent-daemon-memory__<tool>` for an installed server). They are tools, not commands: the rule that run roles never run the package's commands, or `ad`, stays, and these three are the only exception. No other role has an MCP tool, and `test/flows-verify.test.mjs` fails if a fourth tool is added or one is dropped.
+- **The test step.** After the checks, the `tester` calls `verify_run` with the run's workspace as `cwd` and the `agent` budget, then `verify_trust` with the same `cwd` and `base` = the run's base snapshot, so a test the run skipped, weakened or deleted is flagged against your state, not the run's own. The run's state lands under the workspace's own folder, and `verify_status` with that `cwd` (or the project's, which lists the newest worktree run) shows it.
+- **The review input.** The reviewers and the evaluator get the verdict and the trust line as evidence, and the run result carries them as `verification` (`verdict`, `passed`, `trust`). The main thread calls `verify_status` before it says a run is done.
+- **Only `pass` is a pass.** `fail`, `incomplete` (a planned test step did not run), `counts-unknown` (tests ran, exit 0, counts unknown, as a plain `node test.js` does), `nothing`, `no-tests` and `not-run` are shown as they are. A report with no verify line, an unknown word, or a pass mixed with another verdict is not a pass either.
+- **Without the memory server** the tools are missing: the tester says so, the review input says "NOT RUN (the memory server's verify tools were not available; the checks ran as plain commands and carry no verify evidence)", and the run never claims a pass. Flows requires the memory plugin on Claude Code; on other hosts it is optional.
+- **Work modes.** In `read-only` and `plan-only` the engine answers `not-run` and runs nothing; the run reports that and writes no verify state. The run cannot widen a mode or the budget.
+
 ## Lessons from repeated failures
 
 When the same check fails for the same reason in two or more verify runs ("the tests need

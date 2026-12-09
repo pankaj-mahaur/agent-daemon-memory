@@ -134,6 +134,22 @@ const blocking = (v) => Number(/CONFIRMED-BLOCKING:\s*(\d+)/.exec(text(v))?.[1] 
 const checks = Array.isArray(A.checks) ? A.checks.filter((c) => typeof c === 'string').slice(0, 8) : []
 const picks = Array.isArray(A.picks) && A.picks.length ? A.picks.filter((p) => typeof p === 'string').slice(0, 4) : []
 const builder = picks.length ? 'implementer-skills' : 'implementer'
+// Verification (the memory server's verify tools, called by the tester): what they said is read back from the
+// tester's report and goes into the review input. Fail-closed: only the verdict word `pass` on every VERIFY-RUN line
+// is a pass; counts-unknown, incomplete, not-run, nothing, no-tests, fail, an unknown word or no line at all is not.
+const VERIFY_SAYS = { pass: 'pass', fail: 'FAILED', incomplete: 'INCOMPLETE (a planned check did not run, or its counts are unknown)', 'counts-unknown': 'RAN, EXIT 0, COUNTS UNKNOWN', nothing: 'NOTHING WAS VERIFIED', 'no-tests': 'NO TESTS FOUND', 'not-run': 'NOT RUN (the work mode runs nothing)', unavailable: 'NOT RUN (the memory server\'s verify tools were not available; the checks ran as plain commands and carry no verify evidence)' }
+const verifyAsk = (root = A.root) => {
+  const where = String(root).replace(/\\/g, '/')
+  return ['After the checks, verify with the memory server\'s tools, not the shell: call verify_run with {"cwd": "' + where + '", "budget": "agent"}, then verify_trust with {"cwd": "' + where + '", "base": "' + A.base + '"}.', 'End your report with the lines VERIFY-RUN: <verdict word> and VERIFY-TRUST: <flags or none>, as your rules say. Without the tools: VERIFY-RUN: unavailable.']
+}
+function verification(reply) {
+  const t = text(reply)
+  const words = [...t.matchAll(/^[ \t>*-]*VERIFY-RUN:[ \t]*([A-Za-z][A-Za-z-]*)/gim)].map((m) => m[1].toLowerCase()).map((w) => (Object.prototype.hasOwnProperty.call(VERIFY_SAYS, w) ? w : 'unavailable'))
+  const trust = [...t.matchAll(/^[ \t>*-]*VERIFY-TRUST:[ \t]*(.+)$/gim)].map((m) => m[1].trim().slice(0, 300))
+  const verdict = words.length ? (words.find((w) => w !== 'pass') ?? 'pass') : 'unavailable'
+  return { verdict, passed: verdict === 'pass', trust: trust.length ? trust.join(' | ') : null }
+}
+const verifyNote = (v) => ['Verification evidence (the memory server\'s verify tools, in the run root, trust against the base snapshot ' + A.base + '):', '- verify_run: ' + VERIFY_SAYS[v.verdict] + (v.passed ? '' : '. This is not a pass: do not treat the change as verified.'), '- verify_trust: ' + (v.trust ?? 'not reported') + '. A skipped, weakened or deleted test is a finding to check.']
 const done = (extra) => ({ runId: A.runId, profile, family, caps, relaunch, spawned: usage.length, usage, snapshots: shas, ...extra })
 if (typeof A.goal !== 'string' || !A.goal) fail('no goal')
 const scope = typeof A.scope === 'string' ? A.scope : ''

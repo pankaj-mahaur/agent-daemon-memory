@@ -106,6 +106,16 @@ Saved for review. Once you accept them (agent-daemon-memory review), they apply 
 
 GitHub Copilot has no workflow scripts: run the steps yourself, in order. Spawn each role as the agent `flow-<role>` with the round count, the run's root and the effort from the role table in the spawn text. Planning and review may run in parallel; **writes and tests run one part at a time**, never two writers at once. The brakes are in code: start the counters once with `<flows-cli> runs start <run-id> <preset>`, then run `<flows-cli> runs step <run-id> round` before each round, `<flows-cli> runs step <run-id> spawn <n>` before spawning `n` agents at once and, in `parallel` only (the one preset with a part cap), `<flows-cli> runs step <run-id> part` before each part; the other presets have no part counter, so don't call it. On a `flow-step: stop …` line (exit 3) don't start it: stop at the cap even if the bar isn't met, and say which cap stopped the run. At the end run `<flows-cli> runs finish <run-id> done|stopped|dropped`, adding `--lesson "<lesson>"` (at most 3) for the retro's lessons: they are saved for the user's review, never applied.
 
+### Verification evidence
+
+When the memory server is connected, the `tester` verifies with its tools, not the shell, after it runs the checks: `verify_run` (budget `agent`, cwd = the run's workspace root) and `verify_trust` (cwd = the same root, base = the run's base snapshot, so a test the run skipped, weakened or deleted is flagged). Their verdict and trust flags go into the review input, and the run result carries them as `verification`.
+
+- Only the verdict `pass` is a pass. `fail`, `incomplete`, `counts-unknown` (tests ran, exit 0, counts unknown), `nothing`, `no-tests` and `not-run` are reported as they are, never as passing.
+- A read-only or plan-only work mode runs nothing: `verify_run` answers `not-run` and the run says so.
+- Without the memory server the verify tools are missing: say "verification was not run: the checks ran as plain commands and carry no verify evidence", and never claim a pass from them.
+
+Before you say done, with the memory server connected, call `verify_status` with cwd = the run's workspace root as the evidence gate, and give the run's `verification` verdict word with the checks' evidence. If it is not `pass`, the answer is "not verified", with the word.
+
 With the `ad` runtime, background workers are an alternative the start question may name; print it, never run it:
 
 ```print

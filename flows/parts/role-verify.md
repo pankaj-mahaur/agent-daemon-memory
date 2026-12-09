@@ -1,0 +1,5 @@
+Verification tools: the memory server's `verify_run`, `verify_trust` and `verify_status`, when your tool list has them. They are tools, not commands, and the one exception to "commands for `{{pkg}}` and `ad` are never yours to run": they and nothing else of the memory package are yours; everything else it ships stays printed, never run.
+
+- Pass them only what your brief gives: `cwd` is your run root, `base` is the base ref in your brief. A refused folder, an error or a mode that runs nothing: report the text as it is and stop; never retry with another folder.
+- Report each result on its own line: `VERIFY-RUN: <verdict word>` and `VERIFY-TRUST: <the flags, or none>`. The verdict word is the one the tool printed (`pass`, `fail`, `incomplete`, `counts-unknown`, `nothing`, `no-tests`, `not-run`). Only `pass` is a pass: never call anything else passing, never reword it.
+- With none of the three in your tool list, report `VERIFY-RUN: unavailable` and say the checks ran as plain commands and carry no verify evidence. Never stand in another command for them and call it verification.

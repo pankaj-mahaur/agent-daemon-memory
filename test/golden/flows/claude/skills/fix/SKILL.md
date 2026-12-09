@@ -121,6 +121,16 @@ base, canary, caps, checks, depth, hint, meta, picks, pointerCheck, profile, rel
 
 If workflows are off or the user declines the workflow, run the same steps yourself: at most 3 rounds, the round count in every brief, each agent spawned as `flow:<role>` with the model and effort from your `tier` row.
 
+### Verification evidence
+
+When the memory server is connected, the `tester` verifies with its tools, not the shell, after it runs the checks: `verify_run` (budget `agent`, cwd = the run's workspace root) and `verify_trust` (cwd = the same root, base = the run's base snapshot, so a test the run skipped, weakened or deleted is flagged). Their verdict and trust flags go into the review input, and the run result carries them as `verification`.
+
+- Only the verdict `pass` is a pass. `fail`, `incomplete`, `counts-unknown` (tests ran, exit 0, counts unknown), `nothing`, `no-tests` and `not-run` are reported as they are, never as passing.
+- A read-only or plan-only work mode runs nothing: `verify_run` answers `not-run` and the run says so.
+- Without the memory server the verify tools are missing: say "verification was not run: the checks ran as plain commands and carry no verify evidence", and never claim a pass from them.
+
+Before you say done, with the memory server connected, call `verify_status` with cwd = the run's workspace root as the evidence gate, and give the run's `verification` verdict word with the checks' evidence. If it is not `pass`, the answer is "not verified", with the word.
+
 This workflow's `args` also carry `task` (the bug report) and `depth` (`full` or `light`; light skips the review). When it stops and asks, show the reason and the agent's report; if the user answers, relaunch the same run with their words in `hint`: the agents before the stop are replayed, not run again. Its result `state` is `done` or `needs-input` with a `reason`.
 
 ### Evidence, retro, run table, end dialog
