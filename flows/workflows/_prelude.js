@@ -24,12 +24,15 @@ const caps = Object.freeze({
 })
 const family = FLOWS.families.includes(A.session) ? A.session : 'unknown'
 const profile = FLOWS.profiles.includes(A.profile) ? A.profile : 'default'
+// The work mode the main thread decided (12 M3): workflow agents never read the mode themselves, so it arrives as an
+// arg (a list of mode names, or one string). Only known names pass; it goes into every agent's brief.
+const wmodes = (Array.isArray(A.mode) ? A.mode : typeof A.mode === 'string' ? A.mode.split(/[\s+,]+/) : []).filter((m) => FLOWS.modes.includes(m)).slice(0, 5)
 const usage = []
 const text = (v) => (typeof v === 'string' ? v : JSON.stringify(v ?? ''))
 // Windows paths travel with forward slashes (C:/dir/...), as templates.mjs writes them.
 const q = (s) => '"' + String(s).replace(/\\/g, '/') + '"'
 const ANCHOR = ['Git lines: git -C "<root>" <subcommand> ..., only status, diff, log, show, ls-files, rev-parse, cat-file, grep and the lines given here.', 'Every other Bash line: cd "<root>" && <command>.', 'Never put that prefix in front of a git line: it always prompts. The run guard denies anything else.']
-const brief = (lines, root = A.root) => ['Run root: ' + root, 'Meta folder: ' + A.meta, 'Run id: ' + A.runId, ...ANCHOR, ...lines].join('\n')
+const brief = (lines, root = A.root) => ['Run root: ' + root, 'Meta folder: ' + A.meta, 'Run id: ' + A.runId, ...(wmodes.length ? ['Work mode for this run: ' + wmodes.join(' + ') + '. ' + FLOWS.modeRule] : []), ...ANCHOR, ...lines].join('\n')
 const shas = {}
 let snaps = 1 // end-0 is always named: the baseline (or the first agent, before any edit)
 // The snapshot lines (runtime/src/flows/templates.mjs snapshotLines; a test keeps them equal).

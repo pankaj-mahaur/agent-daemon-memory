@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Feature: work modes drive the flows presets. Every preset (the six `/flow:*` ones and the
+  pack recipes) declares a default work mode, reads the session's mode and runs in the
+  stricter of the two. It acts only on a mode the user set (their command or the
+  `memory_mode` tool); a mode noticed in a prompt is shown as a suggestion and not applied.
+  The first line of each run states the active mode and where it came from, and a one-word
+  override (`mode:<name>` first in the arguments) applies to that run only and is never
+  saved. `plan-only` + `loop` and `part-by-part` + `commit-each` now have their own
+  meanings. `flows context` takes `--preset <name>` and adds the session's mode as rows of
+  the facts block; the workflows take the final modes as a `mode` argument. The
+  `memory_mode` answer now says whether the mode was set by you or noticed in your prompt.
+  `scripts/flows-modes-mutation.mjs` checks the user-set-only and stricter-wins guards.
+- Change: the built-in work-mode phrase table is plain English only. Your own phrasings go
+  in `~/.agent-daemon/work-mode-phrases.json` (mode names as keys, a list of phrases each).
+- Change: flows' own word for where a run's edits go is "workspace" everywhere: `flows state
+  init` takes `--workspace workspace|critique|main-thread` (was `--mode`), and the run
+  pointer's key is `workspace`.
 - Feature: flows, the typed presets for Claude Code (`/flow:build`, `iterate`, `critique`, `parallel`,
   `fix`, `project`), ships from this repository as a second plugin, `flow`, in the same marketplace and
   version as `agent-daemon-memory`. It depends on memory (`>=<line>.0-0 <next major`), and memory is

@@ -16,21 +16,21 @@ import { PLAN_CLEAR_CONTEXT_PREFIX } from "../src/hooks/generated-prompts.mjs";
 const HOOK = fileURLToPath(new URL("../bin/hook.mjs", import.meta.url));
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "ad-mode-"));
 
-test("detection: positives in English and Hinglish", () => {
+test("detection: positives, plain English", () => {
   const cases = {
     "plan first, then we build the parser": ["plan-only"],
-    "abhi code mat karo, sirf plan": ["plan-only"],
-    "abhi bas check karo ki login kyu fail hai": ["read-only"],
+    "don't code yet, just plan": ["plan-only"],
+    "just check why the login fails": ["read-only"],
     "just tell me what this function does": ["read-only"],
-    "give me the command, me khud karunga": ["guided"],
+    "give me the command, I will run it": ["guided"],
     "do these fixes one by one": ["part-by-part"],
-    "go on, finish the rest": ["nonstop"],
-    "tum khud se karte rho bina ruke": ["nonstop"],
+    "keep going, finish it all": ["nonstop"],
+    "do it without stopping": ["nonstop"],
     "use sub agents for the three packages": ["parallel"],
     "keep working until it's done, loop mode": ["loop"],
-    "ok commit and next": ["commit-each"],
+    "ok commit each part": ["commit-each"],
     "push it": ["ship"],
-    "ek ek karke karo, commit karke next": ["part-by-part", "commit-each"],
+    "do it part by part, commit after each": ["part-by-part", "commit-each"],
   };
   for (const [prompt, want] of Object.entries(cases)) assert.deepEqual(WM.detectModes(prompt), want, prompt);
 });
@@ -40,8 +40,8 @@ test("detection: negatives, and the combining rules", () => {
     assert.deepEqual(WM.detectModes(p), [], p);
   }
   // read-only can't combine with a writer; guided and read-only override nonstop.
-  assert.deepEqual(WM.detectModes("just check, then go on and commit each part"), ["read-only"]);
-  assert.deepEqual(WM.detectModes("guide me, go on"), ["guided"]);
+  assert.deepEqual(WM.detectModes("just check, then keep going and commit each part"), ["read-only"]);
+  assert.deepEqual(WM.detectModes("guide me, keep going"), ["guided"]);
   assert.match(WM.combine(["read-only", "ship"]).note, /read-only kept/);
 });
 
@@ -52,7 +52,7 @@ test("command: set, get, off, unknown; a user-set mode wins over a detected one"
   let r = step(`/${PRODUCT.plugin}:mode part-by-part commit-each`);
   assert.match(r.systemMessage, /work mode part-by-part \+ commit-each/);
   assert.deepEqual(WM.readMode(s, { root }), { ...WM.readMode(s, { root }), modes: ["part-by-part", "commit-each"], source: "user" });
-  r = step("abhi bas check karo");
+  r = step("just check this please");
   assert.deepEqual(WM.readMode(s, { root }).modes, ["part-by-part", "commit-each"], "user-set wins");
   r = step(`/${PRODUCT.plugin}:mode`);
   assert.match(r.systemMessage, /part-by-part/);

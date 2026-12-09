@@ -1123,6 +1123,13 @@
       ],
       "match": "\\| Codex \\| `\\$agent-daemon-memory-mode`, `memory_mode` \\|",
       "reason": "work modes: the host row for the user's own Codex"
+    },
+    {
+      "path": "test/flows-modes.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "work modes x presets: the preset text rendered for the user's own Codex CLI, in the skill-only fallback leg"
     }
   ]
 }

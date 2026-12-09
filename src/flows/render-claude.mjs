@@ -8,13 +8,15 @@ import { compose } from "./compose.mjs";
 import { argsText } from "./args-contract.mjs";
 import { EXTRA_FAMILIES, tierTable } from "./tiers.mjs";
 import { PRODUCT } from "../product.mjs";
+import { CORE_PRESETS, MODE_PRESETS, modeVars } from "./modes.mjs";
+import { HARD_RULE, MODE_NAMES } from "../work-mode-core.mjs";
 
 /** The plugin's name and command prefix (FD46): /flow:build. */
 export const PREFIX = "flow";
 
 /** The injected `flows context` command (03 §2.1, S-INJECT): arguments only, no env. */
-export const contextCommand = (section) =>
-  `!\`node "\${CLAUDE_PLUGIN_ROOT}/server/flows.mjs" context --host claude-code --project "\${CLAUDE_PROJECT_DIR}"${section ? ` --section ${section}` : ""}\``;
+export const contextCommand = (section, preset = null) =>
+  `!\`node "\${CLAUDE_PLUGIN_ROOT}/server/flows.mjs" context --host claude-code --project "\${CLAUDE_PROJECT_DIR}"${section ? ` --section ${section}` : ""}${preset ? ` --preset ${preset}` : ""}\``;
 
 /** The one allowed-tools entry a skill with an injection may carry (scoped to the command). */
 export const CONTEXT_ALLOWED_TOOLS = 'Bash(node "${CLAUDE_PLUGIN_ROOT}/server/flows.mjs" context:*)';
@@ -62,6 +64,8 @@ export function workflowConstants(table, preset) {
     `  prefix: ${JSON.stringify(PREFIX)},`,
     `  families: ${JSON.stringify(families)},`,
     `  profiles: ${JSON.stringify(profiles)},`,
+    `  modes: ${JSON.stringify(MODE_NAMES.filter((m) => m !== "auto"))},`,
+    `  modeRule: ${JSON.stringify(HARD_RULE)},`,
     `  caps: Object.freeze(${JSON.stringify(caps)}),`,
     "  tiers: {",
   ];
@@ -137,7 +141,8 @@ export function renderClaude(src) {
         "args-keys": args.block,
         "args-docs": args.docs,
         caps: table.presets[preset] ? capsText(table, preset) : "",
-        "context-command": contextCommand(s.front.context === true ? null : s.front.context || null),
+        "context-command": contextCommand(s.front.context === true ? null : s.front.context || null, CORE_PRESETS.includes(preset) ? preset : null),
+        ...(MODE_PRESETS.includes(preset) ? modeVars(preset) : {}),
       };
       put(`skills/${s.front.name}/SKILL.md`, tidy(skillFront(item, vars) + compose(s.body, { parts: src.parts, vars })));
     }

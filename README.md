@@ -117,10 +117,13 @@ say "continue".
   `memory_mode` tool. Several at once: `/agent-daemon-memory:mode part-by-part commit-each`.
   No name shows the current mode; `off` goes back to `auto`.
 - **Or just say it:** the prompt hook notices phrases in your own typed words ("plan first",
-  "just check", "abhi bas check karo", "one by one", "go on", "use sub agents", "ok commit
-  and next") and sets the mode for this session. Generated and injected prompts never set
-  one. A mode you chose wins over one it noticed. The agent says in one line when the mode
-  changes.
+  "just check", "one by one", "keep going", "use sub agents", "commit after each") and sets
+  the mode for this session. The built-in phrases are plain English. Your own phrasings
+  (another language, a shorthand) go in `~/.agent-daemon/work-mode-phrases.json`, which you
+  edit: `{ "part-by-part": ["bit by bit"] }` (mode names as keys, a list of phrases each).
+  Generated and injected prompts never set one. A mode you chose wins over one it noticed,
+  and a noticed mode is only a suggestion to presets: they act on a mode you set. The
+  agent says in one line when the mode changes.
 - **Combining:** `read-only` can't combine with a mode that writes (read-only is kept);
   `guided` and `read-only` override `nonstop`.
 - **Per session:** a mode lasts for the session (a small file under `~/.agent-daemon/state/`);
@@ -128,6 +131,18 @@ say "continue".
 - **Only `read-only` is enforced:** while it is on, the check before tool calls (`setup`'s
   `tool.before`) asks before a file write or edit and before a git write. The other modes
   are guidance in the agent's context.
+- **Together:** `plan-only` + `loop` revises the plan until no critical or high finding is
+  left, then stops for your approval; `part-by-part` + `commit-each` is the big-build
+  rhythm: build, test and review one part, then name one commit for it (files staged by
+  name, never pushed).
+- **Presets read it.** Each flows preset has a default mode (`/flow:critique` and
+  `tidy` start `read-only`, `/flow:iterate` is a `loop`, `/flow:project` is `plan-only`
+  until you approve the plan and then `part-by-part`, and so on) and runs in the stricter
+  of that default and the mode you set. It acts only on a mode you set (your command or
+  the `memory_mode` tool); a mode noticed in your prompt is shown as a suggestion and not
+  applied. The first line of every run says the active mode and where it came from. A
+  one-word override, `mode:<name>` as the first word of the arguments, applies to that
+  run only: it is never saved, and it can only make the run stricter.
 - **No mode grants anything.** No mode is permission to commit, push, deploy, delete or
   spend: `commit-each` and `ship` only record that you said so in this task, the agent still
   names each such action, and every rule and self-protection check still applies.

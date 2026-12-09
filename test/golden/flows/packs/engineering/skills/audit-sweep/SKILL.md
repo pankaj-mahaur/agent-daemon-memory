@@ -6,6 +6,20 @@ disable-model-invocation: true
 ---
 # Audit sweep: close a findings list, chunk by chunk
 
+## Work mode (read first)
+
+This recipe's default work mode: part-by-part. One concern per part; commit-each only as the user's own yes.
+
+Call the `memory_mode` tool (get) once, before anything else. Act only on a mode the user set: its answer says "set by you". A mode it says was noticed in a prompt is only a suggestion: offer it in one line and do not act on it. If the tool is missing, run on the default above and say so.
+
+The stricter mode wins (strictest first: read-only > guided > plan-only > step-through > part-by-part, loop and parallel (equal) > nonstop; commit-each and ship hold nothing back). The default never loosens a mode the user set, and a mode the user set never loosens the default.
+
+Your reply's first line states the active mode and where it came from, for example: `Mode: read-only (from the preset default)`.
+
+One-word override: when the arguments start with `mode:<name>`, apply that mode to this run only, never looser than the above. It is not saved, so it ends with the run.
+
+No mode grants permission to commit, push, deploy, delete or spend: name each such action and follow the usual rules.
+
 List: $ARGUMENTS
 
 **Use when** a list already exists: a security audit, a code review, a lint or dependency backlog, post-merge cleanup.

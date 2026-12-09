@@ -3,13 +3,13 @@
 // the guard denies it to any call with agent fields. Everything lives under <ad root>/flows/:
 //   sessions/<session-id>.json                 the session's pointer (the guard reads it)
 //   runs/<repo-id>/active                       the one running run of that repo
-//   runs/<repo-id>/<run-id>/run.json            state, mode, roots, SHAs, fingerprints, applies
+//   runs/<repo-id>/<run-id>/run.json            state, workspace, roots, SHAs, fingerprints, applies
 //   runs/<repo-id>/<run-id>/{guard,post}.jsonl  the guard's decisions, the calls that ran
 //   runs/<repo-id>/<run-id>/base.index, empty-hooks/, git-config.bak, hooks.bak/
 // It runs no git write: git reads only (git.mjs); the snapshot lines themselves are the host's
 // (templates.mjs). Output: one JSON line; an error is `flows-state: error <text>`, exit 2.
 //
-//   init     --project <dir> --session <id> --preset <p> [--mode workspace|critique|main-thread]
+//   init     --project <dir> --session <id> --preset <p> [--workspace workspace|critique|main-thread]
 //   base     --run <id> --sha <base>        check the base ref, verify it, take fingerprint 0
 //   pointer  --run <id> [--part <dir>]…     set the session's pointer: the run is live
 //   canary   --run <id> [--check <path>]    a wave's canary path, or check it hit the guard
@@ -120,11 +120,11 @@ const verbs = {
     const project = opt(args, "--project");
     const session = opt(args, "--session");
     const preset = opt(args, "--preset");
-    const mode = opt(args, "--mode") ?? (preset === "critique" || preset === "project" ? "critique" : "workspace");
+    const workspace = opt(args, "--workspace") ?? (preset === "critique" || preset === "project" ? "critique" : "workspace");
     if (!project || !path.isAbsolute(project)) fail("--project <absolute dir>");
     if (!SESSION_ID.test(session ?? "")) fail("--session <id>");
     if (!PRESETS.includes(preset)) fail(`--preset ${PRESETS.join("|")}`);
-    if (!["workspace", "critique", "main-thread"].includes(mode)) fail("--mode workspace|critique|main-thread");
+    if (!["workspace", "critique", "main-thread"].includes(workspace)) fail("--workspace workspace|critique|main-thread");
     const { git, T, gitDir, common } = gitFacts(project, env);
     const refused = refusals(git, gitDir);
     if (refused.length) fail(`refused: ${refused.join("; ")}`);
@@ -148,7 +148,7 @@ const verbs = {
     const W = path.join(anchor, ".claude", "worktrees", `flows-${runId}`);
     const ignored = git(["check-ignore", "-q", "--no-index", "--", path.relative(T, path.join(anchor, ".claude", "worktrees", "flows-probe")).replaceAll("\\", "/")]).status === 0;
     const index = must(git, ["rev-parse", "--path-format=absolute", "--git-path", "index"]);
-    const run = { v: 1, runId, repo, session, preset, mode, state: "preparing", created: new Date(now).toISOString(), T, gitDir: realOf(gitDir), common: realOf(common), W, meta: mode === "critique" ? path.join(runDir, "meta") : path.join(W, META_DIR), runDir, nonce, worktreesIgnored: ignored, base: null, end0: null, endLast: null, parts: [], answer: null, applies: [] };
+    const run = { v: 1, runId, repo, session, preset, workspace, state: "preparing", created: new Date(now).toISOString(), T, gitDir: realOf(gitDir), common: realOf(common), W, meta: workspace === "critique" ? path.join(runDir, "meta") : path.join(W, META_DIR), runDir, nonce, worktreesIgnored: ignored, base: null, end0: null, endLast: null, parts: [], answer: null, applies: [] };
     writeJson(path.join(runDir, "run.json"), run);
     fs.writeFileSync(active, runId + "\n");
     const lines = baseLines({ T, stateDir: runDir, index, W, emptyHooks: path.join(runDir, "empty-hooks"), runId, worktreesIgnored: ignored });
@@ -180,10 +180,10 @@ const verbs = {
     if (fs.existsSync(pf)) fail("the session's pointer is already set");
     const parts = opts(args, "--part");
     for (const p of parts) if (!path.isAbsolute(p) || !path.basename(p).startsWith(`flows-${run.runId}-p`)) fail(`--part ${p} isn't this run's part worktree`);
-    if (run.mode !== "critique" && !fs.existsSync(run.W)) fail("the workspace doesn't exist yet");
-    const writeRoots = run.mode === "critique" ? [] : [realOf(run.W), ...parts.map(realOf)];
-    const ptr = checkPointer({ v: 1, runId: run.runId, session: run.session, mode: run.mode, T: run.T, common: run.common, runDir: run.runDir, meta: run.mode === "critique" ? run.meta : realOf(run.meta), writeRoots, readRoots: run.mode === "critique" ? [run.T] : [], nonce: run.nonce });
-    if (run.mode === "critique") fs.mkdirSync(run.meta, { recursive: true });
+    if (run.workspace !== "critique" && !fs.existsSync(run.W)) fail("the workspace doesn't exist yet");
+    const writeRoots = run.workspace === "critique" ? [] : [realOf(run.W), ...parts.map(realOf)];
+    const ptr = checkPointer({ v: 1, runId: run.runId, session: run.session, workspace: run.workspace, T: run.T, common: run.common, runDir: run.runDir, meta: run.workspace === "critique" ? run.meta : realOf(run.meta), writeRoots, readRoots: run.workspace === "critique" ? [run.T] : [], nonce: run.nonce });
+    if (run.workspace === "critique") fs.mkdirSync(run.meta, { recursive: true });
     writeJson(pf, ptr);
     save({ ...run, state: "running", parts });
     return { ok: true, roots: writeRoots, meta: ptr.meta };

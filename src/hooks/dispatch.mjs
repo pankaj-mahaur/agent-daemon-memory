@@ -193,12 +193,12 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
   // rules check stays the setup entry's. Passes through when that entry runs the guard (D21).
   async function pluginGuardMain() {
     try {
-      const parsed = (await io()).parseJson(over ? text.slice(0, 1024 * 1024) : text);
+      const input = (await io()).parseJson(over ? text.slice(0, 1024 * 1024) : text);
       const G = await import("../verify/guard.mjs");
-      if (!parsed || !G.guardApplies(parsed)) return print({}), 0;
+      if (!input || !G.guardApplies(input)) return print({}), 0;
       const { hostOf } = await import("./host-capabilities.mjs");
-      const host = hostOf(parsed, { flag: hostFlag });
-      const out = await G.verifyGuard(parsed, { host, cwd: projectDir(parsed, host), shell: false, skip: () => pluginSkips(G.GUARD_STEP, host) });
+      const host = hostOf(input, { flag: hostFlag });
+      const out = await G.verifyGuard(input, { host, cwd: projectDir(input, host), shell: false, skip: () => pluginSkips(G.GUARD_STEP, host) });
       print(out ?? {});
     } catch (err) {
       await log(`verify guard failed (the call ran unasked): ${err?.message ?? err}`);

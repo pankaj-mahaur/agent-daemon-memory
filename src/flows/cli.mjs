@@ -49,7 +49,7 @@ const USAGE = (name) => `${name} flows: the flows preview's settings (presets ru
   flows skills use|evidence|propose skill.use events, a skill's evidence, an improved copy for review
   flows status --allow [--mode acceptEdits]   the allow rules to paste (fewer prompts in a run)
   flows helpers                     tools that help the presets (installs nothing)
-  flows context [--project <dir>]   the block the presets read
+  flows context [--project <dir>] [--preset <name>]   the block the presets read (a preset adds its work-mode rows)
   flows overlay [lint|accept|forget]  the repo's committed overlay (.agent-daemon/flows-overlay.json): tighten-only, in effect once you accept it
   flows setup|uninstall|allow       the second host's presets and the allow rules (run one alone for its usage)
   flows inplace begin|end|undo      in-place runs: undo restores only the files the plan owned
@@ -291,15 +291,17 @@ export function versionsGate({ root, home, env }) {
 function contextVerb(rest, { out, env, home, root, cwd, git }) {
   let project = cwd;
   let section = null;
+  let preset = null;
   let host = "claude-code";
   for (let i = 0; i < rest.length; i += 2) {
     const [k, v] = [rest[i], rest[i + 1]];
     if (typeof v !== "string") return usageErr(out);
     if (k === "--project") project = path.resolve(cwd, v);
+    else if (k === "--preset" && /^[a-z][a-z-]{0,30}$/.test(v)) preset = v;
     else if (k === "--host" && (HOSTS.includes(v) || Object.hasOwn(BETA_HOSTS, v))) host = v;
     else return usageErr(out);
   }
-  const { lines } = computeContext({ project, host, section, env, home, root, ...(git ? { git } : {}) });
+  const { lines } = computeContext({ project, host, section, preset, env, home, root, ...(git ? { git } : {}) });
   out(lines.join("\n"));
   return 0;
 }

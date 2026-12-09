@@ -13,6 +13,8 @@ Bug: $ARGUMENTS
 
 {{> context}}
 
+{{> mode}}
+
 ## Steps
 
 {{> size-up}}

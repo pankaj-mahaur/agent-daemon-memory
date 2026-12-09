@@ -13,6 +13,7 @@ import path from "node:path";
 import { SOURCES_DIR, parseFrontmatter } from "./sources.mjs";
 import { lintMarkdown } from "./lint.mjs";
 import { HOST_BUNDLED } from "./catalog.mjs";
+import { MODE_PRESETS, packModeBlock } from "./modes.mjs";
 
 export const PACKS_DIR = path.join(SOURCES_DIR, "packs");
 /** Plugin name prefix: the flows plugin is `flow`, a pack `flow-<name>`. */
@@ -52,6 +53,15 @@ export const loadPacks = (dir = PACKS_DIR) => PACK_NAMES.map((n) => loadPack(n, 
 const q = (s) => JSON.stringify(String(s));
 const tidy = (s) => s.replace(/\n{3,}/g, "\n\n").replace(/\s+$/, "") + "\n";
 
+/** A preset's body with its work-mode section (12 M3) right under the title; a preset with no default is left alone. */
+function withModeBlock(id, body) {
+  if (!MODE_PRESETS.includes(id)) return body;
+  const lines = body.split("\n");
+  const h = lines.findIndex((l) => /^# /.test(l));
+  if (h < 0) throw new Error(`pack preset ${id} has no title line`);
+  return [...lines.slice(0, h + 1), "", packModeBlock(id).replace(/\n+$/, ""), ...lines.slice(h + 1)].join("\n");
+}
+
 /** The plugin's skill text: skills/<id>/SKILL.md for every item. Presets and workflows are typed only. */
 export function renderPack(pack) {
   const out = {};
@@ -62,7 +72,7 @@ export function renderPack(pack) {
     if (f["argument-hint"]) head.push(`argument-hint: ${q(f["argument-hint"])}`);
     if (typed) head.push("disable-model-invocation: true");
     head.push("---", "");
-    out[`skills/${f.name}/SKILL.md`] = tidy(head.join("\n") + it.body.replace(/^\n+/, ""));
+    out[`skills/${f.name}/SKILL.md`] = tidy(head.join("\n") + (it.kind === "preset" ? withModeBlock(it.id, it.body.replace(/^\n+/, "")) : it.body.replace(/^\n+/, "")));
   }
   return Object.fromEntries(Object.keys(out).sort().map((k) => [k, out[k]]));
 }
