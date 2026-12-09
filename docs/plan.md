@@ -40,15 +40,14 @@ you see never reaches the model):
 /agent-daemon-memory:plan status          (Claude Code)       $agent-daemon-memory-plan status          (Codex)
 ```
 
-It shows the title, the goal, the counts of files, steps and acceptance items, the first steps and acceptance items (each screened to one
-line), and the code. Then you approve by typing, on one line:
+It shows everything the approval covers, one screened line each: the title, the goal, every file (mode and path), every step, every acceptance item, and the code. A line that reads like an instruction is withheld, and a plan too long for the screen (6 KB) leaves items out; either way a line beside the approve line says how many items were not shown and to run `packs plan` in your terminal before approving. Then you approve by typing, on one line:
 
 ```
 /agent-daemon-memory:plan approve abcde-12345       (Claude Code)
 $agent-daemon-memory-plan approve abcde-12345       (Codex)
 ```
 
-**Where you can read the code: this status screen, and `packs plan` in your own terminal. Nowhere else.** No tool answer, session-start line or context
+**Where you can read the code: this status screen (Claude Code), and `packs plan` in your own terminal. Nowhere else. On Codex the status reply is only a line that says to run `packs plan` in your terminal: nobody has verified there that a blocked prompt's reason stays out of the model's context, so the code is not put in it. Approving works the same on both hosts.** No tool answer, session-start line or context
 line carries it, and the skills tell the agent never to relay, look for or guess it, so the agent cannot put a harmless summary of the plan next to
 a hostile plan's code.
 
@@ -74,6 +73,7 @@ this plan and this project, and its hash is the hash of the plan as it is now.
 - A plan from an earlier session of the project can be approved from a new session: with no plan of its own, a session takes the
   project's newest open plan from the last 14 days (the approval names the session that typed the line).
 - `plan snooze` is the same kind of typed line; it silences the nudge for this session (the nudge arrives with the gate).
+- A second hook entry that runs the same prompt (an install with both the plugin and setup's entry) shows the status screen once: the same screen inside 30 seconds is not shown again.
 
 ## What the agent can and cannot do
 

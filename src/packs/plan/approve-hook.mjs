@@ -31,7 +31,7 @@ import { cleanLine, formatCode, hashOf, progress } from "./model.mjs";
 import { lintPlan } from "./lint.mjs";
 import { statusScreen } from "./render.mjs";
 import { currentPlan, readPlan, writePlan } from "./store.mjs";
-import { snoozeSession, validSession, writePlanPointer } from "./session.mjs";
+import { markStatusShown, snoozeSession, statusShownRecently, validSession, writePlanPointer } from "./session.mjs";
 
 const NAME = PRODUCT.displayName;
 /** A second hook entry running the same typed prompt sees the approval just made: it stays quiet inside this window. */
@@ -131,14 +131,21 @@ export async function typedPlan(ctx, { chain } = {}) {
 
 const typedForm = (host) => (host === "codex" ? `$${PRODUCT.package}-plan` : `/${PRODUCT.plugin}:plan`);
 
-/** `plan status`: the plan for the user alone. The prompt is blocked and the text is the block's reason, so it never reaches the model. */
+/**
+ * `plan status`: the plan for the user alone. On Claude Code the prompt is blocked and the text is the block's reason, which is shown to the user and
+ * not given to the model. On Codex nobody has verified that a block reason stays out of the model's context, so there the reply carries no plan and no
+ * code at all: a user-only line that says to run `packs plan` in the terminal. A second entry running the same prompt (a mixed install) shows the
+ * screen once: the same screen inside DUPLICATE_MS is not shown again.
+ */
 function statusReply({ root, session, input, ctx, env }) {
+  if (ctx.host === "codex") return say("run `packs plan` in your terminal to see the plan and its approve code (the code is shown there, not in the chat).", "The user asked for the plan's status; they were told to run `packs plan` in their terminal.");
   const cwd = String(input.cwd || ctx.projectDir?.(input, ctx.host) || process.cwd());
   const project = packProjectKey(cwd, { create: false, env });
   const cur = project ? currentPlan(root, project, session, { adopt: true }) : null;
-  if (!cur) return { block: `${NAME}: plan: this session and project have no open plan yet. The agent writes one before a big change.` };
-  const state = approvalState(cur.record, { root, project });
-  const lint = lintPlan(cur.record, { cwd });
-  const from = cur.via === "adopted" ? "\n(a plan from an earlier session in this project)" : "";
-  return { block: `${statusScreen(cur.record, state, lint)}${from}` };
+  const text = cur
+    ? `${statusScreen(cur.record, approvalState(cur.record, { root, project }), lintPlan(cur.record, { cwd }))}${cur.via === "adopted" ? "\n(a plan from an earlier session in this project)" : ""}`
+    : `${NAME}: plan: this session and project have no open plan yet. The agent writes one before a big change.`;
+  if (statusShownRecently(root, session, text, { windowMs: DUPLICATE_MS })) return null;
+  markStatusShown(root, session, text);
+  return { block: text };
 }

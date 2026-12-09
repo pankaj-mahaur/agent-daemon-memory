@@ -99,6 +99,20 @@ export function wrappedPointerCount(root) {
   }
 }
 
+/**
+ * `plan status` was just shown for this session (a second hook entry running the same prompt must not show it again): the hash of what was shown
+ * and when. The same screen inside `windowMs` counts as shown; a changed plan is another screen.
+ */
+export function markStatusShown(root, session, text, now = Date.now()) {
+  if (!validSession(session)) return false;
+  return writeJson(root, "status-shown", `${sha(session)}.json`, { h: sha(text), at: now });
+}
+export function statusShownRecently(root, session, text, { now = Date.now(), windowMs = 30_000 } = {}) {
+  if (!validSession(session)) return false;
+  const v = readJson(root, "status-shown", `${sha(session)}.json`);
+  return Boolean(v && v.h === sha(text) && Number.isFinite(v.at) && Math.abs(now - v.at) < windowMs);
+}
+
 /** `plan snooze`: the nudge stays quiet for this session. */
 export function snoozeSession(root, session, now = Date.now()) {
   if (!validSession(session)) return false;

@@ -67,27 +67,56 @@ export function planLine(rec, state) {
   return { full: `plan${prog}, ${word}${title ? `: ${title}` : ""}; plan_get`, short: `plan${prog} ${word}; plan_get` };
 }
 
+/** The most the status screen's reason may hold: the plan record's own cap, so a full plan fits, and a longer one says what it left out. */
+export const STATUS_CAP = 6 * 1024;
+
 /**
- * What `/agent-daemon-memory:plan status` shows, answered by the prompt hook for the user alone (the prompt is blocked, so this text is never
- * in the model's context): the title, the counts, the first steps and acceptance items, screened one line each, and the approve code. The code
- * is shown here and in `packs plan` and nowhere else, so an agent cannot put a harmless summary beside a hostile plan's code.
+ * What `/agent-daemon-memory:plan status` shows, answered by the prompt hook for the user alone (the prompt is blocked, so this text is never in
+ * the model's context): everything the approval covers, one screened line each, in the order of the hash: the title, the goal, every file (mode
+ * and path), every step, every acceptance item, then the approve code. The code is shown here and in `packs plan` and nowhere else, so an agent
+ * cannot put a harmless summary beside a hostile plan's code. A line that reads like an instruction is withheld; if anything is withheld or does not fit in
+ * STATUS_CAP, the line beside the approve line says how many items were not shown and to run `packs plan` first.
  */
-export function statusScreen(rec, state, lint = null, { steps = 5, accept = 3 } = {}) {
+export function statusScreen(rec, state, lint = null, { cap = STATUS_CAP } = {}) {
   const p = progress(rec);
-  const one = (t, n = 110) => untrustedInline("plan", t, { maxChars: n }) || "[line withheld: it reads like an instruction]";
-  const out = [`${PRODUCT.displayName}: plan, ${STATE_WORD[state.state] ?? STATE_WORD.none}`, `title: ${one(rec.title, 120)}`, `goal: ${one(rec.goal, 160)}`];
-  out.push(`${(rec.files ?? []).length} files (${(rec.files ?? []).filter((f) => f.mode === "new").length} new), ${p.total} steps (${p.done} done), ${(rec.acceptance ?? []).length} acceptance items`);
-  (rec.checklist ?? []).slice(0, steps).forEach((x, i) => out.push(`  ${i + 1}. [${x.done ? "x" : " "}] ${one(x.text)}`));
-  if ((rec.checklist ?? []).length > steps) out.push(`  ... ${(rec.checklist ?? []).length - steps} more steps`);
-  (rec.acceptance ?? []).slice(0, accept).forEach((x) => out.push(`  accept: ${one(x)}`));
-  if ((rec.acceptance ?? []).length > accept) out.push(`  ... ${(rec.acceptance ?? []).length - accept} more acceptance items`);
+  let hidden = 0;
+  const one = (t, n) => {
+    const x = untrustedInline("plan", t, { maxChars: n });
+    if (x) return x;
+    hidden++;
+    return "[line withheld: it reads like an instruction]";
+  };
+  const head = [`${PRODUCT.displayName}: plan, ${STATE_WORD[state.state] ?? STATE_WORD.none}`, `title: ${one(rec.title, 120)}`, `goal: ${one(rec.goal, 300)}`];
   const warns = lint?.findings?.length ?? 0;
-  if (warns) out.push(`lint: ${warns} finding${warns === 1 ? "" : "s"} (the agent can show them with plan_get)`);
-  if (state.state === "approved") out.push("approved by you. It holds while the title, goal, files, checklist and acceptance stay as they are.");
-  else if (state.code) out.push(`approve this version by typing:  ${approveCommand(state.code)}`);
-  else out.push("this install has no approve code yet.");
-  out.push("The full plan is in your terminal: packs plan.");
-  return out.join("\n");
+  const body = [
+    ...(rec.files ?? []).map((f, i) => `  file ${i + 1}: ${f.mode} ${one(f.path ?? f.glob, 200)}`),
+    ...(rec.checklist ?? []).map((x, i) => `  step ${i + 1}: [${x.done ? "x" : " "}] ${one(x.text, 160)}`),
+    ...(rec.acceptance ?? []).map((x, i) => `  accept ${i + 1}: ${one(x, 160)}`),
+  ];
+  const counts = `${(rec.files ?? []).length} files (${(rec.files ?? []).filter((f) => f.mode === "new").length} new), ${p.total} steps (${p.done} done), ${(rec.acceptance ?? []).length} acceptance items`;
+  const tail = [];
+  if (warns) tail.push(`lint: ${warns} finding${warns === 1 ? "" : "s"} (the agent can show them with plan_get)`);
+  // what is left of the cap after the fixed lines (the note about what is not shown is reserved too)
+  const fixed = [...head, counts, ...tail].join("\n").length + 420;
+  let used = fixed;
+  const shown = [];
+  for (const line of body) {
+    if (used + line.length + 1 > cap) break;
+    shown.push(line);
+    used += line.length + 1;
+  }
+  const cut = body.length - shown.length;
+  const notShown = cut + hidden;
+  const final = [...head, counts, ...shown];
+  if (cut) final.push(`  ... ${cut} more item${cut === 1 ? "" : "s"} below`);
+  final.push(...tail);
+  if (state.state === "approved") final.push("approved by you. It holds while the title, goal, files, checklist and acceptance stay as they are.");
+  else {
+    if (notShown) final.push(`(+${notShown} item${notShown === 1 ? "" : "s"} not shown: ${cut ? "too long for this screen" : "withheld"} \u2014 run \`packs plan\` in your terminal before approving)`);
+    final.push(state.code ? `approve this version by typing:  ${approveCommand(state.code)}` : "this install has no approve code yet.");
+  }
+  final.push("The full plan is in your terminal: packs plan.");
+  return final.join("\n");
 }
 
 /** Plain lines for the user's own terminal (`packs plan`). The plan's text is the agent's, so it is cleaned to one line each. */
