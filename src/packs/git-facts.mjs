@@ -10,6 +10,9 @@
 //   dirtyHash(dir)                the tree verify records, or null                  WRITES (see below): not for hooks
 //   quickHash(dir)                a read-only fingerprint of the tree, or null      for hooks and Stop: writes nothing
 //
+// git-safe ignores the system git config on purpose (it can name filters), so a Windows machine whose system config sets
+// core.autocrlf=true sees CRLF checkouts as modified here, though plain git does not. That is the same view verify has.
+//
 // `from` defaults to HEAD and `to` to the working tree, so a bare call is "what is changed now". A call never throws:
 // a git failure, a folder that is not a repository, a ref that is not here or an expired deadline all give null.
 //
@@ -120,7 +123,7 @@ export function nameStatus(dir, o) {
 
 /**
  * The repository's common git dir as an absolute, resolved path: the same for the main checkout and every linked worktree, so
- * it identifies the repository. null when `dir` is not in one.
+ * it identifies the repository. Spelled by the operating system (`fs.realpathSync.native`). null when `dir` is not in one.
  */
 export function commonDir(dir, o) {
   o ??= {};
@@ -128,7 +131,9 @@ export function commonDir(dir, o) {
   const line = out?.trim();
   if (!line) return null;
   try {
-    return fs.realpathSync(path.resolve(dir, line));
+    // The native real path: one spelling for one folder (on Windows git prints the long name and a temp folder is often reached by
+    // its 8.3 short name; the native call resolves both to the same string).
+    return fs.realpathSync.native(path.resolve(dir, line));
   } catch {
     return null;
   }

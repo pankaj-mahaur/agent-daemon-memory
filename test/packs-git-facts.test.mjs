@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import { cleanup, git, tmpDir } from "../testkit/verify-fixtures.mjs";
 import { commonDir, dirtyHash, isAncestor, nameStatus, numstat, quickHash } from "../src/packs/git-facts.mjs";
 
@@ -79,7 +80,7 @@ test("a binary file has null counts, and a path with a newline in it survives", 
 test("a shallow clone: what is there is answered, what is not there is null, never an error", () => {
   const src = repo();
   const clone = path.join(tmpDir("ad-git-facts-shallow-"), "c");
-  const r = spawnSync("git", ["clone", "-q", "--depth", "1", `file://${src}`, clone], { encoding: "utf8" });
+  const r = spawnSync("git", ["-c", "core.autocrlf=false", "clone", "-q", "--depth", "1", pathToFileURL(src).href, clone], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   const head = sha(src);
   const oldest = sha(src, "HEAD~2");
@@ -89,7 +90,7 @@ test("a shallow clone: what is there is answered, what is not there is null, nev
   assert.equal(nameStatus(clone, { from: "HEAD~1", to: "HEAD" }), null, "HEAD~1 is not in a depth-1 clone");
   assert.equal(numstat(clone, { from: "HEAD~1" }), null);
   assert.deepEqual(nameStatus(clone), []);
-  assert.equal(commonDir(clone), fs.realpathSync(path.join(clone, ".git")));
+  assert.equal(commonDir(clone), fs.realpathSync.native(path.join(clone, ".git")));
 });
 
 test("isAncestor: true, false, and null for a commit that is not here", () => {
@@ -118,7 +119,7 @@ test("commonDir is one value for the main checkout and a linked worktree; a fold
   const dir = repo();
   const wt = path.join(tmpDir("ad-git-facts-wt-"), "wt");
   git(dir, ["worktree", "add", "-q", "-b", "side", wt]);
-  const want = fs.realpathSync(path.join(dir, ".git"));
+  const want = fs.realpathSync.native(path.join(dir, ".git"));
   assert.equal(commonDir(dir), want);
   assert.equal(commonDir(wt), want);
   assert.equal(commonDir(path.join(dir, "moved")) ?? want, want, "a sub-folder finds the same repository");
@@ -191,7 +192,9 @@ test("null options are the same as no options, for every call", () => {
 const gitState = (dir) => {
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
   const idx = path.join(dir, ".git", "index");
-  return { index: `${fs.statSync(idx).mtimeMs}:${fs.statSync(idx).size}`, objects: walk(path.join(dir, ".git", "objects")).sort() };
+  return { index: `${fs.statSync(idx).mtimeMs}:${fs.statSync(idx).size}`,
+    // Loose objects only: git may leave and remove its own housekeeping files (maintenance.lock, packs) in the background.
+  objects: walk(path.join(dir, ".git", "objects")).filter((f) => /objects[\\/][0-9a-f]{2}[\\/]/.test(f)).sort() };
 };
 
 test("quickHash is read-only and moves with the working tree", () => {

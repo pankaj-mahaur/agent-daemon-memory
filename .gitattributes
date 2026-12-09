@@ -5,6 +5,7 @@
 # hashed byte for byte: keep them LF on every platform (Windows would check out CRLF).
 test/corpora/** text eol=lf
 test/fixtures/hosts/** text eol=lf
+test/fixtures/wrapup/** text eol=lf
 
 # Flows goldens (rendered presets, byte for byte): LF on every platform.
 test/golden/** text eol=lf
