@@ -234,11 +234,11 @@ test("the marketplace tree: committed by the release job only, from the checksum
   assert.match(tree, /cp -R \.\.\/trees\/marketplace\/claude-code\/\.claude-plugin \.\.\/trees\/marketplace\/claude-code\/plugins \./);
   assert.match(tree, /GH_TOKEN: \$\{\{ github\.token \}\}/);
   assert.match(tree, /ORIGIN="https:\/\/x-access-token:\$\{GH_TOKEN\}@github\.com\/\$\{GITHUB_REPOSITORY\}\.git"/, "the token is passed only for the push");
-  assert.match(tree, /if git push "\$ORIGIN" HEAD:main; then (dispatch_ci; )?exit 0; fi/, "a direct push first");
+  assert.match(tree, /if git push "\$ORIGIN" HEAD:main; then (dispatch_ci main; )?exit 0; fi/, "a direct push first");
   assert.match(tree, /BRANCH="release\/memory-v\$V"/);
   assert.match(tree, /git push --force "\$ORIGIN" "HEAD:refs\/heads\/\$BRANCH"/);
   assert.match(tree, /gh pr list --repo "\$GITHUB_REPOSITORY" --head "\$BRANCH" --base main --state open/, "a re-run doesn't open a second pull request");
-  assert.match(tree, /if gh pr create --repo "\$GITHUB_REPOSITORY" --base main --head "\$BRANCH"[\s\S]*?; then (dispatch_ci; )?exit 0; fi\n {10}echo "::warning::could not open the pull request[^\n]*gh pr create/, "no permission to open a PR: manual steps, job passes");
+  assert.match(tree, /if gh pr create --repo "\$GITHUB_REPOSITORY" --base main --head "\$BRANCH"[\s\S]*?; then (dispatch_ci "\$BRANCH"; )?exit 0; fi\n {10}echo "::warning::could not open the pull request[^\n]*gh pr create/, "no permission to open a PR: manual steps, job passes");
   const body = tree.slice(tree.indexOf("run: |"));
   assert.doesNotMatch(body.split("\n").filter((l) => l.trim()).at(-2) ?? "", /exit 1/);
 });
@@ -248,11 +248,11 @@ test("the release job dispatches CI on main after the tree commit (GITHUB_TOKEN 
   assert.match(release, /permissions:\n(?: {6}.*\n)*? {6}actions: write/, "actions: write on the release job");
   assert.match(text, /^permissions:\n {2}contents: read$/m, "top level stays read-only");
   const body = steps("release").find((s) => /Commit the released plugin tree/.test(s.name)).body;
-  assert.match(body, /gh workflow run "\$wf" --repo "\$GITHUB_REPOSITORY" --ref main/);
+  assert.match(body, /gh workflow run "\$wf" --repo "\$GITHUB_REPOSITORY" --ref "\$1"/);
   assert.match(body, /for wf in test\.yml validate-plugin\.yml/);
-  assert.match(body, /git push "\$ORIGIN" HEAD:main; then dispatch_ci; exit 0/, "after the direct push");
-  assert.match(body, /already open"; dispatch_ci; exit 0/, "after the fallback branch, existing PR");
-  assert.match(body, /to start the checks\."; then dispatch_ci; exit 0/, "after the fallback PR is opened");
+  assert.match(body, /git push "\$ORIGIN" HEAD:main; then dispatch_ci main; exit 0/, "after the direct push");
+  assert.match(body, /already open"; dispatch_ci "\$BRANCH"; exit 0/, "after the fallback branch, existing PR: CI runs on the branch itself");
+  assert.match(body, /dispatched runs on the branch\."; then dispatch_ci "\$BRANCH"; exit 0/, "after the fallback PR is opened: CI runs on the branch itself");
   for (const wf of ["test.yml", "validate-plugin.yml"]) {
     const y = fs.readFileSync(path.join(RUNTIME, ".github", "workflows", wf), "utf8").replace(/\r\n/g, "\n");
     assert.match(y, /\non:\n(?: {2}.*\n)*? {2}workflow_dispatch:/, `${wf} accepts workflow_dispatch`);
@@ -312,4 +312,28 @@ test("every version source agrees: package template, root package, lockfile, CHA
   assert.equal(market.metadata.version, plugin, "marketplace metadata");
   for (const p of market.plugins) assert.equal(p.version, plugin, `marketplace entry ${p.name}`);
   assert.ok(num(plugin) <= num(v), `the plugin tree (${plugin}) is ahead of the package (${v})`);
+});
+
+test("the build job installs with --ignore-scripts, and the package builds and tests without a native module", () => {
+  const install = steps("build").find((s) => /^Install deps/.test(s.name));
+  assert.ok(install, "the build job has an install step");
+  assert.match(install.body, /run: npm ci --ignore-scripts\n/, "no dependency install script runs in the release build");
+  for (const s of steps("build")) assert.doesNotMatch(s.body, /npm (ci|install)(?! --ignore-scripts)/, `${s.name}: no other npm install in the build job`);
+  // better-sqlite3 is optional and its native build is what --ignore-scripts skips: the tests run on node:sqlite
+  const tests = steps("build").find((s) => /^Package, host-package and release tests/.test(s.name));
+  assert.match(tests.body, /AD_SQLITE_DRIVER: node:sqlite/);
+});
+
+test("every action in every workflow is pinned to a full commit SHA, with its version in a comment", () => {
+  const dir = path.join(RUNTIME, ".github", "workflows");
+  let n = 0;
+  for (const f of fs.readdirSync(dir).filter((x) => /\.ya?ml$/.test(x))) {
+    for (const m of fs.readFileSync(path.join(dir, f), "utf8").matchAll(/^\s*(?:- )?uses:\s*(\S+)(.*)$/gm)) {
+      n++;
+      if (m[1].startsWith("./")) continue;
+      assert.match(m[1], /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/, `${f}: ${m[1]} must be pinned to a 40-hex SHA`);
+      assert.match(m[2], /^\s+#\s*v\d+(\.\d+){0,2}\s*$/, `${f}: ${m[1]} needs a "# vX.Y.Z" comment`);
+    }
+  }
+  assert.ok(n >= 10, "the scan saw the workflows' actions");
 });

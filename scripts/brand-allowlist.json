@@ -1186,6 +1186,13 @@
         "A"
       ],
       "reason": "work modes x presets: the preset text rendered for the user's own Codex CLI, in the skill-only fallback leg"
+    },
+    {
+      "path": "src/verify/run.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the verify run's child env drops the agent hosts' own variables (CLAUDE_*, CODEX_*): the host's name is the variable's"
     }
   ]
 }

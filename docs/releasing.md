@@ -32,7 +32,7 @@ not belong (the legacy marketplace, another host's tree, the memory plugin, the 
 The four packs are not in this release: they build alone (`--target flows-packs`).
 `node scripts/build-host-packages.mjs --out <dir> --git-sources <repo url>` writes the marketplace entries as
 git sources (`git-subdir`, `path: plugins/<name>`, `ref: <name>--v<version>`) instead of relative paths: only a git
-source makes Claude Code enforce flow's dependency range at install (`--git-sources-sha flow=<40 hex>` pins an entry's sha). The release does not use it yet; it
+source makes Claude Code enforce flow's dependency range at install. Each entry also carries `sha: <40 hex>` next to `ref`: the build resolves it from the `{name}--v{version}` tag with `git ls-remote` (an annotated tag is peeled to its commit), `--git-sources-sha <plugin>=<40 hex>` overrides it, and a missing tag fails the build. A pinned entry installs that exact commit, so a moved or re-created tag cannot change what users get. The release does not use it yet; it
 needs the `{name}--v{version}` tags (`claude plugin tag`) on the commit that holds the trees first
 (`test/flows-marketplace-sources.test.mjs`).
 
@@ -42,28 +42,32 @@ These need the owner's accounts. Nothing in the repository can do them.
 
 1. **Create the environment.** GitHub → this repository → Settings → Environments
    → New environment `release-memory`. No secrets and no required reviewer: the
-   owner's dispatch is the approval. Optionally restrict its deployment branches
-   to `main`. The workflow also refuses a real run from any other ref.
+   owner's dispatch is the approval. Its deployment branches are restricted to
+   `main` (applied), and the workflow also refuses a real run from any other ref.
 2. **Move npm's trusted publisher.** npmjs.com → package `agent-daemon-memory` →
    Settings → Trusted publisher → GitHub Actions: owner `pankaj-mahaur`,
    repository `agent-daemon-memory`, workflow `release-memory.yml`, environment
    `release-memory`. Save. This replaces the old binding to the Agent-Daemon
    repository: a publish from there stops working.
-3. **Repository settings for the plugin-tree commit.** The release job pushes
-   the plugin tree straight to `main`. If a branch protection rule or ruleset
-   blocks that, the job pushes `release/memory-v<version>` and opens a pull
-   request instead. Pick one:
-   - Let the push through: add GitHub Actions (`github-actions[bot]`) to the
-     bypass list of the `main` rule or ruleset. No pull request then.
-   - Or let Actions open the pull request: Settings → Actions → General →
-     Workflow permissions → tick "Allow GitHub Actions to create and approve pull
-     requests". It is off by default. While it is off, the job can't open the
-     pull request. It still passes and prints the `gh pr create` command to run
-     by hand.
-   A pull request opened with `GITHUB_TOKEN` doesn't start `pull_request`
-   workflows, so required checks never report on it. Merge it as an admin
-   (`gh pr merge <n> --merge --admin`), or close and reopen it from your own
-   account to run the checks.
+3. **Repository settings for the plugin-tree commit.** The ruleset "main" (applied)
+   requires a pull request and allows no force-push or deletion, so the release
+   job's direct push to `main` is refused and it takes its fallback path every
+   time: it pushes `release/memory-v<version>`, opens a pull request to `main`,
+   and dispatches CI on that branch (`gh workflow run test.yml` and
+   `validate-plugin.yml` with `--ref release/memory-v<version>`).
+   Opening the pull request needs Settings → Actions → General → Workflow
+   permissions → "Allow GitHub Actions to create and approve pull requests" (off
+   by default; while it is off the job still passes and prints the `gh pr create`
+   command to run by hand).
+   A pull request opened with `GITHUB_TOKEN` gets no `pull_request` workflows, so
+   required checks never report on it by themselves. Start them with
+   `gh workflow run test.yml --ref release/memory-v<version>` (the job already
+   does, and says so in a warning if that failed), or close and reopen the pull
+   request from your own account. Then merge it (the owner's own merge, not the
+   bot's).
+   The ruleset "release tags" (applied) keeps `*--v*` and `memory-v*` tags from
+   being deleted or moved, which is what makes the marketplace `ref` and `sha`
+   pins hold. The unused "release" deploy key is deleted.
 4. **Optional mirrors.** Only if you still serve them:
    - `vars.MEMORY_MARKETPLACE_REPO` (owner/name) plus secret
      `MARKETPLACE_DEPLOY_KEY`: the shell-form plugin for the 3.1.0 marketplace.
@@ -85,9 +89,9 @@ These need the owner's accounts. Nothing in the repository can do them.
      prerelease for a beta),
    - pushes the mirrors that are configured,
    - commits `chore(marketplace): the Claude Code plugin tree of <version>` to
-     `main`. If branch protection refuses the push, it pushes the same commit to
-     `release/memory-v<version>` and opens a pull request to `main` (a warning in
-     the log says so). Merge that pull request (see step 3): until then
+     `main`. The ruleset on `main` refuses that push, so it pushes the same commit to
+     `release/memory-v<version>`, opens a pull request to `main` and dispatches CI on
+     the branch (a warning in the log says so). Merge that pull request (see step 3): until then
      marketplace users still get the previous plugin.
 7. **Verify.**
    - `npm view agent-daemon-memory dist-tags` shows `beta: <version>` (and
@@ -130,10 +134,12 @@ again from `main`'s new tip.
 
 ## Good to know
 
-- The release job's commit to `main` (and its fallback PR) is made with
+- The release job's commit to `main` and its fallback pull request are made with
   `GITHUB_TOKEN`, which starts no `push` or `pull_request` workflow. The job runs
-  `gh workflow run test.yml` and `validate-plugin.yml` on `main` itself
-  (`workflow_dispatch`); check those runs. On dispatch `test.yml` runs the full matrix, not just the quick job.
+  `gh workflow run test.yml` and `validate-plugin.yml` (`workflow_dispatch`) on the ref that
+  holds the tree: `release/memory-v<version>` on the fallback path (every release now), `main`
+  after a direct push; check those runs, or start them by hand with
+  `gh workflow run test.yml --ref release/memory-v<version>`. On dispatch `test.yml` runs the full matrix, not just the quick job.
 - The published tarball ships `dist/src/`, not `src/`. Consumers, including ad's
   tests, must not import package-internal `src/` paths.
 
@@ -218,8 +224,8 @@ repository checked out.
     (`git ls-remote --tags origin '*--v3.4.0'` lists both). Then:
     `node scripts/build-host-packages.mjs --out <dir> --target claude-code --git-sources https://github.com/pankaj-mahaur/agent-daemon-memory.git`.
     Every entry becomes a git source (`git-subdir`, `path: plugins/<name>`, `ref: <name>--v3.4.0`); only a git
-    source makes Claude Code enforce the `flow` dependency range at install. `--git-sources-sha flow=<40 hex>`
-    pins an entry to a commit. Run `claude plugin validate --strict` on the written marketplace, then
+    source makes Claude Code enforce the `flow` dependency range at install. Each entry also gets `sha: <40 hex>`,
+    resolved from its tag (`--git-sources-sha <plugin>=<40 hex>` overrides it). Run `claude plugin validate --strict` on the written marketplace, then
     **[owner]** commit it as `.claude-plugin/marketplace.json` on `main` (a pull request is fine). Until that
     commit lands, marketplace users still resolve the relative paths of step 10.
 13. **Check what is out.** `npm view agent-daemon-memory dist-tags` shows `beta: 3.4.0` and `latest` unchanged;

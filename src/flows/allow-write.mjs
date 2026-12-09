@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { writeFileAtomic } from "../atomic-write.mjs";
 import { dropItem, openLedger2ForWrite, removalDecision, upsertItem, writeLedger2 } from "../memory-install/ledger2.mjs";
+import { duplicateKeyError } from "../memory-install/dup-keys.mjs";
 import { pasteBlock } from "./paste-block.mjs";
 
 export const flowsLedgerFile = (root) => path.join(root, "flows", "ledger.json");
@@ -48,6 +49,8 @@ function readSettings(file) {
     return { state: "none", value: {} };
   }
   try {
+    const dup = duplicateKeyError(text);
+    if (dup) return { state: "bad", why: dup };
     const v = JSON.parse(text);
     if (!v || typeof v !== "object" || Array.isArray(v)) return { state: "bad" };
     if (v.permissions !== undefined && (typeof v.permissions !== "object" || Array.isArray(v.permissions))) return { state: "bad" };
@@ -67,7 +70,7 @@ const writeSettings = (file, value) => {
 async function writeAllowRulesLocked({ project, root, mode = "default", checks = [], now = new Date() }) {
   const file = settingsFile(project);
   const s = readSettings(file);
-  if (s.state === "bad") return { code: 1, lines: [`${file} isn't a JSON object with a permissions.allow list: fix it first. Nothing changed.`] };
+  if (s.state === "bad") return { code: 1, lines: [s.why ? `${file}: ${s.why}. Nothing changed.` : `${file} isn't a JSON object with a permissions.allow list: fix it first. Nothing changed.`] };
   const opened = openLedger2ForWrite(root, { now, file: flowsLedgerFile(root) });
   if (opened.refuse) return { code: 2, lines: [opened.refuse] };
   const ledger = opened.ledger;
@@ -115,7 +118,7 @@ async function removeAllowRulesLocked({ root, project = null, now = new Date() }
     const s = readSettings(file);
     const mine = items.filter((i) => i.file === file);
     if (s.state === "bad") {
-      lines.push(`kept ${file}: it isn't valid JSON now, so flows left it alone; remove its flows rules by hand`);
+      lines.push(`kept ${file}: ${s.why ?? "it isn't valid JSON now"}, so flows left it alone; remove its flows rules by hand`);
       continue;
     }
     let allow = Array.isArray(s.value.permissions?.allow) ? [...s.value.permissions.allow] : [];

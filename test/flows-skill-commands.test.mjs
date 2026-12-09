@@ -117,8 +117,10 @@ for (const [host, { tree, re }] of Object.entries(HOSTS)) {
       const call = calls.find((c) => c.args[0] === "second-opinion");
       assert.ok(call, `${host}: no second-opinion command in the rendered skills`);
       assert.deepEqual(call.args.slice(0, 2), ["second-opinion", "run"]);
-      const diff = path.join(tmp, "d.diff");
-      const lens = path.join(tmp, "lens.md");
+      const meta = path.join(tmp, "wt", ".flows-meta"); // the files live in a run's meta folder
+      fs.mkdirSync(meta, { recursive: true });
+      const diff = path.join(meta, "d.diff");
+      const lens = path.join(meta, "lens.md");
       fs.writeFileSync(diff, "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n");
       fs.writeFileSync(lens, "look at x");
       // The flags are the skill's own; only the two file paths are swapped for real files.

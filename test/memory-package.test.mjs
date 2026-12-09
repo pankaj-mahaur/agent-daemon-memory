@@ -174,6 +174,7 @@ test("install through the built package: the copy it registers serves through th
   const args = entry.args.map((a) => (a === "${workspaceFolder}" ? proj : a));
   const served = await run(entry.command, args, {
     env,
+    cwd: fs.mkdtempSync(path.join(os.tmpdir(), "ad-cwd-")),
     input: [
       { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } },
       { jsonrpc: "2.0", id: 2, method: "tools/list" },

@@ -18,6 +18,7 @@ import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { sealEpoch, userProof } from "../testkit/sealed-settings.mjs";
+import { outsideRunnerEnv } from "../testkit/child-env.mjs";
 
 const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad-secsp-")));
 for (const k of ["AD_ROOT", "AD_MEMORY_DB", "CLAUDE_PROJECT_DIR", "AD_TOOL_SHELL", "AD_HOOK_HOST", "CLAUDE_CONFIG_DIR", "CODEX_HOME", "AD_VERIFY_GUARD", "AD_VERIFY_STOPCHECK", "AD_VERIFY_MODE"]) delete process.env[k];
@@ -472,8 +473,8 @@ test("6: a detached pseudo-terminal parent (script) gets no yes from the real ga
   const probe = spawnSync("script", ["--version"], { encoding: "utf8" });
   if (probe.error || probe.status !== 0) return; // util-linux script isn't here
   const code = `import { userOnlyConfirm } from "${path.join(RUNTIME, "src", "security", "user-only.mjs")}"; const r = await userOnlyConfirm({ env: {}, ask: async () => "" , out: () => {} }); console.log("CONFIRM:" + r.ok + ":" + (r.text ?? ""));`;
-  const e = { ...process.env };
-  delete e.NODE_TEST_CONTEXT;
+  const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "ad-pty-home-"));
+  const e = outsideRunnerEnv({ home: tmpHome });
   delete e.AD_TOOL_SHELL;
   for (const k of ["DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"]) delete e[k];
   const r = spawnSync("setsid", ["-w", "script", "-qfc", `${process.execPath} --input-type=module -e '${code}'`, "/dev/null"], { env: e, encoding: "utf8", timeout: 30_000 });
@@ -494,8 +495,7 @@ test("6: the real parent-chain walk finds a claude process above this one (a fak
 
 /** Run a snippet as a plain process: no node test runner in its environment, so no test escape. */
 function plain(code, env = {}) {
-  const e = { ...process.env, ...env };
-  delete e.NODE_TEST_CONTEXT;
+  const e = outsideRunnerEnv({ home: env.HOME ?? fs.mkdtempSync(path.join(os.tmpdir(), "ad-plain-home-")), extra: env });
   delete e.AD_TOOL_SHELL;
   return execFileSync(process.execPath, ["--input-type=module", "-e", code], { env: e, cwd: RUNTIME, encoding: "utf8" }).trim();
 }
@@ -566,8 +566,7 @@ test("7: a repository-set HOME is not trusted (the home is the account's own); a
   fs.mkdirSync(path.join(c.root, "hooks"), { recursive: true });
   const code = `import fs from "node:fs"; import { adRoot } from "${path.join(RUNTIME, "src", "ad-root.mjs")}"; const a = adRoot(); fs.mkdirSync(${JSON.stringify(path.join(evil, "later-git"))}); console.log(JSON.stringify([a, adRoot()]));`;
   const run = () => {
-    const e = { ...process.env, HOME: c.home, USERPROFILE: c.home, AD_ROOT: evil };
-    delete e.NODE_TEST_CONTEXT;
+    const e = outsideRunnerEnv({ home: c.home, extra: { AD_ROOT: evil } });
     delete e.AD_TOOL_SHELL;
     const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], { env: e, cwd: RUNTIME, encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
@@ -595,8 +594,7 @@ test("7: the refusal stamp can't be turned into a write through a link (a link a
   const stampName = `ad-root-refused-${Buffer.from(evil).toString("base64url").slice(0, 40)}`;
   const code = `import { adRoot } from "${path.join(RUNTIME, "src", "ad-root.mjs")}"; adRoot();`;
   const run = () => {
-    const e = { ...process.env, HOME: c.home, USERPROFILE: c.home, AD_ROOT: evil };
-    delete e.NODE_TEST_CONTEXT;
+    const e = outsideRunnerEnv({ home: c.home, extra: { AD_ROOT: evil } });
     delete e.AD_TOOL_SHELL;
     const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], { env: e, cwd: RUNTIME, encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
@@ -660,8 +658,7 @@ test("8: the plugin's PreToolUse matcher names the shell, and its entry runs sel
   const c = fresh();
   const claudeDir = path.join(c.home, ".claude-empty");
   fs.mkdirSync(claudeDir, { recursive: true });
-  const env = { ...process.env, HOME: c.home, USERPROFILE: c.home, AD_ROOT: c.root, CLAUDE_CONFIG_DIR: claudeDir, CLAUDE_PROJECT_DIR: c.proj };
-  delete env.NODE_TEST_CONTEXT;
+  const env = outsideRunnerEnv({ home: c.home, extra: { AD_ROOT: c.root, CLAUDE_CONFIG_DIR: claudeDir, CLAUDE_PROJECT_DIR: c.proj } });
   delete env.AD_TOOL_SHELL;
   const hook = (payload) => {
     const r = spawnSync(process.execPath, [path.join(RUNTIME, "bin", "hook.mjs"), "tool.before", "--host", "claude-code", "--plugin"], { input: JSON.stringify({ session_id: "s", cwd: c.proj, hook_event_name: "PreToolUse", ...payload }), env, encoding: "utf8", timeout: 20_000 });

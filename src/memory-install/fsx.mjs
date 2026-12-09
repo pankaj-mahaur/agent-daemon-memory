@@ -44,10 +44,18 @@ export function inspect(file) {
 /** Keep the original bytes; → the backup's path. */
 export function backup(root, host, file, bytes, now = new Date()) {
   const dir = path.join(root, "memory", "backups", host);
-  fs.mkdirSync(dir, { recursive: true });
+  // Backups hold a host's config as it was (it may carry tokens): owner-only, folders and file.
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  for (const d of [dir, path.dirname(dir)]) {
+    try {
+      fs.chmodSync(d, 0o700);
+    } catch {
+      // best effort (Windows ignores modes)
+    }
+  }
   const stamp = now.toISOString().replace(/[:.]/g, "-");
   const dest = path.join(dir, `${stamp}-${path.basename(file)}`);
-  fs.writeFileSync(dest, bytes, { flag: "wx" });
+  fs.writeFileSync(dest, bytes, { flag: "wx", mode: 0o600 });
   return dest;
 }
 

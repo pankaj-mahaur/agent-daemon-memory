@@ -14,7 +14,7 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "test": "node --test",
+    "test": "node scripts/test.mjs",
     "build": "node scripts/build-memory-package.mjs",
     "lint:brand": "node scripts/check-brand.mjs --strict",
     "check:claims": "node scripts/check-claims.mjs",

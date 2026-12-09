@@ -9,7 +9,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { driveServer, text } from "../testkit/mcp-client.mjs";
-import { cleanup, fixture, git, tempHomeEnv, tmpDir, touch } from "../testkit/verify-fixtures.mjs";
+import { cleanup, fixture, git, tempHomeEnv, tmpDir, touch, trustRepo } from "../testkit/verify-fixtures.mjs";
 import { verifyRunTool, verifyStatusTool, verifyTrustTool } from "../src/verify/api.mjs";
 import { verifyMain, verifyMode } from "../src/verify/cli.mjs";
 import { resolveVerifyCwd, worktreeOf } from "../src/verify/worktree.mjs";
@@ -36,7 +36,9 @@ function repo({ withWorktree = true } = {}) {
     git(project, ["worktree", "add", "-q", "-b", "wt1", wt, "HEAD"]);
     wt = fs.realpathSync.native(wt);
     touch(wt, "src/math.mjs");
+    trustRepo(wt, env);
   }
+  trustRepo(project, env);
   return { env, project, wt };
 }
 const opts = (r) => ({ projectDir: r.project, env: r.env });
@@ -204,6 +206,7 @@ test("verify_run: a project run records worktreeOf as itself, and a non-git proj
   assert.equal(JSON.parse(fs.readFileSync(lastRunFile(r.project, r.env), "utf8")).worktreeOf, r.project);
   const plain = fixture("js-node-test", { commit: false });
   const { env } = tempHomeEnv();
+  trustRepo(plain, env);
   await verifyRunTool({}, { projectDir: plain, env });
   assert.equal(JSON.parse(fs.readFileSync(lastRunFile(plain, env), "utf8")).worktreeOf, null);
 });
@@ -213,7 +216,7 @@ test("verify_run: only the agent budget; an unknown or bad budget and session ar
   for (const budget of ["full", "nonstop", 5, {}]) assert.match(await verifyRunTool({ budget }, opts(r)), /agent budget only/);
   assert.match(await verifyRunTool({ session: "a b;rm" }, opts(r)), /^session must be a short id/);
   assert.match(await verifyRunTool({ session: "x".repeat(200) }, opts(r)), /^session must be a short id/);
-  assert.ok(!fs.existsSync(path.join(adRoot({ env: r.env }), "verify")), "nothing ran");
+  assert.deepEqual(fs.readdirSync(path.join(adRoot({ env: r.env }), "verify")).filter((n) => n !== "trusted-repos.json"), [], "nothing ran (only the trust record is there)");
   assert.ok(TOOLS.find((t) => t.name === "verify_run").inputSchema.properties.budget.enum.join() === "agent");
 });
 
@@ -382,6 +385,7 @@ function plainNodeRepo(testBody) {
   git(dir, ["add", "-A"]);
   git(dir, ["commit", "-q", "-m", "base"]);
   fs.appendFileSync(path.join(dir, "index.js"), "// changed\n");
+  trustRepo(dir, env);
   return { env, dir };
 }
 
@@ -461,7 +465,7 @@ test("MCP: an unbound server runs and trusts nothing", async () => {
   const { env, home } = tempHomeEnv();
   const envNoProject = { ...env, AD_MEMORY_DB: undefined, AD_MEMORY_PROJECT: undefined, CLAUDE_PROJECT_DIR: undefined };
   const INIT = { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } };
-  const res = await driveServer(envNoProject, [INIT, { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "verify_run", arguments: {} } }, { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "verify_trust", arguments: {} } }], 20000, { cwd: home });
+  const res = await driveServer(envNoProject, [INIT, { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "verify_run", arguments: {} } }, { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "verify_trust", arguments: {} } }], 20000, { cwd: tmpDir("ad-vx-cwd-") });
   assert.match(text(res[2]), /isn't bound to a project/);
   assert.match(text(res[3]), /isn't bound to a project/);
 });

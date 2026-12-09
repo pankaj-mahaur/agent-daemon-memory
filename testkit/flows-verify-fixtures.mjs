@@ -10,7 +10,7 @@ import { renderClaude } from "../src/flows/render-claude.mjs";
 import { verifyRunTool, verifyStatusTool, verifyTrustTool } from "../src/verify/api.mjs";
 import * as gate from "../src/verify/flows-gate.mjs";
 import { adRoot } from "../src/ad-root.mjs";
-import { git, tempHomeEnv, tmpDir } from "../testkit/verify-fixtures.mjs";
+import { git, tempHomeEnv, tmpDir, trustRepo } from "../testkit/verify-fixtures.mjs";
 
 export const SRC = loadSources();
 export const TREE = renderClaude(SRC);
@@ -43,6 +43,9 @@ export function runRepo(testBody, { withTrustChange = false, files = {} } = {}) 
   fs.appendFileSync(path.join(wt, "index.js"), "// the run's change\n");
   if (withTrustChange) fs.appendFileSync(path.join(wt, "test.js"), "// a test line the run touched\n");
   const r = { env, project: fs.realpathSync.native(project), wt, base, meta: tmpDir("ad-flows-vxmeta-") };
+  // The user trusted this repo's own commands once (verify trust-repo): the project's and the run's workspace.
+  trustRepo(r.project, env);
+  trustRepo(wt, env);
   setRunState(r, "running");
   return r;
 }

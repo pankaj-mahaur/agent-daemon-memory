@@ -12,11 +12,12 @@ import { pathToFileURL } from "node:url";
 import { verifyGuard, parsePatch, guardApplies, fileKey, absOf, showPath } from "../src/verify/guard.mjs";
 import { setRunState, clearRunState, verifyDir, sessionSummaryPath, writePrivate, runStatePath, bindSession, takeBoundSession } from "../src/verify/state.mjs";
 import { setVerifySetting, verifySetting } from "../src/verify/settings.mjs";
+import { writeMode } from "../src/hooks/work-mode.mjs";
 import { recordBash, isTestRun } from "../src/verify/recorder.mjs";
 import { verifyStatus } from "../src/verify/status.mjs";
 import { HOOK_PATH, routesFor, ALWAYS_STEPS } from "../src/hooks/routes.mjs";
 import { verifyCommand } from "../src/memory-install/command-skills.mjs";
-import { fixture, touch, tempHomeEnv } from "../testkit/verify-fixtures.mjs";
+import { fixture, touch, tempHomeEnv, trustRepo } from "../testkit/verify-fixtures.mjs";
 import { userProof } from "../testkit/sealed-settings.mjs";
 
 // The other hook host (no asks; a patch tool), by its key in the route table.
@@ -124,7 +125,7 @@ test("guard is a no-op without an active verify run (missing, other session, exp
   }
 });
 
-test("guard asks at most once per file per session; another file or session asks again", async () => {
+test("guard asks on every distinct weakening and on a retry of a denied edit; one call reaching both entries is one ask (audit: once per file)", async () => {
   const { project, env, done } = fx();
   try {
     const w = (file, sid = "s1") => verifyGuard({ ...call(project, "Write", { file_path: file, content: TAMPERS["only-added"] }), session_id: sid }, { env });
@@ -138,6 +139,13 @@ test("guard asks at most once per file per session; another file or session asks
     setRunState(project, "s3", { budget: "agent" }, { env });
     const both = await Promise.all([w(testFile(project), "s3"), w(testFile(project), "s3")]);
     assert.equal(both.filter(asked).length, 1);
+    // A retry of a denied edit (a new tool call, the same weakening) asks again; the same call twice (setup entry + plugin copy) is one ask.
+    setRunState(project, "s4", { budget: "agent" }, { env });
+    const call4 = (content, id) => ({ ...call(project, "Write", { file_path: testFile(project), content }), session_id: "s4", tool_use_id: id });
+    assert.ok(asked(await verifyGuard(call4(TAMPERS["only-added"], "toolu_1"), { env })));
+    assert.equal(await verifyGuard(call4(TAMPERS["only-added"], "toolu_1"), { env }), null, "same call id: one ask");
+    assert.ok(asked(await verifyGuard(call4(TAMPERS["only-added"], "toolu_2"), { env })), "retry after a denial asks again");
+    assert.ok(asked(await verifyGuard(call4(TAMPERS["skip-added"], "toolu_3"), { env })), "a different weakening asks again");
   } finally {
     done();
   }
@@ -405,7 +413,8 @@ test("verify_status: no run says nothing is verified; a run gives its verdict", 
 test("end to end: the rendered verify-run command carries the session; a hook call adding .skip then asks", () => {
   const dir = fixture("js-node-test");
   touch(dir, "src/math.mjs");
-  const env = tempHomeEnv();
+  const { env } = tempHomeEnv();
+  trustRepo(dir, env);
   for (const k of ["AD_TOOL_SHELL", "AD_SESSION_ID", "CLAUDE_PROJECT_DIR", "CLAUDE_CONFIG_DIR", "AD_VERIFY_GUARD", "AD_VERIFY_MODE"]) delete env[k];
   const VERIFY_BIN = path.join(path.dirname(HOOK_PATH), "verify.mjs");
   const testRel = fs.readdirSync(path.join(dir, "test"))[0];

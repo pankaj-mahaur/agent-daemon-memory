@@ -123,3 +123,9 @@ test("-u user:group and --pass true are not secrets; curl -u user:pass and --pas
     assert.ok(caught(t), t);
   }
 });
+
+test("a 40-hex value is a git SHA only under a commit or ref name; under a generic name it is a secret", () => {
+  const H = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b";
+  for (const n of ["SESSION", "COOKIE", "SECRET", "TOKEN", "AUTH", "KEY", "API_KEY"]) assert.ok(caught(`${n}=${H}`), n);
+  for (const n of ["GIT_SHA", "COMMIT", "BASE_COMMIT", "REV", "HEAD", "from", "TO", "BASE", "PREV_HASH", "baseSha", "REF_NAME"]) assert.ok(!caught(`${n}=${H}`), n);
+});

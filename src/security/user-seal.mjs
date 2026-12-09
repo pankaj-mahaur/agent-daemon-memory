@@ -29,7 +29,7 @@ export const KEY_FILE = "wrapup.key";
 const KEY_RE = /^[0-9a-f]{64}$/;
 
 /** The purposes a seal is made for. */
-export const SEAL_PURPOSE = Object.freeze({ protectOff: "self-protect-off", protectEpoch: "self-protect-epoch", verifySettings: "verify-settings", adRoots: "ad-roots" });
+export const SEAL_PURPOSE = Object.freeze({ protectOff: "self-protect-off", protectEpoch: "self-protect-epoch", verifySettings: "verify-settings", adRoots: "ad-roots", repoTrust: "verify-repo-trust" });
 
 /** Where the install's secret is kept: inside ad's protected `memory/` folder. */
 export const keyPath = (root) => path.join(root, "memory", KEY_FILE);

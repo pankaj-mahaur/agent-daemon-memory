@@ -25,7 +25,7 @@ export function readLedger(root) {
 }
 
 export async function writeLedger(root, ledger) {
-  fs.mkdirSync(path.dirname(ledgerPath(root)), { recursive: true });
+  fs.mkdirSync(path.dirname(ledgerPath(root)), { recursive: true, mode: 0o700 });
   await writeFileAtomic(ledgerPath(root), JSON.stringify(ledger, null, 2) + "\n");
   // Every v1 write is mirrored into ledger v2 (MCP launch plan L3, Decision 8). v1
   // was written and can rebuild the mirror, so a failure here warns and goes on.

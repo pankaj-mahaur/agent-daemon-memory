@@ -226,6 +226,27 @@ whole value, never to a real value that contains the word.
 `ad memory scan` checks older notes once. `ad memory redact <table>:<id>` replaces
 what looks like a key in one row, from your own terminal, after you type the row.
 
+## Verification
+
+[Verification](verification.md) runs a repo's own tests, so its security rests on a few rules:
+
+- **A pass is only as trustworthy as the repo.** Verify runs the repo's `npm test`, its test runner and its mutation
+  tool: that is the repo's code under your account. Before a repo's commands run the first time, and again when how the repo
+  runs changes (its package.json, scripts, tools or run configuration; not its test and source files), you trust it in your own
+  terminal (`verify trust-repo`: the user-only gate and the dialog code; the record is sealed). Until then the MCP tools return
+  `refused` and run nothing. The full budget passes your other credentials through to the repo's commands.
+- **No state or host variables reach the repo's commands.** `AD_*` and the agent hosts' own variables are removed from their
+  environment; on the agent budget the credential-named ones are too.
+- **Loosening is yours.** Turning the trust guard off or the Stop check down needs your own terminal, no agent
+  host among its ancestor processes (a PTY wrapper with `env -i` doesn't help) and the dialog code. Environment variables can only
+  tighten these settings and never grant `nonstop`.
+- **git runs nothing the repo controls.** A `.gitattributes` filter or textconv driver, a hook or an attributes file
+  does not run in verify's git calls.
+- **The Stop check** fires on any unverified code change, not on the reply's wording, and a session of shell commands
+  is checked by the tree, not by which tools the transcript shows.
+- **Redaction** of commands in summaries covers password, pass, pwd, cookie, credential, private key, secret
+  access key and database-URL names, `/` and `+` in values, `-p<secret>`, `-u user:password` and `--*pass*` flags.
+
 ## Memory files and recall
 
 - **A memory file is written through one checked writer.** A repository can ship `.claude/memory/MEMORY.md`
@@ -265,6 +286,64 @@ what looks like a key in one row, from your own terminal, after you type the row
 - **No telemetry.** `ad memory report --share` prints numbers for you to copy;
   it sends nothing.
 
+## Flows: workspaces, Apply and undo
+
+A flows run works in its own git worktree, and a run agent can write there. So git's own state and what
+git runs are kept out of its reach, and the main thread never trusts what the workspace says about itself.
+
+- **No `.git` writes.** The run guard denies a run agent's Edit, Write or Bash write to any path with a
+  `.git` component (any case; `git~1`, trailing dots or spaces and `:stream` suffixes count) and to any
+  `.gitattributes`. That closes the redirect (`W/.git` rewritten to point at a folder with its own config
+  and a clean filter) that would have run a command on the main thread.
+- **Pinned git on the main thread.** `flows state pointer` records each workspace's git folder
+  (`<common>/worktrees/<name>`) before any agent runs. Every later main-thread git call on a workspace
+  (`flows state verify`, `flows-apply`) passes `--git-dir` and `--work-tree` explicitly, takes no
+  attributes file or system attributes, and first checks that `W/.git` still holds that one `gitdir:`
+  line; if not, it refuses. Verify hashes with `--no-filters`, and diffs run with `--no-ext-diff
+  --no-textconv`. The runner also blanks `clean`, `smudge`, `process` and `required` of every
+  `filter.<name>` the configuration defines (read with `config --list`, which runs no filter), and has no
+  `status`, adds `--no-ext-diff --no-textconv` to every diff, log and show itself, and blanks every configured
+  diff driver's `textconv` and `command`: a `.gitattributes` that arrived in a patch can name a filter or diff
+  driver the user configured for their own files. What remains: the user's own tree is read with their configuration as it is, and a run agent's
+  own `git` calls in its workspace are the agent's. Limits: a workspace whose files match the commit only
+  through a clean filter (git-lfs) reports a mismatch and Apply refuses; a CRLF-only difference counts as
+  the same file only where `core.autocrlf=true` or an `eol=crlf` attribute says the checkout writes CRLF.
+- **Apply and undo screen every path.** A path with a `.git` component (case-insensitive, on every host),
+  a submodule entry (mode 160000, or a file that became one, and anything under it) and a link are never
+  written, deleted or restored as such. A link's target must be relative, may climb with `..` only as a
+  leading run, and must land inside the tree *physically*: Apply resolves the link's folder through the
+  links already on disk, joins the target, resolves that, and checks it against the real tree before
+  the link is put in place, right after, and once more when the run's last file is down (so `a -> .`
+  then `b -> a/..` is refused). Refused paths are skipped and listed.
+- **The config list is closed.** `.gitmodules`, `.githooks`, `.husky`, `lefthook.yml`, `.pre-commit-config.yaml`
+  (and the `.yaml`/`.yml`/dot variants), `.envrc` and `.config/git/hooks` (any depth, any case) set what
+  git, a hook runner or the shell runs next. If a run changes one, Apply writes nothing and prints them as
+  `needsConfirm`. The user's yes is its own recorded answer, `run.answer.confirmConfig` (the exact sorted
+  list and its hash, written by `flows state answer --choice apply --confirm-path <p>`, main thread only);
+  Apply honours it only when it equals the current list exactly, and no command-line flag counts. Anything
+  outside this list (a build file, a CI workflow, a package script) is ordinary diff the user reads.
+  Limit: the record is *main-thread-attested*, not bound to the user. `flows state` is denied to run agents,
+  but the model on the main thread runs it and could record a yes the user never gave (for example after
+  reading a prompt-injected file). What closes that is a host ask rule: make the host ask for `flows state
+  answer` (and `flows-apply`) so the user's own approval of that command is the yes. The code does not
+  enforce this.
+- **In-place runs (the second host).** `flows inplace` refuses a `.git` component at any depth. `undo` before `end`
+  leaves each changed file as it is (there is no recorded post-run state to tell the run's bytes from your
+  later edits); run `flows inplace end --id <id>` first to record them, then undo. When that host can't make
+  the workspace, it asks again, naming the files, before falling back to in place: the earlier yes to the
+  run does not carry over.
+- **`flows context` names nothing from the repository.** `branch:` is `none|ok|hidden`, `bound:` shows
+  a short hash of each bound skill's name, `repo-skills:` a count: a branch or skill name is text the
+  repository's author chose and the model would read.
+- **`flows second-opinion run`** reads its diff and lens only from a real file in a real meta folder
+  (`.flows-meta` or `meta`, resolved through links), and the guard denies the main thread's
+  second-opinion and pointer-check lines unless they have exactly the named flags with each path quoted once.
+- **Allow rules are not a boundary.** `flows allow` rules hold a `*` where a run id or SHA goes, and a
+  host's `*` also matches `..` and extra flags. The rules for the plugin's own files name its absolute
+  path (re-run `flows allow --write` after a plugin update), and the guard denies, for the main thread
+  too, a `..` step in a flows path and, while a run is live, in a `git -C` folder, and `git apply
+  --unsafe-paths`. Without a recorded plugin path those two rules are left out, not widened.
+
 ## Supply chain
 
 - **The npm package:**
@@ -273,13 +352,28 @@ what looks like a key in one row, from your own terminal, after you type the row
     release workflow.
 - **Plugins** carry their server with no dependencies to install.
 - **Release artifacts** come with `SHA256SUMS`.
+- **The guard copy** the launcher runs is verified file by file: `guardIntact` hashes every file its
+  manifest lists (regular files only; a link, a `..` entry or a changed file fails) and the hook must be
+  listed; a mismatch refuses to load it. A file whose mtime, ctime, size and inode are as they were at its
+  last good hash is not hashed again (`memory/launch/guard-verified.json`, written after a full pass; ~15 ms
+  warm against ~70 ms cold). A process running as the same user can still rewrite the copy, its manifest,
+  the record and that cache together: that protection depends on the host's sandbox, not on this check.
+- **The second host's hook root** may not hold a backslash on POSIX (Windows keeps it as the separator).
+- **The release build** installs with `npm ci --ignore-scripts` (no dependency install script runs while
+  the tarball is built), and every GitHub Action in the workflows is pinned to a full commit SHA.
+- **Marketplace git sources** carry `sha` next to `ref`, so a moved tag can't change what users install.
 
 ## Backups and removal
 
 - **Backups.** The installer backs up every file it edits before the first
   change, keeps a ledger of what it wrote, and on uninstall restores files it
   didn't otherwise touch byte for byte.
+- **Owner-only.** Backups (`memory/backups/<host>/`) and the folders the installer creates under the
+  ad root are 0o700, backup files 0o600.
 - **Your edits.** An entry you changed by hand is left alone.
+- **Duplicate keys.** The installer, and `flows allow`, refuse to edit a JSON or JSONC settings or mcp
+  file in which an object holds the same key twice, and name the key: tools read such a file
+  differently, so an edit could land on the copy the host ignores.
 - **Removing everything.** `npx agent-daemon-memory@beta uninstall --purge-data`
   also removes the notes:
   - after you type `delete my memory`;

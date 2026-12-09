@@ -128,12 +128,12 @@ test("one marketplace, two plugins: flow depends on memory, versions agree, memo
 
 test("the paste block (v15.2): -C wildcard templates, the default-mode Edit/Write pair, the workflows, the scripts/ path rule", () => {
   const T = "/home/u/proj";
-  const d = pasteBlock({ T, root: "/home/u/.agent-daemon" });
+  const d = pasteBlock({ T, root: "/home/u/.agent-daemon", pluginRoot: "/home/u/.claude/plugins/flow" });
   const r = d.rules;
   assert.ok(r.includes('Bash(git -C "/home/u/proj/.claude/worktrees/flows-*" status --porcelain)'));
   assert.ok(r.includes("Edit(//home/u/proj/.claude/worktrees/**)") && r.includes("Write(//home/u/proj/.claude/worktrees/**)"));
   for (const p of ["build", "iterate", "critique", "parallel", "fix", "project"]) assert.ok(r.includes(`Workflow(flow:${p}-run)`), p);
-  assert.ok(r.includes('Bash("*/scripts/flows-pointer-check" --run *)'), "the pointer check by its path, not a bare name");
+  assert.ok(r.includes('Bash("/home/u/.claude/plugins/flow/scripts/flows-pointer-check" --run *)'), "the pointer check by the plugin's absolute path, not a bare name or a `*/` prefix");
   assert.ok(!r.some((x) => /^Bash\(flows-pointer-check/.test(x)), "no bare-name rule: there is no bin/ on PATH");
   assert.ok(!r.some((x) => /flows-apply/.test(x)), "flows-apply is never pre-approved");
   assert.ok(!r.some((x) => /^Bash\(cd [^)]*&& git/.test(x)), "never cd … && git");

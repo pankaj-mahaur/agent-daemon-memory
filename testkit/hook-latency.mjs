@@ -95,10 +95,10 @@ export const verifyPayloads = (project) => [
   [" (plugin PreToolUse, no run)", "tool.before", { session_id: "s", cwd: project, hook_event_name: "PreToolUse", tool_name: "Write", tool_input: { file_path: path.join(project, "index.js"), content: "export {};\n" }, permission_mode: "default" }, ["--host", "claude-code", "--plugin"]],
   [" (verify guard, run active)", "tool.before", { session_id: "g", cwd: project, hook_event_name: "PreToolUse", tool_name: "Edit", tool_input: { file_path: path.join(project, "a.test.js"), old_string: "toBe(1)", new_string: "toBe(1);\n  expect(2).toBe(2)" }, permission_mode: "default" }],
   [" (recorder, no match)", "tool.after", { session_id: "s", cwd: project, hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command: "git status --short" }, tool_response: { stdout: "", exit_code: 0 } }, [], "tool.before"],
-  // verify's Stop step (src/verify/stop.mjs), in the stop class. No match: the last message claims nothing, so no file is read
-  // and git never runs. Match: a done-claim on a changed tree with no evidence, so the tree fingerprint runs (three git calls)
+  // verify's Stop step (src/verify/stop.mjs), in the stop class. No match: the reply is a pure question, so no file is read
+  // and git never runs. Match: code changed on a tree with no evidence, so the tree fingerprint runs (three git calls)
   // and the step blocks. (The check blocks once per tree: the timed runs after the first take the shorter once-only path, and the fingerprint, the cost that matters, runs on every one.)
-  [" (verify Stop, no match)", "stop", { session_id: "s", cwd: project, hook_event_name: "Stop", last_assistant_message: "I looked at the build output; the css files are missing because the glob is wrong.", transcript_path: path.join(path.dirname(path.dirname(project)), "transcript.jsonl") }, [], "stop"],
+  [" (verify Stop, no match)", "stop", { session_id: "s", cwd: project, hook_event_name: "Stop", last_assistant_message: "The css files are missing because the glob is wrong; should I fix the glob and rebuild?", transcript_path: path.join(path.dirname(path.dirname(project)), "transcript.jsonl") }, [], "stop"],
   [" (verify Stop, done claim)", "stop", { session_id: "v", cwd: project, hook_event_name: "Stop", last_assistant_message: "Fixed it, all tests pass. Done.", transcript_path: path.join(path.dirname(path.dirname(project)), "transcript.jsonl") }, [], "stop"],
   [" (recorder, test run)", "tool.after", { session_id: "s", cwd: project, hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command: "npm test" }, tool_response: { stdout: "# pass 3\n# fail 0\n# tests 3\n", exit_code: 0 } }, [], "tool.before"],
 ];
