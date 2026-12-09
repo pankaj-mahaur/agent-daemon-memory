@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: the release job's plugin-tree commit to main was never tested, because pushes made with `GITHUB_TOKEN` start no `push` or `pull_request` workflow (main sat red after 3.4.0). The job now dispatches `test.yml` and `validate-plugin.yml` on main after the commit or the fallback PR (`actions: write` on that job only; both workflows accept `workflow_dispatch`). `docs/releasing.md` gains the npm trusted-publisher binding, the npm propagation delay and the `dist/src/` tarball layout.
 - Fixed: `doctor` printed lines that seemed to contradict each other ("nothing in use yet: 70 learnings wait" next to "936 learnings in use, 165 waiting"). The recall row counts this project only, the learnings row counted every project, and neither said so. Both now name their scope ("in this project", "in all projects").
 
 ## 3.4.0 (beta)

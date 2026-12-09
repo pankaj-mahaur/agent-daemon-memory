@@ -152,6 +152,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write
     env:
       V: ${{ needs.build.outputs.version }}
       DIST_TAG: ${{ inputs.dist_tag }}
@@ -230,14 +231,22 @@ jobs:
           if git diff --cached --quiet; then echo "marketplace tree unchanged"; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "chore(marketplace): the Claude Code plugin tree of $V"
           ORIGIN="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          if git push "$ORIGIN" HEAD:main; then exit 0; fi
+          # A push or pull request made with GITHUB_TOKEN starts no push or pull_request
+          # workflow, so main's new commit would never be tested. workflow_dispatch is the
+          # one trigger GITHUB_TOKEN may start: run the CI workflows on main by hand.
+          dispatch_ci() {
+            for wf in test.yml validate-plugin.yml; do
+              gh workflow run "$wf" --repo "$GITHUB_REPOSITORY" --ref main || echo "::warning::could not dispatch $wf on main: run it by hand"
+            done
+          }
+          if git push "$ORIGIN" HEAD:main; then dispatch_ci; exit 0; fi
           BRANCH="release/memory-v$V"
           echo "::warning::main refused the push (branch protection?): pushing $BRANCH for a pull request"
           git push --force "$ORIGIN" "HEAD:refs/heads/$BRANCH"
-          if [ -n "$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base main --state open --json number --jq '.[].number')" ]; then echo "pull request for $BRANCH already open"; exit 0; fi
+          if [ -n "$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base main --state open --json number --jq '.[].number')" ]; then echo "pull request for $BRANCH already open"; dispatch_ci; exit 0; fi
           if gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" \
             --title "chore(marketplace): the Claude Code plugin tree of $V" \
-            --body "agent-daemon-memory $V is on npm (dist-tag $DIST_TAG). Merge this so marketplace users get the same plugin. Opened by release-memory.yml because main refused a direct push. CI doesn't run on a pull request opened by GITHUB_TOKEN: merge as admin, or close and reopen it to start the checks."; then exit 0; fi
+            --body "agent-daemon-memory $V is on npm (dist-tag $DIST_TAG). Merge this so marketplace users get the same plugin. Opened by release-memory.yml because main refused a direct push. CI doesn't run on a pull request opened by GITHUB_TOKEN: merge as admin, or close and reopen it to start the checks."; then dispatch_ci; exit 0; fi
           echo "::warning::could not open the pull request (Actions may not create pull requests here). Open it by hand: gh pr create --repo $GITHUB_REPOSITORY --base main --head $BRANCH --title \"chore(marketplace): the Claude Code plugin tree of $V\""
         shell: bash
 

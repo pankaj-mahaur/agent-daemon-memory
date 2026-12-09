@@ -112,6 +112,12 @@ again from `main`'s new tip.
 
 - `publish` failed before npm accepted the package: fix the cause (usually the
   trusted publisher binding or the environment name) and re-run. Nothing is out yet.
+  The binding is per repository, workflow file and environment. A binding made for
+  the old Agent-Daemon repository fails here with `E404 Not Found - PUT`; the Edit
+  button can't change the repository, so add a new publisher for
+  `agent-daemon-memory`. It shows "Pending validation" until the first publish.
+- npm may take a few minutes to serve a version it just accepted ("being
+  processed"). Wait before treating a 404 from `npm view` as a failure.
 - `publish` passed and `release` failed: re-run the failed jobs. `publish` sees
   the version on npm and skips. `release` replaces the assets of an existing
   GitHub release (`gh release upload --clobber`), re-pushes the mirrors (no change
@@ -121,6 +127,15 @@ again from `main`'s new tip.
   then merge it (step 3).
 - You can't recover the version (a bad package is already on npm): fix it in a
   new version and see Rollback.
+
+## Good to know
+
+- The release job's commit to `main` (and its fallback PR) is made with
+  `GITHUB_TOKEN`, which starts no `push` or `pull_request` workflow. The job runs
+  `gh workflow run test.yml` and `validate-plugin.yml` on `main` itself
+  (`workflow_dispatch`); check those runs.
+- The published tarball ships `dist/src/`, not `src/`. Consumers, including ad's
+  tests, must not import package-internal `src/` paths.
 
 ## Rollback
 
