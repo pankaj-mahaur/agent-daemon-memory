@@ -151,7 +151,7 @@ export const CASES = Object.freeze([
 /* The template home and the install states                           */
 /* ------------------------------------------------------------------ */
 
-function applyEnv(home, state) {
+export function applyEnv(home, state) {
   for (const k of SCRUB) delete process.env[k];
   Object.assign(process.env, { HOME: home, USERPROFILE: home, AD_ROOT: path.join(home, ".agent-daemon"), CLAUDE_CONFIG_DIR: path.join(home, ".claude"), [HOST_VAR]: path.join(home, HOST_DIR) });
   const withAd = state.ad === "legacy" ? fakeAdEnv(home, process.env) : null;
@@ -159,7 +159,7 @@ function applyEnv(home, state) {
 }
 
 // ad's own entries by install state, written into Claude Code's settings (and the other host's hooks file).
-function writeAdEntries(home, state) {
+export function writeAdEntries(home, state) {
   const claudeDir = path.join(home, ".claude");
   const hostDir = path.join(home, HOST_DIR);
   fs.mkdirSync(claudeDir, { recursive: true });

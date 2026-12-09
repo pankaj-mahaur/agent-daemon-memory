@@ -31,9 +31,10 @@ test("step-table: every row has the documented shape, a core id and a unique nam
   for (const [event, phase] of Object.entries(PHASES)) assert.equal(phase.core.id, `core.${event === "prompt.submit" ? "prompt-submit" : "session-start"}`);
 });
 
-test("step-table: the typed handlers and the session-start tail are empty until a pack registers", () => {
+test("step-table: the typed handlers are empty until a pack registers; the session-start tail holds the pack group", () => {
   assert.deepEqual(TYPED_HANDLERS, []);
-  assert.deepEqual(SESSION_START_TAIL, []);
+  assert.deepEqual(SESSION_START_TAIL.map((h) => h.name), ["packs-group"]);
+  assert.ok(SESSION_START_TAIL.every((h) => typeof h.run === "function"));
   assert.equal(PHASES["prompt.submit"].typedHandlers, TYPED_HANDLERS);
   assert.equal(PHASES["session.start"].tail, SESSION_START_TAIL);
 });
@@ -58,7 +59,8 @@ test("step-table: OWN_ONLY_STEPS comes from the own rows", () => {
 test("step-table: each row is a step its route serves (ROUTES and the tables agree)", () => {
   const routeSteps = (event) => ROUTES.filter((r) => !r.ad && r.event === event).flatMap((r) => [...r.steps, ...Object.keys(r.stepMatchers ?? {})]);
   // verify-stop is the Stop chain's first step: ROUTES names the chain by its wrap-up step, which also carries the verify check.
-  const notRouted = new Set(["verify-stop"]);
+  // work-mode-ask is the plugin entry's copy of the ask ad's rules-check step makes: it is no route of its own.
+  const notRouted = new Set(["verify-stop", "work-mode-ask"]);
   for (const [event, rows] of Object.entries(STEP_TABLE)) {
     for (const r of rows) {
       if (notRouted.has(r.name)) continue;
@@ -74,7 +76,9 @@ test("step-table: rowsFor filters by host, plugin entry and tool, and an odd eve
   assert.deepEqual(rowsFor("tool.after", { tool: "CronCreate" }).map((r) => r.name), ["scheduled-hashes"]);
   assert.deepEqual(rowsFor("tool.after", { tool: "Bash" }).map((r) => r.name), ["verify-recorder"]);
   assert.deepEqual(rowsFor("tool.after", { tool: "Read" }), []);
-  assert.deepEqual(rowsFor("tool.before", { plugin: true }).map((r) => r.name), ["rules-check", "verify-guard"]);
+  assert.deepEqual(rowsFor("tool.before", { plugin: true, host: "claude" }).map((r) => r.name), ["rules-check", "work-mode-ask", "verify-guard"]);
+  assert.deepEqual(rowsFor("tool.before", { plugin: true, host: "other" }).map((r) => r.name), ["rules-check", "verify-guard"], "the plugin's PreToolUse entry is Claude's alone");
+  assert.deepEqual(rowsFor("tool.before", { plugin: false }).map((r) => r.name), ["rules-check", "verify-guard"], "ad's entry makes the ask inside its rules check");
   for (const odd of ["constructor", "__proto__", "toString", "hasOwnProperty", "no.such.event", "skill.use"]) assert.deepEqual(rowsFor(odd), []);
 });
 

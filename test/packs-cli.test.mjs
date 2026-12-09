@@ -1,0 +1,193 @@
+// packs-2 P0.3: the `packs` command line (src/packs/cli.mjs): status, off, config; the launcher verb and the plugin's server/packs.mjs.
+// What needs the dialog code is in packs-cli-dialog.test.mjs (it uses the armed gate stand-ins and runs in your own terminal and nightly).
+
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { PACK_SETTING_KEYS } from "../src/packs/settings.mjs";
+import { PACKS_USAGE, optOutCommand, packsMain, packsStatus, renderStatus } from "../src/packs/cli.mjs";
+import { writeRecord } from "../src/packs/store.mjs";
+import { CODEX_LIMITS } from "../src/packs/group-state.mjs";
+import { writeSealedPackSettings } from "../testkit/sealed-settings.mjs";
+import { tempHomeEnv, cleanup, tmpDir } from "../testkit/verify-fixtures.mjs";
+
+after(cleanup);
+const hosts = await import("../scripts/build-host-packages.mjs");
+const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
+
+/**
+ * A fresh home and ad root; env for in-process calls (a plain object: the command reads it, never process.env). The process's own HOME
+ * follows, so the root named by AD_ROOT is the account's default root and an agent's shell honours it too.
+ */
+function fixture() {
+  const { home, env } = tempHomeEnv();
+  Object.assign(process.env, { HOME: home, USERPROFILE: home });
+  const root = env.AD_ROOT;
+  fs.mkdirSync(path.join(root, "memory"), { recursive: true });
+  return { home, env, root };
+}
+async function run(argv, f, extra = {}) {
+  const out = [];
+  const err = [];
+  const code = await packsMain(argv, { out: (l) => out.push(l), err: (l) => err.push(l), env: f.env, home: f.home, cwd: f.home, ...extra });
+  return { code, out: out.join("\n"), err: err.join("\n") };
+}
+
+test("status: every switch with its value, default and opt-out command, plus the data, the lines and the Codex limits", async () => {
+  const f = fixture();
+  const r = await run(["status"], f);
+  assert.equal(r.code, 0, r.err);
+  for (const key of PACK_SETTING_KEYS) {
+    assert.ok(r.out.includes(key), `${key} is listed`);
+    assert.ok(r.out.includes(optOutCommand(key)), `${key}: ${optOutCommand(key)}`);
+  }
+  assert.equal(optOutCommand("packs.enabled"), "packs off");
+  assert.match(r.out, /packs\.enabled\s+on\s+on\s+packs off/);
+  assert.match(r.out, /plan\.gate\s+auto\s+auto\s+packs config plan\.gate=off/);
+  assert.match(r.out, /Data: nothing recorded yet/);
+  assert.match(r.out, /Session-start lines:/);
+  for (const l of CODEX_LIMITS) assert.ok(r.out.includes(l));
+  assert.match(r.out, /\/hooks/, "the one-time trust step is named");
+  assert.match(r.out, /own terminal/);
+});
+
+test("status --json is the same facts as data", async () => {
+  const f = fixture();
+  const r = await run(["status", "--json"], f);
+  const j = JSON.parse(r.out);
+  assert.equal(j.enabled, true);
+  assert.deepEqual(j.switches.map((s) => s.key), PACK_SETTING_KEYS);
+  assert.ok(j.switches.every((s) => s.optOut && s.default && s.value));
+  assert.equal(j.integrity.status, "empty");
+  assert.ok(j.surface.claude.state && j.surface.codex.state);
+  assert.equal((await run(["status", "--bogus"], f)).code, 2);
+});
+
+test("status: a switch that is not at its default shows its source; packs off shows as OFF", async () => {
+  const f = fixture();
+  writeSealedPackSettings(f.root, { "packs.enabled": "off", "plan.gate": "block" });
+  const s = await packsStatus({ env: f.env, home: f.home, cwd: f.home });
+  assert.equal(s.enabled, false);
+  assert.match(renderStatus(s), /packs: OFF/);
+  assert.match(renderStatus(s), /plan\.gate\s+block \(settings\)/);
+  const env2 = { ...f.env, AD_HANDOFF_INJECT: "off" };
+  const s2 = await packsStatus({ env: env2, home: f.home, cwd: f.home });
+  assert.match(renderStatus(s2), /handoff\.inject\s+off \(env\)/);
+});
+
+test("status: a swapped key reads as 'integrity failed, key changed', and says what that means", async () => {
+  const f = fixture();
+  writeRecord(f.root, "plans", "proj-1", "plan-1", { format: 1, id: "plan-1", title: "x" });
+  assert.equal((await packsStatus({ env: f.env, home: f.home, cwd: f.home })).integrity.status, "ok");
+  const key = path.join(f.root, "memory", "pack-agent.key");
+  fs.writeFileSync(key, Buffer.alloc(32, 7), { mode: 0o600 });
+  const r = await run(["status"], f);
+  assert.match(r.out, /Data: integrity failed, key changed/);
+  assert.match(r.out, /none of the 1 record verifies/);
+});
+
+test("status: a settings file whose loosening is ignored is said so", async () => {
+  const f = fixture();
+  fs.writeFileSync(path.join(f.root, "memory", "pack-settings.json"), JSON.stringify({ "plan.gate": "off" }));
+  const r = await run(["status"], f);
+  assert.match(r.out, /Settings: the settings file is not sealed/);
+  assert.match(r.out, /plan\.gate\s+auto\s+auto/, "and the value still reads as the default");
+});
+
+test("usage: no argument is exit 2, help is 0, an unknown command and bad config arguments are 2 with the usage", async () => {
+  const f = fixture();
+  assert.deepEqual([await run([], f)].map((r) => [r.code, r.out]), [[2, PACKS_USAGE]]);
+  assert.deepEqual([await run(["help"], f)].map((r) => [r.code, r.out]), [[0, PACKS_USAGE]]);
+  for (const argv of [["frobnicate"], ["off", "now"], ["config", "plan.gate"], ["config", "nope=1"], ["config", "plan.gate=sometimes"], ["config", "=x"]]) {
+    const r = await run(argv, f);
+    assert.equal(r.code, 2, argv.join(" "));
+    assert.ok(r.err.length > 0, argv.join(" "));
+  }
+  assert.match((await run(["config", "plan.gate=sometimes"], f)).err, /plan\.gate takes block, auto, warn, off/);
+  assert.match((await run(["config", "nope=1"], f)).err, /unknown switch "nope"/);
+  assert.ok(!fs.existsSync(path.join(f.root, "memory", "pack-settings.json")), "a refused call writes nothing");
+});
+
+test("config with no argument lists the values; tightening is free and sealed; the table follows", async () => {
+  const f = fixture();
+  const list = await run(["config"], f);
+  assert.equal(list.code, 0);
+  assert.match(list.out, /^switch\s+value/);
+  assert.ok(!list.out.includes("Data:"));
+  const r = await run(["config", "handoff.inject=off", "plan.gate=block", "evolve.log=off"], f);
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /handoff\.inject=off/);
+  assert.match(r.out, /plan\.gate=block/);
+  const j = JSON.parse((await run(["status", "--json"], f)).out);
+  const val = (k) => j.switches.find((s) => s.key === k).value;
+  assert.equal(val("handoff.inject"), "off");
+  assert.equal(val("plan.gate"), "block");
+  assert.equal(val("evolve.log"), "off");
+  // the file is sealed (a hand-edit that loosens it reads as the default)
+  const file = path.join(f.root, "memory", "pack-settings.json");
+  const rec = JSON.parse(fs.readFileSync(file, "utf8"));
+  assert.equal(typeof rec.mac, "string");
+  assert.equal((fs.statSync(file).mode & 0o777).toString(8), process.platform === "win32" ? (fs.statSync(file).mode & 0o777).toString(8) : "600");
+});
+
+test("a loosening without the user's own terminal and dialog changes nothing (here: no terminal, or an agent's shell)", async () => {
+  const f = fixture();
+  for (const argv of [["off"], ["config", "plan.gate=warn"], ["config", "handoff.inject=off", "evolve.research=web"]]) {
+    const r = await run(argv, f);
+    assert.equal(r.code, 2, argv.join(" "));
+    assert.match(r.err, /nothing changed/, r.err);
+    assert.match(r.err, /user's decision|interactive terminal|terminal/, r.err);
+  }
+  assert.ok(!fs.existsSync(path.join(f.root, "memory", "pack-settings.json")), "nothing written, not even the tightening in the same call");
+  assert.ok(!fs.existsSync(path.join(f.root, "memory", "wrapup.key")), "and no key made for a refused write");
+});
+
+test("the launcher verb: `agent-daemon-memory packs status` and the bin script run the same command with a temp home", () => {
+  const { env } = tempHomeEnv();
+  fs.mkdirSync(env.AD_ROOT, { recursive: true });
+  for (const args of [[path.join(REPO, "bin", "packs.mjs"), "status"], [path.join(REPO, "src", "memory-install", "cli.mjs"), "packs", "status"]]) {
+    const r = spawnSync(process.execPath, args, { cwd: env.HOME, env, encoding: "utf8", timeout: 60_000, windowsHide: true });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /packs\.enabled\s+on\s+on\s+packs off/);
+  }
+  const bad = spawnSync(process.execPath, [path.join(REPO, "bin", "packs.mjs"), "config", "nope=1"], { cwd: env.HOME, env, encoding: "utf8", windowsHide: true });
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /unknown switch/);
+});
+
+test("the built plugin tree ships server/packs.mjs and it runs offline (status, and a refused loosening)", () => {
+  const out = tmpDir("ad-packs-build-");
+  const { built } = hosts.build({ out, targets: ["claude-code"] });
+  const plugin = path.join(built["claude-code"], "plugins", hosts.NAME);
+  const entry = path.join(plugin, "server", "packs.mjs");
+  assert.ok(fs.existsSync(entry));
+  assert.ok(hosts.SERVER_ENTRIES.includes("bin/packs.mjs"));
+  const { env } = tempHomeEnv();
+  fs.mkdirSync(env.AD_ROOT, { recursive: true });
+  const r = spawnSync(process.execPath, [entry, "status"], { cwd: env.HOME, env, encoding: "utf8", timeout: 60_000, windowsHide: true });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /Codex limits:/);
+  const off = spawnSync(process.execPath, [entry, "off"], { cwd: env.HOME, env, encoding: "utf8", timeout: 60_000, windowsHide: true });
+  assert.equal(off.status, 2);
+  assert.match(off.stderr, /nothing changed/);
+  assert.ok(!fs.existsSync(path.join(env.AD_ROOT, "memory", "pack-settings.json")));
+});
+
+test("the typed /agent-daemon-memory:packs command: one help command, explicit-only, runs only `status`, sends the user's own terminal for off and config", async () => {
+  const { COMMANDS, renderCommandSkill } = await import("../src/memory-install/command-skills.mjs");
+  assert.ok(COMMANDS.includes("packs"));
+  assert.ok(COMMANDS.length <= 15, `${COMMANDS.length} typed commands`);
+  const [skill] = renderCommandSkill("claude-code", "packs", { version: "9.9.9" });
+  assert.match(skill.text, /disable-model-invocation: true/);
+  assert.match(skill.text, /allowed-tools: Bash\(node "\$\{CLAUDE_PLUGIN_ROOT\}\/server\/packs\.mjs" status:\*\)/);
+  assert.ok(!/allowed-tools:[^\n]*(?:packs\.mjs"\)|packs\.mjs":)/.test(skill.text), "not the whole program: only status");
+  assert.match(skill.text, /npx -y agent-daemon-memory@9\.9\.9 packs off/);
+  assert.match(skill.text, /own terminal/);
+  const codex = renderCommandSkill("codex", "packs", { version: "9.9.9", launcher: "/x/launch.mjs" });
+  assert.match(codex[0].text, /node "\/x\/launch\.mjs" packs status/);
+  assert.ok(codex.some((f) => f.path === "agents/openai.yaml"));
+  assert.throws(() => renderCommandSkill("codex", "packs", { version: "9.9.9" }), /launcher/);
+});
