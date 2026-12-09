@@ -34,6 +34,19 @@ Then one step in your own terminal, `npx -y agent-daemon-memory@<version> setup`
   - prompts the model schedules (CronCreate, ScheduleWakeup) and subagents' reports are remembered (`tool.after`, `subagent.stop`), so when they come back as prompts they aren't taken as the user's words.
 
   There is no end-of-session digest, routing advice or rules check: those need ad itself.
+- **Hook events and time limits.** One dispatcher serves every event; each event is a table of steps (`src/hooks/step-table.mjs`), and `src/hooks/routes.mjs` says which host events reach which table. The limit is what the route asks of Claude Code; a step that is still running near it is cut off by the host and the call goes on unchecked, so the Stop steps share one deadline of 4.2 s counted from the process start. Codex runs the same routes with a limit of at least 10 s (SessionEnd 3 s).
+
+  | Host event | Dispatcher event | Time limit |
+  |---|---|---|
+  | `SessionStart` | `session.start` | 10 s |
+  | `UserPromptSubmit` | `prompt.submit` | 10 s |
+  | `PreToolUse` | `tool.before` | 5 s |
+  | `PostToolUse` | `tool.after` | 5 s |
+  | `SubagentStop` | `subagent.stop` | 5 s |
+  | `Stop` | `stop` | 5 s |
+  | `SessionEnd` | `session.mark` | 3 s |
+  | `PreCompact` | `pre.compact` | 5 s |
+
 - **Where capture files go:** ad's own folder (`~/.agent-daemon/projects/<project>/`), so a repository without `ad init` gets no folder.
 - **No double capture.** If `ad init` already put ad's own hook for a step in Claude Code's settings (`~/.claude/settings.json`, or the project's `.claude/settings.json` or `settings.local.json`), the plugin's hook for that step does nothing.
   - Only ad's own entries count: its dispatcher (`bin/hook.mjs <event>`) or its older commands (`ad …`, `agent-daemon …`, or node with ad's `src/cli.mjs`), never another tool's `session-start.sh` or `hook.mjs`.
