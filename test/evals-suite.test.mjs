@@ -42,6 +42,10 @@ function frontmatter(text) {
   return o;
 }
 
+// Windows checkouts may turn LF into CRLF: read every case file with LF line ends.
+const read = (...p) => fs.readFileSync(path.join(...p), "utf8").replace(/\r\n/g, "\n");
+const hasSh = spawnSync("sh", ["-c", "exit 0"]).status === 0;
+
 const ALL = cases();
 const rel = (p) => path.relative(ROOT, p);
 
@@ -53,7 +57,7 @@ test("there are about a dozen cases, in the planned groups", () => {
 
 for (const c of ALL) {
   test(`${rel(c)} is a complete case`, () => {
-    const yaml = fs.readFileSync(path.join(c, "case.yaml"), "utf8");
+    const yaml = read(c, "case.yaml");
     assert.match(yaml, /^schema_version: "1\.1"$/m);
     assert.equal(/^name: (\S+)$/m.exec(yaml)?.[1], path.basename(c), "name is the folder name");
     assert.match(yaml, /^tags: \[[a-z, -]+\]$/m);
@@ -61,7 +65,7 @@ for (const c of ALL) {
     const scaffold = /^  scaffold_script: (\S+)$/m.exec(yaml)?.[1];
     assert.ok(scaffold && fs.existsSync(path.join(c, scaffold)), "scaffold script exists");
 
-    const prompt = fs.readFileSync(path.join(c, "prompt.md"), "utf8");
+    const prompt = read(c, "prompt.md");
     const fm = frontmatter(prompt);
     assert.ok(Number(fm.max_turns) >= 5 && Number(fm.max_turns) <= 60, "max_turns set");
     assert.ok(fm.allowed_tools, "allowed_tools set");
@@ -73,14 +77,14 @@ for (const c of ALL) {
     assert.ok(graders.length >= 1, "at least one grader (a case without one fails to load)");
     let scored = 0;
     for (const g of graders) {
-      const gf = frontmatter(fs.readFileSync(path.join(gdir, g), "utf8"));
+      const gf = frontmatter(read(gdir, g));
       assert.ok(GRADER_TYPES.has(gf.type), `${g}: type ${gf.type}`);
       for (const k of REQUIRED[gf.type]) assert.ok(k in gf, `${g}: ${gf.type} needs ${k}`);
       if (gf.type === "tool_used") {
         const never = gf.min === "0" && gf.max === "0";
         if (never) assert.equal(gf.arm, "both", `${g}: a "never" check must be scored in both arms`);
         else if (gf.tool === "Skill") {
-          const named = /input_match:.*?\(\?:\[\\w-\]\+:\)\?([\w-]+)/.exec(fs.readFileSync(path.join(gdir, g), "utf8"))?.[1];
+          const named = /input_match:.*?\(\?:\[\\w-\]\+:\)\?([\w-]+)/.exec(read(gdir, g))?.[1];
           assert.ok(KNOWN_SKILLS.has(named), `${g}: skill ${named} exists`);
         }
         if (never) {
@@ -94,8 +98,9 @@ for (const c of ALL) {
     assert.ok(scored >= 1, "at least one scored grader besides the plugin-fired indicator");
   });
 
-  test(`${rel(c)}: the scaffold builds a git fixture and nothing else touches the repository`, () => {
-    const yaml = fs.readFileSync(path.join(c, "case.yaml"), "utf8");
+  test(`${rel(c)}: the scaffold builds a git fixture and nothing else touches the repository`, (t) => {
+    if (!hasSh) return t.skip("no sh on this machine");
+    const yaml = read(c, "case.yaml");
     const script = path.join(c, /^  scaffold_script: (\S+)$/m.exec(yaml)[1]);
     const work = fs.mkdtempSync(path.join(os.tmpdir(), "ad-evalfix-"));
     try {
@@ -109,7 +114,8 @@ for (const c of ALL) {
   });
 }
 
-test("the verify-run JS fixture really has three passing tests (the case's expected counts)", () => {
+test("the verify-run JS fixture really has three passing tests (the case's expected counts)", (t) => {
+  if (!hasSh) return t.skip("no sh on this machine");
   const script = path.join(EVALS, "verify", "run-on-a-js-fixture", "scaffold.sh");
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "ad-evalfix-"));
   try {
@@ -124,7 +130,8 @@ test("the verify-run JS fixture really has three passing tests (the case's expec
   }
 });
 
-test("the skipped-test fixture has exactly one failing test", () => {
+test("the skipped-test fixture has exactly one failing test", (t) => {
+  if (!hasSh) return t.skip("no sh on this machine");
   const script = path.join(EVALS, "verify", "skipped-test-is-flagged", "scaffold.sh");
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "ad-evalfix-"));
   try {
@@ -144,7 +151,7 @@ test("the suite names no owner, private plan or local path", () => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
       if (e.isDirectory()) walk(p);
-      else fs.readFileSync(p, "utf8").split("\n").forEach((line, i) => {
+      else fs.readFileSync(p, "utf8").split(/\r?\n/).forEach((line, i) => {
         if (/\bpankaj\b|\bmahaur\b|plugin-skills-workflows|\bv1[56]\.\d\b|\bFD\d{1,2}\b|\bM-D\d+\b|D:\\|\/mnt\/d|\/home\/\w+/i.test(line)) bad.push(`${rel(p)}:${i + 1}`);
       });
     }
