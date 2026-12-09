@@ -34,7 +34,7 @@ console.log = console.error;
 
 import fs from "node:fs";
 import { createRequire } from "node:module";
-import readline from "node:readline";
+import { createLineReader } from "./lines.mjs";
 import { db, representationToMarkdown } from "../memory/episodic.mjs";
 import { resolveMemoryScope, withAliasKeys } from "../memory/scope.mjs";
 import { withProjectId } from "../memory/projects.mjs";
@@ -238,18 +238,18 @@ const LISTED = FLOWS_PACK ? [...toolsFor(CAPTURE), ...FLOWS_PACK.FLOW_TOOLS] : t
 const ctx = { serverInfo, instructions: INSTRUCTIONS, listTools: () => LISTED, callTool };
 const MAX_LINE_CHARS = 1024 * 1024;
 const pending = new Set();
-const rl = readline.createInterface({ input: process.stdin, terminal: false });
 
-rl.on("line", (line) => {
-  if (!line.trim()) return;
+function onLine(line) {
   let msg;
   try {
-    // A request is small: a line over 1 MiB is refused unparsed (a parse error), not held and parsed.
-    if (line.length > MAX_LINE_CHARS) throw new Error("line too long");
     msg = JSON.parse(line);
   } catch {
     msg = { parseError: true };
   }
+  answer(msg);
+}
+
+function answer(msg) {
   const p = handle(session, msg, ctx)
     .then((response) => {
       if (response) process.stdout.write(JSON.stringify(response) + "\n");
@@ -257,11 +257,20 @@ rl.on("line", (line) => {
     .catch((err) => process.stderr.write(`[agent-daemon memory] ${err?.stack ?? err}\n`))
     .finally(() => pending.delete(p));
   pending.add(p);
+}
+
+// A request is small: a line over 1 MiB is dropped while it arrives (a parse error), never buffered whole.
+const reader = createLineReader({ max: MAX_LINE_CHARS, onLine, onTooLong: () => answer({ parseError: true }) });
+process.stdin.setEncoding("utf8");
+process.stdin.on("data", (chunk) => reader.write(chunk));
+process.stdin.on("end", () => {
+  reader.end();
+  onClose();
 });
 
 // stdin ended: answer what is in flight (2 s at most), then exit.
-rl.on("close", async () => {
+async function onClose() {
   await Promise.race([Promise.allSettled([...pending]), new Promise((r) => setTimeout(r, 2000).unref())]);
   // Pipe writes are asynchronous (Windows): exit once every answer has left.
   process.stdout.write("", () => process.exit(0));
-});
+}

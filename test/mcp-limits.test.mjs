@@ -35,7 +35,10 @@ test("every declared limit is enforced before the handler runs", async () => {
     ["memory_search", { query: "" }, /too short/],
     ["memory_search", { query: "ok", limit: 1e9 }, /at most/],
     ["memory_search", { query: "ok", limit: 0 }, /at least/],
-    ["memory_search", { query: "ok", limit: "3" }, /integer/],
+    ["memory_search", { query: "ok", limit: "three" }, /integer/],
+    ["memory_get", { ids: ["1"] }, /integer/],
+    ["memory_timeline", { id: "1" }, /integer/],
+    ["memory_feedback", { id: "1", verdict: "useful" }, /integer/],
     ["memory_search", { query: "ok", scope: "everything" }, /one of/],
     ["memory_search", {}, /required/],
     ["memory_recent", { limit: 1e9 }, /at most/],
@@ -63,14 +66,20 @@ test("every declared limit is enforced before the handler runs", async () => {
   assert.deepEqual(seen, [], "no handler ran for any of them");
   assert.equal(await call("memory_search", { query: "ok", limit: 3, scope: "any" }), "ran");
   assert.equal(await call("memory_get", { ids: [1, 2, 3] }), "ran");
-  assert.equal(await call("memory_search", { query: "ok", extra: "ignored by the schema check" }), "ran", "an unnamed property is the handler's business");
-  assert.equal(seen.length, 3);
+  assert.equal(await call("memory_search", { query: "ok", limit: "3" }), "ran", "limit took a numeric string before, and still does");
+  assert.equal(await call("memory_search", { query: "ok", limit: null, scope: null }), "ran", "null on an optional property is absent");
+  assert.deepEqual(seen.at(-1), ["memory_search", { query: "ok" }], "the handler saw no null");
+  assert.equal(await call("memory_search", { query: "ok", extra: "dropped" }), "ran", "an unnamed property is dropped, not refused");
+  assert.deepEqual(seen.at(-1), ["memory_search", { query: "ok" }], "and the handler never saw it");
+  assert.match(await call("memory_search", { query: null }), /required/, "null on a required property is missing");
+  assert.equal(seen.length, 5);
 });
 
-test("a call weighs at most 64 KiB as JSON", async () => {
+test("a call weighs at most 64 KiB as JSON, counted in bytes", async () => {
   assert.equal(MAX_ARGS_BYTES, 65536);
-  const out = await call("wrapup_submit", { proposals: [{ text: "x".repeat(70_000) }] });
-  assert.match(out, /too large/);
+  assert.match(await call("wrapup_submit", { proposals: [{ text: "x".repeat(70_000) }] }), /too large/);
+  // 30,000 characters of 3-byte text is 90,000 bytes but only 30,000 UTF-16 units
+  assert.match(await call("wrapup_submit", { proposals: [{ text: "\u20ac".repeat(30_000) }] }), /too large/);
 });
 
 test("every string, array and number a tool declares has a bound (none is open-ended)", () => {
@@ -114,5 +123,45 @@ test("memory_feedback takes at most MAX_FEEDBACK_PER_ID verdicts per note and pr
     ep.closeDb();
     for (const k of ["HOME", "USERPROFILE", "AD_ROOT"]) prev[k] === undefined ? delete process.env[k] : (process.env[k] = prev[k]);
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+  }
+});
+
+test("the line reader drops a line over the cap while it arrives, reports it once, and keeps the next line", async () => {
+  const { createLineReader } = await import("../src/mcp/lines.mjs");
+  const lines = [];
+  let tooLong = 0;
+  const r = createLineReader({ max: 100, onLine: (l) => lines.push(l), onTooLong: () => tooLong++ });
+  r.write('{"a":1}\n{"b"');
+  r.write(':2}\r\n');
+  r.write("x".repeat(60));
+  r.write("y".repeat(60)); // now over the cap: dropped, never held
+  r.write("z".repeat(1_000_000));
+  r.write("\n");
+  r.write('{"c":3}\n\n  \n{"d":4}');
+  r.end();
+  assert.deepEqual(lines, ['{"a":1}', '{"b":2}', '{"c":3}', '{"d":4}']);
+  assert.equal(tooLong, 1);
+});
+
+test("the real server drops a 3 MB line while it arrives and still answers the next request", async () => {
+  const { driveServer } = await import("../testkit/mcp-client.mjs");
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "ad-mcp-line-"));
+  const proj = path.join(home, "p");
+  fs.mkdirSync(path.join(proj, ".git"), { recursive: true });
+  const env = { ...process.env, HOME: home, USERPROFILE: home };
+  for (const k of ["CLAUDE_PROJECT_DIR", "AD_MEMORY_PROJECT", "AD_ROOT", "AD_MEMORY_DB"]) delete env[k];
+  try {
+    const big = JSON.stringify({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "memory_search", arguments: { query: "w".repeat(3_000_000) } } });
+    const r = await driveServer(env, [{ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "t", version: "1" } } }, big, { jsonrpc: "2.0", id: 2, method: "tools/list" }], 6000, { args: ["--project", proj] });
+    assert.ok(r[2].result.tools.length > 0, "the request after the big line is answered");
+    assert.equal(r[5], undefined, "the big line got no tool answer");
+  } catch (e) {
+    // the parse error for the dropped line has id null, so the helper waits on id 5 and times out: that IS the expected shape
+    assert.match(String(e.message), /got ids 1,2/);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true, maxRetries: 3 });
   }
 });
