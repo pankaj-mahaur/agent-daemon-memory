@@ -56,7 +56,7 @@ test("config wrapup: narrowing needs nothing; turning it up needs the user's own
   assert.equal(readConfig().mode, "offer");
   assert.equal(await configWrapupMain(["auto"], { out: () => {}, token: async () => ({ token: await realToken() }) }), 0);
   assert.equal(await configWrapupMain(["kinds", "-skill", "-doc"], { out: () => {} }), 0);
-  assert.deepEqual(readConfig().off.length, 5);
+  assert.deepEqual(readConfig().off.length, 6, "skill-new, -update, -lesson, -retire and doc-update, doc-new");
   assert.equal(await configWrapupMain(["exclude", "docs/internal/"], { out: () => {} }), 0);
   assert.deepEqual(readConfig().exclude, ["docs/internal/"]);
   assert.equal(await configWrapupMain(["bogus"], { out: () => {} }), 1);

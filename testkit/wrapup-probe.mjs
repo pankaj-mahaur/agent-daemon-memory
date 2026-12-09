@@ -440,7 +440,8 @@ switch (scenario) {
     out.applied = store.getProposal(project, p.id).status === "applied";
     break;
   }
-  case "batch": {
+  case "batch":
+  case "batch-tierc": {
     // The first batch key picks tier A and B rows: never a rule, a retired skill (tier C) or a setup hint (text only).
     const { runWrapupReview } = await load("wrapup/review.mjs");
     const mk = (extra) => store.addProposal(project, { ...base, ...extra, base_sha256: null });

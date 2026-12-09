@@ -170,7 +170,9 @@ test("Codex keeps the typed wrap-up only: the route exists for Claude Code, but 
   const ctx = makeContext({ env, home: h, root: env.AD_ROOT, viaLauncher: false, node: "node", resolve: () => null, out: (l) => lines.push(String(l)), ask: async () => "", isTTY: () => true, claudeVersion: async () => "2.1.319", rulesExist: () => false, confirmReview: async () => false, lockWaitMs: 50 });
   assert.equal(await S.setup({ ctx, hosts: ["codex"] }), 0, lines.join("\n"));
   const hooks = JSON.parse(fs.readFileSync(path.join(h, ".codex", "hooks.json"), "utf8")).hooks;
-  assert.deepEqual(Object.keys(hooks).sort(), ["PreToolUse", "SessionStart", "UserPromptSubmit"]);
+  // (PreToolUse is not written on Windows: each hook starts a shell there)
+  for (const e of Object.keys(hooks)) assert.ok(["PreToolUse", "SessionStart", "UserPromptSubmit"].includes(e), `${e} is not one of the memory hooks`);
+  assert.ok(hooks.SessionStart && hooks.UserPromptSubmit);
   // the typed command is what Codex has: its skill is written and is invoked as $agent-daemon-memory-wrap-up
   assert.equal(codexSkillName("wrap-up"), "agent-daemon-memory-wrap-up");
   assert.equal(invocation("codex", "wrap-up"), "$agent-daemon-memory-wrap-up");

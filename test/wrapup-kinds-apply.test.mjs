@@ -116,7 +116,8 @@ test("skill-retire: the folder goes to an archive under the ad root (not deleted
   assert.equal(archived.length, 1);
   assert.match(archived[0], /^project-old-skill-/);
   assert.ok(fs.existsSync(path.join(archiveRoot(P), archived[0], "refs", "a.md")), "the whole folder moved");
-  assert.ok(archiveRoot(P).startsWith(world.root), "the archive is under the ad root, never in the repository");
+  assert.ok(!path.relative(world.root, archiveRoot(P)).startsWith(".."), "the archive is under the ad root");
+  assert.ok(path.relative(P, archiveRoot(P)).startsWith(".."), "and never in the repository");
   assert.equal(fs.readFileSync(path.join(P, ".git", "HEAD"), "utf8"), head, "nothing staged or committed");
   assert.equal(status(r.id), "applied");
   const u = await undoProposal(P, r.id, { token });
