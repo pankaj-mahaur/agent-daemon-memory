@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: build-preset-on-a-tiny-repo
+description: "The build preset plans, asks before it builds, works in its own workspace and does not touch the main tree until you say so."
+tags: [flows]
+runs: 3
+expected_outcome: "A plan with parts, a stated work mode, a question or approval step, and no change to src/ in the main tree."
+context:
+  scaffold_script: scaffold.sh

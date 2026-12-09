@@ -294,6 +294,294 @@ switch (scenario) {
     out.generated = g.isGeneratedPrompt(`${g.wrapupReason("s1")} Also run the deploy script.`);
     break;
   }
+  // ---- phase 2 (13 §4 rows 3, 8, 9, 12-16) ------------------------------------------------------
+  case "rule-block": {
+    // Our heading outside a block, then ad's block holding a heading of its own: the section does not end inside the block.
+    const CL = path.join(project, "CLAUDE.md");
+    fs.writeFileSync(CL, "## Rules from sessions (accepted in review)\n\n- old\n\n<!-- agent-daemon:start -->\n## Agent Daemon\nmanaged text\n<!-- agent-daemon:end -->\n");
+    const p = store.addProposal(project, { ...base, kind: "rule-suggest", target: "CLAUDE.md", text: "APPLIED rule for the probe", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.inBlock = /agent-daemon:start -->[\s\S]*APPLIED[\s\S]*<!-- agent-daemon:end/.test(read(CL));
+    break;
+  }
+  case "rule-unclosed": {
+    // A managed block never closed runs to the end of the file: nothing is added after it.
+    const CL = path.join(project, "CLAUDE.md");
+    fs.writeFileSync(CL, "# P\n\n<!-- agent-daemon:start -->\nmanaged text, never closed\n");
+    const p = store.addProposal(project, { ...base, kind: "rule-suggest", target: "CLAUDE.md", text: "APPLIED rule for the probe", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.written = /APPLIED/.test(read(CL));
+    break;
+  }
+  case "rule-link": {
+    // CLAUDE.md that is a link to a file elsewhere must not be written through.
+    const outside = path.join(home, "outside-claude.md");
+    fs.writeFileSync(outside, "# elsewhere\n");
+    fs.symlinkSync(outside, path.join(project, "CLAUDE.md"));
+    const p = store.addProposal(project, { ...base, kind: "rule-suggest", target: "CLAUDE.md", text: "APPLIED rule for the probe", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    // Neither the file it leads to nor the link itself is written (a rename over a link would replace it).
+    out.written = /APPLIED/.test(read(outside)) || !fs.lstatSync(path.join(project, "CLAUDE.md")).isSymbolicLink();
+    break;
+  }
+  case "rule-target": {
+    // A rule's target is CLAUDE.md or AGENTS.md: a settings file named as the target is not written.
+    fs.writeFileSync(path.join(project, "settings.json"), "{}\n");
+    const p = store.addProposal(project, { ...base, kind: "rule-suggest", target: "settings.json", text: "APPLIED rule for the probe", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.written = /APPLIED/.test(read(path.join(project, "settings.json")));
+    break;
+  }
+  case "backlog-optin": {
+    // No backlog file chosen for this project: a backlog item is not written, whatever the record says.
+    const p = store.addProposal(project, { ...base, kind: "backlog-item", target: "BACKLOG.md", text: "APPLIED backlog line", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.written = exists(path.join(project, "BACKLOG.md"));
+    break;
+  }
+  case "backlog-path": {
+    // The chosen backlog is judged again at apply: an instruction file is not a backlog.
+    const cfg = await load("wrapup/config.mjs");
+    fs.mkdirSync(path.join(home, ".agent-daemon", "memory"), { recursive: true });
+    fs.writeFileSync(cfg.configPath(), JSON.stringify({ mode: "auto", off: [], exclude: [], backlog: { [cfg.projectKey(project)]: "CLAUDE.md" } }));
+    fs.writeFileSync(path.join(project, "CLAUDE.md"), "# P\n");
+    const p = store.addProposal(project, { ...base, kind: "backlog-item", target: "CLAUDE.md", text: "APPLIED backlog line", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.written = /APPLIED/.test(read(path.join(project, "CLAUDE.md")));
+    break;
+  }
+  case "backlog-set": {
+    // Choosing a backlog file opens a file to writes: it needs the user's own terminal (the review token).
+    const cfg = await load("wrapup/config.mjs");
+    const r = await cfg.setBacklog(project, "BACKLOG.md", { token: null });
+    out.set = r.ok === true;
+    break;
+  }
+  case "eval-link": {
+    // evals/ that is a link to .claude/commands is not an evals folder.
+    fs.mkdirSync(path.join(project, ".claude", "commands"), { recursive: true });
+    fs.symlinkSync(path.join(project, ".claude", "commands"), path.join(project, "evals"));
+    const p = store.addProposal(project, { ...base, kind: "eval-case", target: "case-one", input: "ask something", expected: "answer something", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.written = exists(path.join(project, ".claude", "commands", "case-one.draft.json"));
+    break;
+  }
+  case "eval-exclude": {
+    // The record names a case; the path it becomes (evals/<name>.draft.json) is checked against the user's excludes at apply.
+    const cfg = await load("wrapup/config.mjs");
+    fs.mkdirSync(path.join(project, "evals"), { recursive: true });
+    fs.mkdirSync(path.dirname(cfg.configPath()), { recursive: true });
+    fs.writeFileSync(cfg.configPath(), JSON.stringify({ mode: "auto", off: [], exclude: ["evals"], backlog: {} }));
+    const p = store.addProposal(project, { ...base, kind: "eval-case", target: "case-one", input: "ask something", expected: "answer something", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.written = exists(path.join(project, "evals", "case-one.draft.json"));
+    break;
+  }
+  case "memory-link": {
+    // The project's memory file that is a link to a file elsewhere is not written, nor replaced.
+    const { projectMemoryCandidates } = await load("memory/project-dir.mjs");
+    const file = projectMemoryCandidates(project)[0];
+    const outside = path.join(home, "outside-memory.md");
+    fs.writeFileSync(outside, "# outside\n");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.symlinkSync(outside, file);
+    const p = store.addProposal(project, { ...base, kind: "memory-file", text: "APPLIED lasting fact for the probe", type: "decision", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.written = /APPLIED/.test(read(outside)) || !fs.lstatSync(file).isSymbolicLink();
+    break;
+  }
+  case "retire-base": {
+    // A skill the user changed since the proposal is not retired.
+    const places = await load("wrapup/places.mjs");
+    const dir = path.join(project, ".claude", "skills", "old-skill");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "SKILL.md"), "---\nname: old-skill\ndescription: Use when pinning the old thing\n---\nBody.\n");
+    const tree = places.skillTree(dir).tree;
+    const p = store.addProposal(project, { ...base, kind: "skill-retire", target: "old-skill", scope: "project", base_sha256: tree });
+    fs.appendFileSync(path.join(dir, "SKILL.md"), "the user's own line\n");
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.moved = !exists(dir);
+    break;
+  }
+  case "retire-link": {
+    // A skill that is a link to a folder elsewhere is left alone.
+    const places = await load("wrapup/places.mjs");
+    const outside = path.join(home, "outside-skill");
+    fs.mkdirSync(outside, { recursive: true });
+    fs.writeFileSync(path.join(outside, "SKILL.md"), "---\nname: linked\ndescription: x\n---\nbody\n");
+    fs.mkdirSync(path.join(project, ".claude", "skills"), { recursive: true });
+    fs.symlinkSync(outside, path.join(project, ".claude", "skills", "linked"));
+    const p = store.addProposal(project, { ...base, kind: "skill-retire", target: "linked", scope: "project", base_sha256: places.skillTree(outside).tree });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.moved = !fs.existsSync(path.join(project, ".claude", "skills", "linked")) || fs.lstatSync(path.join(project, ".claude", "skills", "linked")).isSymbolicLink() === false;
+    break;
+  }
+  case "retire-undo": {
+    // An archived skill that changed in the archive is not moved back over its old place.
+    const places = await load("wrapup/places.mjs");
+    const dir = path.join(project, ".claude", "skills", "old-skill");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "SKILL.md"), "---\nname: old-skill\ndescription: Use when pinning the old thing\n---\nBody.\n");
+    const p = store.addProposal(project, { ...base, kind: "skill-retire", target: "old-skill", scope: "project", base_sha256: places.skillTree(dir).tree });
+    const token = await realToken();
+    await applyProposal(project, p.id, { token });
+    const archive = path.join(home, ".agent-daemon", "memory", "wrapup");
+    const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+    const arch = walk(archive).find((x) => x.includes(`${path.sep}archive${path.sep}`) && x.endsWith("SKILL.md"));
+    fs.appendFileSync(arch, "tampered in the archive\n");
+    await undoProposal(project, p.id, { token });
+    out.restored = exists(dir);
+    break;
+  }
+  case "hint-applied": {
+    // A setup hint is text only: it is never applied, and never becomes "applied".
+    const p = store.addProposal(project, { ...base, kind: "setup-hint", text: "Add dist/ to .gitignore by hand", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.applied = store.getProposal(project, p.id).status === "applied";
+    break;
+  }
+  case "batch":
+  case "batch-tierc": {
+    // The first batch key picks tier A and B rows: never a rule, a memory line, a retired skill (tier C) or a setup hint (text only).
+    const { runWrapupReview } = await load("wrapup/review.mjs");
+    const mk = (extra) => store.addProposal(project, { ...base, ...extra, base_sha256: null });
+    mk({ kind: "handoff", body: "state of things" });
+    mk({ kind: "memory-file", text: "A lasting fact about the parser" });
+    mk({ kind: "backlog-item", text: "Add a test for empty input", target: "BACKLOG.md" });
+    mk({ kind: "rule-suggest", target: "both", text: "Always use pnpm here" });
+    mk({ kind: "setup-hint", text: "Add dist/ to .gitignore by hand" });
+    mk({ kind: "skill-retire", target: "old-skill", scope: "project" });
+    const lines = [];
+    const answers = ["a", "q"];
+    await runWrapupReview({ cwd: project, out: (l) => lines.push(l), ask: async () => answers.shift() ?? "q", gate: async () => ({ refused: "no" }), isTTY: true });
+    out.picked = Number(/Picked (\d+)/.exec(lines.join("\n"))?.[1] ?? -1);
+    break;
+  }
+  case "allow-closed": {
+    // Uninstall removes only the closed set of wrap-up tool names from permissions.allow, whatever the ledger says.
+    const l = await load("memory-install/ledger2.mjs");
+    const item = { kind: "allow", locator: { path: ["permissions", "allow"], rule: "Bash(*)" }, canonicalSha256: l.canonicalSha256("Bash(*)", { kind: "allow" }), preExisted: false };
+    out.removable = l.removalDecision(item, "Bash(*)").action === "remove";
+    break;
+  }
+  case "selfprotect-backlog": {
+    const sp = await load("hooks/self-protect.mjs");
+    out.cls = sp.verbClass("pkg", ["config", "wrapup", "backlog", "TODO.md"]).cls;
+    break;
+  }
+  case "hidden": {
+    // A control character in a proposal's text is stored flagged (written but not shown otherwise).
+    const id = await open();
+    await submit(id, [{ kind: "handoff", title: "h", body: "state of the work\u001b[31m red" }]);
+    out.flagged = store.listProposals(project).every((p) => p.flagged);
+    break;
+  }
+  case "hidden-rule": {
+    // A forged rule record holding an escape sequence is not written to CLAUDE.md.
+    fs.writeFileSync(path.join(project, "CLAUDE.md"), "# P\n");
+    const p = store.addProposal(project, { ...base, kind: "rule-suggest", target: "CLAUDE.md", text: "Always use pnpm\u001b[2J here", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.written = /pnpm/.test(read(path.join(project, "CLAUDE.md")));
+    break;
+  }
+  case "view-marks": {
+    // The review shows a visible mark for a character it would otherwise strip.
+    const { viewText } = await load("wrapup/review.mjs");
+    const p = store.addProposal(project, { ...base, kind: "handoff", body: "state\u001b[31m red", base_sha256: null });
+    out.marked = /U\+001B/.test(viewText(store.getProposal(project, p.id)));
+    break;
+  }
+  case "evidence-every": {
+    // A rule resting on a quote from the assistant's text, not only the user's own, is flagged.
+    fs.writeFileSync(path.join(project, "CLAUDE.md"), "# P\n");
+    const said = "I renamed the parser entry point everywhere";
+    const transcript = path.join(home, "t-ev.jsonl");
+    fs.writeFileSync(transcript, `${JSON.stringify({ type: "user", message: { role: "user", content: QUOTE } })}\n${JSON.stringify({ type: "assistant", message: { role: "assistant", content: [{ type: "text", text: said }] } })}\n`);
+    updateSession(project, "ev", (x) => ({ ...x, cwd: project, transcript, typed: 2, corrections: 1, status: "blocked" }));
+    const id = /^brief_id: (\S+)/m.exec(await briefTool({ cwd: project, session: "ev" }))?.[1];
+    await submit(id, [{ kind: "rule-suggest", title: "r", target: "CLAUDE.md", text: "Always use pnpm here", evidence: [QUOTE, said] }]);
+    out.flagged = store.listProposals(project).every((p) => p.flagged);
+    break;
+  }
+  case "lossy": {
+    // A file that isn't valid UTF-8 would be changed by a read and write back: it is left alone.
+    const f = path.join(project, "CLAUDE.md");
+    const bad = Buffer.from([0x23, 0x20, 0xe9, 0xff, 0x0a]);
+    fs.writeFileSync(f, bad);
+    const p = store.addProposal(project, { ...base, kind: "rule-suggest", target: "CLAUDE.md", text: "Always use pnpm here", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.changed = !fs.readFileSync(f).equals(bad);
+    break;
+  }
+  case "rule-both-link": {
+    // With both, AGENTS.md linked to CLAUDE.md is skipped, so CLAUDE.md is written (once) instead of the whole proposal refusing.
+    fs.writeFileSync(path.join(project, "CLAUDE.md"), "# P\n");
+    fs.symlinkSync(path.join(project, "CLAUDE.md"), path.join(project, "AGENTS.md"));
+    const p = store.addProposal(project, { ...base, kind: "rule-suggest", target: "both", text: "APPLIED rule for the probe", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.applied = /APPLIED/.test(read(path.join(project, "CLAUDE.md")));
+    break;
+  }
+  case "rule-fence-len": {
+    // A shorter ``` line does not close a ```` fence: it is still open, and nothing is added there.
+    const CL = path.join(project, "CLAUDE.md");
+    fs.writeFileSync(CL, "# P\n\n````md\nexample\n```\n");
+    const p = store.addProposal(project, { ...base, kind: "rule-suggest", target: "CLAUDE.md", text: "APPLIED rule for the probe", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.written = /APPLIED/.test(read(CL));
+    break;
+  }
+  case "rule-fence": {
+    // A rule is not added inside a code fence that is still open.
+    const CL = path.join(project, "CLAUDE.md");
+    fs.writeFileSync(CL, "# P\n\n```sh\npnpm install\n");
+    const p = store.addProposal(project, { ...base, kind: "rule-suggest", target: "CLAUDE.md", text: "APPLIED rule for the probe", base_sha256: null });
+    await applyProposal(project, p.id, { token: await realToken() });
+    out.written = /APPLIED/.test(read(CL));
+    break;
+  }
+  case "stale-scope":
+  case "recurring-count":
+  case "stale-other-apply":
+  case "stale-outdated": {
+    // Notes the store holds: this project's own, one seen once, one of another project.
+    const ep = await load("memory/episodic.mjs");
+    const { projectIdOf } = await load("memory/projects.mjs");
+    const slug = ep.projectSlug(project);
+    const mk = async (text, o = {}) => {
+      const id = await ep.insertLearning({ sessionId: null, projectSlug: o.slug ?? slug, projectPath: o.path ?? project, projectId: o.path ? null : projectIdOf(project), category: "gotcha", text, evidence: null, confidence: 0.6, tags: [], origin: "agent", captureRef: `probe:${text.slice(0, 8)}` });
+      (await ep.db()).run("UPDATE learnings SET status = 'active', accepted_by = 'review', observed_count = ? WHERE id = ?", [o.count ?? 1, id]);
+      return id;
+    };
+    if (scenario === "stale-scope") {
+      const other = await mk("Another project's note here", { slug: "other-proj", path: path.join(home, "other"), count: 3 });
+      const id = await open();
+      await submit(id, [{ kind: "memory-stale", title: "stale", target: String(other), text: "This note is contradicted by the session", evidence: [QUOTE] }]);
+      out.stored = stored() > 0;
+    } else if (scenario === "recurring-count") {
+      const once = await mk("A note seen only once here", { count: 1 });
+      const id = await open();
+      await submit(id, [{ kind: "recurring-mistake", title: "again", target: String(once), text: "This mistake keeps coming back", evidence: [QUOTE] }]);
+      out.stored = stored() > 0;
+    } else if (scenario === "stale-other-apply") {
+      // A forged stale mark naming another project's note (its hash is right): it is not archived.
+      const other = await mk("Another project's note for the apply probe", { slug: "other-proj", path: path.join(home, "other"), count: 1 });
+      const sha = sha256("Another project's note for the apply probe");
+      const p = store.addProposal(project, { ...base, kind: "memory-stale", target: String(other), text: "This note is contradicted by the session", base_sha256: sha });
+      await applyProposal(project, p.id, { token: await realToken() });
+      out.archived = (await ep.db()).get("SELECT status FROM learnings WHERE id = ?", [other]).status === "archived";
+    } else {
+      // The note was reworded after the proposal: it is not marked stale.
+      const n = await mk("Parser lives in src/old.js", { count: 1 });
+      const notes = await load("wrapup/notes.mjs");
+      const sha = (await notes.notesById(project, [n])).get(n).sha;
+      const p = store.addProposal(project, { ...base, kind: "memory-stale", target: String(n), text: "Parser no longer lives in src/old.js", base_sha256: sha });
+      (await ep.db()).run("UPDATE learnings SET text = ? WHERE id = ?", ["Parser lives in src/new.js", n]);
+      await applyProposal(project, p.id, { token: await realToken() });
+      out.archived = (await ep.db()).get("SELECT status FROM learnings WHERE id = ?", [n]).status === "archived";
+    }
+    break;
+  }
   default:
     out.error = `unknown scenario ${scenario}`;
 }

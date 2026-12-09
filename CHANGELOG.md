@@ -2,6 +2,56 @@
 
 ## Unreleased
 
+- New: the rest of the session-end learning loop (M5 phase 2, [docs/session-end.md](docs/session-end.md)).
+  Eight more proposal kinds, each with a review word, an apply path, an undo and the same
+  signature, real-path, exclude and base-hash checks as phase 1:
+  - `skill-retire` (tier C): the skill's folder moves to an archive under the ad root, never
+    deleted; a tree hash of the whole folder is the base; undo checks the archived copy.
+  - `rule-suggest` (tier C, never batch): one rule line in `CLAUDE.md` and/or `AGENTS.md`, outside
+    ad's managed blocks (never in or across one, a block never closed refuses, every block must be
+    byte for byte what it was). Other kinds still refuse those files.
+  - `memory-file`, `recurring-mistake` (links to the mistakes report; the count is the store's),
+    `memory-stale` (tier A; `memory-file` is tier C: it steers agents), `backlog-item` (tier A, opt-in: `config wrapup backlog <path>`, needs your
+    own terminal), `eval-case` (tier B: data under an existing `evals/`), `setup-hint` (text only,
+    never applied, never batch-picked).
+  - Hardening after review: control and invisible characters are flagged in every kind (a rule refuses them) and shown as marks;
+    typed-turn evidence must be every quote; full rule text in the typed yes; the note a stale/recurring row names is shown;
+    only UTF-8 that writes back unchanged is edited; an undo of a rule or backlog line takes out only its own line; no append inside
+    an open code fence or comment; `both` skips a link to the other instruction file.
+  - `guard-rule` and `skill-merge` stay refused (not trivially safe / two files, one undo).
+  - `review --kind rules|retire|memory|stale|mistakes|backlog|evals|hints`. A rule and a backlog
+    line carry no base hash and no stored diff (other proposals add to the same file): the review
+    shows what would be added to the file as it is now.
+  - The brief gains a short section naming this project's notes by id and which places exist
+    (instruction files, the backlog, `evals/`), so the model is not asked to guess.
+- New: `setup --allow-wrapup` (opt-in) adds the two wrap-up tools to `permissions.allow` in your
+  Claude Code settings so the automatic path doesn't ask once per session; ledgered per rule,
+  removed by `uninstall` (only those two names, byte for byte). `setup` offers it in one line.
+- Codex keeps the typed `$agent-daemon-memory-wrap-up` only: no Stop, SessionEnd or PreCompact is
+  written for Codex (the W0 results are no-go; documented in docs/session-end.md).
+
+- Feature: work modes drive the flows presets. Every preset (the six `/flow:*` ones and the
+  pack recipes) declares a default work mode, reads the session's mode and runs in the
+  stricter of the two. It acts only on a mode the user set with their own command; a mode set
+  through the `memory_mode` tool (stamped `tool`, no longer `user`) counts only when it
+  tightens, and a mode noticed in a prompt is shown as a suggestion and not applied. A preset
+  reads its own session's mode when the host gives the session id (`flows context --session`),
+  and the tool refuses a write from a session that isn't the folder's current one.
+  The first line of each run states the active mode and where it came from, and a one-word
+  override (`mode:<name>` first in the arguments, applied by `flows context --override`)
+  applies to that run only, is never saved, and takes only a gate or a pace: `commit-each`,
+  `ship` and `nonstop` are refused. `plan-only` + `loop` and `part-by-part` + `commit-each` now have their own
+  meanings. `flows context` takes `--preset <name>` and adds the session's mode as rows of
+  the facts block; the workflows take the final modes as a `mode` argument. The
+  `memory_mode` answer now says whether the mode was set by you or noticed in your prompt.
+  `scripts/flows-modes-mutation.mjs` checks the user-set-only and stricter-wins guards.
+- Change: the built-in work-mode phrase table is plain English only. Your own phrasings go
+  in `~/.agent-daemon/work-mode-phrases.json` (mode names as keys, a list of phrases each).
+- Change: flows' own word for where a run's edits go is "workspace" everywhere: `flows state
+  init` takes `--workspace workspace|critique|main-thread` (was `--mode`, now refused with a
+  message), and the run pointer's and record's key is `workspace`; older pointers and run
+  records written with `mode` still read.
+- Changed (skill listing budget): the verification router skill is renamed
 - Flows sources: two new optional packs of typed recipes, `flow-playbooks` (adopt a repo, bake-off,
   bearings, incident, research, wrap-up, commit-and-ship, nudge loop, recon, spike) and `flow-habits`
   (spend guard, long-run continuity, progress check, plain-language debrief, backlog grooming,
@@ -286,6 +336,52 @@
   `adoptLegacy` (ad's older hook entries on Claude Code and Codex rewritten to launcher
   and `--ad-only` entries, with a backup and ledger items, idempotent). API_VERSION
   stays 2.
+
+## 3.4.0 (beta)
+
+The release after 3.3.0: memory now ships with the `flow` plugin, work modes, the verification
+pack and the session-end learning loop. It goes to npm `beta` and the marketplace first, then to
+`latest` after the soak in [docs/releasing.md](docs/releasing.md). The entries under `## Unreleased`
+above hold the detail of each item and are folded into this section at release; this list names
+what has merged since 3.3.0: the verification pack, the flows port, library, installer and work-mode
+parts, the session-end loop, the protect switch, the API additions and the fixes below.
+
+- New: **flows**, the `flow` plugin for Claude Code. Typed presets `/flow:build`, `/flow:fix`,
+  `/flow:critique`, `/flow:iterate`, `/flow:parallel` and `/flow:project`: each works in its own
+  workspace, reviews the result and applies it to your tree only when you say so. `flow` depends on
+  `agent-daemon-memory` (`>=3.4.0-0 <4`); both plugins carry the release's version. The memory
+  installer offers it, and `flows` is a new CLI verb.
+- New: two optional **flow packs** of typed recipes, `flow-playbooks` (adopt a repo, bake-off, incident,
+  research, wrap-up, commit-and-ship, spike and more) and `flow-habits` (spend guard, long-run continuity,
+  progress check, plain-language debrief, backlog grooming, stakeholder message and more). None is
+  model-invocable. `npm run check:flows-personal` keeps personal content out of the flows sources.
+- New: **work modes drive the presets.** Every preset has a default mode and runs in the stricter of that
+  and the mode you set; a mode the agent sets through `memory_mode` can only tighten, and a mode noticed
+  in your prompt is shown as a suggestion. The first line of each run says which mode applies.
+- New: the **verification pack**. The `verify-change` router skill picks the checks that fit a diff and
+  runs the project's own tests before the agent says "done"; typed `verify-run`, `verify-report`,
+  `verify-plan` and `verify-trust` commands; a read-only `verifier` agent; runners for JavaScript, Python,
+  Go, Rust and Java/Kotlin; a trust guard against skipped, weakened or deleted tests; and the MCP tools
+  `verify_run`, `verify_trust`, `verify_plan` and `verify_status`, so a flow's tester and validator use the
+  same engine. The pack adds one model-invocable skill to the list, not six.
+- New: the **session-end learning loop** ([docs/session-end.md](docs/session-end.md)). `/agent-daemon-memory:wrap-up`
+  (or an end phrase) turns a session that changed something into proposals that wait for your own review
+  command; nothing is applied for you.
+- New: a **protect switch**. `protect off|on|status` turns self-protection off and on; `off` runs only in
+  your own terminal.
+- Change: the first-time README, the Start here list and the 3.4.0 release checklist; 12 eval cases for
+  `claude plugin eval` under `evals/`; `scripts/validate-built-trees.mjs` and a workflow that run
+  `claude plugin validate --strict` on the built trees when the CLI is present.
+- API v2 (additive; `API_VERSION` stays 2): `dispatchHook`, `store.sessions`, `ingest.run`, portability
+  export/import, read-only list readers and `runCli` options for hosts that embed memory.
+- Fix: security hardening. The review gates read the real terminal and environment, never an API argument;
+  no test seams or raw store handle ship in the package; and self-protection no longer stops read-only
+  scripts, edit scripts or a plain `export PATH=...` while still stopping writes to its own files.
+- Fix: install and setup. Omarchy, mise and per-account config folders; a closed stdin no longer crashes
+  `install`; hooks capture after install then setup; no futile safety offer; the preview worker ships and
+  every open refuses a newer store.
+- Fix: a correction typed at the prompt counts as a correction in the metrics, and `doctor`'s smoke test
+  stops waiting on a server that exited.
 
 ## 3.3.0 (beta)
 

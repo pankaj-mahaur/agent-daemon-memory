@@ -156,7 +156,7 @@ setTimeout(() => runMemoryMaintenance({ budgetMs: 1000 }).catch(() => {}), 2000)
 let SERVICE = null;
 async function callTool(name, args) {
   // The work mode lives in ad's state folder, not the store: no scope needed.
-  if (name === "memory_mode") return (await import("../hooks/work-mode.mjs")).modeTool(args ?? {}, { cwd: process.env.CLAUDE_PROJECT_DIR || process.cwd() });
+  if (name === "memory_mode") return (await import("../hooks/work-mode.mjs")).modeTool(args ?? {}, { cwd: process.env.CLAUDE_PROJECT_DIR || process.cwd(), session: process.env.CLAUDE_CODE_SESSION_ID || process.env.AD_SESSION_ID || null });
   const s = await memoryScope();
   if (FLOWS_PACK?.isFlowTool(name)) {
     const h = await db();

@@ -170,7 +170,7 @@ test("widening the mode needs the review token; narrowing doesn't; a damaged fil
   assert.match((await setMode("auto", { token: {} })).why, /your own terminal/, "a forged token");
   assert.equal((await setMode("off")).changed, false);
   assert.ok((await setKinds(["-skill", "-doc-new"])).ok);
-  assert.deepEqual(readConfig().off.sort(), ["doc-new", "skill-lesson", "skill-new", "skill-update"]);
+  assert.deepEqual(readConfig().off.sort(), ["doc-new", "skill-lesson", "skill-new", "skill-retire", "skill-update"]);
   assert.match((await setKinds(["+skill"])).why, /your own terminal/);
   assert.ok((await setExclude({ add: "docs/internal/" })).ok);
   assert.match((await setExclude({ remove: "docs/internal/" })).why, /your own terminal/);

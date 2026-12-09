@@ -47,14 +47,23 @@ never captured as something you said.
 | `learning` | A note, accepted into this project's memory | A |
 | `handoff` | A file in the project's data folder (`handoffs/`) | A |
 | `test-gap` | One line in `handoffs/test-gaps.md`. Never test code. | A |
+| `memory-file` | One note in the project's memory file, in the digest's own format and dedup. It steers future agents like a rule: tier C, never batch. | C |
+| `recurring-mistake` | A note naming a mistake that came back, with the count the store holds for the note it points at; it links to the mistakes report. | A |
+| `memory-stale` | A note the session contradicted is marked stale: not served in sessions any more (a note a rule is built on is left alone). | A |
+| `backlog-item` | One line in the backlog file **you chose** for this project (`config wrapup backlog <path>`). No chosen file, no backlog items. | A |
+| `eval-case` | A data file `evals/<name>.draft.json` (input, expected), in an `evals/` folder that exists already. Never code. | B |
+| `skill-retire` | The skill's folder moves to an archive under the ad root. Not deleted; `review undo` moves it back (across file systems the copy is checked before the original is set aside in one rename, so it is never half deleted). | C |
+| `rule-suggest` | One rule line in `CLAUDE.md` and/or `AGENTS.md`, outside ad's managed blocks. | C |
+| `setup-hint` | Text for you to act on by hand (a repeated prompt, a missing ignore entry). **Never applied**; reject it to clear it. | none |
 
-Not built yet, and refused by the validator with a plain reason: `skill-retire`, `rule-suggest`,
-`guard-rule`, `memory-file`, `recurring-mistake`, `memory-stale`, `backlog-item`, `eval-case`,
-`setup-hint`.
+Not built, and refused by the validator with a plain reason: `guard-rule` (it would reach the rules
+service, and a command-blocking rule written by a drafted proposal is not trivially safe) and
+`skill-merge` (two files and one undo; `skill-retire` plus a `skill-update` does the same in two
+reviewed steps).
 
 Never proposed, whatever the kind: hooks, `settings*.json`, MCP configs, CI workflow files,
-package scripts and lock files, `.env*`, `.git/`, `CLAUDE.md` / `AGENTS.md` / `GEMINI.md`,
-the plugin's own files. Commits, pushes and deploys are never proposals. At most 8 proposals
+package scripts and lock files, `.env*`, `.git/`, `CLAUDE.md` / `AGENTS.md` / `GEMINI.md`
+(except a `rule-suggest` line in the first two, outside ad's blocks), the plugin's own files. Commits, pushes and deploys are never proposals. At most 8 proposals
 per session, 6 KB per body, 200 lines per diff, 30 waiting in all.
 
 A draft skill that overlaps an existing one by 70% or more is rewritten into an update of that
@@ -74,6 +83,15 @@ them. Rows are sorted handoff, notes, test gaps, docs, skills. Keys:
 | `e N` | edit in your editor; the edit is scrubbed and screened again, and is what is applied |
 | `x N` | reject; it is not proposed again |
 | `y` | apply what is picked; asks for the review token first. Tier C rows need their own typed `yes`; a new skill asks where it goes. |
+
+Words for `--kind`: `skills`, `docs`, `notes`, plus `rules`, `retire`, `memory`, `stale`, `mistakes`,
+`backlog`, `evals` and `hints`. `a` never picks a rule, a memory line, a retired skill (tier C) or a setup hint. The typed `yes` lists every tier C proposal with its whole text (a rule, a memory line): nothing is cut.
+A rule or a skill retire needs its own typed `yes`, which lists what it changes. A setup hint can't
+be picked: do it by hand, then reject it (`x N`).
+
+A rule, or a line for the backlog, is added to a file that other proposals add to as well, so it
+has no stored diff and no base hash: `v N` shows what it would add to the file *as it is now*, and
+apply writes that same thing. `review undo` of a rule or a backlog line puts the file back exactly when nothing changed since; when a later rule or item sits on top, only that proposal's own exact line comes out (once, outside ad's blocks; the heading goes with the last rule). If the line was edited or is there twice, nothing is touched and it says so: undo the later one first, or take the line out by hand.
 
 `review --list` prints and changes nothing. `review --wrapup --kind docs --accept-all` applies
 the ready docs after you type the count; skills and rules are never accepted in a batch.
@@ -104,6 +122,14 @@ loop never stages, commits or pushes.
   patterns, your home folder, e-mail addresses, phone numbers, `<private>` regions). A proposal
   that carries a real secret is dropped, not stored.
 - **Write scope.** Apply writes only under the project root, the skills folder you chose, and the project's data folder, judged by the real path (a link out is refused, and a `docs` folder that is really `.claude/commands` is not docs). The refused list applies to the real path too, a doc path never holds a colon (NTFS streams), and an undo record's paths are checked against the same folders again. A file you edited since the proposal is never merged: the hash is checked, and checked again just before the rename, and a per-proposal lock keeps two reviews from applying one proposal twice. Undoing a new doc removes only the folders it made.
+- **A rule never touches ad's blocks.** `rule-suggest` writes only `CLAUDE.md` and `AGENTS.md` at the project's root (real files, no link; an excluded file is left out; with `both`, whichever exists). The rule goes under its own heading at the end of the file, or at the end of that heading's section, never in or across a `<!-- agent-daemon:start|end -->` or `<!-- agent-daemon:learnings:start|end -->` block. A block never closed (it runs to the end of the file), a place inside a block, or any change to a block's text refuses the apply. A rule is one plain line: no HTML comment, no heading, no block marker. Undo may restore these two files only for a rule's own record.
+- **Nothing is written that isn't shown.** A control character (ESC, BEL, backspace, DEL, C1), a variation selector (U+FE0F), U+180E, a zero-width, bidirectional or tag character, a soft hyphen: a proposal that carries one is flagged in every kind (never applied), a rule is refused outright, and the review prints each as a visible mark (`⟦U+001B⟧`) instead of stripping it.
+- **Steering text rests on what you typed.** `your typed turns` is printed only when every evidence quote is one. A skill, a rule or a memory line whose evidence isn't all from your typed turns is flagged.
+- **Only text that writes back byte for byte.** A file that isn't valid UTF-8 (Latin-1, a lone byte, a binary) is left alone by every apply and refused at submit; hashes are of the raw bytes. A rule or a backlog line is not added where a code fence or an HTML comment is still open. With `both`, a link to the other instruction file is skipped (it is written under its own name); a link as the direct target is refused. An undo record signs its kind.
+- **A retired skill is moved, never deleted.** Only a plain folder directly under the project's or your user skills folder (no link in it or as it, at most 200 files and 2 MB). A hash of the whole tree is checked at apply, so a change since the proposal makes it outdated. The archive is under `<ad root>/memory/wrapup/<project>/archive/`, out of the repository and out of an agent's reach; undo checks the archived copy is still what was moved and that the name is free. This product's own skills are never retired.
+- **The backlog is opt-in.** `config wrapup backlog <path>` needs your own terminal, is judged by the same path rules as a doc (no protected file, no `.claude`, no link, a text file) and is checked again at apply: switching it off or moving it blocks a waiting item.
+- **Eval cases are data.** The file is made from the case's name, input and expected result, nothing else; the folder must be a plain `evals/` of the project; an existing file is never overwritten.
+- **Notes are named by id, from this project's store.** A recurring mistake needs a note seen at least twice (the count is the store's); a stale mark needs an accepted note of this project. A note changed since the proposal makes it outdated.
 - **Self-protection.** `review` (anything but `--list`), `review undo`, and turning the loop up
   are token-only: an agent's shell is refused. `wrapup brief`, `wrapup submit`, `wrapup skip`
   write pending data only and may run anywhere.
@@ -119,6 +145,8 @@ review-gated). Turning it up needs your own terminal; turning it down needs noth
 | guided, step-through, read-only | offer only; no Stop block |
 | nonstop, loop | no block mid-run; an unattended end leaves the SessionEnd marker |
 
+`config wrapup backlog <path>|off` chooses or clears the backlog file for the project you are in (choosing needs your own terminal; `off` needs nothing). A damaged or deleted settings file chooses none.
+
 Opt-outs: `config wrapup off`; `/agent-daemon-memory:wrap-up skip` (this session); the words "no
 wrap-up" in a prompt; `AD_WRAPUP=off` (CI, scripts); per kind (`config wrapup kinds -skill -doc`);
 per path (`config wrapup exclude docs/internal/`); a setup without the `wrapup-*` steps. Off means
@@ -128,11 +156,19 @@ accepted, the loop drops to offer.
 ## Where it lives
 
 Per project, under `<ad root>/memory/wrapup/<project>/`: `sessions/`, `pending/`, `briefs/`,
-`proposals/`, `undo/`, `locks/`, `ledger/`. The settings are `<ad root>/memory/wrapup.json`. Accepted handoffs and test gaps are written to the project's `handoffs/` folder (your data folder, or `.agent-daemon/handoffs/` for a repository you ran `ad init` in). The tools are
+`proposals/`, `undo/`, `archive/` (retired skills), `locks/`, `ledger/`. The settings are `<ad root>/memory/wrapup.json`. Accepted handoffs and test gaps are written to the project's `handoffs/` folder (your data folder, or `.agent-daemon/handoffs/` for a repository you ran `ad init` in). The tools are
 `wrapup_brief` and `wrapup_submit` ([tools](tools.md)).
+
+## Hosts
+
+**Claude Code** gets everything above: the typed command, the Stop block, the SessionEnd marker and the PreCompact snapshot.
+
+**Codex keeps the typed command only**, `$agent-daemon-memory-wrap-up`, written by `setup` as a skill. `setup` writes no Stop, SessionEnd or PreCompact hook for Codex. The W0 results of the design are no-go for them: Stop was not re-run on a live Codex 0.174 for this release, SessionEnd was never spiked there, and PreCompact is Claude Code's alone. The routes exist in the code and Codex's hook budget for SessionEnd is 3 s, so the decision is one line in `setup` once a live spike (a real Codex session, a mock model, hooks trusted) says go. Until then a Codex session is wrapped up when you type the skill, with `--last` for the one before.
+
+**The allow-rule offer (opt-in).** The typed command lists its two tools in its own `allowed-tools`, so it never asks. The automatic path (a Stop block after a goodbye) makes the host ask once per session to use `wrapup_brief` and `wrapup_submit`. `setup` says so after it sets Claude Code up; `setup --allow-wrapup` adds exactly two allow rules for the route in use (the plugin's tool names, or with `--no-plugin` the plain server's) to `permissions.allow` in your user settings. Each is a ledger item: a rule you had already stays yours, a rule you removed is simply gone, `setup --dry-run` shows what it would add, and `uninstall` takes out only the ones ad added, only from the closed set of those two names, leaving the file as it was byte for byte. Nothing is added unasked.
 
 ## Not built yet
 
-Hosts without hooks (a typed command and the tools only); Codex's Stop, SessionEnd and a
-Codex drafter; the background drafter; the `setup` allow-rule offer for the two tools; ad's
-`session-close` deferral and the flows `retro` entrance; the kinds listed above.
+Hosts without hooks (a typed command and the tools only); Codex's Stop, SessionEnd and a Codex
+drafter (see Hosts); the background drafter; ad's `session-close` deferral and the flows `retro`
+entrance; `guard-rule` and `skill-merge` (see What gets proposed).

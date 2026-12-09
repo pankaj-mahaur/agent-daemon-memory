@@ -5,12 +5,13 @@
 //   item = { id, host, kind, file, locator, value, canonicalSha256, preExisted,
 //            installedAt, updatedAt, version, source? }
 //   kind:    "mcp" (the MCP server entry), "hook" (one hook handler), "env" (one
-//            variable, e.g. the agent-shell marker), "skill-dir" (a skill folder);
+//            variable, e.g. the agent-shell marker), "skill-dir" (a skill folder),
+//            "allow" (one permission rule for a wrap-up tool, `setup --allow-wrapup`);
 //            flows' own ledger file adds
 //            "agent-file" (one agent file, marker on its first line) and "allow-rule"
 //            (one permissions.allow entry in the user's Claude Code settings)
 //   locator: what finds the item by content, never by position:
-//            mcp {key, scope?} · hook {event, step, script} · env {path: [...keys]} · skill-dir {name}
+//            mcp {key, scope?} · hook {event, step, script} · env {path: [...keys]} · skill-dir {name} · allow {path, rule}
 //   source:  "v1" while the item mirrors a v1 record; a direct write clears it.
 //
 // ad's own later edits (the rule switch, a setup re-run) go
@@ -25,6 +26,7 @@ import path from "node:path";
 import { writeFileAtomic } from "../atomic-write.mjs";
 import { ledger2Path, readItems } from "../memory/ledger-read.mjs";
 import { PRODUCT } from "../product.mjs";
+import { isWrapupAllowRule } from "./allow-rules.mjs";
 
 export { ledger2Path };
 
@@ -253,6 +255,8 @@ export function carriesIdentity(item, live) {
   if (item.kind === "mcp") return item.locator?.key === PRODUCT.mcpServerKey && AD_PATHS.some((re) => re.test(text));
   if (item.kind === "hook") return AD_PATHS.some((re) => re.test(text));
   if (item.kind === "env") return Array.isArray(item.locator?.path) && item.locator.path.at(-1) === "AD_TOOL_SHELL" && String(live) === "1";
+  // Only the closed set of wrap-up tool names is ever ad's to remove.
+  if (item.kind === "allow") return isWrapupAllowRule(item.locator?.rule) && live === item.locator.rule;
   return false;
 }
 

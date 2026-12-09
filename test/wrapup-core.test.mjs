@@ -106,7 +106,7 @@ test("schema: the answer is found in prose or a fence; unknown, unbuilt and malf
   assert.equal(parseAnswer("nothing").ok, false);
   const bad = (p) => validateProposal(p).why;
   assert.match(bad({ kind: "settings-edit", title: "t" }), /unknown kind/);
-  assert.match(bad({ kind: "rule-suggest", title: "t" }), /aren't supported yet/);
+  assert.match(bad({ kind: "guard-rule", title: "t" }), /aren't supported yet/);
   assert.match(bad({ kind: "learning", title: "t", text: "short" }), /no text/);
   assert.match(bad({ kind: "doc-update", title: "t", target: "README.md" }), /no edits/);
   assert.match(bad({ kind: "skill-lesson", title: "t", target: "Bad Name", append: "x" }), /skill's target/);
@@ -123,8 +123,8 @@ test("kinds: tiers, batchable, words, refused paths", () => {
   assert.equal(tierOf("skill-new"), "C");
   assert.ok(batchable("doc-update") && batchable("learning") && !batchable("skill-update") && !batchable("skill-lesson"));
   assert.deepEqual(kindsOfWord("docs"), ["doc-update", "doc-new"]);
-  assert.deepEqual(kindsOfWord("skills"), ["skill-new", "skill-update", "skill-lesson"]);
-  assert.deepEqual(kindsOfWord("notes"), ["learning"]);
+  assert.deepEqual(kindsOfWord("skills"), ["skill-new", "skill-update", "skill-lesson", "skill-retire"]);
+  assert.deepEqual(kindsOfWord("notes"), ["learning", "recurring-mistake"]);
   for (const p of [".git/config", ".env", ".env.local", ".github/workflows/ci.yml", ".claude/settings.json", ".claude/hooks/x.sh", "package.json", "docs/../.git/HEAD", "CLAUDE.md", "sub/AGENTS.md", ".mcp.json", ".agent-daemon/memory/x.md", ".codex/config.toml"]) assert.ok(refusedPath(p), p);
   for (const p of ["README.md", "docs/usage.md", "CHANGELOG.md"]) assert.ok(!refusedPath(p), p);
 });

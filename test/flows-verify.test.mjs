@@ -861,7 +861,7 @@ test("the workflow ask never names a path outside the run, a budget but agent, o
     const js = TREE[`workflows/${name}.js`];
     assert.match(js, /"budget": "agent"/, name);
     assert.match(js, /"run": "' \+ A\.runId/, `${name}: every verify call names its run`);
-    assert.doesNotMatch(js, /"budget": "full"|nonstop|verify\.mjs|CLAUDE_PLUGIN_ROOT/, name);
+    assert.doesNotMatch(js, /"budget": "full"|verify\.mjs|CLAUDE_PLUGIN_ROOT/, name);
   }
 });
 

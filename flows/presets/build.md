@@ -13,6 +13,8 @@ Task: $ARGUMENTS
 
 {{> context}}
 
+{{> mode}}
+
 ## Steps
 
 {{> size-up}}

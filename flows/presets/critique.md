@@ -13,6 +13,8 @@ Scope: $ARGUMENTS (the working diff when empty)
 
 {{> context}}
 
+{{> mode}}
+
 ## Steps
 
 Start here if the user has no reviewed learnings yet:

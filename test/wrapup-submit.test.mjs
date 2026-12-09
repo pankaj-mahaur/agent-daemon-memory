@@ -127,10 +127,10 @@ test("submit: a valid doc edit is stored pending with its diff and base hash; no
 test("submit: invalid, unknown, unbuilt and oversized proposals are dropped with reasons; at most 8 are kept", async () => {
   const { id } = await briefFor(feature());
   const many = Array.from({ length: 9 }, (_, i) => ({ kind: "learning", title: `n${i}`, text: `a lasting fact number ${i} about this repo`, evidence: ["rename parse to parseText"] }));
-  const line = await send(id, [{ kind: "bogus", title: "x" }, { kind: "rule-suggest", title: "r" }, { kind: "doc-new", title: "big", target: "docs/big.md", body: "x".repeat(7000) }, ...many]);
+  const line = await send(id, [{ kind: "bogus", title: "x" }, { kind: "guard-rule", title: "r" }, { kind: "doc-new", title: "big", target: "docs/big.md", body: "x".repeat(7000) }, ...many]);
   assert.match(line, /saved 8 for the user's review \(8 note\)/);
   assert.match(line, /unknown kind/);
-  assert.match(line, /rule-suggest proposals aren't supported yet/);
+  assert.match(line, /guard-rule proposals aren't supported yet/);
   assert.match(line, /body over 6 KB/);
   assert.match(line, /over the 8-per-session cap/);
   assert.equal(listProposals(P).length, 8);

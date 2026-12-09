@@ -816,7 +816,7 @@ async function uninstallLocked(ctx, opts) {
     ...ids.filter((id) => ledger.hosts[id].preBytesSha256 === null && ledger.hosts[id].file).map((id) => ledger.hosts[id].file),
   ]);
   // Items setup wrote (hooks, the marker): removed per item, by content.
-  const direct = all.filter((i) => !i.source && (i.kind === "hook" || i.kind === "env" || i.kind === "skill-dir") && (!wanted || wanted.includes(i.host)));
+  const direct = all.filter((i) => !i.source && (i.kind === "hook" || i.kind === "env" || i.kind === "allow" || i.kind === "skill-dir") && (!wanted || wanted.includes(i.host)));
   // F3 : the opt-in skills index goes with a whole uninstall.
   if (!wanted) {
     const { indexPath } = await import("../hooks/flows-skill-hints.mjs");

@@ -16,6 +16,8 @@ import TIERS from "./tiers-data.mjs";
 import { costRange, lookup, readMeasured, MEASURED_FILE, PRESET_NAMES, DEPTHS, FAMILIES } from "./measured.mjs";
 import { fileURLToPath } from "node:url";
 import { applyOverlay, overlayLine, overlayState, OVERLAY_LINE } from "./overlay-state.mjs";
+import { CORE_PRESETS, MODE_ROW_PATTERNS, contextRows } from "./modes.mjs";
+import { readSessionMode } from "../work-mode-core.mjs";
 
 export const SAFE_BRANCH = /^[\w./-]{1,80}$/;
 const SAFE_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -321,7 +323,7 @@ const cell = (c) => `${c.model ?? "-"}/${c.effort ?? "session"}`;
 const LITE = (table) => table.roles.filter((r) => r !== "implementer-skills");
 
 /** Format the facts as lines. Pure. */
-export function formatContext({ host, g, r, table = TIERS, section = null, measured = null }) {
+export function formatContext({ host, g, r, table = TIERS, section = null, measured = null, modeRows = [] }) {
   const lines = ["flows-context: 1"];
   lines.push(`host: ${host}`);
   lines.push(`git: ${g.git}`);
@@ -366,6 +368,7 @@ export function formatContext({ host, g, r, table = TIERS, section = null, measu
     lines.push(`cost ${p}: agents<=${c.perRun} wave=${wave} rounds<=${c.rounds}${c.perRound ? ` per-round<=${c.perRound}` : ""}${c.parts ? ` parts<=${c.parts}` : ""}`);
   }
   lines.push(...measuredLines(measured, r.profile.name));
+  lines.push(...modeRows);
   return lines;
 }
 
@@ -426,6 +429,7 @@ export const LINE_PATTERNS = Object.freeze([
   new RegExp(`^repo-skills: count=\\d+(?: names=${TOKEN}(?:,${TOKEN}){0,19})? unsafe=\\d+$`),
   /^versions: (?:match|differ|unknown)$/,
   OVERLAY_LINE,
+  ...MODE_ROW_PATTERNS,
   /^tier (?:default|quality|budget|inherit) (?:haiku|sonnet|opus|fable|opusplan|unknown):(?: [a-z-]+=(?:-|haiku|sonnet|opus)\/(?:low|medium|high|xhigh|session))+$/,
   /^cost (?:build|iterate|critique|parallel|fix|project): agents<=\d+ wave=[1-3] rounds<=\d+(?: per-round<=\d+)?(?: parts<=\d+)?$/,
   /^cost-measured: not yet measured$/,
@@ -436,11 +440,13 @@ export const LINE_PATTERNS = Object.freeze([
 export const offGrammar = (lines) => lines.filter((l) => !LINE_PATTERNS.some((re) => re.test(l)));
 
 /** Compute the context for a project: { lines, readinessMs }. Never throws for a bad repo. */
-export function computeContext({ project, host = "claude-code", section = null, env = process.env, home = os.homedir(), root = adRoot({ env }), serverDir = null, git, now = () => Date.now(), measured }) {
+export function computeContext({ project, host = "claude-code", section = null, preset = null, session = null, override = null, env = process.env, home = os.homedir(), root = adRoot({ env }), serverDir = null, git, now = () => Date.now(), measured }) {
   const g = gitFacts(project, { git: git ?? gitRunner(project, { env }), now });
   const t0 = now();
   const r = readinessFacts({ project, top: g.top ?? null, env, home, root, serverDir });
   const readinessMs = now() - t0;
-  const lines = formatContext({ host, g, r, section, measured: measured === undefined ? readMeasuredFor(serverDir) : measured });
+  // The work mode (12 M3): the session's mode as the memory_mode tool reads it, this preset's default, and the stricter of the two.
+  const modeRows = preset && CORE_PRESETS.includes(preset) ? contextRows({ preset, session: readSessionMode(project, { root, session }), override }) : [];
+  const lines = formatContext({ host, g, r, section, measured: measured === undefined ? readMeasuredFor(serverDir) : measured, modeRows });
   return offGrammar(lines).length ? { lines: ["flows-context: error internal"], readinessMs } : { lines, readinessMs };
 }

@@ -8,7 +8,7 @@
 //: a call it doesn't object to goes on to the host's own permission rules.
 //
 // Inside a run (the pointer exists) it screens every call that carries an `agent_id` (and,
-// in `main-thread` mode, the main thread's own calls), logs each decision to the run's
+// when the run's workspace setting is `main-thread`, the main thread's own calls), logs each decision to the run's
 // guard.jsonl, and denies on any internal error. A write to the run's canary path is denied
 // with the run's nonce in the reason and logged as a canary hit, so the main thread can prove
 // the guard is live (`flows state canary`). The post hook logs every screened call that ran,
@@ -51,12 +51,16 @@ export function realOf(p) {
   return p;
 }
 
-/** Check a pointer's shape; → the pointer or throws. */
-export function checkPointer(ptr) {
+/** Where a run's edits go: its `workspace` setting (older runs and pointers wrote it as `mode`). */
+export const workspaceOf = (o) => o?.workspace ?? o?.mode;
+
+/** Check a pointer's shape; → the pointer (with `workspace` set, whichever key it was written with) or throws. */
+export function checkPointer(raw) {
+  const ptr = raw && typeof raw === "object" && raw.workspace === undefined && raw.mode !== undefined ? { ...raw, workspace: raw.mode } : raw;
   const abs = (s) => typeof s === "string" && path.isAbsolute(s) && !/[\0\n\r]/.test(s);
   if (!ptr || ptr.v !== 1) throw new Error("pointer version");
   if (!RUN_ID.test(ptr.runId ?? "")) throw new Error("pointer run id");
-  if (!["workspace", "main-thread", "critique"].includes(ptr.mode)) throw new Error("pointer mode");
+  if (!["workspace", "main-thread", "critique"].includes(ptr.workspace)) throw new Error("pointer workspace");
   if (!abs(ptr.T) || !abs(ptr.runDir) || (ptr.meta !== null && !abs(ptr.meta))) throw new Error("pointer paths");
   if (!Array.isArray(ptr.writeRoots) || !ptr.writeRoots.every(abs)) throw new Error("pointer roots");
   if (!Array.isArray(ptr.readRoots ?? []) || !(ptr.readRoots ?? []).every(abs)) throw new Error("pointer read roots");
@@ -88,11 +92,11 @@ const deny = (reason) => JSON.stringify({ hookSpecificOutput: { hookEventName: "
 
 /**
  * Decide one call inside a live run. → { d: "allow"|"deny"|"skip", why?, canary? }
- * "skip": the call isn't screened (the main thread in workspace mode, or an unguarded tool).
+ * "skip": the call isn't screened (the main thread when the run has its own workspace, or an unguarded tool).
  */
 export async function decide(payload, ptr, opts = {}) {
   const agent = typeof payload.agent_id === "string" && payload.agent_id !== "";
-  if (!agent && ptr.mode !== "main-thread") return { d: "skip" };
+  if (!agent && ptr.workspace !== "main-thread") return { d: "skip" };
   const tool = payload.tool_name;
   if (!GUARDED_TOOLS.includes(tool)) return { d: "skip" };
   const input = payload.tool_input ?? {};
@@ -216,7 +220,7 @@ export function postMain(raw, { env = process.env, root = adRoot({ env }), now =
     const ptr = readPointer(root, sid);
     if (!ptr) return "";
     const agent = typeof payload.agent_id === "string" && payload.agent_id !== "";
-    if (!agent && ptr.mode !== "main-thread") return "";
+    if (!agent && ptr.workspace !== "main-thread") return "";
     if (!GUARDED_TOOLS.includes(payload.tool_name)) return "";
     appendLine(path.join(ptr.runDir, "post.jsonl"), { t: new Date(now).toISOString(), id: String(payload.tool_use_id ?? ""), agent: String(payload.agent_id ?? ""), tool: payload.tool_name, ev: payload.hook_event_name ?? "" });
   } catch {}

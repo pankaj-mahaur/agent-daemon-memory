@@ -28,6 +28,7 @@ export const ARG_DOCS = Object.freeze({
   goal: "the goal",
   notes: "the review notes to apply, on a revision",
   questions: "the question sets, at most 3",
+  mode: "the work modes you decided on (a list of mode names; leave out when auto): workflow agents never read the mode themselves",
 });
 
 /** Every key `A.<key>` the prelude and one script read, sorted. */

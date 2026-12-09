@@ -137,3 +137,121 @@ again from `main`'s new tip.
   to say it was withdrawn.
 - **Mirrors.** Revert the `agent-daemon-memory <bad>` commit in each mirror
   repository.
+
+## 3.4.0 checklist
+
+The first release that carries the `flow` plugin, work modes, the verification pack and the
+session-end learning loop next to memory. It goes to npm `beta` and the existing marketplace first,
+soaks, then moves to `latest`. Do the steps in order; stop at the first red one. **[owner]** marks a
+step that needs the owner's accounts, spend or approval; the rest can be done by anyone with the
+repository checked out.
+
+### Before the version moves
+
+1. **Everything is merged and main is green.** Each part of the release is merged into `main` and
+   the `test` workflow passes there on Linux, macOS and Windows. **[owner]** merges.
+2. **Fold the changelog.** Move the entries under `## Unreleased` into the `## 3.4.0 (beta)`
+   section of `CHANGELOG.md`, leave `## Unreleased` empty, and read the section once as a user would.
+3. **Docs match the code.** `npm run check:claims` and `npm run lint:brand` pass and every relative link in
+   the README and `docs/` resolves; the README's "What you get" and "Start here"
+   name only commands that exist.
+
+### Version bump (lockstep)
+
+4. **Bump to 3.4.0 everywhere.** Set `3.4.0` in `package/package.json`, the root `package.json`,
+   both version fields of `package-lock.json` (`npm install --package-lock-only`), and make the
+   changelog heading `## 3.4.0 (beta)`. Do not touch `plugins/*` or `.claude-plugin/marketplace.json`
+   by hand: the release job rewrites them from the build.
+5. **Run the lockstep checks.**
+   - `node --test test/release-memory-workflow.test.mjs` (every version source agrees, and the committed plugin tree is
+     never ahead of the package).
+   - `node --test test/release-flows-check.test.mjs` and the build test that the memory plugin, the `flow` plugin,
+     both marketplace entries and the package carry one version.
+   - The `flow` dependency range on memory is `>=3.4.0-0 <4`: it must accept `3.4.0-beta.1` and `3.4.0` and refuse `3.3.9`
+     and `4.0.0` (a `^3.4` range would refuse the beta).
+6. **Full local run.** `npm ci && npm test` is green.
+
+### Validate the trees
+
+7. **`claude plugin validate --strict`, both plugin trees and both marketplaces.** With the `claude` CLI
+   installed, run `node scripts/validate-built-trees.mjs --require`. It builds the Claude Code trees into a
+   scratch folder and validates the memory and `flow` plugin folders and the marketplace manifests of the
+   `claude-code` and `product-repo` builds, in a throwaway HOME. Any error or warning is a stop. (The
+   `validate plugin trees` workflow runs the same script on every pull request when a `claude` CLI is on the
+   runner and prints a notice and passes when it is not.)
+8. **Eval suites.** **[owner]** (they spend model tokens). Stage `evals/` into the built plugin trees and run
+   `claude plugin eval` with `--scaffold --no-publish --max-cost-usd <cap>` as described in
+   [`evals/README.md`](../evals/README.md). The 12 cases cover the verify router, `verify-run`, the production
+   guard, a flows `build` run, `/wrap-up`, work modes and memory recall. Read the report; a case that
+   fails with the plugin and passes without it blocks the release.
+9. **Dry run.** **[owner]** Actions -> release memory -> Run workflow, branch `main`, `dry_run` checked. Download
+   the artifact and check it as in step 5 of the owner steps above (`sha256sum --check --strict SHA256SUMS`,
+   one version in the tarball, `server.json`, `hosts/claude-code` and the plugin manifests).
+
+### Publish to `beta`
+
+10. **Real run on `beta`.** **[owner]** Run workflow from `main`, `dry_run` unchecked, `dist_tag` `beta` (owner
+    steps 6 and 7 above). It publishes `agent-daemon-memory@3.4.0` to `beta`, creates the GitHub release
+    `memory-v3.4.0` (a prerelease), and commits the plugin trees to `main`. If branch protection sends the tree
+    as a pull request, merge it before the next step.
+11. **Tag the plugin trees.** **[owner]** On the commit that holds the plugin trees (the marketplace commit from
+    step 10), run `claude plugin tag` in each plugin folder (`plugins/agent-daemon-memory` and `plugins/flow`;
+    `claude plugin tag --help` lists the flags). Each tag is `{name}--v{version}`:
+    `agent-daemon-memory--v3.4.0` and `flow--v3.4.0`. Check the tag points at the tree commit
+    (`git rev-parse <tag>^{commit}`), then push the tags. The existing `memory-v3.4.0` release tag stays.
+12. **Build the git-sources marketplace.** Needs the tags from step 11 to exist on the remote
+    (`git ls-remote --tags origin '*--v3.4.0'` lists both). Then:
+    `node scripts/build-host-packages.mjs --out <dir> --target claude-code --git-sources https://github.com/pankaj-mahaur/agent-daemon-memory.git`.
+    Every entry becomes a git source (`git-subdir`, `path: plugins/<name>`, `ref: <name>--v3.4.0`); only a git
+    source makes Claude Code enforce the `flow` dependency range at install. `--git-sources-sha flow=<40 hex>`
+    pins an entry to a commit. Run `claude plugin validate --strict` on the written marketplace, then
+    **[owner]** commit it as `.claude-plugin/marketplace.json` on `main` (a pull request is fine). Until that
+    commit lands, marketplace users still resolve the relative paths of step 10.
+13. **Check what is out.** `npm view agent-daemon-memory dist-tags` shows `beta: 3.4.0` and `latest` unchanged;
+    the GitHub release lists every artifact and `SHA256SUMS`.
+
+### Soak (before `latest`)
+
+Use a fresh HOME and a fresh `CLAUDE_CONFIG_DIR` for each leg so nothing of your own setup is read. Write
+the result of each leg into the release notes.
+
+14. **Install round trip from the marketplace.** **[owner]** (needs `claude` and the network).
+    - `claude plugin marketplace add pankaj-mahaur/agent-daemon-memory`, then
+      `claude plugin install agent-daemon-memory@agent-daemon` and `claude plugin install flow@agent-daemon`.
+    - `claude plugin list --json`: every entry's `errors[]` is empty and both plugins show 3.4.0. Read
+      `errors[]`, not the exit code: an install can exit 0 and the plugin still fail to load.
+    - Negative leg: in a second fresh HOME install `flow` without memory. `errors[]` must name the missing
+      dependency, and installing memory afterwards clears it.
+    - `claude plugin uninstall` for both leaves no entry in `claude plugin list --json`.
+15. **No-network smoke.** On a machine or namespace with the network off (Linux: `unshare -rn`), with the
+    plugins installed from step 14's cache: start a session, save a note, recall it, run `verify-plan` on a
+    small repository, and run `doctor`. Nothing may wait on a connection, no hook may print an error, and the
+    memory server must report no outbound call.
+16. **Prerelease git-tag leg.** **[owner]** In a scratch marketplace repository (not this one), publish a git-source
+    entry whose `ref` is a prerelease tag (`flow--v3.4.0-beta.1`). Check that
+    - the `>=3.4.0-0 <4` range accepts the prerelease at install,
+    - a `sha` pin inside a git source resolves,
+    - after you push a newer tag and move the entry's `ref`, `claude plugin update` picks it up.
+    Run the three as one batch in a fresh HOME.
+17. **Rollback rehearsal.** **[owner]** (needs an npm login with 2FA). Rehearse the Rollback section above before
+    you need it:
+    - `npm whoami` works and `npm view agent-daemon-memory@3.3.0` still resolves, so there is a version to
+      point `beta` back at; write the exact `npm dist-tag add` and `npm deprecate` commands for 3.4.0 into
+      the release notes.
+    - On a scratch branch, `git revert` the plugin-tree commit and the marketplace commit, install from that
+      branch in a fresh HOME and confirm 3.3.0 loads with an empty `errors[]`.
+    - Confirm `gh release delete memory-v3.4.0 --cleanup-tag` is the command you would run (do not run it).
+18. **Live smoke on three real repositories.** **[owner]** One JavaScript, one Python, one other. In each: a
+    fix with the verify router firing before "done", a `/flow:critique` run (read-only, edits nothing), a
+    `/wrap-up` that leaves proposals waiting, and a recalled correction. Nothing reaches production and no
+    proposal is applied without your own review command.
+
+### Promote
+
+19. **Promote to `latest`.** **[owner]** Only when steps 14 to 18 are green. `npm dist-tag add agent-daemon-memory@3.4.0 latest`
+    (npm login with 2FA; the trusted publisher covers `npm publish` only), then edit the `memory-v3.4.0` GitHub
+    release to a full release. Check `npm view agent-daemon-memory dist-tags`.
+20. **After promotion.** Drop `@beta` from the README and the docs and flip `test/docs-npx-pinned.test.mjs`
+    to forbid it (the "At launch" note above). Open the `## Unreleased` heading again in `CHANGELOG.md`.
+    If any soak step failed instead, fix forward in 3.4.1 on `beta` and repeat from step 4; never move `latest`
+    to a version that did not pass.

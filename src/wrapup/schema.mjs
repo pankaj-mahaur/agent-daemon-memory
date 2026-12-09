@@ -5,8 +5,13 @@
 
 import { KINDS, NOT_BUILT, KIND_NAMES, SKILL_NAME } from "./kinds.mjs";
 import { MAX_BODY, MAX_PER_SESSION } from "./util.mjs";
+import { HIDDEN_CHARS } from "./screen.mjs";
 
-export const LIMITS = Object.freeze({ title: 120, why: 400, evidence: 4, quote: 300, edits: 8, editText: 2000, append: 2000, text: 300, target: 200, hardProposals: 12 });
+export const LIMITS = Object.freeze({ title: 120, why: 400, evidence: 4, quote: 300, edits: 8, editText: 2000, append: 2000, text: 300, target: 200, hardProposals: 12, evalText: 1500 });
+export const MEMORY_TYPES = Object.freeze(["decision", "constraint", "convention", "pattern"]);
+export const RULE_TARGETS = Object.freeze(["CLAUDE.md", "AGENTS.md", "both"]);
+/** A rule is one plain line: no line break, no HTML comment (a managed block is made of those), no heading. */
+export const ruleProblem = (t) => (HIDDEN_CHARS.test(t) ? "a rule holds no invisible or control characters" : /[\r\n\u2028\u2029]/.test(t) ? "a rule is one line" : /<!--|-->/.test(t) ? "a rule holds no HTML comment" : /^\s*#/.test(t) ? "a rule is no heading" : /agent-daemon:/i.test(t) ? "a rule never names a managed block" : null);
 
 /** The schema as the brief states it to the model (short, no commands). */
 export const SCHEMA_TEXT = `Return ONE JSON object, nothing else: {"brief_id": "<from this brief>", "proposals": [ ... ]} with at most ${MAX_PER_SESSION} proposals. Each:
@@ -19,7 +24,15 @@ export const SCHEMA_TEXT = `Return ONE JSON object, nothing else: {"brief_id": "
  doc-new:      "target": "docs/<file>.md" (an existing docs folder only), "body": "<the doc>"
  learning:     "text": "<one sentence, <=${LIMITS.text} chars>", "type": "pattern|gotcha|decision|tool|correction"
  handoff:      "body": "<state, next action, open questions, files touched>"
- test-gap:     "text": "<one line: what is untested or was fixed without a test>"}
+ test-gap:     "text": "<one line: what is untested or was fixed without a test>"
+ skill-retire: "target": "<existing skill-name>" (unused, failing or overlapping; the skill is moved to an archive, never deleted)
+ rule-suggest: "target": "CLAUDE.md" | "AGENTS.md" | "both", "text": "<one line rule, <=${LIMITS.text} chars>" (a correction repeated, or a rule this session proved)
+ memory-file:  "text": "<one sentence of lasting project context>", "type": "${MEMORY_TYPES.join("|")}"
+ recurring-mistake: "target": "<id of a repeated note from the brief>", "text": "<one sentence: the mistake to avoid>"
+ memory-stale: "target": "<id of a note from the brief>", "text": "<one sentence: what the session showed that contradicts it>"
+ backlog-item: "text": "<one line: a TODO or 'later' said in the session>"
+ eval-case:    "target": "<case-name>" (lower-case, hyphens), "input": "<what was asked>", "expected": "<what should happen>"
+ setup-hint:   "text": "<one line the user does by hand: a repeated prompt, a missing ignore entry>" (shown only, never applied)}
 Rules: propose only what this session shows; no secrets, no personal data; never name hooks, settings, CI, package scripts or .env files; do not edit any file yourself; the user reviews everything.`;
 
 const isStr = (v) => typeof v === "string";
@@ -65,11 +78,35 @@ export function validateProposal(raw) {
   p.confidence = Number.isFinite(conf) ? Math.min(1, Math.max(0, conf)) : 0.5;
   p.evidence = (Array.isArray(raw.evidence) ? raw.evidence : []).filter(isStr).map((q) => clean(q).trim().slice(0, LIMITS.quote)).filter(Boolean).slice(0, LIMITS.evidence);
   const needs = KINDS[kind].needs;
-  if (needs === "text") {
+  if (needs === "text" || needs === "rule" || needs === "ref") {
     if (!isStr(raw.text) || raw.text.trim().length < 8) return { ok: false, why: "no text" };
     if (raw.text.length > LIMITS.text) return { ok: false, why: `text over ${LIMITS.text} chars` };
     p.text = clean(raw.text).trim();
     if (kind === "learning") p.type = ["pattern", "gotcha", "decision", "tool", "correction"].includes(raw.type) ? raw.type : "pattern";
+    if (kind === "memory-file") p.type = MEMORY_TYPES.includes(raw.type) ? raw.type : "decision";
+    if (kind === "backlog-item") p.text = p.text.replace(/\s+/g, " ");
+    if (needs === "rule") {
+      const target = raw.target === undefined || raw.target === null || raw.target === "" ? "both" : raw.target;
+      if (!RULE_TARGETS.includes(target)) return { ok: false, why: "a rule's target is CLAUDE.md, AGENTS.md or both" };
+      const bad = ruleProblem(p.text);
+      if (bad) return { ok: false, why: bad };
+      p.target = target;
+    }
+    if (needs === "ref") {
+      const id = typeof raw.target === "number" ? String(raw.target) : isStr(raw.target) ? raw.target.trim().replace(/^#/, "") : "";
+      if (!/^\d{1,9}$/.test(id)) return { ok: false, why: "the target is the id of a note from the brief" };
+      p.target = id;
+    }
+    return { ok: true, p };
+  }
+  if (needs === "eval") {
+    if (!isStr(raw.target) || !SKILL_NAME.test(raw.target.trim())) return { ok: false, why: "an eval case's target is its name (lower-case letters, digits, hyphens)" };
+    for (const f of ["input", "expected"]) {
+      if (!isStr(raw[f]) || !raw[f].trim()) return { ok: false, why: `an eval case needs ${f}` };
+      if (raw[f].length > LIMITS.evalText) return { ok: false, why: `${f} over ${LIMITS.evalText} chars` };
+      p[f] = clean(raw[f]).trim();
+    }
+    p.target = raw.target.trim();
     return { ok: true, p };
   }
   if (needs === "body") {
@@ -81,6 +118,7 @@ export function validateProposal(raw) {
   if (!isStr(raw.target) || !raw.target.trim() || raw.target.length > LIMITS.target) return { ok: false, why: "no target" };
   p.target = clean(raw.target).trim();
   if (KINDS[kind].family === "skill" && !SKILL_NAME.test(p.target)) return { ok: false, why: "a skill's target is its name (lower-case letters, digits, hyphens)" };
+  if (needs === "retire") return { ok: true, p };
   if (needs === "append" || needs === "edits") {
     const edits = [];
     for (const e of Array.isArray(raw.edits) ? raw.edits.slice(0, LIMITS.edits) : []) {

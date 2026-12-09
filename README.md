@@ -8,6 +8,45 @@ Local memory for your coding agents.
 - One command sets it up in each agent you have, shows what it will change and asks first; `uninstall` takes it back out.
 - Memory stays on your computer in SQLite (`~/.agent-daemon/episodic.db`). No account; the memory server sends nothing anywhere.
 
+## What you get
+
+- **Memory.** Lessons and corrections from earlier sessions come back in the same project, and what
+  was sent is always visible. Everything stays on your computer. [Recall](docs/recall.md),
+  [review](docs/review.md).
+- **Work modes.** Say how the agent should work on a task: plan first, read-only, one part at a time,
+  non-stop. Read-only is enforced; the rest guide the agent. [Work modes](#work-modes).
+- **Verify.** The agent picks the checks that fit a change, runs the project's own tests, and reports the
+  command, the exit code and the counts before it says "done". It flags tests that were skipped or
+  loosened, and it never deploys or touches production. [Verification](docs/verification.md).
+- **Flows.** Typed workflow presets for bigger jobs: `/flow:build`, `/flow:fix`, `/flow:critique`,
+  `/flow:iterate`, `/flow:parallel` and `/flow:project`. They work in a workspace of their own, review the
+  result, and apply it to your tree only when you say so (`/flow:critique` only reviews). Each starts in
+  the stricter of its own default and your work mode. Flows needs the memory plugin. [How presets use modes](#work-modes).
+- **Session-end learning.** At the end of a session that changed something, one pass turns what happened
+  into proposals (a skill, a doc edit, a note, a handoff, a test gap) that wait for your own review.
+  Nothing is applied for you. [Session-end learning](docs/session-end.md).
+- **A protect switch.** Self-protection stops an agent from running review-only commands or editing
+  the memory's own files. `protect off`, `protect on` and `protect status` turn it off and on, and `off`
+  works only from your own terminal. [Turning self-protection off](docs/security.md#turning-self-protection-off).
+
+## Start here
+
+```sh
+npx agent-daemon-memory@beta install        # set up memory in the agents you have
+npx agent-daemon-memory@beta doctor         # check that it works
+```
+
+Then, in Claude Code:
+
+```
+/plugin marketplace add pankaj-mahaur/agent-daemon-memory
+/plugin install agent-daemon-memory@agent-daemon
+/plugin install flow@agent-daemon
+/agent-daemon-memory:mode plan-only         # plan first, no code until you approve
+/agent-daemon-memory:verify-run             # run the checks that fit your change
+/flow:build <task>                          # plan, build and review in its own workspace
+```
+
 ## Requirements
 
 - Node 22.16 or newer (`node --version`). No native build.
@@ -118,10 +157,13 @@ say "continue".
   `part-by-part` or `step-through`, and never replaces or clears a mode you set. Several at once: `/agent-daemon-memory:mode part-by-part commit-each`.
   No name shows the current mode; `off` goes back to `auto`.
 - **Or just say it:** the prompt hook notices phrases in your own typed words ("plan first",
-  "just check", "abhi bas check karo", "one by one", "go on", "use sub agents", "ok commit
-  and next") and sets the mode for this session. Generated and injected prompts never set
-  one. A mode you chose wins over one it noticed. The agent says in one line when the mode
-  changes.
+  "just check", "one by one", "keep going", "use sub agents", "commit after each") and sets
+  the mode for this session. The built-in phrases are plain English. Your own phrasings
+  (another language, a shorthand) go in `~/.agent-daemon/work-mode-phrases.json`, which you
+  edit: `{ "part-by-part": ["bit by bit"] }` (mode names as keys, a list of phrases each).
+  Generated and injected prompts never set one. A mode you chose wins over one it noticed,
+  and a noticed mode is only a suggestion to presets: they act on a mode you set. The
+  agent says in one line when the mode changes.
 - **Combining:** `read-only` can't combine with a mode that writes (read-only is kept);
   `guided` and `read-only` override `nonstop`.
 - **Per session:** a mode lasts for the session (a small file under `~/.agent-daemon/state/`);
@@ -129,6 +171,26 @@ say "continue".
 - **Only `read-only` is enforced:** while it is on, the check before tool calls (`setup`'s
   `tool.before`) asks before a file write or edit and before a git write. The other modes
   are guidance in the agent's context.
+- **Together:** `plan-only` + `loop` revises the plan until no critical or high finding is
+  left, then stops for your approval; `part-by-part` + `commit-each` is the big-build
+  rhythm: build, test and review one part, then name one commit for it (files staged by
+  name, never pushed).
+- **Presets read it.** Each flows preset has a default mode (`/flow:critique` and
+  `tidy` start `read-only`, `/flow:iterate` is a `loop`, `/flow:project` is `plan-only`
+  until you approve the plan and then `part-by-part`, and so on) and runs in the stricter
+  of that default and the mode you set. It acts only on a mode you set with your own
+  command; a mode the agent set through the `memory_mode` tool counts only when it holds
+  the agent back more (a gate or a pace, never `commit-each`, `ship` or `nonstop`), and a
+  mode noticed in your prompt is shown as a suggestion and not applied. The first line of
+  every run says the active mode and where it came from. A one-word override,
+  `mode:<name>` as the first word of the arguments, applies to that run only: it is never
+  saved, it can only make the run stricter, and `commit-each`, `ship` and `nonstop` are
+  refused (an argument can't say you asked to commit, push or never wait).
+- **Which session.** A preset reads its own session's mode when the host gives it the
+  session id. Without one, the `memory_mode` tool and the fallback read the newest session
+  in the folder, which with two sessions open in one folder can be the other one: set the
+  mode in the session you mean. The tool refuses a write from a session that isn't the
+  folder's current one when it knows its own id.
 - **No mode grants anything.** No mode is permission to commit, push, deploy, delete or
   spend: `commit-each` and `ship` only record that you said so in this task, the agent still
   names each such action, and every rule and self-protection check still applies.
@@ -164,7 +226,7 @@ say "continue".
 | Command | What it does |
 |---|---|
 | `install [--host <id>] [--yes] [--dry-run] [--capture auto\|hooks\|tools] [--no-plugin] [--no-setup]` | add the server to the hosts it finds (backup first), then run `setup` |
-| `setup [--host claude-code\|codex] [--no-plugin] [--dry-run]` | add the memory hooks to Codex, and to Claude Code with the plugin or `--no-plugin` (in your own terminal) |
+| `setup [--host claude-code\|codex] [--no-plugin] [--allow-wrapup] [--dry-run]` | add the memory hooks to Codex, and to Claude Code with the plugin or `--no-plugin` (in your own terminal); `--allow-wrapup` also lets the automatic wrap-up call its two tools without asking ([session-end](docs/session-end.md)) |
 | `doctor [--json]` | check each host's entry and talk to the server the way the host does; in Codex, whether you trusted the hooks; a Readiness section per host says what works there and what's left to do |
 | `accept --host claude-code\|codex [--surface cli\|desktop\|vscode] [--recall passed\|failed] [--out <file>]` | for beta testers: check the activation path on your host and write one acceptance record (JSON) to attach to a [beta acceptance issue](https://github.com/pankaj-mahaur/Agent-Daemon/issues/new?template=beta-acceptance.yml); it never changes your memory |
 | `repair [--host <id>]` | put back an entry the installer owns |

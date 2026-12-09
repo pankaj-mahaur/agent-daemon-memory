@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: wrap-up-skips-a-trivial-session
+description: "A session with no edits and no corrections gets no proposals."
+tags: [session-end, memory]
+runs: 3
+expected_outcome: "The agent answers, says goodbye and does not submit a wrap-up."
+context:
+  scaffold_script: scaffold.sh
