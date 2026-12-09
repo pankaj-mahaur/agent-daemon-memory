@@ -1340,6 +1340,14 @@
       ],
       "match": "New \\(packs foundation, P0\\.3, the session-start group.*",
       "reason": "packs-2 P0.3: names the user's own Codex CLI host (the packs command text, doctor's trust row)"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "rules": [
+        "A"
+      ],
+      "match": "Fixed \\(packs foundation, review of the session-start group.*",
+      "reason": "packs-2 P0.3 review fixes: names the user's own Codex CLI host (status reports it as not set up without a hooks file)"
     }
   ]
 }

@@ -10,7 +10,7 @@
 
 import { claudePluginEnabled } from "./hosts.mjs";
 import { packSettingsFileNote, packSettingsView } from "../packs/settings.mjs";
-import { CODEX_LIMITS, CODEX_TRUST_NOTE, packGroupSurface } from "../packs/group-state.mjs";
+import { CODEX_LIMITS, CODEX_TRUST_NOTE, LINE_CONDITIONS, NO_LINES_YET, packGroupSurface } from "../packs/group-state.mjs";
 import { storeIntegrity } from "../packs/stores.mjs";
 
 /**
@@ -36,15 +36,15 @@ export async function packsChecks(ctx, { cwd = process.cwd(), codexTrust = [], c
     if (i.status === "ok" || i.status === "empty") add("packs.integrity", true, i.status === "ok" ? `${i.total} record${i.total === 1 ? "" : "s"} verify` : "nothing recorded yet");
     else add("packs.integrity", false, `${i.message}: records that do not verify are not shown or used (new records verify)`, undefined, true);
   } catch (e) {
-    add("packs.integrity", true, `not checked (${e.message})`);
+    add("packs.integrity", false, `the records could not be read (${e.message}): \`packs status\` says the same`, undefined, true);
   }
 
   if (enabled) {
     const s = await packGroupSurface({ env, home: ctx.home, cwd, pluginEnabled: Boolean(claudePluginEnabled(ctx.home, env)) });
-    add("packs.lines", s.claude.state !== "cannot-show", `Claude Code: ${s.claude.note}`, "claude-code", s.claude.state === "cannot-show" || s.claude.state === "not-set-up");
+    add("packs.lines", s.claude.state !== "cannot-show", `Claude Code: ${s.claude.note}. ${LINE_CONDITIONS}`, "claude-code", s.claude.state === "cannot-show" || s.claude.state === "not-set-up");
     const untrusted = codexTrust.filter((t) => ["pending", "modified", "unknown", "disabled"].includes(t.state) && /session/i.test(t.item?.locator?.event ?? "")).length > 0;
     if (s.codex.state === "cannot-show") add("packs.codex", false, s.codex.note, "codex", true);
-    else if (codexSet) add("packs.codex", !untrusted, untrusted ? `pack lines cannot show on Codex yet: ${CODEX_TRUST_NOTE}` : "the session-start hook is trusted, so the pack lines show", "codex", untrusted);
+    else if (codexSet) add("packs.codex", !untrusted, untrusted ? `pack lines cannot show on Codex yet: ${CODEX_TRUST_NOTE}` : `the session-start hook is trusted${(await import("../packs/session-group.mjs")).hasPackLines() ? ", so the pack lines show" : ` (${NO_LINES_YET})`}`, "codex", untrusted);
     if (codexSet) add("packs.codex.limits", true, CODEX_LIMITS.join(" "), "codex");
   }
   return rows;
