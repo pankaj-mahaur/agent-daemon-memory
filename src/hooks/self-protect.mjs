@@ -637,8 +637,8 @@ export function verbClass(kind, args, { ps = false } = {}) {
     case "mistakes":
       return { cls: rest.includes("--save") ? "variant" : "read", verb: v };
     case "flows":
-      // F1s (03 §9): profile set, caps set; F1-full's setup, uninstall, checks set, bind.
-      // prove is a typed alias with nothing to set (12 v16.2): it is a read and needs no entry here.
+      // F1s: profile set, caps set; F1-full's setup, uninstall, checks set, bind.
+      // prove is a typed alias with nothing to set : it is a read and needs no entry here.
       // F3: `flows skills scan` (the subcommand only) writes the opt-in skills index; use|evidence|propose
       // stay open to the presets, whatever the skill is called.
       // F9: `flows overlay accept|forget` change the accepted overlay; bare, show and lint read.
@@ -656,16 +656,28 @@ export function verbClass(kind, args, { ps = false } = {}) {
   }
 }
 
-/** flows-apply, or `flows state` (the plugin's bin or its server script). */
+// The verbs only the main thread runs: Apply and undo write the user's files, `state` moves the run's own state.
+// (The pointer check stays open to run agents: it is their first step.)
+const FLOWS_MAIN_VERBS = new Set(["state", "apply", "undo"]);
+
+/**
+ * flows-apply (the plugin's script, however it is run: directly, by `sh`, `bash` or `node`), the plugin server's
+ * `state|apply` verbs, and the launcher or package form `… flows apply|state|undo`.
+ */
 function flowsMainThread(prog, argv) {
+  const base = (x) => lower(String(x)).split(/[\\/]/).pop();
   if (prog === "flows-apply") return true;
-  const first = (k) => argv.slice(k).find((x) => !/^-/.test(String(x)));
-  if (prog === "flows") return lower(first(1) ?? "") === "state";
-  if (/^(?:node|nodejs|bun|deno)$/.test(prog)) {
-    const k = argv.findIndex((x, i) => i > 0 && /(?:^|[\\/])flows\.m?js$/i.test(String(x)));
-    return k > 0 && lower(first(k + 1) ?? "") === "state";
+  const verbAfter = (k) => {
+    const v = argv.slice(k + 1).find((x) => !/^-/.test(String(x)));
+    return FLOWS_MAIN_VERBS.has(lower(v ?? ""));
+  };
+  for (let i = 1; i < argv.length; i++) {
+    const b = base(argv[i]);
+    if (/^flows-apply(?:\.\w+)?$/.test(b)) return true;
+    if (/^flows\.m?js$/.test(b) && verbAfter(i)) return true; // the plugin's server script
+    if (b === "flows" && verbAfter(i)) return true; // `flows apply`, `<package> flows apply`, `node <launcher> flows apply`
   }
-  return false;
+  return prog === "flows" && verbAfter(0);
 }
 
 /** The ad entry point this word runs, if any: "ad" | "pkg" | null. */

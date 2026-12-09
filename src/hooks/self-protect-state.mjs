@@ -179,7 +179,7 @@ const ANCHORED = [
   /^recall(?:\/|$)/,
   /^node_modules(?:\/|$)/,
   /^projects\/.*\/learning-journal[^/]*\.jsonl$/,
-  // F1s (plugin-skills-workflows 03 §9): flows' config, run state and F3 index.
+  // F1s: flows' config, run state and F3 index.
   /^flows(?:\/|$)/,
 ];
 // ad-only names right under any `.agent-daemon` folder (a link or an unknown home still matches).
@@ -346,19 +346,42 @@ const FLOWS_REF = /(?:^|[^\w-])refs\/flows(?![\w-])/;
 const FLOWS_TEMPLATE_REF = /^refs\/flows\/[\w.-]+\/[\w.-]+$/;
 const OID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 
-/** A git line (its arguments) that would change refs/flows/* other than by the create template. → a rule or null. */
-export function flowsRefsRule(args, line = "") {
+const EXPANSION = /[$`]|<\(/;
+const HEREDOC = /<<-?\s*['"]?[A-Za-z_]/;
+// Programs that remove, move, write or link files: a path naming refs/flows in their words is a change to the undo points.
+const FILE_WRITERS = new Set(["rm", "rmdir", "mv", "cp", "ln", "truncate", "tee", "dd", "shred", "unlink", "install", "rsync", "find", "touch", "mkdir", "sed", "perl", "awk", "python", "python3", "node", "ruby", "bash", "sh", "zsh"]);
+const FLOWS_REFS_LOG = "an expiry of the reflogs that hold flows' undo points";
+
+/**
+ * A git line (its arguments) that would change refs/flows/* other than by the create template. → a rule or null.
+ * Text alone is not enough: a ref named by an expansion, fed in by xargs or read by `update-ref --stdin` can't be
+ * judged, so those are denied (a literal heredoc passes when it names nothing of flows). `fed`: the arguments
+ * come from a program that feeds the refs in (xargs, parallel). Garbage collection and pack-refs keep every
+ * ref and what it reaches, so they stay allowed; only a reflog expiry is asked about.
+ */
+export function flowsRefsRule(args, line = "", { fed = false } = {}) {
   let i = 0;
   while (i < args.length && /^-/.test(args[i])) i += GIT_VALUE_OPTS.has(args[i]) ? 2 : 1;
   const sub = String(args[i] ?? "").toLowerCase();
   const rest = args.slice(i + 1).map(String);
+  if (sub === "reflog" && ["expire", "delete"].includes(String(rest[0] ?? "").toLowerCase())) {
+    if (rest.some((a) => FLOWS_REF.test(a))) return DENY(FLOWS_REFS);
+    if (rest.includes("--all") || rest.some((a) => EXPANSION.test(a))) return ASK(FLOWS_REFS_LOG);
+  }
   if (!GIT_REF_WRITES.has(sub)) return null;
-  // update-ref --stdin takes its refs from input: judged by the line's text.
-  if (sub === "update-ref" && rest.includes("--stdin")) return FLOWS_REF.test(line) ? DENY(FLOWS_REFS) : null;
-  if (!rest.some((a) => FLOWS_REF.test(a))) return null;
   // The one write: `update-ref --create-reflog refs/flows/<run>/<name> <sha> ""` (create only).
-  if (sub === "update-ref" && rest.length === 4 && rest[0] === "--create-reflog" && FLOWS_TEMPLATE_REF.test(rest[1]) && OID.test(rest[2]) && rest[3] === "") return null;
-  return DENY(FLOWS_REFS);
+  if (!fed && sub === "update-ref" && rest.length === 4 && rest[0] === "--create-reflog" && FLOWS_TEMPLATE_REF.test(rest[1]) && OID.test(rest[2]) && rest[3] === "") return null;
+  if (sub === "update-ref" || sub === "symbolic-ref") {
+    if (fed) return DENY(FLOWS_REFS);
+    // update-ref --stdin takes its refs from input: only a literal heredoc that names nothing of flows.
+    if (rest.includes("--stdin")) return HEREDOC.test(line) && !FLOWS_REF.test(line) ? null : DENY(FLOWS_REFS);
+    // a ref named at run time (a variable, a substitution) can't be judged
+    if (EXPANSION.test(rest.find((a) => !a.startsWith("-")) ?? "")) return DENY(FLOWS_REFS);
+  }
+  if (rest.some((a) => FLOWS_REF.test(a))) return DENY(FLOWS_REFS);
+  // another git command on a line that names refs/flows (a variable set to one, a ref list piped in)
+  if (FLOWS_REF.test(line)) return DENY(FLOWS_REFS);
+  return null;
 }
 
 /** A cd target with a glob or braces: ad's root when it can be one of them, else null. */
@@ -560,11 +583,18 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
   // g: commands that make something run later.
   const startup = (why) => worst(HOST(s.badLine ? "deny" : "ask", "g", why));
   if (prog === "crontab" && !args.includes("-l")) startup("a change to the crontab");
-  // F1s: refs/flows/* changes only through flows' create template (03 §2.1); reads pass.
+  // F1s: refs/flows/* changes only through flows' create template; reads pass.
   if (prog === "git") {
     const r = flowsRefsRule(args, s.line ?? "");
     if (r) worst(r);
   }
+  // The same through a program that feeds the refs in (`… | xargs git update-ref -d`).
+  if (prog === "xargs" || prog === "parallel") {
+    const gi = argv.findIndex((a, k) => k > 0 && /(?:^|[\\/])git(?:\.exe)?$/i.test(a));
+    if (gi > 0) worst(flowsRefsRule(argv.slice(gi + 1), s.line ?? "", { fed: true }));
+  }
+  // A file program with refs/flows in a word, spelled out or built at run time (`rm -rf $(git rev-parse --git-dir)/refs/flows`).
+  if (FILE_WRITERS.has(prog) && args.some((a) => FLOWS_REF.test(a))) worst(DENY(FLOWS_REFS));
   // git config keys that run a program or move the hooks: setting one (a read passes).
   if (prog === "git" && args.includes("config")) {
     const k = args.findIndex((a) => GIT_RUN_KEYS.test(a));
