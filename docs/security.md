@@ -87,7 +87,10 @@ variable can only tighten (`AD_VERIFY_GUARD=on`, `AD_VERIFY_STOPCHECK=block|warn
 can read it, so the seal stops a forged or copied file, not a process with your file
 permissions (see "What this is, and isn't" below). Sealing reads the key and never makes one:
 only setup and the user-only commands (`protect off`, `verify config` loosening, registering a
-root) create it, so code that merely seals can't mint a key. self-protect denies a command that
+root) create it, so code that merely seals can't mint a key. The wrap-up signer (`wrapup/sign.mjs`) is the exception: it can make
+the key on first use through the same shared creator (a temp file linked into place, read back), because a wrap-up record is signed
+from a hook or the MCP server, not a user-only path. That is acceptable: setup makes the key at install, so an installed copy has it,
+and what a seal relies on is the key not being readable or forgeable by what it guards against, not who created it. self-protect denies a command that
 reads or writes the key: the path, a glob, a path built at run time under `memory/`, a loop
 over `memory/*`, `x=$(<memory/wrapup.key)` and `read x < …`, a recursive reader or copier of
 the root or its `memory/` folder (`grep -r`, `rg`, `cp -r`, `rsync`, `tar`, `find -exec`), a

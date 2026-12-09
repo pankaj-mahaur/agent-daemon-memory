@@ -5,7 +5,7 @@
 // their own terminal, for how this repo runs:
 //
 //   repoTrust(plan, cwd, { env })     what would run, its fingerprints, and whether each is trusted
-//   grantFingerprints(root, fps)      record them, sealed (the CLI's `verify trust-repo`, after the user-only gate)
+//   grantFingerprints(root, fps, { proof })  record them, sealed (the CLI's `verify trust-repo`; the proof comes from the user-only gate)
 //   refusalText(trust, ...)           what a refused tool call says
 //
 // What the trust covers (per repo): the first run, and again when HOW THE REPO RUNS changes. A command's fingerprint
@@ -30,6 +30,7 @@ import { command as productCommand } from "../product.mjs";
 import { findOnPath } from "../safe-spawn.mjs";
 import { safeGit } from "./git-safe.mjs";
 import { SEAL_PURPOSE, ensureSealKey, sealRecord, verifySealed } from "../security/user-seal.mjs";
+import { isUserOnlyProof } from "../security/user-proof.mjs";
 import { resolveTool } from "./run.mjs";
 import { STATE_FORMAT, writePrivate } from "./state.mjs";
 import { scrubCommand } from "./evidence.mjs";
@@ -373,8 +374,12 @@ export function fingerprintTrusted(root, fp, { env = process.env } = {}) {
   return (readTrusted({ env })[repoKey(root)]?.fps ?? []).includes(fp);
 }
 
-/** Record these fingerprints as trusted for the repo, sealed (the user-only caller has already confirmed). */
-export function grantFingerprints(root, fps, { env = process.env, now = Date.now() } = {}) {
+/**
+ * Record these fingerprints as trusted for the repo, sealed. `proof`: what userOnlyConfirm (security/user-only.mjs) issued after the refusals and
+ * the dialog code; a grant takes one, as `setVerifySetting`'s loosening does, and throws without it.
+ */
+export function grantFingerprints(root, fps, { env = process.env, now = Date.now(), proof } = {}) {
+  if (!isUserOnlyProof(proof)) throw new Error("trusting a repo's commands is the user's decision: it needs the user-only gate's proof (run `verify trust-repo` in your own terminal)");
   const repos = readTrusted({ env });
   const key = repoKey(root);
   // A fingerprint of an older configuration is dropped along with the rest when this list is full; the newest stay.

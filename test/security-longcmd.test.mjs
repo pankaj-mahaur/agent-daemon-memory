@@ -102,3 +102,27 @@ test("a command past 64 KB: a path denies, a name asks, a built command word ask
   assert.notEqual(ps("& $x review accept 1"), "allow");
   assert.equal(ps("Write-Output hi"), "allow");
 });
+
+test("past 64 KB a built command name behind a wrapper still stops, at the head (the parse) and at the tail (the scan)", () => {
+  const long = 70_000;
+  const wrapped = ["A=a\ncommand ${A}d review accept 1", "builtin ${A}d review accept 1", "env X=1 ${A}d review accept 1", "env -S '${A}d review' x", "sudo -u root ${A}d review accept 1", "nohup ${A}d review accept 1", "timeout 5 ${A}d review accept 1", "time ${A}d review accept 1", "nice -n 5 ${A}d review accept 1", "xargs ${A}d review", "exec ${A}d review accept 1"];
+  for (const c of wrapped) {
+    assert.notEqual(decide(c + pad(long)), "allow", `${c} (head)`);
+    assert.notEqual(decide(`${pad(long)}${c}`), "allow", `${c} (tail)`);
+  }
+  // The head always gets the parse, whatever the scan says: a bare ad verb at the head denies even behind a decoy-heavy start.
+  assert.equal(decide("ad rules pause\n" + pad(long)), "deny");
+  assert.equal(decide("A=a\ncommand ${A}d review accept 1\n" + pad(long)), "deny", "as main denied it");
+  for (const c of ["echo hi", "ls -la", "env X=1 ls", "sudo ls", "timeout 5 ls", "time ls"]) assert.equal(decide(c + pad(long)), "allow", c);
+});
+
+test("past 64 KB the quote-stripped text is judged too: \"ad\", a''d, $\"ad\" and a\\d deny; the host config and hooks.json are protected names", () => {
+  for (const c of ['"ad" review accept 1', "a''d review accept 1", '$"ad" review accept 1', "a\\d review accept 1", "'a'\"d\" rules pause"]) {
+    assert.equal(decide(pad(70_000) + c), "deny", `${c} (tail)`);
+    assert.equal(decide(c + pad(70_000)), "deny", `${c} (head)`);
+  }
+  for (const c of ["echo x > ~/.claude/settings.json", "echo x >> ~/.claude/settings.local.json", "cat ~/.codex/config.toml", "echo x > hooks.json", "cp x ~/.codex/hooks.json"]) {
+    assert.equal(decide(pad(70_000) + c), "deny", c);
+  }
+  assert.equal(decide(pad(70_000) + "echo hi"), "allow");
+});

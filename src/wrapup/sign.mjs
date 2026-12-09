@@ -19,6 +19,10 @@ import path from "node:path";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { adRoot } from "../ad-root.mjs";
 // One creator for the key and the root id, shared with security/user-seal.mjs (temp file, link, re-read: no empty file is ever read).
+// This signer can MINT wrapup.key on first use (a wrap-up submit or review in a hook or MCP process the agent triggers), unlike the seals of
+// the user's switches, whose writers never make a key except past the user-only gate. That is acceptable: setup (the user's own terminal) makes
+// the key at install, so on an installed copy it already exists; and a seal's worth never rested on who created the key but on its not being
+// readable or forgeable by what a seal guards against (the stated limit: same-user code can read it). The format is hex, as the seals read it.
 import { newKey, readOrCreate } from "../security/read-or-create.mjs";
 
 /** The fields a signature covers. */

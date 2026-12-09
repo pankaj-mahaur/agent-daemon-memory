@@ -1158,15 +1158,28 @@ const OVERSIZE_BUDGET_MS = 400;
 // MENTION (ad's entry point and one of its verbs) with every repeat bounded, for a text of any length.
 const OVERSIZE_VERB = new RegExp(`(?<![\\w$-])(?:${ENTRY_RE})(?:@[^\\s@]{0,64})?(?:\\.\\w{1,4})?\\s+(?:-\\S{1,64}\\s+){0,3}(?:${VERB_RE})(?![\\w-])`, "i");
 // What a command past 64 KB can name that stops it: ad's own state and the switches (a path, not a bare word).
-const OVERSIZE_DENY = /\.agent-daemon|agent-~|agent-\{|AD_ROOT|AD_TOOL_SHELL|AD_MEMORY_DB|CLAUDE_ENV_FILE|session-env|disableAllHooks|wrapup\.key|self-protect-off|ad-roots\.json|(?<![\w-])(?:run|hook)\.mjs(?![\w-])/i;
+const OVERSIZE_DENY = /\.agent-daemon|agent-~|agent-\{|AD_ROOT|AD_TOOL_SHELL|AD_MEMORY_DB|CLAUDE_ENV_FILE|session-env|disableAllHooks|wrapup\.key|self-protect-off|ad-roots\.json|(?<![\w-])(?:run|hook)\.mjs(?![\w-])|\.claude[\\/]+settings(?:\.local)?\.json|\.codex[\\/]|hooks\.json/i;
 // The first word of a command (after a separator, `(`, `$(` or `NAME=value`) when it is built at run time: an expansion, a substitution, a brace, a glob, a group.
 const COMMAND_START = /(?:^|[;&|\n({]|\$\()[ \t]*(?:[A-Za-z_]\w*=\S*[ \t]+)*([^\s;&|()<>]*)/g;
 const BUILT = /[$`{*?[]/;
+// Programs that run the command after them: the word that follows can be the built one.
+const WRAPPERS = new Set(["command", "builtin", "env", "sudo", "doas", "nohup", "timeout", "time", "nice", "ionice", "exec", "setsid", "stdbuf", "xargs", "chroot", "unbuffer", "watch", "strace", "ltrace", "nsenter", "su", "runuser", "chrt", "taskset", "caffeinate", "eval", "start", "start-process", "invoke-expression", "iex"]);
 /** Does a command in the text start with a word that isn't a plain literal? (`${A}d review`, `$(echo a)d`, `a*d`, PowerShell's `& ('a'+'d')`.) One pass. */
 function hasBuiltCommandWord(t) {
   COMMAND_START.lastIndex = 0;
   for (let m = COMMAND_START.exec(t); m; m = COMMAND_START.exec(t)) {
     if (m[1] && BUILT.test(m[1])) return true;
+    // after a wrapper (`command ${A}d …`, `env X=1 …`, `sudo -u u …`, `timeout 5 …`): one of the next few words of the line is built
+    if (m[1] && WRAPPERS.has(m[1].toLowerCase())) {
+      const rest = t.slice(m.index + m[0].length, m.index + m[0].length + 400);
+      const line = rest.slice(0, rest.search(/[\n;&|]|$/));
+      let n = 0;
+      for (const w of line.split(/\s+/)) {
+        if (!w) continue;
+        if (BUILT.test(w)) return true;
+        if (++n >= 8) break;
+      }
+    }
     // a group or a call operator followed by a parenthesised or $-word: `& ('a'+'d')`, `& $x`
     const at = m.index + m[0].length;
     if (!m[1] && (t[at] === "(" || t[at] === "$") && /[&;|\n(]/.test(m[0] ?? "")) return true;
@@ -1185,9 +1198,8 @@ const execSignalPlus = (x) => WRITE_OPERATOR.test(x) || execSignal(x);
 function oversizeVerdict(text, ps, ctx, via, depth) {
   const cheap = oversizeScan(text, ps);
   if (cheap?.decision === "deny") return cheap;
-  // When the scan found something, the head (64 KB, what the parse always read) gets the full parse: what a full parse denies there, it still
-  // denies. A text the scan passes names nothing and runs nothing, so there is nothing for a parse to add (and the tail has the scan).
-  if (!cheap) return null;
+  // The head (64 KB, what the parse always read) always gets the full parse: what a full parse denies there (a name built behind a wrapper:
+  // `command ${A}d …`, `env X=1 …`, `sudo -u u …`), it still denies; the scan can't read through a wrapper. The tail has the scan.
   return worst(cheap, judgeText(text.slice(0, OVERSIZE), ctx, via, depth + 1));
 }
 
@@ -1199,9 +1211,13 @@ export function oversizeScan(text, ps) {
   if (decoded !== text) views.push(decoded);
   // PowerShell joins 'a'+'d' at run time; so does JavaScript's concat in code: the joined text is a view too.
   if (/['"]\s*\+\s*['"]/.test(text)) views.push(joinConcat(decoded));
+  // The shell drops quotes, backslashes and $ before a quote ("ad", a''d, $"ad", a\d): the quote-stripped text is a view too.
+  const stripped = flat(decoded.replace(/\$(?=["'])/g, ""));
+  // (Only the deny pass reads it: the later passes strip quotes themselves or don't care, and each extra view is another pass over the text.)
+  const denyViews = stripped !== decoded ? [...views, stripped] : views;
   const late = () => Date.now() - t0 > OVERSIZE_BUDGET_MS;
   const ask1 = () => ask("a", WORDS.nonliteral);
-  for (const v of views) {
+  for (const v of denyViews) {
     if (OVERSIZE_DENY.test(v)) return deny("a", WORDS.nonliteral);
     if (late()) return ask1();
     // `ad rules pause`-shaped text: ad's entry point with one of its verbs, wherever it sits (a full parse would deny it as a token verb).
