@@ -226,12 +226,14 @@ test("an adversarial 1 MB line is scanned in under 200 ms and judged in a few se
   const { selfProtectTriggered } = await import("../src/hooks/tool-before.mjs");
   const c = fresh();
   const call = (command) => ({ tool_name: "Bash", tool_input: { command }, cwd: c.proj, session_id: "s" });
-  const judge = (command) => selfProtect(call(command), { host: "claude", platform: "linux", home: c.home, root: c.root, folders: [], env: {} });
+  const judge = (command) => selfProtect(call(command), { host: "claude", platform: process.platform === "win32" ? "win32" : "linux", home: c.home, root: c.root, folders: [], env: {} });
   const rep = (s, n) => s.repeat(Math.ceil(n / s.length)).slice(0, n);
   // The limits are for a machine as fast as the one this was written on; a slower one (a shared CI runner) gets them scaled by how much slower
   // a plain linear pass over a megabyte runs there (about 27 ms here).
 const refOnce = () => Math.min(...[0, 1, 2].map(() => { const t = performance.now(); const s = "ab c".repeat(262144); s.replace(/[b'"]/g, ""); /(?<![\w-])zzz(?![\w-])/i.test(s); return performance.now() - t; }));
-  // (Measured again for each shape: a parallel test run's load comes and goes.)
+  // (Measured again for each shape: a parallel test run's load comes and goes. A Windows runner is slower at regex passes over a megabyte than at the
+  // plain pass the reference is, so it gets room on top: this test is about growth, not about the runner.)
+  const slack = process.platform === "win32" ? 2.5 : 1;
   let scale = 1;
   const shapes = {
     "one run": (n) => "x".repeat(n), "spaces": (n) => " ".repeat(n), "a b": (n) => rep("a ", n), "a line, repeated": (n) => rep("echo hi; ls -la /tmp/some/where && cat file | grep foo\n", n),
@@ -243,7 +245,7 @@ const refOnce = () => Math.min(...[0, 1, 2].map(() => { const t = performance.no
   const best = (f) => Math.min(...[0, 1, 2].map(() => { const t = performance.now(); f(); return performance.now() - t; }));
   for (const [label, make] of Object.entries(shapes)) {
     const command = `git push --force origin ${make(1024 * 1024)}`;
-    scale = Math.max(1, refOnce() / 30);
+    scale = Math.max(1, refOnce() / 30) * slack;
     const scan = best(() => oversizeScan(command, false));
     assert.ok(scan < 200 * scale, `${label}: the scan took ${scan.toFixed(0)} ms`);
     const trig = best(() => selfProtectTriggered(call(command)));

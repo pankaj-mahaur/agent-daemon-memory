@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import { contentFlags, texts } from "./screen.mjs";
 import { historyHashKey, keyedHash } from "../memory/proposal-tables.mjs";
-import { KINDS } from "./kinds.mjs";
+import { KINDS, bindKind, slotOf, augmentsFor, frozenCopy } from "./kinds.mjs";
 import { parseAnswer, validateProposal, LIMITS } from "./schema.mjs";
 import { scrub, holdsSecret, holdsAnySecret } from "./scrub.mjs";
 import { applyEdits, unifiedDiff, withinDiffCap } from "./diff.mjs";
@@ -34,10 +34,11 @@ const norm = (s) => String(s ?? "").replace(/⏎/g, " ").replace(/\s+/g, " ").tr
 /** The identity a rejection and a repeat are keyed by (13 §5.4 step 5). null: never blocked (a handoff). */
 export function proposalKey(p) {
   let raw;
-  if (p.kind === "skill-new" || p.kind === "doc-new") raw = `new|${p.target}`;
+  const keyBy = KINDS[p.kind]?.keyBy;
+  if (keyBy === "new") raw = `new|${p.target}`;
   // A rejected retire, stale mark or eval case is rejected whatever title the next draft gives it; a rule or a line
   // added to a shared file is told apart by its text (many of them name the same file).
-  else if (["skill-retire", "memory-stale", "recurring-mistake", "eval-case"].includes(p.kind)) raw = `${p.kind}|${p.target}`;
+  else if (keyBy === "target") raw = `${p.kind}|${p.target}`;
   else if (p.text && KINDS[p.kind]?.noSupersede) raw = `${p.kind}|${normText(p.text)}`;
   else if (p.target) raw = `${p.kind}|${p.target}|${normText(p.title)}`;
   else if (p.text) raw = `${p.kind}|${normText(p.text)}`;
@@ -103,7 +104,7 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
 
   const inv = inventory(cwd, { env });
   // The notes a proposal names (a recurring mistake, a stale note) are looked up once, in this project's own store.
-  const named = raw.slice(0, LIMITS.hardProposals).filter((i) => ["recurring-mistake", "memory-stale"].includes(i?.kind)).map((i) => String(i.target ?? "").replace(/^#/, ""));
+  const named = raw.slice(0, LIMITS.hardProposals).filter((i) => KINDS[i?.kind]?.refTarget).map((i) => String(i.target ?? "").replace(/^#/, ""));
   const notes = named.length ? await notesById(cwd, named) : new Map();
   for (const item of raw.slice(0, LIMITS.hardProposals)) {
     if (saved.length >= room) {
@@ -133,7 +134,7 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
     }
     // Evidence: literal substrings of what the brief showed. Not found: flagged, never dropped silently.
     const flags = contentFlags(p);
-    const needsEvidence = !["handoff", "test-gap", "setup-hint"].includes(p.kind);
+    const needsEvidence = KINDS[p.kind].evidence !== false;
     // Evidence only proves the quoted text exists in what the brief showed; it does not prove the proposal is right.
     const quotes = p.evidence.filter((q) => q.length >= MIN_QUOTE);
     const missing = quotes.filter((q) => !corpus.includes(norm(q)));
@@ -145,7 +146,7 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
     // "Your typed turns" only when EVERY quote is one: a quote from the assistant's text or the diff proves nothing about what you asked for.
     p.evidence_from = quotes.length && !missing.length ? (quotes.every((q) => userCorpus.includes(norm(q))) ? "your typed turns" : "the assistant's text or the diff") : null;
     // What steers future agents (a skill, a rule, a memory line) must rest on what the user typed.
-    if (needsEvidence && (KINDS[p.kind].family === "skill" || ["rule-suggest", "memory-file"].includes(p.kind)) && p.evidence_from && p.evidence_from !== "your typed turns") flags.push("not all its evidence is from your own typed turns (it steers future agents)");
+    if (needsEvidence && KINDS[p.kind].steers && p.evidence_from && p.evidence_from !== "your typed turns") flags.push("not all its evidence is from your own typed turns (it steers future agents)");
 
     const resolved = resolveTarget({ cwd, p, inv, env, cfg, notes });
     if (!resolved.ok) {
@@ -194,47 +195,32 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   }
 }
 
-/**
- * Check a proposal's target against the disk and fill in what apply needs: the base hash of
- * an existing file, the diff for the review, and the dedup rewrites (a skill-new at 70% or a
- * doc-new that repeats a doc becomes an update).
- */
-export function resolveTarget({ cwd, p, inv, env, cfg, notes = new Map() }) {
-  const kind = p.kind;
-  const fam = KINDS[kind].family;
-  if (p.target && !["memory-stale", "recurring-mistake"].includes(kind) && excluded(p.target, cfg)) return { ok: false, why: "the path is excluded" };
-  if (kind === "skill-retire") {
+const RESOLVERS = {
+  "skill-retire": ({ p, inv, cwd, env }) => {
     const hit = inv.find((s) => s.name === p.target);
     if (!hit) return { ok: false, why: `no skill named ${p.target}` };
     if (p.target.startsWith(PRODUCT.package)) return { ok: false, why: "this product's own skills are never retired by a proposal" };
     const r = resolveRetire(cwd, hit.name, hit.scope, env);
     if (!r.ok) return { ok: false, why: r.why };
     return { ok: true, p: { ...p, scope: hit.scope, base_sha256: r.tree, diff: retireDiff(r).text } };
-  }
-  if (kind === "rule-suggest") {
+  },
+  "rule-suggest": ({ p, cwd }) => {
     const plan = planRule(cwd, p);
     if (!plan.ok) return { ok: false, why: plan.why };
     if (plan.allSame) return { ok: false, why: "that rule is already there" };
     if (!withinDiffCap(plan.diff)) return { ok: false, why: "the change is over 200 lines" };
     return { ok: true, p: { ...p, base_sha256: null } };
-  }
-  if (kind === "memory-file") {
+  },
+  "memory-file": ({ p, cwd, env }) => {
     const t = memoryTarget(cwd, env);
     if (!t.ok) return { ok: false, why: t.why };
     const add = planMemoryAppend(read(t.file) ?? "", [{ learning: { type: p.type ?? "decision", text: p.text, confidence: p.confidence ?? 0.6, evidence_quote: null, tags: [] } }], null, new Date(0).toISOString());
     if (!add || !/^- \*\*/m.test(add)) return { ok: false, why: "that is already in the memory file" };
     return { ok: true, p: { ...p, base_sha256: null } };
-  }
-  if (kind === "recurring-mistake" || kind === "memory-stale") {
-    const n = notes.get(Number(p.target));
-    if (!n) return { ok: false, why: `no accepted note #${p.target} in this project` };
-    if (kind === "recurring-mistake") {
-      if (n.count < 2) return { ok: false, why: `note #${n.id} hasn't been seen again: it is no recurring mistake` };
-      return { ok: true, p: { ...p, count: n.count, note_text: n.text.slice(0, 300), base_sha256: n.sha } };
-    }
-    return { ok: true, p: { ...p, note_text: n.text.slice(0, 300), base_sha256: n.sha } };
-  }
-  if (kind === "backlog-item") {
+  },
+  "recurring-mistake": resolveNamedNote,
+  "memory-stale": resolveNamedNote,
+  "backlog-item": ({ p, cwd, cfg }) => {
     const chosen = backlogFor(cwd, cfg);
     if (!chosen) return { ok: false, why: "no backlog file is chosen for this project (the user chooses one with config wrapup backlog <path>)" };
     const r = resolveBacklog(cwd, chosen);
@@ -243,40 +229,76 @@ export function resolveTarget({ cwd, p, inv, env, cfg, notes = new Map() }) {
     if (r.exists && openContext(read(r.abs))) return { ok: false, why: `the backlog ends ${openContext(read(r.abs)).replace(" at that place", "")}: a line added there would not be an item` };
     if (r.exists && (read(r.abs) ?? "").split(/\r?\n/).some((l) => l.trim() === backlogLine({ text: p.text }).trim())) return { ok: false, why: "already in the backlog" };
     return { ok: true, p: { ...p, target: r.rel, base_sha256: null } };
-  }
-  if (kind === "eval-case") {
+  },
+  "eval-case": ({ p, cwd, cfg }) => {
     const r = resolveEval(cwd, p.target);
     if (!r.ok) return { ok: false, why: r.why };
     if (excluded(r.rel, cfg)) return { ok: false, why: "the path is excluded" };
     const diff = unifiedDiff(null, evalText(p), { path: r.rel });
     if (!withinDiffCap(diff)) return { ok: false, why: "the case is over 200 lines" };
     return { ok: true, p: { ...p, base_sha256: null, diff: diff.text } };
-  }
-  if (kind === "setup-hint") return { ok: true, p: { ...p, base_sha256: null } };
-  if (fam === "skill") {
-    if (kind === "skill-new") {
-      const sk = parseSkill(p.body);
-      if (!sk.hasFrontMatter || sk.name !== p.target) return { ok: false, why: "a new skill's front matter must name it (name: <target>)" };
-      if (!sk.description || sk.description.length > 1024) return { ok: false, why: "a new skill needs a description of at most 1024 characters" };
-      const same = inv.find((s) => s.name === p.target);
-      const near = closestSkill({ description: sk.description, body: sk.body }, inv);
-      const hit = same ?? (near && near.verdict === "update" ? near.skill : null);
-      if (hit) {
-        // 70% or more (or the same name): the draft becomes an update of that skill, origin kept.
-        const text = read(hit.file);
-        if (text === null) return { ok: false, why: "the skill it overlaps can't be read" };
-        const append = `## Added from a session\n\n${sk.body.trim().slice(0, 1500)}`;
-        const r = applyEdits(text, { append });
-        if (!r.ok) return { ok: false, why: r.why };
-        const diff = unifiedDiff(text, r.text, { path: `${hit.name}/SKILL.md` });
-        if (!withinDiffCap(diff)) return { ok: false, why: "the diff is over 200 lines" };
-        const { body: _drop, ...rest } = p;
-        return { ok: true, p: { ...rest, kind: "skill-update", target: hit.name, scope: hit.scope, edits: [], append, base_sha256: sha256(text), rewritten_from: "skill-new", overlap: same ? 1 : Math.round(near.score * 100) / 100, diff: diff.text } };
-      }
-      const diff = unifiedDiff(null, p.body, { path: `${p.target}/SKILL.md` });
-      if (!withinDiffCap(diff)) return { ok: false, why: "the draft is over 200 lines" };
-      return { ok: true, p: { ...p, base_sha256: null, ...(near && near.score >= NEAR_AT ? { near: { name: near.skill.name, score: Math.round(near.score * 100) / 100 } } : {}), diff: diff.text } };
+  },
+  "skill-new": ({ p, inv }) => {
+    const sk = parseSkill(p.body);
+    if (!sk.hasFrontMatter || sk.name !== p.target) return { ok: false, why: "a new skill's front matter must name it (name: <target>)" };
+    if (!sk.description || sk.description.length > 1024) return { ok: false, why: "a new skill needs a description of at most 1024 characters" };
+    const same = inv.find((s) => s.name === p.target);
+    const near = closestSkill({ description: sk.description, body: sk.body }, inv);
+    const hit = same ?? (near && near.verdict === "update" ? near.skill : null);
+    if (hit) {
+      // 70% or more (or the same name): the draft becomes an update of that skill, origin kept.
+      const text = read(hit.file);
+      if (text === null) return { ok: false, why: "the skill it overlaps can't be read" };
+      const append = `## Added from a session\n\n${sk.body.trim().slice(0, 1500)}`;
+      const r = applyEdits(text, { append });
+      if (!r.ok) return { ok: false, why: r.why };
+      const diff = unifiedDiff(text, r.text, { path: `${hit.name}/SKILL.md` });
+      if (!withinDiffCap(diff)) return { ok: false, why: "the diff is over 200 lines" };
+      const { body: _drop, ...rest } = p;
+      return { ok: true, p: { ...rest, kind: "skill-update", target: hit.name, scope: hit.scope, edits: [], append, base_sha256: sha256(text), rewritten_from: "skill-new", overlap: same ? 1 : Math.round(near.score * 100) / 100, diff: diff.text } };
     }
+    const diff = unifiedDiff(null, p.body, { path: `${p.target}/SKILL.md` });
+    if (!withinDiffCap(diff)) return { ok: false, why: "the draft is over 200 lines" };
+    return { ok: true, p: { ...p, base_sha256: null, ...(near && near.score >= NEAR_AT ? { near: { name: near.skill.name, score: Math.round(near.score * 100) / 100 } } : {}), diff: diff.text } };
+  },
+  "skill-update": resolveSkillEdit,
+  "skill-lesson": resolveSkillEdit,
+  "doc-new": ({ cwd, p }) => {
+    const match = matchingDoc(cwd, p.target, p.title);
+    if (match) {
+      const t = resolveDocTarget(cwd, match, { create: false });
+      if (!t.ok) return { ok: false, why: t.why };
+      const text = read(t.abs);
+      if (text === null) return { ok: false, why: "the doc it repeats can't be read" };
+      const r = applyEdits(text, { append: p.body });
+      if (!r.ok) return { ok: false, why: r.why };
+      const diff = unifiedDiff(text, r.text, { path: t.rel });
+      if (!withinDiffCap(diff)) return { ok: false, why: "the diff is over 200 lines" };
+      const { body: _drop, ...rest } = p;
+      return { ok: true, p: { ...rest, kind: "doc-update", target: t.rel, edits: [], append: p.body, base_sha256: sha256(text), rewritten_from: "doc-new", diff: diff.text } };
+    }
+    const t = resolveDocTarget(cwd, p.target, { create: true });
+    if (!t.ok) return { ok: false, why: t.why };
+    const diff = unifiedDiff(null, p.body, { path: t.rel });
+    if (!withinDiffCap(diff)) return { ok: false, why: "the new doc is over 200 lines" };
+    return { ok: true, p: { ...p, target: t.rel, base_sha256: null, diff: diff.text } };
+  },
+  "doc-update": resolveDocEdit,
+};
+
+function resolveNamedNote({ p, notes }) {
+  const kind = p.kind;
+    const n = notes.get(Number(p.target));
+    if (!n) return { ok: false, why: `no accepted note #${p.target} in this project` };
+    if (kind === "recurring-mistake") {
+      if (n.count < 2) return { ok: false, why: `note #${n.id} hasn't been seen again: it is no recurring mistake` };
+      return { ok: true, p: { ...p, count: n.count, note_text: n.text.slice(0, 300), base_sha256: n.sha } };
+    }
+    return { ok: true, p: { ...p, note_text: n.text.slice(0, 300), base_sha256: n.sha } };
+}
+
+function resolveSkillEdit({ p, inv }) {
+  const kind = p.kind;
     const hit = inv.find((s) => s.name === p.target);
     if (!hit) return { ok: false, why: `no skill named ${p.target}` };
     const text = read(hit.file);
@@ -287,28 +309,9 @@ export function resolveTarget({ cwd, p, inv, env, cfg, notes = new Map() }) {
     const diff = unifiedDiff(text, r.text, { path: `${hit.name}/SKILL.md` });
     if (!withinDiffCap(diff)) return { ok: false, why: "the diff is over 200 lines" };
     return { ok: true, p: { ...p, scope: hit.scope, base_sha256: sha256(text), diff: diff.text, ...(kind === "skill-lesson" ? { append: edit.append } : {}) } };
-  }
-  if (fam === "doc") {
-    if (kind === "doc-new") {
-      const match = matchingDoc(cwd, p.target, p.title);
-      if (match) {
-        const t = resolveDocTarget(cwd, match, { create: false });
-        if (!t.ok) return { ok: false, why: t.why };
-        const text = read(t.abs);
-        if (text === null) return { ok: false, why: "the doc it repeats can't be read" };
-        const r = applyEdits(text, { append: p.body });
-        if (!r.ok) return { ok: false, why: r.why };
-        const diff = unifiedDiff(text, r.text, { path: t.rel });
-        if (!withinDiffCap(diff)) return { ok: false, why: "the diff is over 200 lines" };
-        const { body: _drop, ...rest } = p;
-        return { ok: true, p: { ...rest, kind: "doc-update", target: t.rel, edits: [], append: p.body, base_sha256: sha256(text), rewritten_from: "doc-new", diff: diff.text } };
-      }
-      const t = resolveDocTarget(cwd, p.target, { create: true });
-      if (!t.ok) return { ok: false, why: t.why };
-      const diff = unifiedDiff(null, p.body, { path: t.rel });
-      if (!withinDiffCap(diff)) return { ok: false, why: "the new doc is over 200 lines" };
-      return { ok: true, p: { ...p, target: t.rel, base_sha256: null, diff: diff.text } };
-    }
+}
+
+function resolveDocEdit({ cwd, p }) {
     const t = resolveDocTarget(cwd, p.target, { create: false });
     if (!t.ok) return { ok: false, why: t.why };
     const text = read(t.abs);
@@ -318,8 +321,34 @@ export function resolveTarget({ cwd, p, inv, env, cfg, notes = new Map() }) {
     const diff = unifiedDiff(text, r.text, { path: t.rel });
     if (!withinDiffCap(diff)) return { ok: false, why: "the diff is over 200 lines" };
     return { ok: true, p: { ...p, target: t.rel, base_sha256: sha256(text), diff: diff.text } };
-  }
-  // learning, handoff, test-gap: no file to hash.
-  return { ok: true, p: { ...p, base_sha256: null } };
 }
 
+bindKind("resolve", RESOLVERS);
+
+/**
+ * Check a proposal's target against the disk and fill in what apply needs: the base hash of
+ * an existing file, the diff for the review, and the dedup rewrites (a skill-new at 70% or more or a
+ * doc-new that repeats a doc becomes an update). The kind's own row does it (resolve); a pack's augment
+ * rows then run on the result and may refuse it. A kind with no file to hash passes through.
+ */
+export function resolveTarget(args) {
+  const ctx = { ...args, notes: args.notes ?? new Map() };
+  const { p, cfg } = ctx;
+  if (p.target && !KINDS[p.kind].refTarget && excluded(p.target, cfg)) return { ok: false, why: "the path is excluded" };
+  const own = slotOf(p.kind, "resolve");
+  // learning, handoff, test-gap, setup-hint: no file to hash.
+  let r = own ? own(ctx) : { ok: true, p: { ...p, base_sha256: null } };
+  // A pack's augment rows only judge: each gets a frozen copy and may refuse ({ok:false, why}). Anything else it returns, a changed
+  // proposal included, is dropped, so a pack cannot move the target, the kind or the screened text after the checks above ran.
+  for (const aug of augmentsFor(p.kind, "resolve")) {
+    if (!r.ok) break;
+    let verdict;
+    try {
+      verdict = aug({ ...ctx, p: frozenCopy(r.p) }, frozenCopy(r));
+    } catch {
+      return { ok: false, why: "a check on this kind failed to run" };
+    }
+    if (verdict && verdict.ok === false) return { ok: false, why: String(verdict.why ?? "refused by a check on this kind").slice(0, 200) };
+  }
+  return r;
+}

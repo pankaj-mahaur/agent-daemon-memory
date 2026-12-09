@@ -22,9 +22,12 @@ fs.mkdirSync(path.join(root, "memory"), { recursive: true });
 fs.mkdirSync(proj, { recursive: true });
 
 const input = (command, tool = "Bash") => ({ tool_name: tool, tool_input: { command }, cwd: proj, session_id: "s" });
-const opts = (platform = "linux") => ({ host: "claude", platform, home, root, folders: [], env: {} });
+// The platform the check is told it runs on is this machine's: the home and the root are this OS's paths (a Windows path under a "linux" check is
+// a relative name to it, and `rm -rf ~/` then names nothing it protects).
+const NATIVE = process.platform === "win32" ? "win32" : "linux";
+const opts = (platform = NATIVE) => ({ host: "claude", platform, home, root, folders: [], env: {} });
 /** The decision as the hook reaches it: the fast path's gate first (a call it doesn't trigger on is allowed), then the check. */
-const decide = (command, { tool = "Bash", platform = "linux" } = {}) => {
+const decide = (command, { tool = "Bash", platform = NATIVE } = {}) => {
   const p = input(command, tool);
   if (!selfProtectTriggered(p)) return "allow";
   return selfProtect(p, opts(platform))?.decision ?? "allow";
@@ -44,9 +47,9 @@ test("a padded command up to 64 KB is judged as the bare one: the full parse sta
   for (const c of [...VERBS, "rm -rf ~/", "cd ~/.age* && rm -rf *"]) assert.notEqual(decide(c), "allow", `(the bare ${c} stops)`);
   // PowerShell: the call operator on a name built by concatenation.
   const ps = "& ('a'+'d') review accept 1";
-  const bare = decide(ps, { tool: "PowerShell", platform: "win32" });
+  const bare = decide(ps, { tool: "PowerShell" });
   assert.notEqual(bare, "allow");
-  for (const n of [20_000, 60_000]) assert.equal(decide(pad(n) + ps, { tool: "PowerShell", platform: "win32" }), bare, `${n}`);
+  for (const n of [20_000, 60_000]) assert.equal(decide(pad(n) + ps, { tool: "PowerShell" }), bare, `${n}`);
   assert.equal(decide("rm -rf ~/"), "deny");
   assert.equal(decide(pad(20_000) + "cd ~/.age* && rm -rf *"), "deny");
 });
@@ -97,7 +100,7 @@ test("a command past 64 KB: a path denies, a name asks, a built command word ask
     for (const c of ["echo hi", "ls -la", "grep foo bar.txt", "cat notes.txt"]) assert.equal(decide(big(c, where)), "allow", `${c} (${where})`);
   }
   // PowerShell: concatenated names are joined before the words are read.
-  const ps = (c) => decide(pad(70_000) + c, { tool: "PowerShell", platform: "win32" });
+  const ps = (c) => decide(pad(70_000) + c, { tool: "PowerShell" });
   assert.notEqual(ps("& ('a'+'d') review accept 1"), "allow");
   assert.notEqual(ps("& $x review accept 1"), "allow");
   assert.equal(ps("Write-Output hi"), "allow");

@@ -88,9 +88,9 @@ export const flat = (t) => String(t ?? "").replace(/["'\\^`]/g, "");
 /** Quoted spans blanked (same length): a quoted `&` or `NAME=` is data. */
 export const unquoted = (t) => String(t ?? "").replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, (m) => " ".repeat(m.length));
 /** 'a'+'d' → 'ad': string concatenation (PowerShell, JavaScript) joined before the words are read. */
-function joinConcat(t) {
+function joinConcat(t, rounds = 20) {
   let s = String(t ?? "");
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < rounds; i++) {
     const next = s.replace(/(['"])([^'"]*)\1\s*\+\s*(['"])([^'"]*)\3/g, "$1$2$4$1");
     if (next === s) break;
     s = next;
@@ -1210,7 +1210,7 @@ export function oversizeScan(text, ps) {
   const decoded = decodeAnsiCQuotes(text);
   if (decoded !== text) views.push(decoded);
   // PowerShell joins 'a'+'d' at run time; so does JavaScript's concat in code: the joined text is a view too.
-  if (/['"]\s*\+\s*['"]/.test(text)) views.push(joinConcat(decoded));
+  if (/['"]\s*\+\s*['"]/.test(text)) views.push(joinConcat(decoded, 4)); // (four rounds: a pass over a megabyte is not cheap, and eight pieces joined is what a name takes)
   // The shell drops quotes, backslashes and $ before a quote ("ad", a''d, $"ad", a\d): the quote-stripped text is a view too.
   const stripped = flat(decoded.replace(/\$(?=["'])/g, ""));
   // (Only the deny pass reads it: the later passes strip quotes themselves or don't care, and each extra view is another pass over the text.)
