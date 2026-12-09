@@ -223,6 +223,8 @@ jobs:
       # release/memory-v<V> with a pull request to main. Opening it needs the repository
       # setting "Allow GitHub Actions to create and approve pull requests"; without it the
       # log prints the manual steps and the job still passes (npm and the release are out).
+      # The pull request opened with GITHUB_TOKEN gets no pull_request checks, so CI is
+      # dispatched on release/memory-v<V> itself (gh workflow run test.yml --ref release/memory-v<V>).
       - name: Commit the released plugin tree to main (the marketplace)
         working-directory: repo
         env:
@@ -237,20 +239,21 @@ jobs:
           ORIGIN="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           # A push or pull request made with GITHUB_TOKEN starts no push or pull_request
           # workflow, so main's new commit would never be tested. workflow_dispatch is the
-          # one trigger GITHUB_TOKEN may start: run the CI workflows on main by hand.
+          # one trigger GITHUB_TOKEN may start: run the CI workflows by hand on the ref that
+          # holds the new tree (main, or the fallback branch below).
           dispatch_ci() {
             for wf in test.yml validate-plugin.yml; do
-              gh workflow run "$wf" --repo "$GITHUB_REPOSITORY" --ref main || echo "::warning::could not dispatch $wf on main: run it by hand"
+              gh workflow run "$wf" --repo "$GITHUB_REPOSITORY" --ref "$1" || echo "::warning::could not dispatch $wf on $1: run it by hand (gh workflow run $wf --ref $1)"
             done
           }
-          if git push "$ORIGIN" HEAD:main; then dispatch_ci; exit 0; fi
+          if git push "$ORIGIN" HEAD:main; then dispatch_ci main; exit 0; fi
           BRANCH="release/memory-v$V"
           echo "::warning::main refused the push (branch protection?): pushing $BRANCH for a pull request"
           git push --force "$ORIGIN" "HEAD:refs/heads/$BRANCH"
-          if [ -n "$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base main --state open --json number --jq '.[].number')" ]; then echo "pull request for $BRANCH already open"; dispatch_ci; exit 0; fi
+          if [ -n "$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base main --state open --json number --jq '.[].number')" ]; then echo "pull request for $BRANCH already open"; dispatch_ci "$BRANCH"; exit 0; fi
           if gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" \
             --title "chore(marketplace): the Claude Code plugin tree of $V" \
-            --body "agent-daemon-memory $V is on npm (dist-tag $DIST_TAG). Merge this so marketplace users get the same plugin. Opened by release-memory.yml because main refused a direct push. CI doesn't run on a pull request opened by GITHUB_TOKEN: merge as admin, or close and reopen it to start the checks."; then dispatch_ci; exit 0; fi
+            --body "agent-daemon-memory $V is on npm (dist-tag $DIST_TAG). Merge this so marketplace users get the same plugin. Opened by release-memory.yml because main refused a direct push. CI doesn't run on a pull request opened by GITHUB_TOKEN: merge as admin, or close and reopen it to start the checks, or use the dispatched runs on the branch."; then dispatch_ci "$BRANCH"; exit 0; fi
           echo "::warning::could not open the pull request (Actions may not create pull requests here). Open it by hand: gh pr create --repo $GITHUB_REPOSITORY --base main --head $BRANCH --title \"chore(marketplace): the Claude Code plugin tree of $V\""
         shell: bash
 
