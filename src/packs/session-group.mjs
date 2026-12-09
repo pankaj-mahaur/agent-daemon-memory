@@ -115,14 +115,20 @@ async function collect(ctx, providers, isOn) {
   return SLOTS.filter((s) => found.has(s)).map((s) => found.get(s));
 }
 
+/** The marker's id: the session, or (no session id, and only in the mixed-install early branch) the folder and the minute. */
+const markerId = ({ sessionId, cwd, early, now }) => sessionId || (early && cwd ? `cwd:${cwd}:${Math.floor(now / 60_000)}` : null);
+const markerFile = (dir, id, source) => path.join(dir, crypto.createHash("sha256").update(`${id}\0${source ?? ""}`).digest("hex").slice(0, 32));
+
 /**
  * Claim this start for one renderer: a `wx` marker per session and source, valid for a minute (a second `compact` later in the same
- * session claims again). → true when this process may render. Fails open when the folder cannot be made (a missing marker never hides the group).
+ * session claims again). → { ok, created }: ok when this process may render; created when this call made the marker (only such a marker
+ * is ever given back). Fails open when the folder cannot be made (a missing marker never hides the group).
+ * Without a session id there is no marker, unless `early` (the plugin's early branch, one of two renderers of a mixed install): then the
+ * folder and the minute stand in. A single renderer never claims without an id: two starts in one folder both show the group.
  */
-export async function claimPackGroup({ sessionId, source = null, cwd = null, root = adRoot(), now = Date.now() } = {}) {
-  // No session id (a host that sends none): the same folder in the same minute counts as one start.
-  const id = sessionId || (cwd ? `cwd:${cwd}:${Math.floor(now / 60_000)}` : null);
-  if (!id) return true;
+export async function claimPackGroupDetailed({ sessionId, source = null, cwd = null, early = false, root = adRoot(), now = Date.now() } = {}) {
+  const id = markerId({ sessionId, cwd, early, now });
+  if (!id) return { ok: true, created: false };
   try {
     const { walkInside } = await import("./store.mjs");
     fs.mkdirSync(root, { recursive: true, mode: 0o700 }); // (every start writes under the root anyway: the recall markers, the store)
@@ -136,31 +142,34 @@ export async function claimPackGroup({ sessionId, source = null, cwd = null, roo
         }
       }
     }
-    const file = path.join(dir, crypto.createHash("sha256").update(`${id}\0${source ?? ""}`).digest("hex").slice(0, 32));
+    const file = markerFile(dir, id, source);
     try {
       fs.writeFileSync(file, "", { flag: "wx", mode: 0o600 });
-      return true;
+      return { ok: true, created: true };
     } catch (e) {
-      if (e?.code !== "EEXIST") return true;
+      if (e?.code !== "EEXIST") return { ok: true, created: false };
     }
     const age = now - fs.lstatSync(file).mtimeMs;
     // (a mtime a fraction of a millisecond ahead of the integer clock is still this start's: judge by the size of the gap)
-    if (Math.abs(age) < MARKER_WINDOW_MS) return false;
-    fs.utimesSync(file, now / 1000, now / 1000); // a stale marker of an earlier start: this one takes it
-    return true;
+    if (Math.abs(age) < MARKER_WINDOW_MS) return { ok: false, created: false };
+    fs.utimesSync(file, now / 1000, now / 1000); // a stale marker of an earlier start: this one takes it (it did not create it)
+    return { ok: true, created: false };
   } catch {
-    return true;
+    return { ok: true, created: false };
   }
 }
 
-/** Give a claim back (the render was cancelled after claiming): the other renderer of this start may then render. */
-export async function releasePackGroup({ sessionId, source = null, cwd = null, root = adRoot(), now = Date.now() } = {}) {
-  const id = sessionId || (cwd ? `cwd:${cwd}:${Math.floor(now / 60_000)}` : null);
+/** claimPackGroupDetailed as a boolean: may this process render? */
+export const claimPackGroup = async (o) => (await claimPackGroupDetailed(o)).ok;
+
+/** Give back a marker this render created (the render was cancelled after claiming): the other renderer of this start may then render. */
+export async function releasePackGroup({ sessionId, source = null, cwd = null, early = false, root = adRoot(), now = Date.now() } = {}) {
+  const id = markerId({ sessionId, cwd, early, now });
   if (!id) return;
   try {
     const { walkInside } = await import("./store.mjs");
     const dir = walkInside(root, ["state", "packs", "session-start"]);
-    if (dir) fs.unlinkSync(path.join(dir, crypto.createHash("sha256").update(`${id}\0${source ?? ""}`).digest("hex").slice(0, 32)));
+    if (dir) fs.unlinkSync(markerFile(dir, id, source));
   } catch {
     // nothing to give back
   }
@@ -169,10 +178,11 @@ export async function releasePackGroup({ sessionId, source = null, cwd = null, r
 /**
  * The group's text for this start, or null. See the header of this file for the rules.
  * @param {{ cwd: string, source?: string|null, sessionId?: string|null, host?: string|null, env?: object, now?: number,
- *           recallOff?: boolean, providers?: {pack: string, item: object}[], claim?: boolean, root?: string, signal?: AbortSignal }} o
+ *           recallOff?: boolean, providers?: {pack: string, item: object}[], claim?: boolean, root?: string, signal?: AbortSignal, early?: boolean }} o
+ *   early: this is the plugin's early branch of a mixed install (the only renderer that claims a start that has no session id)
  *   signal: aborted when the caller's time cap passed (the tail hook's); a cancelled render claims nothing and commits nothing
  */
-export async function renderPackGroup({ cwd, source = null, sessionId = null, host = null, env = process.env, now = Date.now(), recallOff = false, providers, claim = true, root, signal } = {}) {
+export async function renderPackGroup({ cwd, source = null, sessionId = null, host = null, env = process.env, now = Date.now(), recallOff = false, providers, claim = true, root, signal, early = false } = {}) {
   try {
     const hooks = providers ?? fromPacks("sessionLines");
     if (!hooks.length || recallOff) return null;
@@ -202,14 +212,16 @@ export async function renderPackGroup({ cwd, source = null, sessionId = null, ho
     }
     if (!text || signal?.aborted) return null;
     if (claim) {
-      const claimArgs = { sessionId, source: src, cwd, ...(root ? { root } : {}), now };
-      if (!(await claimPackGroup(claimArgs))) return null;
+      const claimArgs = { sessionId, source: src, cwd, early, ...(root ? { root } : {}), now };
+      const got = await claimPackGroupDetailed(claimArgs);
+      if (!got.ok) return null;
       if (signal?.aborted) {
-        await releasePackGroup(claimArgs); // too late to be shown: the other renderer may still do it
+        if (got.created) await releasePackGroup(claimArgs); // too late to be shown: the other renderer may still do it
         return null;
       }
     }
     for (const c of kept) {
+      if (signal?.aborted) return null; // the cap passed meanwhile: the output was dropped, so nothing is marked shown
       try {
         await c.commit?.();
       } catch {

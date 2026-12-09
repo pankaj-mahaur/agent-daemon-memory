@@ -278,11 +278,42 @@ test("runSessionStart: a pack hook that outruns the cap adds nothing, marks noth
   assert.ok(await render([handoff()], { sessionId: "s-slow", source: "startup" }), "the marker was not taken");
 });
 
-test("a start with no session id is keyed by folder and minute: a second renderer of it skips", async () => {
-  const a = await renderPackGroup({ cwd: project, providers: [handoff()], source: "startup" });
-  assert.ok(a);
-  assert.equal(await renderPackGroup({ cwd: project, providers: [handoff()], source: "startup" }), null);
-  assert.ok(await renderPackGroup({ cwd: path.join(project, "other"), providers: [handoff()], source: "startup" }), "another folder is another start");
+test("no session id: a single renderer never claims (two starts in one folder both show); the mixed-install early branch keys it by folder and minute", async () => {
+  // a relaunch in the same folder within a minute, or two terminals in one repo: each start shows the group
+  for (let i = 0; i < 3; i++) assert.ok(await renderPackGroup({ cwd: project, providers: [handoff()], source: "startup", claim: true }), `start ${i + 1}`);
+  const dir = path.join(root, "state", "packs", "session-start");
+  assert.ok(!fs.existsSync(dir) || fs.readdirSync(dir).length === 0, "no marker was made");
+  // the early branch is one of two renderers: it claims, and a second early render of the same start skips
+  const early = { cwd: project, providers: [handoff()], source: "startup", early: true };
+  assert.ok(await renderPackGroup(early));
+  assert.equal(await renderPackGroup(early), null);
+  assert.ok(await renderPackGroup({ ...early, cwd: path.join(project, "other") }), "another folder is another start");
+  // and the tail hook (never early) still shows next to it
+  assert.ok(await renderPackGroup({ cwd: project, providers: [handoff()], source: "startup" }));
+});
+
+test("an abort between two commits stops the rest: nothing is marked shown once the output was dropped", async () => {
+  const ctrl = new AbortController();
+  const went = [];
+  const a = provider("handoff", { full: FULL_HANDOFF, commit: () => { went.push("handoff"); ctrl.abort(); } });
+  const b = provider("plan", { full: PLAN, commit: () => went.push("plan") });
+  assert.equal(await render([a, b], { signal: ctrl.signal }), null);
+  assert.deepEqual(went, ["handoff"], "the second commit did not run");
+});
+
+test("a cancelled render gives back only a marker it made: a marker it merely took over from an older start stays", async () => {
+  const o = { sessionId: "sess-took", source: "startup" };
+  assert.ok(await render([handoff()], o));
+  const dir = path.join(root, "state", "packs", "session-start");
+  const [name] = fs.readdirSync(dir);
+  const old = (Date.now() - 5 * 60_000) / 1000;
+  fs.utimesSync(path.join(dir, name), old, old);
+  const ctrl = new AbortController();
+  const slow = provider("handoff", { full: FULL_HANDOFF });
+  const first = render([slow], { ...o, signal: ctrl.signal });
+  ctrl.abort();
+  assert.equal(await first, null);
+  assert.ok(fs.existsSync(path.join(dir, name)), "the marker was not created by this render, so it is not unlinked");
 });
 
 test("the settings are read once per render", async () => {
