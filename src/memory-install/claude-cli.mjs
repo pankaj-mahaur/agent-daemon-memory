@@ -15,7 +15,8 @@ import os from "node:os";
 import { spawnResolved } from "../safe-spawn.mjs";
 import { SERVER_NAME } from "./hosts.mjs";
 
-function run(resolved, args, { env = process.env, timeoutMs = 60_000 } = {}) {
+/** `claude <args>` without a shell, from a neutral folder → {code, out} (stdout and stderr together). */
+export function runClaude(resolved, args, { env = process.env, timeoutMs = 60_000 } = {}) {
   return new Promise((resolve) => {
     let out = "";
     let child;
@@ -46,15 +47,15 @@ export function claudeAddArgs(entry) {
   return ["mcp", "add", ...env, "--transport", "stdio", "--scope", "user", SERVER_NAME, "--", entry.command, ...entry.args];
 }
 
-export const claudeAdd = (resolved, entry, opts) => run(resolved, claudeAddArgs(entry), opts);
-export const claudeRemove = (resolved, opts) => run(resolved, ["mcp", "remove", "--scope", "user", SERVER_NAME], opts);
+export const claudeAdd = (resolved, entry, opts) => runClaude(resolved, claudeAddArgs(entry), opts);
+export const claudeRemove = (resolved, opts) => runClaude(resolved, ["mcp", "remove", "--scope", "user", SERVER_NAME], opts);
 
 /**
  * Whether Claude Code has a user-scope entry (naming `needle`, our server file, when given).
  * A non-zero exit that doesn't say "not found" is an error, never "absent".
  */
 export async function claudeGet(resolved, needle, opts) {
-  const r = await run(resolved, ["mcp", "get", SERVER_NAME], opts);
+  const r = await runClaude(resolved, ["mcp", "get", SERVER_NAME], opts);
   if (r.code !== 0) {
     if (/no mcp server|not found/i.test(r.out)) return { ...r, present: false };
     return { ...r, present: false, error: `couldn't read Claude Code's MCP servers (claude mcp get: ${r.out.trim().split("\n").pop() || `exit ${r.code}`})` };

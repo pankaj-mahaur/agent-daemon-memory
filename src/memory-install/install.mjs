@@ -451,6 +451,19 @@ function planLine(ctx, p) {
  */
 export async function install(opts = {}) {
   const ctx = opts.ctx ?? makeContext(opts);
+  const code = await installMemory({ ...opts, ctx });
+  // M6: the flow plugin is offered after memory's own steps (a repair never offers it).
+  if (code === 1 || (opts.verb === "repair" && !opts.flows)) return code;
+  const { flowsStep } = await import("./flows-install.mjs");
+  const f = await flowsStep(ctx, opts).catch((e) => {
+    ctx.out(`✗ flow: ${e.message}`);
+    return 2;
+  });
+  return f === 0 ? code : 2;
+}
+
+async function installMemory(opts) {
+  const ctx = opts.ctx;
   // engines.node, before anything is written: an older node can't run the store (node:sqlite) or the hooks.
   const engines = packageInfo(ctx.packageRoot).engines?.node;
   const nodeVersion = opts.nodeVersion ?? process.versions.node;
@@ -742,11 +755,21 @@ async function applyCli(ctx, p) {
 
 export async function uninstall(opts = {}) {
   const ctx = opts.ctx ?? makeContext(opts);
+  let code;
   try {
-    return await withLedgerLock(ctx, () => uninstallLocked(ctx, opts));
+    code = await withLedgerLock(ctx, () => uninstallLocked(ctx, opts));
   } catch (e) {
     ctx.out(`✗ ${e.message}`);
     return 1;
+  }
+  // M6: what flow added goes too (its own ledger, outside memory's lock): ours only, a changed file kept.
+  try {
+    const { flowsUninstall } = await import("./flows-install.mjs");
+    const f = await flowsUninstall(ctx, { hosts: opts.hosts, purgeData: opts.purgeData, now: opts.now });
+    return f === 0 ? code : code === 1 ? 1 : 2;
+  } catch (e) {
+    ctx.out(`✗ flow: ${e.message}`);
+    return code === 1 ? 1 : 2;
   }
 }
 

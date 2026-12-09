@@ -238,6 +238,15 @@ export async function doctor(opts = {}) {
   // The plugin and Codex's command skills (L3 P4): their own module.
   for (const c of await (await import("./doctor-product.mjs")).productChecks(ctx, opts)) add(c.code, c.ok, c.note, c.host);
   const command = (v) => pinned(v, ctx.version || undefined);
+  // The flow plugin (M6): rows and a "start here" list only when it is installed.
+  let flowsStart = null;
+  try {
+    const f = await (await import("./doctor-flows.mjs")).flowsChecks(ctx);
+    for (const c of f.rows) checks.push({ code: c.code, ok: c.ok, note: redactHome(ctx, c.note), ...(c.host ? { host: c.host } : {}), ...(c.advice ? { advice: true } : {}) });
+    flowsStart = f.start;
+  } catch (e) {
+    add("flows.installed", true, `flow not checked (${e.message})`);
+  }
   // The hook checks `ad doctor` runs too (L2): one builder, two callers (L8b).
   const cv = (await Promise.resolve((opts.claudeVersion ?? ctx.claudeVersion)?.()).catch(() => null)) ?? null;
   {
@@ -279,6 +288,11 @@ export async function doctor(opts = {}) {
   else {
     for (const c of checks) ctx.out(`${c.ok ? "✓" : c.advice ? "!" : "✗"} ${c.host ? `${hostById(c.host)?.name ?? c.host} ` : ""}${c.code}: ${c.note}`);
     for (const l of renderReadiness(ready)) ctx.out(l);
+    if (flowsStart) {
+      ctx.out("");
+      ctx.out("Start here");
+      for (const s of flowsStart) ctx.out(`  ${s.command}  ${s.what}`);
+    }
     if (!Object.keys(ledger.hosts).length && !claudePluginEnabled(ctx.home, ctx.env)) ctx.out(`No hosts set up yet: run install (${HOSTS.map((h) => h.id).join(", ")}).`);
   }
   return checks.every((c) => c.ok || c.advice) ? 0 : 1;

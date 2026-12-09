@@ -30,6 +30,11 @@ The shell-form (legacy) marketplace for Claude Code before 2.1.314 carries memor
 version or range that disagrees, no flows source or CLI verb in the npm package) or sits where it does
 not belong (the legacy marketplace, another host's tree, the memory plugin, the packs).
 The four packs are not in this release: they build alone (`--target flows-packs`).
+`node scripts/build-host-packages.mjs --out <dir> --git-sources <repo url>` writes the marketplace entries as
+git sources (`git-subdir`, `path: plugins/<name>`, `ref: <name>--v<version>`) instead of relative paths: only a git
+source makes Claude Code enforce flow's dependency range at install. The release does not use it yet; it
+needs the `{name}--v{version}` tags (`claude plugin tag`) on the commit that holds the trees first
+(`test/flows-marketplace-sources.test.mjs`).
 
 ## Owner steps, in order
 
