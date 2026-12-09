@@ -101,7 +101,7 @@ test("doctor: the project row and the all-projects row name their scope, so 'not
   const learnings = line(all, "cursor", "learnings").text;
   // The old output read "nothing in use yet: 2 ... wait" next to "3 learnings in use, 3 waiting".
   assert.match(recall, /nothing in use yet in this project: 2 learnings here wait for your OK/);
-  assert.equal(learnings, "3 learnings in use in all projects, 3 waiting for review in all projects");
+  assert.equal(learnings, "3 learnings in use, 3 waiting for review (all projects)");
 });
 
 test("counts: learnings in use and waiting, rules; the starter policy appears only when the version has it", async () => {
@@ -115,7 +115,7 @@ test("counts: learnings in use and waiting, rules; the starter policy appears on
   addRule(db, testReviewToken(), { learningId: a, projectId: PID, kind: "command", pattern: { type: "command", program: "git", subcommands: ["push"], flags: ["--force"] }, reason: "never force push", decision: "deny" });
   db.close();
   const all = await readiness(t.ctx, { cwd: t.h, claudeVersion: null, have: (id) => id === "rules" });
-  assert.equal(line(all, "cursor", "learnings").text, "1 learning in use in all projects, 1 waiting for review in all projects");
+  assert.equal(line(all, "cursor", "learnings").text, "1 learning in use, 1 waiting for review (all projects)");
   assert.equal(line(all, "cursor", "learnings").fix, t.ctx.command("review"));
   assert.equal(line(all, "cursor", "rules").text, "1 rule");
   // A version without the starter policy: no policy line, no "from the starter policy" split.
