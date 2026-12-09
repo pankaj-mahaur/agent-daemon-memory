@@ -1099,6 +1099,11 @@ async function purgeData(ctx, adOwned, opts) {
   // The packs' data: every store, then the key (only when no record is left), and the settings (packs/stores.mjs purgeAll).
   const packs = purgeAll(ctx.root, { key: true, settings: true });
   if (packs.removed.length) out(`The packs' records deleted (${packs.removed.join(", ")}).`);
+  if (packs.keyKept === "key gone, records remain") {
+    out("Memory notes and verification state deleted.");
+    out(`The packs' key is gone and ${packs.recordsLeft} record${packs.recordsLeft === 1 ? "" : "s"} remain (${packs.failed.map((id) => `${id}: ${packs.reasons?.[id] ?? "error"}`).join(", ")}); doctor shows them as integrity failed. Run uninstall --purge-data again.`);
+    return 1;
+  }
   if (packs.failed.length || packs.keyKept === "records remain") {
     const why = packs.failed.map((id) => `${id} (${packs.reasons?.[id] ?? "error"})`).join(", ") || "a record was written meanwhile";
     out("Memory notes and verification state deleted.");

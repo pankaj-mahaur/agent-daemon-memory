@@ -122,14 +122,15 @@ const markerFile = (dir, id, source) => path.join(dir, crypto.createHash("sha256
 
 /**
  * Claim this start for one renderer: a `wx` marker per session and source, valid for a minute (a second `compact` later in the same
- * session claims again). → { ok, created }: ok when this process may render; created when this call made the marker (only such a marker
- * is ever given back). Fails open when the folder cannot be made (a missing marker never hides the group).
+ * session claims again). → { ok, created, took }: ok when this process may render; created when this call made the marker; took when it
+ * took over a stale one (an earlier start of the same session and source, e.g. a second `compact`, refreshed). Both are this call's own
+ * marker and are given back if the render is cancelled. Fails open when the folder cannot be made (a missing marker never hides the group).
  * Without a session id there is no marker, unless `early` (the plugin's early branch, one of two renderers of a mixed install): then the
  * folder and the minute stand in. A single renderer never claims without an id: two starts in one folder both show the group.
  */
 export async function claimPackGroupDetailed({ sessionId, source = null, cwd = null, early = false, root = adRoot(), now = Date.now() } = {}) {
   const id = markerId({ sessionId, cwd, early, now });
-  if (!id) return { ok: true, created: false };
+  if (!id) return { ok: true, created: false, took: false };
   try {
     const { walkInside } = await import("./store.mjs");
     fs.mkdirSync(root, { recursive: true, mode: 0o700 }); // (every start writes under the root anyway: the recall markers, the store)
@@ -146,24 +147,24 @@ export async function claimPackGroupDetailed({ sessionId, source = null, cwd = n
     const file = markerFile(dir, id, source);
     try {
       fs.writeFileSync(file, "", { flag: "wx", mode: 0o600 });
-      return { ok: true, created: true };
+      return { ok: true, created: true, took: false };
     } catch (e) {
-      if (e?.code !== "EEXIST") return { ok: true, created: false };
+      if (e?.code !== "EEXIST") return { ok: true, created: false, took: false };
     }
     const age = now - fs.lstatSync(file).mtimeMs;
     // (a mtime a fraction of a millisecond ahead of the integer clock is still this start's: judge by the size of the gap)
-    if (Math.abs(age) < MARKER_WINDOW_MS) return { ok: false, created: false };
-    fs.utimesSync(file, now / 1000, now / 1000); // a stale marker of an earlier start: this one takes it (it did not create it)
-    return { ok: true, created: false };
+    if (Math.abs(age) < MARKER_WINDOW_MS) return { ok: false, created: false, took: false };
+    fs.utimesSync(file, now / 1000, now / 1000); // a stale marker of an earlier start: this one takes it
+    return { ok: true, created: false, took: true };
   } catch {
-    return { ok: true, created: false };
+    return { ok: true, created: false, took: false };
   }
 }
 
 /** claimPackGroupDetailed as a boolean: may this process render? */
 export const claimPackGroup = async (o) => (await claimPackGroupDetailed(o)).ok;
 
-/** Give back a marker this render created (the render was cancelled after claiming): the other renderer of this start may then render. */
+/** Give back a marker this render created or took over (the render was cancelled after claiming; a taken-over marker was stale anyway): the other renderer of this start may then render. */
 export async function releasePackGroup({ sessionId, source = null, cwd = null, early = false, root = adRoot(), now = Date.now() } = {}) {
   const id = markerId({ sessionId, cwd, early, now });
   if (!id) return;
@@ -217,7 +218,7 @@ export async function renderPackGroup({ cwd, source = null, sessionId = null, ho
       const got = await claimPackGroupDetailed(claimArgs);
       if (!got.ok) return null;
       if (signal?.aborted) {
-        if (got.created) await releasePackGroup(claimArgs); // too late to be shown: the other renderer may still do it
+        if (got.created || got.took) await releasePackGroup(claimArgs); // too late to be shown: the other renderer may still do it
         return null;
       }
     }
