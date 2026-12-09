@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { sealRecord, SEAL_PURPOSE } from "../src/security/user-seal.mjs";
 import { sealAgent, AGENT_SEAL_PURPOSE } from "../src/security/agent-seal.mjs";
-import { PACK_SETTING_DEFS, PACK_SETTING_KEYS, loosensPackSetting, packSetting, packSettingsFileNote, packSettingsPath, packSettingsView, readPackSettingsFile } from "../src/packs/settings.mjs";
+import { PACK_SETTING_DEFS, PACK_SETTING_KEYS, loosensPackSetting, packSetting, readPackHwm, packSettingsFileNote, packSettingsPath, packSettingsView, readPackSettingsFile } from "../src/packs/settings.mjs";
 import { setPackSetting } from "../src/packs/settings-write.mjs";
 
 const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad-pset-")));
@@ -32,7 +32,7 @@ const putEpoch = (c, epoch) => {
 /** The file as a good write leaves it: sealed, carrying the epoch the sealed counter holds. */
 const sealed = (c, rec, epoch = 1) => {
   putEpoch(c, epoch);
-  put(c, sealRecord({ ...rec, epoch }, SEAL_PURPOSE.packSettings, { root: c.root }));
+  put(c, sealRecord({ ...rec, epoch, hwm: epoch }, SEAL_PURPOSE.packSettings, { root: c.root }));
 };
 const LOOSE = { "packs.enabled": "off", "plan.gate": "off", "evolve.log": "snippets", "evolve.research": "web" };
 
@@ -272,4 +272,49 @@ test("F1: every write raises the epoch; the writer refuses a link in the path an
   fs.writeFileSync(path.join(TMP, "victim.txt"), "keep");
   assert.throws(() => setPackSetting("handoff.draft", "off", e), /not a plain file/);
   assert.equal(fs.readFileSync(path.join(TMP, "victim.txt"), "utf8"), "keep");
+});
+
+test("high-water mark: the epoch never falls back to a number an old sealed copy carries, even with the epoch record gone or rolled back", () => {
+  const c = fresh();
+  const epochOf = () => JSON.parse(fs.readFileSync(c.epochFile, "utf8")).epoch;
+  setPackSetting("handoff.draft", "off", c); // epoch 1
+  const first = fs.readFileSync(c.file, "utf8");
+  const firstEpoch = fs.readFileSync(c.epochFile, "utf8");
+  setPackSetting("plan.gate", "block", c); // epoch 2
+  setPackSetting("map.inject", "off", c); // epoch 3
+  assert.deepEqual([epochOf(), readPackHwm(c)], [3, 3]);
+  assert.equal(JSON.parse(fs.readFileSync(c.file, "utf8")).hwm, 3);
+  // the epoch record deleted: the next write goes to 4, not back to 1
+  fs.rmSync(c.epochFile);
+  setPackSetting("evolve.log", "off", c);
+  assert.equal(epochOf(), 4);
+  // the epoch record rolled back to 1 (it is sealed, so it verifies): the settings carry 4, so the next write is 5
+  fs.writeFileSync(c.epochFile, firstEpoch);
+  assert.equal(packSetting("plan.gate", c), "block", "settings at 4 against an epoch record at 1 do not match; only values tighter than the default still count");
+  setPackSetting("evolve.research", "off", c);
+  assert.equal(epochOf(), 5);
+  // so the very first sealed file (epoch 1) can't come back through a write path
+  fs.writeFileSync(c.file, first);
+  assert.equal(packSetting("handoff.draft", c), "off", "tighter values of an old file still count");
+  assert.equal(readPackHwm(c), 1, "the mark comes from the sealed file that is there");
+  setPackSetting("handoff.inject", "off", c);
+  assert.ok(epochOf() >= 2, "from an old file the counter still moves past what that file carried");
+});
+
+test("high-water mark: a sealed record whose epoch is below its mark, or that has none, is not signed", () => {
+  const c = fresh();
+  putEpoch(c, 2);
+  put(c, sealRecord({ "plan.gate": "warn", epoch: 2, hwm: 5 }, SEAL_PURPOSE.packSettings, { root: c.root }));
+  assert.equal(packSetting("plan.gate", c), "auto", "epoch 2 below its own mark 5");
+  assert.equal(packSettingsFileNote(c), "bad-seal");
+  put(c, sealRecord({ "plan.gate": "warn", epoch: 2 }, SEAL_PURPOSE.packSettings, { root: c.root }));
+  assert.equal(packSetting("plan.gate", c), "auto", "no mark");
+  put(c, sealRecord({ "plan.gate": "warn", epoch: 2, hwm: "2" }, SEAL_PURPOSE.packSettings, { root: c.root }));
+  assert.equal(packSetting("plan.gate", c), "auto", "a mark that is not an integer");
+  put(c, sealRecord({ "plan.gate": "warn", epoch: 2, hwm: 2 }, SEAL_PURPOSE.packSettings, { root: c.root }));
+  assert.equal(packSetting("plan.gate", c), "warn");
+  assert.equal(readPackHwm(c), 2);
+  // forged records carry no mark
+  put(c, { "plan.gate": "warn", epoch: 2, hwm: 9 });
+  assert.equal(readPackHwm(c), 0);
 });

@@ -11,7 +11,7 @@ import { adRoot } from "../ad-root.mjs";
 import { SEAL_PURPOSE, sealRecord } from "../security/user-seal.mjs";
 import { isUserOnlyProof, userOnlyRefusal, USER_ONLY_TEXTS } from "../security/user-only.mjs";
 import { walkInside, writeTextInside } from "./store.mjs";
-import { PACK_EPOCH_FILE, PACK_SETTINGS_FILE, PACK_SETTING_DEFS, loosensPackSetting, readPackEpoch, readPackSettingsFile, validValue } from "./settings.mjs";
+import { PACK_EPOCH_FILE, PACK_SETTINGS_FILE, PACK_SETTING_DEFS, loosensPackSetting, readPackEpoch, readPackHwm, readPackSettingsFile, validValue } from "./settings.mjs";
 
 /**
  * Set one switch. → the new value. `proof`: what userOnlyConfirm issued after the dialog code; a loosening takes one.
@@ -34,10 +34,11 @@ export function setPackSetting(key, value, { env = process.env, interactive = fa
   // Walk both folders before anything is sealed: signing makes the user key on first use, and it must not do that through a link.
   walkInside(root, ["memory"]);
   walkInside(root, ["hooks"]);
-  const epoch = readPackEpoch({ env }) + 1;
+  // Never below what a sealed settings record already carried: with the epoch record gone or rolled back, the counter still moves up.
+  const epoch = Math.max(readPackEpoch({ env }), readPackHwm({ env })) + 1;
   const epochRec = sealRecord({ v: 1, epoch }, SEAL_PURPOSE.packSettingsEpoch, { root });
   writeTextInside(root, ["hooks"], PACK_EPOCH_FILE, `${JSON.stringify(epochRec)}\n`, { maxBytes: 1024 });
-  const next = sealRecord({ ...readPackSettingsFile(env), [key]: v, epoch }, SEAL_PURPOSE.packSettings, { root });
+  const next = sealRecord({ ...readPackSettingsFile(env), [key]: v, epoch, hwm: epoch }, SEAL_PURPOSE.packSettings, { root });
   writeTextInside(root, ["memory"], PACK_SETTINGS_FILE, `${JSON.stringify(next, null, 2)}\n`, { maxBytes: 16 * 1024 });
   return v;
 }
