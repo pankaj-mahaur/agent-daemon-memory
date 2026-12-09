@@ -1,4 +1,4 @@
-// Reading the flows layer's sources (flows/ at the repo root; plugin-skills-workflows 03 §1):
+// Reading the flows layer's sources (flows/ at the repo root):
 // presets/, blocks/, roles/ and parts/ as Markdown with a small frontmatter, workflows/*.js,
 // tiers.json. Build-time only: never imported by server/flows.mjs.
 

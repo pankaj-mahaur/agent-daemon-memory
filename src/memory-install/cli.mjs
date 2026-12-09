@@ -180,7 +180,7 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
     const base = await verbBase();
     return (await import("../memory/rules-cli.mjs")).rulesMain(rest, { out: log, env, isTTY, cmdName: base, command: (v) => `${base} ${v}` });
   }
-  // The flows verb (12 M-D2: flows ships with memory): its settings and run helpers. Its set verbs
+  // The flows verb (flows ships with memory): its settings and run helpers. Its set verbs
   // need the review token, in your own terminal (F1s); it reads and writes only <ad root>/flows.
   if (cmd === "flows") {
     // The package version stamps the Codex skill marker and flows' ledger items.

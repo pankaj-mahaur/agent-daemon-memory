@@ -1,5 +1,5 @@
 // Token model shared by the mock host (synthetic usage events) and the budget estimator.
-// Sizes come from S-MOCK (08 §2): request body characters of the first request of a main
+// Sizes come from The mock-host spike: request body characters of the first request of a main
 // thread (~49 K), a typed read-only role (~5.5 K) and a default workflow agent (~27 K); the
 // flows scripts pass `agentType`, so a role agent is the common case. Characters / 3.5 ≈ tokens.
 // These are estimates for planning a live pass; the first live pass measures the real ones.

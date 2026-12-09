@@ -1,4 +1,4 @@
-// Rendering the flows sources for the beta hosts (plugin-skills-workflows 03 §2.3, F4): Cursor,
+// Rendering the flows sources for the beta hosts: Cursor,
 // Gemini CLI and GitHub Copilot. None of them runs workflow scripts, so they take Codex's
 // no-script parts (flows/parts/codex/*.md, with the host's name in place of Codex's and no
 // `/goal`): the main thread runs the steps, writes and tests one part at a time, and the role

@@ -1,4 +1,4 @@
-// Rendering the flows sources for Codex (plugin-skills-workflows 03 §2.2, F1e): one skill folder
+// Rendering the flows sources for Codex: one skill folder
 // per preset and block ($CODEX_HOME/skills/<f>-<name>/SKILL.md + agents/openai.yaml) and one
 // agent file per role ($CODEX_HOME/agents/<f>-<role>.toml, no model or effort). Codex has no
 // workflow scripts: the presets run their steps in the main thread with sequential writes, and

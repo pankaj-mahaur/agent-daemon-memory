@@ -1,4 +1,4 @@
-// F3, the user's own skills (plugin-skills-workflows 05 §F3, 03 §6): an opt-in, frontmatter-only
+// F3, the user's own skills: an opt-in, frontmatter-only
 // index of the skills in the user's and the project's skill folders, kept at
 // <ad root>/flows/skills-index.json (protected with the rest of flows/, removed by
 // `flows skills off`). Three readers use it, and none of them opens a skill again:

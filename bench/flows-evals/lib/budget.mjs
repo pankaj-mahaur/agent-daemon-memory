@@ -1,12 +1,12 @@
-// Token estimates, the cut order and the live-mode guard (03 §10 "Eval budget"). Estimates are
-// planning numbers from S-MOCK's measured prefix sizes (usage-model.mjs), counted as weighted
+// Token estimates, the cut order and the live-mode guard. Estimates are
+// planning numbers from the mock-host spike's measured prefix sizes (usage-model.mjs), counted as weighted
 // tokens (fresh input + 1.25 × cache writes + 0.1 × cache reads + output). The first live pass
 // measures the real thing and the harness prints estimate vs actual.
 import { conversationUsage, ROLE_TURNS } from "./usage-model.mjs";
 import { weighted } from "./trace.mjs";
 import { CUT_ORDER, evalDefs, scenariosFor } from "./evals.mjs";
 
-export const HARD_CAP_TOKENS = 10_000_000; // 03 §10
+export const HARD_CAP_TOKENS = 10_000_000; // 
 export const GATE_WALL_CLOCK_DAYS = 3;
 export const CONFIRM_FLAG = "--yes-spend-tokens";
 
@@ -86,7 +86,7 @@ export function checkLiveArgs(argv, env = process.env) {
   if (raw === undefined || raw.startsWith("--")) return { ok: false, error: "--live needs an explicit --budget-tokens <n>: a live pass spends real tokens" };
   if (!/^[1-9]\d{0,9}$/.test(raw)) return { ok: false, error: `--budget-tokens must be a positive whole number, got ${JSON.stringify(raw)}` };
   const budget = Number(raw);
-  if (budget > HARD_CAP_TOKENS) return { ok: false, error: `--budget-tokens ${budget.toLocaleString("en")} is over the ${HARD_CAP_TOKENS.toLocaleString("en")} cap (03 §10)` };
+  if (budget > HARD_CAP_TOKENS) return { ok: false, error: `--budget-tokens ${budget.toLocaleString("en")} is over the ${HARD_CAP_TOKENS.toLocaleString("en")} cap` };
   if (!argv.includes(CONFIRM_FLAG)) return { ok: false, error: `--live prints its estimate and stops unless you also pass ${CONFIRM_FLAG} (the owner's OK to spend)`, budget, needsConfirm: true };
   return { ok: true, budget };
 }

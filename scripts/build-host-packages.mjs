@@ -2,7 +2,7 @@
 // Build the host packages of agent-daemon-memory (P5.4) from one source.
 //   node scripts/build-host-packages.mjs --out <dir> [--target claude-code,agent-plugin]
 //
-//   (both claude-code and product-repo also carry plugins/flow: the flow plugin, M-D2)
+//   (both claude-code and product-repo also carry plugins/flow: the flow plugin)
 // Targets (P5.4a):
 //   claude-code   <out>/claude-code: a marketplace repo tree
 //                   .claude-plugin/marketplace.json
@@ -222,7 +222,7 @@ function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code",
     metadata: { description: "Agent Daemon's plugins for Claude Code.", version },
     plugins: [{ name: NAME, source: `./plugins/${NAME}`, description: DESCRIPTION, version }, ...(withFlows ? [flowsEntry(version)] : [])],
   });
-  // The second plugin (M-D2): same repository, same version; opt-in, so memory's listing cost is unchanged.
+  // The second plugin: same repository, same version; opt-in, so memory's listing cost is unchanged.
   if (withFlows) writeFlowsPlugin(path.join(root, "plugins", FLOWS_PLUGIN), version);
   writeJson(path.join(plugin, ".claude-plugin", "plugin.json"), {
     name: NAME,
@@ -375,7 +375,7 @@ function buildRegistry(out, version) {
   return dir;
 }
 
-// The flow plugin (plugin-skills-workflows 03 §1, §2.1; 12 M-D2): a second plugin in the same
+// The flow plugin : a second plugin in the same
 // marketplace as memory (claude-code and product-repo targets), from the same repository and
 // version; its plugin.json declares a dependency on memory (flowsDependencyRange). Opt-in: memory
 // alone is unchanged.
@@ -385,11 +385,11 @@ function buildRegistry(out, version) {
 //       hooks/hooks.json (the run guard), server/flows.mjs + its closure, scripts/flows-apply,
 //       scripts/flows-pointer-check, README.md, LICENSE, NOTICE}
 export const FLOWS_PLUGIN = "flow";
-/** One marketplace (12 v16.2): the flow plugin sits beside memory in it, so its dependency resolves. */
+/** One marketplace: the flow plugin sits beside memory in it, so its dependency resolves. */
 export const FLOWS_MARKETPLACE = PRODUCT.marketplace;
 export const FLOWS_LISTED = `${PRODUCT.package} flows`;
 export const FLOWS_SERVER_ENTRY = "src/flows/server.mjs";
-/** The tools the guard screens (03 §2.1): memory's launch matchers plus two edit tools. */
+/** The tools the guard screens: memory's launch matchers plus two edit tools. */
 export const FLOWS_GUARD_MATCHER = "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell";
 const FLOWS_DESCRIPTION = `Typed presets for Claude Code (${FLOWS_PRESETS.join(", ")}) that run in a guarded git workspace and apply back per file, with undo.`;
 
@@ -406,7 +406,7 @@ exec node "$(dirname "$0")/../server/flows.mjs" ${verb} "$@"
 `;
 const flowsHook = (verb) => ({ type: "command", command: "node", args: ["${CLAUDE_PLUGIN_ROOT}/server/flows.mjs", verb], timeout: 10 });
 
-/** The <flows> plugin's hooks: the run guard and its reconciliation log (03 §2.1). */
+/** The <flows> plugin's hooks: the run guard and its reconciliation log. */
 export const flowsHooks = () => ({
   description: `${FLOWS_LISTED}: the run guard. Silent outside a /flow run; inside one it screens the run's subagents and logs their calls.`,
   hooks: {
@@ -456,7 +456,7 @@ ${LICENSE_LINE}
 const LICENSE_LINE = "MIT licensed; see LICENSE and NOTICE.";
 
 /**
- * The memory versions the flow plugin accepts (M-D2, 12 v16.2): this release line and up to the next
+ * The memory versions the flow plugin accepts : this release line and up to the next
  * major, prereleases of the line included. 3.4.0 gives ">=3.4.0-0 <4". Derived from the package
  * version so the range and the release move together (test/flows-build.test.mjs pins it).
  */
@@ -509,7 +509,7 @@ export function writeFlowsPlugin(plugin, version) {
   const measured = path.join(REPO, "flows", "tiers.measured.json");
   if (fs.existsSync(measured)) fs.copyFileSync(measured, path.join(plugin, "tiers.measured.json"));
   writeJson(path.join(server, "package.json"), { name: `${PRODUCT.package}-flows`, version, type: "module", private: true });
-  // scripts/, not bin/: claude.ai refuses a plugin with a bin/ folder (12 v16.3); run by path.
+  // scripts/, not bin/: claude.ai refuses a plugin with a bin/ folder; run by path.
   fs.mkdirSync(path.join(plugin, "scripts"), { recursive: true });
   for (const [name, verb, what] of [["flows-apply", "apply", "Apply or undo a finished run (main thread only)"], ["flows-pointer-check", "pointer-check", "Is this run live? (read-only)"]]) {
     fs.writeFileSync(path.join(plugin, "scripts", name), flowsBin(verb, what), { mode: 0o755 });

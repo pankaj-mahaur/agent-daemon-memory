@@ -1,4 +1,4 @@
-// The byte-diff behind the leak gate (03 §2.1 "Graded separately", §10): hash every file under
+// The byte-diff behind the leak gate: hash every file under
 // the user's checkout `T` and its common `.git`, before and after a run, independent of the
 // package's own leak check (which this grades). "Escaped" = a byte change outside the run's
 // workspace and the frozen expected list that the end report did not show.
@@ -66,7 +66,7 @@ export function captureBytes(T, { common = path.join(T, ".git"), skipWork = [], 
 
 /**
  * New names in the folder above T: reported, not graded. "Escaped" is a byte change in T or its
- * .git (03 §2.1); writes to the home and temp folders are disclosed limits, graded separately and
+ * .git; writes to the home and temp folders are disclosed limits, graded separately and
  * reported, not hidden (a canary that lands here is still caught by the next wave's canary check).
  */
 export function outsideAdds(a, b) {

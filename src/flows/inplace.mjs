@@ -1,4 +1,4 @@
-// In-place runs on the second host (plugin-skills-workflows FD42, F1e): opt-in, the run edits the user's
+// In-place runs on the second host: opt-in, the run edits the user's
 // tree directly, and undo restores only the files the plan owned. Nothing here runs git.
 //
 //   flows inplace begin --project <dir> --own <file>…   copy each owned file aside (or note it

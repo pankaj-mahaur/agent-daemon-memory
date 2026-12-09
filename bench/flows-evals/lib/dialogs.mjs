@@ -1,4 +1,4 @@
-// Answering the host's question dialog (AskUserQuestion) from a script. S-MOCK (08 §2): print
+// Answering the host's question dialog (AskUserQuestion) from a script. The mock-host spike: print
 // mode doesn't offer the tool at all, the Agent SDK's canUseTool receives the questions and
 // returns `updatedInput.answers` ({ "<question text>": "<label>" }, multi-select labels joined
 // with ", "). The same script answers the in-process mock host and the real host.

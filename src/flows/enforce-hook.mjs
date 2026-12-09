@@ -1,4 +1,4 @@
-// FD33 wiring (owner decision O15, 6 Dec 2026): the `flows-profile-check` step, and with it
+// Enforcement wiring: the `flows-profile-check` step, and with it
 // `Workflow|Agent` in Claude Code's tool.before matcher, is installed only while
 // `flows enforce on` is set. `flows enforce off` and `flows uninstall` put the matcher back
 // byte for byte. Each change is a ledger item of kind "hook-matcher" in flows' own ledger
@@ -112,7 +112,7 @@ export function enforceWired(o) {
   }
 }
 
-/** doctor's line for FD33: off / on + wired / on + not compiled / on + not wired; null when flows never saved it. */
+/** doctor's line for enforcement: off / on + wired / on + not compiled / on + not wired; null when flows never saved it. */
 export function enforceDoctorRow(o) {
   let cfg = null;
   try {

@@ -1,11 +1,11 @@
-// F1i, ad's own copies (plugin-skills-workflows 05 §F1i, FD18, 03 §8): "recipes in the
+// F1i, ad's own copies: "recipes in the
 // package, engines in `ad`". With <flows> installed, `ad init` may skip one of its own
 // recipes only when the installed flows version ships a replacement that matches the
 // recipe's scope AND its invocation mode, so two copies don't fight. Never the engine
 // front-ends: `session-close` and `orchestrate-team` always install.
 //
 // F1-lite replaces none: `feature-flow`, `review-slice` and `verification-loop` trigger on
-// their own, while `build` and `critique` are typed and `prove` is a typed alias (12 v16.2).
+// their own, while `build` and `critique` are typed and `prove` is a typed alias .
 // `ad doctor` reports these overlaps. The full version
 // (F1f) adds `bug-flow` ↔ `fix` and `big-feature-flow` ↔ `project`: both recipes trigger on their
 // own and both presets are typed, so those are reported too and nothing is skipped. `debug-triage`
@@ -20,10 +20,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { FLOWS_PLUGIN } from "../hooks/self-protect-state.mjs";
 
-/** ad's engine front-ends: never skipped, whatever a map says (FD18). */
+/** ad's engine front-ends: never skipped, whatever a map says . */
 export const NEVER_SKIP = Object.freeze(["session-close", "orchestrate-team"]);
 
-/** Presets only F1-full ships (O3); an install that has them all is a full version. */
+/** Presets only F1-full ships; an install that has them all is a full version. */
 export const FULL_ONLY_PRESETS = Object.freeze(["fix", "project"]);
 
 const row = (recipe, replacement, scope, recipeMode, mode, replacementScope = scope) =>

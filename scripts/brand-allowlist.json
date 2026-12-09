@@ -935,7 +935,7 @@
       "rules": [
         "A"
       ],
-      "reason": "FD33 wiring tests: assert the user's own Codex CLI never gets the Workflow and Agent matchers"
+      "reason": "enforcement wiring tests: assert the user's own Codex CLI never gets the Workflow and Agent matchers"
     },
     {
       "path": "src/flows/cli.mjs",

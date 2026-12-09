@@ -1,4 +1,4 @@
-// F1g: the flows packs (plugin-skills-workflows 02 §7, 05 §F1g; FD10). Four packs, each its own
+// F1g: the flows packs. Four packs, each its own
 // Claude Code plugin (`flow-<name>`) built from flows/packs/<name>/:
 //   pack.json            name, plugin, description, keywords, and one provenance record per item
 //   skills/<id>.md       know-how skills (model-invocable, listed: budgeted)
@@ -18,7 +18,7 @@ export const PACKS_DIR = path.join(SOURCES_DIR, "packs");
 /** Plugin name prefix: the flows plugin is `flow`, a pack `flow-<name>`. */
 export const PACK_PREFIX = "flow-";
 export const PACK_NAMES = Object.freeze(["engineering", "security", "release", "frontend"]);
-/** Licences a pack item may carry (FD10): own work, MIT, Apache-2.0. */
+/** Licences a pack item may carry: own work, MIT, Apache-2.0. */
 export const PACK_LICENSES = Object.freeze(["MIT", "Apache-2.0"]);
 /** Where an item's text came from: our own writing, or a credited third-party source. */
 export const PACK_ORIGINS = Object.freeze(["own", "third-party"]);
@@ -67,7 +67,7 @@ export function renderPack(pack) {
   return Object.fromEntries(Object.keys(out).sort().map((k) => [k, out[k]]));
 }
 
-/** The plugin's NOTICE: the licence line, then every item's provenance (FD10). */
+/** The plugin's NOTICE: the licence line, then every item's provenance. */
 export function packNotice(pack, { listed, version, repository, copyright }) {
   const lines = [
     `${listed}: the ${pack.name} pack`,

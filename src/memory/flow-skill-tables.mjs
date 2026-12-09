@@ -1,4 +1,4 @@
-// F5 "Skills that learn" (plugin-skills-workflows 05 §6): the skill.use ledger. One row per
+// F5 "Skills that learn": the skill.use ledger. One row per
 // skill a flows run used: the run id, the skill's NAME (never its body) and how the use was
 // reported. Outcomes and lessons are not copied here: attribution joins flow_runs (F2) and the
 // learnings a run's retro saved (tag flows-run:<id>), so a later review decision counts too.

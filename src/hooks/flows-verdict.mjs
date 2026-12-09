@@ -1,8 +1,8 @@
-// FD33's check in tool.before (flows/enforce.mjs compiles what it reads): Workflow and Agent
+// The enforcement check in tool.before (flows/enforce.mjs compiles what it reads): Workflow and Agent
 // calls that name a flows workflow or role, against guards.json's `flows` entry. No imports:
 // tool.before loads it on every call, so it costs nothing a Bash call would notice.
 
-export const FD33_TOOLS = Object.freeze(["Workflow", "Agent"]);
+export const ENFORCE_TOOLS = Object.freeze(["Workflow", "Agent"]);
 const PROFILES = Object.freeze(["default", "quality", "budget", "inherit"]);
 const FLOW_WORKFLOW = /^flow:([a-z]+)-run$/;
 const FLOW_AGENT = /^flow:([a-z][a-z-]*)$/;
@@ -25,7 +25,7 @@ const workflowName = (tin) => [tin.name, tin.workflow, tin.workflow_name, tin.sc
 export function flowsVerdict(input, flows) {
   if (flows === undefined || flows === null) return null;
   const tool = String(input?.tool_name ?? "");
-  if (!FD33_TOOLS.includes(tool)) return null;
+  if (!ENFORCE_TOOLS.includes(tool)) return null;
   const tin = isObj(input?.tool_input) ? input.tool_input : {};
   // A flows call while the entry can't be read: ask (enforcement is on, so never wave it through).
   const named = tool === "Workflow" ? FLOW_WORKFLOW.exec(workflowName(tin) ?? "") : FLOW_AGENT.exec(String(tin.subagent_type ?? ""));

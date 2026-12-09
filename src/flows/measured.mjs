@@ -1,4 +1,4 @@
-// The measured-cost companion of flows/tiers.json (plugin-skills-workflows 05 F1v): token, time
+// The measured-cost companion of flows/tiers.json: token, time
 // and first-run prompt ranges per preset, depth, profile and session family, recorded by the
 // F1v eval harness (bench/flows-evals) and read for `flows context`'s cost line. Until a LIVE
 // pass has written the file the line says "not yet measured": a file whose `source` is not

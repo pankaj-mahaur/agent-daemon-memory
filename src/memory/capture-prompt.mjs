@@ -361,7 +361,7 @@ export async function capturePrompt(input, { source, host = "claude", cwd, remem
     const { projectIdOf } = await import("./projects.mjs");
     const projectId = projectIdOf(dir);
     // An adopted sentence (the user adopts a quoted comment) isn't the user's words: never provisional.
-    // Nor is a lesson a flows retro printed (F2, FD28): pasted back, it stays the model's draft.
+    // Nor is a lesson a flows retro printed (F2): pasted back, it stays the model's draft.
     const printed = (await import("./flow-runs.mjs")).printedLesson(store, text);
     const s = printed
       ? Object.freeze({ ...source, typed: false, firstParty: false, provisionalEligible: false })

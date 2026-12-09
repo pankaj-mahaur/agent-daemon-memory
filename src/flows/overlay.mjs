@@ -1,4 +1,4 @@
-// F9, the project overlay (plugin-skills-workflows 05 §6 F9): a file a team commits at
+// F9, the project overlay: a file a team commits at
 // <repo>/.agent-daemon/flows-overlay.json to adjust flows for their repo. It may only add or
 // tighten: extra exit checks, a skill per slot where the user bound none, a lower wave cap, a
 // narrower set of profiles, and extra rules text for roles. It never loosens a guard or a cap:

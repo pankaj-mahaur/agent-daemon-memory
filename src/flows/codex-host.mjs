@@ -1,4 +1,4 @@
-// `flows setup|uninstall --host codex` (plugin-skills-workflows F1e, 03 §2.2): writes the Codex
+// `flows setup|uninstall --host codex`: writes the Codex
 // rendering into the user's own Codex CLI — $CODEX_HOME/skills/flow-<name>/ (with flows' marker
 // .flows-skill.json) and $CODEX_HOME/agents/flow-<role>.toml (marker on the first line) — and
 // records each as an item in flows' own ledger file (<ad root>/flows/ledger.json: ledger v2's
@@ -194,10 +194,10 @@ export async function hostVerbs(verb, rest, o) {
       if (host === "codex") return a;
       const { removeAllowRules } = await import("./allow-write.mjs");
       const b = await removeAllowRules({ root, now });
-      // F3: and the opt-in skills index (03 §6).
+      // F3: and the opt-in skills index.
       const { removeIndex } = await import("./user-skills.mjs");
       const c = removeIndex(root) ? ["flows skills index: removed."] : [];
-      // FD33 (O15): and the Workflow|Agent matcher `flows enforce on` wired, put back exactly.
+      // Enforcement: and the Workflow|Agent matcher `flows enforce on` wired, put back exactly.
       const d = await (await import("./enforce-hook.mjs")).unwireEnforce({ home, env, root, now });
       return { code: Math.max(a.code, b.code, d.code), lines: [...a.lines, ...b.lines, ...c, ...d.lines] };
     };

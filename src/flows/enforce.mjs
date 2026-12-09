@@ -1,4 +1,4 @@
-// FD33 (plugin-skills-workflows F2; owner decision O15, 6 Dec 2026: wired behind enforce on, enforce-hook.mjs): the user's saved flows
+// Enforcement: the user's saved flows
 // profile and caps, enforced in code. Off by default: only `flows enforce on`, typed in the
 // user's own terminal, turns it on. Two halves:
 //   compileFlows   the saved profile and wave cap as guards.json's `flows` entry, kept in the
@@ -12,7 +12,7 @@
 import TIERS from "./tiers-data.mjs";
 import { tierTable } from "./tiers.mjs";
 
-export { FD33_TOOLS, validFlows, flowsVerdict } from "../hooks/flows-verdict.mjs";
+export { ENFORCE_TOOLS, validFlows, flowsVerdict } from "../hooks/flows-verdict.mjs";
 const PROFILES = Object.freeze(["default", "quality", "budget", "inherit"]);
 
 /** The models a profile may give each role (a role with a null cell may also run with none). */

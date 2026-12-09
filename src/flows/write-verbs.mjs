@@ -1,5 +1,4 @@
-// F1f, the gated write verbs `flows checks set` and `flows bind` (plugin-skills-workflows 05 §F1f,
-// 03 §9, 02 §1.6). The same gate as `profile set` and `caps set` (F1s): refused from the agent's
+// F1f, the gated write verbs `flows checks set` and `flows bind`. The same gate as `profile set` and `caps set` (F1s): refused from the agent's
 // shell (the marker, or no terminal), refused while the installed plugin and memory differ in
 // version, then the review token from the user's own terminal. They save into the flows config
 // (<ad root>/flows/config.json):
@@ -17,7 +16,7 @@
 
 import { BIND_NAME, BIND_SLOTS } from "./context.mjs";
 
-/** A saved check: one line, no control characters, at most 200 characters (03 §9); at most 8 (the scripts' cap). */
+/** A saved check: one line, no control characters, at most 200 characters; at most 8 (the scripts' cap). */
 export const CHECK_MAX_CHARS = 200;
 export const CHECK_MAX_COUNT = 8;
 

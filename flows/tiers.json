@@ -1,5 +1,5 @@
 {
-  "$comment": "Roles, tiers and profiles of the flows layer (plugin-skills-workflows 02 §1.1-1.3). Read by runtime/src/flows/tiers.mjs; the workflow scripts get the resolved tables as constants at build time. Families are ordered cheapest first.",
+  "$comment": "Roles, tiers and profiles of the flows layer. Read by runtime/src/flows/tiers.mjs; the workflow scripts get the resolved tables as constants at build time. Families are ordered cheapest first.",
   "families": ["haiku", "sonnet", "opus", "fable"],
   "aliases": { "haiku": "haiku", "sonnet": "sonnet", "opus": "opus" },
   "efforts": ["low", "medium", "high", "xhigh"],

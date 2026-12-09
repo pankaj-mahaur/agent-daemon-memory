@@ -963,7 +963,7 @@ export async function checkDriver() {
  *                 why it stopped, its report counters and a profile proposal (never applied
  *                 here: the user sets a profile in their own terminal)
  *   flow_lessons  the sha256 of every lesson a retro printed, so a pasted lesson is never
- *                 taken as typed by the user (FD28)
+ *                 taken as typed by the user
  * Idempotent and with no schema version bump (the L5 and L7 pattern): memory's store keeps its
  * version whether or not flows is installed, and an older memory ignores the tables.
  * Machine-local, never exported.

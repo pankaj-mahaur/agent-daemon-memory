@@ -1,4 +1,4 @@
-// `flows context` (plugin-skills-workflows 03 §2.1): the lines a preset injects before the
+// `flows context`: the lines a preset injects before the
 // model runs, computed in code. It prints only enumerated tokens, numbers, hashes and dates;
 // every line must match LINE_PATTERNS (a test checks that), so no learning text, raw branch
 // name, saved check text or file content can reach the model through it (D26). Git runs
@@ -21,12 +21,12 @@ export const SAFE_BRANCH = /^[\w./-]{1,80}$/;
 const SAFE_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const PROFILES = ["default", "quality", "budget", "inherit"];
 const PRESETS = ["build", "iterate", "critique", "parallel", "fix", "project"];
-/** The skill slots `flows bind` saves a pick for (02 §1.6), and what a bound skill's name may look like (name only). */
+/** The skill slots `flows bind` saves a pick for, and what a bound skill's name may look like (name only). */
 export const BIND_SLOTS = Object.freeze(["clarify", "plan", "tdd", "diagnose", "review", "verify", "research", "finish"]);
 export const BIND_NAME = /^[a-z0-9][a-z0-9_.:-]{0,63}$/;
 const WORKFLOW_RULES = PRESETS.map((p) => `Workflow(flow:${p}-run)`);
 export const MIN_GIT = [2, 31, 0];
-/** Exec-form plugin hooks need Claude Code 2.1.314 (03 §2.1); the guard records the host's version. */
+/** Exec-form plugin hooks need Claude Code 2.1.314; the guard records the host's version. */
 export const MIN_HOST = [2, 1, 314];
 
 /** <ad root>/flows/host.json, written by the run guard from the session transcript (guard.mjs). */
@@ -350,7 +350,7 @@ export function formatContext({ host, g, r, table = TIERS, section = null, measu
     lines.push(v.count ? `${k}: count=${v.count} sha=${v.sha} saved=${v.saved}` : `${k}: count=0`);
   }
   // Bound skills by name (validated when saved, again here); a name that is also a skill of this repo is flagged,
-  // never re-ticked (02 §1.6).
+  // never re-ticked.
   if (r.bound.length) lines.push(`bound: ${r.bound.map((b) => `${b.slot}=${b.name}${b.repo ? "(repo)" : ""}`).join(",")}`);
   lines.push(`repo-skills: count=${r.skillCount}${r.skills.length ? ` names=${r.skills.join(",")}` : ""} unsafe=${r.unsafeSkills}`);
   lines.push(`versions: ${r.versions}`);

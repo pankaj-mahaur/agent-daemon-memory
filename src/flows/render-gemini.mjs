@@ -1,4 +1,4 @@
-// Rendering the flows sources for Gemini CLI (03 §2.3, F4; beta, untested) as one extension
+// Rendering the flows sources for Gemini CLI as one extension
 // folder: gemini-extension.json, one command per preset and block (commands/flow/<name>.toml,
 // typed /flow:<name> as on Claude Code; {{args}} takes what the user typed) and one subagent per
 // role (agents/flow-<role>.md, no model: the session's). No context file (contextFileName): it

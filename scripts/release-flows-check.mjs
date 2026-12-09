@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// The release check for flows: "flows complete" (plugin-skills-workflows 12 v16.2; it replaced
-// F1r's "nothing of flows"). Flows ships in the same release as memory, as a second plugin
-// (M-D2) and in the npm package (the `flows` CLI verbs, Codex setup). After a release build
+// The release check for flows: "flows complete". Flows ships in the same release as memory, as a second plugin
+// and in the npm package (the `flows` CLI verbs, Codex setup). After a release build
 // this reads every artifact it left in out/ (the unpacked trees, the npm tarball, every zip)
 // and fails on two kinds of problem.
 //
@@ -33,7 +32,7 @@ const MAX_TEXT = 64 * 1024 * 1024;
 const MEMORY = PRODUCT.package;
 
 /**
- * The memory versions the flow plugin accepts: the release line up to the next major (12 M-D2).
+ * The memory versions the flow plugin accepts: the release line up to the next major.
  * The same formula as scripts/build-host-packages.mjs; a test pins that they agree.
  */
 export const dependencyRange = (version) => {

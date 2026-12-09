@@ -1,18 +1,18 @@
-// What the flows layer ships (F1-lite plus F1f's `fix` and `project`), by kind (plugin-skills-workflows 02 §0, §2, §4), and the host's bundled
-// skill names no flows name may take (S-PLUGIN, 08 §6; O19 renamed `verify` to `prove`; 12 v16.2 made it a typed alias).
+// What the flows layer ships (F1-lite plus F1f's `fix` and `project`), by kind, and the host's bundled
+// skill names no flows name may take (`prove` is a typed alias).
 // Data only; the checks in validate.mjs and budgets.mjs read it.
 
-/** The F1-lite presets, and the ones only F1-full ships (O3: an install with both is a full version). */
+/** The F1-lite presets, and the ones only F1-full ships (an install with both is a full version). */
 export const LITE_PRESETS = Object.freeze(["build", "iterate", "critique", "parallel"]);
 export const FULL_PRESETS = Object.freeze(["fix", "project"]);
 export const PRESETS = Object.freeze([...LITE_PRESETS, ...FULL_PRESETS]);
 export const TYPED_BLOCKS = Object.freeze(["plan", "retro", "apply", "undo", "prove"]);
 /** F5: typed blocks after F1 (`evolve`: an improved copy of a user's skill, review-gated). */
 export const LATER_BLOCKS = Object.freeze(["evolve"]);
-/** Self-triggering skills: the only ones in the host's listing (03 §4). */
+/** Self-triggering skills: the only ones in the host's listing. */
 export const MODEL_SKILLS = Object.freeze(["next"]);
 /**
- * Agents the memory plugin owns (the verify pack, 12 v16.2 "keep verifier in memory"): flows reuses
+ * Agents the memory plugin owns (the verify pack, keep the verifier in memory): flows reuses
  * them by name and never ships its own copy, so there is one verifier, not two (validate.mjs checks).
  */
 export const MEMORY_AGENTS = Object.freeze(["verifier"]);
@@ -22,17 +22,17 @@ export const WORKFLOWS = Object.freeze(["build-run", "iterate-run", "critique-ru
 /** Roles that only read: no shell, no edits, no Skill tool. */
 export const READ_ONLY_ROLES = Object.freeze(["scout", "planner", "reviewer", "validator", "evaluator", "researcher"]);
 /**
- * Web tools: only the researcher gets them, and then no repo-reading tools (owner, 5 Dec 2026):
+ * Web tools: only the researcher gets them, and then no repo-reading tools :
  * a fetched page could otherwise steer a role into reading the user's files and sending them out in a URL.
  */
 export const WEB_TOOLS = Object.freeze(["WebSearch", "WebFetch"]);
 export const WEB_ROLES = Object.freeze(["researcher"]);
-/** The only role with the Skill tool (02 §1.6). */
+/** The only role with the Skill tool. */
 export const SKILL_ROLE = "implementer-skills";
 export const READ_TOOLS = Object.freeze(["Read", "Grep", "Glob"]);
 
 /**
- * Skills Claude Code bundles (2.1.332, S-PLUGIN, plus the bundled skills this host lists):
+ * Skills Claude Code bundles (2.1.332, plus the bundled skills this host lists):
  * a bare `/verify` goes to the bundled one, so no flows name may equal any of these.
  */
 export const HOST_BUNDLED = Object.freeze([

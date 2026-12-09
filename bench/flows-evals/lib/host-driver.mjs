@@ -1,6 +1,5 @@
 // The real-host backend: Claude Code driven through the Agent SDK, in a throwaway HOME with the
-// built <flows> plugin loaded, answering the host's question dialog from a script (S-MOCK,
-// 08 §2: print mode lacks AskUserQuestion; the SDK's canUseTool receives it). It serves two modes:
+// built <flows> plugin loaded, answering the host's question dialog from a script. It serves two modes:
 //   --live            the real API (needs an API key in the environment; spends tokens)
 //   --mock --backend host   the same driver against tools/spikes/flows/mock-anthropic.mjs: zero
 //                           tokens, used to check the plumbing of this file (prompt scenarios only).

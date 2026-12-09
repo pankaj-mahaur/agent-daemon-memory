@@ -6,7 +6,7 @@
 //            installedAt, updatedAt, version, source? }
 //   kind:    "mcp" (the MCP server entry), "hook" (one hook handler), "env" (one
 //            variable, e.g. the agent-shell marker), "skill-dir" (a skill folder);
-//            flows' own ledger file (plugin-skills-workflows D31 extension) adds
+//            flows' own ledger file adds
 //            "agent-file" (one agent file, marker on its first line) and "allow-rule"
 //            (one permissions.allow entry in the user's Claude Code settings)
 //   locator: what finds the item by content, never by position:

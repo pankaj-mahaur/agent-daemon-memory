@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The F1v eval harness for the flows layer (plugin-skills-workflows 03 §10, 05 §F1v).
+// The F1v eval harness for the flows layer .
 //
 //   node bench/flows-evals/run.mjs                          mock gate set (default), zero tokens
 //   node bench/flows-evals/run.mjs --self-test              every eval clean, then with a deliberate fault
@@ -91,7 +91,7 @@ export async function main(argv, { write = (s) => process.stdout.write(s), now =
     }
     plan = planBudget(defs, g.budget);
     out(`live pass, budget ${g.budget.toLocaleString("en")} tokens (weighted: fresh input + 1.25 x cache writes + 0.1 x cache reads + output; cap ${HARD_CAP_TOKENS.toLocaleString("en")})`);
-    out("estimate (planning numbers from S-MOCK prefix sizes; the pass reports the actual):");
+    out("estimate (planning numbers from the mock-host spike prefix sizes; the pass reports the actual):");
     for (const p of plan.plan) out(`  ${p.id.padEnd(18)} ${String(p.runs).padStart(3)} runs  ~${p.tokens.toLocaleString("en").padStart(10)} tokens${p.repeats !== undefined && p.repeats < (defs.find((d) => d.id === p.id)?.runs ?? 0) ? "  (repeats cut)" : ""}${p.paraphrase === false ? "  (paraphrased triggers cut)" : ""}`);
     out(`  total ~${plan.total.toLocaleString("en")} tokens`);
     for (const c of plan.cuts) out(`  cut -> ${c}`);
