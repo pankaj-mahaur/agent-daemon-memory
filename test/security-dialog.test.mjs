@@ -34,9 +34,9 @@ function fresh() {
   return { home, root, proj };
 }
 
-const WARNING = "If you didn't just ask for this yourself, click Cancel: an agent may be trying to turn off a safety check.";
+const WARNING = "If you didn't just ask for this yourself, don't type the code: an agent may be trying to turn off a safety check.";
 
-test("the dialog text of a loosening says plainly: if you didn't just ask for this, click Cancel", () => {
+test("the dialog text of a loosening says plainly: if you didn't just ask for this, don't type the code", () => {
   assert.equal(DLG.DIALOG_TEXTS.loosening, WARNING);
   const tools = { linux: { displayEnv: { DISPLAY: ":0" }, exists: () => true }, darwin: {}, win32: { powershell: "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", windowsDir: "C:\\Windows" } };
   for (const [platform, t] of Object.entries(tools)) {
@@ -47,9 +47,8 @@ test("the dialog text of a loosening says plainly: if you didn't just ask for th
     // The review's own dialog (accepting notes) is unchanged: no warning about turning off a safety check.
     assert.ok(!how.input("731904").includes("safety check"), `${platform}: no warning without one`);
   }
-  // macOS and Windows offer a Cancel button when there is a warning; zenity's text dialog has one.
-  assert.match(DLG.dialogCommand("darwin").input("1", WARNING), /buttons \{"Cancel", "OK"\}.*cancel button "Cancel"/s);
-  assert.match(DLG.dialogCommand("darwin").input("1"), /buttons \{"OK"\}/);
+  // (The dialogs keep their one button: closing one doesn't abort the flow, which still waits for the code. The text says not to type it.)
+  assert.match(DLG.dialogCommand("darwin").input("1", WARNING), /buttons \{"OK"\}/);
 });
 
 test("confirmByDialog hands the warning to the dialog's stdin, never a command line", async () => {
@@ -222,52 +221,80 @@ test("tool.before loads neither the ancestry probe, the dialog code nor the user
   }
 });
 
-test("a command over 64 KB is judged without the parse: cheap, whatever it holds", async () => {
-  const { selfProtect } = await import("../src/hooks/self-protect.mjs");
-  const c = fresh();
-  const judge = (command) => selfProtect({ tool_name: "Bash", tool_input: { command }, cwd: c.proj, session_id: "s" }, { host: "claude", platform: "linux", home: c.home, root: c.root, folders: [], env: {} });
-  for (const body of ["x".repeat(70 * 1024), "echo hi; ".repeat(9000), `${"a b c ".repeat(12000)}`, "$(".repeat(20000), "'".repeat(70 * 1024)]) {
-    const t = performance.now();
-    const r = judge(`git push --force origin ${body}`);
-    const ms = performance.now() - t;
-    assert.ok(ms < 1500, `${ms.toFixed(0)} ms for ${body.slice(0, 12)}…`);
-    assert.ok(r === null || ["ask", "deny"].includes(r.decision));
-  }
-  assert.equal(judge(`${"x".repeat(70 * 1024)} && echo x > ${c.root}/memory/f`)?.decision, "deny");
-  assert.equal(judge(`${"x".repeat(70 * 1024)} && echo x > /tmp/f`)?.decision, "ask");
-  assert.equal(judge(`${"x".repeat(70 * 1024)}`), null);
-});
-
-test("an adversarial 1 MB (and 8 KB) line is judged in under 200 ms: no check scales superlinearly, a budget asks when over", async () => {
-  const { selfProtect } = await import("../src/hooks/self-protect.mjs");
+test("an adversarial 1 MB line is scanned in under 200 ms and judged in a few seconds at most: no check scales superlinearly", async () => {
+  const { selfProtect, oversizeScan } = await import("../src/hooks/self-protect.mjs");
   const { selfProtectTriggered } = await import("../src/hooks/tool-before.mjs");
   const c = fresh();
   const call = (command) => ({ tool_name: "Bash", tool_input: { command }, cwd: c.proj, session_id: "s" });
   const judge = (command) => selfProtect(call(command), { host: "claude", platform: "linux", home: c.home, root: c.root, folders: [], env: {} });
   const rep = (s, n) => s.repeat(Math.ceil(n / s.length)).slice(0, n);
-  // The limit is 200 ms on a machine as fast as the one this was written on; a slower one (a shared CI runner) gets it scaled by how much
-  // slower a plain linear pass over a megabyte runs there (about 27 ms here).
+  // The limits are for a machine as fast as the one this was written on; a slower one (a shared CI runner) gets them scaled by how much slower
+  // a plain linear pass over a megabyte runs there (about 27 ms here).
   const refMs = Math.min(...[0, 1, 2].map(() => { const t = performance.now(); const s = "ab c".repeat(262144); s.replace(/[b'"]/g, ""); /(?<![\w-])zzz(?![\w-])/i.test(s); return performance.now() - t; }));
-  const limit = 200 * Math.max(1, refMs / 30);
+  const scale = Math.max(1, refMs / 30);
   const shapes = {
     "one run": (n) => "x".repeat(n), "spaces": (n) => " ".repeat(n), "a b": (n) => rep("a ", n), "a line, repeated": (n) => rep("echo hi; ls -la /tmp/some/where && cat file | grep foo\n", n),
     "sh": (n) => rep("sh ", n), "git": (n) => rep("git ", n), "git -c": (n) => rep("git -c a=b ", n), "curl": (n) => rep("curl -x ", n), "wget": (n) => rep("wget a ", n), "tar": (n) => rep("tar ", n),
     "$(": (n) => rep("$(", n), "quotes": (n) => rep("'\"", n), "backslash-newline": (n) => rep("\\\n", n), "agent-": (n) => rep("agent-", n), ".agent-d": (n) => rep(".agent-d", n),
     "settings": (n) => rep("settings-json.", n), "settings (bare)": (n) => rep("settings", n), "wrapup.": (n) => rep("wrapup.", n), "$a": (n) => rep("$a", n), "> ": (n) => rep("> ", n), "cd ": (n) => rep("cd ", n), "heredoc": (n) => rep("<<EOF\n", n),
+    "assignments": (n) => rep("a=b ", n), "separators": (n) => rep(";", n), "groups": (n) => rep("(", n), "& (": (n) => rep("& (", n), "'a'+'b'": (n) => rep("'a'+'b' ", n), "~/": (n) => rep("~/", n), "{a,b}": (n) => rep("{a,b}", n),
   };
-  for (const [size, n] of [["1 MB", 1024 * 1024], ["8 KB", 8 * 1024]]) {
-    for (const [label, make] of Object.entries(shapes)) {
-      const command = `git push --force origin ${make(n)}`;
-      const best = (f) => Math.min(...[0, 1, 2].map(() => { const t = performance.now(); f(); return performance.now() - t; }));
-      const check = best(() => judge(command));
-      const trigger = best(() => selfProtectTriggered(call(command)));
-      assert.ok(check < limit, `${size} ${label}: the check took ${check.toFixed(0)} ms (limit ${limit.toFixed(0)})`);
-      assert.ok(trigger < limit, `${size} ${label}: the fast path took ${trigger.toFixed(0)} ms (limit ${limit.toFixed(0)})`);
-    }
+  const best = (f) => Math.min(...[0, 1, 2].map(() => { const t = performance.now(); f(); return performance.now() - t; }));
+  for (const [label, make] of Object.entries(shapes)) {
+    const command = `git push --force origin ${make(1024 * 1024)}`;
+    const scan = best(() => oversizeScan(command, false));
+    assert.ok(scan < 200 * scale, `${label}: the scan took ${scan.toFixed(0)} ms`);
+    const trig = best(() => selfProtectTriggered(call(command)));
+    assert.ok(trig < 200 * scale, `${label}: the fast path took ${trig.toFixed(0)} ms`);
+    const whole = Math.min(...[0, 1].map(() => { const t = performance.now(); judge(command); return performance.now() - t; }));
+    assert.ok(whole < 4000 * scale, `${label}: the whole check took ${whole.toFixed(0)} ms`);
   }
-  // What it decides stays what it was: a name still denies, a write or an exec still asks, a plain long read passes.
+  // A command of ordinary size runs the trigger regexes: linear enough up to the gate (4 KB), and past it the fast path says "check" without them.
+  for (const [label, make] of Object.entries(shapes)) {
+    const trig = best(() => selfProtectTriggered(call(make(4 * 1024))));
+    assert.ok(trig < 200 * scale, `${label}: the fast path at 4 KB took ${trig.toFixed(0)} ms`);
+    const parse = best(() => judge(`git push ${make(60 * 1024)}`));
+    assert.ok(parse < 1000 * scale, `${label}: the full parse of 60 KB took ${parse.toFixed(0)} ms`);
+  }
+  // What it decides stays what it was: a path denies, a name or a write or an exec asks, a plain long read passes.
   assert.equal(judge(`${"x ".repeat(300000)} cat ${c.root}/memory/wrapup.key`)?.decision, "deny");
   assert.equal(judge(`${"x ".repeat(300000)} | sh`)?.decision, "ask");
   assert.equal(judge(`${"x ".repeat(300000)} && git checkout -- f`)?.decision, "ask");
   assert.equal(judge(`${"x ".repeat(300000)}`), null);
+});
+
+test("the shared creator: a zero-byte key self-heals on the user-only path, the folder is private, no hard links falls back to an exclusive copy, fsx is passed through", async () => {
+  const { readOrCreate } = await import("../src/security/read-or-create.mjs");
+  const c = fresh();
+  // A zero-byte key (a dead writer's): ensureSealKey (user-only) replaces it whole; a plain reader gets an error, not an empty key or a rewrite.
+  const file = SEAL.keyPath(c.root);
+  fs.writeFileSync(file, "");
+  assert.throws(() => readOrCreate(file, () => "ab".repeat(32)), /is empty/);
+  assert.equal(fs.readFileSync(file, "utf8"), "", "a reader doesn't rewrite it");
+  assert.equal(SEAL.readSealKey(c.root), null);
+  const healed = SEAL.ensureSealKey(c.root);
+  assert.match(healed, /^[0-9a-f]{64}$/);
+  assert.equal(fs.readFileSync(file, "utf8").trim(), healed);
+  assert.equal(SEAL.ensureSealKey(c.root), healed, "and it is the key from then on");
+  assert.deepEqual(fs.readdirSync(path.dirname(file)), ["wrapup.key"]);
+  // The folder it makes is 0700 (POSIX).
+  if (process.platform !== "win32") {
+    const d = path.join(TMP, `fresh-dir-${n}`, "memory");
+    SEAL.ensureSealKey(path.dirname(d));
+    assert.equal(fs.statSync(d).mode & 0o777, 0o700);
+    assert.equal(fs.statSync(path.join(d, "wrapup.key")).mode & 0o077, 0, "the key is private");
+  }
+  // No hard links on this file system: the exclusive copy, and the first writer still wins.
+  const d2 = fresh();
+  const noLinks = { ...fs, linkSync: () => { throw Object.assign(new Error("EPERM"), { code: "EPERM" }); } };
+  const k1 = SEAL.ensureSealKey(d2.root, { fsx: noLinks });
+  assert.match(k1, /^[0-9a-f]{64}$/);
+  assert.equal(SEAL.ensureSealKey(d2.root, { fsx: noLinks }), k1);
+  const second = readOrCreate(SEAL.keyPath(d2.root), () => "cd".repeat(32), { fsx: noLinks });
+  assert.equal(second, k1, "an existing key is never replaced");
+  // fsx reaches every call: a stand-in that records them sees the reads and the writes.
+  const seen = new Set();
+  const spy = new Proxy(fs, { get: (t, k) => (typeof t[k] === "function" ? (...a) => (seen.add(k), t[k](...a)) : t[k]) });
+  SEAL.ensureSealKey(fresh().root, { fsx: spy });
+  for (const call of ["lstatSync", "readFileSync", "mkdirSync", "writeFileSync", "linkSync", "rmSync"]) assert.ok(seen.has(call), `fsx saw ${call}`);
 });

@@ -1152,9 +1152,72 @@ const EXEC_SIGNAL = /(?<![\w-])(?:sh|bash|zsh|dash|ksh|fish|eval|source|exec|bas
 const GIT_WORD = /(?<![\w-])git(?![\w-])/i;
 const GIT_VERB = /(?<![\w-])(?:checkout|restore|apply|am|reset|stash|clean|merge|pull|cherry-pick|rebase|switch)(?![\w-])/i;
 const execSignal = (x) => EXEC_SIGNAL.test(x) || (GIT_WORD.test(x) && GIT_VERB.test(x));
-// Past this a command is judged by what it names and can do, not parsed (the parse stops at 64 KB, rules/shell.mjs MAX_INPUT, and costs hundreds of ms by 30 KB).
-const OVERSIZE = 16 * 1024;
+// Past this a command is judged by what it names and can do, not parsed (the parse stops at 64 KB, rules/shell.mjs MAX_INPUT).
+const OVERSIZE = 64 * 1024;
 const OVERSIZE_BUDGET_MS = 400;
+// MENTION (ad's entry point and one of its verbs) with every repeat bounded, for a text of any length.
+const OVERSIZE_VERB = new RegExp(`(?<![\\w$-])(?:${ENTRY_RE})(?:@[^\\s@]{0,64})?(?:\\.\\w{1,4})?\\s+(?:-\\S{1,64}\\s+){0,3}(?:${VERB_RE})(?![\\w-])`, "i");
+// What a command past 64 KB can name that stops it: ad's own state and the switches (a path, not a bare word).
+const OVERSIZE_DENY = /\.agent-daemon|agent-~|agent-\{|AD_ROOT|AD_TOOL_SHELL|AD_MEMORY_DB|CLAUDE_ENV_FILE|session-env|disableAllHooks|wrapup\.key|self-protect-off|ad-roots\.json|(?<![\w-])(?:run|hook)\.mjs(?![\w-])/i;
+// The first word of a command (after a separator, `(`, `$(` or `NAME=value`) when it is built at run time: an expansion, a substitution, a brace, a glob, a group.
+const COMMAND_START = /(?:^|[;&|\n({]|\$\()[ \t]*(?:[A-Za-z_]\w*=\S*[ \t]+)*([^\s;&|()<>]*)/g;
+const BUILT = /[$`{*?[]/;
+/** Does a command in the text start with a word that isn't a plain literal? (`${A}d review`, `$(echo a)d`, `a*d`, PowerShell's `& ('a'+'d')`.) One pass. */
+function hasBuiltCommandWord(t) {
+  COMMAND_START.lastIndex = 0;
+  for (let m = COMMAND_START.exec(t); m; m = COMMAND_START.exec(t)) {
+    if (m[1] && BUILT.test(m[1])) return true;
+    // a group or a call operator followed by a parenthesised or $-word: `& ('a'+'d')`, `& $x`
+    const at = m.index + m[0].length;
+    if (!m[1] && (t[at] === "(" || t[at] === "$") && /[&;|\n(]/.test(m[0] ?? "")) return true;
+    if (m[0].length === 0) COMMAND_START.lastIndex++;
+  }
+  return false;
+}
+const execSignalPlus = (x) => WRITE_OPERATOR.test(x) || execSignal(x);
+
+/**
+ * The verdict for a command past 64 KB, without the parse, one pass per kind of check (each regex is linear: no nested repeats), under a
+ * time budget that asks when it runs out. deny: it names ad's state or a switch (a path), or runs ad with one of its verbs. ask: it names an ad word or a protected folder
+ * (a full parse might have allowed it), starts a command with a word built at run time, or writes or runs something it can't be read for.
+ * A long command that only reads passes (null).
+ */
+function oversizeVerdict(text, ps, ctx, via, depth) {
+  const cheap = oversizeScan(text, ps);
+  if (cheap?.decision === "deny") return cheap;
+  // When the scan found something, the head (64 KB, what the parse always read) gets the full parse: what a full parse denies there, it still
+  // denies. A text the scan passes names nothing and runs nothing, so there is nothing for a parse to add (and the tail has the scan).
+  if (!cheap) return null;
+  return worst(cheap, judgeText(text.slice(0, OVERSIZE), ctx, via, depth + 1));
+}
+
+/** The scan alone (no parse): linear in the text, whatever it holds. Exported for the timing test. */
+export function oversizeScan(text, ps) {
+  const t0 = Date.now();
+  const views = [text];
+  const decoded = decodeAnsiCQuotes(text);
+  if (decoded !== text) views.push(decoded);
+  // PowerShell joins 'a'+'d' at run time; so does JavaScript's concat in code: the joined text is a view too.
+  if (/['"]\s*\+\s*['"]/.test(text)) views.push(joinConcat(decoded));
+  const late = () => Date.now() - t0 > OVERSIZE_BUDGET_MS;
+  const ask1 = () => ask("a", WORDS.nonliteral);
+  for (const v of views) {
+    if (OVERSIZE_DENY.test(v)) return deny("a", WORDS.nonliteral);
+    if (late()) return ask1();
+    // `ad rules pause`-shaped text: ad's entry point with one of its verbs, wherever it sits (a full parse would deny it as a token verb).
+    if (OVERSIZE_VERB.test(v)) return deny("a", WORDS.nonliteral);
+    if (late()) return ask1();
+  }
+  for (const v of views) {
+    if (strongTrigger(v) || PROTECTED_WORDS.test(v) || hasBuiltCommandWord(v) || (ps && /(?:^|[;&|\n])\s*&\s*[($]/.test(v))) return ask1();
+    if (late()) return ask1();
+  }
+  for (const v of views) {
+    if (execSignalPlus(v)) return ask1();
+    if (late()) return ask1();
+  }
+  return null;
+}
 // A write in the text of a command: a redirect, or a program that writes, moves, links or removes.
 const WRITE_OPERATOR = /(?<![<>=&\d-])>{1,2}(?![=>&(])|(?<![\w-])(?:tee|cp|mv|ln|dd|install|rm|rmdir|truncate|shred|unlink|touch|mkdir|rsync|chmod|chown|sed\s+-\w*i|set-content|add-content|out-file|new-item|remove-item|move-item|copy-item|writeFile\w*|appendFile\w*|write_text|write_bytes|file_put_contents)(?![\w-])/i;
 
@@ -1170,27 +1233,9 @@ function judgeText(text, ctx, via, depth, joined = false) {
     const once = { ...ctx, joinedOnce: true };
     return worst(judgeText(text, once, via, depth, true), judgeText(text.replace(cont, ""), { ...once, top: ctx.top ? ctx.top.replace(cont, "") : undefined }, via, depth, true));
   }
-  // A command past 64 KB can't be parsed whole (rules/shell.mjs reads 64 KB): it is judged by what it names and what it can do, without the parse
-  // (which costs hundreds of milliseconds on a text this long, on every tool call): a protected name or a strong trigger denies; a write or exec
-  // signal asks; a long command that only reads passes.
-  if (text.length > OVERSIZE) {
-    // One pass per kind of check, over the text as written and (when it differs) with $'…' decoded; a budget stops the passes: what couldn't
-    // be checked in time asks (a regex can't be interrupted, so each one is kept linear: bounded quantifiers, no nested repeats).
-    const t0 = Date.now();
-    const views = [text];
-    const decodedText = decodeAnsiCQuotes(text);
-    if (decodedText !== text) views.push(decodedText);
-    const late = () => Date.now() - t0 > OVERSIZE_BUDGET_MS;
-    for (const v of views) {
-      if (strongTrigger(v) || PROTECTED_WORDS.test(v)) return deny("a", WORDS.nonliteral);
-      if (late()) return ask("a", WORDS.nonliteral);
-    }
-    for (const v of views) {
-      if (WRITE_OPERATOR.test(v) || execSignal(v)) return ask("a", WORDS.nonliteral);
-      if (late()) return ask("a", WORDS.nonliteral);
-    }
-    return null;
-  }
+  // A command past 64 KB can't be parsed whole (rules/shell.mjs reads 64 KB): the parse isn't tried, and it is judged by what it names and what it
+  // can do (oversizeVerdict). Up to 64 KB the full parse runs, as it always did.
+  if (text.length > OVERSIZE) return oversizeVerdict(text, ps, ctx, via, depth);
   const decoded = decodeAnsiCQuotes(text);
   // (PowerShell's `${env:X}` reads as a script block to the parser: it is `$env:X`.)
   const found = commandsIn(ps ? decoded.replace(/\$\{env:([A-Za-z_]\w*)\}/gi, "$$env:$1") : decoded, { dialect: ctx.dialect, os: ctx.os });
@@ -1199,8 +1244,8 @@ function judgeText(text, ctx, via, depth, joined = false) {
   // trigger in it denies; a write or exec signal (a redirect, a program that writes or runs what it is fed, a decoder, an interpreter)
   // asks; the file tools take a long write, and a long command that only reads passes.)
   if (found.incomplete) {
-    if (strongTrigger(decoded) || PROTECTED_WORDS.test(decoded)) return deny("a", WORDS.nonliteral);
-    if (WRITE_OPERATOR.test(decoded) || execSignal(decoded)) return ask("a", WORDS.nonliteral);
+    if (OVERSIZE_DENY.test(decoded)) return deny("a", WORDS.nonliteral);
+    if (strongTrigger(decoded) || PROTECTED_WORDS.test(decoded) || hasBuiltCommandWord(decoded) || execSignalPlus(decoded)) return ask("a", WORDS.nonliteral);
   }
   // A work budget: a line too costly to look through is decided without the detail (a hook
   // that times out lets the call run).

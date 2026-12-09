@@ -330,10 +330,10 @@ const STATE_TRIGGER = new RegExp(
     String.raw`\b(?:cd|pushd|chdir|set-location|sl|push-location)\s+${HOME_W}[\\/]?\.?(?:\s|$|[;&|)])`,
     String.raw`(?:^|[;&|(]\s*)cd\s*(?:$|[;&|)])`,
     // A cd the check can't follow (the folder history, an expansion or a glob in it): later relative names are judged by name alone.
-    String.raw`(?:^|[;&|(]\s*)(?:cd|pushd|popd|chdir|set-location|sl|push-location|pop-location)(?:\s+-(?:\s|$|[;&|)])|\s+[^;&|\n]{0,256}[$\`*?[{~]|\s*$|\s*[;&|)])`,
-    String.raw`agent-[^\s]{0,256}\{|\{[^\s{}]{0,256}agent-`,
+    String.raw`(?:^|[;&|(]\s*)(?:cd|pushd|popd|chdir|set-location|sl|push-location|pop-location)(?:\s+-(?:\s|$|[;&|)])|\s+[^;&|\n]*[$\`*?[{~]|\s*$|\s*[;&|)])`,
+    String.raw`agent-[^\s]*\{|\{[^\s{}]*agent-`,
     String.raw`\b(?:rm|rmdir|mv|remove-item|ri|move-item|mi|del|rd|erase)\b[^;&|\n]{0,256}\s(?:${HOME_W}|\/|[A-Za-z]:\\?)[\\/]?(?:\s|$|[;&|)])`,
-    String.raw`${HOME_W}[\\/][^\s;&|]{0,256}[*?[$]`,
+    String.raw`${HOME_W}[\\/][^\s;&|]*[*?[$]`,
     String.raw`(?<![\w-])\.git(?![\w-])`,
     // flows' undo points: refs/flows, and the commands that change refs from input or expire their logs
     String.raw`refs[\\/]flows|(?<![\w-])(?:update-ref|reflog)(?![\w-])`,
@@ -343,7 +343,7 @@ const STATE_TRIGGER = new RegExp(
     // and a home spelling as a tree command's destination or a last word.
     String.raw`\.agent-daemon|agent-~`,
     // D12 d, f, g: host config, the Windows folder, startup and persistence, shims.
-    String.raw`settings[\w.-]{0,64}\.json|\.claude\.json|(?<![\w-])\.(?:claude|codex)(?![\w-])|hooks\.json|config\.toml|\.mcp\.json`,
+    String.raw`settings[\w.-]*\.json|\.claude\.json|(?<![\w-])\.(?:claude|codex)(?![\w-])|hooks\.json|config\.toml|\.mcp\.json`,
     String.raw`(?<![\w-])windows(?:[\\/.;\s]|$)|windir|systemroot|systemdrive|appdata|\$profile`,
     String.raw`register-scheduledtask|reg\s+import|systemctl\b[^;&|\n]{0,64}--user|\.gitconfig|\.git[\\/]config|git\s+config\b`,
     String.raw`\.(?:bash|zsh|ksh|tcsh|csh|input)rc|\.(?:bash_profile|bash_login|bash_logout|profile|zprofile|zshenv|zlogin|zlogout|login)(?![\w-])|sqliterc|config\.fish|fish[\\/]conf\.d|autostart|systemd[\\/]user|launchagents|\.desktop(?![\w-])|\.git[\\/]hooks|crontab|core\.hookspath|bash_env|(?<![\w-])env=(?:[/~]|\$home)|[\\/]run(?:once)?\b|schtasks|start menu|profile\.ps1|\$profile`,
@@ -412,10 +412,11 @@ export const mcpPathStrings = (input) => {
 /** Is this an MCP tool call (not ad's own server, whose writes go through the review gate)? */
 export const isMcpCall = (input) => /^mcp__/i.test(String(input?.tool_name ?? "")) && !String(input.tool_name).includes(PRODUCT.package);
 const MCP_STATE = /\.agent-d|agent-~|agent-\{|\{[^\s{}]*agent-/i;
+const TRIGGER_GATE = 4 * 1024;
 export const selfProtectTriggered = (input) => {
-  // A command too long to be judged by words (past 16 KB: self-protect.mjs OVERSIZE; the parse itself stops at 64 KB, rules/shell.mjs): the
-  // check judges it by what it names and can do, without running the trigger regexes over the whole text first.
-  if (callText(input).length > 16 * 1024) return true;
+  // A command past 4 KB runs the check without the trigger regexes: they are linear for a command of ordinary length but not for a
+  // hostile long one (an `agent-` run of 64 KB took 4 s), and the check itself parses up to 64 KB and judges the rest by what it names.
+  if (callText(input).length > TRIGGER_GATE) return true;
   if (isMcpCall(input)) {
     const root = adRootText();
     return mcpPathStrings(input).some((x) => MCP_STATE.test(x) || x.includes(root));

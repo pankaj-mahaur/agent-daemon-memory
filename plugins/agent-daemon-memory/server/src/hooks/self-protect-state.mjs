@@ -640,7 +640,11 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
   // A bare name (no folder in it) can only be protected where the folder it lands in is
   // itself sensitive (or it's a .git pointer): skipped elsewhere, so long lines stay cheap.
   const plainCwd = cwdKnown && cwd && !sensitive(cwd, s);
+  // (The same word in one command is judged once: it resolves to the same path, and a thousand repeats cost a thousand resolutions.)
+  const judged = new Set();
   const write = (word0) => {
+    if (judged.has(word0)) return;
+    judged.add(word0);
     for (const word of braces(word0)) writeOne(word);
   };
   const writeOne = (word) => {
@@ -1271,7 +1275,8 @@ export function sealKeyRule(f, s, cwd, cwdKnown) {
   // A word can name the key only by spelling "wrapup" or by a glob, brace, expansion or home that builds it; the recursive tools and the readers
   // inside memory/ take any folder word. Anything else (most words of most commands) isn't resolved here at all: the line is long enough already.
   const anyWord = recursive || finds || tarMake || (inMemory && reader);
-  for (const word0 of words) {
+  // (A word repeated a thousand times is resolved once.)
+  for (const word0 of new Set(words)) {
     if (!anyWord && !MAYBE_KEY.test(word0)) continue;
     for (const word of braces(word0)) {
       const w = pathOf(word, s, cwd, cwdKnown);

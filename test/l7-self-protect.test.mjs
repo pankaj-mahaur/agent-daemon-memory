@@ -638,7 +638,15 @@ test("self-protect: harmless run-time values and env assignments pass; real writ
     ["cd /tmp && rm -rf ~/.codex/hooks.json", "ask"],
     ["sed -i s/a/b/ ~/.claude/settings.json", "ask"],
   ];
-  for (const [command, want] of table) assert.equal(sp(command)?.decision ?? null, want, command);
+  // (The host's own folders come from the environment: a run under `npm run ci:local`, which sets them, must judge the same as one without.)
+  const keep = { CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR, CODEX_HOME: process.env.CODEX_HOME };
+  delete process.env.CLAUDE_CONFIG_DIR;
+  delete process.env.CODEX_HOME;
+  try {
+    for (const [command, want] of table) assert.equal(sp(command)?.decision ?? null, want, command);
+  } finally {
+    for (const [k, v] of Object.entries(keep)) v === undefined ? delete process.env[k] : (process.env[k] = v);
+  }
 });
 
 test("self-protect: read-only scripts and edit scripts on project files pass; real writes still stop", () => {

@@ -29,7 +29,7 @@ import { adRoot } from "../ad-root.mjs";
 import { command as productCommand } from "../product.mjs";
 import { findOnPath } from "../safe-spawn.mjs";
 import { safeGit } from "./git-safe.mjs";
-import { SEAL_PURPOSE, sealRecord, verifySealed } from "../security/user-seal.mjs";
+import { SEAL_PURPOSE, ensureSealKey, sealRecord, verifySealed } from "../security/user-seal.mjs";
 import { resolveTool } from "./run.mjs";
 import { STATE_FORMAT, writePrivate } from "./state.mjs";
 import { scrubCommand } from "./evidence.mjs";
@@ -380,6 +380,8 @@ export function grantFingerprints(root, fps, { env = process.env, now = Date.now
   // A fingerprint of an older configuration is dropped along with the rest when this list is full; the newest stay.
   const merged = [...new Set([...(repos[key]?.fps ?? []), ...fps])].slice(-MAX_FPS);
   repos[key] = { at: now, fps: merged };
+  // (The user-only caller has passed the gate and the dialog code: it may make the signing key; sealRecord itself never does.)
+  ensureSealKey(adRoot({ env }));
   const rec = sealRecord({ format: STATE_FORMAT, repos }, SEAL_PURPOSE.repoTrust, { root: adRoot({ env }) });
   writePrivate(trustFilePath({ env }), JSON.stringify(rec, null, 2) + "\n");
 }

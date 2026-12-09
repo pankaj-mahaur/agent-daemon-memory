@@ -70,7 +70,7 @@ function readForWrite(file) {
 }
 
 export function writeDists(file, d) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   const tmp = `${file}.tmp-${process.pid}`;
   fs.writeFileSync(tmp, JSON.stringify({ version: 1, dists: d.dists, disabledHosts: d.disabledHosts }, null, 2) + "\n");
   fs.renameSync(tmp, file);
@@ -153,27 +153,78 @@ export function writeGuard(root, { route, path: dir, version, manifestSha256 = n
   if (route === "npm" && !/^[0-9a-f]{64}$/.test(String(manifestSha256))) throw new Error("an npm guard record needs its manifest's sha256");
   if (route !== "npm" && route !== "clone") throw new Error(`unknown guard route ${route}`);
   const file = guardFile(root);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   const tmp = `${file}.tmp-${process.pid}`;
   fs.writeFileSync(tmp, JSON.stringify({ version: 1, route, path: dir, distVersion: version, manifestSha256: route === "npm" ? manifestSha256 : null, at: now.toISOString() }, null, 2) + "\n");
   fs.renameSync(tmp, file);
 }
 
 /**
- * Does the copy's manifest still hash to what the record says? One small file, not the
- * tree (S2 rests on ad's root being protected; repair checks the tree). The clone route
- * has no manifest (stated).
+ * Is the guard copy what its record says? The manifest must hash to the record's sha256, and
+ * every file the manifest lists must still be a regular file with the listed sha256 (a link
+ * or a changed, missing or unreadable file fails it); the hook must be listed.
+ * Files the manifest doesn't list aren't loaded by the guard's own imports (it ships no
+ * node_modules lookup past its copy), and install/repair compare the whole tree. The clone
+ * route has no manifest (stated). A writer running as the same user can still rewrite the
+ * copy, the manifest and the record together: that is the host sandbox's job, not this check's.
  */
 export async function guardIntact(g) {
   if (g.route === "clone") return true;
+  const { createHash } = await import("node:crypto");
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
   let bytes;
+  let files;
   try {
     bytes = fs.readFileSync(path.join(g.path, MANIFEST));
+    if (sha(bytes) !== g.manifestSha256) return false;
+    files = JSON.parse(bytes.toString("utf8"))?.files;
   } catch {
     return false;
   }
-  const { createHash } = await import("node:crypto");
-  return createHash("sha256").update(bytes).digest("hex") === g.manifestSha256;
+  if (!files || typeof files !== "object" || Array.isArray(files)) return false;
+  const rels = Object.keys(files);
+  if (!rels.includes("bin/hook.mjs")) return false;
+  // Hashing the whole copy on every tool call costs ~80 ms. A file whose mtime, ctime, size and inode are
+  // what they were when it last hashed right is not hashed again; the stat is read on every call, so a
+  // changed file is. (ctime can't be set back by a writer that doesn't hold the clock.) The cache sits
+  // beside the guard record and is written only after a full pass. It is not a defence against the same
+  // user rewriting both: nothing here is.
+  const cacheFile = path.basename(path.dirname(g.path)) === "dist" ? path.join(path.dirname(path.dirname(g.path)), "launch", "guard-verified.json") : null;
+  let cache = {};
+  try {
+    const c = cacheFile ? JSON.parse(fs.readFileSync(cacheFile, "utf8")) : null;
+    if (c && c.manifestSha256 === g.manifestSha256 && c.path === g.path && c.files && typeof c.files === "object") cache = c.files;
+  } catch {}
+  const next = {};
+  let hashed = 0;
+  for (const rel of rels) {
+    const want = files[rel];
+    if (typeof want !== "string" || !/^[0-9a-f]{64}$/.test(want) || rel.split("/").some((seg) => seg === ".." || seg === "")) return false;
+    const abs = path.join(g.path, ...rel.split("/"));
+    try {
+      const st = fs.lstatSync(abs);
+      if (!st.isFile()) return false;
+      const key = [st.mtimeMs, st.ctimeMs, st.size, st.ino];
+      const hit = cache[rel];
+      if (Array.isArray(hit) && hit.length === 5 && hit[4] === want && key.every((v, i) => hit[i] === v)) {
+        next[rel] = hit;
+        continue;
+      }
+      if (sha(fs.readFileSync(abs)) !== want) return false;
+      hashed++;
+      next[rel] = [...key, want];
+    } catch {
+      return false;
+    }
+  }
+  if (cacheFile && hashed) {
+    try {
+      const tmp = `${cacheFile}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify({ v: 1, path: g.path, manifestSha256: g.manifestSha256, files: next }), { mode: 0o600 });
+      fs.renameSync(tmp, cacheFile);
+    } catch {}
+  }
+  return true;
 }
 
 /** A host's hooks do nothing while it is disabled (after an uninstall); setup clears it. */

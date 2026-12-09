@@ -26,7 +26,7 @@ export const DIALOG_TEXTS = Object.freeze({
   noDialog: "this needs a code from a dialog, and none can be shown. Run it in a terminal window of its own (not inside tmux or ssh), where a dialog can open.",
   wrongCode: "the code didn't match: nothing was accepted.",
   // Shown in the dialog of every loosening action (protect off, verify config loosening, registering an AD_ROOT).
-  loosening: "If you didn't just ask for this yourself, click Cancel: an agent may be trying to turn off a safety check.",
+  loosening: "If you didn't just ask for this yourself, don't type the code: an agent may be trying to turn off a safety check.",
 });
 
 /** "this needs your own terminal: <why>." — the why (often a sentence with its own parentheses) after a colon, never nested in parentheses. */
@@ -38,7 +38,7 @@ export function ownTerminalWhy(refused) {
 const PROMPT ="Type this code in the terminal where ad asks for it:";
 // Windows: the script is on the command line (encoded), the code arrives on stdin. No
 // cmdlet (Add-Type would autoload a module, which a caller's PSModulePath could replace).
-const WIN_SCRIPT = `$c = [Console]::In.ReadLine(); $w = [Console]::In.ReadLine(); [void][Reflection.Assembly]::LoadWithPartialName('System.Windows.Forms'); [void][System.Windows.Forms.MessageBox]::Show("${PROMPT}" + [Environment]::NewLine + [Environment]::NewLine + $c + [Environment]::NewLine + [Environment]::NewLine + $w, 'ad review', 'OKCancel')`;
+const WIN_SCRIPT = `$c = [Console]::In.ReadLine(); $w = [Console]::In.ReadLine(); [void][Reflection.Assembly]::LoadWithPartialName('System.Windows.Forms'); [void][System.Windows.Forms.MessageBox]::Show("${PROMPT}" + [Environment]::NewLine + [Environment]::NewLine + $c + [Environment]::NewLine + [Environment]::NewLine + $w, 'ad review')`;
 const DISPLAY_KEYS = ["DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS"];
 
 /** Linux: the display of the editor that hosts this terminal, from its own /proc environ; else null. */
@@ -66,7 +66,7 @@ export function dialogCommand(platform = process.platform, { windowsDir = platfo
   }
   if (platform === "darwin") {
     // The whole AppleScript, code included, goes through stdin.
-    return { cmd: "/usr/bin/osascript", args: ["-"], input: (code, warning = "") => `display dialog "${PROMPT} ${code}${warning ? `\n\n${String(warning).replace(/["\\]/g, " ")}` : ""}" with title "ad review" buttons {${warning ? '"Cancel", ' : ""}"OK"} default button "OK"${warning ? ' cancel button "Cancel"' : ""}\n` };
+    return { cmd: "/usr/bin/osascript", args: ["-"], input: (code, warning = "") => `display dialog "${PROMPT} ${code}${warning ? `\n\n${String(warning).replace(/["\\]/g, " ")}` : ""}" with title "ad review" buttons {"OK"} default button 1\n` };
   }
   if (displayEnv && exists("/usr/bin/zenity")) {
     return { cmd: "/usr/bin/zenity", args: ["--text-info", "--title=ad review"], input: (code, warning = "") => `${PROMPT}\n\n${code}\n${warning ? `\n${warning}\n` : ""}`, env: displayEnv };

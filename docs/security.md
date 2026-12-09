@@ -136,9 +136,8 @@ whatever the ancestry verdict says: a native dialog shows a code and you type it
 terminal (the mechanism the review token uses for a host it can't vouch for). A "terminal"
 verdict is not a sufficient yes, because an agent can start a terminal of its own (`setsid -f
 foot -e …`, an already running terminal server) and wait out the fresh-terminal window. The
-dialog of every loosening says plainly: "If you didn't just ask for this yourself, click Cancel:
-an agent may be trying to turn off a safety check." (macOS and Windows show a Cancel button; the
-Linux dialog has one.) On Linux
+dialog of every loosening says plainly: "If you didn't just ask for this yourself, don't type the code:
+an agent may be trying to turn off a safety check." On Linux
 the dialog needs `zenity` and a display taken from the terminal's own process; without them the
 loosening refuses (it can't be done there, and nothing changes). `env -i` strips the marker and
 a pseudo-terminal supplies a terminal; the chain and the dialog are what neither hides.

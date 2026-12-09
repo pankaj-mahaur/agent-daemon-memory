@@ -52,7 +52,8 @@ export function ensureSealKey(root, { fsx = fs } = {}) {
   const have = readSealKey(root, { fsx });
   if (have) return have;
   // (A file that is there but isn't a key is left alone: readOrCreate returns it, and the check below refuses it.)
-  const k = readOrCreate(keyPath(root), newKey);
+  // (heal: a zero-byte key file, which can only be a dead writer's, is replaced: this is a user-only path.)
+  const k = readOrCreate(keyPath(root), newKey, { heal: true, fsx });
   if (!KEY_RE.test(k)) throw new Error("the signing key in ad's folder isn't readable");
   return k;
 }
