@@ -772,7 +772,7 @@ async function uninstallLocked(ctx, opts) {
     ...ids.filter((id) => ledger.hosts[id].preBytesSha256 === null && ledger.hosts[id].file).map((id) => ledger.hosts[id].file),
   ]);
   // Items setup wrote (hooks, the marker): removed per item, by content.
-  const direct = all.filter((i) => !i.source && (i.kind === "hook" || i.kind === "env" || i.kind === "skill-dir") && (!wanted || wanted.includes(i.host)));
+  const direct = all.filter((i) => !i.source && (i.kind === "hook" || i.kind === "env" || i.kind === "allow" || i.kind === "skill-dir") && (!wanted || wanted.includes(i.host)));
   if (!ids.length && !direct.length && !opts.purgeData) {
     out("Nothing to remove: ad's installer didn't set up any host here.");
     return 0;

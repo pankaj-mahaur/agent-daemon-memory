@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // agent-daemon-memory — ad's memory for other agents (P5.3).
 //   install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--adopt] [--no-plugin] [--no-setup]
-//   setup [--host claude-code|codex] [--no-plugin] [--dry-run]   the hooks and the agent-shell marker
+//   setup [--host claude-code|codex] [--no-plugin] [--allow-wrapup] [--dry-run]   the hooks and the agent-shell marker
 //   doctor [--json]   accept --host claude-code|codex|cursor|vscode|gemini [--surface …] [--recall …] [--out <file>]   repair [--host <id>] [--adopt]   status [--json]
 //   uninstall [--host <id> …] [--purge-data [--force]]
 //   serve [--project <dir>] [--host <id>] [--capture …]   (what hosts start)
@@ -17,14 +17,14 @@ import { defaultCommandName } from "../memory/command-name.mjs";
 const usage = (name) => `${PRODUCT.package}: the agent-daemon memory server for Claude Code, Codex, Cursor, VS Code and Gemini CLI.
 Usage: ${name} <command>
   install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--no-plugin] [--no-setup]
-  setup [--host claude-code|codex] [--no-plugin] [--dry-run]   the hooks (in your own terminal)
+  setup [--host claude-code|codex] [--no-plugin] [--allow-wrapup] [--dry-run]   the hooks (in your own terminal); --allow-wrapup also lets the automatic wrap-up call its two tools without asking
   doctor [--json]  ·  repair [--host <id>]  ·  status [--json]
   accept --host claude-code|codex|cursor|vscode|gemini [--surface cli|desktop|vscode] [--recall passed|failed] [--out <file>]   write a beta acceptance record
   uninstall [--host <id> …] [--purge-data [--force]]
   review [--list | --plain | --accept-all [--with-agent] | --proposals] [--accept <file>] [--global]   decide what waits (in your own terminal)
-  review --wrapup [--kind skills|docs|notes] [--list | --accept-all]  ·  review undo <id>  ·  review restore <id>   the session-end proposals
+  review --wrapup [--kind skills|docs|notes|rules|retire|backlog|evals|memory|hints] [--list | --accept-all]  ·  review undo <id>  ·  review restore <id>   the session-end proposals
   wrapup status | skip | brief [--last] | submit [--file <json>]   the session-end learning loop (writes pending proposals only)
-  config wrapup [off|offer|auto] | kinds -<kind> | exclude <path>   the loop's mode and opt-outs
+  config wrapup [off|offer|auto] | kinds -<kind> | exclude <path> | backlog <path>|off   the loop's mode and opt-outs
   remember <text>  ·  forget <number>  ·  restore <number>   (accepted at once only in your own terminal)
   learnings list|show <number>|edit <number>|forget <number>|export|import <file>   your learnings (edit and forget in your own terminal)
   held [accept|release|drop <id>] [--all-projects] [--json]   notes memory keeps back (accept, release, drop in your own terminal, typed)
@@ -54,6 +54,7 @@ export function parseFlags(argv) {
     else if (a === "--purge-data") flags.purgeData = true;
     else if (a === "--force") flags.force = true;
     else if (a === "--no-plugin") flags.noPlugin = true;
+    else if (a === "--allow-wrapup") flags.allowWrapup = true;
     else if (a === "--no-setup") flags.noSetup = true;
     else return { error: `unknown option ${a}` };
   }

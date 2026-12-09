@@ -60,11 +60,11 @@ export const pendingCount = (cwd) => listProposals(cwd, { status: "pending" }).l
 
 /** A newer proposal for the same target and base replaces an older pending one (whatever its origin). */
 export function supersedeOlder(cwd, fresh) {
-  if (!fresh.target) return 0;
+  if (!fresh.target || KINDS[fresh.kind]?.noSupersede) return 0;
   let n = 0;
   for (const p of listProposals(cwd, { status: "pending" })) {
     if (p.id === fresh.id || p.target !== fresh.target || (p.base_sha256 ?? null) !== (fresh.base_sha256 ?? null)) continue;
-    if (KINDS[p.kind]?.family !== KINDS[fresh.kind]?.family) continue;
+    if (KINDS[p.kind]?.family !== KINDS[fresh.kind]?.family || KINDS[p.kind]?.noSupersede) continue;
     updateProposal(cwd, p.id, { status: "superseded", superseded_by: fresh.id });
     n++;
   }

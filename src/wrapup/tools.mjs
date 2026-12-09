@@ -9,6 +9,7 @@ import { readJournal } from "../hooks/journal.mjs";
 import { effectiveMode } from "./config.mjs";
 import { buildBrief, saveBrief } from "./brief.mjs";
 import { clearPending, listPending, listSessions, readSession, updateSession } from "./state.mjs";
+import { notesForBrief } from "./notes.mjs";
 import { pendingCount } from "./store.mjs";
 import { submit } from "./submit.mjs";
 import { MAX_PENDING } from "./util.mjs";
@@ -45,7 +46,8 @@ export async function briefTool({ cwd, scope = "full", last = false, session: ho
   if (pendingCount(cwd) >= MAX_PENDING) return `wrapup_brief: ${MAX_PENDING} proposals already wait for the user's review; nothing more is drafted until some are decided.`;
   if (!last && !["typed", "blocked"].includes(cur.status ?? "")) updateSession(cwd, cur.session, (s) => ({ ...s, status: "typed", typed_at: now }));
   const journal = await readJournal({ cwd }).catch(() => null);
-  const brief = buildBrief({ cwd, session, scope: scope === "lessons" ? "lessons" : "full", journal, lastAssistant, env, now });
+  const notes = scope === "lessons" ? null : await notesForBrief(cwd).catch(() => null);
+  const brief = buildBrief({ cwd, session, scope: scope === "lessons" ? "lessons" : "full", journal, notes, lastAssistant, env, now });
   saveBrief(cwd, brief, session);
   // One open brief per session: a submit answers it once (a malformed answer leaves it open to retry).
   updateSession(cwd, session.session, (s) => ({ ...s, brief_open: brief.id }));

@@ -6,13 +6,14 @@
 //   config wrapup [off|offer|auto]            the mode (turning it up needs your own terminal)
 //   config wrapup kinds -skill +doc           per-kind opt-outs
 //   config wrapup exclude <path> | include <path>   path prefixes proposals stay out of
+//   config wrapup backlog <path> | off        the backlog file backlog-item adds to (opt-in; choosing needs your own terminal)
 // `brief` and `submit` write pending data only: they are what an agent's shell may run. The
 // verbs that apply, reject or undo are `review` (review.mjs), token-only.
 
 import fs from "node:fs";
 import path from "node:path";
 import { workDir } from "../env/workdir.mjs";
-import { MODES, readConfig, effectiveMode, setExclude, setKinds, setMode } from "./config.mjs";
+import { MODES, backlogFor, readConfig, effectiveMode, setBacklog, setExclude, setKinds, setMode } from "./config.mjs";
 import { currentSession, updateSession, readLedger } from "./state.mjs";
 import { listProposals } from "./store.mjs";
 import { briefTool, submitTool } from "./tools.mjs";
@@ -72,6 +73,7 @@ export async function wrapupMain(argv, { out = (l) => console.log(l), cwd = work
     out(`wrap-up mode: ${effectiveMode({ env })}${env.AD_WRAPUP ? " (AD_WRAPUP)" : ""}${cfg.damaged ? " (the settings file is damaged: offer only)" : ""}`);
     if (cfg.off.length) out(`kinds switched off: ${cfg.off.join(", ")}`);
     if (cfg.exclude.length) out(`paths excluded: ${cfg.exclude.join(", ")}`);
+    out(`backlog file: ${backlogFor(cwd, cfg) ?? "none chosen (no backlog items are proposed)"}`);
     out(`this session: ${cur ? `${cur.status ?? "no pass yet"}${cur.end_signal ? `, end phrase "${cur.end_signal}"` : ""}` : "none recorded"}`);
     out(`proposals: ${n("pending")} waiting, ${n("applied")} applied, ${n("rejected")} rejected, ${n("expired")} expired, ${n("outdated")} outdated; passes: ${led.length}`);
     return 0;
@@ -84,7 +86,7 @@ export async function wrapupMain(argv, { out = (l) => console.log(l), cwd = work
  * `config wrapup …`. `token`: () => Promise<{token}|{refused}> asked for only when a change widens.
  * @returns {Promise<number>}
  */
-export async function configWrapupMain(argv, { out = (l) => console.log(l), env = process.env, command = (v) => `${PRODUCT.package} ${v}`, token = null } = {}) {
+export async function configWrapupMain(argv, { out = (l) => console.log(l), env = process.env, command = (v) => `${PRODUCT.package} ${v}`, token = null, cwd = workDir() } = {}) {
   const [a, ...rest] = argv;
   const withToken = async (fn) => {
     let r = await fn(null);
@@ -106,7 +108,7 @@ export async function configWrapupMain(argv, { out = (l) => console.log(l), env 
     const cfg = readConfig({ env });
     out(`Wrap-up is ${effectiveMode({ env })}: ${effectiveMode({ env }) === "auto" ? "at the end of a session that changed something, one pass saves proposals (skills, docs, notes, a handoff) for your review" : effectiveMode({ env }) === "offer" ? `it only offers; type /${PRODUCT.plugin}:wrap-up to run it` : "nothing runs"}. Nothing is applied without your review.`);
     if (cfg.off.length) out(`Kinds switched off: ${cfg.off.join(", ")}.`);
-    out(`Change: ${command("config wrapup")} ${MODES.join("|")}  ·  kinds -${Object.keys(KINDS)[0]} +<kind>  ·  exclude <path>`);
+    out(`Change: ${command("config wrapup")} ${MODES.join("|")}  ·  kinds -${Object.keys(KINDS)[0]} +<kind>  ·  exclude <path>  ·  backlog <path>`);
     return 0;
   }
   if (MODES.includes(a)) {
@@ -135,6 +137,16 @@ export async function configWrapupMain(argv, { out = (l) => console.log(l), env 
     out(r.exclude.length ? `Paths excluded: ${r.exclude.join(", ")}.` : "No path is excluded.");
     return 0;
   }
-  out(`usage: ${command("config wrapup")} [${MODES.join("|")}]  ·  kinds [-<kind>|+<kind>]  ·  exclude|include <path>`);
+  if (a === "backlog") {
+    if (!rest[0]) {
+      out(`backlog file: ${backlogFor(cwd, readConfig({ env })) ?? "none chosen"}. Choose one: ${command("config wrapup")} backlog <path>  ·  clear it: backlog off`);
+      return 0;
+    }
+    const r = await withToken((t) => setBacklog(cwd, rest[0] === "off" ? null : rest[0], { token: t, env }));
+    if (typeof r === "number") return r;
+    out(r.backlog ? `Backlog items will be proposed for ${r.backlog} (you review each one).` : "No backlog file: backlog items are not proposed.");
+    return 0;
+  }
+  out(`usage: ${command("config wrapup")} [${MODES.join("|")}]  ·  kinds [-<kind>|+<kind>]  ·  exclude|include <path>  ·  backlog <path>|off`);
   return 1;
 }

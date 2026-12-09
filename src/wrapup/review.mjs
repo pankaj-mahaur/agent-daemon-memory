@@ -11,10 +11,10 @@
 // is clean, or rejected, never applied. Applying is apply.mjs behind the review token.
 
 import { neutralizeText } from "../digest/sanitize.mjs";
-import { KINDS, kindsOfWord, tierOf, batchable } from "./kinds.mjs";
+import { KINDS, kindsOfWord, tierOf, batchable, textOnly } from "./kinds.mjs";
 import { applyProposal, rejectProposal, undoProposal, undoRecord } from "./apply.mjs";
 import { getProposal, listProposals, restore, sweep, updateProposal } from "./store.mjs";
-import { currentBase, targetText, expectedDiff } from "./targets.mjs";
+import { currentBase, targetText, expectedDiff, previewAppend } from "./targets.mjs";
 import { resetReminder } from "./hooks.mjs";
 import { validateProposal } from "./schema.mjs";
 import { contentFlags, skillRisks } from "./screen.mjs";
@@ -23,7 +23,7 @@ import { withinDiffCap } from "./diff.mjs";
 import { sha256 } from "./util.mjs";
 
 const PAGE = 10;
-const ORDER = ["handoff", "learning", "test-gap", "doc", "skill"];
+const ORDER = ["handoff", "learning", "memory", "test-gap", "backlog", "hint", "doc", "eval", "skill", "rule"];
 const rank = (p) => ORDER.indexOf(KINDS[p.kind]?.family ?? "skill");
 const clean = (t, n = 200) => neutralizeText(String(t ?? ""), { maxChars: n }).replace(/\s+/g, " ").trim();
 
@@ -37,6 +37,10 @@ export function queueRows(cwd, { kinds = null, env = process.env, now = Date.now
 
 /** One line of what a proposal does, for a summary: the note's text, a handoff's first line, a diffstat. */
 export function detail(p) {
+  if (p.kind === "skill-retire") return `moved to an archive, not deleted (${p.scope ?? "project"} skill)`;
+  if (p.kind === "rule-suggest") return `${p.target}: ${clean(p.text, 90)}`;
+  if (p.kind === "recurring-mistake") return `note #${p.target}, seen ${p.count ?? "?"} times: ${clean(p.text, 70)}`;
+  if (p.kind === "memory-stale") return `note #${p.target}: ${clean(p.text, 80)}`;
   if (p.text) return clean(p.text, 100);
   const d = String(p.diff ?? "");
   if (d) {
@@ -52,7 +56,7 @@ export function detail(p) {
 const rowLine = (p, n, picked) => {
   const k = KINDS[p.kind];
   const where = p.target ? ` ${p.target}${p.scope ? ` [${p.scope}]` : ""}` : "";
-  const flag = p.flagged ? "  FLAGGED" : "";
+  const flag = p.flagged ? "  FLAGGED" : textOnly(p.kind) ? "  TEXT ONLY" : "";
   const dedup = p.rewritten_from ? `  (was ${p.rewritten_from}; overlaps an existing one)` : p.near ? `  (near ${p.near.name})` : "";
   const d = detail(p);
   const risks = skillRisks(p);
@@ -83,6 +87,14 @@ export function viewText(p, { cwd = null, env = process.env } = {}) {
       diff = d.text;
     }
   }
+  // A rule or a backlog line is added to a file other proposals add to as well: what it would add is computed from the file as it is now, never stored.
+  if (KINDS[p.kind]?.appendOnly && cwd) {
+    const a = previewAppend(cwd, p);
+    if (!a.ok) lines.push(`WARNING: ${clean(a.why, 160)}: it can't be applied now`);
+    else diff = a.text;
+  }
+  if (p.kind === "recurring-mistake") lines.push(`links to the mistakes report: it counts how often a correction came back (note #${p.target} was seen ${p.count ?? "?"} times)`);
+  if (textOnly(p.kind)) lines.push("this is advice: nothing here is ever applied. Do it by hand, then reject it (x) to clear it.");
   if (diff) lines.push("", full(diff));
   else if (p.text) lines.push("", full(p.text));
   else if (p.body) lines.push("", full(p.body));
@@ -216,6 +228,7 @@ export async function runWrapupReview({ cwd, out, ask, gate, isTTY, command = (v
           continue;
         }
         if (p.flagged) out(`Row ${tok} is flagged: it can't be picked (view it with v ${tok}).`);
+        else if (textOnly(p.kind)) out(`Row ${tok} is a setup hint: it is text only and is never applied (view it with v ${tok}; reject it with x ${tok} once you have done it).`);
         else if (picked.has(p.id)) picked.delete(p.id);
         else picked.add(p.id);
       }

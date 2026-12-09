@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { adRoot } from "../ad-root.mjs";
 import { KIND_NAMES } from "./kinds.mjs";
+import { realOrResolved } from "./util.mjs";
 
 export const MODES = Object.freeze(["off", "offer", "auto"]);
 const RANK = { off: 0, offer: 1, auto: 2 };
@@ -31,8 +32,8 @@ export function readConfig({ env = process.env } = {}) {
   } catch (e) {
     // Never installed: the default. But a file that was there and is gone (the loop has run here before, or the
     // marker below exists) reads as offer: deleting the settings never widens what the loop may do.
-    if (e?.code === "ENOENT") return everRan({ env }) ? { mode: "offer", off: [], exclude: [], damaged: true } : { mode: DEFAULT_MODE, off: [], exclude: [], damaged: false };
-    return { mode: "offer", off: [], exclude: [], damaged: true };
+    if (e?.code === "ENOENT") return everRan({ env }) ? { mode: "offer", off: [], exclude: [], backlog: {}, damaged: true } : { mode: DEFAULT_MODE, off: [], exclude: [], backlog: {}, damaged: false };
+    return { mode: "offer", off: [], exclude: [], backlog: {}, damaged: true };
   }
   try {
     const j = JSON.parse(raw);
@@ -40,9 +41,12 @@ export function readConfig({ env = process.env } = {}) {
     if (!mode) throw new Error("mode");
     const off = Array.isArray(j.off) ? j.off.filter((k) => KIND_NAMES.includes(k)) : [];
     const exclude = Array.isArray(j.exclude) ? j.exclude.filter((x) => typeof x === "string" && x && x.length <= 200).slice(0, 50) : [];
-    return { mode, off, exclude, damaged: false };
+    // Opt-in backlog files, one per project (keyed by the project's real path): a path the user chose with `config wrapup backlog`.
+    const backlog = {};
+    if (j.backlog && typeof j.backlog === "object" && !Array.isArray(j.backlog)) for (const [k, v] of Object.entries(j.backlog)) if (typeof v === "string" && v && v.length <= 200 && typeof k === "string" && k.length <= 500) backlog[k] = v;
+    return { mode, off, exclude, backlog, damaged: false };
   } catch {
-    return { mode: "offer", off: [], exclude: [], damaged: true };
+    return { mode: "offer", off: [], exclude: [], backlog: {}, damaged: true };
   }
 }
 
@@ -64,7 +68,7 @@ export function ensureConfig({ env = process.env } = {}) {
   try {
     const file = configPath({ env });
     if (fs.existsSync(file) || everRan({ env })) return;
-    write({ mode: DEFAULT_MODE, off: [], exclude: [] }, { env });
+    write({ mode: DEFAULT_MODE, off: [], exclude: [], backlog: {} }, { env });
   } catch {
     // best effort
   }
@@ -80,7 +84,7 @@ function write(cfg, { env = process.env } = {}) {
   const file = configPath({ env });
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify({ mode: cfg.mode, off: cfg.off, exclude: cfg.exclude ?? [] }), { mode: 0o600 });
+  fs.writeFileSync(tmp, JSON.stringify({ mode: cfg.mode, off: cfg.off, exclude: cfg.exclude ?? [], backlog: cfg.backlog ?? {} }), { mode: 0o600 });
   fs.renameSync(tmp, file);
   // A marker that the settings existed: a file deleted later is noticed (it reads as offer, never as the default).
   try {
@@ -139,6 +143,33 @@ export async function setExclude({ add = null, remove = null }, { token = null, 
   }
   write({ ...cur, exclude: [...set] }, { env });
   return { ok: true, exclude: [...set] };
+}
+
+/** The key of a project in the backlog map: its real path. */
+export const projectKey = (cwd) => realOrResolved(cwd);
+
+/** The backlog file chosen for this project (project-relative), or null: no choice, no backlog-item. */
+export const backlogFor = (cwd, cfg = readConfig()) => cfg.backlog?.[projectKey(cwd)] ?? null;
+
+/**
+ * Choose (`path`) or clear (`path` null) this project's backlog file. Choosing opens a file to writes, so it needs the
+ * review token (the user's own terminal); clearing needs nothing. The path is judged as apply will judge it.
+ */
+export async function setBacklog(cwd, rel, { token = null, env = process.env } = {}) {
+  const cur = readConfig({ env });
+  const backlog = { ...cur.backlog };
+  if (rel === null) {
+    delete backlog[projectKey(cwd)];
+    write({ ...cur, backlog }, { env });
+    return { ok: true, backlog: null };
+  }
+  const { resolveBacklog } = await import("./places.mjs");
+  const r = resolveBacklog(cwd, rel);
+  if (!r.ok) return { ok: false, why: `that can't be the backlog: ${r.why}` };
+  if (backlog[projectKey(cwd)] !== r.rel && !(await tokenOk(token))) return { ok: false, why: "choosing a backlog file needs your own terminal" };
+  backlog[projectKey(cwd)] = r.rel;
+  write({ ...cur, backlog }, { env });
+  return { ok: true, backlog: r.rel };
 }
 
 export const kindEnabled = (kind, cfg = readConfig()) => !cfg.off.includes(kind);

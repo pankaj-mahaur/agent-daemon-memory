@@ -24,7 +24,8 @@ export const codexSkillName = (command) => `${PRODUCT.package}-${command}`;
 export const invocation = (host, command) => (host === "codex" ? `$${codexSkillName(command)}` : `/${PRODUCT.plugin}:${command}`);
 
 /** The two wrap-up tools under each route's prefix (Claude Code's allowed-tools for the wrap-up command). */
-export const wrapupToolNames = () => ["wrapup_brief", "wrapup_submit"].flatMap((t) => [`mcp__plugin_${PRODUCT.plugin}_${PRODUCT.mcpServerKey}__${t}`, `mcp__${PRODUCT.mcpServerKey}__${t}`]);
+import { wrapupToolNames } from "./allow-rules.mjs";
+export { wrapupToolNames };
 
 /** The memory_search tool under each route's prefix (Claude Code's allowed-tools). */
 export const searchToolNames = () => [`mcp__plugin_${PRODUCT.plugin}_${PRODUCT.mcpServerKey}__memory_search`, `mcp__${PRODUCT.mcpServerKey}__memory_search`];

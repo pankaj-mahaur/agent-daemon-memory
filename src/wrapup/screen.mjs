@@ -14,7 +14,7 @@ import { screenLearning } from "../digest/sanitize.mjs";
 import { KINDS } from "./kinds.mjs";
 
 /** Every text a proposal carries that reaches the user or a file. */
-export const texts = (p) => [p.title, p.why, p.body, p.text, p.append, ...(p.edits ?? []).map((e) => e.new), ...(p.evidence ?? [])].filter(Boolean);
+export const texts = (p) => [p.title, p.why, p.body, p.text, p.input, p.expected, p.append, ...(p.edits ?? []).map((e) => e.new), ...(p.evidence ?? [])].filter(Boolean);
 
 export const hasLoneCR = (s) => /\r(?!\n)/.test(String(s ?? ""));
 

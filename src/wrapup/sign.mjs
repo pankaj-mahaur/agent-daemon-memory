@@ -17,6 +17,12 @@ import { adRoot } from "../ad-root.mjs";
 /** The fields a signature covers. */
 export const SIGNED = Object.freeze(["id", "kind", "title", "target", "scope", "body", "text", "type", "edits", "append", "base_sha256", "diff", "session", "created", "evidence"]);
 
+/**
+ * Fields phase 2 added. A record signed before them has none of them: they join the signed text only when
+ * the record has them, so an earlier pending proposal still verifies.
+ */
+export const SIGNED_MORE = Object.freeze(["input", "expected", "count"]);
+
 const keyFile = () => path.join(adRoot(), "memory", "wrapup.key");
 
 function key() {
@@ -35,7 +41,7 @@ function key() {
   return fs.readFileSync(file, "utf8").trim();
 }
 
-const canonical = (rec) => JSON.stringify(SIGNED.map((k) => [k, rec[k] === undefined ? null : rec[k]]));
+const canonical = (rec) => JSON.stringify([...SIGNED.map((k) => [k, rec[k] === undefined ? null : rec[k]]), ...SIGNED_MORE.filter((k) => rec[k] !== undefined).map((k) => [k, rec[k]])]);
 
 /** The signature of a record's signed fields. */
 export const signRecord = (rec) => createHmac("sha256", key()).update(canonical(rec)).digest("hex");
@@ -53,7 +59,7 @@ export function verifyRecord(rec) {
 }
 
 /** Does a patch touch a signed field (then the record is signed again)? */
-export const touchesSigned = (patch) => Object.keys(patch).some((k) => SIGNED.includes(k));
+export const touchesSigned = (patch) => Object.keys(patch).some((k) => SIGNED.includes(k) || SIGNED_MORE.includes(k));
 
 /** A signature over any JSON value (the undo record's operations). */
 export const signJson = (value) => createHmac("sha256", key()).update(JSON.stringify(value)).digest("hex");

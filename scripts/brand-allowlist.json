@@ -927,6 +927,14 @@
       "reason": "V5: adoptLegacy rewrites hook entries on the user's own Codex CLI, not ad's engine"
     },
     {
+      "path": "CHANGELOG.md",
+      "rules": [
+        "A"
+      ],
+      "match": "Codex keeps the typed|written for Codex \\(the W0",
+      "reason": "M5 phase 2: names the user's own Codex CLI as a host (its typed wrap-up skill; no hooks written for it)"
+    },
+    {
       "path": "src/api/index.mjs",
       "rules": [
         "A"

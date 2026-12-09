@@ -10,13 +10,12 @@
 // .agent-daemon when the user set one up, else a folder under ad's root.
 
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { insertLearnings, projectSlug, observeUserFact } from "../memory/episodic.mjs";
 import { screenLearning, neutralizeText } from "./sanitize.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
 import { writeMemoryProposal, writeProposal } from "./proposals.mjs";
-import { ensureProjectDataDir, projectDataDir } from "../memory/project-dir.mjs";
+import { ensureProjectDataDir, projectDataDir, projectMemoryCandidates } from "../memory/project-dir.mjs";
 import { adRoot, statePath } from "../ad-root.mjs";
 
 /**
@@ -391,13 +390,8 @@ async function drainPendingMessages(verbose) {
  * @param {string} cwd
  */
 export async function resolveProjectMemoryPath(cwd) {
-  const home = process.env.HOME || process.env.USERPROFILE || os.homedir();
-  const own = path.join(projectDataDir(cwd), "memory", "activeContext.md");
-  const candidates = [
-    own,
-    path.join(cwd, ".claude", "memory", "MEMORY.md"),
-    path.join(home, ".claude", "projects", encodeProjectPath(cwd), "memory", "MEMORY.md")
-  ];
+  const candidates = projectMemoryCandidates(cwd);
+  const own = candidates[0];
 
   for (const c of candidates) {
     try {
@@ -411,6 +405,3 @@ export async function resolveProjectMemoryPath(cwd) {
   return own;
 }
 
-function encodeProjectPath(p) {
-  return p.replace(/[\\/:]/g, "-");
-}

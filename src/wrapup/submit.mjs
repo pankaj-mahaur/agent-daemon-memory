@@ -19,7 +19,12 @@ import { applyEdits, unifiedDiff, withinDiffCap } from "./diff.mjs";
 import { closestSkill, inventory, parseSkill, NEAR_AT } from "./skills.mjs";
 import { matchingDoc, resolveDocTarget } from "./docs.mjs";
 import { addProposal, duplicateOfPending, isRejected, pendingCount, supersedeOlder } from "./store.mjs";
-import { readConfig, kindEnabled, excluded, effectiveMode } from "./config.mjs";
+import { readConfig, kindEnabled, excluded, effectiveMode, backlogFor } from "./config.mjs";
+import { planRule } from "./instr.mjs";
+import { backlogLine, evalText, memoryTarget, resolveBacklog, resolveEval, resolveRetire, retireDiff } from "./places.mjs";
+import { notesById } from "./notes.mjs";
+import { planMemoryAppend } from "../digest/proposals.mjs";
+import { PRODUCT } from "../product.mjs";
 import { newestBrief, readBrief } from "./brief.mjs";
 import { readSession, recordPass, updateSession } from "./state.mjs";
 import { MAX_PENDING, MAX_PER_SESSION, MAX_BODY, normText, sha256 } from "./util.mjs";
@@ -30,6 +35,10 @@ const norm = (s) => String(s ?? "").replace(/⏎/g, " ").replace(/\s+/g, " ").tr
 export function proposalKey(p) {
   let raw;
   if (p.kind === "skill-new" || p.kind === "doc-new") raw = `new|${p.target}`;
+  // A rejected retire, stale mark or eval case is rejected whatever title the next draft gives it; a rule or a line
+  // added to a shared file is told apart by its text (many of them name the same file).
+  else if (["skill-retire", "memory-stale", "recurring-mistake", "eval-case"].includes(p.kind)) raw = `${p.kind}|${p.target}`;
+  else if (p.text && KINDS[p.kind]?.noSupersede) raw = `${p.kind}|${normText(p.text)}`;
   else if (p.target) raw = `${p.kind}|${p.target}|${normText(p.title)}`;
   else if (p.text) raw = `${p.kind}|${normText(p.text)}`;
   else return null;
@@ -50,6 +59,7 @@ function scrubFields(p) {
   };
   const out = { ...p, title: s(p.title, LIMITS.title), why: s(p.why, LIMITS.why), evidence: (p.evidence ?? []).map((q) => s(q, LIMITS.quote)) };
   if (p.body !== undefined) out.body = s(p.body, MAX_BODY);
+  for (const f of ["input", "expected"]) if (p[f] !== undefined) out[f] = s(p[f], LIMITS.evalText);
   if (p.text !== undefined) out.text = s(p.text, LIMITS.text);
   if (p.append !== undefined) out.append = s(p.append, MAX_BODY);
   if (p.edits) out.edits = p.edits.map((e) => ({ old: e.old, new: s(e.new, LIMITS.editText) }));
@@ -95,6 +105,9 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   if (raw.length > LIMITS.hardProposals) skip(`more than ${LIMITS.hardProposals} proposals: only the first ${MAX_PER_SESSION} are considered`);
 
   const inv = inventory(cwd, { env });
+  // The notes a proposal names (a recurring mistake, a stale note) are looked up once, in this project's own store.
+  const named = raw.slice(0, LIMITS.hardProposals).filter((i) => ["recurring-mistake", "memory-stale"].includes(i?.kind)).map((i) => String(i.target ?? "").replace(/^#/, ""));
+  const notes = named.length ? await notesById(cwd, named) : new Map();
   for (const item of raw.slice(0, LIMITS.hardProposals)) {
     if (saved.length >= room) {
       skip(`over the ${MAX_PER_SESSION}-per-session cap`, item?.title);
@@ -127,7 +140,7 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
     }
     // Evidence: literal substrings of what the brief showed. Not found: flagged, never dropped silently.
     const flags = contentFlags(p);
-    const needsEvidence = !["handoff", "test-gap"].includes(p.kind);
+    const needsEvidence = !["handoff", "test-gap", "setup-hint"].includes(p.kind);
     // Evidence only proves the quoted text exists in what the brief showed; it does not prove the proposal is right.
     const quotes = p.evidence.filter((q) => q.length >= MIN_QUOTE);
     const missing = quotes.filter((q) => !corpus.includes(norm(q)));
@@ -138,13 +151,13 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
     }
     p.evidence_from = quotes.length && !missing.length ? (quotes.some((q) => userCorpus.includes(norm(q))) ? "your typed turns" : "the assistant's text or the diff") : null;
 
-    const resolved = resolveTarget({ cwd, p, inv, env, cfg });
+    const resolved = resolveTarget({ cwd, p, inv, env, cfg, notes });
     if (!resolved.ok) {
       skip(resolved.why, p.title);
       continue;
     }
     p = resolved.p;
-    if (p.target && p.kind !== "learning" && excluded(p.target, cfg)) {
+    if (p.target && p.kind !== "learning" && !KINDS[p.kind].refTarget && excluded(p.target, cfg)) {
       skip("the path is excluded", p.title);
       continue;
     }
@@ -186,10 +199,58 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
  * an existing file, the diff for the review, and the dedup rewrites (a skill-new at 70% or a
  * doc-new that repeats a doc becomes an update).
  */
-export function resolveTarget({ cwd, p, inv, env, cfg }) {
+export function resolveTarget({ cwd, p, inv, env, cfg, notes = new Map() }) {
   const kind = p.kind;
   const fam = KINDS[kind].family;
-  if (p.target && excluded(p.target, cfg)) return { ok: false, why: "the path is excluded" };
+  if (p.target && !["memory-stale", "recurring-mistake"].includes(kind) && excluded(p.target, cfg)) return { ok: false, why: "the path is excluded" };
+  if (kind === "skill-retire") {
+    const hit = inv.find((s) => s.name === p.target);
+    if (!hit) return { ok: false, why: `no skill named ${p.target}` };
+    if (p.target.startsWith(PRODUCT.package)) return { ok: false, why: "this product's own skills are never retired by a proposal" };
+    const r = resolveRetire(cwd, hit.name, hit.scope, env);
+    if (!r.ok) return { ok: false, why: r.why };
+    return { ok: true, p: { ...p, scope: hit.scope, base_sha256: r.tree, diff: retireDiff(r).text } };
+  }
+  if (kind === "rule-suggest") {
+    const plan = planRule(cwd, p);
+    if (!plan.ok) return { ok: false, why: plan.why };
+    if (plan.allSame) return { ok: false, why: "that rule is already there" };
+    if (!withinDiffCap(plan.diff)) return { ok: false, why: "the change is over 200 lines" };
+    return { ok: true, p: { ...p, base_sha256: null } };
+  }
+  if (kind === "memory-file") {
+    const t = memoryTarget(cwd, env);
+    if (!t.ok) return { ok: false, why: t.why };
+    const add = planMemoryAppend(read(t.file) ?? "", [{ learning: { type: p.type ?? "decision", text: p.text, confidence: p.confidence ?? 0.6, evidence_quote: null, tags: [] } }], null, new Date(0).toISOString());
+    if (!add || !/^- \*\*/m.test(add)) return { ok: false, why: "that is already in the memory file" };
+    return { ok: true, p: { ...p, base_sha256: null } };
+  }
+  if (kind === "recurring-mistake" || kind === "memory-stale") {
+    const n = notes.get(Number(p.target));
+    if (!n) return { ok: false, why: `no accepted note #${p.target} in this project` };
+    if (kind === "recurring-mistake") {
+      if (n.count < 2) return { ok: false, why: `note #${n.id} hasn't been seen again: it is no recurring mistake` };
+      return { ok: true, p: { ...p, count: n.count, base_sha256: n.sha } };
+    }
+    return { ok: true, p: { ...p, base_sha256: n.sha } };
+  }
+  if (kind === "backlog-item") {
+    const chosen = backlogFor(cwd, cfg);
+    if (!chosen) return { ok: false, why: "no backlog file is chosen for this project (the user chooses one with config wrapup backlog <path>)" };
+    const r = resolveBacklog(cwd, chosen);
+    if (!r.ok) return { ok: false, why: `the chosen backlog can't be used: ${r.why}` };
+    if (r.exists && (read(r.abs) ?? "").split(/\r?\n/).some((l) => l.trim() === backlogLine({ text: p.text }).trim())) return { ok: false, why: "already in the backlog" };
+    return { ok: true, p: { ...p, target: r.rel, base_sha256: null } };
+  }
+  if (kind === "eval-case") {
+    const r = resolveEval(cwd, p.target);
+    if (!r.ok) return { ok: false, why: r.why };
+    if (excluded(r.rel, cfg)) return { ok: false, why: "the path is excluded" };
+    const diff = unifiedDiff(null, evalText(p), { path: r.rel });
+    if (!withinDiffCap(diff)) return { ok: false, why: "the case is over 200 lines" };
+    return { ok: true, p: { ...p, base_sha256: null, diff: diff.text } };
+  }
+  if (kind === "setup-hint") return { ok: true, p: { ...p, base_sha256: null } };
   if (fam === "skill") {
     if (kind === "skill-new") {
       const sk = parseSkill(p.body);

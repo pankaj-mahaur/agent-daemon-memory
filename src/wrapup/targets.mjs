@@ -5,6 +5,8 @@
 import fs from "node:fs";
 import { KINDS } from "./kinds.mjs";
 import { skillsDir } from "./skills.mjs";
+import { planRule } from "./instr.mjs";
+import { backlogLine, evalText, resolveBacklog, resolveEval, resolveRetire, retireDiff } from "./places.mjs";
 import { resolveDocTarget } from "./docs.mjs";
 import { sha256 } from "./util.mjs";
 import { applyEdits, unifiedDiff } from "./diff.mjs";
@@ -25,6 +27,11 @@ const shaOf = (file) => {
  */
 export function currentBase(cwd, p, env = process.env) {
   const fam = KINDS[p.kind]?.family;
+  if (p.kind === "skill-retire") {
+    const r = resolveRetire(cwd, p.target, p.scope ?? "project", env);
+    return r.ok ? r.tree : null;
+  }
+  if (p.kind === "eval-case") return resolveEval(cwd, p.target).ok ? null : "exists";
   if (fam === "skill") {
     if (p.kind === "skill-new") return ["project", "user"].some((s) => fs.existsSync(path.join(skillsDir(s, cwd, env), p.target, "SKILL.md"))) ? "exists" : null;
     return shaOf(path.join(skillsDir(p.scope ?? "project", cwd, env), p.target, "SKILL.md"));
@@ -63,6 +70,14 @@ export function targetText(cwd, p, env = process.env) {
  */
 export function expectedDiff(cwd, p, env = process.env) {
   const fam = KINDS[p.kind]?.family;
+  if (p.kind === "skill-retire") {
+    const r = resolveRetire(cwd, p.target, p.scope ?? "project", env);
+    return r.ok ? retireDiff(r) : null;
+  }
+  if (p.kind === "eval-case") {
+    const r = resolveEval(cwd, p.target);
+    return r.ok ? unifiedDiff(null, evalText(p), { path: r.rel }) : null;
+  }
   if (fam === "skill" && p.kind === "skill-new") return unifiedDiff(null, p.body ?? "", { path: `${p.target}/SKILL.md` });
   if (fam === "doc" && p.kind === "doc-new") return unifiedDiff(null, p.body ?? "", { path: p.target });
   const text = targetText(cwd, p, env);
@@ -70,4 +85,23 @@ export function expectedDiff(cwd, p, env = process.env) {
   const r = applyEdits(text, { edits: p.edits ?? [], append: p.append ?? "" });
   if (!r.ok) return null;
   return unifiedDiff(text, r.text, { path: fam === "skill" ? `${p.target}/SKILL.md` : p.target });
+}
+
+/**
+ * What an append-only proposal (a rule, a backlog item) would add now: the text the review shows and apply writes
+ * from. It is computed from the file as it is, never stored, because other proposals add to the same file.
+ * → { ok:true, text } or { ok:false, why }
+ */
+export function previewAppend(cwd, p) {
+  if (p.kind === "rule-suggest") {
+    const plan = planRule(cwd, p);
+    if (!plan.ok) return plan;
+    return { ok: true, text: plan.allSame ? "(that rule is already there)" : plan.diff.text, tooLarge: plan.diff.tooLarge };
+  }
+  if (p.kind === "backlog-item") {
+    const r = resolveBacklog(cwd, p.target);
+    if (!r.ok) return r;
+    return { ok: true, text: `--- ${r.exists ? `a/${r.rel}` : "/dev/null"}\n+++ b/${r.rel}\n@@ appended @@\n+${backlogLine(p)}\n` };
+  }
+  return { ok: false, why: "nothing to preview" };
 }

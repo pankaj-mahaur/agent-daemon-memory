@@ -226,6 +226,12 @@ export function archiveStale(handle, token, ids) {
   return archived;
 }
 
+/** A note archived as stale comes back (the undo of a wrap-up stale mark). → rows changed. */
+export function reviveArchived(handle, token, id, projectSlug) {
+  must(token);
+  return handle.run("UPDATE learnings SET status = 'active', status_at = ? WHERE id = ? AND status = 'archived' AND project_slug = ?", [iso(), id, projectSlug]).changes;
+}
+
 // ── Forgetting ──────────────────────────────────────────────────────────────
 // Without a token, the agent's forget, bound to its project (keys): it hides a pending or
 // provisional note the agent wrote (purged after 7 days), and flags an accepted note
