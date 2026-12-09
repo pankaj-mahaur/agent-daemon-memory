@@ -6,16 +6,19 @@ import assert from "node:assert/strict";
 import { PACKS, PACK_FIELDS, fromPacks } from "../src/packs/registry.mjs";
 import { KIND_NAMES, registerKindsForTest } from "../src/wrapup/kinds.mjs";
 
-test("four packs, each exporting every field as an empty list", () => {
+// What each pack has registered so far (a part adds its own here, in review): the handoff pack's reader (H1) is the first.
+const REGISTERED = { handoff: { tools: 1, kinds: 1, sessionLines: 1 } };
+
+test("four packs, each exporting every field as a list; only what a landed part registered is non-empty", () => {
   assert.deepEqual(PACKS.map((p) => p.name), ["plan", "handoff", "map", "evolve"]);
   assert.deepEqual([...PACK_FIELDS], ["steps", "typedHandlers", "typed", "tools", "kinds", "briefBlocks", "sessionLines", "skills", "stores"]);
-  for (const p of PACKS) for (const f of PACK_FIELDS) assert.deepEqual(p[f], [], `${p.name}.${f}`);
-  for (const f of PACK_FIELDS) assert.deepEqual(fromPacks(f), []);
+  for (const p of PACKS) for (const f of PACK_FIELDS) assert.equal(p[f].length, REGISTERED[p.name]?.[f] ?? 0, `${p.name}.${f}`);
+  for (const f of PACK_FIELDS) assert.equal(fromPacks(f).length, PACKS.reduce((n, p) => n + (REGISTERED[p.name]?.[f] ?? 0), 0), f);
   assert.throws(() => fromPacks("nope"), /unknown field/);
   assert.equal(Object.isFrozen(PACKS), true);
 });
 
-test("with the stubs empty, the registry holds exactly the sixteen core kinds", () => {
+test("the handoff pack replaces a core kind: the registry still holds exactly the sixteen kinds", () => {
   assert.equal(KIND_NAMES.length, 16);
 });
 

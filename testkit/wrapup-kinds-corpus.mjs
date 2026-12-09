@@ -33,10 +33,12 @@ export const CORPUS = [
   { kind: "learning", text: "a lasting sentence here", type: "gotcha" },
   { kind: "learning", text: "a lasting sentence here", type: "nonsense" },
   { kind: "learning", text: "short" },
+  // The handoff kind is the v2 notes body (packs/handoff/kind.mjs); a free-text body is refused (the next two cases).
+  { kind: "handoff", body: '{"next_action":"state, next, files"}' },
   { kind: "handoff", body: "state, next, files" },
   { kind: "handoff" },
   { kind: "handoff", body: "x".repeat(300000) },
-  { kind: "handoff", body: "state", target: "ignored" },
+  { kind: "handoff", body: '{"next_action":"state"}', target: "ignored" },
   { kind: "test-gap", text: "the parser is untested" },
   { kind: "skill-retire", target: "alpha" },
   { kind: "skill-retire", target: "ghost" },

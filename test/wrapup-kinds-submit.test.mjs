@@ -460,12 +460,12 @@ test("invisible and control characters: a rule refuses them, every other kind is
   fs.writeFileSync(path.join(P, "CLAUDE.md"), "# C\n");
   chooseBacklog("BACKLOG.md");
   const { records } = await submitVia(world, [
-    { kind: "handoff", title: "h", body: "state\u001b[31m red" },
+    { kind: "test-gap", title: "h", text: "state\u001b[31m red and untested" },
     { kind: "backlog-item", title: "b", evidence: ev, text: "Add a test\u001b[2K for empty input" },
     { kind: "memory-file", title: "m", evidence: ev, text: "The parser\u0007 lives in src/parser.js" },
     { kind: "rule-suggest", title: "r", evidence: ev, target: "CLAUDE.md", text: "Always use pnpm\u001b[2J here" },
   ]);
-  assert.deepEqual(records.map((r) => r.kind), ["handoff", "backlog-item", "memory-file"], "the rule is refused outright");
+  assert.deepEqual(records.map((r) => r.kind), ["test-gap", "backlog-item", "memory-file"], "the rule is refused outright");
   assert.ok(records.every((r) => r.flagged && r.flags.some((f) => /invisible or control/.test(f))));
 });
 

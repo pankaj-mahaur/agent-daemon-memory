@@ -61,7 +61,7 @@ export const SLOTS = Object.freeze(["validate", "normalize", "resolve", "apply",
 const TIERS = ["A", "B", "C", "-"];
 const NEEDS = ["text", "rule", "ref", "eval", "body", "edits", "append", "retire"];
 const NAME = /^[a-z][a-z0-9-]{1,30}$/;
-const ROW_KEYS = new Set(["name", "tier", "family", "needs", "label", "counts", "schemaText", "appendOnly", "noSupersede", "refTarget", "evidence", "steers", "keyBy", "writesMemory", ...SLOTS]);
+const ROW_KEYS = new Set(["name", "replaces", "tier", "family", "needs", "label", "counts", "schemaText", "appendOnly", "noSupersede", "refTarget", "evidence", "steers", "keyBy", "writesMemory", ...SLOTS]);
 
 const coreRows = new Map(Object.entries(CORE).map(([k, v]) => [k, v]));
 let KINDS_NOW = Object.freeze({});
@@ -117,7 +117,11 @@ function rebuild(extra = []) {
   const rows = new Map(coreRows);
   for (const { pack, item } of items) {
     if (isAugment(item)) continue;
-    checkPackRow(item, pack, rows);
+    // `replaces: true` takes over a core kind of the same name whole (the handoff pack's v2 body replaces the free-text one): the row
+    // brings every slot it needs, and none of the core row's functions carry over. Only a core kind can be replaced, never another pack's.
+    const replaces = item.replaces === true && coreRows.has(item.name);
+    if (item.replaces !== undefined && !replaces) throw new Error(`pack ${pack}: kind ${JSON.stringify(item.name)}: replaces is for a core kind`);
+    checkPackRow(item, pack, replaces ? new Map() : rows);
     rows.set(item.name, { ...item });
   }
   const aug = [];

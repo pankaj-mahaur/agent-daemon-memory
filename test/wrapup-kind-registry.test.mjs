@@ -77,8 +77,8 @@ test("every core kind has an apply function, and the kinds that carry their own 
   assert.deepEqual(has("validate"), ["handoff"]);
   assert.deepEqual(has("normalize"), sorted(["learning", "memory-file", "backlog-item"]));
   assert.deepEqual(has("screen"), sorted(["skill-new", "skill-update", "skill-lesson", "skill-retire"]));
-  assert.deepEqual(has("render"), sorted(["skill-retire", "rule-suggest", "memory-file", "recurring-mistake", "memory-stale"]));
-  assert.deepEqual(has("undo"), ["backlog-item", "memory-file", "rule-suggest"]);
+  assert.deepEqual(has("render"), sorted(["handoff", "skill-retire", "rule-suggest", "memory-file", "recurring-mistake", "memory-stale"]));
+  assert.deepEqual(has("undo"), ["backlog-item", "handoff", "memory-file", "rule-suggest"]);
   assert.equal(slotOf("rule-suggest", "undo").strictSig, true);
   assert.equal(slotOf("memory-file", "undo").strictSig, true);
   assert.equal(slotOf("backlog-item", "undo").strictSig, undefined);
@@ -91,8 +91,9 @@ test("every core kind has an apply function, and the kinds that carry their own 
 test("existing kinds validate as before", () => {
   const base = { title: "A title", why: "w", confidence: 0.8, evidence: ["q"] };
   const v = (o) => validateProposal({ ...base, ...o });
-  assert.equal(v({ kind: "handoff", body: "state" }).ok, true);
-  assert.equal(v({ kind: "handoff", body: "state", target: "ignored" }).p.target, undefined);
+  // (the handoff kind is the v2 notes body: test/handoff-no-legacy.test.mjs)
+  assert.equal(v({ kind: "handoff", body: '{"next_action":"state"}' }).ok, true);
+  assert.equal(v({ kind: "handoff", body: '{"next_action":"state"}', target: "ignored" }).p.target, undefined);
   assert.equal(v({ kind: "handoff" }).why, "no body");
   assert.equal(v({ kind: "learning", text: "a lasting sentence", type: "nonsense" }).p.type, "pattern");
   assert.equal(v({ kind: "learning", text: "a lasting sentence", type: "gotcha" }).p.type, "gotcha");

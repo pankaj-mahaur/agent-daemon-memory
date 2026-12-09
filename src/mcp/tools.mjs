@@ -4,6 +4,8 @@
 // a security boundary: memory_get bumps retrieval counters and memory_feedback
 // writes a usefulness verdict, so neither claims to be read-only.
 
+import { fromPacks } from "../packs/registry.mjs";
+
 export const MAX_RESULTS = 5;
 export const MAX_TIMELINE = 50;
 export const MAX_IDS = 20;
@@ -188,5 +190,10 @@ export const CAPTURE_MODES = Object.freeze(["auto", "tools", "hooks", "off"]);
 /** The tools a server lists: the record tools only with --capture tools or auto (the default); the wrap-up tools unless off. */
 export function toolsFor(capture = "auto") {
   const base = capture === "tools" || capture === "auto" ? [...TOOLS, ...RECORD_TOOLS] : [...TOOLS];
-  return capture === "off" ? base : [...base, ...WRAPUP_TOOLS];
+  return [...(capture === "off" ? base : [...base, ...WRAPUP_TOOLS]), ...packToolDefs()];
 }
+
+/** The packs' tools (packs-2 3.6), as listed: each pack's index.mjs `tools` rows without their `run` body. In pack order. */
+export const packToolDefs = () => fromPacks("tools").map(({ item: { run: _run, ...def } }) => def);
+/** The pack tool of this name (its row, with `run`), or undefined. */
+export const packToolNamed = (name) => fromPacks("tools").find(({ item }) => item.name === name)?.item;

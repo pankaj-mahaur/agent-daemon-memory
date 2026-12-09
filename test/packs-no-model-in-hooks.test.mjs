@@ -28,11 +28,13 @@ test("no pack module calls a model or the network", () => {
   for (const f of files) assert.doesNotMatch(fs.readFileSync(f, "utf8").replace(/\/\/.*$/gm, ""), FORBIDDEN, path.relative(REPO, f));
 });
 
-test("the group reads the registry's sessionLines and today every pack's list is empty", () => {
+test("the group reads the registry's sessionLines: today the handoff pack's line is the only one", () => {
   assert.ok(PACK_FIELDS.includes("sessionLines"));
   assert.deepEqual(PACKS.map((p) => p.name), ["plan", "handoff", "map", "evolve"]);
-  assert.deepEqual(fromPacks("sessionLines"), []);
-  assert.equal(hasPackLines(), false);
+  assert.deepEqual(fromPacks("sessionLines").map((x) => [x.pack, x.item.slot]), [["handoff", "handoff"]]);
+  // The handoff line is available only once a handoff store exists: with none, a session start costs the packs nothing (no settings read, no git).
+  assert.equal(typeof fromPacks("sessionLines")[0].item.available, "function");
+  assert.equal(hasPackLines(), false, "no handoff store in this fresh home");
 });
 
 test("fail-open: odd providers, a throwing getter, a null env and a bad cwd add nothing and do not throw", async () => {

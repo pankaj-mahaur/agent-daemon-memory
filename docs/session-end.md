@@ -45,7 +45,7 @@ never captured as something you said.
 | `doc-update` | The named edits applied to an existing doc: a README, a CHANGELOG, a file under `docs/` | B |
 | `doc-new` | A new file under an existing docs folder | B |
 | `learning` | A note, accepted into this project's memory | A |
-| `handoff` | A file in the project's data folder (`handoffs/`) | A |
+| `handoff` | Notes (next action, blockers, decisions, dead ends) added to this worktree's latest handoff draft and sealed as approved by you ([handoff](handoff.md)). The body is the notes as JSON; the older free-text handoff is refused. Counts against the cap of 3 non-learning proposals. | A |
 | `test-gap` | One line in `handoffs/test-gaps.md`. Never test code. | A |
 | `memory-file` | One note in the project's memory file, in the digest's own format and dedup. It steers future agents like a rule: tier C, never batch. | C |
 | `recurring-mistake` | A note naming a mistake that came back, with the count the store holds for the note it points at; it links to the mistakes report. | A |
@@ -160,7 +160,7 @@ accepted, the loop drops to offer.
 ## Where it lives
 
 Per project, under `<ad root>/memory/wrapup/<project>/`: `sessions/`, `pending/`, `briefs/`,
-`proposals/`, `undo/`, `archive/` (retired skills), `locks/`, `ledger/`. The settings are `<ad root>/memory/wrapup.json`. Accepted handoffs and test gaps are written to the project's `handoffs/` folder (your data folder, or `.agent-daemon/handoffs/` for a repository you ran `ad init` in). The tools are
+`proposals/`, `undo/`, `archive/` (retired skills), `locks/`, `ledger/`. The settings are `<ad root>/memory/wrapup.json`. Accepted test gaps are written to the project's `handoffs/` folder (your data folder, or `.agent-daemon/handoffs/` for a repository you ran `ad init` in). The tools are
 `wrapup_brief` and `wrapup_submit` ([tools](tools.md)).
 
 ## Hosts

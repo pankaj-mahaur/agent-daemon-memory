@@ -43,7 +43,7 @@ import { slugCollides } from "../memory/safety.mjs";
 import { profileNeutralizer } from "../memory/render-safe.mjs";
 import { createMemoryService } from "../memory/service.mjs";
 import { createSession, handle } from "./protocol.mjs";
-import { CAPTURE_MODES, MAX_IDS, MAX_RESULTS, MAX_TIMELINE, toolsFor } from "./tools.mjs";
+import { CAPTURE_MODES, MAX_IDS, MAX_RESULTS, MAX_TIMELINE, packToolNamed, toolsFor } from "./tools.mjs";
 import { captureExplicit } from "../memory/capture.mjs";
 import { hostId } from "../memory/host-ids.mjs";
 import { runMemoryMaintenance } from "../memory/maintenance.mjs";
@@ -171,6 +171,9 @@ async function callTool(name, args) {
     if (s.kind !== "project" && s.kind !== "cross-project") return UNBOUND_TEXT;
     return (await import("../wrapup/tools.mjs")).callWrapupTool(name, args, { scope: s, host: HOST });
   }
+  // A pack's tool (packs/<pack>/index.mjs `tools`): its row answers, with the bound scope; each tool decides for itself what an unbound server means.
+  const packTool = packToolNamed(name);
+  if (packTool) return packTool.run(args ?? {}, { scope: s, env: process.env, host: HOST });
   if (name === "memory_stats" && s.kind !== "project" && s.kind !== "cross-project") return `scope: ${s.kind}${s.kind === "unbound" ? " (no project signal)" : ""}`;
   // Read-only, no store: the verify engine's files for the bound project.
   if (name === "verify_status") {

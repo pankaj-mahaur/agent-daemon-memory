@@ -14,9 +14,9 @@ const SRC = fileURLToPath(new URL("../src", import.meta.url));
 const rel = (f) => path.relative(SRC, f).split(path.sep).join("/");
 
 /** The user-only modules allowed to seal with a pack purpose (and to name those purposes as a signer). */
-const USER_ONLY_PACK_MODULES = ["packs/settings-write.mjs", "packs/plan/approve-hook.mjs"];
+const USER_ONLY_PACK_MODULES = ["packs/settings-write.mjs", "packs/plan/approve-hook.mjs", "packs/handoff/review.mjs"];
 /** Modules that read a pack seal (verifySealed) and may therefore name the purpose. */
-const PURPOSE_READERS = ["packs/settings.mjs", "security/user-seal.mjs"];
+const PURPOSE_READERS = ["packs/settings.mjs", "security/user-seal.mjs", "packs/handoff/review-check.mjs"];
 /** The prompt hook's own handler is the one agent-unreachable path that may be loaded by hooks/. */
 const HOOK_MAY_REACH = ["packs/plan/approve-hook.mjs"];
 
@@ -42,12 +42,19 @@ export function importsOf(text) {
   return out;
 }
 
+/**
+ * Edges the reach check does not follow, each reviewed here. A wrap-up kind row loads its apply body on demand, and that body runs only
+ * behind the review token (wrapup/apply.mjs `must`) and refuses the agent's shell: the registry that holds the row is read by hooks and the
+ * MCP server, but nothing there ever calls `apply`. The edge is named, so a second one is a visible change to this file.
+ */
+const APPLY_EDGES = ["packs/handoff/kind.mjs -> packs/handoff/review.mjs"];
+
 const FILES = walk(SRC);
 const GRAPH = new Map(
   FILES.map((f) => {
     const im = importsOf(fs.readFileSync(f, "utf8"));
     const deps = [...im.static.map((s) => s.spec), ...im.dynamic].filter((s) => s.startsWith(".")).map((s) => path.resolve(path.dirname(f), s)).filter((p) => fs.existsSync(p));
-    return [rel(f), { deps: deps.map(rel), im }];
+    return [rel(f), { deps: deps.map(rel).filter((d) => !APPLY_EDGES.includes(`${rel(f)} -> ${d}`)), im }];
   })
 );
 const reach = (from) => {

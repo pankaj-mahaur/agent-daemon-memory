@@ -140,6 +140,8 @@ hidden by invisible characters or spaced-out letters, and the field shows "[N li
 recorded text steers an agent and cannot make free text safe. The header, the origin and the user-only
 approval records are what hold; the patterns only remove the obvious lines.
 
+A handoff ([handoff](handoff.md)) adds three rules to that. Its facts are collected by the plugin from git and the verify state, never written by a model, and a failing test is kept by name only. The session-start line is numbers and an enumeration; the one free-text value in it, the branch, is capped at 40 characters and screened, so an earlier session cannot plant an instruction there. `notes` (the only model-written text) exist only after you accepted a wrap-up proposal in your own terminal, which seals them with your signer (`handoff-reviewed`): the sealing module is user-only (no hook, MCP tool or pack store imports it, and it refuses the agent's shell), and a reader shows notes only when that seal verifies for exactly those notes. The record itself carries the agent-side MAC, which proves only that this install's engine wrote it.
+
 The switch is also bound to an epoch: a counter that `protect on` raises and every `protect
 off` record carries in its seal, so an old sealed "off" record, copied back, reads as on. The
 epoch is kept as two records sealed with the key, one in `memory/` and one in `hooks/`

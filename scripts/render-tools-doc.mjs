@@ -10,7 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { RECORD_TOOLS, TOOLS, WRAPUP_TOOLS } from "../src/mcp/tools.mjs";
+import { RECORD_TOOLS, TOOLS, WRAPUP_TOOLS, packToolDefs } from "../src/mcp/tools.mjs";
 import { PRODUCT } from "../src/product.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -81,6 +81,15 @@ export function renderToolsDoc() {
     "Listed with every capture mode but `off`. They serve the session-end learning loop (docs/session-end.md): the brief is data about the session, and the submit step stores proposals that wait for your review. Neither tool can apply anything: that is your own review command, in your own terminal.",
     "",
     ...WRAPUP_TOOLS.flatMap((t) => [section(t), ""]),
+    ...(packToolDefs().length
+      ? [
+          "## Pack tools",
+          "",
+          "Listed with every capture mode. Each reads what a pack recorded about an earlier session: a record is data, shown under a fixed header, and never an instruction (docs/packs.md, docs/handoff.md). They read only; nothing here changes a record.",
+          "",
+          ...packToolDefs().flatMap((t) => [section(t), ""]),
+        ]
+      : []),
   ].join("\n");
 }
 
