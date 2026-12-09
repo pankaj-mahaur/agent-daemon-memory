@@ -152,3 +152,50 @@ test("setup's tool.before entry stops a Read of wrapup.key (when a host routes t
   fs.rmSync(path.join(claudeDir, "settings.json"));
   for (const call of [sw, bash]) assert.equal(decision(run(["--plugin"], call)), "deny", `plugin alone: ${call.tool_name}`);
 });
+
+// ---- one creator for wrapup.key ---------------------------------------------------------------------------------------
+
+test("ensureSealKey makes the key once, whoever races: no empty or half-written key is ever read", async () => {
+  const { spawn } = await import("node:child_process");
+  const c = fresh();
+  const code = `import { ensureSealKey } from "${path.join(RUNTIME, "src", "security", "user-seal.mjs")}"; console.log(ensureSealKey(process.argv[1]));`;
+  const runOne = () => new Promise((resolve, reject) => {
+    const p = spawn(process.execPath, ["--input-type=module", "-e", code, c.root], { stdio: ["ignore", "pipe", "pipe"] });
+    let out = "";
+    p.stdout.on("data", (d) => (out += d));
+    p.on("error", reject);
+    p.on("close", (status) => resolve({ status, out: out.trim() }));
+  });
+  const all = await Promise.all(Array.from({ length: 12 }, runOne));
+  for (const r of all) assert.equal(r.status, 0);
+  const keys = new Set(all.map((r) => r.out));
+  assert.equal(keys.size, 1, "every racer got the same key");
+  const [key] = keys;
+  assert.match(key, /^[0-9a-f]{64}$/);
+  assert.equal(fs.readFileSync(SEAL.keyPath(c.root), "utf8").trim(), key);
+  assert.deepEqual(fs.readdirSync(path.join(c.root, "memory")), ["wrapup.key"], "no temp file left");
+});
+
+test("the shared creator waits for a file that is there but still empty (a writer in between) instead of taking it as the value", async () => {
+  const { spawn } = await import("node:child_process");
+  const { readOrCreate } = await import("../src/security/read-or-create.mjs");
+  const c = fresh();
+  const file = path.join(c.root, "memory", "late.key");
+  fs.writeFileSync(file, "");
+  const want = "ab".repeat(32);
+  // Another process fills it in after a moment; this call blocks until it has.
+  const child = spawn(process.execPath, ["-e", `setTimeout(() => require("node:fs").writeFileSync(${JSON.stringify(file)}, ${JSON.stringify(want)}), 150)`], { stdio: "ignore" });
+  const got = readOrCreate(file, () => { throw new Error("must not make a second value"); });
+  assert.equal(got, want);
+  await new Promise((r) => child.on("close", r));
+});
+
+test("wrapup's signer and the user-seal use the same creator and format: one key between them", async () => {
+  const c = fresh();
+  const code = `import { signJson } from "${path.join(RUNTIME, "src", "wrapup", "sign.mjs")}"; import { readSealKey } from "${path.join(RUNTIME, "src", "security", "user-seal.mjs")}"; signJson({ a: 1 }); console.log(readSealKey(process.env.AD_ROOT));`;
+  const e = { ...process.env, AD_ROOT: c.root, HOME: c.home, USERPROFILE: c.home };
+  const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], { env: e, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout.trim(), /^[0-9a-f]{64}$/, "the key sign.mjs made is one user-seal reads");
+  assert.equal(fs.readFileSync(SEAL.keyPath(c.root), "utf8").trim(), r.stdout.trim());
+});

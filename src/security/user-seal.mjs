@@ -20,7 +20,8 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { newKey, readOrCreate } from "./read-or-create.mjs";
 
 export const KEY_FILE = "wrapup.key";
 const KEY_RE = /^[0-9a-f]{64}$/;
@@ -44,19 +45,13 @@ export function readSealKey(root, { fsx = fs } = {}) {
   }
 }
 
-/** The key, made once when there is none. Only the user-only writers call this. */
+/** The key, made once when there is none (by the creator wrapup/sign.mjs shares: temp file, link, re-read). Only setup and the user-only paths call this. */
 export function ensureSealKey(root, { fsx = fs } = {}) {
   const have = readSealKey(root, { fsx });
   if (have) return have;
-  const file = keyPath(root);
-  fsx.mkdirSync(path.dirname(file), { recursive: true });
-  try {
-    fsx.writeFileSync(file, randomBytes(32).toString("hex"), { flag: "wx", mode: 0o600 });
-  } catch (e) {
-    if (e.code !== "EEXIST") throw e;
-  }
-  const k = readSealKey(root, { fsx });
-  if (!k) throw new Error("the signing key in ad's folder isn't readable");
+  // (A file that is there but isn't a key is left alone: readOrCreate returns it, and the check below refuses it.)
+  const k = readOrCreate(keyPath(root), newKey);
+  if (!KEY_RE.test(k)) throw new Error("the signing key in ad's folder isn't readable");
   return k;
 }
 
