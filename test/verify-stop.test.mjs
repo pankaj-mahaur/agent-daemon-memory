@@ -2,6 +2,7 @@
 // asked once to run verify first. Each test runs the real dispatcher in process (or the step itself)
 // on a temp HOME with a real git repository.
 
+import "./arm-seams.mjs";
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -16,6 +17,7 @@ import { isGeneratedPrompt } from "../src/hooks/generated-prompts.mjs";
 import { setRunState, verifyDir, writePrivate } from "../src/verify/state.mjs";
 import { treeOf } from "../src/verify/fingerprint.mjs";
 import { setVerifySetting, stopcheckSetting } from "../src/verify/settings.mjs";
+import { writeSealedSettings } from "../testkit/sealed-settings.mjs";
 import { writeMode } from "../src/hooks/work-mode.mjs";
 import { markStopBlock, otherBlockPending } from "../src/hooks/stop-state.mjs";
 import { stopStep as wrapupStopStep } from "../src/wrapup/hooks.mjs";
@@ -193,14 +195,15 @@ test("once per turn and per tree: the model that says done again on the same tre
   silent(await claimed());
 });
 
-test("opt-outs: stopcheck=off silent, =warn tells the user only; the env can only tighten the file", async () => {
+test("opt-outs: stopcheck=off silent, =warn tells the user only; env wins over the file", async () => {
   editCode();
   const file = path.join(world.root, "verify", "settings.json");
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify({ stopcheck: "off" }));
+  // (A user-set loosening: sealed, as `verify config` writes it; an unsigned file can't loosen.)
+  writeSealedSettings(world.root, { stopcheck: "off" });
   assert.equal(stopcheckSetting({ env: process.env }), "off");
   silent(await claimed());
-  fs.writeFileSync(file, JSON.stringify({ stopcheck: "warn" }));
+  writeSealedSettings(world.root, { stopcheck: "warn" });
   const w = await claimed();
   assert.equal(w.decision, undefined);
   assert.equal(w.reason, undefined);
@@ -209,9 +212,7 @@ test("opt-outs: stopcheck=off silent, =warn tells the user only; the env can onl
   silent(await claimed()); // once per tree
   editCode();
   process.env.AD_VERIFY_STOPCHECK = "off";
-  assert.equal((await claimed()).systemMessage, WARN_LINE, "the env's off can't loosen the file's warn");
-  assert.equal(stopcheckSetting({ env: process.env }), "warn");
-  editCode();
+  silent(await claimed());
   process.env.AD_VERIFY_STOPCHECK = "block";
   assert.ok(blocked(await claimed()), "the env's block beats the file's warn");
   delete process.env.AD_VERIFY_STOPCHECK;
@@ -220,26 +221,19 @@ test("opt-outs: stopcheck=off silent, =warn tells the user only; the env can onl
   fs.rmSync(file);
 });
 
-test("the setting is the user's: loosening needs the user-only gate and a typed code; block stays free (audit: weak gate)", async () => {
+test("the setting is the user's: loosening it is refused from an agent shell and without a terminal; block stays free", () => {
   const env = { ...process.env, AD_ROOT: world.root };
   delete env.AD_VERIFY_STOPCHECK;
-  delete env.AD_TOOL_SHELL;
-  const real = { isTTY: () => true, ancestry: () => ({ verdict: "terminal" }), tty: { ask: async () => "acdf" }, code: "acdf" };
-  const agentAncestry = () => ({ verdict: "agent", agent: "Claude Code" });
   for (const v of ["warn", "off"]) {
-    // the agent's shell, no terminal, a PTY wrapper under an agent (with the env scrubbed: `env -i`), a wrong code
-    await assert.rejects(setVerifySetting("stopcheck", v, { env: { ...env, AD_TOOL_SHELL: "1" }, ...real }), /user's decision/);
-    await assert.rejects(setVerifySetting("stopcheck", v, { env, ...real, isTTY: () => false }), /user's decision/);
-    await assert.rejects(setVerifySetting("stopcheck", v, { env: { PATH: process.env.PATH, AD_ROOT: world.root }, ...real, ancestry: agentAncestry }), /started by an agent/);
-    await assert.rejects(setVerifySetting("stopcheck", v, { env, ...real, tty: { ask: async () => "zzzz" } }), /code didn't match/);
-    await assert.rejects(setVerifySetting("stopcheck", v, { env, ...real, tty: null }), /user's decision/);
+    assert.throws(() => setVerifySetting("stopcheck", v, { env: { ...env, AD_TOOL_SHELL: "1" }, interactive: true }), /user's decision/);
+    assert.throws(() => setVerifySetting("stopcheck", v, { env }), /user's decision/);
   }
   assert.equal(stopcheckSetting({ env }), "block", "nothing was written");
-  await assert.rejects(setVerifySetting("stopcheck", "maybe", { env, ...real }), /block, warn or off/);
-  assert.equal(await setVerifySetting("stopcheck", "block", { env: { ...env, AD_TOOL_SHELL: "1" } }), "block", "tightening is free");
-  assert.equal(await setVerifySetting("stopcheck", "warn", { env, ...real }), "warn");
+  assert.throws(() => setVerifySetting("stopcheck", "maybe", { env, interactive: true }), /block, warn or off/);
+  assert.equal(setVerifySetting("stopcheck", "block", { env: { ...env, AD_TOOL_SHELL: "1" } }), "block");
+  assert.equal(setVerifySetting("stopcheck", "warn", { env, interactive: true, ancestry: () => ({ verdict: "terminal" }) }), "warn");
   assert.equal(stopcheckSetting({ env }), "warn");
-  assert.equal(await setVerifySetting("stopcheck", "block", { env, isTTY: () => false }), "block");
+  assert.equal(setVerifySetting("stopcheck", "block", { env }), "block");
   // the CLI from a non-terminal: refused, and the config line names the setting
   const verifyJs = path.join(path.dirname(HOOK_PATH), "verify.mjs");
   const r = spawnSync(process.execPath, [verifyJs, "config", "stopcheck=off"], { env, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });

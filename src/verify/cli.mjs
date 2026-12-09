@@ -10,8 +10,8 @@
 //   trust-repo [--cwd <dir>]                                              trust this repo's own commands to run (your own terminal)
 // The session's work mode (plan D13) shapes run and trust: read-only and plan-only run no
 // repo scripts (run shows the plan), auto keeps the 60 s agent budget, nonstop runs the full plan.
-// nonstop comes only from the user's session mode record (the mode command): neither --mode nor
-// an environment variable grants it. The environment can only tighten (AD_VERIFY_MODE=read-only).
+// nonstop comes only from the user (the session's mode; an env var may only tighten):
+// --mode can only tighten and never grants it.
 // Exit codes: 0 done (a summary that verified nothing says so), 1 a check failed, 2 usage.
 
 import path from "node:path";
@@ -31,7 +31,7 @@ import { command as productCommand } from "../product.mjs";
 import { adRoot } from "../ad-root.mjs";
 import { MODE_NAMES, combine, currentSession, modeRecordState, readMode, label as modeLabel } from "../hooks/work-mode.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
-import { setVerifySetting, stopcheckSetting, verifySetting } from "./settings.mjs";
+import { envMayLoosen, setVerifySetting, stopcheckSetting, verifySetting } from "./settings.mjs";
 import { lastRunPath, verifyStatus } from "./status.mjs";
 import { treeOf } from "./fingerprint.mjs";
 import { worktreeOf } from "./worktree.mjs";
@@ -55,9 +55,8 @@ const given = (v) => (typeof v === "string" && v.trim() && !v.includes("${") ? v
  * `override` (--mode) only tightens: it is combined with the session's modes and the most
  * restrictive wins. An unknown mode name throws (the CLI exits 2). A session mode record that
  * exists but can't be read fails safe: nothing runs.
- * nonstop is never taken from `override` (an agent chooses that flag) or from the environment (one
- * that can set the hook's env is not the user): it comes only from the session's mode record.
- * AD_VERIFY_MODE can name a tighter mode (read-only, plan-only); nonstop in it is ignored.
+ * nonstop is never taken from `override` (an agent chooses that flag): it comes only from the
+ * user, as the session's mode (AD_VERIFY_MODE=nonstop in the env no longer counts: an env var may only tighten).
  * @returns {{ modes: string[], label: string, runs: boolean, budget: string|null, note: string }}
  */
 export function verifyMode({ cwd, session, override, env = process.env, also = [] } = {}) {
@@ -67,7 +66,7 @@ export function verifyMode({ cwd, session, override, env = process.env, also = [
   // The safer rule: a passed --mode can only tighten, so nonstop in it grants nothing.
   const asked = named.filter((m) => m !== "nonstop");
   const ignoredNonstop = named.length !== asked.length;
-  const envModes = String(env.AD_VERIFY_MODE ?? "").toLowerCase().split(/[+,]/).map((m) => m.trim()).filter((m) => MODE_NAMES.includes(m) && m !== "nonstop");
+  const userNonstop = envMayLoosen() && String(env.AD_VERIFY_MODE ?? "").toLowerCase() === "nonstop" ? ["nonstop"] : [];
   const root = adRoot({ env });
   const s = given(session) ?? given(env.AD_SESSION_ID) ?? given(env.CLAUDE_CODE_SESSION_ID) ?? currentSession(cwd, { root });
   // `also`: more sessions whose modes count too (the model-callable tools pass every session they can
@@ -76,7 +75,7 @@ export function verifyMode({ cwd, session, override, env = process.env, also = [
   const states = all.map((x) => modeRecordState(x, { root }));
   const state = states.includes("corrupt") ? "corrupt" : states.includes("ok") ? "ok" : "missing";
   const sessionModes = all.flatMap((x, i) => (states[i] === "ok" ? readMode(x, { root }).modes : []));
-  const { modes } = combine([...sessionModes, ...envModes, ...asked]);
+  const { modes } = combine([...sessionModes, ...userNonstop, ...asked]);
   const label = modeLabel(modes);
   const ignoredNote = ignoredNonstop && !modes.includes("nonstop") ? "--mode nonstop ignored: only the user sets nonstop" : "";
   const done = (r) => ({ ...r, note: [r.note, ignoredNote].filter(Boolean).join("; ") });
@@ -131,7 +130,16 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
   if (o.cmd === "config") {
     try {
       // `gate`: seams for tests (isTTY, ancestry, tty, code); the real CLI passes none.
-      for (const [k, v] of o.sets) await setVerifySetting(k, v, { env, ...gate });
+      const interactive = gate.interactive ?? Boolean(process.stdin.isTTY && process.stdout.isTTY);
+      for (const [k, v] of o.sets) {
+        // Loosening needs the shared user-only gate (setVerifySetting) and a typed code, like `protect off`.
+        const loosens = (k === "guard" && v === "off") || (k === "stopcheck" && (v === "warn" || v === "off"));
+        if (loosens && interactive && !userOnlyGate({ env, isTTY: () => true, ancestry: gate.ancestry }).ok === false) {
+          const c = await confirmUser({ what: k === "guard" ? "Turn the verify trust guard off (test edits are then not checked)" : `Set the verify Stop check to ${v} (a reply can then say done on unverified code)`, env, isTTY: () => true, ancestry: gate.ancestry, tty: gate.tty, code: gate.code });
+          if (!c.ok) throw new Error(`Loosening ${k} is the user's decision, in your own terminal with a typed code (${c.text.replace(/\s*Nothing changed\.$/, "").replace(/; nothing changed$/, "")}). Nothing changed.`);
+        }
+        setVerifySetting(k, v, { env, interactive, ancestry: gate.ancestry });
+      }
     } catch (e) {
       err(e.message);
       return 2;
@@ -200,7 +208,7 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
  * terminal gets { ok: false, text } and nothing is recorded.
  */
 async function askRepoTrust(trust, { env, gate = {}, out = () => {}, extra = [] }) {
-  const g = userOnlyGate({ env, ...gate });
+  const g = userOnlyGate({ env, isTTY: gate.isTTY, ancestry: gate.ancestry });
   const items = [...trust.items, ...extra];
   const todo = items.filter((i) => !i.trusted);
   if (!g.ok) return { ok: false, text: `verify: this repo's own commands have not been trusted yet, and ${g.text}.` };
@@ -208,7 +216,7 @@ async function askRepoTrust(trust, { env, gate = {}, out = () => {}, extra = [] 
   out(`verify runs this repo's own commands under your account. ${todo.length} not trusted yet in ${trust.root} (hash ${trust.hash}):`);
   for (const i of todo) out(`  ${i.shown}`);
   out("A pass from verify is only as trustworthy as the repo's own tests. A changed command asks again.");
-  const c = await confirmUser({ what: `Trust these ${todo.length} command${todo.length === 1 ? "" : "s"} in ${path.basename(trust.root)} to run`, env, ...gate });
+  const c = await confirmUser({ what: `Trust these ${todo.length} command${todo.length === 1 ? "" : "s"} in ${path.basename(trust.root)} to run`, env, isTTY: gate.isTTY, ancestry: gate.ancestry, tty: gate.tty, code: gate.code });
   if (!c.ok) return { ok: false, text: `verify: ${c.text.replace(/; nothing changed$/, "")}.` };
   grantFingerprints(trust.root, items.map((i) => i.fp), { env });
   return { ok: true };

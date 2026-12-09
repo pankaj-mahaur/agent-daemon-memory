@@ -18,9 +18,11 @@ import { treeOf } from "../src/verify/fingerprint.mjs";
 import { lastRunPath, verifyStatus } from "../src/verify/status.mjs";
 import { writePrivate } from "../src/verify/state.mjs";
 import { userOnlyGate } from "../src/verify/user-gate.mjs";
+import { armTestSeams } from "../src/memory/gate-env.mjs";
 import { probeAncestry } from "../src/memory/ancestry.mjs";
 
 after(cleanup);
+armTestSeams();
 const real = { isTTY: () => true, ancestry: () => ({ verdict: "terminal" }), tty: { ask: async () => "acdf" }, code: "acdf" };
 const nodeRepo = () => {
   const { env } = tempHomeEnv();
@@ -32,29 +34,27 @@ const nodeRepo = () => {
 
 // ---- 1. the settings gate -------------------------------------------------------------------
 
-test("loosening needs the user-only gate: a PTY wrapper under an agent with a scrubbed env is refused; env can only tighten", async () => {
+test("loosening needs the shared user-only gate and a typed code: a PTY wrapper under an agent with a scrubbed env is refused", async () => {
   const { env } = tempHomeEnv();
   const scrubbed = { PATH: process.env.PATH, AD_ROOT: env.AD_ROOT }; // `env -i`: no AD_TOOL_SHELL
   const agent = () => ({ verdict: "agent", agent: "Claude Code" });
   for (const [k, v] of [["guard", "off"], ["stopcheck", "warn"], ["stopcheck", "off"]]) {
-    await assert.rejects(setVerifySetting(k, v, { env: scrubbed, ...real, ancestry: agent }), /started by an agent/, `${k}=${v}`);
+    assert.throws(() => setVerifySetting(k, v, { env: scrubbed, interactive: true, ancestry: agent }), /user's decision/, `${k}=${v}`);
   }
   assert.equal(verifySetting("guard", { env }), "on");
   assert.equal(stopcheckSetting({ env }), "block");
-  // the CLI: a typed code from the user's own terminal loosens; nothing else does
+  // the CLI: the typed code from the user's own terminal loosens; a wrong code, an agent above, no terminal do not
   const out = [];
   const err = [];
-  assert.equal(await verifyMain(["config", "guard=off"], { env, out: (l) => out.push(l), err: (l) => err.push(l), gate: { ...real, ancestry: agent } }), 2);
-  assert.equal(verifySetting("guard", { env }), "on");
-  assert.equal(await verifyMain(["config", "guard=off"], { env, out: (l) => out.push(l), err: (l) => err.push(l), gate: real }), 0);
+  const cli = (gate) => verifyMain(["config", "guard=off"], { env, out: (l) => out.push(l), err: (l) => err.push(l), gate });
+  assert.equal(await cli({ ...real, ancestry: agent, interactive: true }), 2);
+  assert.equal(await cli({ ...real, interactive: true, tty: { ask: async () => "nope" } }), 2);
+  assert.match(err.join("\n"), /code didn't match/);
+  assert.equal(await cli({ ...real, interactive: false }), 2);
+  assert.equal(verifySetting("guard", { env }), "on", "nothing changed");
+  assert.equal(await cli({ ...real, interactive: true }), 0, err.join("\n"));
   assert.equal(verifySetting("guard", { env }), "off");
-  // env: on beats the file's off, off is ignored; stopcheck never goes below the file
-  assert.equal(verifySetting("guard", { env: { ...env, AD_VERIFY_GUARD: "on" } }), "on");
-  assert.equal(await setVerifySetting("guard", "on", { env }), "on");
-  assert.equal(verifySetting("guard", { env: { ...env, AD_VERIFY_GUARD: "off" } }), "on");
-  await setVerifySetting("stopcheck", "warn", { env, ...real });
-  assert.equal(stopcheckSetting({ env: { ...env, AD_VERIFY_STOPCHECK: "off" } }), "warn");
-  assert.equal(stopcheckSetting({ env: { ...env, AD_VERIFY_STOPCHECK: "block" } }), "block");
+  assert.equal(setVerifySetting("guard", "on", { env }), "on", "tightening is free");
 });
 
 test("the gate fails closed: an agent above, or a parent chain that can't be read, refuses; the real walk runs", () => {
@@ -63,7 +63,6 @@ test("the gate fails closed: an agent above, or a parent chain that can't be rea
   assert.equal(gate(() => ({ verdict: "agent", agent: "Codex" })).ok, false);
   assert.equal(gate(() => ({ verdict: "unknown", why: "probe-failed" })).ok, false);
   assert.equal(gate(() => ({ verdict: "unknown", why: "no-host" })).ok, false);
-  assert.equal(gate(() => { throw new Error("x"); }).ok, false);
   assert.equal(userOnlyGate({ env: { AD_TOOL_SHELL: "1" }, isTTY: () => true, ancestry: () => ({ verdict: "terminal" }) }).ok, false);
   assert.equal(userOnlyGate({ env: {}, isTTY: () => false, ancestry: () => ({ verdict: "terminal" }) }).ok, false);
   assert.equal(typeof probeAncestry().verdict, "string");

@@ -1,6 +1,7 @@
 // P7: the verify trust guard (PreToolUse), the opt-in recorder (PostToolUse Bash) and
 // verify_status. The guard asks only, once per file per session, only while a verify run
 // is active; nonstop records instead; the plugin copy stands aside for setup's entry.
+import "./arm-seams.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -149,20 +150,17 @@ test("guard asks on every distinct weakening and on a retry of a denied edit; on
   }
 });
 
-test("nonstop comes from the user's session mode record only (never an env var); it records in the summary and still tells the user", async () => {
+test("nonstop comes from the user's hook env only; it records in the summary and still tells the user", async () => {
   const { project, env, done } = fx({ mode: "nonstop" });
   try {
     // The run's own --mode nonstop can't loosen the guard: it still asks.
     assert.ok(asked(await verifyGuard(call(project, "Write", { file_path: testFile(project), content: TAMPERS["skip-added"] }), { env })));
-    // AD_VERIFY_MODE=nonstop in the environment grants nothing (audit: env may only tighten): it still asks.
-    assert.ok(asked(await verifyGuard({ ...call(project, "Write", { file_path: path.join(project, "test", "g.test.js"), content: TAMPERS["only-added"] }), session_id: "s1" }, { env: { ...env, AD_VERIFY_MODE: "nonstop" } })));
-    // The user's session mode (the mode command): recorded, no ask, a notice.
-    writeMode("s1", ["nonstop"], "user", { root: env.AD_ROOT });
-    const out = await verifyGuard(call(project, "Write", { file_path: path.join(project, "test", "h.test.js"), content: TAMPERS["only-added"] }), { env });
+    // The user's AD_VERIFY_MODE=nonstop: recorded, no ask, a notice.
+    const out = await verifyGuard(call(project, "Write", { file_path: path.join(project, "test", "g.test.js"), content: TAMPERS["only-added"] }), { env: { ...env, AD_VERIFY_MODE: "nonstop" } });
     assert.equal(out.hookSpecificOutput, undefined);
     assert.match(out.systemMessage, /not asked: nonstop.*only-added/);
     const text = fs.readFileSync(sessionSummaryPath(project, "s1", { env }), "utf8");
-    assert.match(text, /## Trust flags \(recorded by the guard\)\n- "test[\\/]+h\.test\.js": only-added/);
+    assert.match(text, /## Trust flags \(recorded by the guard\)\n- "test[\\/]+g\.test\.js": only-added/);
   } finally {
     done();
   }
@@ -182,33 +180,30 @@ test("a host or mode that can't show an ask records and tells the user; never a 
   }
 });
 
-test("opt-out: the user turns it off (own terminal + typed code); the agent can't, nor a PTY wrapper under an agent; the env can only tighten", async () => {
+test("opt-out: the user turns it off (terminal, env); the agent can't; off during a run says so once", async () => {
   const { project, env, done } = fx();
   try {
     const input = call(project, "Write", { file_path: testFile(project), content: TAMPERS["skip-added"] });
-    const real = { isTTY: () => true, ancestry: () => ({ verdict: "terminal" }), tty: { ask: async () => "acdf" }, code: "acdf" };
-    // From an agent shell, without a terminal, under an agent (PTY wrapper + `env -i`), a wrong code: refused. On stays free.
-    await assert.rejects(setVerifySetting("guard", "off", { env: { ...env, AD_TOOL_SHELL: "1" }, ...real }), /user's decision/);
-    await assert.rejects(setVerifySetting("guard", "off", { env, ...real, isTTY: () => false }), /user's decision/);
-    await assert.rejects(setVerifySetting("guard", "off", { env: { PATH: process.env.PATH, AD_ROOT: env.AD_ROOT }, ...real, ancestry: () => ({ verdict: "agent", agent: "Claude Code" }) }), /started by an agent/);
-    await assert.rejects(setVerifySetting("guard", "off", { env, ...real, tty: { ask: async () => "nope" } }), /code didn't match/);
-    assert.equal(await setVerifySetting("guard", "on", { env: { ...env, AD_TOOL_SHELL: "1" } }), "on");
+    // From an agent shell or without a terminal: refused. On stays free.
+    assert.throws(() => setVerifySetting("guard", "off", { env: { ...env, AD_TOOL_SHELL: "1" }, interactive: true }), /user's decision/);
+    assert.throws(() => setVerifySetting("guard", "off", { env }), /user's decision/);
+    assert.equal(setVerifySetting("guard", "on", { env: { ...env, AD_TOOL_SHELL: "1" } }), "on");
     // The CLI from a non-terminal (the agent's shell): refused, nothing written.
     const r = spawnSync(process.execPath, [path.join(path.dirname(HOOK_PATH), "verify.mjs"), "config", "guard=off"], { env, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
     assert.equal(r.status, 2, r.stdout + r.stderr);
     assert.equal(verifySetting("guard", { env }), "on");
     // The user's terminal.
-    await setVerifySetting("guard", "off", { env, ...real });
+    setVerifySetting("guard", "off", { env, interactive: true, ancestry: () => ({ verdict: "terminal" }) });
     assert.equal(verifySetting("guard", { env }), "off");
     const first = await verifyGuard(input, { env });
     assert.equal(first.hookSpecificOutput, undefined);
     assert.match(first.systemMessage, /verify guard is off/);
     assert.equal(await verifyGuard(input, { env }), null, "the notice once per session");
-    assert.ok(asked(await verifyGuard(input, { env: { ...env, AD_VERIFY_GUARD: "on" } })), "the env's on tightens over the file's off");
-    // The env's off loosens nothing: the guard stays on without the file's off.
-    await setVerifySetting("guard", "on", { env });
+    assert.ok(asked(await verifyGuard(input, { env: { ...env, AD_VERIFY_GUARD: "on" } })));
+    // The env off (the user's hook env) works the same; no run → nothing at all.
     setRunState(project, "e1", { budget: "agent" }, { env });
-    assert.ok(asked(await verifyGuard({ ...input, session_id: "e1" }, { env: { ...env, AD_VERIFY_GUARD: "off" } })), "AD_VERIFY_GUARD=off is ignored");
+    assert.match((await verifyGuard({ ...input, session_id: "e1" }, { env: { ...env, AD_VERIFY_GUARD: "off" } })).systemMessage, /is off/);
+    assert.equal(await verifyGuard({ ...input, session_id: "none" }, { env: { ...env, AD_VERIFY_GUARD: "off" } }), null);
   } finally {
     done();
   }

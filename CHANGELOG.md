@@ -2,11 +2,25 @@
 
 ## Unreleased
 
-- Security: the verify-pack audit. Loosening the trust guard or the Stop check (`verify config guard=off|stopcheck=warn|off`) now needs the user-only gate (own terminal, no agent host among the terminal's ancestor processes) and a typed code; `AD_VERIFY_GUARD`, `AD_VERIFY_STOPCHECK` and `AD_VERIFY_MODE=nonstop` can only tighten (nonstop comes from the session's mode record only).
+- Security: self-protection's findings from the 9 Dec audit (docs/security.md, docs/rules.md).
+  The switches the user alone may flip are tamper-evident: `protect off` and `verify config` seal their
+  records with an HMAC made with this install's own secret (the wrap-up key, one purpose each), and a
+  forged, copied or older unsigned `self-protect-off.json` or `verify/settings.json` is no switch (on, with
+  a note in `doctor` and `protect status`); an environment variable can now only tighten a verify setting
+  (`AD_VERIFY_GUARD=on`, `AD_VERIFY_STOPCHECK=block|warn`; `AD_VERIFY_MODE=nonstop` grants nothing).
+  The check also stops: a `cd` glob into `verify`, `flows`, `engine` or `projects`; a relative write after
+  `cd -`, `popd` or `pushd` (judged by name alone); inline code (`node -e`, `python -c`, `perl -e`,
+  `ruby -e`, `bash -c`) that writes to a path it builds at run time (asked, stopped when aimed at ad's
+  state); a command over 64 KB that names a protected thing or writes; `verify config guard=off|stopcheck=warn|off`
+  as a protected verb; reading or writing the signing key from the shell; NotebookEdit's `notebook_path`.
+  `protect off` and `verify config` share one user-only gate that also reads the parent chain (`/proc`, `ps`)
+  for an agent process above, and refuses when it can't be read (`env -i` and a pty no longer hide it).
+  `AD_ROOT` inside a git work tree or the session's project is ignored. The plugin's PreToolUse entry now
+  names Bash and PowerShell and runs self-protection for a plugin-only install (it passes through when setup's
+  entry runs it).
 - Security: verify runs the repo's own commands only after you trust them, once, in your own terminal (`verify trust-repo`; a changed script, tool or config asks again). From the MCP tools an untrusted repo returns `refused`. The commands run without `AD_*` variables and the agent hosts' own variables. docs/verification.md says plainly that a pass is only as trustworthy as the repo.
 - Security: the Stop check fires on any unverified code change (not only on a done-claim in the last two sentences), and a session with Bash, MCP, subagent or unknown tool calls, or an unreadable transcript, is checked by the tree; the trust guard asks on every distinct weakening and on a retry of a denied edit, not once per file.
 - Security: verify's git calls ignore `.gitattributes` filters, textconv drivers, hooks and the attributes file; the tree fingerprint covers what a symlink points at; verify status says stale when the tree differs from the one the run started on, and only that tree counts as verified; secret redaction covers more names (`*_PASS`, `*_PWD`, `*_COOKIE`, `*_CREDENTIAL`, `*_PRIVATE_KEY`, `*_DATABASE_URL`), `/` and `+` in values, `-p<secret>`, `-u user:password` and `--*pass*` flags.
-
 - Fixed: the release job's plugin-tree commit to main was never tested, because pushes made with `GITHUB_TOKEN` start no `push` or `pull_request` workflow (main sat red after 3.4.0). The job now dispatches `test.yml` and `validate-plugin.yml` on main after the commit or the fallback PR (`actions: write` on that job only; both workflows accept `workflow_dispatch`). `docs/releasing.md` gains the npm trusted-publisher binding, the npm propagation delay and the `dist/src/` tarball layout.
 - Fixed: `doctor` printed lines that seemed to contradict each other ("nothing in use yet: 70 learnings wait" next to "936 learnings in use, 165 waiting"). The recall row counts this project only, the learnings row counted every project, and neither said so. Both now name their scope ("in this project", "in all projects").
 

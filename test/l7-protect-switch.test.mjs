@@ -28,6 +28,7 @@ after(() => fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 30, retry
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLI = path.join(RUNTIME, "src", "memory-install", "cli.mjs");
 const SW = await import("../src/hooks/self-protect-switch.mjs");
+const SEAL = await import("../src/security/user-seal.mjs");
 const { protectMain, writeOff, clearOff } = await import("../src/memory/protect-cli.mjs");
 const SP = await import("../src/hooks/self-protect.mjs");
 const TB = await import("../src/hooks/tool-before.mjs");
@@ -60,7 +61,8 @@ test("readSwitch: only a well-formed, unexpired off record is off; everything el
   const c = fresh();
   const at = (rec) => {
     fs.rmSync(c.file, { force: true });
-    if (rec !== undefined) fs.writeFileSync(c.file, typeof rec === "string" ? rec : JSON.stringify(rec));
+    // A record object is written sealed (as `protect off` writes it); a string is written as it is (a corrupt or forged file).
+    if (rec !== undefined) fs.writeFileSync(c.file, typeof rec === "string" ? rec : JSON.stringify(SEAL.sealRecord(rec, SEAL.SEAL_PURPOSE.protectOff, { root: c.root })));
     return SW.readSwitch({ root: c.root, now: T0.getTime() });
   };
   const good = { v: 1, off: true, since: iso(-60_000), until: iso(3_600_000) };
@@ -103,10 +105,12 @@ test("off: with the token and the typed code it writes the file; the default is 
   assert.equal(r.code, 0, r.text);
   assert.match(r.text, /self-protection: off since 2026-12-09 10:00 UTC \(until 2026-12-09 11:00 UTC\)/);
   assert.match(r.text, /rules and the starter safety policy still run/);
-  assert.deepEqual(JSON.parse(fs.readFileSync(c.file, "utf8")), { v: 1, off: true, since: iso(0), until: iso(3_600_000) });
+  const { mac, ...written } = JSON.parse(fs.readFileSync(c.file, "utf8"));
+  assert.deepEqual(written, { v: 1, off: true, since: iso(0), until: iso(3_600_000) });
+  assert.match(mac, /^[0-9a-f]{64}$/, "sealed with the install's key");
   assert.equal(SW.readSwitch({ root: c.root, now: T0.getTime() }).off, true);
   assert.equal((fs.statSync(c.file).mode & 0o077) === 0 || process.platform === "win32", true, "private to the user");
-  assert.deepEqual(fs.readdirSync(path.dirname(c.file)), ["self-protect-off.json"], "no temp file left");
+  assert.deepEqual(fs.readdirSync(path.dirname(c.file)).sort(), ["self-protect-off.json", "wrapup.key"], "no temp file left (the signing key is made with the first seal)");
   const back = await run(["on"], c);
   assert.equal(back.code, 0);
   assert.match(back.text, /self-protection: on\./);
@@ -246,7 +250,7 @@ test("the rules and the safety policy are not touched by protect off", async () 
   await run(["off", "--until-resume"], c);
   assert.deepEqual(fs.readdirSync(c.root).sort(), before, "no other file in ad's root appeared or went");
   assert.equal(fs.readFileSync(path.join(c.root, "guards.json"), "utf8"), '{"keep":true}');
-  assert.deepEqual(fs.readdirSync(path.join(c.root, "memory")), ["self-protect-off.json"]);
+  assert.deepEqual(fs.readdirSync(path.join(c.root, "memory")).sort(), ["self-protect-off.json", "wrapup.key"]);
   // Pausing rules doesn't touch it either (rules-cli writes the store and guards only).
   const src = fs.readFileSync(path.join(RUNTIME, "src", "memory", "rules-cli.mjs"), "utf8");
   assert.ok(!/self-protect-switch|protect-cli/.test(src), "rules-cli doesn't know the switch");

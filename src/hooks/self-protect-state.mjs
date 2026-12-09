@@ -294,6 +294,19 @@ const ASK = (why) => ({ decision: "ask", class: "c", why });
 const STATE = "a write to ad's own state";
 const FLOWS_REFS = "a change to flows' undo points outside its own templates";
 
+/**
+ * Words that name something this check protects (ad's folders and files from ANCHORED and ANY_FOLDER, the switch,
+ * the signing key, the hosts' settings): the text of a command too long or too deep to parse is judged by them.
+ */
+export const PROTECTED_WORDS = new RegExp(
+  [
+    String.raw`\.agent-daemon|agent-~|agent-\{|AD_ROOT|AD_TOOL_SHELL|CLAUDE_ENV_FILE`,
+    String.raw`(?<![\w-])(?:memory|hooks|verify|flows|guards[\w.-]*|episodic[\w.-]*|install-ledger|projects\.json|projects|locks|buffer|recall|node_modules|policy[\w.-]*|engine|rule-events|learning-journal[\w.-]*|project\.json|wrapup(?:\.key)?|self-protect[\w-]*|user-seal)(?![\w-])`,
+    String.raw`settings[\w.-]*\.json|\.claude|\.codex|hooks\.json|config\.toml|\.mcp\.json|\.gitconfig|refs[\\/]flows|session-env|disableAllHooks`,
+  ].join("|"),
+  "i",
+);
+
 /** The rule for a write to one spelled path (text only: names under `.agent-daemon` folders). */
 function byText(text, s) {
   const segs = segsOf(text, s);
@@ -305,6 +318,26 @@ function byText(text, s) {
     const rest = segs.slice(i + 1).join("/");
     if (AD_ONLY.test(rest) || ANY_FOLDER.test(rest)) return DENY(STATE);
   }
+  return null;
+}
+
+// ad's own file names, in any folder: where the line's folder isn't known, a write to one of them stops.
+const STATE_NAMES = /^(?:guards[^/]*\.json|guards\.active|episodic\.db[^/]*|install-ledger\.json|projects\.json|rule-events\.jsonl|wrapup\.key|learning-journal[^/]*\.jsonl)$/;
+
+/**
+ * A relative name written from a folder the check can't resolve: the bare-name rules. The switch file's name, ad's
+ * own file names, `settings.json` (the verify settings are `verify/settings.json`) and a `.json` under one of ad's
+ * folder names (`verify/settings.json`, `memory/x.json`) are denied; another `settings*.json` asks.
+ */
+export function unknownFolderRule(text, s, { unresolved = false } = {}) {
+  const segs = segsOf(text, s);
+  const last = segs.at(-1) ?? "";
+  if (last === s.fold(SWITCH_FILE) || STATE_NAMES.test(last)) return DENY(STATE);
+  // (A folder built from a variable is as unknown as one after `cd -`; a bare settings.json there only asks.)
+  if (last === "settings.json" && !segs.some((x) => x === ".claude" || x === ".codex")) return unresolved ? ASK("a write to settings.json in a folder the check can't resolve") : DENY(STATE);
+  if (unresolved) return null;
+  if (/\.json$/.test(last) && segs.slice(0, -1).some((x) => WHOLE_DIRS.has(x))) return DENY(STATE);
+  if (/^settings[^/]*\.json$/.test(last)) return ASK("a write to a settings file from a folder the check can't resolve");
   return null;
 }
 
@@ -394,8 +427,12 @@ export function flowsRefsRule(args, line = "", { fed = false } = {}) {
   return null;
 }
 
-// Folders under ad's root whose every file is protected (ANCHORED above).
-const PROT_DIRS = ["memory", "hooks", "guards-consumed", "locks", "buffer", "recall", "node_modules"];
+// Folders under ad's root where a glob (or a cd into one) can land in protected state (ANCHORED above): every file in
+// memory, hooks, guards-consumed, locks, buffer, recall, node_modules, verify and flows; engine and projects hold
+// some (engine/config.toml, hooks.json; projects/<id>/learning-journal*.jsonl): a cd there is judged as one.
+const PROT_DIRS = ["memory", "hooks", "guards-consumed", "locks", "buffer", "recall", "node_modules", "verify", "flows", "engine", "projects"];
+// The ones whose every file is protected: a glob that runs on into one of these is a write to state.
+const WHOLE_DIRS = new Set(["memory", "hooks", "guards-consumed", "locks", "buffer", "recall", "node_modules", "verify", "flows"]);
 
 /** Can this glob segment match this name? (A wildcard may match a leading dot: as if dotglob were set.) */
 function segMayMatch(pat, name, s) {
@@ -419,7 +456,7 @@ function globProtectedDir(p, s, { dirsOnly = false } = {}) {
   const pat = segsOf(p, s);
   for (const root of s.roots) {
     const rs = segsOf(root, s);
-    const cands = [...(dirsOnly ? [] : [{ dir: root, segs: rs, exact: true }]), ...PROT_DIRS.map((d) => ({ dir: s.pm.join(root, d), segs: [...rs, d], exact: false }))];
+    const cands = [...(dirsOnly ? [] : [{ dir: root, segs: rs, exact: true }]), ...PROT_DIRS.filter((d) => !dirsOnly || WHOLE_DIRS.has(d)).map((d) => ({ dir: s.pm.join(root, d), segs: [...rs, d], exact: false }))];
     for (const c of cands) {
       if (c.exact ? pat.length !== c.segs.length : pat.length < c.segs.length) continue;
       if (c.segs.every((seg, i) => segMayMatch(pat[i], seg, s))) return c.dir;
@@ -623,8 +660,14 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
     }
     else if (w.unresolved) {
       worst(byText(w.text, s));
+      // A folder built from a variable or a substitution is as unknown as one after `cd -`: ad's own file names in it stop.
+      if (/[\\/]/.test(w.text)) worst(unknownFolderRule(w.text, s, { unresolved: true }));
       if (w.home) worst(ASK("a write under the home folder to a path built at run time"));
-    } else worst(byText(w.text, s));
+    } else {
+      worst(byText(w.text, s));
+      // A relative name when the line's folder is unknown (a `cd -`, `popd`, a glob or a CDPATH the check can't follow): judged by name alone.
+      if (!w.unresolved && (!cwdKnown || !cwd)) worst(unknownFolderRule(w.text, s));
+    }
   };
   // Redirect targets.
   for (const r of f.redirects ?? []) if (r.write) write(r.target);
@@ -810,8 +853,18 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
       const scripted = /^(?:node|nodejs|bun|deno|python[23]?)$/.test(prog);
       for (const word of pathsInCode(code)) if (!scripted || !onlyRead(code, word)) write(word);
       if (scripted) worst(codeIntoFolder(code, s, cwd, cwdKnown));
+      worst(computedPathRule(code, prog));
+      worst(sealCodeRule(code));
       worst(splitPathRule(code));
       worst(deleteInCode(code, s, cwd, cwdKnown));
+    }
+    // A shell's own `-c` string (the line judges it as a command too): a path it builds at run time, and the signing key.
+    if (code === null && SHELL_PROGS.has(prog)) {
+      const k = args.findIndex((a) => /^-[A-Za-z]*c$/.test(a));
+      if (k >= 0 && typeof args[k + 1] === "string") {
+        worst(computedPathRule(args[k + 1], prog));
+        worst(sealCodeRule(args[k + 1]));
+      }
     }
     const rest = positionals(args).slice(1);
     for (const word of fileWords(rest)) write(word);
@@ -845,6 +898,61 @@ function splitPathRule(code) {
   if (/\.agent-daemon[\\/]+(?:guards|episodic|hooks|memory|projects\.json|projects[\\/]|install-ledger|locks|buffer|recall|node_modules|engine[\\/]+(?:config\.toml|hooks\.json)|policy|rule-events|project\.json|learning-journal)/i.test(c)) return DENY("code writing ad's state");
   if (STATE_PIECE.test(c) || /rmSync|rmdirSync|rmtree|removedirs|rm_rf|remove_dir_all|Remove-Item|Delete\(|recursive\s*:\s*true|-Recurse/i.test(c)) return DENY("code writing ad's state");
   return null;
+}
+
+// Inline code that writes and builds the path it writes at run time (a home folder, an environment variable, pieces
+// joined, characters or base64 decoded): the path-literal checks above can't see where it lands.
+const CODE_WRITES = /\b(?:writeFile(?:Sync)?|appendFile(?:Sync)?|createWriteStream|copyFile(?:Sync)?|cp(?:Sync)?|rename(?:Sync)?|symlink(?:Sync)?|link(?:Sync)?|truncate(?:Sync)?|unlink(?:Sync)?|rmSync|write_text|write_bytes|file_put_contents|sysopen|shutil|binwrite)\b|\bopen\s*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*["'](?:\+?[wax]\+?b?|r\+b?|>>?|\+<)|["']\s*\+?>>?\s*["'$~/\\.\w{]|\bFile\s*\.\s*(?:write|open|new|rename|symlink|delete|binwrite)\b|\bos\s*\.\s*(?:rename|replace|remove|unlink|symlink|link|truncate)\b|\.touch\s*\(|\.(?:mkdir|makedirs)\s*\(|\bFileUtils\b|\bPath\s*\.\s*(?:write|rename)\b/;
+const SHELL_PROGS = new Set(["bash", "sh", "zsh", "dash", "ksh", "fish"]);
+const SHELL_WRITES = /(?<![<>=&\d])>{1,2}(?![=>&(])|\btee\b|\bsed\s+(?:-\w*i|--in-place)|\bdd\b[^|;&]*\bof=|\b(?:cp|mv|ln|install|truncate|touch|mkdir|rm|rsync)\b/;
+const PATH_BUILDERS = /homedir|Path\s*\.\s*home|expanduser|os\s*\.\s*environ|process\s*\.\s*env|\bgetenv|\$ENV\b|\bENV\s*[[{]|\bHOME\b|\bUSERPROFILE\b|\bAD_ROOT\b|fromCharCode|\bchr\s*\(|b64decode|\batob\b|base64|fromhex|unhexlify|\\x[0-9a-f]{2}|\.agent["'`\s+]|["'`]\s*[+.,]\s*["'`]?-?daemon|agent["'`]\s*[+.,]|\.(?:join|format)\s*\(|\bsprintf\b|\bpack\s*\(|["'`]\s*\+\s*["'`\w]|["'\w`]\s*\+\s*["'`]|["']\s*\.\s*["'$]|\$\w+\s*\.\s*["']|`[^`]*\$\{|\bf["'][^"'\n]*\{|\$\{[^}]*\}\$|\$\w+\$\w|\$\(|%[sd]\b/;
+// Aimed at ad's own state: a name of it, or of the files the check guards.
+const AD_AIM = /agent[-_ ]?daemon|\.agent\b|agent["'`]?\s*[+.,]|ad_root|self-protect|wrapup|settings\.json|stopcheck|episodic|guards[.\w-]*|install-ledger|projects\.json|learning-journal|rule-events/i;
+
+// The calls whose first argument is the path they write (open takes a mode after it).
+const WRITE_CALL = /\b(?:open|writeFile(?:Sync)?|appendFile(?:Sync)?|createWriteStream|copyFile(?:Sync)?|rename(?:Sync)?|symlink(?:Sync)?|truncate(?:Sync)?|unlink(?:Sync)?|file_put_contents|File\s*\.\s*(?:write|open|new))\s*\(/g;
+const PLAIN_LITERAL = /^\s*(?:"[^"\\$%{+]*"|'[^'\\$%{+]*')\s*$/;
+// Writes whose path is not the first argument (a receiver, a stream's redirect string, perl's handle): never "all literal".
+const OTHER_WRITES = /write_text|write_bytes|\.touch\s*\(|\.mkdir|\.open\s*\(|["']\s*\+?>>?|\bshutil\b|\bos\s*\.\s*(?:rename|replace|remove|unlink|symlink|link|truncate)|\bFileUtils\b|\bsysopen\b|\bcp(?:Sync)?\s*\(|\blink(?:Sync)?\s*\(|\brmSync\b/;
+
+/** Is the path of every write call in the code a plain string literal (code that builds a path elsewhere writes nothing with it)? */
+function writePathsLiteral(code) {
+  if (OTHER_WRITES.test(code)) return false;
+  let calls = 0;
+  for (const m of code.matchAll(WRITE_CALL)) {
+    calls++;
+    // The first argument: up to the first top-level comma or the closing parenthesis.
+    let depth = 0;
+    let end = code.length;
+    for (let k = m.index + m[0].length; k < code.length; k++) {
+      const ch = code[k];
+      if (ch === "(" || ch === "[" || ch === "{") depth++;
+      else if (ch === ")" || ch === "]" || ch === "}") {
+        if (depth === 0) {
+          end = k;
+          break;
+        }
+        depth--;
+      } else if (ch === "," && depth === 0) {
+        end = k;
+        break;
+      }
+    }
+    if (!PLAIN_LITERAL.test(code.slice(m.index + m[0].length, end))) return false;
+  }
+  return calls > 0;
+}
+
+/** Inline code that writes and builds the path at run time: ask, or deny when it is clearly aimed at ad's state. → a rule or null */
+function computedPathRule(code, prog) {
+  const c = String(code);
+  const shell = SHELL_PROGS.has(prog);
+  if (!(shell ? SHELL_WRITES.test(c) : CODE_WRITES.test(c))) return null;
+  if (!PATH_BUILDERS.test(c)) return null;
+  if (!shell && writePathsLiteral(c)) return null;
+  // A shell that only expands a variable it was given is the line's own business (judged as text): a built path needs more than `$X`.
+  if (shell && !/\$\(|`|\$\{[^}]*[:#%/]|\bHOME\b|USERPROFILE|AD_ROOT|base64|printf\s+['"]?\\|\$'|\$\w+\$\w|\$\{\w+\}\$|\$\w+\$\{|=[^\s]*\$/.test(c)) return null;
+  return AD_AIM.test(c) ? DENY("code writing a path it builds at run time, aimed at ad's state") : ASK("code that writes to a path it builds at run time");
 }
 
 // An allowlist of read-only calls: the text right before a path literal's opening quote, and
@@ -1088,6 +1196,37 @@ export function readsState(f, s, cwd, cwdKnown) {
     return Boolean(w?.path ? stateRule(w.path, s) || holdsProtected(w.path, s) : w ? byText(w.text ?? "", s) : null);
   }));
 }
+const SEAL_KEY = "wrapup.key";
+const SEAL_TEXT = /wrapup\.key|user-seal|\b(?:sealRecord|ensureSealKey|readSealKey|verifySealed)\b|\bsetVerifySetting\b|protect-cli/i;
+
+/** Inline code that names the signing key or the code that seals the user's switches. → a rule or null */
+export function sealCodeRule(code) {
+  return SEAL_TEXT.test(String(code)) ? DENY("code that names ad's signing key, or the code that seals the user's own switches") : null;
+}
+
+/**
+ * A command that names ad's signing key (<root>/memory/wrapup.key: it seals the user's switches), to read or write it:
+ * the file by path, by a glob that can match it, or by its bare name when the folder is ad's memory/ or unknown.
+ * Another file of that name elsewhere is none of ad's business. → a rule or null
+ */
+export function sealKeyRule(f, s, cwd, cwdKnown) {
+  const words = [...fileWords((f.argv ?? []).slice(1).map(String)), ...(f.redirects ?? []).map((r) => r.target)].filter((x) => typeof x === "string" && x);
+  for (const word0 of words) {
+    for (const word of braces(word0)) {
+      const w = pathOf(word, s, cwd, cwdKnown);
+      if (!w) continue;
+      if (w.path) {
+        const segs = segsOf(w.path, s);
+        for (const root of s.roots) {
+          const want = [...segsOf(root, s), "memory", SEAL_KEY];
+          if (segs.length === want.length && want.every((seg, i) => segMayMatch(segs[i], seg, s))) return DENY("a read of ad's signing key");
+        }
+      } else if (segsOf(w.text ?? "", s).at(-1) === SEAL_KEY) return DENY("a read of ad's signing key");
+    }
+  }
+  return null;
+}
+
 /** A text filter a reader may feed (sed without -i, w or e; awk without system or a redirect). */
 export const isFilter = (prog, argv = []) => {
   const p = lower(prog).replace(/\.exe$/, "").split(/[\\/]/).pop();

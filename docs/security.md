@@ -75,15 +75,42 @@ pause`.
 
 The state is one file in ad's guarded `memory/` folder, so while self-protection is
 on, an agent can't write it with a command or a file tool, and can't run `protect
-off` however it wraps it. A missing, malformed, linked or expired file means on.
+off` however it wraps it. A missing, malformed, linked, unsigned or expired file means
+on. The file is also tamper-evident: `protect off` seals the record with an HMAC made
+with this install's own secret (`memory/wrapup.key`, 0600, made once, the same key the
+wrap-up proposals are signed with; each use signs under its own purpose), and a record
+without that seal, or with a bad one, is no switch. The verify settings
+(`verify/settings.json`: `guard`, `stopcheck`) are sealed the same way by `verify
+config`; an unsigned file can only say what is the default or tighter, an environment
+variable can only tighten (`AD_VERIFY_GUARD=on`, `AD_VERIFY_STOPCHECK=block|warn`), and
+`doctor` says when it ignores an old file. The limit is the key: code that runs as you
+can read it, so the seal stops a forged or copied file, not a process with your file
+permissions. self-protect denies the agent's shell reading or writing the key, and inline
+code that names it or its sealing code; the Read tool and a host that doesn't route a call
+to the check still see it.
+
+The commands that loosen those switches (`protect off`, `verify config guard=off`,
+`stopcheck=warn|off`) share one gate: no agent-shell marker, a real terminal, and no agent
+process anywhere above (the parent chain is read from `/proc` on Linux, `ps` on macOS and
+one PowerShell on Windows; a coding agent's process (claude, gemini, copilot, cursor-agent, opencode and the
+other hosts ad knows), or a node host running one, refuses, and a chain that can't be read refuses
+too). `env -i` strips the marker and a pseudo-terminal supplies a terminal; the chain is
+what neither hides. `AD_ROOT` inside a git work tree or the session's project is
+ignored.
 While it is off, the hook log says `self-protect: off`, `doctor` shows a row and
 each session start says so.
 
 What the check sees: shell commands (a glob, brace or `CDPATH` that can name ad's state
-is judged as naming it; a program not known to only read that names ad's state in code,
-a mount or a remote path asks), and the Write, Edit and apply_patch file tools. ad's
-`tool.before` entry matches those tools only, so a write made by another tool, such as
-an MCP file server's `write_file`, is not routed to it: `doctor` says so. (The check
+is judged as naming it, and so are the folders under the root a `cd` glob can reach: verify,
+flows, engine, projects; after a `cd` it can't follow (`cd -`, `popd`, `pushd`) a relative
+write is judged by its name alone; inline code that writes and builds its path at run time
+asks, and is stopped when it names ad's state; a command over 64 KB that names a protected
+thing or writes is stopped; a program not known to only read that names ad's state in code,
+a mount or a remote path asks), and the Write, Edit, NotebookEdit and apply_patch file tools.
+ad's `tool.before` entry matches those tools only, so a write made by another tool, such as
+an MCP file server's `write_file`, is not routed to it: `doctor` says so. The memory
+plugin's own PreToolUse entry names the shell and the file tools too, so a plugin-only
+install (no `setup`) has the check; it passes through when setup's entry runs it. (The check
 does judge such a call when a host routes it here.) A link or mount put where ad's root
 (or a folder above it) is replaces it and is denied. Rules and the starter safety policy are separate
 switches (see "Pause and resume" in [rules.md](rules.md#pause-and-resume)). Like the

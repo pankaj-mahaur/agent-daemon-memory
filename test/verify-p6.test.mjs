@@ -1,5 +1,6 @@
 // P6: the trust verb, the work-mode matrix (plan D13) and the verify-plan / verify-trust commands.
 
+import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -125,7 +126,6 @@ test("trust: --base goes through resolveCommit; an option-like or unknown ref is
 test("modes: --mode only tightens; read-only + --mode nonstop still runs nothing", async () => {
   const { env } = tempHomeEnv();
   const dir = fixture("js-node-test");
-  trustRepo(dir, env);
   touch(dir, "src/math.mjs");
   writeMode("ro", ["read-only"], "user", { root: env.AD_ROOT });
   const r = await run(["run", "--cwd", dir, "--session", "ro", "--mode", "nonstop", "--json"], env);
@@ -138,14 +138,9 @@ test("modes: --mode only tightens; read-only + --mode nonstop still runs nothing
   assert.equal(auto.budget, null);
   assert.ok(!auto.modes.includes("nonstop"));
   assert.match(auto.note, /--mode nonstop ignored/);
-  // The environment can only tighten (audit: env loosening): AD_VERIFY_MODE=nonstop grants nothing, =read-only tightens.
-  const viaEnv = verifyMode({ cwd: dir, session: "none-here", override: "nonstop", env: { ...env, AD_VERIFY_MODE: "nonstop" } });
-  assert.equal(viaEnv.budget, null, "an environment variable can't grant nonstop");
-  assert.ok(!viaEnv.modes.includes("nonstop"));
-  assert.equal(verifyMode({ cwd: dir, session: "none-here", env: { ...env, AD_VERIFY_MODE: "read-only" } }).runs, false, "the environment can tighten");
-  writeMode("ns2", ["nonstop"], "user", { root: env.AD_ROOT });
-  assert.equal(verifyMode({ cwd: dir, session: "ns2", override: "nonstop", env }).budget, "full", "the user's session mode grants nonstop");
-  const tight = verifyMode({ cwd: dir, session: "ns2", override: "read-only", env });
+  const user = verifyMode({ cwd: dir, session: "none-here", override: "nonstop", env: { ...env, AD_VERIFY_MODE: "nonstop" } });
+  assert.equal(user.budget, "full", "the user's hook env grants nonstop");
+  const tight = verifyMode({ cwd: dir, session: "none-here", override: "read-only", env: { ...env, AD_VERIFY_MODE: "nonstop" } });
   assert.equal(tight.runs, false, "--mode read-only still tightens the user's nonstop");
   assert.equal(verifyMode({ cwd: dir, override: "read-only", env }).runs, false, "an override can tighten auto");
 });

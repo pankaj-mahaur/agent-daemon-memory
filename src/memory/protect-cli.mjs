@@ -16,6 +16,7 @@ import { PRODUCT, command as pinned } from "../product.mjs";
 import { ownTerminalWhy } from "./dialog-code.mjs";
 import { parseFor } from "./rules-cli.mjs";
 import { readSwitch, spanText, switchPath } from "../hooks/self-protect-switch.mjs";
+import { SEAL_PURPOSE, sealRecord } from "../security/user-seal.mjs";
 
 async function askLine(q) {
   const readline = await import("node:readline/promises");
@@ -35,11 +36,12 @@ export const protectUsage = ({ fromAgent = false, command = (v) => `ad ${v}` } =
     ? `usage: ${command("protect status")} · ${command("protect on")}`
     : [`usage: ${command("protect status")}`, `       ${command("protect on")}`, `       ${command("protect off")} [--for 30m|1h|1d | --until-resume]`].join("\n");
 
-/** Switch self-protection off (writes the file). until: a Date, or null for until `protect on`. */
+/** Switch self-protection off (writes the sealed file). until: a Date, or null for until `protect on`. */
 export function writeOff({ root, until = null, now = new Date() } = {}) {
   const file = switchPath(root);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const rec = { v: 1, off: true, since: now.toISOString(), until: until ? until.toISOString() : null };
+  // Sealed with the install's secret: readSwitch takes no other record as off (security/user-seal.mjs).
+  const rec = sealRecord({ v: 1, off: true, since: now.toISOString(), until: until ? until.toISOString() : null }, SEAL_PURPOSE.protectOff, { root });
   const tmp = `${file}.${process.pid}.tmp`;
   fs.rmSync(tmp, { force: true });
   fs.writeFileSync(tmp, `${JSON.stringify(rec, null, 2)}\n`, { mode: 0o600, flag: "wx" });
@@ -114,7 +116,8 @@ export async function protectMain(argv = [], o = {}) {
       out(`${name} self-protection: off ${spanText(s)}. The rules and the starter safety policy are separate and unchanged.`);
       if (!fromAgent) out(`  Turn it on: \`${command("protect on")}\``);
     } else {
-      out(`${name} self-protection: on${s.why === "expired" ? " (an earlier pause ran out)" : ""}.`);
+      const note = s.why === "expired" ? " (an earlier pause ran out)" : s.why === "unsigned" || s.why === "bad-seal" ? " (a switch file is there, but this install didn't sign it: it counts as on; `protect on` removes it)" : "";
+      out(`${name} self-protection: on${note}.`);
       if (!fromAgent) out(`  Turn it off for a while: \`${command("protect off")} [--for 30m|1h|1d | --until-resume]\` (your own terminal).`);
     }
     return 0;
