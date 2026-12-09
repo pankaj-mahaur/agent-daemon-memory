@@ -175,6 +175,65 @@ Before the first change to a file it keeps the original under
 `~/.agent-daemon/memory/backups/<host>/`, and records what it did in
 `~/.agent-daemon/memory/install-ledger.json`.
 
+## The flow plugin (optional)
+
+`flow` is the second plugin of the same marketplace: the typed presets (`/flow:build`, `/flow:fix`,
+`/flow:critique`, `/flow:iterate`, `/flow:parallel`, `/flow:project`, and `/flow:next` to pick one). It is
+not part of memory and nothing changes without it. `install` offers it after memory's own steps:
+
+- In a terminal: one question, `Also add the flow plugin (presets like /flow:build, /flow:fix)? [y/N]`.
+  The default is no, and `--yes` never answers it.
+- In a script, a pipe or CI: no question. One line says how (`install --flows`). `--flows` opts in; `--no-flows`
+  skips the offer and the line. A repair never offers it.
+- Once flow is installed by us (recorded, and still there: a plugin you removed in `/plugin` is not put back),
+  every later `install` keeps it current without asking (an older plugin is updated, Codex files are
+  re-rendered), unless you pass `--no-flows`.
+- `--flows` that can't be honoured (memory uses its MCP entry on Claude Code) is said before anything changes, with the
+  way out (install memory's plugin from `/plugin`, then `install --flows`), and exits 1 (2 when Codex was done).
+
+**Claude Code.** The plugin comes through Claude Code's own commands, the same plugin route memory has:
+`claude plugin marketplace add pankaj-mahaur/agent-daemon-memory` (only when the `agent-daemon` marketplace
+isn't known yet), then `claude plugin install flow@agent-daemon --scope user`. Claude Code installs memory
+as flow's dependency when it is missing (`>=3.4.0-0 <4`: a beta counts). With no `claude` on the PATH, or with
+`AD_SKIP_CLAUDE_CLI=1`, nothing is run and install prints the `/plugin` lines to type, as it does for memory.
+The install's success is read from `claude plugin list --json` (`errors[]`), never from an exit code: an
+install whose dependency is missing exits 0 and the plugin still fails to load, and install says so.
+One route per host: flow needs memory's plugin, so on a machine where memory uses its MCP entry
+(`--no-plugin`, `--no-setup`) flow isn't added to Claude Code, and install says how to switch. A
+`flow@…` plugin that is already installed (your own, or the preview marketplace's) is never doubled.
+Claude Code 2.1.314 or later (the plugin's hooks use the exec form).
+
+**Codex.** Flows' own setup writes the presets as skill folders (`$CODEX_HOME/skills/flow-<name>/`, each with
+a marker and a sha) and its agents as TOML files (`$CODEX_HOME/agents/flow-<role>.toml`, a marker on the first
+line). They run through memory's launcher, so install memory for Codex first. A folder or file of the same
+name that isn't flows', or that you edited, is kept as it is and reported. Workspaces on Codex are not
+guarded by a hook. In the default `workspace-write` sandbox `.git` is read-only, so a run that can't make its
+separate workspace falls back to editing in place and says so in the approval.
+
+**doctor** shows rows only when flow is installed:
+
+| Code | Says |
+|---|---|
+| `flows.installed` | the plugin is recorded, its files are there, it is turned on (a failure when the files are gone, advice when you turned it off) |
+| `flows.version` | flow and memory are the same version (advice when they differ or the memory plugin is missing) |
+| `flows.dependency` | memory satisfies flow's range: `claude plugin list --json` `errors[]` when `claude` is there, the plugin files otherwise |
+| `flows.workflows` | whether `CLAUDE_CODE_DISABLE_WORKFLOWS` switches the Workflow tool off, and what that means: the presets then run as inline skills and their guarantees are the model's discretion |
+| `flows.codex` | the skill folders and agent files, their version, and any that went missing |
+| `flows.start` | the "start here" commands |
+
+After the readiness blocks it prints **Start here**: at most 8 commands (`/flow:next`, the presets,
+`doctor`), spelled `$flow-build` for Codex-only installs.
+
+**uninstall** removes only what flow's own record (`~/.agent-daemon/flows/ledger.json`) says it added: the
+plugin (`claude plugin uninstall flow@agent-daemon --scope user`; one you had before, or one from another
+marketplace, is kept), the marketplace only if install added it and no plugin of it is left (memory
+counts), the Codex skill folders and agent files that are still unchanged, the allow rules `flows allow --write`
+wrote, the skills index and the enforcement matcher. A file you changed or that isn't flows' stays, with a
+line saying so. `--purge-data` also deletes flows' run data (`runs/`, `sessions/`, `inplace/` under
+`~/.agent-daemon/flows/`) after you type `delete flows data` (it takes `--force` while ad itself uses the same folder, and `--host` does not narrow it); settings and accepted overlays stay, and so
+do undo points in your repos (`refs/flows`) and workspaces under `.claude/worktrees/flows-*`
+(`flows status` lists them with the clean-up commands).
+
 ## Doctor, repair, status, uninstall
 
 ```sh
@@ -187,7 +246,7 @@ npx agent-daemon-memory@beta uninstall     # --host <id> for one host
 After its checks, `doctor` prints a Readiness section: one block per host that
 is set up, with a line for each feature the installed version has (recall,
 rules, the starter safety policy, the hooks), and each gap ends with the one
-command that fixes it. It only reads. In `doctor --json` these rows carry
+command that fixes it. It changes nothing (with the flow plugin installed it runs `claude plugin list --json`, a read-only listing, unless `AD_SKIP_CLAUDE_CLI=1`). In `doctor --json` these rows carry
 `section: "readiness"`: they are advice, not failures, so a script that scores
 `ok` should skip them.
 
@@ -195,7 +254,7 @@ command that fixes it. It only reads. In `doctor --json` these rows carry
 both MCP handshakes. Its codes: `node.version`, `node.path`, `sqlite.driver`,
 `db.open`, `db.schema`, `db.stray`, and per host `config.parse`, `entry`,
 `command.exists`, `smoke.legacy`, `smoke.modern`, `capture.double`, `route.double` (Claude Code: the installer's entry and the plugin both serve memory),
-`entry.duplicate`; `pkg.stale` when an older version is installed; `hooks.trust`
+`entry.duplicate`; `pkg.stale` when an older version is installed; `flows.*` when the [flow plugin](#the-flow-plugin-optional) is installed; `hooks.trust`
 (Codex: whether you trusted setup's hooks in `/hooks`: trusted, not reviewed yet,
 changed since you trusted them, or turned off).
 
@@ -244,7 +303,8 @@ launcher starts, even when every host is already set up. `--purge-data` also del
 (`~/.agent-daemon/verify`: summaries, evidence, settings) after you
 type `delete my memory`; it refuses while ad itself uses the same memory,
 unless you add `--force`. Without it the verification state stays and uninstall lists it
-under "Left on disk".
+under "Left on disk". Uninstall also takes back what the flow plugin added (above), and with `--purge-data`
+asks a second question for flows' run data.
 
 ## Acceptance record (beta testers)
 
