@@ -738,12 +738,14 @@ function resolve(cmd, dialect, os) {
   const out = [];
   let words = cmd.words.slice();
   const nested = [];
+  // Drop leading words while `skip` says so, in one cut: a loop of shift() moves the whole array each time (a run of 30 000 `!` or `{` was quadratic).
+  const dropLeading = (skip) => { let i = 0; while (i < words.length && skip(words[i])) i++; if (i) words = words.slice(i); };
   if (dialect === "bash") {
-    while (words.length && !words[0].quoted && BASH_KEYWORDS.has(words[0].text)) words.shift();
+    dropLeading((w) => !w.quoted && BASH_KEYWORDS.has(w.text));
     if (words.length && !words[0].quoted && BASH_HEADERS.has(words[0].text)) return out;
-    while (words.length && isAssignment(words[0])) words.shift();
+    dropLeading(isAssignment);
   } else if (dialect === "powershell") {
-    while (words.length && !words[0].quoted && PS_KEYWORDS.has(lower(words[0].text))) words.shift();
+    dropLeading((w) => !w.quoted && PS_KEYWORDS.has(lower(w.text)));
     // $x = …, [type]$x += …: the right side runs.
     while (words.length >= 2 && /^(?:\[[^\]]*\])*\$[\w:{}]+$/.test(words[0].text) && /^[+\-*/%]?=$/.test(words[1].text)) words = words.slice(2);
     if (words.length && /^\$[\w:{}]*$/.test(words[0].text) && !words[0].call) return out; // an expression
@@ -754,14 +756,17 @@ function resolve(cmd, dialect, os) {
     if (words.length && /^@/.test(words[0].text)) words[0] = { ...words[0], text: words[0].text.slice(1) };
     if (words.length && /^(?:rem|::)$/i.test(words[0].text)) return out;
     // if [/i] [not] (exist x | errorlevel n | defined v | a==b | a op b) cmd; for … do cmd
-    while (words.length && /^(?:if|else)$/i.test(words[0].text)) {
-      words.shift();
-      if (words[0] && /^\/i$/i.test(words[0].text)) words.shift();
-      if (words[0] && /^not$/i.test(words[0].text)) words.shift();
-      if (words[0] && /^(?:exist|errorlevel|defined|cmdextversion)$/i.test(words[0].text)) words = words.slice(2);
-      else if (words[1] && /^(?:equ|neq|lss|leq|gtr|geq)$/i.test(words[1].text)) words = words.slice(3);
-      else words = words.slice(1);
+    // (A cursor, not shift()/slice(1): each of those moves the whole array, and a run of `if` words is long.)
+    let at = 0;
+    while (at < words.length && /^(?:if|else)$/i.test(words[at].text)) {
+      at++;
+      if (words[at] && /^\/i$/i.test(words[at].text)) at++;
+      if (words[at] && /^not$/i.test(words[at].text)) at++;
+      if (words[at] && /^(?:exist|errorlevel|defined|cmdextversion)$/i.test(words[at].text)) at += 2;
+      else if (words[at + 1] && /^(?:equ|neq|lss|leq|gtr|geq)$/i.test(words[at + 1].text)) at += 3;
+      else at += 1;
     }
+    if (at) words = words.slice(at);
     if (words.length && /^for$/i.test(words[0].text)) {
       const k = words.findIndex((w) => /^do$/i.test(w.text));
       if (k < 0) return out;
