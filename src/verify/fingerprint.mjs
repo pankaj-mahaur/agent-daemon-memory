@@ -10,22 +10,102 @@
 // git runs with no shell and no fsmonitor; the index is a temporary file in the verify folder and never the
 // repository's own, so the user's index is untouched. A failure gives null and a null fingerprint never matches.
 
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { resolveCommand, resolvedArgv, execFileSyncNoShell } from "../safe-spawn.mjs";
 import { verifyDir, writePrivate } from "./state.mjs";
+import { safeGit } from "./git-safe.mjs";
 
 export const META_FOLDER = ".flows-meta";
 const SHA = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
-const DROP = ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_NAMESPACE", "GIT_CEILING_DIRECTORIES"];
+const LINKS_FOLDER = ".verify-symlink-targets";
+const MAX_LINKS = 200;
+const MAX_TARGET_FILES = 2000;
+const MAX_TARGET_BYTES = 32 * 1024 * 1024;
 
 // `timeout` is ms, or an absolute deadline ({deadline}: ms since the epoch) from which each call takes what is left.
-function runGit(dir, args, env, extra = {}, timeout = 30000) {
+// git runs through git-safe.mjs: no filter, textconv, hook or attributes file from the repo runs.
+function runGit(git, args, extra = {}, timeout = 30000) {
   if (typeof timeout === "object") timeout = Math.max(1, Math.min(timeout.timeoutMs ?? 30000, timeout.deadline - Date.now()));
-  const clean = { ...env, ...extra };
-  for (const k of DROP) if (!(k in extra)) delete clean[k];
-  const [cmd, argv] = resolvedArgv(resolveCommand("git", { env: clean }), ["-c", "core.fsmonitor=false", "-c", "core.quotepath=off", ...args]);
-  return execFileSyncNoShell(cmd, argv, { cwd: dir, encoding: "utf8", maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"], timeout, env: clean }).trim();
+  return git(args, { extra, timeout }).trim();
+}
+
+const sha256 = (b) => crypto.createHash("sha256").update(b).digest("hex");
+
+/** A digest of what a symlink points at: a file's content, or a folder's files (capped); null when it points at nothing readable. */
+function targetDigest(abs) {
+  let files = 0;
+  let bytes = 0;
+  const walk = (p) => {
+    const st = fs.statSync(p);
+    if (st.isFile()) {
+      files++;
+      bytes += st.size;
+      if (files > MAX_TARGET_FILES || bytes > MAX_TARGET_BYTES) return `big:${files}:${bytes}`;
+      return sha256(fs.readFileSync(p));
+    }
+    if (!st.isDirectory()) return "other";
+    const h = crypto.createHash("sha256");
+    for (const n of fs.readdirSync(p).sort()) {
+      if (n === ".git") continue;
+      let d;
+      try {
+        d = walk(path.join(p, n));
+      } catch {
+        d = "unreadable";
+      }
+      h.update(`${n}\0${d}\0`);
+      if (files > MAX_TARGET_FILES || bytes > MAX_TARGET_BYTES) break;
+    }
+    return h.digest("hex");
+  };
+  try {
+    return walk(abs);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * git stores a symlink as its link text, so a change behind a link (a file outside the repository, one in an
+ * ignored folder) would not move the fingerprint. For each symlink whose target the index does not hold, add a
+ * synthetic entry under .verify-symlink-targets/ whose blob is the target's content digest. A tree with no such
+ * link has no extra entry, so its fingerprint is the plain git tree (what flows' snapshots compare against).
+ */
+function addSymlinkTargets(dir, git, e, budget) {
+  const listing = runGit(git, ["ls-files", "-s", "-z"], e, budget).split("\0").filter(Boolean);
+  const held = new Set();
+  const links = [];
+  for (const rec of listing) {
+    const m = /^(\d+) [0-9a-f]+ \d\t([\s\S]*)$/.exec(rec);
+    if (!m) continue;
+    held.add(m[2]);
+    if (m[1] === "120000") links.push(m[2]);
+  }
+  if (!links.length) return;
+  const top = fs.realpathSync(runGit(git, ["rev-parse", "--show-toplevel"], e, budget) || dir);
+  const heldDirs = new Set();
+  for (const f of held) for (let d = path.posix.dirname(f); d && d !== "."; d = path.posix.dirname(d)) heldDirs.add(d);
+  const entries = [];
+  for (const rel of links.slice(0, MAX_LINKS)) {
+    let target;
+    try {
+      target = fs.realpathSync(path.join(top, rel));
+    } catch {
+      entries.push([rel, "dangling"]);
+      continue;
+    }
+    const within = path.relative(top, target).split(path.sep).join("/");
+    const inside = within && !within.startsWith("..") && !path.isAbsolute(within);
+    // A target the index already holds (a tracked file, or a folder with tracked files) is in the tree on its own.
+    if (inside && (held.has(within) || heldDirs.has(within))) continue;
+    entries.push([rel, targetDigest(target) ?? "unreadable"]);
+  }
+  if (links.length > MAX_LINKS) entries.push(["(more)", `${links.length}`]);
+  for (const [rel, digest] of entries) {
+    const blob = git(["hash-object", "-w", "--no-filters", "--stdin"], { extra: e, timeout: 30000, input: `${rel}\0${digest}\n` }).trim();
+    runGit(git, ["update-index", "--add", "--cacheinfo", `100644,${blob},${LINKS_FOLDER}/${sha256(rel).slice(0, 24)}`], e, budget);
+  }
 }
 
 export function treeOf(dir, { env = process.env, timeoutMs = 30000, deadline = Infinity } = {}) {
@@ -35,9 +115,11 @@ export function treeOf(dir, { env = process.env, timeoutMs = 30000, deadline = I
     writePrivate(index, ""); // creates the folder, 0700
     fs.rmSync(index, { force: true });
     const e = { GIT_INDEX_FILE: index };
-    runGit(dir, ["read-tree", "HEAD"], env, e, budget);
-    runGit(dir, ["add", "-A", "--", ":/", `:(exclude,literal)${META_FOLDER}`], env, e, budget);
-    const sha = runGit(dir, ["write-tree"], env, e, budget);
+    const git = safeGit(dir, env);
+    runGit(git, ["read-tree", "HEAD"], e, budget);
+    runGit(git, ["add", "-A", "--", ":/", `:(exclude,literal)${META_FOLDER}`], e, budget);
+    addSymlinkTargets(dir, git, e, budget);
+    const sha = runGit(git, ["write-tree"], e, budget);
     return SHA.test(sha) ? sha : null;
   } catch {
     return null;
@@ -49,7 +131,7 @@ export function treeOf(dir, { env = process.env, timeoutMs = 30000, deadline = I
 export function treeOfRef(dir, ref, { env = process.env } = {}) {
   if (typeof ref !== "string" || !ref || ref.startsWith("-") || /[\0\r\n]/.test(ref) || ref.length > 200) return null;
   try {
-    const sha = runGit(dir, ["rev-parse", "--verify", "-q", "--end-of-options", `${ref}^{tree}`], env);
+    const sha = runGit(safeGit(dir, env), ["rev-parse", "--verify", "-q", "--end-of-options", `${ref}^{tree}`]);
     return SHA.test(sha) ? sha : null;
   } catch {
     return null;
@@ -60,7 +142,7 @@ export function treeOfRef(dir, ref, { env = process.env } = {}) {
 export function changedPaths(dir, a, b, { env = process.env, timeoutMs = 30000, deadline = Infinity } = {}) {
   for (const x of [a, b]) if (typeof x !== "string" || !x || x.startsWith("-") || /[\0\r\n]/.test(x) || x.length > 200) return null;
   try {
-    return runGit(dir, ["diff-tree", "-r", "--name-only", "-z", a, b], env, {}, { timeoutMs, deadline }).split("\0").filter(Boolean);
+    return runGit(safeGit(dir, env), ["diff-tree", "-r", "--name-only", "--no-textconv", "-z", a, b], {}, { timeoutMs, deadline }).split("\0").filter(Boolean);
   } catch {
     return null;
   }

@@ -379,9 +379,12 @@ test("doctor: the guard's hook entry per host, the settings and the recorder's e
   // Recorder off: no row for it.
   fs.writeFileSync(path.join(t.adRoot, "verify", "settings.json"), JSON.stringify({ guard: "on", recorder: "off" }));
   assert.deepEqual(find(D.verifyChecks(ctx), "verify.recorder"), []);
-  // The env wins, as it does for the engine.
-  const envCtx = makeContext({ env: { ...t.env, AD_VERIFY_GUARD: "off" }, home: t.h, root: t.adRoot, viaLauncher: true, platform: "linux", resolve: () => null, out: () => {} });
-  assert.equal(find(D.verifyChecks(envCtx), "verify.settings")[0].ok, false);
+  // The env can only tighten, as it does for the engine: off is ignored, on beats a file that says off.
+  const envCtx = (v) => makeContext({ env: { ...t.env, AD_VERIFY_GUARD: v }, home: t.h, root: t.adRoot, viaLauncher: true, platform: "linux", resolve: () => null, out: () => {} });
+  assert.equal(find(D.verifyChecks(envCtx("off")), "verify.settings")[0].ok, true, "the env's off loosens nothing");
+  fs.writeFileSync(path.join(t.adRoot, "verify", "settings.json"), JSON.stringify({ guard: "off", recorder: "off" }));
+  assert.equal(find(D.verifyChecks(envCtx("on")), "verify.settings")[0].ok, true, "the env's on beats the file's off");
+  assert.equal(find(D.verifyChecks(envCtx("off")), "verify.settings")[0].ok, false);
 });
 
 test("doctor: the state folder's size, and a large one is advice, not a failure", () => {

@@ -12,6 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { resolveGit, resolvedArgv } from "../safe-spawn.mjs";
+import { safeGitEnv, safeGitPrefix } from "./git-safe.mjs";
 import { nativeStacks } from "./detect-native.mjs";
 
 export { isGoTestFile, isRustTestFile, isJvmTestFile } from "./detect-native.mjs";
@@ -174,8 +175,9 @@ function git(cwd, args) {
   }
   if (!resolved?.cmd) return null;
   try {
-    const [cmd, argv] = resolvedArgv(resolved, ["-c", "core.quotepath=off", ...args]);
-    const r = spawnSync(cmd, argv, { cwd, encoding: "utf8", timeout: 10_000, windowsHide: true, shell: false });
+    // No filter, textconv, hook or attributes file from the repo runs (git-safe.mjs).
+    const [cmd, argv] = resolvedArgv(resolved, [...safeGitPrefix(resolved, cwd), ...args]);
+    const r = spawnSync(cmd, argv, { cwd, encoding: "utf8", timeout: 10_000, windowsHide: true, shell: false, env: safeGitEnv(process.env, { drop: [] }) });
     return r.status === 0 ? r.stdout : null;
   } catch {
     return null;
@@ -193,7 +195,7 @@ export function gitChanges(cwd) {
   const top = git(cwd, ["rev-parse", "--show-toplevel"]);
   if (top == null) return null;
   const head = git(cwd, ["rev-parse", "--verify", "-q", "HEAD"]);
-  const tracked = head ? git(cwd, ["diff", "--name-only", "--diff-filter=ACMR", "HEAD", "--"]) ?? "" : git(cwd, ["diff", "--name-only", "--diff-filter=ACMR", "--cached", "--"]) ?? "";
+  const tracked = head ? git(cwd, ["diff", "--name-only", "--no-textconv", "--no-ext-diff", "--diff-filter=ACMR", "HEAD", "--"]) ?? "" : git(cwd, ["diff", "--name-only", "--no-textconv", "--no-ext-diff", "--diff-filter=ACMR", "--cached", "--"]) ?? "";
   const untracked = git(cwd, ["ls-files", "--others", "--exclude-standard", "--full-name"]) ?? "";
   const files = [...new Set(`${tracked}\n${untracked}`.split(/\r?\n/).map((s) => s.trim()).filter(Boolean))].sort();
   const prefix = (git(cwd, ["rev-parse", "--show-prefix"]) ?? "").trim();

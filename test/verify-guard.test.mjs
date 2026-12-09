@@ -11,11 +11,12 @@ import { pathToFileURL } from "node:url";
 import { verifyGuard, parsePatch, guardApplies, fileKey, absOf, showPath } from "../src/verify/guard.mjs";
 import { setRunState, clearRunState, verifyDir, sessionSummaryPath, writePrivate, runStatePath, bindSession, takeBoundSession } from "../src/verify/state.mjs";
 import { setVerifySetting, verifySetting } from "../src/verify/settings.mjs";
+import { writeMode } from "../src/hooks/work-mode.mjs";
 import { recordBash, isTestRun } from "../src/verify/recorder.mjs";
 import { verifyStatus } from "../src/verify/status.mjs";
 import { HOOK_PATH, routesFor, ALWAYS_STEPS } from "../src/hooks/routes.mjs";
 import { verifyCommand } from "../src/memory-install/command-skills.mjs";
-import { fixture, touch, tempHomeEnv } from "../testkit/verify-fixtures.mjs";
+import { fixture, touch, tempHomeEnv, trustRepo } from "../testkit/verify-fixtures.mjs";
 
 // The other hook host (no asks; a patch tool), by its key in the route table.
 const OTHER_HOST = Object.keys(ALWAYS_STEPS).find((h) => h !== "claude");
@@ -122,7 +123,7 @@ test("guard is a no-op without an active verify run (missing, other session, exp
   }
 });
 
-test("guard asks at most once per file per session; another file or session asks again", async () => {
+test("guard asks on every distinct weakening and on a retry of a denied edit; one call reaching both entries is one ask (audit: once per file)", async () => {
   const { project, env, done } = fx();
   try {
     const w = (file, sid = "s1") => verifyGuard({ ...call(project, "Write", { file_path: file, content: TAMPERS["only-added"] }), session_id: sid }, { env });
@@ -136,22 +137,32 @@ test("guard asks at most once per file per session; another file or session asks
     setRunState(project, "s3", { budget: "agent" }, { env });
     const both = await Promise.all([w(testFile(project), "s3"), w(testFile(project), "s3")]);
     assert.equal(both.filter(asked).length, 1);
+    // A retry of a denied edit (a new tool call, the same weakening) asks again; the same call twice (setup entry + plugin copy) is one ask.
+    setRunState(project, "s4", { budget: "agent" }, { env });
+    const call4 = (content, id) => ({ ...call(project, "Write", { file_path: testFile(project), content }), session_id: "s4", tool_use_id: id });
+    assert.ok(asked(await verifyGuard(call4(TAMPERS["only-added"], "toolu_1"), { env })));
+    assert.equal(await verifyGuard(call4(TAMPERS["only-added"], "toolu_1"), { env }), null, "same call id: one ask");
+    assert.ok(asked(await verifyGuard(call4(TAMPERS["only-added"], "toolu_2"), { env })), "retry after a denial asks again");
+    assert.ok(asked(await verifyGuard(call4(TAMPERS["skip-added"], "toolu_3"), { env })), "a different weakening asks again");
   } finally {
     done();
   }
 });
 
-test("nonstop comes from the user's hook env only; it records in the summary and still tells the user", async () => {
+test("nonstop comes from the user's session mode record only (never an env var); it records in the summary and still tells the user", async () => {
   const { project, env, done } = fx({ mode: "nonstop" });
   try {
     // The run's own --mode nonstop can't loosen the guard: it still asks.
     assert.ok(asked(await verifyGuard(call(project, "Write", { file_path: testFile(project), content: TAMPERS["skip-added"] }), { env })));
-    // The user's AD_VERIFY_MODE=nonstop: recorded, no ask, a notice.
-    const out = await verifyGuard(call(project, "Write", { file_path: path.join(project, "test", "g.test.js"), content: TAMPERS["only-added"] }), { env: { ...env, AD_VERIFY_MODE: "nonstop" } });
+    // AD_VERIFY_MODE=nonstop in the environment grants nothing (audit: env may only tighten): it still asks.
+    assert.ok(asked(await verifyGuard({ ...call(project, "Write", { file_path: path.join(project, "test", "g.test.js"), content: TAMPERS["only-added"] }), session_id: "s1" }, { env: { ...env, AD_VERIFY_MODE: "nonstop" } })));
+    // The user's session mode (the mode command): recorded, no ask, a notice.
+    writeMode("s1", ["nonstop"], "user", { root: env.AD_ROOT });
+    const out = await verifyGuard(call(project, "Write", { file_path: path.join(project, "test", "h.test.js"), content: TAMPERS["only-added"] }), { env });
     assert.equal(out.hookSpecificOutput, undefined);
     assert.match(out.systemMessage, /not asked: nonstop.*only-added/);
     const text = fs.readFileSync(sessionSummaryPath(project, "s1", { env }), "utf8");
-    assert.match(text, /## Trust flags \(recorded by the guard\)\n- "test[\\/]+g\.test\.js": only-added/);
+    assert.match(text, /## Trust flags \(recorded by the guard\)\n- "test[\\/]+h\.test\.js": only-added/);
   } finally {
     done();
   }
@@ -171,30 +182,33 @@ test("a host or mode that can't show an ask records and tells the user; never a 
   }
 });
 
-test("opt-out: the user turns it off (terminal, env); the agent can't; off during a run says so once", async () => {
+test("opt-out: the user turns it off (own terminal + typed code); the agent can't, nor a PTY wrapper under an agent; the env can only tighten", async () => {
   const { project, env, done } = fx();
   try {
     const input = call(project, "Write", { file_path: testFile(project), content: TAMPERS["skip-added"] });
-    // From an agent shell or without a terminal: refused. On stays free.
-    assert.throws(() => setVerifySetting("guard", "off", { env: { ...env, AD_TOOL_SHELL: "1" }, interactive: true }), /user's decision/);
-    assert.throws(() => setVerifySetting("guard", "off", { env }), /user's decision/);
-    assert.equal(setVerifySetting("guard", "on", { env: { ...env, AD_TOOL_SHELL: "1" } }), "on");
+    const real = { isTTY: () => true, ancestors: [], tty: { ask: async () => "acdf" }, code: "acdf" };
+    // From an agent shell, without a terminal, under an agent (PTY wrapper + `env -i`), a wrong code: refused. On stays free.
+    await assert.rejects(setVerifySetting("guard", "off", { env: { ...env, AD_TOOL_SHELL: "1" }, ...real }), /user's decision/);
+    await assert.rejects(setVerifySetting("guard", "off", { env, ...real, isTTY: () => false }), /user's decision/);
+    await assert.rejects(setVerifySetting("guard", "off", { env: { PATH: process.env.PATH, AD_ROOT: env.AD_ROOT }, ...real, ancestors: [{ pid: 9, name: "node", args: "node /x/@anthropic-ai/claude-code/cli.js" }] }), /started by an agent/);
+    await assert.rejects(setVerifySetting("guard", "off", { env, ...real, tty: { ask: async () => "nope" } }), /code didn't match/);
+    assert.equal(await setVerifySetting("guard", "on", { env: { ...env, AD_TOOL_SHELL: "1" } }), "on");
     // The CLI from a non-terminal (the agent's shell): refused, nothing written.
     const r = spawnSync(process.execPath, [path.join(path.dirname(HOOK_PATH), "verify.mjs"), "config", "guard=off"], { env, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
     assert.equal(r.status, 2, r.stdout + r.stderr);
     assert.equal(verifySetting("guard", { env }), "on");
     // The user's terminal.
-    setVerifySetting("guard", "off", { env, interactive: true });
+    await setVerifySetting("guard", "off", { env, ...real });
     assert.equal(verifySetting("guard", { env }), "off");
     const first = await verifyGuard(input, { env });
     assert.equal(first.hookSpecificOutput, undefined);
     assert.match(first.systemMessage, /verify guard is off/);
     assert.equal(await verifyGuard(input, { env }), null, "the notice once per session");
-    assert.ok(asked(await verifyGuard(input, { env: { ...env, AD_VERIFY_GUARD: "on" } })));
-    // The env off (the user's hook env) works the same; no run → nothing at all.
+    assert.ok(asked(await verifyGuard(input, { env: { ...env, AD_VERIFY_GUARD: "on" } })), "the env's on tightens over the file's off");
+    // The env's off loosens nothing: the guard stays on without the file's off.
+    await setVerifySetting("guard", "on", { env });
     setRunState(project, "e1", { budget: "agent" }, { env });
-    assert.match((await verifyGuard({ ...input, session_id: "e1" }, { env: { ...env, AD_VERIFY_GUARD: "off" } })).systemMessage, /is off/);
-    assert.equal(await verifyGuard({ ...input, session_id: "none" }, { env: { ...env, AD_VERIFY_GUARD: "off" } }), null);
+    assert.ok(asked(await verifyGuard({ ...input, session_id: "e1" }, { env: { ...env, AD_VERIFY_GUARD: "off" } })), "AD_VERIFY_GUARD=off is ignored");
   } finally {
     done();
   }
@@ -403,7 +417,8 @@ test("verify_status: no run says nothing is verified; a run gives its verdict", 
 test("end to end: the rendered verify-run command carries the session; a hook call adding .skip then asks", () => {
   const dir = fixture("js-node-test");
   touch(dir, "src/math.mjs");
-  const env = tempHomeEnv();
+  const { env } = tempHomeEnv();
+  trustRepo(dir, env);
   for (const k of ["AD_TOOL_SHELL", "AD_SESSION_ID", "CLAUDE_PROJECT_DIR", "CLAUDE_CONFIG_DIR", "AD_VERIFY_GUARD", "AD_VERIFY_MODE"]) delete env[k];
   const VERIFY_BIN = path.join(path.dirname(HOOK_PATH), "verify.mjs");
   const testRel = fs.readdirSync(path.join(dir, "test"))[0];

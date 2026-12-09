@@ -147,6 +147,26 @@ journal, memory or memory files see them:
 `ad memory scan` checks older notes once. `ad memory redact <table>:<id>` replaces
 what looks like a key in one row, from your own terminal, after you type the row.
 
+## Verification
+
+[Verification](verification.md) runs a repo's own tests, so its security rests on a few rules:
+
+- **A pass is only as trustworthy as the repo.** Verify runs the repo's `npm test`, its test runner and its mutation
+  tool: that is the repo's code under your account. Before a repo's commands run the first time, and whenever one
+  changes, you trust them in your own terminal (`verify trust-repo`: the user-only gate and a typed code). Until
+  then the MCP tools return `refused` and run nothing.
+- **No state or host variables reach the repo's commands.** `AD_*`, `CLAUDE_*` and `CODEX_*` are removed from their
+  environment; on the agent budget the credential-named ones are too.
+- **Loosening is yours.** Turning the trust guard off or the Stop check down needs your own terminal, no agent
+  host among its ancestor processes (a PTY wrapper with `env -i` doesn't help) and a typed code. Environment variables can only
+  tighten these settings and never grant `nonstop`.
+- **git runs nothing the repo controls.** A `.gitattributes` filter or textconv driver, a hook or an attributes file
+  does not run in verify's git calls.
+- **The Stop check** fires on any unverified code change, not on the reply's wording, and a session of shell commands
+  is checked by the tree, not by which tools the transcript shows.
+- **Redaction** of commands in summaries covers password, pass, pwd, cookie, credential, private key, secret
+  access key and database-URL names, `/` and `+` in values, `-p<secret>`, `-u user:password` and `--*pass*` flags.
+
 ## No network, no telemetry
 
 - **No network.** The server speaks MCP over stdio to the agent that started

@@ -113,24 +113,51 @@ test("evidence from an older tree: only code changed since it counts", async () 
   assert.ok(blocked(await claimed()), "code changed since the run");
 });
 
-test("silent: a question, no claim, nothing changed, a doc change, no edit tool, and a subagent", async () => {
+test("silent: a pure question, nothing changed, a doc change, a session of reads, and a subagent", async () => {
   editCode();
   silent(await claimed({ last_assistant_message: "Is it done? Should I run the tests?" }));
-  silent(await claimed({ last_assistant_message: "I looked at the parser and the lexer." }));
-  silent(await claimed({ last_assistant_message: undefined }));
   silent(await claimed({ agent_id: "sub-1" }));
+  // a session of reads and a reply: no tool call changed anything, so no git runs and nothing fires
   silent(await claimed({ transcript_path: writeTranscript(world, `chat-${sid}`, [user("what does parse do"), assistant("It returns its input. Done.")]) }));
+  silent(await claimed({ transcript_path: writeTranscript(world, `reads-${sid}`, [user("what does parse do"), assistant([toolUse("Read", { file_path: path.join(P, "src/parser.js") }, "r1"), toolUse("Grep", { pattern: "parse" }, "r2"), { type: "text", text: "It returns its input." }])]) }));
   assert.ok(blocked(await claimed()), "the same session, with the real edit, fires");
   // no code change: the tree is HEAD's
   sid = `${sid}-c`;
   fs.writeFileSync(path.join(P, "src", "parser.js"), ORIGINAL);
   silent(await claimed());
+  silent(await claimed({ transcript_path: transcript(`b-${sid}`, []) }));
   // a doc change is no code change
   fs.writeFileSync(path.join(P, "docs", "notes.md"), "# notes\n");
   silent(await claimed({ transcript_path: transcript(`d-${sid}`, ["docs/notes.md"]) }));
-  // code edited but no code file in the session's edits (a note) and the tree has code changes from before the session
-  editCode();
-  silent(await claimed({ transcript_path: transcript(`e-${sid}`, ["docs/notes.md"]) }));
+  silent(await claimed({ transcript_path: writeTranscript(world, `bash-${sid}`, [user("x"), assistant([toolUse("Bash", { command: "echo hi >> docs/notes.md" }, "b1"), { type: "text", text: "Done." }])]) }));
+});
+
+test("the wording is no gate: a hedge, no done-word, or a question after a statement can't dodge the check (audit: claim detector evasion)", async () => {
+  for (const text of ["I looked at the parser and the lexer.", "I changed parse, but it still might fail, and the plan is to run it next.", "Here is the diff of what I changed.", "All done. Want me to open a PR?", undefined, "parser changed"]) {
+    sid = `${sid}-w`;
+    fs.writeFileSync(path.join(P, "src", "parser.js"), ORIGINAL);
+    editCode();
+    assert.ok(blocked(await claimed({ last_assistant_message: text })), String(text));
+  }
+});
+
+test("code changed through Bash, an MCP tool, a subagent or an unreadable transcript is still checked (audit: edited.size===0 shortcut)", async () => {
+  for (const [label, tp] of [
+    ["Bash", () => writeTranscript(world, `bx-${sid}`, [user("x"), assistant([toolUse("Bash", { command: "sed -i 's/s/t/' src/parser.js" }, "b1"), { type: "text", text: DONE }])])],
+    ["MCP", () => writeTranscript(world, `mx-${sid}`, [user("x"), assistant([toolUse("mcp__fs__write_file", { path: "src/parser.js" }, "m1"), { type: "text", text: DONE }])])],
+    ["subagent", () => writeTranscript(world, `sx-${sid}`, [user("x"), assistant([toolUse("Task", { prompt: "edit it" }, "s1"), { type: "text", text: DONE }])])],
+    ["unknown tool", () => writeTranscript(world, `ux-${sid}`, [user("x"), assistant([toolUse("SomeNewTool", {}, "u1"), { type: "text", text: DONE }])])],
+    ["missing transcript", () => path.join(world.root, "nope.jsonl")],
+    ["no transcript", () => undefined],
+  ]) {
+    sid = `${sid}-x`;
+    fs.writeFileSync(path.join(P, "src", "parser.js"), ORIGINAL);
+    editCode();
+    assert.ok(blocked(await claimed({ transcript_path: tp() })), label);
+  }
+  // and a transcript of reads alone, with the same changed tree, is the one shortcut left
+  sid = `${sid}-r`;
+  silent(await claimed({ transcript_path: writeTranscript(world, `rx-${sid}`, [user("x"), assistant([toolUse("Read", { file_path: "x" }, "r1"), { type: "text", text: DONE }])]) }));
 });
 
 test("read-only and plan-only sessions are left alone; a corrupt mode record fails safe; auto and others still fire", async () => {
@@ -166,7 +193,7 @@ test("once per turn and per tree: the model that says done again on the same tre
   silent(await claimed());
 });
 
-test("opt-outs: stopcheck=off silent, =warn tells the user only; env wins over the file", async () => {
+test("opt-outs: stopcheck=off silent, =warn tells the user only; the env can only tighten the file", async () => {
   editCode();
   const file = path.join(world.root, "verify", "settings.json");
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -182,7 +209,9 @@ test("opt-outs: stopcheck=off silent, =warn tells the user only; env wins over t
   silent(await claimed()); // once per tree
   editCode();
   process.env.AD_VERIFY_STOPCHECK = "off";
-  silent(await claimed());
+  assert.equal((await claimed()).systemMessage, WARN_LINE, "the env's off can't loosen the file's warn");
+  assert.equal(stopcheckSetting({ env: process.env }), "warn");
+  editCode();
   process.env.AD_VERIFY_STOPCHECK = "block";
   assert.ok(blocked(await claimed()), "the env's block beats the file's warn");
   delete process.env.AD_VERIFY_STOPCHECK;
@@ -191,19 +220,26 @@ test("opt-outs: stopcheck=off silent, =warn tells the user only; env wins over t
   fs.rmSync(file);
 });
 
-test("the setting is the user's: loosening it is refused from an agent shell and without a terminal; block stays free", () => {
+test("the setting is the user's: loosening needs the user-only gate and a typed code; block stays free (audit: weak gate)", async () => {
   const env = { ...process.env, AD_ROOT: world.root };
   delete env.AD_VERIFY_STOPCHECK;
+  delete env.AD_TOOL_SHELL;
+  const real = { isTTY: () => true, ancestors: [], tty: { ask: async () => "acdf" }, code: "acdf" };
+  const agentAncestor = [{ pid: 2, name: "bash", args: "bash" }, { pid: 3, name: "claude", args: "claude --resume" }];
   for (const v of ["warn", "off"]) {
-    assert.throws(() => setVerifySetting("stopcheck", v, { env: { ...env, AD_TOOL_SHELL: "1" }, interactive: true }), /user's decision/);
-    assert.throws(() => setVerifySetting("stopcheck", v, { env }), /user's decision/);
+    // the agent's shell, no terminal, a PTY wrapper under an agent (with the env scrubbed: `env -i`), a wrong code
+    await assert.rejects(setVerifySetting("stopcheck", v, { env: { ...env, AD_TOOL_SHELL: "1" }, ...real }), /user's decision/);
+    await assert.rejects(setVerifySetting("stopcheck", v, { env, ...real, isTTY: () => false }), /user's decision/);
+    await assert.rejects(setVerifySetting("stopcheck", v, { env: { PATH: process.env.PATH, AD_ROOT: world.root }, ...real, ancestors: agentAncestor }), /started by an agent/);
+    await assert.rejects(setVerifySetting("stopcheck", v, { env, ...real, tty: { ask: async () => "zzzz" } }), /code didn't match/);
+    await assert.rejects(setVerifySetting("stopcheck", v, { env, ...real, tty: null }), /user's decision/);
   }
   assert.equal(stopcheckSetting({ env }), "block", "nothing was written");
-  assert.throws(() => setVerifySetting("stopcheck", "maybe", { env, interactive: true }), /block, warn or off/);
-  assert.equal(setVerifySetting("stopcheck", "block", { env: { ...env, AD_TOOL_SHELL: "1" } }), "block");
-  assert.equal(setVerifySetting("stopcheck", "warn", { env, interactive: true }), "warn");
+  await assert.rejects(setVerifySetting("stopcheck", "maybe", { env, ...real }), /block, warn or off/);
+  assert.equal(await setVerifySetting("stopcheck", "block", { env: { ...env, AD_TOOL_SHELL: "1" } }), "block", "tightening is free");
+  assert.equal(await setVerifySetting("stopcheck", "warn", { env, ...real }), "warn");
   assert.equal(stopcheckSetting({ env }), "warn");
-  assert.equal(setVerifySetting("stopcheck", "block", { env }), "block");
+  assert.equal(await setVerifySetting("stopcheck", "block", { env, isTTY: () => false }), "block");
   // the CLI from a non-terminal: refused, and the config line names the setting
   const verifyJs = path.join(path.dirname(HOOK_PATH), "verify.mjs");
   const r = spawnSync(process.execPath, [verifyJs, "config", "stopcheck=off"], { env, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
@@ -235,7 +271,7 @@ test("precedence: verify's block wins the turn over wrap-up; no double fire; wra
   assert.equal((await runStopSteps(ctx, [STEPS[0], wrap])).reason ?? null, null);
 });
 
-test("the no-match path reads nothing and runs no git; the match path fingerprints", { skip: process.platform === "win32" }, async () => {
+test("the quiet path (a pure question) reads nothing and runs no git; the match path fingerprints", { skip: process.platform === "win32" }, async () => {
   const bin = path.join(world.base, "shim-bin");
   const mark = path.join(world.base, "git-ran");
   fs.mkdirSync(bin, { recursive: true });
@@ -244,7 +280,7 @@ test("the no-match path reads nothing and runs no git; the match path fingerprin
   const env = { ...process.env, AD_ROOT: path.join(world.base, "no-such-root"), PATH: `${bin}${path.delimiter}${process.env.PATH}` };
   editCode();
   const base = { input: { session_id: sid, cwd: P, transcript_path: transcript() }, cwd: P, env };
-  for (const m of ["Let me look at the parser.", "Is it done?", undefined]) assert.equal(await stopStep({ ...base, input: { ...base.input, last_assistant_message: m } }), null);
+  for (const m of ["Is it done?", "Should I run the tests? Or the linter?"]) assert.equal(await stopStep({ ...base, input: { ...base.input, last_assistant_message: m } }), null);
   assert.equal(fs.existsSync(mark), false, "git never ran");
   assert.equal(fs.existsSync(env.AD_ROOT), false, "no state folder, no store, nothing written or created");
   const out = await stopStep({ ...base, input: { ...base.input, last_assistant_message: DONE } });
@@ -256,7 +292,7 @@ test("the no-match path reads nothing and runs no git; the match path fingerprin
   fs.writeFileSync(mark, "");
   const fresh = await stopStep({ ...base, input: { ...base.input, session_id: sid, last_assistant_message: DONE } });
   assert.equal(fresh, null);
-  assert.equal(fs.readFileSync(mark, "utf8").trim().split("\n").filter(Boolean).length, 3, "only the fingerprint's own calls (read-tree, add, write-tree) ran: no diff");
+  assert.equal(fs.readFileSync(mark, "utf8").trim().split("\n").filter(Boolean).length, 5, "only the fingerprint's own calls (the filter list, read-tree, add, ls-files, write-tree) ran: no diff");
 });
 
 test("a block pending from another process (verify's own, outside the list): the wrap-up's Stop step waits and spends nothing", async () => {

@@ -15,6 +15,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { resolveCommand, resolvedArgv, execFileSyncNoShell, spawnResolved, systemTool } from "../safe-spawn.mjs";
+import { safeGit } from "./git-safe.mjs";
 
 export const LIMITS = Object.freeze({ maxBytes: 1024 * 1024, maxLines: 20000 });
 
@@ -289,12 +290,12 @@ export function isSnapshotFile(file) {
 }
 const tooBig = (s) => s != null && (Buffer.byteLength(s) > LIMITS.maxBytes || s.split("\n").length > LIMITS.maxLines);
 
+// git through git-safe.mjs: no repo-controlled filter, textconv, hook or attributes file runs.
 function gitRunner(repo, env) {
-  const found = resolveCommand("git", { env });
+  const run = safeGit(repo, env, { drop: [] });
   return (args, { allowFail = false } = {}) => {
-    const [cmd, argv] = resolvedArgv(found, ["-c", "core.fsmonitor=false", "-c", "core.quotepath=off", ...args]);
     try {
-      return execFileSyncNoShell(cmd, argv, { cwd: repo, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], timeout: 30000, env });
+      return run(args, { maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], timeout: 30000 });
     } catch (e) {
       if (allowFail) return null;
       throw new Error(`git ${args[0]} failed: ${String(e.stderr || e.message).trim().split("\n")[0]}`);
@@ -318,7 +319,7 @@ export function resolveCommit(repo, ref, env = process.env) {
 export function changedFiles({ repo, base = "HEAD", head, env = process.env } = {}) {
   const git = gitRunner(repo, env);
   const b = resolveCommit(repo, base, env), h = head ? resolveCommit(repo, head, env) : null;
-  const out = git(["diff", "--name-status", "-z", "-M", "--no-ext-diff", b, ...(h ? [h] : []), "--"]);
+  const out = git(["diff", "--name-status", "-z", "-M", "--no-ext-diff", "--no-textconv", b, ...(h ? [h] : []), "--"]);
   const parts = out.split("\u0000").filter((s) => s !== "");
   const files = [];
   for (let i = 0; i < parts.length;) {
@@ -334,7 +335,7 @@ export function changedFiles({ repo, base = "HEAD", head, env = process.env } = 
 
 // Old and new text of the changed hunks only (with context), for files too big to scan whole.
 function hunkTexts(git, b, h, oldPath, p) {
-  const d = git(["diff", "-U30", "--no-color", "--no-ext-diff", "-M", b, ...(h ? [h] : []), "--", ...new Set([oldPath, p])], { allowFail: true }) ?? "";
+  const d = git(["diff", "-U30", "--no-color", "--no-ext-diff", "--no-textconv", "-M", b, ...(h ? [h] : []), "--", ...new Set([oldPath, p])], { allowFail: true }) ?? "";
   const o = [], n = []; let inHunk = false;
   for (const line of d.split("\n")) {
     if (line.startsWith("@@")) { inHunk = true; o.push(""); n.push(""); continue; }
@@ -368,7 +369,7 @@ export function trustReport({ repo, base = "HEAD", head, env = process.env } = {
       if (ch.status === "D") entry.flags.push(flag("snapshot-deleted", p));
       else if (ch.status === "A") entry.info.push(flag("snapshot-added", p));
       else {
-        const stat = git(["diff", "--numstat", "--no-ext-diff", b, ...(h ? [h] : []), "--", p]).trim().split(/\s+/);
+        const stat = git(["diff", "--numstat", "--no-ext-diff", "--no-textconv", b, ...(h ? [h] : []), "--", p]).trim().split(/\s+/);
         const removed = Number(stat[1]) || 0;
         if (removed > 0) entry.flags.push(flag("snapshot-updated", `${removed} stored line(s) rewritten`));
         else entry.info.push(flag("snapshot-extended", p));

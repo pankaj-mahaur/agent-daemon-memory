@@ -5,15 +5,19 @@
 // It acts only when ALL of these hold; it checks them cheapest first and returns null at the first
 // that fails:
 //   1. this Stop isn't inside a block already (`stop_hook_active`) and isn't a subagent's;
-//   2. the last assistant message CLAIMS completion (done, fixed, works, passing, "ho gaya", ...) in
-//      one of its last two sentences, and that sentence isn't a question, a hedge (but, still, fails,
-//      next, plan, should, might, once, if) or a negation: pure string work, no I/O;
+//   2. the reply isn't a pure question to the user (every sentence asks; "All done. Want a PR?" is not): the turn isn't over;
 //   3. stopcheck isn't off, and the session's work mode isn't read-only or plan-only;
-//   4. code files changed this session since the last verify evidence: the tree fingerprint of the
-//      folder (verify/fingerprint.mjs) against the tree the last verify run recorded, or, with no
-//      run, against the commit the session started at; and an edit tool touched a code file;
+//   4. code files changed since the last verify evidence: the tree fingerprint of the folder
+//      (verify/fingerprint.mjs) against the tree the last verify run recorded, or, with no
+//      run, against the commit the session started at. The transcript only decides the shortcut: a session
+//      whose tool calls were all reads (Read, Grep, Glob, web) changed nothing, so no git runs; ANY other
+//      tool call (Bash, an MCP tool, a subagent), a transcript that can't be read or one cut at the front means
+//      code may have changed in a way the edit tools don't show, and the tree decides;
 //   5. it hasn't fired for this tree already (state in the verify folder): once, not every turn.
-// Only 4 needs git (3 file reads before it); the no-match path (1, 2) reads nothing at all. The whole step has
+// The reply's wording is no gate (a hedge, a different word or a quiet "here is the diff" can't dodge the check):
+// code changed and no verify evidence is the whole condition. Docs-only changes, no-change turns and questions
+// stay quiet. claimsDone() is kept as the wording detector for the skills and the docs' examples.
+// Only 4 needs git (the settings and mode files and the transcript before it). The whole step has
 // one deadline (DEADLINE_MS) that every git call takes the rest of: a repository too big to fingerprint in time
 // is skipped, and remembered in the state file so the session's later Stops skip straight away.
 //
@@ -87,20 +91,26 @@ export function isCodePath(p, cwd = null) {
 }
 
 const EDIT_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
-const EDIT_LINE = /"name"\s*:\s*"(?:Edit|Write|MultiEdit|NotebookEdit)"/;
+// Tools that read or ask and change nothing. Anything else (Bash, an MCP tool, a subagent, a tool this list has
+// never heard of) may change code the edit tools don't show.
+const READ_ONLY_TOOLS = new Set(["Read", "Grep", "Glob", "LS", "NotebookRead", "WebFetch", "WebSearch", "TodoWrite", "AskUserQuestion", "ExitPlanMode", "ToolSearch", "BashOutput"]);
 const TAIL_BYTES = 4 * 1024 * 1024;
 
 /**
- * The code files an edit tool touched in this session's transcript (Claude Code's JSONL), as a Set; null when the
- * transcript can't be read or isn't that shape (the check then goes by the tree alone).
+ * What this session's transcript (Claude Code's JSONL) shows of code changes:
+ * { files: Set of the code files an edit tool touched, opaque: true when a tool call other than a known read-only
+ * one exists or the file was cut at the front }; null when the transcript can't be read or isn't that shape (the
+ * check then goes by the tree alone).
  */
-export function editedCodeFiles(file, cwd = null) {
+export function sessionEdits(file, cwd = null) {
   if (typeof file !== "string" || !file) return null;
   let text;
+  let cut = false;
   try {
     const st = fs.statSync(file);
     if (!st.isFile()) return null;
     const n = Math.min(st.size, TAIL_BYTES);
+    cut = st.size > TAIL_BYTES;
     const buf = Buffer.alloc(n);
     const fd = fs.openSync(file, "r");
     try {
@@ -112,8 +122,9 @@ export function editedCodeFiles(file, cwd = null) {
   } catch {
     return null;
   }
-  const out = new Set();
+  const files = new Set();
   let shaped = false;
+  let opaque = cut;
   for (const line of text.split("\n")) {
     if (!line.includes('"assistant"')) continue;
     let o;
@@ -123,17 +134,32 @@ export function editedCodeFiles(file, cwd = null) {
       continue; // a cut first line, or noise
     }
     const content = o?.message?.content;
+    if (typeof content === "string") {
+      shaped = true; // a reply with no tool call
+      continue;
+    }
     if (!Array.isArray(content)) continue;
     shaped = true;
-    if (!EDIT_LINE.test(line)) continue;
     for (const b of content) {
-      if (b?.type === "tool_use" && EDIT_TOOLS.has(b.name)) {
+      if (b?.type !== "tool_use" && b?.type !== "server_tool_use") continue;
+      if (EDIT_TOOLS.has(b.name)) {
         const f = b.input?.file_path ?? b.input?.notebook_path;
-        if (typeof f === "string" && isCodePath(f, cwd)) out.add(f);
-      }
+        if (typeof f === "string" && isCodePath(f, cwd)) files.add(f);
+      } else if (!READ_ONLY_TOOLS.has(b.name)) opaque = true;
     }
   }
-  return shaped ? out : null;
+  return shaped ? { files, opaque } : null;
+}
+
+/** The code files an edit tool touched in this session's transcript, as a Set; null when it can't be read or isn't that shape. */
+export const editedCodeFiles = (file, cwd = null) => sessionEdits(file, cwd)?.files ?? null;
+
+/** A pure question: every sentence of the reply asks the user something ("Should I run the tests?"). A question after a statement ("All done. Want a PR?") is no pure question. */
+export function endsWithQuestion(text) {
+  if (typeof text !== "string") return false;
+  const body = text.slice(-2000).replace(/```[\s\S]*?(?:```|$)/g, " ").trim();
+  const sentences = body.split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
+  return sentences.length > 0 && sentences.every((x) => /\?["')\]]*$/.test(x));
 }
 
 // ---------------------------------------------------------------- once per tree
@@ -182,7 +208,7 @@ export async function stopStep({ input, cwd, env = process.env, now = Date.now()
   try {
     if (input?.stop_hook_active === true) return null; // inside a block already: this turn's say was had
     if (input?.agent_id || input?.agent_type) return null;
-    if (!claimsDone(input?.last_assistant_message)) return null; // the no-match path ends here: nothing was read
+    if (endsWithQuestion(input?.last_assistant_message)) return null; // a pure question: the turn isn't over
     const sid = input?.session_id;
     if (!sid || !cwd) return null;
     const mode = stopcheckSetting({ env });
@@ -192,8 +218,10 @@ export async function stopStep({ input, cwd, env = process.env, now = Date.now()
     if (wm.corrupt || wm.modes.includes("read-only") || wm.modes.includes("plan-only")) return null;
     const state = readState(cwd, sid, env);
     if (state.big) return null; // this folder was too big to fingerprint in time: skip straight away
-    const edited = editedCodeFiles(input?.transcript_path, cwd);
-    if (edited && edited.size === 0) return null; // no edit tool touched a code file this session
+    const seen = sessionEdits(input?.transcript_path, cwd);
+    const edited = seen?.files ?? null;
+    // Only a session of reads alone is skipped: any Bash, MCP or unknown tool call, or no readable transcript, goes to the tree.
+    if (seen && !seen.opaque && seen.files.size === 0) return null;
     const { treeOf, changedPaths } = await import("./fingerprint.mjs");
     const tree = treeOf(cwd, { env, deadline });
     if (!tree) {
