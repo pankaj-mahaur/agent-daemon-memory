@@ -871,6 +871,17 @@ export async function setup(opts = {}) {
     return 1;
   }
   out(`${ctx.viaLauncher ? PRODUCT.package : "ad memory"} — setup${opts.dryRun ? " (dry run: nothing written)" : ""}`);
+  // An AD_ROOT other than the default is used only when the user registered it (security/ad-roots.mjs): setup, run in the
+  // user's own terminal, is where they do.
+  if (!opts.dryRun && ctx.env?.AD_ROOT && path.isAbsolute(ctx.env.AD_ROOT)) {
+    try {
+      const { registerAdRoot } = await import("../security/ad-roots.mjs");
+      const r = registerAdRoot(ctx.env.AD_ROOT, { env: ctx.env });
+      if (!r.ok) out(`· AD_ROOT=${ctx.env.AD_ROOT} isn't registered (${r.why}): ad ignores it until you run setup in your own terminal with it set`);
+    } catch (e) {
+      out(`· couldn't register AD_ROOT: ${e.message}`);
+    }
+  }
   const works = [];
   for (const id of ids) works.push([id, await setupWork(ctx, id, { noPlugin: opts.noPlugin })]);
   // Opt-in (--allow-wrapup): the two wrap-up tools in Claude Code's permissions.allow, for the route in use.

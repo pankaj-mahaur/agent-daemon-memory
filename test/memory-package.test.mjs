@@ -185,7 +185,7 @@ test("install through the built package: the copy it registers serves through th
   assert.match(answers[3].result.content[0].text, /^scope: project \(arg\)/);
   assert.ok(!/ExperimentalWarning/.test(served.err), "the entry silences node:sqlite's warning");
   // Doctor through the package agrees, and uninstall removes it.
-  const doc = await run(process.execPath, [cli, "doctor", "--json"], { env, cwd: home });
+  const doc = await run(process.execPath, [cli, "doctor", "--json"], { env, cwd: proj });
   const checks = JSON.parse(doc.out.trim().split("\n").at(-1));
   assert.ok(checks.find((c) => c.code === "smoke.modern" && c.host === "cursor")?.ok, doc.out);
   assert.ok(checks.find((c) => c.code === "sqlite.driver").ok);

@@ -31,9 +31,9 @@ import { commandsIn, programName } from "../rules/shell.mjs";
 import { dialectOf } from "../rules/match.mjs";
 import { callOf, strongTrigger, isMcpCall, mcpPathStrings } from "./tool-before.mjs";
 import { isOwnTarget, recordNewSession, resolveTmuxCommand, subWords, tmuxGlobals } from "./tmux-sessions.mjs";
-import { stateContext, judgeState, readsState, sealKeyRule, isFilter, judgeFileTool, patchPaths, cdGlobRoot, inAdState, startupDeny, PROTECTED_WORDS } from "./self-protect-state.mjs";
+import { stateContext, judgeState, readsState, sealKeyRule, isFilter, judgeFileTool, patchPaths, cdGlobRoot, inAdState, startupDeny, PROTECTED_WORDS, sealKeyInLoops, judgeReadTool } from "./self-protect-state.mjs";
 import { readSwitch } from "./self-protect-switch.mjs";
-import { adRootOverrideAllowed } from "../ad-root.mjs";
+import { adRootOverrideAllowed, trustedHome } from "../ad-root.mjs";
 import { ENTRY_NAMES, REPARENTING as REPARENTING_LIST, TERMINALS as TERMINAL_LIST, DESKTOP as DESKTOP_LIST } from "./self-protect-words.mjs";
 
 const lower = (s) => String(s ?? "").toLowerCase();
@@ -1146,6 +1146,8 @@ function substitutions(text, ps) {
  * Judge one shell command line. via: the wrappers it sits inside (a token-variant verb
  * inside any of them is wrapped).
  */
+// A command that runs, decodes or applies what it is fed, or writes by another route than an operator.
+const EXEC_SIGNAL = /(?<![\w-])(?:sh|bash|zsh|dash|ksh|fish|eval|source|exec|base64|xxd|xargs|awk|gawk|patch|sponge|ed|ex|vi|vim|nvim|node|nodejs|python3?|perl|ruby|php|unzip|openssl|tar\s+-?\w*x\w*|curl\b[^\n]*\s-\w*[oO]\b|wget\b[^\n]*\s-\w*[Oo]\b|git\s+(?:-\S+\s+)*(?:checkout|restore|apply|am|reset|stash|clean|merge|pull|cherry-pick|rebase|switch))(?![\w-])|(?:^|[;&|(]\s*)\.\s+[\w/~$"'.]|printf\s+['"]?[^\n]{0,80}\\x/i;
 // A write in the text of a command: a redirect, or a program that writes, moves, links or removes.
 const WRITE_OPERATOR = /(?<![<>=&\d-])>{1,2}(?![=>&(])|(?<![\w-])(?:tee|cp|mv|ln|dd|install|rm|rmdir|truncate|shred|unlink|touch|mkdir|rsync|chmod|chown|sed\s+-\w*i|set-content|add-content|out-file|new-item|remove-item|move-item|copy-item|writeFile\w*|appendFile\w*|write_text|write_bytes|file_put_contents)(?![\w-])/i;
 
@@ -1165,9 +1167,13 @@ function judgeText(text, ctx, via, depth, joined = false) {
   // (PowerShell's `${env:X}` reads as a script block to the parser: it is `$env:X`.)
   const found = commandsIn(ps ? decoded.replace(/\$\{env:([A-Za-z_]\w*)\}/gi, "$$env:$1") : decoded, { dialect: ctx.dialect, os: ctx.os });
   // Part of the text wasn't read (too long, nested too deep) and it names ad itself: deny.
-  // (An incomplete parse is the text past 64 KB, or nested too deep: what wasn't read can write anywhere. Any protected name, or any
-  // write operator, in the text denies; the file tools take a long write.)
-  if (found.incomplete && (strongTrigger(decoded) || PROTECTED_WORDS.test(decoded) || WRITE_OPERATOR.test(decoded))) return deny("a", WORDS.nonliteral);
+  // (An incomplete parse is the text past 64 KB, or nested too deep: what wasn't read can write anywhere. A protected name or a strong
+  // trigger in it denies; a write or exec signal (a redirect, a program that writes or runs what it is fed, a decoder, an interpreter)
+  // asks; the file tools take a long write, and a long command that only reads passes.)
+  if (found.incomplete) {
+    if (strongTrigger(decoded) || PROTECTED_WORDS.test(decoded)) return deny("a", WORDS.nonliteral);
+    if (WRITE_OPERATOR.test(decoded) || EXEC_SIGNAL.test(decoded)) return ask("a", WORDS.nonliteral);
+  }
   // A work budget: a line too costly to look through is decided without the detail (a hook
   // that times out lets the call run).
   const overBudget = () => (strongTrigger(decoded) ? deny("a", WORDS.nonliteral) : ask("a", WORDS.nonliteral));
@@ -1231,6 +1237,7 @@ function judgeText(text, ctx, via, depth, joined = false) {
   // The state check's own assignments: also values built from a home spelling or ad's own
   // variables (`D=$HOME/.agent-daemon; rm -rf $D`), which the state check expands.
   const stateLiterals = ctx.state ? pathAssignments(decoded, literals) : null;
+  if (ctx.state) out = worst(out, sealKeyInLoops(decoded, { ...ctx.state, literals: stateLiterals, line: decoded }, cwd, cwdKnown));
   for (const f of found) {
     if (Date.now() > ctx.deadline) return worst(out, overBudget());
     // Only redirects (`{ …; } > f`, `> f`): the files they write.
@@ -1250,6 +1257,12 @@ function judgeText(text, ctx, via, depth, joined = false) {
       const unknownMove = ["popd", "pop-location"].includes(prog) || rest.includes("-") || (["pushd", "push-location"].includes(prog) && (target === undefined || rest.some((x) => /^[-+]\d+$/.test(x)))) || (target !== undefined && /^~[-+]\d*$/.test(target));
       if (unknownMove) {
         cwdKnown = false;
+        continue;
+      }
+      // No folder, or an empty one: the home folder (`cd`, `cd ""`, `Set-Location`).
+      if ((target === undefined || target === "") && !["pushd", "push-location"].includes(prog)) {
+        cwd = ctx.homeDir;
+        cwdKnown = true;
         continue;
       }
       if (target !== undefined && ctx.state && vars.set.has("CDPATH") && !/^(?:[/~.$%\\]|[A-Za-z]:)/.test(target)) {
@@ -1720,6 +1733,8 @@ export function recordTmuxSessions(input, { host = "claude", platform = process.
 }
 
 // MCP tools that only read (their last name part): not judged.
+// An MCP file server's tools that read file contents or search a folder (`read_file`, `read_text_file`, `read_multiple_files`, `search_files`…).
+const MCP_READ_FILES = /(?:read_?file|read_?text_?file|read_?multiple_?files|read_?media_?file|search_?files|directory_?tree|list_?directory|get_?file_?contents)/i;
 const MCP_READ = /^(?:read|get|list|search|stat|info|view|show|find|query|fetch|tree|directory|check|exists|head|tail|cat|describe|resolve|ls)(?:_|$)/i;
 
 /**
@@ -1731,13 +1746,15 @@ export function selfProtect(input, { host = "claude", platform = process.platfor
   const fileTool = /^(?:write|edit|multiedit|notebookedit|apply_patch)$/i.test(call.tool);
   // Any other tool that takes a path (an MCP file server's write_file): its path-like strings are judged as a file tool's.
   const mcp = !fileTool && !SHELL_TOOLS.test(call.tool) && isMcpCall(input) && !MCP_READ.test(String(input.tool_name).split("__").pop());
-  if (!SHELL_TOOLS.test(call.tool) && !fileTool && !mcp) return null;
-  const text = fileTool || mcp ? "" : commandText(call);
-  if (!text && !fileTool && !mcp) return null;
+  // Claude Code's reading tools, and an MCP file server's read and search tools: judged for the signing key only.
+  const readTool = /^(?:read|grep|glob|notebookread)$/i.test(call.tool) || (isMcpCall(input) && MCP_READ_FILES.test(String(input.tool_name).split("__").pop()));
+  if (!SHELL_TOOLS.test(call.tool) && !fileTool && !mcp && !readTool) return null;
+  const text = fileTool || mcp || readTool ? "" : commandText(call);
+  if (!text && !fileTool && !mcp && !readTool) return null;
   const windows = call.os === "windows";
   const pathMod = windows ? path.win32 : path.posix;
   // AD_ROOT counts only when it isn't inside a repository or the project (ad-root.mjs).
-  const adRoot = root ?? (process.env.AD_ROOT && pathMod.isAbsolute(process.env.AD_ROOT) && adRootOverrideAllowed(process.env.AD_ROOT, { env: process.env, homedir: () => home }) ? process.env.AD_ROOT : pathMod.join(home, ".agent-daemon"));
+  const adRoot = root ?? (process.env.AD_ROOT && pathMod.isAbsolute(process.env.AD_ROOT) && adRootOverrideAllowed(process.env.AD_ROOT, { env: process.env, homedir: () => home }) ? process.env.AD_ROOT : pathMod.join(windows ? home : trustedHome({ homedir: () => home }), ".agent-daemon"));
   // The user switched self-protection off (`protect off`, their own terminal): no decision. A
   // missing, malformed or expired record reads as on (self-protect-switch.mjs).
   const off = readSwitch({ root: adRoot, now });
@@ -1755,7 +1772,7 @@ export function selfProtect(input, { host = "claude", platform = process.platfor
     pathMod,
     // A run agent's call (Claude Code puts agent_id in a subagent's payload; agent_type alone is an --agent session).
     agentCall: typeof input?.agent_id === "string" && input.agent_id !== "",
-    protectedRoots: [adRoot, pathMod.join(home, ".agent-daemon")],
+    protectedRoots: [...new Set([adRoot, pathMod.join(home, ".agent-daemon")])],
     folders: () => (cached ??= adFolders({ root: adRoot })),
     clones: () => (cachedClones ??= cloneTrees({ root: adRoot })),
     // Claude Code's Bash tool runs it in the background: as a trailing `&` would.
@@ -1767,6 +1784,16 @@ export function selfProtect(input, { host = "claude", platform = process.platfor
     // D12c: what counts as ad's state here.
     state: stateContext({ os: call.os, homeDir: home, adRoot, env, pathMod, ...(realpath ? { realpath } : {}), installDir: getContext().packageRoot }),
   };
+  if (readTool) {
+    const strings = isMcpCall(input) ? mcpPathStrings(input) : [];
+    if (strings.length) {
+      let out = null;
+      const tool = String(input.tool_name).split("__").pop();
+      for (const p of strings) out = worst(out, judgeReadTool(tool, { path: p }, ctx.state, call.cwd));
+      return out;
+    }
+    return judgeReadTool(call.tool, call.input ?? {}, ctx.state, call.cwd);
+  }
   if (mcp) {
     let out = null;
     for (const p of mcpPathStrings(input)) {

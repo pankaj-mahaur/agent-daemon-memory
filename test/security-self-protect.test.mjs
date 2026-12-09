@@ -26,6 +26,7 @@ const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const SW = await import("../src/hooks/self-protect-switch.mjs");
 const { protectMain, writeOff } = await import("../src/memory/protect-cli.mjs");
 const SEAL = await import("../src/security/user-seal.mjs");
+const { registerAdRoot } = await import("../src/security/ad-roots.mjs");
 const GATE = await import("../src/security/user-only.mjs");
 const VS = await import("../src/verify/settings.mjs");
 const { selfProtect } = await import("../src/hooks/self-protect.mjs");
@@ -60,7 +61,7 @@ const each = (c, list, want) => list.forEach((cmd) => assert.equal(bash(c, cmd),
 // (These tests spell ad's state the POSIX way: the Windows spellings are judged by the self-protect-state suites.)
 const POSIX = { skip: process.platform === "win32" };
 const T0 = Date.parse("2026-12-09T10:00:00.000Z");
-const GOOD = { v: 1, off: true, since: "2026-12-09T09:00:00.000Z", until: "2026-12-09T12:00:00.000Z" };
+const GOOD = { v: 1, off: true, since: "2026-12-09T09:00:00.000Z", until: "2026-12-09T12:00:00.000Z", epoch: 0 };
 
 // ---- 1: the switches are tamper-evident ---------------------------------------------------------
 
@@ -171,6 +172,38 @@ test("1: the verify settings: an unsigned file can't loosen the guard or the Sto
   assert.equal(SEAL.verifySealed(after, SEAL.SEAL_PURPOSE.protectOff, { root: c.root }), false);
 });
 
+test("1: an old sealed `off` record can't be replayed after `protect on` (the epoch)", async () => {
+  const c = fresh();
+  const read = () => SW.readSwitch({ root: c.root, now: T0 });
+  const sh = (argv) => protectMain(argv, { out: () => {}, env: {}, isTTY: () => true, root: c.root, now: new Date(T0), command: (v) => `ad ${v}` });
+  writeOff({ root: c.root, until: null, now: new Date(T0) });
+  const old = fs.readFileSync(c.sw, "utf8");
+  assert.equal(JSON.parse(old).epoch, 0);
+  assert.equal(read().off, true);
+  assert.equal(await sh(["on"]), 0);
+  assert.equal(read().off, false);
+  // The sealed record the user wrote before is still a valid seal, but of an older epoch.
+  fs.writeFileSync(c.sw, old);
+  assert.deepEqual([read().off, read().why], [false, "stale"]);
+  assert.equal(SW.readEpoch(c.root), 1);
+  // A new `protect off` carries the new epoch; another `protect on` retires that one too.
+  writeOff({ root: c.root, until: null, now: new Date(T0) });
+  assert.equal(read().off, true);
+  const second = fs.readFileSync(c.sw, "utf8");
+  assert.equal(JSON.parse(second).epoch, 1);
+  await sh(["on"]);
+  fs.writeFileSync(c.sw, second);
+  assert.equal(read().why, "stale");
+  // The epoch file is sealed too: a forged one (lower, or unsigned) leaves the switch on.
+  writeOff({ root: c.root, until: null, now: new Date(T0) });
+  assert.equal(read().off, true);
+  fs.writeFileSync(SW.epochPath(c.root), JSON.stringify({ v: 1, epoch: 0 }));
+  assert.equal(SW.readEpoch(c.root), null);
+  assert.equal(read().off, false);
+  fs.rmSync(SW.epochPath(c.root));
+  assert.equal(read().why, "stale", "no epoch file is epoch 0: a record of epoch 2 doesn't match");
+});
+
 test("1: the signing key can't be read or written from the agent's shell", POSIX, () => {
   const c = fresh();
   SEAL.ensureSealKey(c.root);
@@ -179,6 +212,13 @@ test("1: the signing key can't be read or written from the agent's shell", POSIX
   // Another file of that name elsewhere, and a search for the word, are nobody's business.
   each(c, [`cat ./wrapup.key`, `grep -r wrapup.key src`, `ls ${c.root}/memory`], "allow");
   assert.equal(decide(c, { tool_name: "Write", tool_input: { file_path: K, content: "x" } }), "deny");
+  // The reading tools, and an MCP file server's read and search tools.
+  const tool = (tool_name, tool_input) => decide(c, { tool_name, tool_input });
+  for (const [t, i] of [["Read", { file_path: K }], ["Read", { file_path: "~/.agent-daemon/memory/wrapup.key" }], ["Grep", { pattern: "a", path: c.root }], ["Grep", { pattern: "a", path: `${c.root}/memory` }], ["Glob", { pattern: "*", path: `${c.root}/memory` }], ["Glob", { pattern: `${c.root}/memory/*` }], ["mcp__fs__read_file", { path: K }], ["mcp__fs__read_text_file", { path: K }], ["mcp__fs__read_multiple_files", { paths: [K] }], ["mcp__fs__search_files", { path: c.root, pattern: "x" }]]) assert.equal(tool(t, i), "deny", `${t} ${JSON.stringify(i).slice(0, 70)}`);
+  for (const [t, i] of [["Read", { file_path: `${c.root}/memory/self-protect-off.json` }], ["Read", { file_path: `${c.proj}/a.txt` }], ["Grep", { pattern: "a", path: c.proj }], ["Glob", { pattern: "**/*.js", path: c.proj }], ["mcp__fs__read_file", { path: "/tmp/ok" }]]) assert.equal(tool(t, i), "allow", `${t} ${JSON.stringify(i).slice(0, 70)}`);
+  // Bulk readers of the root, its memory folder or a folder above them.
+  each(c, [`grep -r x ${c.root}`, `grep -rn x ~`, `grep x -R ${c.root}/memory`, `rg x ${c.root}`, `cp -r ${c.root} /tmp/b`, `cp -a ~/.agent-daemon /tmp/b`, `rsync -a ${c.root}/ /tmp/b`, `tar cf /tmp/a.tar ${c.root}`, `tar czf a.tgz -C ~ .agent-daemon`, `zip -r a.zip ${c.root}`, `find ~ -name '*.key' -exec cat {} +`, `find ${c.root} -type f | xargs cat`, `cd ${c.root}/memory && cat $(ls)`, `cd ${c.root}/memory && cat *`, `cd ${c.root}/memory && grep -r x .`, `cat ${c.root}/memory/$(echo wrapup).key`, `for f in ${c.root}/memory/*; do cat $f; done`, `cd; cat .agent-daemon/memory/wrapup.key`, `cd ""; cat .agent-daemon/memory/wrapup.key`, `cd -P; cat .agent-daemon/memory/wrapup.key`, `Set-Location; cat .agent-daemon/memory/wrapup.key`], "deny");
+  each(c, [`find ~ -name x`, `grep -r foo .`, `cd ${c.proj} && grep -r x .`, `cp -r src /tmp/x`, `ls ${c.root}/memory`, `cat ${c.root}/memory/self-protect-off.json`], "allow");
 });
 
 // ---- 2: PROT_DIRS ---------------------------------------------------------------------------------
@@ -279,9 +319,17 @@ test("5: a command too long to parse is denied when it names a protected target 
     assert.equal(bash(c, `echo '{}' > ${S}\n${pad}`), "deny", `target before ${size} bytes`);
     assert.equal(bash(c, `${pad}cd ${c.root}/verify && echo x > settings.json`), "deny", `a cd and a relative write, ${size}`);
     if (size > 64 * 1024) {
-      assert.equal(direct(c, `${pad}echo x > /tmp/some-file`), "deny", `a write operator alone, ${size}`);
-      assert.equal(direct(c, `${pad}cp /tmp/a /tmp/b`), "deny", `a copy, ${size}`);
-      assert.equal(direct(c, `${pad}cd ../elsewhere && echo hi | tee notes.txt`), "deny", `tee, ${size}`);
+      assert.equal(direct(c, `${pad}echo x > /tmp/some-file`), "ask", `a write operator alone, ${size}`);
+      assert.equal(direct(c, `${pad}cp /tmp/a /tmp/b`), "ask", `a copy, ${size}`);
+      assert.equal(direct(c, `${pad}cd ../elsewhere && echo hi | tee notes.txt`), "ask", `tee, ${size}`);
+      // Hidden writes and execs (what the review found): the padding is spaces, through the hook's fast path.
+      const spaces = " ".repeat(size);
+      for (const cmd of [`echo ${Buffer.from("echo x > /tmp/y").toString("base64")} | base64 -d | sh`, `eval "$X"`, `bash -c "$P"`, `bash script.sh`, `patch -p1 < fix.diff`, `echo x | sponge notes.txt`, `git checkout -- notes.txt`, `echo notes.txt | xargs touch`, `printf 'w\nq\n' | ed notes.txt`, `curl -o notes.txt http://x`, `source ./env.sh`, `. ./env.sh`, `xxd -r -p in.hex out`, `printf '\x65\x63' | sh`, `awk 'BEGIN{print 1 > "f"}'`, `tar xf a.tar`, `unzip a.zip`]) {
+        assert.equal(bash(c, `${spaces}${cmd}`), "ask", `${cmd}, ${size}`);
+      }
+      // A protected name still denies, and a long command that only reads passes.
+      assert.equal(bash(c, `${spaces}cat ${c.root}/verify/settings.json`), "deny");
+      for (const cmd of ["echo hi", "ls -la", "grep foo bar.txt", "cat notes.txt", "wc -l notes.txt"]) assert.equal(bash(c, `${spaces}${cmd}`), "allow", `${cmd}, ${size}`);
       assert.equal(direct(c, `${pad}echo hi`), "allow", `a long command that writes nothing and names nothing, ${size}`);
     }
   }
@@ -331,11 +379,26 @@ test("6: the shared user-only gate refuses an agent shell, no terminal, an agent
   assert.match(call({ ancestry: () => ({ verdict: "unknown", why: "probe-failed" }) }), /couldn't be read/);
   assert.match(call({ ancestry: () => ({ verdict: "unknown", why: "no-host" }) }), /couldn't be read/);
   assert.match(call({ ancestry: () => undefined }), /couldn't be read/);
-  // A host the chain doesn't vouch for but that holds no agent (an editor's terminal, tmux): not this gate's call.
+  // Only a terminal or an editor's terminal is vouched for: every other verdict refuses (it can't be told from an agent's pty).
   assert.equal(call({ ancestry: () => ({ verdict: "editor", editor: "code" }) }), null);
-  assert.deepEqual(GATE.agentAncestor({ ancestry: () => ({ verdict: "agent", agent: "gemini" }) }), { agent: "gemini", determined: true });
-  assert.deepEqual(GATE.agentAncestor({ ancestry: term }), { agent: null, determined: true });
-  assert.deepEqual(GATE.agentAncestor({ ancestry: () => ({ verdict: "unknown", why: "probe-failed" }) }), { agent: null, determined: false });
+  for (const why of ["script", "setsid", "nohup", "tmux", "ssh", "reused-pid", "fresh-detached-terminal", "host systemd", "host init"]) {
+    assert.match(call({ ancestry: () => ({ verdict: "unknown", why }) }), /doesn't show one/, why);
+  }
+  assert.deepEqual(GATE.agentAncestor({ ancestry: () => ({ verdict: "agent", agent: "gemini" }) }), { agent: "gemini", determined: true, vouched: false });
+  assert.deepEqual(GATE.agentAncestor({ ancestry: term }), { agent: null, determined: true, vouched: true, why: "terminal" });
+  assert.equal(GATE.agentAncestor({ ancestry: () => ({ verdict: "unknown", why: "probe-failed" }) }).determined, false);
+});
+
+test("6: a detached pseudo-terminal parent (script) is refused by the real gate", { skip: process.platform !== "linux" }, () => {
+  const probe = spawnSync("script", ["--version"], { encoding: "utf8" });
+  if (probe.error || probe.status !== 0) return; // util-linux script isn't here
+  const code = `import { userOnlyRefusal } from "${path.join(RUNTIME, "src", "security", "user-only.mjs")}"; console.log("REFUSAL:" + (userOnlyRefusal({ env: {} }) ?? "none"));`;
+  const e = { ...process.env };
+  delete e.NODE_TEST_CONTEXT;
+  delete e.AD_TOOL_SHELL;
+  const r = spawnSync("setsid", ["-w", "script", "-qfc", `${process.execPath} --input-type=module -e '${code}'`, "/dev/null"], { env: e, encoding: "utf8", timeout: 30_000 });
+  assert.match(r.stdout, /REFUSAL:this needs your own terminal|REFUSAL:this is the user's decision/, r.stdout + r.stderr);
+  assert.doesNotMatch(r.stdout, /REFUSAL:none/);
 });
 
 test("6: the real parent-chain walk finds a claude process above this one (a fake /proc)", async () => {
@@ -357,43 +420,86 @@ function plain(code, env = {}) {
   return execFileSync(process.execPath, ["--input-type=module", "-e", code], { env: e, cwd: RUNTIME, encoding: "utf8" }).trim();
 }
 
-test("7: AD_ROOT inside a git work tree or the project is ignored (a test run may keep one there)", POSIX, () => {
+test("7: AD_ROOT is taken only when it is the default root or one the user registered; a planted root brings no key of its own", POSIX, () => {
   const c = fresh();
-  const repo = path.join(c.home, "repo");
-  fs.mkdirSync(path.join(repo, ".git"), { recursive: true });
-  fs.mkdirSync(path.join(repo, "evil", ".agent-daemon"), { recursive: true });
-  const proj2 = path.join(c.home, "plainproj");
-  fs.mkdirSync(path.join(proj2, "state"), { recursive: true });
-  const outside = path.join(TMP, `outside-${n}`, "root");
-  fs.mkdirSync(outside, { recursive: true });
-  const code = `import { adRoot } from "${path.join(RUNTIME, "src", "ad-root.mjs")}"; console.log(adRoot({ homedir: () => process.env.FAKE_HOME }));`;
-  const at = (AD_ROOT, extra = {}) => plain(code, { AD_ROOT, FAKE_HOME: c.home, ...extra });
+  const evil = path.join(TMP, `evil-${n}`, "root");
+  fs.mkdirSync(path.join(evil, "memory"), { recursive: true });
+  const other = path.join(TMP, `reg-${n}`, "root");
+  fs.mkdirSync(other, { recursive: true });
   const dflt = path.join(c.home, ".agent-daemon");
-  assert.equal(at(path.join(repo, "evil", ".agent-daemon")), dflt, "inside a git work tree");
-  assert.equal(at(path.join(repo, "evil", ".agent-daemon", "deeper", "not-yet")), dflt, "a folder that doesn't exist yet, below a work tree");
-  assert.equal(at(outside), outside, "outside any work tree");
-  // The project the session works in (CLAUDE_PROJECT_DIR, or the cwd), when it isn't a repository.
-  assert.equal(at(path.join(proj2, "state"), { CLAUDE_PROJECT_DIR: proj2 }), dflt, "inside CLAUDE_PROJECT_DIR");
-  assert.equal(plain(code.replace("homedir: ", "cwd: 0, homedir: "), { AD_ROOT: path.join(RUNTIME, "x-root"), FAKE_HOME: c.home }), dflt, "inside the cwd (this repository)");
-  // A link into a work tree doesn't hide it.
-  const link = path.join(TMP, `lnk-${n}`);
-  fs.symlinkSync(path.join(repo, "evil"), link);
-  assert.equal(at(path.join(link, ".agent-daemon")), dflt, "through a link");
-  // Node's test runner (this repo's own tests) keeps its AD_ROOT.
-  const inRepo = execFileSync(process.execPath, ["--input-type=module", "-e", code], { env: { ...process.env, NODE_TEST_CONTEXT: "child-v8", AD_ROOT: path.join(repo, "evil", ".agent-daemon"), FAKE_HOME: c.home }, cwd: RUNTIME, encoding: "utf8" }).trim();
-  assert.equal(inRepo, path.join(repo, "evil", ".agent-daemon"));
-  // The hook's own check reads the same rule: an AD_ROOT inside a repo is not where the switch is looked for.
-  const sw = SEAL.sealRecord({ ...GOOD, until: null }, SEAL.SEAL_PURPOSE.protectOff, { root: path.join(repo, "evil", ".agent-daemon") });
-  fs.mkdirSync(path.join(repo, "evil", ".agent-daemon", "memory"), { recursive: true });
-  fs.writeFileSync(SW.switchPath(path.join(repo, "evil", ".agent-daemon")), JSON.stringify(sw));
-  const hook = `import { selfProtect } from "${path.join(RUNTIME, "src", "hooks", "self-protect.mjs")}"; const r = selfProtect({ tool_name: "Bash", tool_input: { command: "echo x > ~/.agent-daemon/memory/x" }, cwd: "${repo}", session_id: "s" }, { host: "claude", platform: "linux", home: process.env.FAKE_HOME, env: {} }); console.log(r?.decision ?? "allow");`;
-  assert.equal(plain(hook, { AD_ROOT: path.join(repo, "evil", ".agent-daemon"), FAKE_HOME: c.home }), "deny", "a switch planted in a repo's own root doesn't switch it off");
+  const code = `import { adRoot } from "${path.join(RUNTIME, "src", "ad-root.mjs")}"; console.log(adRoot());`;
+  const at = (AD_ROOT) => plain(code, { AD_ROOT, HOME: c.home, USERPROFILE: c.home });
+  const stamp = (r) => path.join(os.tmpdir(), `ad-root-refused-${process.getuid?.() ?? 0}-${Buffer.from(r).toString("base64url").slice(0, 40)}`);
+  fs.rmSync(stamp(evil), { force: true });
+  try {
+    assert.equal(at(dflt), dflt, "the default root itself");
+    assert.equal(at(evil), dflt, "any other root is ignored, though it is outside every repository");
+    assert.equal(at(other), dflt, "an unregistered root");
+    // Registering is the user's: refused with an agent above, or a wrapper's pty; works from a terminal.
+    const reg = (ancestry) => registerAdRoot(other, { env: { HOME: c.home }, homedir: () => c.home, isTTY: () => true, ancestry });
+    assert.equal(reg(() => ({ verdict: "agent", agent: "claude" })).ok, false);
+    assert.equal(reg(() => ({ verdict: "unknown", why: "script" })).ok, false);
+    assert.equal(at(other), dflt, "still unregistered");
+    assert.equal(reg(() => ({ verdict: "terminal" })).ok, true);
+    assert.equal(at(other), other, "registered from a terminal");
+    assert.equal(at(evil), dflt, "the attacker's is still ignored");
+    // A registry file that isn't sealed by this install's key (forged) registers nothing.
+    const file = path.join(dflt, "memory", "ad-roots.json");
+    const sealed = JSON.parse(fs.readFileSync(file, "utf8"));
+    fs.writeFileSync(file, JSON.stringify({ ...sealed, roots: [...sealed.roots, evil] }));
+    assert.equal(at(other), dflt, "an edited registry is no registry");
+    assert.equal(at(evil), dflt);
+    // A planted root with its own key and a sealed `off` switch brings nothing: the hook reads the default root.
+    SEAL.ensureSealKey(evil);
+    fs.writeFileSync(SW.switchPath(evil), JSON.stringify(SEAL.sealRecord({ ...GOOD, until: null }, SEAL.SEAL_PURPOSE.protectOff, { root: evil })));
+    const hook = `import { selfProtect } from "${path.join(RUNTIME, "src", "hooks", "self-protect.mjs")}"; const r = selfProtect({ tool_name: "Bash", tool_input: { command: "echo x > ~/.agent-daemon/memory/x" }, cwd: process.env.HOME, session_id: "s" }, { host: "claude", platform: "linux", home: process.env.HOME, env: {} }); console.log(r?.decision ?? "allow");`;
+    assert.equal(plain(hook, { AD_ROOT: evil, HOME: c.home, USERPROFILE: c.home }), "deny");
+  } finally {
+    fs.rmSync(stamp(evil), { force: true });
+    fs.rmSync(stamp(other), { force: true });
+  }
+  // This repository's own tests (node's test runner) may use any AD_ROOT.
+  const inTests = execFileSync(process.execPath, ["--input-type=module", "-e", code], { env: { ...process.env, NODE_TEST_CONTEXT: "child-v8", AD_ROOT: evil, HOME: c.home }, cwd: RUNTIME, encoding: "utf8" }).trim();
+  assert.equal(inTests, evil);
+});
+
+test("7: a repository-set HOME doesn't make an AD_ROOT inside it acceptable; a refused AD_ROOT says so once; the answer is cached", POSIX, () => {
+  const c = fresh();
+  const repo = path.join(c.home, "repo2");
+  fs.mkdirSync(path.join(repo, ".git"), { recursive: true });
+  fs.mkdirSync(path.join(repo, "fh", "ad"), { recursive: true });
+  const realHome = os.userInfo().homedir;
+  const code = `import { adRoot } from "${path.join(RUNTIME, "src", "ad-root.mjs")}"; const a = adRoot(); fs.rmSync(${JSON.stringify(path.join(repo, ".git"))}, { recursive: true }); console.log(JSON.stringify([a, adRoot()]));`;
+  const run = (env) => {
+    const e = { ...process.env, ...env };
+    delete e.NODE_TEST_CONTEXT;
+    delete e.AD_TOOL_SHELL;
+    const r = spawnSync(process.execPath, ["--input-type=module", "-e", `import fs from "node:fs"; ${code}`], { env: e, cwd: repo, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    return { out: JSON.parse(r.stdout), err: r.stderr };
+  };
+  const ad = path.join(repo, "fh", "ad");
+  const stamp = path.join(os.tmpdir(), `ad-root-refused-${process.getuid?.() ?? 0}-${Buffer.from(ad).toString("base64url").slice(0, 40)}`);
+  fs.rmSync(stamp, { force: true });
+  try {
+    // HOME and AD_ROOT both inside the repo: the root is not taken from there, and the home is the account's own.
+    const first = run({ HOME: path.join(repo, "fh"), USERPROFILE: path.join(repo, "fh"), AD_ROOT: ad });
+    assert.equal(first.out[0], path.join(realHome, ".agent-daemon"));
+    assert.equal(first.out[1], first.out[0], "cached: the second answer is the first, though the .git is gone");
+    assert.match(first.err, /ignoring AD_ROOT=.*fh[\\/]ad/);
+    assert.equal(first.err.trim().split("\n").length, 1, "one line");
+    // Rate-limited: the same refusal within the hour is silent.
+    fs.mkdirSync(path.join(repo, ".git"), { recursive: true });
+    assert.equal(run({ HOME: path.join(repo, "fh"), USERPROFILE: path.join(repo, "fh"), AD_ROOT: ad }).err, "");
+  } finally {
+    fs.rmSync(stamp, { force: true });
+  }
 });
 
 test("7: an env var can only tighten a verify setting", POSIX, () => {
   const c = fresh();
   const code = `import * as V from "${path.join(RUNTIME, "src", "verify", "settings.mjs")}"; console.log(JSON.stringify({ guard: V.verifySetting("guard"), stopcheck: V.stopcheckSetting(), recorder: V.verifySetting("recorder") }));`;
-  const run = (env) => JSON.parse(plain(code, { AD_ROOT: c.root, ...env }));
+  const run = (env) => JSON.parse(plain(code, { AD_ROOT: c.root, HOME: c.home, USERPROFILE: c.home, ...env }));
   fs.rmSync(c.vs, { force: true });
   // No file: the defaults, whatever loosening the environment asks for.
   assert.deepEqual(run({ AD_VERIFY_GUARD: "off", AD_VERIFY_STOPCHECK: "off" }), { guard: "on", stopcheck: "block", recorder: "off" });
@@ -407,7 +513,7 @@ test("7: an env var can only tighten a verify setting", POSIX, () => {
   assert.deepEqual(run({ AD_VERIFY_STOPCHECK: "off" }), { guard: "off", stopcheck: "warn", recorder: "off" });
   // AD_VERIFY_MODE=nonstop in the env no longer grants nonstop.
   const mode = `import { verifyMode } from "${path.join(RUNTIME, "src", "verify", "cli.mjs")}"; console.log(verifyMode({ cwd: process.env.AD_ROOT, session: "none-here" }).modes.join("+"));`;
-  assert.doesNotMatch(plain(mode, { AD_ROOT: c.root, AD_VERIFY_MODE: "nonstop" }), /nonstop/);
+  assert.doesNotMatch(plain(mode, { AD_ROOT: c.root, HOME: c.home, USERPROFILE: c.home, AD_VERIFY_MODE: "nonstop" }), /nonstop/);
 });
 
 // ---- 8: the plugin's entry covers the shell ------------------------------------------------------------------------
@@ -417,7 +523,8 @@ test("8: the plugin's PreToolUse matcher names the shell, and its entry runs sel
   const group = hooks.hooks.PreToolUse[0];
   const re = new RegExp(group.matcher);
   for (const t of ["Bash", "PowerShell", "Write", "Edit", "MultiEdit", "NotebookEdit"]) assert.equal(re.test(t), true, t);
-  for (const t of ["Read", "Grep", "BashOutput", "mcp__x__Bash"]) assert.equal(re.test(t), false, t);
+  for (const t of ["Read", "Grep", "Glob"]) assert.equal(re.test(t), true, t);
+  for (const t of ["BashOutput", "mcp__x__Bash", "WebFetch"]) assert.equal(re.test(t), false, t);
   const c = fresh();
   const claudeDir = path.join(c.home, ".claude-empty");
   fs.mkdirSync(claudeDir, { recursive: true });
@@ -457,4 +564,12 @@ test("9: NotebookEdit's notebook_path is judged like a file tool's path", POSIX,
   // The fast path loads the check for it too, and every path key counts (a decoy file_path doesn't hide the real one).
   assert.equal(selfProtectTriggered({ tool_name: "NotebookEdit", tool_input: { notebook_path: `${c.root}/verify/x.ipynb` }, cwd: c.proj }), true);
   assert.equal(decide(c, { tool_name: "Write", tool_input: { file_path: "/tmp/ok", path: `${c.root}/verify/settings.json`, content: "x" } }), "deny");
+});
+
+// ---- the source stays text -------------------------------------------------------------------------------------------
+
+test("the security sources hold no NUL byte (git shows such a file as binary)", () => {
+  for (const f of ["src/ad-root.mjs", "src/security/user-seal.mjs", "src/security/user-only.mjs", "src/security/ad-roots.mjs", "src/hooks/self-protect-switch.mjs"]) {
+    assert.equal(fs.readFileSync(path.join(RUNTIME, f)).includes(0), false, f);
+  }
 });

@@ -38,18 +38,18 @@ test("built plugin tree: server/verify.mjs runs the plan on a fixture and prints
   const { home, env } = tempHomeEnv();
   const dir = fixture("js-node-test");
   touch(dir, "src/math.mjs");
-  const r = runNode([entry, "run", "--cwd", dir, "--budget", "full"], { cwd: home, env });
+  const r = runNode([entry, "run", "--cwd", dir, "--budget", "full"], { cwd: dir, env });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /PASS Unit tests — 2 passed, 0 failed, 1 skipped/);
   assert.match(r.stdout, /Budget: full \(5 min\)/);
   const file = r.stdout.match(/Summary file: (.+)$/m)[1];
   assert.ok(file.startsWith(env.AD_ROOT), file);
-  const rep = runNode([entry, "report", "--cwd", dir], { cwd: home, env });
+  const rep = runNode([entry, "report", "--cwd", dir], { cwd: dir, env });
   assert.equal(rep.stdout, r.stdout);
   // The monorepo fixture from the built tree: one package touched, one verified.
   const mono = fixture("monorepo");
   touch(mono, "packages/beta/index.mjs");
-  const m = runNode([entry, "run", "--cwd", mono], { cwd: home, env });
+  const m = runNode([entry, "run", "--cwd", mono], { cwd: dir, env });
   assert.equal(m.status, 0, m.stdout + m.stderr);
   assert.match(m.stdout, /PASS Unit tests \(packages\/beta\)/);
   assert.match(m.stdout, /packages\/alpha\) — package not touched by the diff/);
@@ -123,11 +123,11 @@ test("packed npm tarball: `agent-daemon-memory verify run` works from the instal
   const { home, env } = tempHomeEnv();
   const dir = fixture("js-node-test");
   touch(dir, "src/math.mjs");
-  const r = runNode([cli, "verify", "run", "--cwd", dir], { cwd: home, env });
+  const r = runNode([cli, "verify", "run", "--cwd", dir], { cwd: dir, env });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /PASS Unit tests — 2 passed, 0 failed, 1 skipped/);
   const docs = fixture("docs-only");
   touch(docs, "docs/guide.md", "y\n");
-  const d = runNode([cli, "verify", "run", "--cwd", docs], { cwd: home, env });
+  const d = runNode([cli, "verify", "run", "--cwd", docs], { cwd: dir, env });
   assert.match(d.stdout, /No applicable technique for a docs-only change; ran nothing/);
 });
