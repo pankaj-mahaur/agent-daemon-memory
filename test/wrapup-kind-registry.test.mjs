@@ -62,7 +62,8 @@ test("a name that is not a kind is not found, whatever Object.prototype holds", 
 });
 
 test("the schema text the model sees is byte-identical, and is assembled from the rows", () => {
-  const golden = fs.readFileSync(new URL("./fixtures/wrapup/schema-text.golden.txt", import.meta.url), "utf8");
+  // A Windows checkout may turn the fixture's line ends into CRLF (core.autocrlf); the schema text itself is LF.
+  const golden = fs.readFileSync(new URL("./fixtures/wrapup/schema-text.golden.txt", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   assert.equal(SCHEMA_TEXT, golden);
   assert.equal(schemaText(), golden);
   assert.equal(schemaLines().length, KIND_NAMES.length);

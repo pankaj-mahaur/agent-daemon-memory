@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import { cleanup, git, tempHomeEnv, tmpDir } from "../testkit/verify-fixtures.mjs";
 import { dirtyHash } from "../src/packs/git-facts.mjs";
 import { treeOf } from "../src/verify/fingerprint.mjs";
@@ -52,7 +53,7 @@ test("dirtyHash: a shallow clone answers, a spent budget and a missing folder ar
   const dir = repo();
   const { env } = tempHomeEnv();
   const clone = path.join(tmpDir("ad-git-tree-shallow-"), "c");
-  assert.equal(spawnSync("git", ["clone", "-q", "--depth", "1", `file://${dir}`, clone], { encoding: "utf8" }).status, 0);
+  assert.equal(spawnSync("git", ["-c", "core.autocrlf=false", "clone", "-q", "--depth", "1", pathToFileURL(dir).href, clone], { encoding: "utf8" }).status, 0);
   assert.match(dirtyHash(clone, { env }) ?? "", /^[0-9a-f]{40}$/);
   for (const o of [{ deadline: Date.now() - 1 }, { deadline: Date.now() + 5 }, { remainingMs: 0 }, { timeoutMs: 1 }]) assert.equal(dirtyHash(dir, { ...o, env }), null, JSON.stringify(o));
   assert.equal(dirtyHash(path.join(dir, "nope"), { env }), null);
