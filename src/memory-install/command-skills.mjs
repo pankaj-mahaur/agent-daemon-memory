@@ -201,7 +201,7 @@ function body(host, command, { launcher, cmd }) {
       "",
       "- Say in one line which mode you are working in now and what it means, then carry on with anything else the user asked.",
       "- A mode never grants permission to commit, push, deploy, delete or spend: name each such action, as always.",
-      "- If there is no such line, the hook isn't running here: call the memory_mode tool (get, or set with the same words) instead, and suggest `" + doctor + "` in the user's own terminal.",
+      "- If there is no such line, the hook isn't running here: call the memory_mode tool instead (get, or set). The tool only tightens: it sets plan-only, read-only, guided, part-by-part or step-through, and refuses nonstop, loop, parallel, commit-each, ship and `off` over a mode the user set. If the user asked for one of those, say so and tell them to type the mode command in a host where the prompt hook runs. Suggest `" + doctor + "` in the user's own terminal.",
       "",
     ].join("\n");
   }

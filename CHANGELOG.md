@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Fix (work modes): the `memory_mode` tool, an agent's call, no longer stamps its changes as the
+  user's. It writes `source: "tool"` and may only tighten (`plan-only`, `read-only`, `guided`,
+  `part-by-part`, `step-through`): it never relaxes, replaces or clears a mode you set with the mode
+  command or that the prompt hook noticed in your words, and `nonstop`, `loop`, `parallel`,
+  `commit-each` and `ship` stay yours. A mode record with a mode name this version doesn't know is
+  corrupt everywhere (the verify engine already failed safe; the read-only check now asks before
+  writes too). The check before tool calls also covers `NotebookEdit`, as read-only and the trust
+  guard already did.
 - Changed (skill listing budget, plan v16.2): the verification router skill is renamed
   `verify-change` (it was `verify`; the typed commands `verify-run`, `verify-report`,
   `verify-plan`, `verify-trust` keep their names). It is now the pack's only model-invocable skill:
@@ -240,8 +248,8 @@ its Claude Code marketplace and its release pipeline.
 - New: work modes. `auto` (default: the agent picks the way of working and keeps going
   between parts), `plan-only`, `read-only`, `guided`, `part-by-part`, `step-through`,
   `nonstop`, `loop`, `parallel`, `commit-each`, `ship`. Choose one with
-  `/agent-daemon-memory:mode`, the `$agent-daemon-memory-mode` skill or the new `memory_mode`
-  tool, or say it ("plan first", "just check", "one by one", "go on"): the prompt hook notices
+  `/agent-daemon-memory:mode` or the `$agent-daemon-memory-mode` skill (the new `memory_mode`
+  tool, an agent's call, can only tighten and never replaces or clears a mode you set), or say it ("plan first", "just check", "one by one", "go on"): the prompt hook notices
   it in your own typed words, records it for the session and names it in two short context
   lines. A chosen mode wins over a noticed one; a new session starts at `auto`. Only
   `read-only` is enforced: the check before tool calls asks before file and git writes. No

@@ -4,6 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -117,6 +118,65 @@ test("memory_mode tool: get and set for the newest session in the folder; never 
   // A newer session in the folder is the current one.
   WM.promptStep({ prompt: "hi", session: "s2", host: "claude", typed: true, root, cwd });
   assert.match(WM.modeTool({}, { cwd, root }), /work mode auto/);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("memory_mode tool: an agent can only tighten; the user's modes stay and its own are not the user's", () => {
+  const root = tmp();
+  const cwd = path.join(root, "proj");
+  const cmd = (prompt) => WM.promptStep({ prompt, session: "s1", host: "claude", typed: true, root, cwd });
+  const tool = (mode, action = "set") => WM.modeTool({ action, mode }, { cwd, root });
+  cmd("hi");
+  // The user's /mode plan-only: an agent's nonstop, off or other loosening mode is refused.
+  cmd(`/${PRODUCT.plugin}:mode plan-only`);
+  assert.equal(WM.readMode("s1", { root }).source, "user");
+  for (const m of ["nonstop", "loop", "parallel", "commit-each", "ship"]) assert.match(tool(m), /would loosen it/, m);
+  assert.match(tool("off"), /stays plan-only/);
+  assert.match(tool("nonstop plan-only"), /would loosen/, "a loosening name in a list refuses the whole call");
+  assert.deepEqual(WM.readMode("s1", { root }), { modes: ["plan-only"], source: "user", at: WM.readMode("s1", { root }).at, corrupt: false });
+  // Adding a tightening mode keeps the user's mode, and the record stays the user's.
+  assert.match(tool("part-by-part"), /plan-only \+ part-by-part/);
+  assert.deepEqual([WM.readMode("s1", { root }).modes, WM.readMode("s1", { root }).source], [["plan-only", "part-by-part"], "user"]);
+  // read-only the user set is not lifted, replaced or cleared.
+  cmd(`/${PRODUCT.plugin}:mode read-only`);
+  assert.match(tool("plan-only"), /work mode plan-only \+ read-only/, "only adds");
+  assert.match(tool("off"), /stays plan-only \+ read-only/);
+  assert.match(tool("nonstop"), /would loosen/);
+  assert.deepEqual(WM.readMode("s1", { root }).modes, ["plan-only", "read-only"]);
+  cmd(`/${PRODUCT.plugin}:mode off`);
+  // A mode the tool set is the agent's: source "tool", it can set and clear its own, and the user's words and command win over it.
+  assert.match(tool("nonstop"), /would loosen/, "even with no mode set, nonstop is the user's");
+  assert.match(tool("guided"), /work mode guided \(set by the agent\)/);
+  assert.equal(WM.readMode("s1", { root }).source, "tool");
+  cmd("keep going");
+  assert.deepEqual([WM.readMode("s1", { root }).modes, WM.readMode("s1", { root }).source], [["nonstop"], "detected"], "a tool-set mode doesn't block detecting the user's words");
+  assert.match(tool("off"), /stays nonstop/, "a mode noticed in the user's words is theirs too");
+  cmd(`/${PRODUCT.plugin}:mode off`);
+  tool("read-only");
+  assert.match(tool("off"), /work mode auto/, "the tool clears its own mode");
+  assert.equal(WM.readMode("s1", { root }).modes.length, 0);
+  // The typed path stays gated: a non-typed prompt carrying the command sets nothing.
+  assert.equal(WM.promptStep({ prompt: `/${PRODUCT.plugin}:mode nonstop`, session: "s1", host: "claude", typed: false, root, cwd }), null);
+  assert.equal(WM.readMode("s1", { root }).modes.length, 0);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("a mode record with a name this version doesn't know is corrupt for readMode, modeRecordState and read-only alike", () => {
+  const root = tmp();
+  const f = (s) => path.join(root, "state", "work-modes", `${createHash("sha256").update(s).digest("hex").slice(0, 32)}.json`);
+  fs.mkdirSync(path.join(root, "state", "work-modes"), { recursive: true });
+  fs.writeFileSync(f("s1"), JSON.stringify({ modes: ["plan-only", "future-mode"], source: "user", at: 1 }));
+  fs.writeFileSync(f("s2"), JSON.stringify({ modes: ["future-mode"], source: "user", at: 1 }));
+  for (const s of ["s1", "s2"]) {
+    assert.equal(WM.modeRecordState(s, { root }), "corrupt", s);
+    assert.equal(WM.readMode(s, { root }).corrupt, true, s);
+    assert.match(WM.readOnlyReason({ session_id: s, tool_name: "Write", tool_input: { file_path: "a" } }, "", { root }) ?? "", /can't be read, so it is treated as read-only/, s);
+    assert.equal(WM.readOnlyReason({ session_id: s, tool_name: "Read", tool_input: { file_path: "a" } }, "", { root }), null, `${s}: reads are not asked about`);
+  }
+  assert.deepEqual(WM.readMode("s1", { root }).modes, ["plan-only"], "the known names are still shown");
+  fs.writeFileSync(f("s3"), JSON.stringify({ modes: ["plan-only"], source: "user", at: 1 }));
+  assert.equal(WM.modeRecordState("s3", { root }), "ok");
+  assert.equal(WM.readMode("s3", { root }).corrupt, false);
   fs.rmSync(root, { recursive: true, force: true });
 });
 

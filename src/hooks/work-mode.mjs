@@ -142,13 +142,25 @@ function writeJson(f, value) {
   fs.renameSync(tmp, f);
 }
 
-/** This session's mode record → { modes, source: "user"|"detected"|null, at }. */
+/** The ways a mode is recorded: "user" only by the typed command, "detected" from the user's typed words, "tool" by the memory_mode tool (an agent's call). */
+export const SOURCES = Object.freeze(["user", "detected", "tool"]);
+
+/** A record that exists but can't be trusted: not a list of modes, or a mode name this version doesn't know. */
+const unreadable = (r) => !r || !Array.isArray(r.modes) || r.modes.some((m) => !MODE_NAMES.includes(m));
+
+/**
+ * This session's mode record → { modes, source: "user"|"detected"|"tool"|null, at, corrupt }.
+ * One rule for an unknown mode name, here and in modeRecordState: the record is corrupt (the known
+ * names are still returned, so the user sees them; callers that enforce a mode fail safe on corrupt).
+ */
 export function readMode(session, { root = adRoot() } = {}) {
-  const empty = { modes: [], source: null, at: null };
+  const empty = { modes: [], source: null, at: null, corrupt: false };
   if (!session) return empty;
-  const r = readJson(fileOf(session, root));
-  if (!r || !Array.isArray(r.modes)) return empty;
-  return { modes: combine(r.modes).modes, source: r.source === "user" || r.source === "detected" ? r.source : null, at: r.at ?? null };
+  const f = fileOf(session, root);
+  if (!fs.existsSync(f)) return empty;
+  const r = readJson(f);
+  if (!r || !Array.isArray(r.modes)) return { ...empty, corrupt: true };
+  return { modes: combine(r.modes).modes, source: SOURCES.includes(r.source) ? r.source : null, at: r.at ?? null, corrupt: unreadable(r) };
 }
 
 /** Whether this session's mode record is missing, readable, or present but corrupt (callers fail safe on corrupt). */
@@ -156,9 +168,7 @@ export function modeRecordState(session, { root = adRoot() } = {}) {
   if (!session) return "missing";
   const f = fileOf(session, root);
   if (!fs.existsSync(f)) return "missing";
-  const r = readJson(f);
-  if (!r || !Array.isArray(r.modes) || r.modes.some((m) => !MODE_NAMES.includes(m))) return "corrupt";
-  return "ok";
+  return unreadable(readJson(f)) ? "corrupt" : "ok";
 }
 
 /** Save this session's modes (an empty list: back to auto, the file removed). */
@@ -220,7 +230,7 @@ export function contextLines(modes, { changed = false } = {}) {
 
 /** The line the user sees after the command. */
 export function statusLine(modes, { source = null, note = null } = {}) {
-  return `${PRODUCT.displayName}: work mode ${label(modes)}${source === "detected" ? " (from your prompt)" : ""}: ${meaning(modes)}${note ? ` (${note})` : ""}.`;
+  return `${PRODUCT.displayName}: work mode ${label(modes)}${source === "detected" ? " (from your prompt)" : source === "tool" ? " (set by the agent)" : ""}: ${meaning(modes)}${note ? ` (${note})` : ""}.`;
 }
 
 /**
@@ -282,9 +292,11 @@ export function readOnlyReason(input, commandText, { root = adRoot(), host = "cl
   const session = input?.session_id;
   if (!session) return null;
   // Cheap: one small file, only when it exists.
-  const { modes } = readMode(session, { root });
-  if (!modes.includes("read-only")) return null;
+  const { modes, corrupt } = readMode(session, { root });
+  // A record this version can't read fails safe, as verify does: asks before writes.
+  if (!corrupt && !modes.includes("read-only")) return null;
   const what = isWriteCall(input, commandText);
+  if (what && corrupt && !modes.includes("read-only")) return `The work mode record for this session can't be read, so it is treated as read-only: this is ${what}. Allow it only if the user wants it; ${host === "codex" ? `$${PRODUCT.package}-mode off` : `/${PRODUCT.plugin}:mode off`} resets it.`;
   return what ? `Work mode read-only is on for this session: this is ${what}. Allow it only if the user wants it; ${host === "codex" ? `$${PRODUCT.package}-mode off` : `/${PRODUCT.plugin}:mode off`} ends read-only.` : null;
 }
 
@@ -292,10 +304,16 @@ export function readOnlyReason(input, commandText, { root = adRoot(), host = "cl
 /* The memory_mode tool                                               */
 /* ------------------------------------------------------------------ */
 
+/** Modes that only narrow what the agent does: the memory_mode tool may set these. */
+export const TIGHTENING = Object.freeze(["plan-only", "read-only", "guided", "part-by-part", "step-through"]);
+
 /**
  * get / set the mode of the newest session the prompt hook saw in this project folder.
- * A set never lifts a read-only the user set with the command: only the user's own
- * /mode off (or a new session) does.
+ * The tool is an agent's call, so it may only tighten (plan-only, read-only, guided,
+ * part-by-part, step-through) and its record says source "tool". It never relaxes, replaces or
+ * clears a mode the user set (source "user", the typed command) or one noticed in the user's own
+ * words (source "detected"): it can only add tightening modes to those. nonstop, loop, parallel,
+ * commit-each and ship, and `off` over a user's mode, are the user's own mode command.
  */
 export function modeTool(args, { cwd, root = adRoot(), now = Date.now() } = {}) {
   const session = currentSession(cwd, { root });
@@ -304,10 +322,18 @@ export function modeTool(args, { cwd, root = adRoot(), now = Date.now() } = {}) 
   if ((args.action ?? "get") === "get" || !args.mode) return statusLine(before.modes, { source: before.source });
   const p = parseModeArgs(args.mode);
   if (p.action === "set" && !p.modes.length) return `Unknown work mode ${p.bad.join(", ")}. Modes: ${MODE_NAMES.join(", ")}, or off.`;
-  const next = p.action === "off" ? [] : combine(p.modes).modes;
-  if (before.source === "user" && before.modes.includes("read-only") && !next.includes("read-only")) {
-    return `Work mode stays ${label(before.modes)}: the user set read-only; only the user's own mode command can end it.`;
+  const own = `only the user's own mode command can do that (${PRODUCT.displayName}: ${label(before.modes)} stays)`;
+  const theirs = before.modes.length > 0 && (before.source !== "tool" || before.corrupt);
+  if (before.corrupt) return `The session's mode record can't be read, so the tool changes nothing: ${own}.`;
+  if (p.action === "off") {
+    if (theirs) return `Work mode stays ${label(before.modes)}: it was set by ${before.source === "detected" ? "your own words" : "the user"}; ${own}.`;
+    writeMode(session, [], "tool", { root, now });
+    return statusLine([]);
   }
-  writeMode(session, next, "user", { root, now });
-  return statusLine(next, { note: p.action === "set" ? combine(p.modes).note : null });
+  const loosening = p.modes.filter((m) => !TIGHTENING.includes(m));
+  if (loosening.length) return `Work mode stays ${label(before.modes)}: ${loosening.join(", ")} would loosen it; ${own}. The tool may set ${TIGHTENING.join(", ")}.`;
+  const c = combine(theirs ? [...before.modes, ...p.modes] : p.modes);
+  // Adding to the user's mode keeps their source: a tool call never turns it into the agent's.
+  writeMode(session, c.modes, theirs ? before.source : "tool", { root, now });
+  return statusLine(c.modes, { source: theirs ? before.source : "tool", note: c.note });
 }

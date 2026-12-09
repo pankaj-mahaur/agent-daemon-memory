@@ -85,7 +85,7 @@ export const TOOLS = Object.freeze([
   {
     name: "memory_mode",
     title: "Work mode",
-    description: "Get or set the work mode for the current session in this project (auto, plan-only, read-only, guided, part-by-part, step-through, nonstop, loop, parallel, commit-each, ship; off returns to auto). Set only when the user asks for a mode. No mode grants permission to commit, push, deploy, delete or spend.",
+    description: "Get or set the work mode for the current session in this project (auto, plan-only, read-only, guided, part-by-part, step-through, nonstop, loop, parallel, commit-each, ship; off returns to auto). Set only when the user asks for a mode. The tool only tightens: it sets plan-only, read-only, guided, part-by-part or step-through (adding to a mode the user set, never replacing or clearing it); nonstop, loop, parallel, commit-each, ship and off over the user's mode are the user's own mode command. No mode grants permission to commit, push, deploy, delete or spend.",
     inputSchema: closed({ action: { type: "string", enum: ["get", "set"], description: "default get" }, mode: { type: "string", maxLength: 120, description: "for set: one or more mode names separated by spaces, or off" } }),
     annotations: { title: "Work mode", ...WRITES },
   },

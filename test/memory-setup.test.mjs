@@ -94,7 +94,7 @@ test("setup with the plugin on: tool.before (exec form, onFailure continue) and 
   const after1 = t.settings();
   assert.deepEqual(after1.hooks.PreToolUse[0], USER_HOOK, "the user's group stays first, untouched");
   assert.deepEqual(after1.hooks.PreToolUse[1], {
-    matcher: "Bash|PowerShell|Write|Edit|MultiEdit",
+    matcher: "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit",
     hooks: [{ type: "command", command: "node", args: [t.launcher, "hook", "tool.before", "--host", "claude-code"], timeout: 5, onFailure: "continue" }],
   });
   assert.deepEqual(after1.env, { FOO: "bar", AD_TOOL_SHELL: "1" });
