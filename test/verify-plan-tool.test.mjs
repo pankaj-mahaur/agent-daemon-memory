@@ -43,7 +43,10 @@ test("the tool: read-only, closed, no parameters, listed next to verify_status",
   assert.equal(plan.inputSchema.additionalProperties, false);
   assert.deepEqual(Object.keys(plan.inputSchema.properties ?? {}), [], "no path or folder parameter");
   assert.deepEqual(plan.inputSchema.required ?? [], []);
-  assert.deepEqual(plan.inputSchema, TOOLS.find((t) => t.name === "verify_status").inputSchema, "the same shape as verify_status");
+  // verify_status takes a folder and a session since S-VX; verify_plan stays parameterless, closed and read-only.
+  const status = TOOLS.find((t) => t.name === "verify_status");
+  assert.equal(status.inputSchema.additionalProperties, false);
+  assert.equal(status.annotations.readOnlyHint, true);
 });
 
 test("verify_plan text: the techniques, the exact commands, why, what is skipped; it says nothing was run", () => {

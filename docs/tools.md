@@ -123,11 +123,38 @@ Annotations: writes, not idempotent, local only.
 
 ### `verify_status` — Verify status
 
-This project's last verify run: verdict, age and summary path, plus the last recorded test run. Read-only. Check it before saying a change is done.
+A project folder's last verify run: verdict, age and summary path, plus the last recorded test run. Without cwd it is this project's, plus the newest run in a linked git worktree of it. cwd: this project's folder or a linked worktree of its repository. Read-only. Check it before saying a change is done.
 
 Annotations: read-only, idempotent, local only.
 
-No arguments.
+| Argument | Type | Required | Meaning |
+|---|---|---|---|
+| `cwd` | string (≤ 1024 chars) | no | this project's folder (default) or a linked git worktree of its repository; any other folder is refused |
+| `session` | string (≤ 128 chars) | no | the session id the run or status is keyed to; default the host's own session |
+
+### `verify_run` — Run verify
+
+Run the verify engine on a diff: the checks the repo has (syntax, tests), time-boxed to the agent budget (60 s), with the verdict and the pass/fail counts. Runs the repo's own test scripts; read-only and plan-only work modes run nothing, and a run that verified nothing or whose counts are unknown is never a pass. cwd: this project's folder (default) or a linked git worktree of its repository; any other folder is refused.
+
+Annotations: writes, not idempotent, local only.
+
+| Argument | Type | Required | Meaning |
+|---|---|---|---|
+| `cwd` | string (≤ 1024 chars) | no | this project's folder (default) or a linked git worktree of its repository; any other folder is refused |
+| `budget` | `agent` | no | agent only (60 s); default agent |
+| `session` | string (≤ 128 chars) | no | the session id the run or status is keyed to; default the host's own session |
+
+### `verify_trust` — Verify trust
+
+The trust gate on a diff: did a changed test get weakened, skipped or deleted since base (a ref or sha, default HEAD)? Mutation testing on the changed lines runs only when mutate is true, with a tool the repo already has (nothing is downloaded), and is skipped in read-only and plan-only work modes. cwd: this project's folder (default) or a linked git worktree of its repository.
+
+Annotations: writes, not idempotent, local only.
+
+| Argument | Type | Required | Meaning |
+|---|---|---|---|
+| `cwd` | string (≤ 1024 chars) | no | this project's folder (default) or a linked git worktree of its repository; any other folder is refused |
+| `base` | string (≤ 200 chars) | no | ref or sha to diff against; default HEAD |
+| `mutate` | boolean | no | run mutation testing too (default false) |
 
 ### `verify_plan` — Verify plan
 

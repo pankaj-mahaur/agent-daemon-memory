@@ -10,6 +10,7 @@
 //   memory_search(query, scope?, limit?), memory_recent(limit?), memory_files(path)
 //   memory_timeline(id, limit?), memory_get(ids), memory_profile(), memory_stats()
 //   user_facts_list(), memory_feedback(id, verdict)
+//   verify_status(cwd?, session?), verify_run(cwd?, budget?, session?), verify_trust(cwd?, base?, mutate?)
 // With --capture auto|tools (P5.2): memory_record_correction, memory_record_learning,
 // whose notes wait for the user's review (memory/capture.mjs).
 // Read-only except memory_feedback, memory_get's retrieval counter and the record
@@ -152,7 +153,13 @@ async function callTool(name, args) {
   // Read-only, no store: the verify engine's files for the bound project.
   if (name === "verify_status") {
     const dir = s.dir || process.env.CLAUDE_PROJECT_DIR || process.cwd();
-    return (await import("../verify/status.mjs")).verifyStatus(dir).text;
+    return (await import("../verify/api.mjs")).verifyStatusTool(args ?? {}, { projectDir: dir });
+  }
+  // The engine as tools (S-VX): run and trust act only in the bound project (or a linked worktree of it).
+  if (name === "verify_run" || name === "verify_trust") {
+    if (!s.dir) return s.kind === "collision" ? COLLISION_TEXT : UNBOUND_TEXT;
+    const api = await import("../verify/api.mjs");
+    return name === "verify_run" ? api.verifyRunTool(args ?? {}, { projectDir: s.dir }) : api.verifyTrustTool(args ?? {}, { projectDir: s.dir });
   }
   if (name === "verify_plan") {
     const dir = s.dir || process.env.CLAUDE_PROJECT_DIR || process.cwd();

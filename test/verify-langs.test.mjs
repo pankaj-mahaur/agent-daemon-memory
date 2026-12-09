@@ -383,7 +383,7 @@ test("run: a passing `mvn -q` prints nothing, so the counts come from the surefi
   fs.rmSync(path.join(dir, "target", "surefire-reports", "TEST-CalcTest.xml"), { force: true });
   const r2 = await runTechnique(t, { env: fake.env("", 0), resolve: fake.resolve(["mvn"]) });
   assert.equal(r2.counts, null);
-  assert.equal(verdict(plan, [r2]), "incomplete", "tests that ran with no readable counts are not a pass");
+  assert.equal(verdict(plan, [r2]), "counts-unknown", "tests that ran with no readable counts are not a pass (and say so)");
   const bad = await runTechnique(t, { env: fake.env("[ERROR] Tests run: 3, Failures: 1, Errors: 0, Skipped: 0\n", 1), resolve: fake.resolve(["mvn"]) });
   assert.equal(bad.status, "fail");
   assert.equal(bad.counts.failed, 1);

@@ -58,6 +58,7 @@ export function tempHomeEnv() {
   const env = { ...process.env, HOME: home, USERPROFILE: home, AD_ROOT: path.join(home, ".agent-daemon") };
   delete env.NODE_TEST_CONTEXT;
   delete env.AD_SESSION_ID;
+  delete env.CLAUDE_CODE_SESSION_ID;
   return { home, env };
 }
 

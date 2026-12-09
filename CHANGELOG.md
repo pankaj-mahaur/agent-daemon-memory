@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- New (verify from flows, S-VX): three MCP tools put the verify engine in an agent's hands.
+  `verify_run({cwd?, budget?, session?})` runs the checks on the 60-second agent budget and
+  returns the verdict and counts; `verify_trust({cwd?, base?, mutate?})` is the trust gate
+  against a ref or sha, with mutation only when asked and a tool is already installed (no
+  downloads); `verify_status({cwd?, session?})` now takes a folder and a session and, with no
+  `cwd`, also names the newest run in a linked worktree. `cwd` must be the server's project
+  folder or a linked git worktree of the same repository (same `git --git-common-dir`, a
+  work tree's top, listed by `git worktree list`); anything else is refused. Work modes
+  apply: `read-only` and `plan-only` run nothing, a tool call can only tighten the mode and
+  never runs more than the agent budget, and results are scrubbed. Run state now records
+  `worktreeOf`, and the engine reads `CLAUDE_CODE_SESSION_ID` when there is no `--session`
+  or `AD_SESSION_ID`.
+- Changed (verify): tests that ran and exited 0 without counts the engine can read (a plain
+  `node test.js`) report `Ran, exit 0, counts unknown. This is not a pass.` (verdict
+  `counts-unknown`) instead of `Incomplete`. Counts are also read from plain TAP, `cargo
+  test`, `go test -v` and `bun test`.
 - Verification, languages: the engine now runs Go, Rust and Java/Kotlin end to end. Go gets
   `go test -json ./...` and `go vet ./...` (each Go module the diff touches), Rust gets
   `cargo test` (the touched crates of a workspace, `-p`) and `cargo clippy` where it is
