@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Build the host packages of agent-daemon-memory (P5.4) from one source.
-//   node scripts/build-host-packages.mjs --out <dir> [--target claude-code,agent-plugin]
+//   node scripts/build-host-packages.mjs --out <dir> [--target claude-code,agent-plugin] [--git-sources <repo url> [--git-sources-sha <plugin>=<sha>]]
 //
 //   (both claude-code and product-repo also carry plugins/flow: the flow plugin)
 // Targets (P5.4a):
@@ -271,7 +271,24 @@ Generated from ${REPOSITORY} (version ${version}); don't edit here.
 `;
 }
 
-function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code", rootReadme } = {}) {
+/** The release tag of a plugin: `{name}--v{version}`, the form `claude plugin tag` makes and a dependency range resolves against. */
+export const pluginTag = (name, version) => `${name}--v${version}`;
+
+/**
+ * A marketplace entry's source. Default: the relative path, which loads from the marketplace clone.
+ * With `gitSources` ({ url, shas? }): a git-subdir source at the plugin's release tag, the only form
+ * whose dependency range Claude Code enforces at install; `shas[name]` adds a sha pin.
+ * Not used by the committed marketplace yet: the release (M7) turns it on after the tags exist.
+ */
+export function pluginSource(name, version, gitSources) {
+  if (!gitSources) return `./plugins/${name}`;
+  const { url, shas = {} } = gitSources;
+  if (typeof url !== "string" || !/^(https:\/\/|file:\/\/\/)[^\s"']+$/.test(url)) throw new Error(`--git-sources needs an https:// (or file:///) repository URL, got ${JSON.stringify(url)}`);
+  if (shas[name] !== undefined && !/^[0-9a-f]{40}$/.test(shas[name])) throw new Error(`the sha for ${name} must be 40 hex characters`);
+  return { source: "git-subdir", url, path: `plugins/${name}`, ref: pluginTag(name, version), ...(shas[name] ? { sha: shas[name] } : {}) };
+}
+
+function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code", rootReadme, gitSources } = {}) {
   if (!HOOK_FORMS.includes(hookForm)) throw new Error(`unknown hook form "${hookForm}" (${HOOK_FORMS.join(", ")})`);
   const claudeHook_ = (event, timeout) => claudeHook(event, timeout, hookForm);
   // The shell-form (legacy) marketplace serves Claude Code before 2.1.314, where the flow plugin's exec-form hooks break: memory only.
@@ -282,7 +299,7 @@ function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code",
     name: PRODUCT.marketplace,
     owner: { name: AUTHOR.name, url: AUTHOR.url },
     metadata: { description: "Agent Daemon's plugins for Claude Code.", version },
-    plugins: [{ name: NAME, source: `./plugins/${NAME}`, description: DESCRIPTION, version }, ...(withFlows ? [flowsEntry(version)] : [])],
+    plugins: [{ name: NAME, source: pluginSource(NAME, version, gitSources), description: DESCRIPTION, version }, ...(withFlows ? [flowsEntry(version, pluginSource(FLOWS_PLUGIN, version, gitSources))] : [])],
   });
   // The second plugin: same repository, same version; opt-in, so memory's listing cost is unchanged.
   if (withFlows) writeFlowsPlugin(path.join(root, "plugins", FLOWS_PLUGIN), version);
@@ -539,9 +556,9 @@ export const flowsDependencyRange = (version) => {
 };
 
 /** The flow plugin's marketplace entry: one list for the marketplace file and the plugin manifest. */
-export const flowsEntry = (version) => ({
+export const flowsEntry = (version, source = `./plugins/${FLOWS_PLUGIN}`) => ({
   name: FLOWS_PLUGIN,
-  source: `./plugins/${FLOWS_PLUGIN}`,
+  source,
   description: FLOWS_DESCRIPTION,
   version,
   dependencies: [{ name: NAME, version: flowsDependencyRange(version) }],
@@ -601,9 +618,9 @@ const buildPacks = (out, version) =>
   buildFlowsPacks(out, version, { writeJson, author: AUTHOR, repository: REPOSITORY, marketplace: FLOWS_PACKS_MARKETPLACE, listed: FLOWS_LISTED, product: PRODUCT, iconPng, license: path.join(REPO, "LICENSE") });
 
 const BUILDERS = {
-  "claude-code": (out, version, o) => buildClaudeCode(out, version, { hookForm: o.hookForm }),
+  "claude-code": (out, version, o) => buildClaudeCode(out, version, { hookForm: o.hookForm, gitSources: o.gitSources }),
   // The product repository (D24): the same marketplace, with the product's front page.
-  "product-repo": (out, version, o) => buildClaudeCode(out, version, { hookForm: o.hookForm, dir: "product-repo", rootReadme: productReadme(version, o.productRepo) }),
+  "product-repo": (out, version, o) => buildClaudeCode(out, version, { hookForm: o.hookForm, dir: "product-repo", rootReadme: productReadme(version, o.productRepo), gitSources: o.gitSources }),
   "agent-plugin": buildAgentPlugin,
   cursor: buildCursor,
   gemini: buildGemini,
@@ -626,7 +643,7 @@ export function checkOut(out) {
 }
 
 /** Build `targets` into `out` (emptied first, if this script made it). → { version, built: {target: dir} } */
-export function build({ out, targets = TARGETS, hookForm = "exec", productRepo = process.env.PRODUCT_REPO } = {}) {
+export function build({ out, targets = TARGETS, hookForm = "exec", productRepo = process.env.PRODUCT_REPO, gitSources } = {}) {
   // owner/name only (vars.PRODUCT_REPO): anything else leaves the README's placeholder.
   if (productRepo && !/^[\w.-]+\/[\w.-]+$/.test(productRepo)) productRepo = undefined;
   if (!out) throw new Error("--out <dir> is required");
@@ -641,7 +658,7 @@ export function build({ out, targets = TARGETS, hookForm = "exec", productRepo =
   for (const t of targets) {
     if (!BUILDERS[t]) throw new Error(`unknown target "${t}" (${[...TARGETS, FLOWS_PACKS_TARGET].join(", ")})`);
     if (t === FLOWS_PACKS_TARGET && targets.length > 1) throw new Error(`the ${t} target builds alone (its own marketplace)`);
-    built[t] = BUILDERS[t](out, version, { hookForm, productRepo });
+    built[t] = BUILDERS[t](out, version, { hookForm, productRepo, gitSources });
   }
   return { version, built };
 }
@@ -676,7 +693,23 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     return i > 0 ? process.argv[i + 1] : undefined;
   };
   try {
-    const r = build({ out: arg("--out") && path.resolve(arg("--out")), targets: arg("--target")?.split(",") ?? TARGETS });
+    // --git-sources <repo url> [--git-sources-sha <plugin>=<40 hex> …]: marketplace entries as git sources at
+    // `{name}--v{ver}` tags (the release, M7, turns it on).
+    const gs = process.argv.indexOf("--git-sources");
+    let gitSources;
+    if (gs > 0) {
+      const url = process.argv[gs + 1];
+      if (!url || url.startsWith("--")) throw new Error("--git-sources needs the repository URL: --git-sources https://github.com/<owner>/<repo>");
+      const shas = {};
+      process.argv.forEach((a, i) => {
+        if (a !== "--git-sources-sha") return;
+        const m = /^([\w.-]+)=([0-9a-f]{40})$/.exec(process.argv[i + 1] ?? "");
+        if (!m) throw new Error("--git-sources-sha needs <plugin>=<40 hex characters>");
+        shas[m[1]] = m[2];
+      });
+      gitSources = { url, shas };
+    } else if (process.argv.includes("--git-sources-sha")) throw new Error("--git-sources-sha needs --git-sources <repo url>");
+    const r = build({ out: arg("--out") && path.resolve(arg("--out")), targets: arg("--target")?.split(",") ?? TARGETS, gitSources });
     for (const [t, d] of Object.entries(r.built)) console.log(`${t}: ${d}`);
     console.log(`${PRODUCT.package} ${r.version}`);
   } catch (e) {

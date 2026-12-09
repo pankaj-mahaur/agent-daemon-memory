@@ -215,7 +215,7 @@ test("spawned: a typed /mode read-only, then tool.before asks on Write, Edit and
   }
   // Another session in the same folder is not read-only.
   assert.equal(runHook("tool.before", { session_id: "live-2", cwd, tool_name: "Write", tool_input: { file_path: path.join(cwd, "a.txt"), content: "x" }, permission_mode: "default" }, { home }).hookSpecificOutput?.permissionDecision, undefined);
-  fs.rmSync(home, { recursive: true, force: true });
+  fs.rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
 test("spawned MCP server: memory_mode is listed, and get/set reach the session the prompt hook saw", () => {

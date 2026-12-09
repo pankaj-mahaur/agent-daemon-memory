@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // agent-daemon-memory — ad's memory for other agents (P5.3).
-//   install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--adopt] [--no-plugin] [--no-setup]
+//   install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--adopt] [--no-plugin] [--no-setup] [--flows | --no-flows]
 //   setup [--host claude-code|codex] [--no-plugin] [--dry-run]   the hooks and the agent-shell marker
 //   doctor [--json]   accept --host claude-code|codex|cursor|vscode|gemini [--surface …] [--recall …] [--out <file>]   repair [--host <id>] [--adopt]   status [--json]
 //   uninstall [--host <id> …] [--purge-data [--force]]
@@ -16,7 +16,7 @@ import { defaultCommandName } from "../memory/command-name.mjs";
 // name: how the user types the commands (the pinned npx command, or "ad memory" from ad).
 const usage = (name) => `${PRODUCT.package}: the agent-daemon memory server for Claude Code, Codex, Cursor, VS Code and Gemini CLI.
 Usage: ${name} <command>
-  install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--no-plugin] [--no-setup]
+  install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--no-plugin] [--no-setup] [--flows | --no-flows]
   setup [--host claude-code|codex] [--no-plugin] [--dry-run]   the hooks (in your own terminal)
   doctor [--json]  ·  repair [--host <id>]  ·  status [--json]
   accept --host claude-code|codex|cursor|vscode|gemini [--surface cli|desktop|vscode] [--recall passed|failed] [--out <file>]   write a beta acceptance record
@@ -57,6 +57,8 @@ export function parseFlags(argv) {
     else if (a === "--force") flags.force = true;
     else if (a === "--no-plugin") flags.noPlugin = true;
     else if (a === "--no-setup") flags.noSetup = true;
+    else if (a === "--flows") flags.flows = true;
+    else if (a === "--no-flows") flags.noFlows = true;
     else return { error: `unknown option ${a}` };
   }
   return flags;

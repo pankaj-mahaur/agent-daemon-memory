@@ -18,6 +18,7 @@
     "build": "node scripts/build-memory-package.mjs",
     "lint:brand": "node scripts/check-brand.mjs --strict",
     "check:claims": "node scripts/check-claims.mjs",
+    "check:flows-personal": "node scripts/check-flows-personal.mjs",
     "prepare": "node scripts/build-memory-package.mjs"
   },
   "engines": {

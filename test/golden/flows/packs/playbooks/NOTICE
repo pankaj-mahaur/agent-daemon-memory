@@ -1,0 +1,15 @@
+agent-daemon-memory flows: the playbooks pack
+Copyright (c) test. MIT License (LICENSE).
+Built from https://example.invalid/repo (version 0.0.0). It bundles no code: its skills are Markdown.
+
+Provenance of each item (written in this product's voice; nothing is copied verbatim from a third party):
+- preset adopt-repo: the project's own work; from the project's own writing, 2026 (presets/adopt-repo); MIT; rewritten in this product's voice
+- preset bake-off: the project's own work; from the project's own writing, 2026 (presets/bake-off); MIT; rewritten in this product's voice
+- preset bearings: the project's own work; from the project's own writing, 2026 (presets/session); MIT; rewritten in this product's voice; renamed from session: a bare session or status name would sit beside the host's own commands
+- preset incident: the project's own work; from the project's own writing, 2026 (presets/incident); MIT; rewritten in this product's voice
+- preset research: the project's own work; from the project's own writing, 2026 (presets/research); MIT; rewritten in this product's voice
+- preset wrap-up: the project's own work; from the project's own writing, 2026 (presets/wrap-up); MIT; rewritten in this product's voice
+- workflow commit-ship: the project's own work; from the project's own writing, 2026 (workflows/commit-ship); MIT; rewritten in this product's voice
+- workflow nudge-loop: the project's own work; from the project's own writing, 2026 (workflows/nudge-loop); MIT; rewritten in this product's voice
+- workflow recon: the project's own work; from the project's own writing, 2026 (workflows/recon); MIT; rewritten in this product's voice
+- workflow spike: the project's own work; from the project's own writing, 2026 (workflows/spike); MIT; rewritten in this product's voice
