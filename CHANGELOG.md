@@ -2,44 +2,86 @@
 
 ## Unreleased
 
-- Fixed: two flows bugs found by the 3.4.0 evals.
-  - Every preset's context block failed with `flows-context: error bad-args`: the plugin's server took
-    only `--host`, `--project` and `--section`, while the skills pass `--session`, `--preset` and
-    (for `mode:<name>`) `--override`. The server now takes all three with the CLI's own checks, so the
-    work-mode row, the preset's mode and the one-word override reach the model. A new test renders every
-    host's skills, runs each `context` and `second-opinion` command it finds against the real server, and
-    fails on a flag or verb it does not know.
-  - `/flow:build` (and fix, iterate, parallel, through size-up) could size a task as "chat", say it would edit
-    the tree directly and do it, with no workspace and no Apply. Chat depth now edits nothing until the user
-    picks, in one question, **Run in a workspace** (recommended; light depth, then Apply) or **Edit my tree
-    directly** (said plainly: now, no workspace, no Apply, no undo point beyond `git diff`). With nobody to
-    answer (a headless `-p` run) it stops. The hard rule names that pick as its one exception, and a static
-    test on every host's rendered text rejects any in-place instruction not tied to the user's own pick.
+## 3.4.0 (beta)
 
-- Fix: verification no longer relies on the model choosing to read a skill. The 3.4.0 evals found the
-  `verify-change` router never fired before "done" (0 of 6 runs): the model edited, ran `npm test` and said
-  done. A new Stop step (`src/verify/stop.mjs`, the first row of the shared Stop list) now blocks once when the
-  last reply claims completion (English, plus Hinglish such as "ho gaya"), code files changed since the last
-  verify run's tree fingerprint, and the session isn't `read-only` or `plan-only`: the model is asked to run
-  the `verify-change` skill (or `verify_run`) and report its result. Once per tree, never inside a Stop block,
-  and a verify block wins a same-turn wrap-up block. `verify config stopcheck=block|warn|off` (or
-  `AD_VERIFY_STOPCHECK`; loosening it is the user's, like the guard) turns it down. A reply that claims
-  nothing reads no file and runs no git; two new hook-latency rows measure the no-match and the match path.
-  Only the last two sentences count, and a hedge (but, still, fails, next, plan, should, might, once, if) is no claim;
-  css/html and generated output aren't code; the whole step has one ~2.5 s deadline and a repository too big to
-  fingerprint is remembered and skipped. Self-protection now protects the whole `<ad root>/verify/` folder (settings: guard, recorder,
-  stopcheck; last-run, run state, evidence, summaries, Stop-check state) from an agent's Write, Edit and shell, so a
-  forged `last-run.json` can't silence the check or fake `verify_status`; reading stays free.
-  The `verify-change` description now leads with "before saying done", and `docs/verification.md` no longer says
-  you don't have to type anything: it describes the Stop check as what it is.
-- Fix: the eval suites after their first run (`evals/`). Two graders read the session's tool list and
-  passed whenever the plugin was loaded; they now check what the model did. The two `/wrap-up` cases
-  send the command as the whole prompt (a command inside a sentence is plain text). The `critique`
-  case accepts a stop at the preset's approval step, and the README lists the flags a run needs and
-  why the `flows` cases are run by hand.
-- New: the rest of the session-end learning loop (M5 phase 2, [docs/session-end.md](docs/session-end.md)).
-  Eight more proposal kinds, each with a review word, an apply path, an undo and the same
-  signature, real-path, exclude and base-hash checks as phase 1:
+The release after 3.3.0: memory now ships with the `flow` plugin, work modes, the verification
+pack and the session-end learning loop. It goes to npm `beta` and the marketplace first, then to
+`latest` after the soak in [docs/releasing.md](docs/releasing.md). The highlights come first; the
+details of each item follow under Details.
+
+### Highlights
+
+- New: **flows**, the `flow` plugin for Claude Code. Typed presets `/flow:build`, `/flow:fix`,
+  `/flow:critique`, `/flow:iterate`, `/flow:parallel` and `/flow:project`: each works in its own
+  workspace, reviews the result and applies it to your tree only when you say so. `flow` depends on
+  `agent-daemon-memory` (`>=3.4.0-0 <4`); both plugins carry the release's version. The memory
+  installer offers it, and `flows` is a new CLI verb.
+- New: two optional **flow packs** of typed recipes, `flow-playbooks` (adopt a repo, bake-off, incident,
+  research, wrap-up, commit-and-ship, spike and more) and `flow-habits` (spend guard, long-run continuity,
+  progress check, plain-language debrief, backlog grooming, stakeholder message and more). None is
+  model-invocable. `npm run check:flows-personal` keeps personal content out of the flows sources.
+- New: **work modes drive the presets.** Every preset has a default mode and runs in the stricter of that
+  and the mode you set; a mode the agent sets through `memory_mode` can only tighten, and a mode noticed
+  in your prompt is shown as a suggestion. The first line of each run says which mode applies.
+- New: the **verification pack**. The `verify-change` router skill picks the checks that fit a diff and
+  runs the project's own tests before the agent says "done" (a Stop check asks for that evidence when a
+  reply claims "done" over unverified code changes); typed `verify-run`, `verify-report`,
+  `verify-plan` and `verify-trust` commands; a read-only `verifier` agent; runners for JavaScript, Python,
+  Go, Rust and Java/Kotlin; a trust guard against skipped, weakened or deleted tests; and the MCP tools
+  `verify_run`, `verify_trust`, `verify_plan` and `verify_status`, so a flow's tester and validator use the
+  same engine. The pack adds one model-invocable skill to the list, not six.
+- New: the **session-end learning loop** ([docs/session-end.md](docs/session-end.md)). `/agent-daemon-memory:wrap-up`
+  (or an end phrase) turns a session that changed something into proposals that wait for your own review
+  command; nothing is applied for you.
+- New: a **protect switch**. `protect off|on|status` turns self-protection off and on; `off` runs only in
+  your own terminal.
+- Change: the first-time README, the Start here list and the 3.4.0 release checklist; 12 eval cases for
+  `claude plugin eval` under `evals/`; `scripts/validate-built-trees.mjs` and a workflow that run
+  `claude plugin validate --strict` on the built trees when the CLI is present.
+- API v2 (additive; `API_VERSION` stays 2): `dispatchHook`, `store.sessions`, `ingest.run`, portability
+  export/import, read-only list readers and `runCli` options for hosts that embed memory.
+- Fix: security hardening. The review gates read the real terminal and environment, never an API argument;
+  no test seams or raw store handle ship in the package; and self-protection no longer stops read-only
+  scripts, edit scripts or a plain `export PATH=...` while still stopping writes to its own files.
+- Fix: install and setup. Omarchy, mise and per-account config folders; a closed stdin no longer crashes
+  `install`; hooks capture after install then setup; no futile safety offer; the preview worker ships and
+  every open refuses a newer store.
+- Fix: a correction typed at the prompt counts as a correction in the metrics, and `doctor`'s smoke test
+  stops waiting on a server that exited.
+
+### Details
+
+- New: a Stop check for verification. The model does not always choose to read a skill, so the
+  `verify-change` router never fired before "done" in the first eval runs. A new Stop step now blocks once
+  when the last reply claims completion (English, plus Hinglish such as "ho gaya"), code files changed
+  since the last verify run, and the session is not `read-only` or `plan-only`: the model is asked to run the
+  `verify-change` skill (or `verify_run`) and report the result. It fires once per tree, never inside a Stop
+  block, and wins a same-turn wrap-up block. `verify config stopcheck=block|warn|off` (or
+  `AD_VERIFY_STOPCHECK`; loosening it is yours, like the guard) turns it down. A reply that claims nothing
+  reads no file and runs no git. Only the last two sentences count, a hedge (but, still, fails, next, plan,
+  should, might, once, if) is no claim, css/html and generated output are not code, and the step has one
+  ~2.5 s deadline. Self-protection now covers the whole `<ad root>/verify/` folder (settings, last-run, run
+  state, evidence, summaries, Stop-check state) against an agent's Write, Edit and shell, so a forged
+  `last-run.json` cannot silence the check or fake `verify_status`; reading stays free.
+  [docs/verification.md](docs/verification.md) describes the Stop check, and the `verify-change`
+  description now leads with "before saying done".
+- Flows: every preset's context block takes the flags the skills pass (`--session`, `--preset` and
+  `--override` for `mode:<name>`, next to `--host`, `--project` and `--section`), with the CLI's own checks,
+  so the work-mode row, the preset's mode and the one-word override reach the model. A test renders every
+  host's skills, runs each `context` and `second-opinion` command it finds against the real server, and
+  fails on a flag or verb it does not know.
+- Flows: at chat depth, `/flow:build`, `fix`, `iterate` and `parallel` edit nothing until you pick, in one
+  question, **Run in a workspace** (recommended: light depth, then Apply) or **Edit my tree directly**
+  (said plainly: now, no workspace, no Apply, no undo point beyond `git diff`). With nobody to answer (a
+  headless `-p` run) the run stops. A static test on every host's rendered text rejects any in-place
+  instruction that is not tied to your own pick.
+- Fix: the eval suites after their first run (`evals/`). Two graders now check what the model did, not
+  whether the plugin was loaded; the two `/wrap-up` cases send the command as the whole prompt (a command
+  inside a sentence is plain text); the `critique` case accepts a stop at the preset's approval step; and
+  the README lists the flags a run needs and why the `flows` cases are run by hand.
+- New: more kinds of session-end proposal ([docs/session-end.md](docs/session-end.md)).
+  Eight more kinds, each with a review word, an apply path, an undo and the same
+  signature, real-path, exclude and base-hash checks as the first kinds:
   - `skill-retire` (tier C): the skill's folder moves to an archive under the ad root, never
     deleted; a tree hash of the whole folder is the base; undo checks the archived copy.
   - `rule-suggest` (tier C, never batch): one rule line in `CLAUDE.md` and/or `AGENTS.md`, outside
@@ -63,7 +105,7 @@
   Claude Code settings so the automatic path doesn't ask once per session; ledgered per rule,
   removed by `uninstall` (only those two names, byte for byte). `setup` offers it in one line.
 - Codex keeps the typed `$agent-daemon-memory-wrap-up` only: no Stop, SessionEnd or PreCompact is
-  written for Codex (the W0 results are no-go; documented in docs/session-end.md).
+  written for Codex (see docs/session-end.md).
 
 - Feature: work modes drive the flows presets. Every preset (the six `/flow:*` ones and the
   pack recipes) declares a default work mode, reads the session's mode and runs in the
@@ -86,7 +128,6 @@
   init` takes `--workspace workspace|critique|main-thread` (was `--mode`, now refused with a
   message), and the run pointer's and record's key is `workspace`; older pointers and run
   records written with `mode` still read.
-- Changed (skill listing budget): the verification router skill is renamed
 - Flows sources: two new optional packs of typed recipes, `flow-playbooks` (adopt a repo, bake-off,
   bearings, incident, research, wrap-up, commit-and-ship, nudge loop, recon, spike) and `flow-habits`
   (spend guard, long-run continuity, progress check, plain-language debrief, backlog grooming,
@@ -111,7 +152,7 @@
   in the setup route's `agents/openai.yaml`) and the router reads them. The plugin's model-invocable skill
   listing drops from about 4,700 to about 1,150 characters, held under 5,000 by
   `test/skill-listing-budget.test.mjs`; the plugin ships 11 typed commands, held at 15 or fewer.
-- New: the session-end learning loop (M5, [docs/session-end.md](docs/session-end.md)). At the end of a
+- New: the session-end learning loop ([docs/session-end.md](docs/session-end.md)). At the end of a
   session that changed something or drew a correction, one pass in your own session turns what
   happened into proposals (skills, doc edits, new docs, notes, a handoff, test gaps) that wait in
   the review queue. The plugin makes no model call: a code-only gate (trivial = no edits and no
@@ -175,7 +216,7 @@
   verification was not run. `read-only` and `plan-only` runs skip `verify_run` (the engine answers
   `not-run`). `prove` is a typed alias of `verify-change` with no router of its own, and `next` lists it.
   See [verification](docs/verification.md#flows-runs-and-verification).
-- Feature: `install` offers the flow plugin (M6). One line in a terminal, default no; `--flows` opts in
+- Feature: `install` offers the flow plugin. One line in a terminal, default no; `--flows` opts in
   in a script and `--no-flows` skips the offer. On Claude Code it runs `claude plugin marketplace add` and
   `claude plugin install flow@agent-daemon` (or prints the `/plugin` lines with no `claude` or with
   `AD_SKIP_CLAUDE_CLI=1`) and reads the result from `claude plugin list --json` `errors[]`, never an exit
@@ -241,7 +282,7 @@
   follows the work mode: `read-only` and `plan-only` run no repository scripts, `auto` keeps
   the 60-second budget, `nonstop` runs the full plan; the summary names the mode. A
   read-only `verifier` agent ships with the plugin for parallel analysis on Claude Code.
-- New (verification, part 7): the trust guard. While a verify run is active, an edit that
+- New (verification): the trust guard. While a verify run is active, an edit that
   adds a skip, only or xfail to a test, drops its assertions or weakens one asks you first,
   with a one-line reason; never a deny, once per file per session, recorded in the summary
   instead (with a notice) when you set `AD_VERIFY_MODE=nonstop`; a run's own mode can't
@@ -256,7 +297,7 @@
   and the last recorded test run, for the agent to check before saying done.
 - New, off by default: the test-run recorder (`verify.recorder=on`, installed by setup)
   records a test command's exit code and counts, never its output.
-- Verification pack, first part: the `verify-tests` skill tells the agent to prove a
+- Verification pack: the `verify-tests` skill tells the agent to prove a
   change before calling it done, and how: unit, functional, component, regression, smoke,
   coverage, mutation, property-based and fuzz, each with when to use it, a trust check
   (red before the fix, a hand mutation it catches) and the evidence to report. Every
@@ -278,7 +319,7 @@
   `npx agent-daemon-memory@beta verify`. See [docs/verification.md](docs/verification.md).
 - Build: the Claude Code plugin can now carry the verify pack's reference files and an
   `agents/` folder.
-- New (verification, part 2): trust checks as pure modules under `src/verify/`, for the
+- New (verification): trust checks as pure modules under `src/verify/`, for the
   verify engine to call. `trust.mjs` flags tests weakened by a diff (new skip/only/xfail,
   weaker or dropped assertions, broader expected exceptions, snapshot swaps and rewrites,
   early returns, assertions turned into log lines) across JS/TS, Python, Go, Rust and
@@ -300,7 +341,7 @@
   own `del`, a `~`, or the word `rm` in their text; the delete must be a command in a string
   the code runs (`subprocess.run(['rm', ...])`, `os.system('rm ...')`, `.shell rm`).
   Writes to ad's state, host settings, PATH shims and real deletes are judged as before.
-- API v2 (additive, V8), so ad carries no memory code of its own: a light
+- API v2 (additive), so a host such as Agent-Daemon carries no memory code of its own: a light
   `agent-daemon-memory/text` entry (token estimate, brief budget, untrusted line, the
   neutralizers, `safeNoteText`, managed-block read/replace, memory-file listing, host ids;
   no store imports, ~20 ms); `install.adoptLauncher(handlers, { file })` and
@@ -309,7 +350,7 @@
   received the token, is no longer passed through); `review.terminalProof()` (read-only);
   `learnings.forget(token, id, { removeRule })`; `ingest.run({ logReason })`;
   `portability.exportStore({ to })` refuses a newer store, `importStore(token, { from })`.
-- API v2 (additive, API_VERSION stays 2), ad's last gaps: `runCli` takes `appId` (or an ad
+- API v2 (additive, API_VERSION stays 2), more gaps for hosts: `runCli` takes `appId` (or an ad
   `memory`) so notices name ad's commands (`ad rules …`, `ad safety …`), and `cwd` (no
   `process.chdir`); `review.interactive`'s `onSkillProposal` may decide a skill proposal
   inline (accept and reject still need the review token); read-only `review.held` /
@@ -371,52 +412,6 @@
   `adoptLegacy` (ad's older hook entries on Claude Code and Codex rewritten to launcher
   and `--ad-only` entries, with a backup and ledger items, idempotent). API_VERSION
   stays 2.
-
-## 3.4.0 (beta)
-
-The release after 3.3.0: memory now ships with the `flow` plugin, work modes, the verification
-pack and the session-end learning loop. It goes to npm `beta` and the marketplace first, then to
-`latest` after the soak in [docs/releasing.md](docs/releasing.md). The entries under `## Unreleased`
-above hold the detail of each item and are folded into this section at release; this list names
-what has merged since 3.3.0: the verification pack, the flows port, library, installer and work-mode
-parts, the session-end loop, the protect switch, the API additions and the fixes below.
-
-- New: **flows**, the `flow` plugin for Claude Code. Typed presets `/flow:build`, `/flow:fix`,
-  `/flow:critique`, `/flow:iterate`, `/flow:parallel` and `/flow:project`: each works in its own
-  workspace, reviews the result and applies it to your tree only when you say so. `flow` depends on
-  `agent-daemon-memory` (`>=3.4.0-0 <4`); both plugins carry the release's version. The memory
-  installer offers it, and `flows` is a new CLI verb.
-- New: two optional **flow packs** of typed recipes, `flow-playbooks` (adopt a repo, bake-off, incident,
-  research, wrap-up, commit-and-ship, spike and more) and `flow-habits` (spend guard, long-run continuity,
-  progress check, plain-language debrief, backlog grooming, stakeholder message and more). None is
-  model-invocable. `npm run check:flows-personal` keeps personal content out of the flows sources.
-- New: **work modes drive the presets.** Every preset has a default mode and runs in the stricter of that
-  and the mode you set; a mode the agent sets through `memory_mode` can only tighten, and a mode noticed
-  in your prompt is shown as a suggestion. The first line of each run says which mode applies.
-- New: the **verification pack**. The `verify-change` router skill picks the checks that fit a diff and
-  runs the project's own tests before the agent says "done"; typed `verify-run`, `verify-report`,
-  `verify-plan` and `verify-trust` commands; a read-only `verifier` agent; runners for JavaScript, Python,
-  Go, Rust and Java/Kotlin; a trust guard against skipped, weakened or deleted tests; and the MCP tools
-  `verify_run`, `verify_trust`, `verify_plan` and `verify_status`, so a flow's tester and validator use the
-  same engine. The pack adds one model-invocable skill to the list, not six.
-- New: the **session-end learning loop** ([docs/session-end.md](docs/session-end.md)). `/agent-daemon-memory:wrap-up`
-  (or an end phrase) turns a session that changed something into proposals that wait for your own review
-  command; nothing is applied for you.
-- New: a **protect switch**. `protect off|on|status` turns self-protection off and on; `off` runs only in
-  your own terminal.
-- Change: the first-time README, the Start here list and the 3.4.0 release checklist; 12 eval cases for
-  `claude plugin eval` under `evals/`; `scripts/validate-built-trees.mjs` and a workflow that run
-  `claude plugin validate --strict` on the built trees when the CLI is present.
-- API v2 (additive; `API_VERSION` stays 2): `dispatchHook`, `store.sessions`, `ingest.run`, portability
-  export/import, read-only list readers and `runCli` options for hosts that embed memory.
-- Fix: security hardening. The review gates read the real terminal and environment, never an API argument;
-  no test seams or raw store handle ship in the package; and self-protection no longer stops read-only
-  scripts, edit scripts or a plain `export PATH=...` while still stopping writes to its own files.
-- Fix: install and setup. Omarchy, mise and per-account config folders; a closed stdin no longer crashes
-  `install`; hooks capture after install then setup; no futile safety offer; the preview worker ships and
-  every open refuses a newer store.
-- Fix: a correction typed at the prompt counts as a correction in the metrics, and `doctor`'s smoke test
-  stops waiting on a server that exited.
 
 ## 3.3.0 (beta)
 

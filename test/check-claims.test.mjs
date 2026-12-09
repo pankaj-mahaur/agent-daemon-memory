@@ -2,7 +2,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { APPROVED_CROSS, checkClaims, readMatrix, renderHosts } from "../scripts/check-claims.mjs";
+import fs from "node:fs";
+import { APPROVED_CROSS, HOST_PAGES, checkClaims, readMatrix, renderHosts } from "../scripts/check-claims.mjs";
 
 const live = ["Claude Code", "Cursor"];
 const rules = (s, o = {}) => checkClaims(s, { testedLive: live, hosts: ["Claude Code", "Cursor", "Windsurf"], ...o }).map((f) => f.rule);
@@ -34,4 +35,19 @@ test("the support matrix gives the host list and the tested-live rows", () => {
   assert.ok(m.hosts.length >= 5, m.hosts.join());
   assert.ok(m.testedLive.length >= 1);
   assert.ok(m.testedLive.every((h) => m.hosts.includes(h)));
+});
+
+test("claude code is tested live in the matrix, and the others stay built", () => {
+  const m = readMatrix();
+  assert.ok(m.testedLive.includes("Claude Code"), m.testedLive.join());
+  for (const h of ["Cursor", "VS Code (Copilot)", "Gemini CLI"]) assert.ok(!m.testedLive.includes(h), h);
+});
+
+test("a host page skips the host rule only: every other rule still applies, and the host pages exist", () => {
+  const o = { testedLive: ["Claude Code"], hosts: ["Claude Code", "Cursor"] };
+  assert.deepEqual(checkClaims("Cursor has a plugin.", { ...o, hostPage: true }).map((f) => f.rule), []);
+  assert.deepEqual(checkClaims("Cursor has a plugin.", o).map((f) => f.rule), ["host:Cursor"]);
+  assert.deepEqual(checkClaims("The best Cursor plugin, up 40%.", { ...o, hostPage: true }).map((f) => f.rule).sort(), ["banned", "number"]);
+  for (const f of HOST_PAGES) assert.ok(fs.existsSync(new URL(`../${f}`, import.meta.url)), f);
+  assert.ok(!HOST_PAGES.includes("README.md") && !HOST_PAGES.includes("docs/faq.md"));
 });
