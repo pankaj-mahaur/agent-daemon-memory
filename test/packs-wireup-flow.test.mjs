@@ -58,6 +58,9 @@ function seedPacks(root) {
   fs.mkdirSync(path.join(root, "hooks"), { recursive: true });
   fs.writeFileSync(path.join(root, "memory", "pack-settings.json"), "{}");
   fs.writeFileSync(path.join(root, "hooks", "pack-settings-epoch.json"), "{}");
+  // the session-start marker (state/packs): the state the packs write, listed with the rest
+  fs.mkdirSync(path.join(root, "state", "packs", "session-start"), { recursive: true });
+  fs.writeFileSync(path.join(root, "state", "packs", "session-start", "0123456789abcdef0123456789abcdef"), "");
   fs.writeFileSync(path.join(root, "unrelated.txt"), "not pack data\n");
 }
 const there = (root) => exportExcluded().filter((r) => fs.existsSync(path.join(root, ...r.split("/"))));
