@@ -180,7 +180,8 @@ test("hook latency (Codex on Windows, through pwsh): p50 within the budget's rat
     const node = [process.execPath, ["-e", "0"], "", fx.env];
     const nodeFloor = measure(node, node).floor;
     const failed = [];
-    for (const [label, event, payload] of payloads(fx.project).filter((p) => p.length === 3)) {
+    // The verify cases are Claude Code's (a guard with a run active); pwsh start-up per case makes this the slowest test, so they stay out of it.
+    for (const [label, event, payload] of payloads(fx.project).filter((p) => p.length === 3 && !/^ \(verify /.test(p[0]))) {
       const hook = ["pwsh", ["-NoProfile", "-Command", `& ${q(process.execPath)} ${q(HOOK_PATH)} ${event} --host ad`], JSON.stringify({ ...payload, turn_id: "t" }), fx.env];
       const res = check(event, measure(hook, floor), nodeFloor, `codex${label}`);
       t.diagnostic(res.line);
