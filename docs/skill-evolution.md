@@ -1,0 +1,56 @@
+# Skill evolution: the usage log and the skill index
+
+**The skill usage log is on by default. It stores hashes and skill names only, on this machine, outside your repository. Turn it off with `packs config evolve.log=off` (tightening is free, no code needed): with that setting nothing is written, not the log, not the scratch files, not the index.**
+
+This is the first half of "keep skills good from what actually happens". It records which skills fire, notices when a skill should have fired and did not, notices corrections that follow a skill, and reads verify results back. All of it is **local only by default**: nothing is sent anywhere, no model reads it, and no hook calls a model or the network. (The second half, the local research that turns recurring lessons into reviewed skill proposals, is described at the end.)
+
+## What is recorded
+
+One line per event, in `<ad root>/memory/skill-usage/<project>/<yyyy-mm>.jsonl`. At most 200 bytes a line and 2 MB a month (the oldest half of a full month is dropped; months older than a year go).
+
+| Field | Meaning |
+|---|---|
+| `k` | `fire` (a skill loaded), `miss` (a skill that looked right and did not fire), `corr` (a correction after a fire) |
+| `t` | time, unix seconds |
+| `skill` | the skill's name, as the host reported it |
+| `ver` | the skill's `version`, when its front matter has one |
+| `session`, `turn` | a 12-character and an 8-character hash of the host's session and prompt ids |
+| `n` | the turn's number in the session |
+| `src` | how it fired: `tool` (the Skill tool), `slash` (a typed `/skill`, or `$skill` on Codex), `read` (the model read the skill's `SKILL.md`) |
+| `score` | a miss only: how well the prompt matched the skill's description (0 to 1) |
+| `h` | a 12-character hash of the prompt |
+
+What is **not** recorded: the prompt, the arguments of a typed skill, file contents, paths, or anything the model said. A hash is one-way: it lets `packs skills stats` tell two prompts apart and nothing else.
+
+`evolve.log=snippets` is the one opt-in that stores text: the first 60 characters of the prompt, secrets redacted. It is a loosening, so it needs the same dialog code as other loosening switches (`packs config evolve.log=snippets` in your own terminal). Nothing needs it.
+
+Everything lives in the ad root, never in a repository, and the log is in the packs' store list: forgetting a project, a purge and `uninstall --purge-data` remove it, and an export never carries it. The first time a session start shows the pack lines, one notice says "skill usage log on: hashes and skill names only".
+
+## How a fire is seen
+
+| Host | What is seen |
+|---|---|
+| Claude Code | the Skill tool; a typed `/skill`; and the model reading a `SKILL.md` (through Claude Code's own hook filter `Read(**/SKILL.md)`, so a read of any other file costs no process) |
+| Codex | a typed `$skill` only: Codex has no skill hook |
+
+The plugin's hooks do this (the ad-only setup has no such hook). The Read entry relies on Claude Code's hook `if` filter. From Claude Code's changelog: the filter was added in 2.1.85 and its Read path patterns were fixed in 2.1.176. **Before 2.1.85 the field is ignored and the plugin's Read hook starts a process on every Read (about 60 ms each)**; from 2.1.85 to 2.1.175 skill reads may go unlogged. `packs status` reads your Claude Code's version and says which applies (the versions come from the changelog, not from tests on those releases). Only a name that is a skill of this project (in the skill index, or a `SKILL.md` inside one of the folders it was built from) is logged.
+
+## Misses and corrections
+
+- **Miss.** Session start builds a small index of the skills this project can see: the project's, yours, installed plugins' and Codex's, as names, versions and trigger words (not skill bodies). The prompt hook only **reads** that file, scores the prompt against it with a plain word-overlap measure, and holds a candidate when the score is high. At the next prompt, if no skill fired in between, the candidate is written as a `miss`. A skill you typed (`/name`) is a fire, never a miss. The index is built only at session start, so a skill added mid-session is not seen until the next one; `packs skills stats` prints the index's age. This is a lexical proxy, not the host's real decision.
+- **Correction.** When you correct the agent within 3 turns of a skill firing, a `corr` line is written for each skill that fired in those turns. It uses the same correction detector as memory capture.
+- **Votes**, computed when you read, never stored: a fire with no correction within 3 turns and a green verify run after it in that session is +1; a correction or a red run is -1; no verify run is 0.
+
+## Reading it
+
+- `packs skills stats [--days N] [<skill>]` in your terminal, or the `skills_insights` tool for the agent: fires by source, misses, corrections, verify pass rate and votes per skill. Read-only.
+
+## Limits, said plainly
+
+- Prompt hashes are salted with a random value kept in your ad root, so a guess cannot be checked against the log without it; the log is a private file (0600). Switch it off if that matters. With the log off the hooks' scratch files are removed at the next session start; forgetting a project or any purge removes them too.
+- The miss detector and the votes are proxies. They suggest where to look; they do not prove a skill is good or bad.
+- No skill is ever changed, created or removed from this data alone. Proposals come from the wrap-up review (below), and you apply or reject each one.
+
+## Where it plugs in
+
+`src/packs/evolve/` (the log, votes, hooks, the tool), `src/packs/skill-index.mjs`, and `src/packs/trigger-score.mjs`, the one shared scorer that the wrap-up loop's skill dedup also uses.

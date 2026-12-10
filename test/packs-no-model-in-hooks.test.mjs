@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderPackGroup, packGroupTail, hasPackLines } from "../src/packs/session-group.mjs";
@@ -28,12 +29,14 @@ test("no pack module calls a model or the network", () => {
   for (const f of files) assert.doesNotMatch(fs.readFileSync(f, "utf8").replace(/\/\/.*$/gm, ""), FORBIDDEN, path.relative(REPO, f));
 });
 
-test("the group reads the registry's sessionLines: the plan, handoff and map packs have one each", () => {
+test("the group reads the registry's sessionLines: the plan, handoff and map packs have a line, and the evolve pack its notice", () => {
   assert.ok(PACK_FIELDS.includes("sessionLines"));
   assert.deepEqual(PACKS.map((p) => p.name), ["plan", "handoff", "map", "evolve"]);
-  assert.deepEqual(fromPacks("sessionLines").map((x) => x.pack), ["plan", "handoff", "map"]);
+  assert.deepEqual(fromPacks("sessionLines").map((x) => x.pack), ["plan", "handoff", "map", "evolve"]);
   // The handoff line has a cheap `has`: with no handoff store a session start costs the packs nothing (no settings read, no git).
   assert.equal(typeof fromPacks("sessionLines").find((x) => x.pack === "handoff").item.has, "function");
+  // The notice has a cheap `has`: false while nothing was recorded (no marker in this install's state), so the evolve pack costs a start nothing.
+  assert.equal(typeof fromPacks("sessionLines").find((x) => x.pack === "evolve").item.has, "function");
   assert.equal(hasPackLines(), true);
 });
 
@@ -43,7 +46,13 @@ test("fail-open: odd providers, a throwing getter, a null env and a bad cwd add 
   }
   const trap = { pack: "p", get item() { throw new Error("getter"); } };
   assert.equal(await renderPackGroup({ cwd: "/nope", providers: [trap], claim: false }), null);
-  assert.equal(await renderPackGroup(undefined), null);
+  // (an explicit empty root: the shared one may hold a parallel test's `skill-log-active` marker, which turns the evolve notice on)
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), "ad-nomodel-"));
+  try {
+    assert.equal(await renderPackGroup({ env: { ...process.env, AD_ROOT: empty }, claim: false }), null);
+  } finally {
+    fs.rmSync(empty, { recursive: true, force: true });
+  }
   assert.equal(await renderPackGroup({ cwd: undefined, source: 42, sessionId: {}, env: null, providers: [{ pack: "p", item: { slot: "handoff", run: async () => ({ full: "handoff line; handoff_get" }) } }], claim: false }), null, "a null env cannot read the settings: nothing, not a throw");
   assert.equal(await packGroupTail({ opts: { cwd: "/nope" } }), null);
 });

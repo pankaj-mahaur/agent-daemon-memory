@@ -369,6 +369,15 @@ The [project map](project-map.md) is `docs/architecture.md`: repository text, so
 - **No telemetry.** `ad memory report --share` prints numbers for you to copy;
   it sends nothing.
 
+## The skill usage log
+
+The plugin keeps a small log of which skills fire ([skill evolution](skill-evolution.md)). It is local only by default and holds
+hashes and skill names only: no prompt text unless you opt in with `evolve.log=snippets`, which is a loosening and asks for the dialog
+code. `evolve.log=off` writes nothing at all. The log, the skill index and the hooks' scratch files live in the ad root, never in a
+repository; they are in the packs' store list, so forget, purge, export and uninstall treat them like every other pack store. The hooks
+that write it read the settings, the index and one scratch file: no SQLite, no git, no model and no network
+(`test/skill-log-latency.test.mjs` checks the import graph). A skill is never created, changed or removed from this data alone.
+
 ## Flows: workspaces, Apply and undo
 
 A flows run works in its own git worktree, and a run agent can write there. So git's own state and what

@@ -291,3 +291,14 @@ Annotations: read-only, idempotent, local only.
 |---|---|---|---|
 | `view` | `status` / `section` / `index` | no | default status |
 | `section` | `modules` / `entry-points` / `flows` / `conventions` / `where-to-change` | no | for view section: which one |
+
+### `skills_insights` — Skill usage insights
+
+How this project's skills are being used, from the plugin's local usage log: fires (Skill tool, typed /skill, SKILL.md reads), misses (a prompt that scored high against a skill that did not fire), corrections, verify pass rate and votes. Read-only; hashes and skill names only; nothing leaves the machine.
+
+Annotations: read-only, idempotent, local only.
+
+| Argument | Type | Required | Meaning |
+|---|---|---|---|
+| `skill` | string (≤ 64 chars) | no | one skill's name (default: every skill) |
+| `days` | integer 1–365 | no | how far back to look (default 90) |

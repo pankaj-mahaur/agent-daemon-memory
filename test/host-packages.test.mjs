@@ -90,13 +90,15 @@ test("Claude Code: marketplace and plugin manifests, ./ paths, the hooks wrapper
   for (const h of handlers) {
     assert.equal(h.command, "node", JSON.stringify(h));
     assert.equal(h.args[0], "${CLAUDE_PLUGIN_ROOT}/server/hook.mjs");
-    assert.match(h.args[1], /^(prompt\.submit|session\.start|tool\.after|subagent\.stop|tool\.before|stop|session\.mark|pre\.compact)$/);
+    assert.match(h.args[1], /^(prompt\.submit|session\.start|tool\.after|subagent\.stop|tool\.before|stop|session\.mark|pre\.compact|skill\.use)$/);
     assert.deepEqual(h.args.slice(2), ["--host", "claude-code", "--plugin"]);
   }
   // The plugin's only tool.before is the verify guard's narrow entry (edit tools); the rules
   // check stays setup's (a plugin can't require a Claude Code version).
-  assert.equal(hooks.hooks.PreToolUse.length, 1);
+  // (And, after it, the skill usage log's two PreToolUse entries on `skill.use`: a Skill call and a SKILL.md read; test/skill-log-install.test.mjs.)
+  assert.equal(hooks.hooks.PreToolUse.length, 3);
   assert.equal(handlers.filter((h) => h.args.includes("tool.before")).length, 1);
+  assert.equal(handlers.filter((h) => h.args.includes("skill.use")).length, 3, "Skill, Read with its filter, and the typed /skill");
   // The prompts the model scheduled and the subagents' reports are recorded, so they aren't captured as typed.
   assert.equal(hooks.hooks.PostToolUse[0].matcher, "CronCreate|ScheduleWakeup");
   assert.equal(hooks.hooks.PreToolUse[0].matcher, "^(Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell)$");

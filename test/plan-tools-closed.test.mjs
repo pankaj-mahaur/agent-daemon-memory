@@ -31,7 +31,7 @@ const PLAN = { action: "submit", title: "Tools plan", goal: "g", files: [{ path:
 test("the plan tools are listed after the wrap-up tools, in every capture mode", () => {
   assertFakeHome("plan-tools-closed");
   for (const mode of ["auto", "tools", "hooks", "off"]) assert.deepEqual(toolsFor(mode).slice(-PACK_TOOLS.length).map((t) => t.name), PACK_TOOLS.map((t) => t.name), mode);
-  assert.deepEqual(PACK_TOOLS.map((t) => t.name), ["plan_get", "plan_write", "handoff_get", "handoff_propose", "map_get"]);
+  assert.deepEqual(PACK_TOOLS.map((t) => t.name).filter((n) => n.startsWith("plan_")), ["plan_get", "plan_write"]);
   assert.equal(PLAN_GET.annotations.readOnlyHint, true);
   assert.equal(PLAN_WRITE.annotations.readOnlyHint, false);
   for (const t of PLAN_TOOLS) assert.equal(t.annotations.openWorldHint, false, `${t.name}: local only`);

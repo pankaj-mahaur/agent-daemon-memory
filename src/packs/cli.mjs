@@ -26,13 +26,14 @@ export const PACKS_USAGE = [
   "  plan [list]              this project's plans: hash, whether you approved it, progress (read-only; you approve by typing the line in your coding agent)",
   "  handoff <command>        the handoff of this folder: list, show, save, pin, unpin, rm, config (packs handoff help)",
   "  map <command>            the project map: lint, check, index, init, accept, adopt (run `packs map` for the list)",
+  "  skills stats [--days N] [<skill>]  how this project's skills are used (local usage log; read-only)",
 ].join("\n");
 
 /** The command that turns one switch off, as a user types it in their own terminal. */
 export const optOutCommand = (key) => (key === "packs.enabled" ? "packs off" : `packs config ${key}=${PACK_SETTING_DEFS[key].values.includes("off") ? "off" : PACK_SETTING_DEFS[key].values.at(-1)}`);
 
 /** Everything `status` reports, as data. */
-export async function packsStatus({ env = process.env, home = os.homedir(), cwd = process.cwd(), pluginEnabled } = {}) {
+export async function packsStatus({ env = process.env, home = os.homedir(), cwd = process.cwd(), pluginEnabled, claudeVersion } = {}) {
   const root = adRoot({ env });
   const switches = packSettingsView({ env }).map((s) => ({ ...s, optOut: optOutCommand(s.key) }));
   let integrity;
@@ -46,6 +47,14 @@ export async function packsStatus({ env = process.env, home = os.homedir(), cwd 
     leftovers = uninstallLeftovers(root);
   } catch {
     leftovers = [];
+  }
+  // The skill log's Read filter needs a Claude Code that honours the hook `if` (evolve/readfilter.mjs): the version comes from its package, no process.
+  let readFilter;
+  try {
+    const v = claudeVersion !== undefined ? claudeVersion : await (await import("../hooks/hook-doctor.mjs")).claudeCodeVersion();
+    readFilter = (await import("./evolve/readfilter.mjs")).readFilterVerdict(v);
+  } catch {
+    readFilter = { state: "unknown", version: null, note: "Claude Code's version could not be read" };
   }
   let handoffDropped = { count: 0, last: null };
   try {
@@ -69,6 +78,7 @@ export async function packsStatus({ env = process.env, home = os.homedir(), cwd 
     surface,
     handoffDropped,
     map,
+    skillLog: { mode: switches.find((x) => x.key === "evolve.log")?.value ?? "on", readFilter },
     codexLimits: CODEX_LIMITS,
   };
 }
@@ -108,6 +118,7 @@ export function renderStatus(s) {
     lines.push(...mapStatusLines(m).map((l) => `  ${l}`));
   }
   lines.push("", "Session-start lines:", `  Claude Code: ${s.surface.claude.note}`, `  Codex: ${s.surface.codex.note}`, `  ${LINE_CONDITIONS}`);
+  if (s.skillLog) lines.push("", "Skill usage log:", `  ${s.skillLog.mode === "off" ? "off: nothing is recorded" : `${s.skillLog.mode}: hashes and skill names only (stored in your ad root, never in a repository)`}`, `  SKILL.md reads: ${s.skillLog.readFilter.note}`);
   lines.push("", "Codex limits:", ...s.codexLimits.map((l) => `  ${l}`));
   lines.push("", `Run these in your own terminal, e.g. \`${productCommand("packs off")}\`. A loosening asks for a code from a dialog; the agent's own shell cannot.`);
   return lines.join("\n");
@@ -192,6 +203,7 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
   }
   if (cmd === "handoff") return (await import("./handoff/cli.mjs")).handoffMain(rest, { out, err, env, cwd, gate, packsMain });
   if (cmd === "map") return (await import("./cli/map.mjs")).mapMain(rest, { out, err, env, gate, cwd });
+  if (cmd === "skills") return (await import("./evolve/cli.mjs")).skillsMain(rest, { out, err, env, cwd });
   err(`packs: unknown command ${JSON.stringify(String(cmd).slice(0, 40))}\n${PACKS_USAGE}`);
   return 2;
 }

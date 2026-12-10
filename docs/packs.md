@@ -17,6 +17,7 @@ Run it as `npx -y agent-daemon-memory@<version> packs <command>` (or `/agent-dae
 | `packs map <command>` | the project map: `lint`, `check`, `index`, `init`, `accept` and `adopt` ([project map](project-map.md)); accepting and adopting are for your own terminal |
 | `packs plan [list]` | this project's plans, newest first: hash, whether you approved it, progress. Read-only; you approve by typing the line in your coding agent ([plan](plan.md)) |
 | `packs handoff list\|show\|save\|pin\|unpin\|rm\|config` | the handoff of the folder you are in: its records, the latest in full, a draft written now, a pin, removal, and the two handoff switches ([handoff](handoff.md)). |
+| `packs skills stats [--days N] [<skill>]` | how this project's skills are used, from the local usage log: fires, misses, corrections, verify pass rate, votes ([skill evolution](skill-evolution.md)). Read-only |
 
 | Switch | Default | Turns off with |
 |---|---|---|

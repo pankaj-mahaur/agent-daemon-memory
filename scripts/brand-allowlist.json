@@ -1379,6 +1379,78 @@
       "reason": "packs-2 P0.3 review fixes: names the user's own Codex CLI host (status reports it as not set up without a hooks file)"
     },
     {
+      "path": "src/packs/evolve/hooks.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 E1: names the user's own Codex CLI as a host (the skill usage log sees a typed $skill there and has no skill hook; the index reads its skills folder)"
+    },
+    {
+      "path": "src/packs/evolve/insights.mjs",
+      "rules": [
+        "A",
+        "C"
+      ],
+      "reason": "packs-2 E1: names the user's own Codex CLI as a host (the skill usage log sees a typed $skill there and has no skill hook; the index reads its skills folder)"
+    },
+    {
+      "path": "src/packs/skill-index.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 E1: names the user's own Codex CLI as a host (the skill usage log sees a typed $skill there and has no skill hook; the index reads its skills folder)"
+    },
+    {
+      "path": "docs/skill-evolution.md",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 E1: names the user's own Codex CLI as a host (the skill usage log sees a typed $skill there and has no skill hook; the index reads its skills folder)"
+    },
+    {
+      "path": "test/skill-log-hook.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 E1: names the user's own Codex CLI as a host (the skill usage log sees a typed $skill there and has no skill hook; the index reads its skills folder)"
+    },
+    {
+      "path": "test/skill-log-miss.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 E1: names the user's own Codex CLI as a host (the skill usage log sees a typed $skill there and has no skill hook; the index reads its skills folder)"
+    },
+    {
+      "path": "test/skill-index-build.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 E1: names the user's own Codex CLI as a host (the skill usage log sees a typed $skill there and has no skill hook; the index reads its skills folder)"
+    },
+    {
+      "path": "test/skill-log-install.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 E1: names the user's own Codex CLI as a host (the skill usage log sees a typed $skill there and has no skill hook; the index reads its skills folder)"
+    },
+    {
+      "path": "testkit/skill-log-fixtures.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 E1: names the user's own Codex CLI as a host (the skill usage log sees a typed $skill there and has no skill hook; the index reads its skills folder)"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "rules": [
+        "A"
+      ],
+      "match": "New \\(skill evolution, E1, the usage log.*",
+      "reason": "packs-2 E1: names the user's own Codex CLI host (a typed $skill is the only fire it shows)"
+    },
+    {
       "path": "src/packs/handoff/draft.mjs",
       "rules": [
         "A"

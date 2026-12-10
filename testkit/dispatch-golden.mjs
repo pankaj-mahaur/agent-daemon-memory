@@ -279,6 +279,10 @@ async function snapshot(home, norm, raw = false) {
     if (/\.(db|sqlite)-(wal|shm|journal)$/.test(rel)) continue;
     // The tmux record exists only where a root-owned tmux does, and names the user's own socket (/tmp/tmux-<uid>): the machine's, not the code's.
     if (rel.startsWith(".agent-daemon/hooks/tmux/")) continue;
+    // The skill usage log's scratch (packs-2 E1): a turn counter and prompt hashes per session, written by the plugin entry's prompt hook. It is
+    // new state of a new feature (hash-only, 2-day sweep), not a change of what a call did; test/skill-log-*.test.mjs hold it.
+    // (and its per-install salt, made at the first prompt: random, so it cannot be a golden)
+    if (rel.startsWith(".agent-daemon/state/packs/skill-log/") || rel === ".agent-daemon/state/packs/skill-log-salt") continue;
     let text;
     try {
       text = fs.readFileSync(file, "utf8");

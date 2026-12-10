@@ -26,6 +26,9 @@ import { PACK_ROWS, PACK_TYPED_HANDLERS } from "../packs/step-rows.mjs";
 /** Stop's shared deadline: this long after the hook process started (the host's limit is 5 s; spike S5, docs/plans). */
 export const STOP_DEADLINE_MS = 4200;
 
+// A pack's row: the same shape, the pack's name in the id. Its body is a lazy import of the pack's own module, so this table still imports nothing.
+const packRow = (pack, name, o = {}) => ({ id: `${pack}.${name}`, name, own: false, hosts: null, matcher: null, plugin: null, selfSkip: false, minLeftMs: 0, after: false, ...o });
+
 const core = (name, o = {}) => ({ id: `core.${name}`, name, own: false, hosts: null, matcher: null, plugin: null, selfSkip: false, minLeftMs: 0, after: false, ...o });
 
 export const STEP_TABLE = Object.freeze({
@@ -52,8 +55,10 @@ export const STEP_TABLE = Object.freeze({
   ]),
   "pre.compact": Object.freeze([core("wrapup-snapshot", { own: true, run: (ctx) => import("./core/wrapup.mjs").then((m) => m.preCompact(ctx)) }), ...PACK_ROWS["pre.compact"]]),
   "session.mark": Object.freeze([core("wrapup-mark", { own: true, run: (ctx) => import("./core/wrapup.mjs").then((m) => m.sessionMark(ctx)) }), ...PACK_ROWS["session.mark"]]),
-  // ad's own dispatcher serves it today; reserved here so a pack's skill-use row has a table to join.
-  "skill.use": Object.freeze([]),
+  // ad's own dispatcher serves its skill-use today.
+  // skill-log (Claude only): a Skill tool call, a typed /skill, a SKILL.md Read; own, so an ad install that has its own skill-use never double-runs it.
+  // It is served by the plugin's own hooks.json entries (scripts/build-host-packages.mjs), not by ROUTES: it needs the host's `if` filter.
+  "skill.use": Object.freeze([packRow("evolve", "skill-log", { own: true, hosts: Object.freeze(["claude"]), run: (ctx) => import("../packs/evolve/hooks.mjs").then((m) => m.skillLogStep(ctx)) })]),
 });
 
 /**
@@ -62,7 +67,11 @@ export const STEP_TABLE = Object.freeze({
  * for the extractor. `run` answers { systemMessage?, context? }, which joins the output. Empty until a pack registers one.
  * (Mutable on purpose: a pack's index fills it, a test injects a dummy and takes it out.)
  */
-export const TYPED_HANDLERS = [...PACK_TYPED_HANDLERS];
+export const TYPED_HANDLERS = [
+  ...PACK_TYPED_HANDLERS,
+  // The skill usage log's prompt observer (packs/evolve/hooks.mjs): it never claims a prompt; `match` does its work and answers false.
+  { name: "skill-log-prompt", own: true, observer: true, match: (prompt, host, source, ctx) => import("../packs/evolve/hooks.mjs").then((m) => m.promptObserver.match(prompt, host, source, ctx)), run: async () => ({}) },
+];
 
 /** The most one tail hook may take; a slower one adds nothing (session start must stay inside its host limit). */
 export const TAIL_HOOK_MAX_MS = 800;
@@ -75,6 +84,8 @@ export const TAIL_HOOK_MAX_MS = 800;
 export const SESSION_START_TAIL = [
   // The pack group (packs-2 3.5): the packs' one-line states, after the budget. Empty (and free) while no pack has a line.
   { name: "packs-group", run: (a) => import("../packs/session-group.mjs").then((m) => m.packGroupTail(a)) },
+  // The skill index's only builder (packs-2 4.4): a stat of the skill folders, a rebuild only on a change; it adds no text.
+  { name: "skill-index-refresh", run: (a) => import("../packs/evolve/hooks.mjs").then((m) => m.refreshTail(a)) },
 ];
 
 export const PHASES = Object.freeze({

@@ -16,6 +16,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { forgetState } from "./evolve/state.mjs";
 import { LOG_STORES, RECORD_STORES, StoreRefusal, listProjects, listRecords, readRecordChecked, walkInside } from "./store.mjs";
 import { readAgentKey, AGENT_KEY_FILE } from "../security/agent-seal.mjs";
 
@@ -198,6 +199,16 @@ export function forgetProject(root, projectKey, { rm } = {}) {
     if (removeTree(dir, rm, why)) removed.push(s.id);
     else (failed.push(s.id), (reasons[s.id] = why.code ?? "error"));
   }
+  // The skill index for this project (state/packs/skill-index/<key>.json: skill names and trigger words; the usage log's scratch is keyed by
+  // session, hashed, and goes at purge or after two days).
+  const idx = guarded(root, ["state", "packs", "skill-index"]);
+  if (idx.dir && hasEntry(idx.dir, `${projectKey}.json`)) {
+    const why = {};
+    if (removeTree(path.join(idx.dir, `${projectKey}.json`), rm, why)) removed.push("skill-index");
+    else (failed.push("skill-index"), (reasons["skill-index"] = why.code ?? "error"));
+  }
+  // The usage log's per-session scratch that belongs to this project (turn counter, prompt hashes).
+  if (forgetState(root, projectKey) > 0) removed.push("skill-log-scratch");
   return { removed, failed, reasons };
 }
 
@@ -303,6 +314,9 @@ export function purgeAll(root, { key = true, settings = false, rm, beforeKeyDele
     const hk = guarded(root, ["hooks"]);
     if (hk.dir) removeTree(path.join(hk.dir, PACK_EPOCH_REL.split("/")[1]), rm);
   }
+  // The usage log's per-session scratch (prompt hashes, a snippet) goes with any purge, the key or not: it is data about prompts.
+  const scratch = guarded(root, ["state", "packs"]);
+  if (scratch.dir) removeTree(path.join(scratch.dir, "skill-log"), rm);
   // The packs' transient state (the session-start markers): gone with the rest.
   if (key) {
     const st = guarded(root, ["state"]);
