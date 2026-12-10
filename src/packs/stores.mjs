@@ -32,7 +32,7 @@ export const PACK_STORES = Object.freeze(
 export const PACK_KEY_REL = `memory/${AGENT_KEY_FILE}`;
 
 /**
- * The copies the key creator keeps beside a key it replaced (`memory/wrapup.key.invalid.<ms>`, `memory/pack-agent.key.invalid.<ms>`: the
+ * The copies the key creator keeps beside a key it replaced (`wrapup.key.invalid.<ms>`, `pack-agent.key.invalid.<ms>`, next to the keys: the
  * unfinished start of a key, kept so no byte is lost). They are key material: never exported, reported by the uninstall, removed by a purge.
  */
 const KEY_BACKUP_RE = /^(wrapup|pack-agent)\.key\.invalid\.\d+$/;
@@ -90,7 +90,7 @@ export function isExportExcluded(root, file) {
   };
   const target = real(path.resolve(root, String(file)));
   const base = real(root);
-  // a key backup (memory/<key>.invalid.<ms>) is excluded like the keys themselves, whether or not it exists yet
+  // a key backup (<key>.invalid.<ms> next to the keys) is excluded like the keys themselves, whether or not it exists yet
   const inMemory = path.relative(path.join(base, "memory"), target);
   if (KEY_BACKUP_RE.test(inMemory)) return true;
   return exportExcluded().some((rel) => {
