@@ -199,11 +199,29 @@ async function observe(prompt, host, source, ctx = {}) {
   }
 }
 
+/** Is this prompt one of the plugin's own typed commands that a pack handler answers (the plan's, the handoff's)? */
+export async function firstPartyTyped(prompt, host) {
+  try {
+    const text = String(prompt ?? "");
+    if (!/plan|handoff/i.test(text)) return false;
+    const { parsePlanCommand } = await import("../plan/command.mjs");
+    if (parsePlanCommand(text, host) !== null) return true;
+    const { PRODUCT } = await import("../../product.mjs");
+    const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, (c) => "\\" + c);
+    return new RegExp("^\\s*(?:/" + esc(PRODUCT.plugin) + ":handoff|\\$" + esc(PRODUCT.package) + "-handoff)(?:\\s|$)", "i").test(text);
+  } catch {
+    return false;
+  }
+}
+
 /** The typed-handler row (hooks/step-table.mjs TYPED_HANDLERS): `match` does the work and answers false, so no prompt is ever claimed. */
 export const promptObserver = Object.freeze({
   name: "skill-log-prompt",
   own: true,
   match: async (prompt, host, source, ctx) => {
+    // A first-party typed command (a plan form, a handoff form) is never observed: its text (a plan approve's code) must not be counted, hashed or
+    // kept. (The handler order already makes the observer last, and a claimed prompt ends the loop; this holds if the order ever changes.)
+    if (await firstPartyTyped(prompt, host)) return false;
     await observe(prompt, host, source, ctx ?? {});
     return false;
   },
