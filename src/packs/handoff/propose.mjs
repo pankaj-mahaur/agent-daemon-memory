@@ -18,8 +18,17 @@ export async function proposeNotes({ cwd, notes, briefId = null, session = null,
       id = /^brief_id: (\S+)/m.exec(String(text))?.[1] ?? null;
       if (!id) return `handoff_propose: ${String(text).split("\n")[0].slice(0, 200)}`;
     }
+    // The place the notes were written: hashes of the real branch and common git dir, checked when the user accepts (review.mjs), so they cannot end up in another branch's draft.
+    let bound = null;
+    try {
+      const [{ identityOf }, { hashOf }] = await Promise.all([import("./identity.mjs"), import("./record.mjs")]);
+      const id = identityOf(cwd, { env, remainingMs: 2000 });
+      if (id) bound = { branchHash: hashOf(id.branch), commonDirHash: hashOf(id.commonDir) };
+    } catch {
+      bound = null; // not a repository, or no time: an unbound proposal is accepted as before
+    }
     const title = `Handoff notes: ${n.notes.next_action}`.slice(0, 120);
-    const line = await submitTool({ cwd, host, env, args: { brief_id: id, proposals: [{ kind: "handoff", title, why: "where this session stopped, for the next one", confidence: 0.8, notes: n.notes }] } });
+    const line = await submitTool({ cwd, host, env, args: { brief_id: id, proposals: [{ kind: "handoff", title, why: "where this session stopped, for the next one", confidence: 0.8, notes: { ...n.notes, ...(bound ? { bound } : {}) } }] } });
     return `${line} Nothing is applied: the user reviews the proposal in their own terminal, and only then do the notes join the handoff.`;
   } catch (e) {
     return `handoff_propose: could not build the proposal (${String(e?.message ?? e).split("\n")[0].slice(0, 120)})`;

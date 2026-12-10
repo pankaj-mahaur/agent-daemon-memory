@@ -62,3 +62,16 @@ test("the review line shows the next action, not a JSON blob", () => {
   assert.equal(detail(ok.p), "next: wire the retry in billing/export.js");
   assert.ok(KINDS.handoff.render.view(ok.p, { clean: (t) => String(t) }).some((l) => l.startsWith("decision: use the stream API")));
 });
+
+test("a proposal may carry the place it was made (bound: hashes of the branch and the common git dir); anything else in it is refused", () => {
+  const bound = { branchHash: "a".repeat(32), commonDirHash: "b".repeat(32) };
+  const ok = v({ notes: { ...NOTES, bound } });
+  assert.equal(ok.ok, true);
+  assert.deepEqual(JSON.parse(ok.p.body).bound, bound);
+  assert.deepEqual(notesOfProposal({ body: ok.p.body }).bound, bound);
+  assert.equal(notesOfProposal({ body: ok.p.body }).notes.next_action, NOTES.next_action, "bound is not a note");
+  assert.equal(notesOfProposal({ body: JSON.stringify(NOTES) }).bound, null, "an unbound proposal stays valid");
+  assert.match(v({ notes: { ...NOTES, bound: { branchHash: "not a hash" } } }).why, /bound/);
+  assert.match(v({ notes: { ...NOTES, bound: { branchHash: "a".repeat(32), extra: 1 } } }).why, /bound/);
+  assert.match(v({ notes: { ...NOTES, bound: "x" } }).why, /bound/);
+});

@@ -4,12 +4,13 @@ import "./arm-seams.mjs";
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { makeWorld, writeTranscript, user, assistant, toolUse } from "../testkit/wrapup-fixtures.mjs";
+import { makeWorld, writeTranscript, user, assistant, toolUse, seedHandoffDraft } from "../testkit/wrapup-fixtures.mjs";
 import { updateSession } from "../src/wrapup/state.mjs";
 import { listProposals } from "../src/wrapup/store.mjs";
 import { proposeNotes } from "../src/packs/handoff/propose.mjs";
 import { handoffTools } from "../src/packs/handoff/tools.mjs";
-import { HANDOFF_STORE } from "../src/packs/handoff/record.mjs";
+import { HANDOFF_STORE, hashOf } from "../src/packs/handoff/record.mjs";
+import { identityOf } from "../src/packs/handoff/identity.mjs";
 import fs from "node:fs";
 
 const world = makeWorld({ prefix: "ad-handoff-propose-" });
@@ -33,7 +34,8 @@ test("the notes become one pending handoff proposal; nothing is applied and no h
   const props = listProposals(P).filter((p) => p.kind === "handoff");
   assert.equal(props.length, 1, text);
   assert.equal(props[0].status, "pending");
-  assert.deepEqual(JSON.parse(props[0].body), NOTES);
+  const { bound: _b, ...notes } = JSON.parse(props[0].body);
+  assert.deepEqual(notes, NOTES);
   assert.equal(fs.existsSync(path.join(world.root, "memory", HANDOFF_STORE)), false, "the proposal writes no record: only the user's accept does");
 });
 
@@ -58,4 +60,13 @@ test("the tool is closed, writes only plugin data, and says it is a proposal", (
   assert.equal(t.annotations.readOnlyHint, false);
   assert.equal(t.annotations.destructiveHint, false);
   assert.match(t.description, /PENDING/);
+});
+
+test("in a repository the proposal records the branch and repository it was made on (hashes), for the apply side to check", async () => {
+  await seedHandoffDraft(world); // makes the project a real repository
+  await proposeNotes({ cwd: P, notes: NOTES, session: "prop-1", host: "claude" });
+  const rec = listProposals(P).find((p) => p.kind === "handoff");
+  const id = identityOf(P);
+  assert.deepEqual(JSON.parse(rec.body).bound, { branchHash: hashOf(id.branch), commonDirHash: hashOf(id.commonDir) });
+  assert.equal(/main|\.git/.test(JSON.stringify(JSON.parse(rec.body).bound)), false, "hashes only, no names");
 });
