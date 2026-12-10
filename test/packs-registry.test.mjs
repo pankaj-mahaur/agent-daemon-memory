@@ -6,11 +6,17 @@ import assert from "node:assert/strict";
 import { PACKS, PACK_FIELDS, fromPacks } from "../src/packs/registry.mjs";
 import { KIND_NAMES, registerKindsForTest } from "../src/wrapup/kinds.mjs";
 
-test("four packs, each exporting every field as an empty list", () => {
+test("four packs, each exporting every field as a list; the plan pack (PL1) fills some, the others are still empty", () => {
   assert.deepEqual(PACKS.map((p) => p.name), ["plan", "handoff", "map", "evolve"]);
   assert.deepEqual([...PACK_FIELDS], ["steps", "typedHandlers", "typed", "tools", "kinds", "briefBlocks", "sessionLines", "skills", "stores"]);
-  for (const p of PACKS) for (const f of PACK_FIELDS) assert.deepEqual(p[f], [], `${p.name}.${f}`);
-  for (const f of PACK_FIELDS) assert.deepEqual(fromPacks(f), []);
+  for (const p of PACKS) for (const f of PACK_FIELDS) assert.ok(Array.isArray(p[f]), `${p.name}.${f}`);
+  const filled = { plan: ["typed", "tools", "sessionLines", "skills"] };
+  for (const p of PACKS) for (const f of PACK_FIELDS) if (!(filled[p.name] ?? []).includes(f)) assert.deepEqual(p[f], [], `${p.name}.${f}`);
+  assert.deepEqual(fromPacks("typed").map((x) => x.item.command), ["plan"]);
+  assert.deepEqual(fromPacks("tools").map((x) => x.item.def.name), ["plan_get", "plan_write"]);
+  assert.deepEqual(fromPacks("sessionLines").map((x) => x.item.slot), ["plan"]);
+  assert.deepEqual(fromPacks("skills").map((x) => x.item.name), ["plan-change", "plan-write", "plan-track"]);
+  for (const f of ["steps", "typedHandlers", "kinds", "briefBlocks", "stores"]) assert.deepEqual(fromPacks(f), []);
   assert.throws(() => fromPacks("nope"), /unknown field/);
   assert.equal(Object.isFrozen(PACKS), true);
 });

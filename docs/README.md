@@ -64,6 +64,7 @@ Restart your agents after install. Details: [install](install.md),
 | [acceptance kits](acceptance-kits.md) | Checklists and a script for recording that memory works live, one kit per host and surface |
 | [hosts and plugins](hosts.md) | Each host's plugin route, and when to use the installer instead |
 | [packs](packs.md) | The `packs` command, the switches, and the short block the packs add at session start |
+| [plan](plan.md) | A written plan before a big change: the record, lint, approving it with one typed line, what the agent cannot do |
 | [capture, review and forget](review.md) | What a correction becomes, the review checklist, forget and restore, review mode |
 | [your learnings](learnings.md) | `learnings list`, `show`, `edit`, `forget`, `export`, `import` |
 | [recall](recall.md) | What your agents get back: the session brief, prompt-time learnings, `/recall`, turning it off, other memory on the machine |

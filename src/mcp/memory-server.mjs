@@ -43,6 +43,7 @@ import { slugCollides } from "../memory/safety.mjs";
 import { profileNeutralizer } from "../memory/render-safe.mjs";
 import { createMemoryService } from "../memory/service.mjs";
 import { createSession, handle } from "./protocol.mjs";
+import { fromPacks } from "../packs/registry.mjs";
 import { CAPTURE_MODES, MAX_IDS, MAX_RESULTS, MAX_TIMELINE, toolsFor } from "./tools.mjs";
 import { captureExplicit } from "../memory/capture.mjs";
 import { hostId } from "../memory/host-ids.mjs";
@@ -154,7 +155,8 @@ memoryScope().catch((e) => process.stderr.write(`[agent-daemon memory] scope: ${
 setTimeout(() => runMemoryMaintenance({ budgetMs: 1000 }).catch(() => {}), 2000).unref();
 
 let SERVICE = null;
-async function callTool(name, args) {
+const SERVER_START = Date.now();
+async function callTool(name, args, { meta = null } = {}) {
   // The work mode lives in ad's state folder, not the store: no scope needed.
   if (name === "memory_mode") return (await import("../hooks/work-mode.mjs")).modeTool(args ?? {}, { cwd: process.env.CLAUDE_PROJECT_DIR || process.cwd(), session: process.env.CLAUDE_CODE_SESSION_ID || process.env.AD_SESSION_ID || null });
   const s = await memoryScope();
@@ -170,6 +172,12 @@ async function callTool(name, args) {
   if (name === "wrapup_brief" || name === "wrapup_submit") {
     if (s.kind !== "project" && s.kind !== "cross-project") return UNBOUND_TEXT;
     return (await import("../wrapup/tools.mjs")).callWrapupTool(name, args, { scope: s, host: HOST });
+  }
+  // The packs' tools (packs/<pack>/index.mjs `tools`): each runs in the bound project and takes the host's session id (the call's _meta on Codex, the server's env on Claude Code).
+  const packTool = fromPacks("tools").find((x) => x.item.def.name === name);
+  if (packTool) {
+    if (!s.dir) return s.kind === "collision" ? COLLISION_TEXT : UNBOUND_TEXT;
+    return packTool.item.call(args ?? {}, { cwd: s.dir, env: process.env, meta, serverStart: SERVER_START });
   }
   if (name === "memory_stats" && s.kind !== "project" && s.kind !== "cross-project") return `scope: ${s.kind}${s.kind === "unbound" ? " (no project signal)" : ""}`;
   // Read-only, no store: the verify engine's files for the bound project.

@@ -9,7 +9,7 @@
 import { compose } from "./compose.mjs";
 import { capsText, PREFIX, SOURCE_KEYS } from "./render-claude.mjs";
 import { codexTierTable, loadCodexParts, SERVER_PLACEHOLDER } from "./render-codex.mjs";
-import { COMMANDS } from "../memory-install/command-skills.mjs";
+import { COMMANDS, PACK_COMMANDS } from "../memory-install/command-skills.mjs";
 import { PRODUCT } from "../product.mjs";
 import { CORE_PRESETS, MODE_PRESETS, modeVars } from "./modes.mjs";
 
@@ -83,8 +83,9 @@ export function renderBeta(src, { host, profile = "default", server = SERVER_PLA
       const body = tidy(banner + spell(compose(s.body, { parts, vars })).replaceAll("$ARGUMENTS", args));
       usedBy[later ? "later" : "now"].push(body);
       if (later) continue; // rendered anyway, so a missing part fails now
-      // No duplicate listing: memory's own commands keep their names on every host.
-      if (COMMANDS.includes(s.front.name) || listed.has(s.front.name)) throw new Error(`${s.front.name} is already listed on ${label}`);
+      // No duplicate listing: memory's own commands keep their names on every host. (The packs' typed commands are Claude Code's and Codex's
+      // only: a beta host gets their MCP tools and nothing typed, so a flows command may share their name, e.g. the plan preset.)
+      if ((COMMANDS.includes(s.front.name) && !PACK_COMMANDS.includes(s.front.name)) || listed.has(s.front.name)) throw new Error(`${s.front.name} is already listed on ${label}`);
       listed.add(s.front.name);
       const desc = `${spell(compose(s.front.description ?? "", { parts: {}, vars }))} (beta, untested on ${label})`;
       put(command({ name: s.front.name, kind, desc, hint: s.front["argument-hint"] ?? "", body }));

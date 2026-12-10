@@ -133,3 +133,15 @@ export function verifyAgent(rec, purpose, { root, bind = "" } = {}) {
     return false;
   }
 }
+
+/**
+ * A short keyed code for a text: the hex HMAC of `text` under the agent key, domain-separated from the seal's MAC. It is for a value a person
+ * types back (a plan's approve code): the code of a text cannot be worked out without the key, so a text cannot be ground offline to share
+ * a code with another (a bare hash prefix of 32 bits can). null when there is no key (never creates it). Same limit as every agent-key use:
+ * a process that can read the key file can compute it.
+ */
+export function keyedCode(text, { root, domain = "code" } = {}) {
+  const key = readAgentKey(root);
+  if (!key) return null;
+  return createHmac("sha256", key).update(`ad-agent-code-v1\0${String(domain)}\0${String(text)}`).digest("hex");
+}

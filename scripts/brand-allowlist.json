@@ -1348,6 +1348,145 @@
       ],
       "match": "Fixed \\(packs foundation, review of the session-start group.*",
       "reason": "packs-2 P0.3 review fixes: names the user's own Codex CLI host (status reports it as not set up without a hooks file)"
+    },
+    {
+      "path": "docs/plan.md",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL1: the plan page says what the user's own Codex CLI host gets (the typed form, the session id on every tool call)"
+    },
+    {
+      "path": "docs/tools.md",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL1: the generated tools page says that the user's own Codex CLI host sends the session id the plan tools need (generated from scripts/render-tools-doc.mjs)"
+    },
+    {
+      "path": "scripts/render-tools-doc.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
+    },
+    {
+      "path": "src/mcp/memory-server.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
+    },
+    {
+      "path": "src/mcp/protocol.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
+    },
+    {
+      "path": "src/packs/plan/approve-hook.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
+    },
+    {
+      "path": "src/packs/plan/command.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
+    },
+    {
+      "path": "src/packs/plan/render.mjs",
+      "rules": [
+        "A",
+        "C"
+      ],
+      "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
+    },
+    {
+      "path": "src/packs/plan/session.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
+    },
+    {
+      "path": "src/packs/plan/tools.mjs",
+      "rules": [
+        "A",
+        "C"
+      ],
+      "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
+    },
+    {
+      "path": "src/packs/skills.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
+    },
+    {
+      "path": "test/plan-approve-hook.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
+    },
+    {
+      "path": "test/plan-pack-install.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
+    },
+    {
+      "path": "test/plan-session-bind.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
+    },
+    {
+      "path": "test/plan-tools-closed.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "rules": [
+        "A"
+      ],
+      "match": "New \\(plan pack, PL1.*",
+      "reason": "packs-2 PL1: names the user's own Codex CLI host (its typed form of the plan command, its per-call session id)"
+    },
+    {
+      "path": "scripts/build-memory-package.mjs",
+      "rules": [
+        "A"
+      ],
+      "match": "Codex's skills folder",
+      "reason": "packs-2 PL1: a comment naming the user's own Codex CLI skills folder, where the pack skills are installed; not ad's engine"
+    },
+    {
+      "path": "docs/hosts.md",
+      "rules": [
+        "A"
+      ],
+      "match": "Plan pack on Codex|On Codex the plan's approve code.*",
+      "reason": "packs-2 PL1: names the user's own Codex CLI host (where the plan's approve code is read); not ad's engine"
+    },
+    {
+      "path": "docs/security.md",
+      "rules": [
+        "A"
+      ],
+      "match": "on Codex that is not verified",
+      "reason": "packs-2 PL1: names the user's own Codex CLI host (a block reason is not verified to stay out of the model's context there); not ad's engine"
     }
   ]
 }
