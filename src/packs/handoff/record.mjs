@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash, randomBytes } from "node:crypto";
-import { RECORD_STORES, StoreRefusal, listRecords, readRecordChecked, walkInside, writeRecord } from "../store.mjs";
+import { RECORD_STORES, StoreRefusal, listRecords, readRecordChecked, readTextInside, walkInside, writeRecord } from "../store.mjs";
 import { holdsSecret, scrub } from "../../wrapup/scrub.mjs";
 
 export const HANDOFF_STORE = "handoffs";
@@ -242,8 +242,23 @@ export const plausibleName = (name, now = Date.now()) => {
   const t = stampOfName(name);
   return t !== null && t <= now + SKEW_MS;
 };
-/** An unverifiable file this old (days, by its modification time) is junk, not a record waiting for the user: sweep removes it. */
-export const JUNK_MS = 7 * DAY;
+/**
+ * Is a file that failed to read junk? A real record is written whole (temp file and rename) and verifies, so on a write anything of this key that does not
+ * is junk (a planted name, a copy under another name, a forged seal), EXCEPT a file that parses as a record of a newer format: a newer version in a
+ * shared root wrote it, and this version leaves it alone.
+ */
+function isJunk(root, projectKey, name, reason) {
+  if (reason === "unreadable" || reason === "link" || reason === "not-a-file" || reason === "hard-link" || reason === "oversize" || reason === "absent") return false;
+  if (reason !== "bad-format") return true; // bad-seal, bad-name
+  const t = readTextInside(root, ["memory", HANDOFF_STORE, projectKey], `${name}.json`, { maxBytes: RECORD_STORES.handoffs.maxBytes });
+  if (!t.ok) return false;
+  try {
+    const j = JSON.parse(t.text);
+    return !(j && typeof j === "object" && !Array.isArray(j) && Number.isFinite(j.format) && j.format > 1);
+  } catch {
+    return true; // not JSON at all
+  }
+}
 
 /** Remove one record file (a plain file inside the store, never through a link). → true when it is gone. */
 export function removeRecord(root, projectKey, name) {
@@ -257,16 +272,6 @@ export function removeRecord(root, projectKey, name) {
     return true;
   } catch (e) {
     return e?.code === "ENOENT";
-  }
-}
-
-/** How old a record file is by its modification time (0 when it cannot be told). */
-function fileAgeMs(root, projectKey, name, now) {
-  try {
-    const dir = walkInside(root, ["memory", HANDOFF_STORE, projectKey]);
-    return dir ? now - fs.lstatSync(path.join(dir, `${name}.json`)).mtimeMs : 0;
-  } catch {
-    return 0;
   }
 }
 
@@ -289,7 +294,8 @@ export const refusalText = (reason) =>
 
 /**
  * Cleanup, on a write (a read never changes the store): past 30 days goes (pinned stays), only the newest MAX_PER_KEY unpinned records of a
- * key stay, and a file that does not verify and is older than JUNK_MS goes too. Never throws. → the number removed.
+ * key stay, and every file of the key that does not verify goes at once (isJunk: junk shapes only; a newer version's records stay). Never throws.
+ * → the number removed.
  */
 export function sweep(root, projectKey, key, { now = Date.now(), keep = MAX_PER_KEY } = {}) {
   let removed = 0;
@@ -299,8 +305,7 @@ export function sweep(root, projectKey, key, { now = Date.now(), keep = MAX_PER_
     for (const name of names) {
       const r = readNamed(root, projectKey, name);
       if (!r.ok) {
-        // A record that does not verify is left for a while (`packs status` counts it), then it is junk.
-        if (fileAgeMs(root, projectKey, name, now) >= JUNK_MS && removeRecord(root, projectKey, name)) removed++;
+        if (isJunk(root, projectKey, name, r.reason) && removeRecord(root, projectKey, name)) removed++;
         continue;
       }
       if (!plausibleName(name, now)) continue; // a verified record with a future-stamped name is never "latest" and never counts toward the cap
@@ -344,11 +349,12 @@ export function saveRecord(root, projectKey, key, rec, { now = Date.now() } = {}
 export function latestFor(root, projectKey, key, { now = Date.now() } = {}) {
   const names = namesFor(root, projectKey, key).filter((n) => plausibleName(n, now));
   let refusal = null;
+  const started = Date.now();
   for (let i = names.length - 1; i >= 0; i--) {
     const r = readNamed(root, projectKey, names[i]);
     if (r.ok) return r;
     refusal ??= { ...r, text: refusalText(r.reason) };
-    if (names.length - i >= 200) break; // at most 200 reads: a folder of junk cannot make a read slow
+    if (names.length - i >= 2000 || Date.now() - started > 150) break; // bounded: a folder of junk cannot make a read slow (the next draft write clears it)
   }
   return refusal ?? { ok: false, reason: "absent" };
 }

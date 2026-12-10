@@ -33,6 +33,8 @@ export const AGENT_SEAL_PURPOSE = Object.freeze({
   planRound: "plan-round",
   mapIndex: "map-index",
   skillEvals: "skill-evals",
+  // The place a handoff proposal was made (branch and repository hashes): set by the plugin's handoff_propose, so a model-written proposal cannot claim one.
+  handoffBound: "handoff-bound",
 });
 const PURPOSES = new Set(Object.values(AGENT_SEAL_PURPOSE));
 

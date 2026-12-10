@@ -23,7 +23,11 @@ export async function proposeNotes({ cwd, notes, briefId = null, session = null,
     try {
       const [{ identityOf }, { hashOf }] = await Promise.all([import("./identity.mjs"), import("./record.mjs")]);
       const id = identityOf(cwd, { env, remainingMs: 2000 });
-      if (id) bound = { branchHash: hashOf(id.branch), commonDirHash: hashOf(id.commonDir) };
+      if (id) {
+        // Sealed with the plugin's agent key: the wrap-up validate refuses a bound without it, so a model cannot claim a place for its notes.
+        const [{ AGENT_SEAL_PURPOSE, sealAgent }, { adRoot }] = await Promise.all([import("../../security/agent-seal.mjs"), import("../../ad-root.mjs")]);
+        bound = sealAgent({ branchHash: hashOf(id.branch), commonDirHash: hashOf(id.commonDir) }, AGENT_SEAL_PURPOSE.handoffBound, { root: adRoot({ env }), bind: "bound" });
+      }
     } catch {
       bound = null; // not a repository, or no time: an unbound proposal is accepted as before
     }

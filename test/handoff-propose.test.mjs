@@ -67,6 +67,8 @@ test("in a repository the proposal records the branch and repository it was made
   await proposeNotes({ cwd: P, notes: NOTES, session: "prop-1", host: "claude" });
   const rec = listProposals(P).find((p) => p.kind === "handoff");
   const id = identityOf(P);
-  assert.deepEqual(JSON.parse(rec.body).bound, { branchHash: hashOf(id.branch), commonDirHash: hashOf(id.commonDir) });
+  const b = JSON.parse(rec.body).bound;
+  assert.deepEqual({ branchHash: b.branchHash, commonDirHash: b.commonDirHash }, { branchHash: hashOf(id.branch), commonDirHash: hashOf(id.commonDir) });
+  assert.match(b.mac, /^[0-9a-f]{64}$/, "sealed by the plugin");
   assert.equal(/main|\.git/.test(JSON.stringify(JSON.parse(rec.body).bound)), false, "hashes only, no names");
 });

@@ -29,7 +29,7 @@ test("the agent purposes are frozen and share no value with the user's", () => {
   assert.ok(Object.isFrozen(AGENT_SEAL_PURPOSE));
   const user = new Set(Object.values(SEAL_PURPOSE));
   for (const v of Object.values(AGENT_SEAL_PURPOSE)) assert.equal(user.has(v), false, `${v} is a user-seal purpose`);
-  assert.deepEqual(Object.values(AGENT_SEAL_PURPOSE).sort(), ["handoff-record", "map-index", "plan-record", "plan-round", "skill-evals"]);
+  assert.deepEqual(Object.values(AGENT_SEAL_PURPOSE).sort(), ["handoff-bound", "handoff-record", "map-index", "plan-record", "plan-round", "skill-evals"]);
   assert.throws(() => {
     AGENT_SEAL_PURPOSE.extra = "x";
   }, TypeError);

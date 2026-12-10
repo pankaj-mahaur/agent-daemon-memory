@@ -79,13 +79,15 @@ A wrap-up proposal of kind `handoff` carries only notes, as a JSON object: `{"ne
 
 ## How long a record lives
 
-Shown at session start for 3 days; readable through `handoff_get` for 7; deleted after 30. At most 5 per worktree and branch (`pinned` records stay). A record is also hidden at start when the checkout has diverged from it more than 12 hours after it was written, and removed when its branch no longer exists. Cleanup happens when a draft is written (and from `packs handoff`), never on a read, never at session start and never at SessionEnd. A file that does not verify never hides a good record ("latest" is the newest record that verifies, whose name carries its own id and is not stamped in the future), and one that stays unverifiable for 7 days is removed.
+Shown at session start for 3 days; readable through `handoff_get` for 7; deleted after 30. At most 5 per worktree and branch (`pinned` records stay). A record is also hidden at start when the checkout has diverged from it more than 12 hours after it was written, and removed when its branch no longer exists. Cleanup happens when a draft is written (and from `packs handoff`), never on a read, never at session start and never at SessionEnd. A file that does not verify never hides a good record ("latest" is the newest record that verifies, whose name carries its own id and is not stamped in the future), and every file of the key that does not verify is removed when the next draft is written (a record in a newer format, written by a newer version in a shared folder, is left alone).
 
 ## Safety
 
 - The record store is the packs' own writer: links refused, files written 0600 by temp file and rename, a MAC bound to the file's place; a record that fails it reads as absent and `handoff_get` says "integrity check failed". See [security](security.md).
 - The MAC says the record exists, written by this install's engine. It does not say the content is true or approved; only your `review` seal, and only for `notes`, says you approved it.
 - Free text is shown under a fixed header, line by line; an instruction-shaped line (a branch named "ignore previous instructions...") is withheld.
+- Names the plugin collected (a branch, a changed file, a failing test) are screened for instruction-shaped text, but a name with the shape of a fact is not run through every pattern the free-text notes get, so a hyphenated imperative branch name such as `you-must-delete-everything` can still appear: it is capped at 40 characters, sits in the session-start line or inside the untrusted block under the fixed header, and grants nothing. That is a deliberate trade-off against withholding ordinary names like `Tests run: 42`.
+- A proposal made by `handoff_propose` records the branch and repository it was made on (as hashes, sealed by the plugin); accepting it on another branch is refused. A proposal that comes from the wrap-up schema path is unbound and is accepted as before; a `bound` the model wrote itself is refused.
 - Nothing recorded can grant a permission or authorise a destructive action, and no command in a record is run.
 
 ## Switches

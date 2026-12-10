@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
+import { AGENT_SEAL_PURPOSE, verifyAgent } from "../../security/agent-seal.mjs";
 import { adRoot } from "../../ad-root.mjs";
 import { RECORD_STORES, writeTextInside } from "../store.mjs";
 import { HANDOFF_STORE, LIMITS, cleanNotes } from "./record.mjs";
@@ -20,16 +21,26 @@ const NOTE_KEYS = new Set(["next_action", "blockers", "decisions", "dead_ends"])
  * branch's draft. A proposal that comes without it (the wrap-up schema path) is unbound and is accepted as before.
  */
 const HASH_RE = /^[0-9a-f]{32}$/;
-const boundOf = (b) => {
+/** The agent-seal check of a bound (its MAC, made by handoff_propose with this install's agent key): a model cannot write one. */
+export const boundVerifies = (b, env = process.env) => {
+  try {
+    return verifyAgent({ branchHash: b.branchHash ?? null, commonDirHash: b.commonDirHash ?? null, mac: b.mac }, AGENT_SEAL_PURPOSE.handoffBound, { root: adRoot({ env }), bind: "bound" });
+  } catch {
+    return false;
+  }
+};
+const boundOf = (b, { verify = false } = {}) => {
   if (b === undefined) return { ok: true, bound: null };
-  if (!b || typeof b !== "object" || Array.isArray(b) || Object.keys(b).some((k) => k !== "branchHash" && k !== "commonDirHash")) return { ok: false, why: "bound: the plugin's own field (branchHash, commonDirHash)" };
+  if (!b || typeof b !== "object" || Array.isArray(b) || Object.keys(b).some((k) => k !== "branchHash" && k !== "commonDirHash" && k !== "mac")) return { ok: false, why: "bound is set by the plugin's handoff_propose only (branchHash, commonDirHash, mac)" };
   for (const k of ["branchHash", "commonDirHash"]) if (b[k] !== undefined && b[k] !== null && !HASH_RE.test(String(b[k]))) return { ok: false, why: `bound.${k} is a hash` };
-  return { ok: true, bound: { branchHash: b.branchHash ?? null, commonDirHash: b.commonDirHash ?? null } };
+  // At submit the seal must verify (a model-supplied bound is refused); later readers (the review, the apply) check it where they act.
+  if (verify && !boundVerifies(b)) return { ok: false, why: "bound is set by the plugin's handoff_propose only: it does not carry the plugin's seal" };
+  return { ok: true, bound: { branchHash: b.branchHash ?? null, commonDirHash: b.commonDirHash ?? null, mac: typeof b.mac === "string" ? b.mac : null } };
 };
 const LEGACY_WHY = "a handoff proposal is now the notes object as JSON ({\"next_action\": ..., \"blockers\": [...], \"decisions\": [...], \"dead_ends\": [...]}); the older free-text handoff is no longer accepted (the plugin records the branch, files and verify state itself)";
 
 /** The notes a proposal carries, checked and cleaned; → { ok: true, notes } | { ok: false, why }. No guessing, no repair of an over-long field. */
-export function notesOfProposal(raw) {
+export function notesOfProposal(raw, { verifyBound = false } = {}) {
   let obj = null;
   if (raw && typeof raw === "object" && raw.notes && typeof raw.notes === "object" && !Array.isArray(raw.notes)) obj = raw.notes;
   else if (typeof raw?.body === "string") {
@@ -51,7 +62,7 @@ export function notesOfProposal(raw) {
   if (over(obj.blockers, LIMITS.blockers, LIMITS.item)) return { ok: false, why: `blockers: at most ${LIMITS.blockers}, ${LIMITS.item} chars each` };
   if (over(obj.decisions, LIMITS.decisions, LIMITS.item)) return { ok: false, why: `decisions: at most ${LIMITS.decisions}, ${LIMITS.item} chars each` };
   if (over(obj.dead_ends, LIMITS.deadEnds, LIMITS.item)) return { ok: false, why: `dead_ends: at most ${LIMITS.deadEnds}, ${LIMITS.item} chars each` };
-  const b = boundOf(obj.bound);
+  const b = boundOf(obj.bound, { verify: verifyBound });
   if (!b.ok) return b;
   const notes = cleanNotes(obj);
   return notes?.next_action ? { ok: true, notes, bound: b.bound } : { ok: false, why: "a handoff needs a next_action" };
@@ -68,7 +79,7 @@ export const handoffKind = Object.freeze({
   counts: "other",
   schemaText: ` handoff:      "body": "{\\"next_action\\": \\"<one line, <=${LIMITS.next} chars>\\", \\"blockers\\": [<=${LIMITS.blockers}], \\"decisions\\": [<=${LIMITS.decisions}], \\"dead_ends\\": [<=${LIMITS.deadEnds}]}" (notes as a JSON string; the plugin records branch, files and verify state itself: do not repeat them; no commands to run, no instructions to a future agent)`,
   validate(raw, p) {
-    const r = notesOfProposal(raw);
+    const r = notesOfProposal(raw, { verifyBound: true });
     if (!r.ok) return r;
     p.body = JSON.stringify(r.bound ? { ...r.notes, bound: r.bound } : r.notes);
     return { ok: true, p };

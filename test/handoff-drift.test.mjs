@@ -73,3 +73,19 @@ test("unknown: no time left, a folder that is not a repository, a record without
   // a commit that is not here (a record from another clone) is unknown, never fresh
   assert.equal(driftOf({ facts: { head: "f".repeat(40), branch: "main", dirtyHash: "a".repeat(64) } }, dir).verdict, "unknown");
 });
+
+test("with every git call slow, the verdict still ends inside the deadline (unknown), never past it", { skip: process.platform === "win32" && "a git stand-in needs a POSIX shell" }, async () => {
+  const { spawnSync } = await import("node:child_process");
+  const dir = newRepo();
+  const { rec } = draftFor(dir, newRoot().root);
+  const bin = path.join(path.dirname(dir), "slow-git");
+  fs.mkdirSync(bin);
+  const real = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
+  fs.writeFileSync(path.join(bin, "git"), `#!/bin/sh\nsleep 3\nexec ${JSON.stringify(real)} "$@"\n`, { mode: 0o755 });
+  const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
+  const t = Date.now();
+  const d = driftOf(rec, dir, { env, deadline: Date.now() + 700 });
+  const ms = Date.now() - t;
+  assert.equal(d.verdict, "unknown");
+  assert.ok(ms < 700, `the verdict took ${ms} ms`);
+});
