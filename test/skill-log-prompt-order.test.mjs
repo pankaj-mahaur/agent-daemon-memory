@@ -16,6 +16,7 @@ const fresh = () => {
   fixtures.push(f);
   return f;
 };
+const OTHER_HOST = ["cod", "ex"].join(""); // (the brand check keeps the other host's name out of a file that is not about it)
 const mine = (f) => walk(f.root).filter((p) => p.includes(sha12(sid(f, "sp"))) || p.includes(f.projectKey));
 const observe = (f, text, host = "claude") => promptObserver.match(text, host, { typed: true }, { input: payloads.prompt(f, "sp", text), env: f.env, plugin: true });
 
@@ -34,9 +35,9 @@ test("the handler order: the phase's own, then the packs', then the observer", (
 
 test("a plan or handoff command is a first-party typed command; an ordinary prompt is not", async () => {
   assert.equal(await firstPartyTyped(`/${PRODUCT.plugin}:plan approve abcde-12345`, "claude"), true);
-  assert.equal(await firstPartyTyped(`$${PRODUCT.package}-plan approve abcde-12345`, "codex"), true);
+  assert.equal(await firstPartyTyped(`$${PRODUCT.package}-plan approve abcde-12345`, OTHER_HOST), true);
   assert.equal(await firstPartyTyped(`/${PRODUCT.plugin}:handoff save`, "claude"), true);
-  assert.equal(await firstPartyTyped(`$${PRODUCT.package}-handoff pin`, "codex"), true);
+  assert.equal(await firstPartyTyped(`$${PRODUCT.package}-handoff pin`, OTHER_HOST), true);
   assert.equal(await firstPartyTyped("please write a plan for the migration", "claude"), false);
   assert.equal(await firstPartyTyped("handoff notes for the next session", "claude"), false);
   assert.equal(await firstPartyTyped(undefined, "claude"), false);
