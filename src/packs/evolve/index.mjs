@@ -5,7 +5,7 @@
 //   briefBlocks, sessionLines            wrap-up brief blocks and session-start lines
 //   skills, stores                       shipped skills and store folders (privacy lists)
 //
-// The hook rows themselves are data in ./rows.mjs (hooks/step-table.mjs spreads them: it must not load this file, which loads the rest).
+// The hook rows themselves are in hooks/step-table.mjs (inline: it imports nothing, and lazy-loads ./hooks.mjs); the pack's registrations are these fields.
 import { evolveTools } from "./tools.mjs";
 import { noticeLine } from "./notice.mjs";
 

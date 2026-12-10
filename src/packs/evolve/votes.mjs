@@ -9,7 +9,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { sha12 } from "./log.mjs";
+import { bareName, sha12 } from "./log.mjs";
 
 export const VOTE_TURNS = 3;
 /** A verify run counts for a fire only if it came within this long after it. */
@@ -24,9 +24,11 @@ const blank = () => ({ fires: 0, tool: 0, slash: 0, read: 0, misses: 0, correcti
  */
 export function computeVotes(events, runs = []) {
   const by = new Map();
+  // A skill is counted under its bare name: `user:foo` and `foo` are one.
   const of = (name) => {
-    if (!by.has(name)) by.set(name, blank());
-    return by.get(name);
+    const k = bareName(name);
+    if (!by.has(k)) by.set(k, blank());
+    return by.get(k);
   };
   const corrs = events.filter((e) => e.k === "corr");
   const seen = new Set();
@@ -40,7 +42,7 @@ export function computeVotes(events, runs = []) {
       continue;
     }
     if (e.k !== "fire") continue;
-    const key = `${e.session}|${e.skill}|${e.n}`;
+    const key = `${e.session}|${bareName(e.skill)}|${e.n}`;
     if (e.session && Number.isInteger(e.n) && seen.has(key)) continue;
     seen.add(key);
     const s = of(e.skill);
@@ -48,7 +50,7 @@ export function computeVotes(events, runs = []) {
     if (e.src === "tool") s.tool++;
     else if (e.src === "slash") s.slash++;
     else if (e.src === "read") s.read++;
-    const corrected = corrs.some((c) => c.session === e.session && c.skill === e.skill && Number.isInteger(c.n) && Number.isInteger(e.n) && c.n > e.n && c.n - e.n <= VOTE_TURNS);
+    const corrected = corrs.some((c) => c.session === e.session && bareName(c.skill) === bareName(e.skill) && Number.isInteger(c.n) && Number.isInteger(e.n) && c.n > e.n && c.n - e.n <= VOTE_TURNS);
     const run = runs.find((r) => r.session === e.session && r.ok !== null && r.at >= e.t * 1000 - 1000 && r.at - e.t * 1000 <= VERIFY_WINDOW_MS);
     if (run) run.ok ? s.green++ : s.red++;
     const vote = corrected || (run && run.ok === false) ? -1 : run?.ok === true ? 1 : 0;

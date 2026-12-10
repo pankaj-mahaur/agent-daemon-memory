@@ -10,13 +10,14 @@
 //
 // With evolve.log=off (or packs.enabled=off) every one of them returns before it reads or writes anything else.
 
+import fs from "node:fs";
 import path from "node:path";
 import { adRoot } from "../../ad-root.mjs";
 import { packProjectKey } from "../project-key.mjs";
 import { isHigh, promptScore, promptTokens } from "../trigger-score.mjs";
 import { INDEX_REL, readIndex, refreshIndex } from "../skill-index.mjs";
-import { appendUsage, logMode, safeSkillName, sha12, sha8 } from "./log.mjs";
-import { readState, sweepState, writeState } from "./state.mjs";
+import { appendUsage, bareName, logMode, safeSkillName, sha12, sha8 } from "./log.mjs";
+import { promptHash, readState, sweepState, writeState } from "./state.mjs";
 import { redactSecrets } from "../../security/secret-patterns.mjs";
 
 /** A correction counts against a skill fired this many turns back or fewer. */
@@ -42,20 +43,29 @@ export function firedBy(input) {
     const file = String(input?.tool_input?.file_path ?? "");
     if (path.basename(file) !== SKILL_FILE) return null;
     const name = safeSkillName(path.basename(path.dirname(file)));
-    return name ? { name, src: "read" } : null;
+    return name ? { name, src: "read", file } : null;
   }
   return null;
 }
 
-const lookupVer = (idx, name) => {
-  const bare = name.includes(":") ? name.slice(name.lastIndexOf(":") + 1) : name;
-  return idx?.skills?.find((s) => s.name === name || s.name === bare)?.ver;
-};
+const sameSkill = (a, b) => bareName(a) === bareName(b);
 
-const lookupKnown = (idx, name) => {
-  const bare = name.includes(":") ? name.slice(name.lastIndexOf(":") + 1) : name;
-  return Boolean(idx?.skills?.some((s) => s.name === name || s.name === bare));
-};
+const lookupVer = (idx, name) => idx?.skills?.find((s) => s.name === name || s.name === bareName(name))?.ver;
+const lookupKnown = (idx, name) => Boolean(idx?.skills?.some((s) => s.name === name || s.name === bareName(name)));
+
+/** Is this SKILL.md inside one of the skill folders the index was built from? (A file called SKILL.md anywhere else is not a skill.) */
+function underRoot(idx, file) {
+  try {
+    const dir = path.dirname(path.dirname(path.resolve(file)));
+    let real = dir;
+    try {
+      real = fs.realpathSync(dir);
+    } catch {}
+    return (idx?.roots ?? []).some((r) => r === dir || r === real);
+  } catch {
+    return false;
+  }
+}
 
 function context(input, env, create = false) {
   const mode = logMode({ env });
@@ -80,13 +90,18 @@ export async function skillLogStep(ctx) {
     if (!c) return;
     const now = ctx.now ?? Date.now();
     const st = readState(c.root, c.session);
+    if (c.mode !== "snippets") st.x = undefined;
     const turn = input?.prompt_id ? sha8(input.prompt_id) : undefined;
-    // The same skill twice in one turn (a /skill whose file the model then reads) is one fire.
-    if (st.fires.some((f) => f.skill === fired.name && f.n === st.n)) return;
+    // The same skill twice in one turn (a /skill whose file the model then reads, `user:foo` and `foo`) is one fire.
+    if (st.fires.some((f) => sameSkill(f.skill, fired.name) && f.n === st.n)) return;
+    // Only a skill this project can see is logged: a name the index knows, or a SKILL.md inside one of the folders it was built from. A made-up
+    // name (a Skill call with an invented argument, a typed /word) or a file called SKILL.md elsewhere is not a skill fire.
     const idx = readIndex({ root: c.root, projectKey: c.projectKey });
+    if (!(lookupKnown(idx, fired.name) || (fired.src === "read" && underRoot(idx, fired.file)))) return;
     appendUsage({ root: c.root, projectKey: c.projectKey, mode: c.mode, now, rec: { k: "fire", t: nowSec(now), skill: fired.name, ver: lookupVer(idx, fired.name), session: c.session, turn, n: st.n, src: fired.src, h: st.h ?? undefined, x: st.x } });
     st.seq++;
     st.fires.push({ skill: fired.name, n: st.n, seq: st.seq });
+    st.pk = c.projectKey;
     writeState(c.root, c.session, st);
   } catch {
     // a log line is never worth a broken tool call
@@ -116,9 +131,11 @@ async function observe(prompt, host, source, ctx = {}) {
     const now = ctx.now ?? Date.now();
     const st = readState(c.root, c.session);
     // Two entries of one install (the plugin's and setup's) may both run this handler for one prompt: the same prompt within 3 s is one.
-    if (st.lastH === sha12(text) && now - (st.lastMs ?? 0) < 3000) return;
-    st.lastH = sha12(text);
+    const h = promptHash(c.root, text);
+    if (st.lastH === h && now - (st.lastMs ?? 0) < 3000) return;
+    st.lastH = h;
     st.lastMs = now;
+    st.pk = c.projectKey;
     const snippets = c.mode === "snippets";
     const log = (rec) => appendUsage({ root: c.root, projectKey: c.projectKey, mode: c.mode, now, rec: { t: nowSec(now), session: c.session, ...rec } });
 
@@ -130,16 +147,25 @@ async function observe(prompt, host, source, ctx = {}) {
 
     // 2. This is a new turn.
     st.n++;
-    st.h = sha12(text);
+    st.h = h;
     st.x = snippets ? sentence(text) : undefined;
     const turn = input.prompt_id ? sha8(input.prompt_id) : undefined;
 
     // 3. A correction within CORRECTION_TURNS of a fire is an outcome for those skills.
-    const recent = st.fires.filter((f) => st.n - f.n >= 1 && st.n - f.n <= CORRECTION_TURNS);
+    // One correction line per fire: a fire already corrected is not counted again by a later correction, and `user:foo` and `foo` are one skill.
+    const recent = st.fires.filter((f) => !f.c && st.n - f.n >= 1 && st.n - f.n <= CORRECTION_TURNS);
     if (recent.length && text.length < 4000) {
       const { extractFromText } = await import("../../hooks/extractors.mjs");
       const hit = extractFromText(text, { speaker: "user", maxLearnings: 4 }).find((l) => (l.type === "correction" || l.type === "gotcha") && l.confidence >= 0.55);
-      if (hit) for (const name of new Set(recent.map((f) => f.skill))) log({ k: "corr", skill: name, n: st.n, turn, h: st.h });
+      if (hit) {
+        const done = new Set();
+        for (const f of recent) {
+          f.c = true;
+          if (done.has(bareName(f.skill))) continue;
+          done.add(bareName(f.skill));
+          log({ k: "corr", skill: f.skill, n: st.n, turn, h: st.h });
+        }
+      }
     }
 
     // 4. Codex: a typed `$name` is the only fire it shows (no Skill tool hook there).
@@ -147,7 +173,7 @@ async function observe(prompt, host, source, ctx = {}) {
       const name = codexName(text);
       // Only a name the index knows is a skill ("$PATH is wrong" is not a fire).
       const idx = name ? readIndex({ root: c.root, projectKey: c.projectKey }) : null;
-      if (name && lookupKnown(idx, name) && !st.fires.some((f) => f.skill === name && f.n === st.n)) {
+      if (name && lookupKnown(idx, name) && !st.fires.some((f) => sameSkill(f.skill, name) && f.n === st.n)) {
         log({ k: "fire", skill: name, ver: lookupVer(idx, name), n: st.n, src: "slash", h: st.h, x: st.x });
         st.seq++;
         st.fires.push({ skill: name, n: st.n, seq: st.seq });
@@ -186,14 +212,16 @@ export const promptObserver = Object.freeze({
 /** session.start tail hook: build the index when the skill folders changed; sweep old scratch. Always answers null (it adds no text). */
 export async function refreshTail({ opts, env = process.env } = {}) {
   try {
-    if (logMode({ env }) === "off") return null;
+    const root = adRoot({ env });
+    // The scratch goes whatever the mode: old files after two days, and every one when the log is off (nothing of it is kept then).
+    const mode = logMode({ env });
+    sweepState(root, { all: mode === "off" });
+    if (mode === "off") return null;
     const cwd = String(opts?.cwd ?? "");
     if (!cwd) return null;
     const projectKey = packProjectKey(cwd, { create: false, env });
     if (!projectKey) return null;
-    const root = adRoot({ env });
     refreshIndex({ root, projectKey, cwd, env });
-    sweepState(root);
   } catch {
     // session start never waits on it
   }

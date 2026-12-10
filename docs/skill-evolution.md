@@ -33,7 +33,7 @@ Everything lives in the ad root, never in a repository, and the log is in the pa
 | Claude Code | the Skill tool; a typed `/skill`; and the model reading a `SKILL.md` (through Claude Code's own hook filter `Read(**/SKILL.md)`, so a read of any other file costs no process) |
 | Codex | a typed `$skill` only: Codex has no skill hook |
 
-The plugin's hooks do this (the ad-only setup has no such hook). A Claude Code too old for the hook `if` filter logs the first two; `skills_insights` and `packs skills stats` say what they count.
+The plugin's hooks do this (the ad-only setup has no such hook). The Read entry relies on Claude Code's hook `if` filter. From Claude Code's changelog: the filter was added in 2.1.85 and its Read path patterns were fixed in 2.1.176. **Before 2.1.85 the field is ignored and the plugin's Read hook starts a process on every Read (about 60 ms each)**; from 2.1.85 to 2.1.175 skill reads may go unlogged. `packs status` reads your Claude Code's version and says which applies (the versions come from the changelog, not from tests on those releases). Only a name that is a skill of this project (in the skill index, or a `SKILL.md` inside one of the folders it was built from) is logged.
 
 ## Misses and corrections
 
@@ -47,7 +47,7 @@ The plugin's hooks do this (the ad-only setup has no such hook). A Claude Code t
 
 ## Limits, said plainly
 
-- Hashes of short prompts can be guessed by someone who already has the log and a guess; the log is a private file (0600) in your ad root. Switch it off if that matters.
+- Prompt hashes are salted with a random value kept in your ad root, so a guess cannot be checked against the log without it; the log is a private file (0600). Switch it off if that matters. With the log off the hooks' scratch files are removed at the next session start; forgetting a project or any purge removes them too.
 - The miss detector and the votes are proxies. They suggest where to look; they do not prove a skill is good or bad.
 - No skill is ever changed, created or removed from this data alone. Proposals come from the wrap-up review (below), and you apply or reject each one.
 

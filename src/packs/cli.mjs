@@ -29,7 +29,7 @@ export const PACKS_USAGE = [
 export const optOutCommand = (key) => (key === "packs.enabled" ? "packs off" : `packs config ${key}=${PACK_SETTING_DEFS[key].values.includes("off") ? "off" : PACK_SETTING_DEFS[key].values.at(-1)}`);
 
 /** Everything `status` reports, as data. */
-export async function packsStatus({ env = process.env, home = os.homedir(), cwd = process.cwd(), pluginEnabled } = {}) {
+export async function packsStatus({ env = process.env, home = os.homedir(), cwd = process.cwd(), pluginEnabled, claudeVersion } = {}) {
   const root = adRoot({ env });
   const switches = packSettingsView({ env }).map((s) => ({ ...s, optOut: optOutCommand(s.key) }));
   let integrity;
@@ -44,6 +44,14 @@ export async function packsStatus({ env = process.env, home = os.homedir(), cwd 
   } catch {
     leftovers = [];
   }
+  // The skill log's Read filter needs a Claude Code that honours the hook `if` (evolve/readfilter.mjs): the version comes from its package, no process.
+  let readFilter;
+  try {
+    const v = claudeVersion !== undefined ? claudeVersion : await (await import("../hooks/hook-doctor.mjs")).claudeCodeVersion();
+    readFilter = (await import("./evolve/readfilter.mjs")).readFilterVerdict(v);
+  } catch {
+    readFilter = { state: "unknown", version: null, note: "Claude Code's version could not be read" };
+  }
   const surface = await packGroupSurface({ env, home, cwd, ...(pluginEnabled !== undefined ? { pluginEnabled } : {}) });
   return {
     enabled: switches.find((s) => s.key === "packs.enabled")?.value !== "off",
@@ -52,6 +60,7 @@ export async function packsStatus({ env = process.env, home = os.homedir(), cwd 
     integrity,
     leftovers,
     surface,
+    skillLog: { mode: switches.find((x) => x.key === "evolve.log")?.value ?? "on", readFilter },
     codexLimits: CODEX_LIMITS,
   };
 }
@@ -85,6 +94,7 @@ export function renderStatus(s) {
   lines.push("", `Data: ${integrityLine(s.integrity)}`);
   if (s.settingsNote) lines.push(`Settings: ${SETTINGS_NOTES[s.settingsNote] ?? s.settingsNote}`);
   lines.push("", "Session-start lines:", `  Claude Code: ${s.surface.claude.note}`, `  Codex: ${s.surface.codex.note}`, `  ${LINE_CONDITIONS}`);
+  if (s.skillLog) lines.push("", "Skill usage log:", `  ${s.skillLog.mode === "off" ? "off: nothing is recorded" : `${s.skillLog.mode}: hashes and skill names only (stored in your ad root, never in a repository)`}`, `  SKILL.md reads: ${s.skillLog.readFilter.note}`);
   lines.push("", "Codex limits:", ...s.codexLimits.map((l) => `  ${l}`));
   lines.push("", `Run these in your own terminal, e.g. \`${productCommand("packs off")}\`. A loosening asks for a code from a dialog; the agent's own shell cannot.`);
   return lines.join("\n");
