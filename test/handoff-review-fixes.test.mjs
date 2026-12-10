@@ -172,3 +172,18 @@ test("only the reviewed pair (the handoff pack, the handoff kind) can replace a 
   assert.throws(() => registerKindsForTest([row()], "handoff"), /replaces is not allowed|taken/, "a second replacer of the same kind");
   assert.equal(fromPacks("kinds").filter((x) => x.item.replaces).length, 1);
 });
+
+test("a replacing row keeps the D6 load limit of the core kind: it counts as 'other' and is not demoted", async () => {
+  const { checkReplacement, KINDS } = await import("../src/wrapup/kinds.mjs");
+  const mine = KINDS.handoff;
+  assert.equal(mine.replaces, true);
+  assert.equal(mine.counts, "other", "the shipped handoff row counts against the 3 non-learning proposals of a session");
+  const core = { tier: "A", family: "handoff" };
+  assert.doesNotThrow(() => checkReplacement(mine, core, "handoff"));
+  assert.throws(() => checkReplacement({ ...mine, counts: "learning" }, core, "handoff"), /must count as "other"/);
+  assert.throws(() => checkReplacement({ ...mine, counts: undefined }, core, "handoff"), /must count as "other"/);
+  assert.throws(() => checkReplacement({ ...mine, tier: "C" }, core, "handoff"), /tier C is below the core row's A/);
+  assert.throws(() => checkReplacement({ ...mine, tier: "-" }, core, "handoff"), /below/);
+  assert.throws(() => checkReplacement({ ...mine, tier: "Z" }, core, "handoff"), /below/);
+  assert.doesNotThrow(() => checkReplacement({ ...mine, tier: "A" }, { tier: "B" }, "handoff"), "an equal or better tier is fine");
+});

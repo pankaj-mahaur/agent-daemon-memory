@@ -68,6 +68,17 @@ export function notesOfProposal(raw, { verifyBound = false } = {}) {
   return notes?.next_action ? { ok: true, notes, bound: b.bound } : { ok: false, why: "a handoff needs a next_action" };
 }
 
+/** A stored body that is not the notes object as JSON: the older free-text handoff. */
+export function isLegacyBody(body) {
+  if (typeof body !== "string") return false;
+  try {
+    const o = JSON.parse(body);
+    return !(o && typeof o === "object" && !Array.isArray(o));
+  } catch {
+    return true;
+  }
+}
+
 export const handoffKind = Object.freeze({
   name: "handoff",
   replaces: true,
@@ -98,6 +109,9 @@ export const handoffKind = Object.freeze({
       return [...unbound, `next action: ${n.next_action}`, ...n.blockers.map((x) => `blocker: ${x}`), ...n.decisions.map((x) => `decision: ${x}`), ...n.dead_ends.map((x) => `dead end: ${x}`), "(goes into this worktree's latest handoff draft as notes; undo takes them out again)"].map((l) => h.clean(l, 260));
     },
   }),
+  // The queue's sweep asks this for a pending proposal: a free-text handoff left over from before the notes body (it can only be rejected now)
+  // is marked outdated instead of waiting out its expiry. Notes-body proposals answer undefined (nothing to check).
+  target: Object.freeze({ base: (cwd, p) => (isLegacyBody(p?.body) ? "free-text handoff (outdated)" : undefined) }),
   // Loaded on demand: only the review command (behind its token) calls these, and the user-only module they reach is never reachable from a hook.
   apply: (ctx, token) => import("./review.mjs").then((m) => m.applyReviewed(ctx, token)),
   // Undo puts the record's earlier bytes back (a copy of the file before the notes went in, MAC included), inside the handoff store only.

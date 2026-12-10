@@ -62,3 +62,10 @@ test("no record for this branch but a sibling has one: handoff_get says so and l
   assert.match(out, /No handoff is recorded for this worktree and branch \(feat\/none\)/);
   assert.match(out, /Other worktrees or branches of this repository have one \(listed, not loaded\): main/);
 });
+
+test("handoff_get without a bound folder refuses: it does not fall back to the process's folder", async () => {
+  const out = await handoffGet({ env: { ...process.env, CLAUDE_PROJECT_DIR: "/somewhere/else" } });
+  assert.match(out, /no project folder is bound/);
+  const { handoffTools } = await import("../src/packs/handoff/tools.mjs");
+  assert.match(await handoffTools[0].call({}, { env: process.env }), /no project folder is bound/);
+});
