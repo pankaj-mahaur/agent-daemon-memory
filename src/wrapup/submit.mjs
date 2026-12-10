@@ -46,6 +46,9 @@ export function proposalKey(p) {
   return keyedHash(historyHashKey(), raw);
 }
 
+/** A test seam (node --test only): `afterSave(n)` runs after each stored record and may throw. */
+export const submitHooks = { afterSave: null };
+
 /** A quote shorter than this proves nothing (a few common words appear in any session). */
 export const MIN_QUOTE = 15;
 
@@ -191,40 +194,45 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   // Pass 2: the best of the survivors by tier (flagged after clean, ties by order), up to the allowance.
   const others = survivors.filter((x) => countClass(x.p.kind) === "other");
   const keep = others.length > allowance ? new Set([...others].sort((a, b) => (a.flags.length > 0) - (b.flags.length > 0) || tierRank(a.p.kind) - tierRank(b.p.kind) || a.i - b.i).slice(0, allowance)) : null;
-  for (const x of survivors) {
-    const { p, key, flags, sc } = x;
-    if (saved.length >= roomNow) {
-      skip(`over the ${MAX_PER_SESSION}-per-session cap`, p.title);
-      continue;
+  try {
+    for (const x of survivors) {
+      const { p, key, flags, sc } = x;
+      if (saved.length >= roomNow) {
+        skip(`over the ${MAX_PER_SESSION}-per-session cap`, p.title);
+        continue;
+      }
+      if (countClass(p.kind) === "other" && keep && !keep.has(x)) {
+        skip(overCapReason, p.title);
+        noteOverflow(p);
+        continue;
+      }
+      // (an earlier proposal of this same answer may have been stored since pass 1)
+      if (duplicateOfPending(cwd, p)) {
+        skip("already waiting", p.title);
+        continue;
+      }
+      if (flags.length > 0 ? flaggedWaiting + saved.filter((r) => r.flagged).length >= MAX_FLAGGED : pending + saved.filter((r) => !r.flagged).length >= MAX_PENDING) {
+        skip(flags.length > 0 ? `${MAX_FLAGGED} flagged proposals already wait: reject some first` : "the review queue is full", p.title);
+        continue;
+      }
+      const rec = addProposal(cwd, { ...p, key, session, brief_id: brief.id, host, flagged: flags.length > 0, flags, redactions: { secrets: sc.secrets, personal: sc.personal } }, { now });
+      saved.push(rec); // counted first: whatever fails after this, the record exists and the counters below include it
+      supersedeOlder(cwd, rec);
+      if (process.env.NODE_TEST_CONTEXT) submitHooks.afterSave?.(saved.length); // a test seam: a failure here must still be counted
     }
-    if (countClass(p.kind) === "other" && keep && !keep.has(x)) {
-      skip(overCapReason, p.title);
-      noteOverflow(p);
-      continue;
+  } finally {
+    // Always counted, with what was stored so far: a throw partway through (a write, the supersede step) must not hand the next brief a full allowance.
+    if (session) {
+      recordPass(cwd, { session, proposed: saved.length, kind: state?.status === "typed" ? "typed" : "auto", at: now });
+      updateSession(cwd, session, (s) => ({
+        ...s,
+        submitted: (s.submitted ?? 0) + saved.length,
+        submittedOther: { ...(s.submittedOther ?? {}), [runKey]: (Number(s.submittedOther?.[runKey]) || 0) + otherSaved() },
+        // titles and kinds only, never proposals: what the cap dropped, for the review to name (at most 20 are kept)
+        ...(overflow.length ? { overflow: [...(s.overflow ?? []), ...overflow.map((o) => ({ ...o, at: now }))].slice(-20) } : {}),
+        brief_open: null,
+      }));
     }
-    // (an earlier proposal of this same answer may have been stored since pass 1)
-    if (duplicateOfPending(cwd, p)) {
-      skip("already waiting", p.title);
-      continue;
-    }
-    if (flags.length > 0 ? flaggedWaiting + saved.filter((r) => r.flagged).length >= MAX_FLAGGED : pending + saved.filter((r) => !r.flagged).length >= MAX_PENDING) {
-      skip(flags.length > 0 ? `${MAX_FLAGGED} flagged proposals already wait: reject some first` : "the review queue is full", p.title);
-      continue;
-    }
-    const rec = addProposal(cwd, { ...p, key, session, brief_id: brief.id, host, flagged: flags.length > 0, flags, redactions: { secrets: sc.secrets, personal: sc.personal } }, { now });
-    supersedeOlder(cwd, rec);
-    saved.push(rec);
-  }
-  if (session) {
-    recordPass(cwd, { session, proposed: saved.length, kind: state?.status === "typed" ? "typed" : "auto", at: now });
-    updateSession(cwd, session, (s) => ({
-      ...s,
-      submitted: (s.submitted ?? 0) + saved.length,
-      submittedOther: { ...(s.submittedOther ?? {}), [runKey]: (Number(s.submittedOther?.[runKey]) || 0) + otherSaved() },
-      // titles and kinds only, never proposals: what the cap dropped, for the review to name (at most 20 are kept)
-      ...(overflow.length ? { overflow: [...(s.overflow ?? []), ...overflow.map((o) => ({ ...o, at: now }))].slice(-20) } : {}),
-      brief_open: null,
-    }));
   }
   const by = {};
   for (const r of saved) by[KINDS[r.kind].label] = (by[KINDS[r.kind].label] ?? 0) + 1;

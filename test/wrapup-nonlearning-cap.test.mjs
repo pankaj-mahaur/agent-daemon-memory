@@ -9,7 +9,7 @@ import { readSession } from "../src/wrapup/state.mjs";
 import { overflowLines } from "../src/wrapup/review.mjs";
 import { SCHEMA_TEXT } from "../src/wrapup/schema.mjs";
 import { sub } from "../src/wrapup/util.mjs";
-import { submit } from "../src/wrapup/submit.mjs";
+import { submit, submitHooks } from "../src/wrapup/submit.mjs";
 import { briefTool } from "../src/wrapup/tools.mjs";
 import { updateSession } from "../src/wrapup/state.mjs";
 import { writeTranscript, user, assistant } from "../testkit/wrapup-fixtures.mjs";
@@ -212,4 +212,30 @@ test("the review header shows the newest 8 dropped titles, however the sessions 
   const titles = lines.slice(1, 9).map((l) => /: (.*)$/.exec(l)[1]);
   assert.deepEqual(titles, ["old 5", "old 6", "old 7", "old 8", "old 9", "new 0", "new 1", "new 2"]);
   assert.equal(lines.at(-1), "  (and 5 more)");
+});
+
+test("a failure partway through the stores still counts what was stored: the next brief does not start with a full allowance", async () => {
+  const session = "cap-throw";
+  const transcript = writeTranscript(world, `t-${session}`, [user("rename parse to parseText in src/parser.js and update the docs"), assistant("done")]);
+  updateSession(world.project, session, (s) => ({ ...s, cwd: world.project, transcript, typed: 3, corrections: 0, started: Date.now() - 60_000, status: "blocked" }));
+  const text = await briefTool({ cwd: world.project, session });
+  const briefId = /^brief_id: (\S+)/m.exec(text)?.[1];
+  submitHooks.afterSave = (n) => {
+    if (n === 2) throw new Error("the second record failed after it was written");
+  };
+  try {
+    await assert.rejects(submit({ cwd: world.project, answer: { brief_id: briefId, proposals: [handoff(1), handoff(2), handoff(3)] } }), /second record failed/);
+  } finally {
+    submitHooks.afterSave = null;
+  }
+  const stored = listProposals(world.project).filter((p) => p.session === session);
+  assert.equal(stored.length, 2, "two were written");
+  const st = readSession(world.project, session);
+  assert.equal(st.submitted, 2);
+  assert.deepEqual(st.submittedOther, { auto: 2 }, "the counter equals the number stored");
+  assert.equal(st.brief_open, null);
+  // the next brief has one place left, not three
+  const next = await send([handoff(4), handoff(5)], session);
+  assert.deepEqual(next.records.map((r) => r.title), ["h4"]);
+  assert.match(next.line, /over the 3 non-learning/);
 });
