@@ -18,7 +18,7 @@ import { scrub, holdsSecret, holdsAnySecret } from "./scrub.mjs";
 import { applyEdits, unifiedDiff, withinDiffCap } from "./diff.mjs";
 import { closestSkill, inventory, parseSkill, NEAR_AT } from "./skills.mjs";
 import { matchingDoc, resolveDocTarget } from "./docs.mjs";
-import { addProposal, duplicateOfPending, flaggedPendingCount, isRejected, supersedeOlder, unflaggedPendingCount } from "./store.mjs";
+import { addProposal, proposalSignature, duplicateOfPending, flaggedPendingCount, isRejected, supersedeOlder, unflaggedPendingCount } from "./store.mjs";
 import { readConfig, kindEnabled, excluded, effectiveMode, backlogFor } from "./config.mjs";
 import { openContext, planRule } from "./instr.mjs";
 import { backlogLine, evalText, memoryTarget, resolveBacklog, resolveEval, resolveRetire, retireDiff } from "./places.mjs";
@@ -104,33 +104,27 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
 
   // D6: at most MAX_NONLEARNING_PER_SESSION proposals of a kind that is not a learning or a recurring mistake per run (the user's own typed
   // run has an allowance of its own, so an automatic pass cannot use it up). Counted from the session's own counter in its state, not from
-  // the stored proposals, so clearing old records gives nothing back. Over the allowance the best (lowest tier, then earliest) are kept; the
-  // others are dropped, and their titles and kinds go in the session's overflow list for the review to show.
+  // the stored proposals, so clearing old records gives nothing back. Two passes: every proposal is first checked on its own (invalid,
+  // a secret, excluded, rejected before, already waiting ...), then, among the survivors, the best by tier are kept up to the allowance
+  // (a flagged one after the clean ones, a tie by the order the model gave); the rest are dropped, and their titles and kinds go in the
+  // session's overflow list for the review to show.
   const runKey = state?.status === "typed" ? "typed" : "auto";
-  const otherBefore = Number(state?.submittedOther?.[runKey]) || 0;
-  const allowance = Math.max(0, MAX_NONLEARNING_PER_SESSION - otherBefore);
   const otherSaved = () => saved.filter((r) => countClass(r.kind) === "other").length;
-  const overCapReason = `over the ${MAX_NONLEARNING_PER_SESSION} non-learning proposals per session (learnings and recurring mistakes do not count; the lowest-risk ones are kept)`;
+  const overCapReason = `over the ${MAX_NONLEARNING_PER_SESSION} non-learning proposals per session (learnings and recurring mistakes do not count; the lowest-risk are kept, and the order breaks ties within a tier)`;
   const overflow = [];
-  const overCap = new Set();
-  {
-    const candidates = raw.slice(0, LIMITS.hardProposals).map((item, i) => ({ item, i })).filter(({ item }) => item && countClass(item.kind) === "other" && validateProposal(item).ok && kindEnabled(item.kind, cfg));
-    if (candidates.length > allowance) {
-      const keep = new Set([...candidates].sort((a, b) => tierRank(a.item.kind) - tierRank(b.item.kind) || a.i - b.i).slice(0, allowance).map((c) => c.item));
-      for (const c of candidates) if (!keep.has(c.item)) overCap.add(c.item);
-    }
-  }
   const noteOverflow = (p) => overflow.push({ title: String(p?.title ?? "").replace(/\s+/g, " ").slice(0, 120), kind: String(p?.kind ?? "").slice(0, 40) });
 
   const inv = inventory(cwd, { env });
   // The notes a proposal names (a recurring mistake, a stale note) are looked up once, in this project's own store.
   const named = raw.slice(0, LIMITS.hardProposals).filter((i) => KINDS[i?.kind]?.refTarget).map((i) => String(i.target ?? "").replace(/^#/, ""));
+  // The brief is closed BEFORE the first await: a second submit on the same brief, started while this one waits for the store, finds no open
+  // brief, so two answers can never each take the session's allowance. (Nothing above this line can fail after the brief is read.)
+  if (session) updateSession(cwd, session, (st) => ({ ...st, brief_open: null }));
   const notes = named.length ? await notesById(cwd, named) : new Map();
+
+  // Pass 1: each proposal on its own.
+  const survivors = [];
   for (const item of raw.slice(0, LIMITS.hardProposals)) {
-    if (saved.length >= room) {
-      skip(`over the ${MAX_PER_SESSION}-per-session cap`, item?.title);
-      continue;
-    }
     const v = validateProposal(item);
     if (!v.ok) {
       skip(v.why, item?.title);
@@ -139,11 +133,6 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
     let p = v.p;
     if (!kindEnabled(p.kind, cfg)) {
       skip(`${p.kind} is switched off`, p.title);
-      continue;
-    }
-    if (overCap.has(item) || (countClass(p.kind) === "other" && otherSaved() >= allowance)) {
-      skip(overCapReason, p.title);
-      noteOverflow(p);
       continue;
     }
     // A secret the model reproduced is dropped, not stored (a lower-confidence one is redacted below).
@@ -188,6 +177,32 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
       skip("rejected before", p.title);
       continue;
     }
+    if (duplicateOfPending(cwd, p) || survivors.some((x) => proposalSignature(x.p) === proposalSignature(p))) {
+      skip("already waiting", p.title);
+      continue;
+    }
+    survivors.push({ p, key, flags, sc, i: survivors.length });
+  }
+
+  // The counters are read again here, after every await and just before anything is written.
+  const fresh = (session ? readSession(cwd, session) : null) ?? state;
+  const allowance = Math.max(0, MAX_NONLEARNING_PER_SESSION - (Number(fresh?.submittedOther?.[runKey]) || 0));
+  const roomNow = MAX_PER_SESSION - (fresh?.submitted ?? 0);
+  // Pass 2: the best of the survivors by tier (flagged after clean, ties by order), up to the allowance.
+  const others = survivors.filter((x) => countClass(x.p.kind) === "other");
+  const keep = others.length > allowance ? new Set([...others].sort((a, b) => (a.flags.length > 0) - (b.flags.length > 0) || tierRank(a.p.kind) - tierRank(b.p.kind) || a.i - b.i).slice(0, allowance)) : null;
+  for (const x of survivors) {
+    const { p, key, flags, sc } = x;
+    if (saved.length >= roomNow) {
+      skip(`over the ${MAX_PER_SESSION}-per-session cap`, p.title);
+      continue;
+    }
+    if (countClass(p.kind) === "other" && keep && !keep.has(x)) {
+      skip(overCapReason, p.title);
+      noteOverflow(p);
+      continue;
+    }
+    // (an earlier proposal of this same answer may have been stored since pass 1)
     if (duplicateOfPending(cwd, p)) {
       skip("already waiting", p.title);
       continue;

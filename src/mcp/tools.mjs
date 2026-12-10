@@ -177,7 +177,7 @@ export const WRAPUP_TOOLS = Object.freeze([
   {
     name: "wrapup_submit",
     title: "Submit wrap-up proposals",
-    description: "Only after wrapup_brief: stores up to 8 proposals for the user's review: at most 3 that are not a learning or a recurring-mistake (those two are unlimited within the 8), so put the most valuable first; past the 3 only the lowest-risk are kept and the rest are dropped. Kinds: skill-new, skill-update, skill-lesson, skill-retire, doc-update, doc-new, learning, handoff, test-gap, rule-suggest, memory-file, recurring-mistake, memory-stale, backlog-item, eval-case, setup-hint. They are validated, scrubbed and checked in code; nothing is applied until the user accepts it in their own terminal.",
+    description: "Only after wrapup_brief: stores up to 8 proposals for the user's review: at most 3 that are not a learning or a recurring-mistake (those two are unlimited within the 8); past the 3 the lowest-risk are kept (order breaks ties within a tier) and the rest are dropped. Kinds: skill-new, skill-update, skill-lesson, skill-retire, doc-update, doc-new, learning, handoff, test-gap, rule-suggest, memory-file, recurring-mistake, memory-stale, backlog-item, eval-case, setup-hint. They are validated, scrubbed and checked in code; nothing is applied until the user accepts it in their own terminal.",
     inputSchema: closed({ brief_id: { type: "string", maxLength: 160, description: "the brief_id from the brief" }, proposals: { type: "array", maxItems: 12, items: { type: "object" }, description: "the proposals, as the brief's schema says" } }, ["proposals"]),
     annotations: { title: "Submit wrap-up proposals", ...PENDING_ONLY },
   },

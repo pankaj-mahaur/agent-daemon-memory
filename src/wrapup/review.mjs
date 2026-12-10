@@ -91,6 +91,7 @@ export function overflowLines(cwd, { now = Date.now() } = {}) {
     return [];
   }
   if (!items.length) return [];
+  items.sort((a, b) => Number(a.at ?? 0) - Number(b.at ?? 0));
   const shown = items.slice(-8).map((o) => `  - ${clean(String(o.kind ?? ""), 24)}: ${clean(o.title, 80)}`);
   return [`${items.length} proposal${items.length === 1 ? " was" : "s were"} over the per-session cap and dropped:`, ...shown, ...(items.length > 8 ? [`  (and ${items.length - 8} more)`] : [])];
 }
