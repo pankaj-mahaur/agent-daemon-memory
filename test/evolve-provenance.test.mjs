@@ -1,0 +1,108 @@
+// packs-2 E1L: provenance. A skill made from local evidence carries its provenance in its front matter (the cluster it rests on, how many
+// items over how many sessions, the date) and a `version`; a change to an existing skill raises `version`. The wrap-up checks require both
+// at submit, so what the user reviews and applies has them; apply tells the user what the provenance says. Through the real brief, submit
+// and apply: the brief names the cluster and the exact lines, the proposal copies them, the skill file on disk has them.
+
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { evolveWorld } from "../testkit/evolve-fixtures.mjs";
+import { realToken } from "../testkit/wrapup-fixtures.mjs";
+import { newSkillProblem, parseProvenance, provenanceLines, provenanceNote, updateProblem, citedIds } from "../src/packs/evolve/provenance.mjs";
+import { briefTool, submitTool } from "../src/wrapup/tools.mjs";
+import { updateSession } from "../src/wrapup/state.mjs";
+import { listProposals } from "../src/wrapup/store.mjs";
+import { applyProposal } from "../src/wrapup/apply.mjs";
+import { writeTranscript, user, assistant } from "../testkit/wrapup-fixtures.mjs";
+
+const worlds = [];
+after(async () => {
+  for (const w of worlds) await w.cleanup();
+});
+
+const C = { id: "ev-1a2b3c4d", size: 3, sessions: 3 };
+const body = (o = {}) => `---\nname: db-dry-run\ndescription: Use when applying a database migration\n${o.version === null ? "" : `version: ${o.version ?? 1}\n`}metadata:\n  evolve-cluster: ${o.cluster ?? C.id}\n  evolve-items: ${o.items ?? 3}\n  evolve-sessions: ${o.sessions ?? 3}\n${o.date === null ? "" : `  evolve-date: ${o.date ?? "2026-12-10"}\n`}---\n\n# Dry run\n\nRun the dry run first.\n`;
+
+test("provenanceLines are exactly what parseProvenance reads back", () => {
+  const lines = provenanceLines({ cluster: C, version: 2, date: "2026-12-10" });
+  assert.deepEqual(lines, ["version: 2", "metadata:", "  evolve-cluster: ev-1a2b3c4d", "  evolve-items: 3", "  evolve-sessions: 3", "  evolve-date: 2026-12-10"]);
+  assert.deepEqual(parseProvenance(`---\nname: x\n${lines.join("\n")}\n---\nbody`), { version: 2, cluster: C.id, items: 3, sessions: 3, date: "2026-12-10" });
+  assert.deepEqual(parseProvenance("no front matter"), { version: null, cluster: null, items: null, sessions: null, date: null });
+});
+
+test("a new skill needs version, the cluster, the counts and a date, exactly as the evidence says", () => {
+  assert.equal(newSkillProblem(body(), C), null);
+  assert.match(newSkillProblem(body({ version: null }), C), /version/);
+  assert.match(newSkillProblem(body({ cluster: "ev-ffffffff" }), C), /name the cluster/);
+  assert.match(newSkillProblem(body({ items: 9 }), C), /3 items over 3 sessions/);
+  assert.match(newSkillProblem(body({ sessions: 1 }), C), /3 items over 3 sessions/);
+  assert.match(newSkillProblem(body({ date: null }), C), /evolve-date/);
+  assert.match(newSkillProblem("no front matter at all", C), /version/);
+});
+
+test("a change to a skill must raise version and carry the cluster", () => {
+  const diff = (lines) => lines.join("\n");
+  assert.equal(updateProblem(diff(["--- a", "+++ b", "-version: 1", "+version: 2", " metadata:", "+  evolve-cluster: ev-1a2b3c4d"]), C), null);
+  assert.equal(updateProblem(diff(["+version: 1", "+metadata:", "+  evolve-cluster: ev-1a2b3c4d"]), C), null, "a skill with no version yet starts at 1");
+  assert.match(updateProblem(diff(["-version: 2", "+version: 2", "+  evolve-cluster: ev-1a2b3c4d"]), C), /go up/);
+  assert.match(updateProblem(diff(["-version: 3", "+version: 2", "+  evolve-cluster: ev-1a2b3c4d"]), C), /go up/);
+  assert.match(updateProblem(diff(["+Some new text"]), C), /raises `version`/);
+  assert.match(updateProblem(diff(["-version: 1", "+version: 2"]), C), /name the cluster/);
+  assert.match(updateProblem(diff(["-version: 1", "+version: 2", "+  evolve-cluster: ev-00000000"]), C), /name the cluster/);
+});
+
+test("citedIds finds the ids in a title, reason, body, append and edits, once each", () => {
+  assert.deepEqual(citedIds({ title: "from ev-1a2b3c4d", why: "ev-1a2b3c4d and ev-00000001", edits: [{ new: "x ev-0000000a" }], append: "ev-1a2b3c4d" }), ["ev-1a2b3c4d", "ev-00000001", "ev-0000000a"]);
+  assert.deepEqual(citedIds({ title: "ev-123 is too short, EV-1A2B3C4D is upper case, ev-1a2b3c4dd is too long" }), []);
+  assert.deepEqual(citedIds(null), []);
+  assert.match(provenanceNote(C), /ev-1a2b3c4d, 3 items over 3 sessions \(local evidence only\)/);
+});
+
+test("end to end: the brief names the cluster and the lines; a proposal that copies them is saved; apply writes the skill with its provenance", async (t) => {
+  const w = await evolveWorld();
+  worlds.push(w);
+  w.migrationCluster(["src/db/migrate.mjs"]);
+  const session = "now-1";
+  const transcript = writeTranscript(w, "t-now", [user("the migration keeps failing without the dry run, run the dry run first"), assistant("I will add the dry run step.")]);
+  updateSession(w.project, session, (s) => ({ ...s, cwd: w.project, transcript, typed: 3, corrections: 0, started: Date.now() - 60_000, status: "blocked" }));
+  const text = await briefTool({ cwd: w.project, session });
+  const id = /^brief_id: (\S+)/m.exec(text)?.[1];
+  const cluster = /cluster (ev-[0-9a-f]{8}): (\d+) items in (\d+) sessions/.exec(text);
+  assert.ok(id && cluster, "the brief carries the evolve block");
+  assert.match(text, /src\/db\/migrate\.mjs/);
+  const [, cid, items, sessions] = cluster;
+  const lines = provenanceLines({ cluster: { id: cid, size: Number(items), sessions: Number(sessions) }, version: 1, date: new Date().toISOString().slice(0, 10) });
+  const good = { kind: "skill-new", title: `Migration dry run (${cid})`, why: "the migration dry run recurs", confidence: 0.8, evidence: ["the migration keeps failing without the dry run"], target: "migration-dry-run", body: `---\nname: migration-dry-run\ndescription: Use when applying a database migration to production\n${lines.join("\n")}\n---\n\n# Migration dry run\n\nRun the dry run before applying a migration.\n` };
+  const bad = { ...good, title: `Migration dry run too (${cid})`, target: "migration-dry-run-two", body: good.body.replace(/version: 1\n/, "").replace("migration-dry-run", "migration-dry-run-two") };
+  const line = await submitTool({ cwd: w.project, args: { brief_id: id, proposals: [good, bad] } });
+  const saved = listProposals(w.project).filter((p) => p.kind === "skill-new");
+  assert.equal(saved.length, 1, line);
+  assert.match(line, /version/, "the one without the front matter is skipped with the reason");
+  // Apply needs the user's review token, which only the seams give (not inside an agent's shell): the rest runs where it can.
+  const token = await realToken().catch(() => null);
+  if (!token) return t.skip("no review token here (agent shell): the matrix runs the apply");
+  const r = await applyProposal(w.project, saved[0].id, { token: await realToken() });
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.match(r.text, new RegExp(`Provenance: ${cid}, ${items} items over ${sessions} sessions \\(local evidence only\\)`));
+  const file = path.join(w.project, ".claude", "skills", "migration-dry-run", "SKILL.md");
+  const written = fs.readFileSync(file, "utf8");
+  assert.deepEqual(parseProvenance(written), { version: 1, cluster: cid, items: Number(items), sessions: Number(sessions), date: new Date().toISOString().slice(0, 10) });
+});
+
+test("afterApply: the review line gains the provenance sentence for an evolve-origin skill, and nothing for another", async () => {
+  const w = await evolveWorld();
+  worlds.push(w);
+  const { packProjectKey } = await import("../src/packs/project-key.mjs");
+  const { writeEvidence } = await import("../src/packs/evolve/evidence-store.mjs");
+  const { runAfterApply } = await import("../src/wrapup/apply.mjs");
+  packProjectKey(w.project, { create: true });
+  assert.equal(writeEvidence(w.project, { session: "s", clusters: [{ id: "ev-0a0b0c0d", size: 4, sessions: 2, files: [], filesFrom: "none" }] }), true);
+  const ctx = (p) => ({ cwd: w.project, env: process.env, p });
+  const a = await runAfterApply(ctx({ kind: "skill-new", title: "From ev-0a0b0c0d", why: "", body: "x" }), { ok: true, text: "Applied." });
+  assert.match(a.text, /^Applied\. Provenance: ev-0a0b0c0d, 4 items over 2 sessions \(local evidence only\)\.$/);
+  const b = await runAfterApply(ctx({ kind: "skill-new", title: "Ordinary", why: "", body: "x" }), { ok: true, text: "Applied." });
+  assert.equal(b.text, "Applied.");
+  const c = await runAfterApply(ctx({ kind: "learning", title: "ev-0a0b0c0d", why: "", text: "x" }), { ok: true, text: "Applied." });
+  assert.equal(c.text, "Applied.", "only the skill kinds");
+});

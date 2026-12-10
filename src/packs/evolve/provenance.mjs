@@ -1,0 +1,70 @@
+// Provenance of a skill that came from local evidence (packs-2 plan 4.4 E1L; research 04 section 6): which cluster it rests on, how many
+// items over how many sessions, when, and a `version` that goes up with every change. Pure text work: no I/O.
+//
+// The brief hands the agent the exact lines to put in the skill's front matter (provenanceLines). The wrap-up checks (kinds.mjs) then require
+// them, and require that a change to an existing skill bumps `version`. A proposal is "evolve-origin" when it cites a cluster id (`ev-` and
+// eight hex digits) in its title, reason, body or text: the brief names the id only for clusters the engine found, and the check later
+// confirms that the id is real.
+
+export const CITE = /\bev-[0-9a-f]{8}\b/g;
+const FM = /^---\r?\n([\s\S]*?)\r?\n---/;
+
+/** The cluster ids a proposal cites, in order, unique. A proposal is a plain object as the wrap-up schema makes it. */
+export function citedIds(p) {
+  const parts = [p?.title, p?.why, p?.body, p?.append, ...(Array.isArray(p?.edits) ? p.edits.map((e) => e?.new) : [])];
+  const seen = new Set();
+  for (const t of parts) for (const m of String(t ?? "").matchAll(CITE)) seen.add(m[0]);
+  return [...seen];
+}
+
+/** The front matter lines the agent copies into a new skill (or the edit that bumps an existing one). */
+export function provenanceLines({ cluster, version = 1, date }) {
+  return [`version: ${version}`, "metadata:", `  evolve-cluster: ${cluster.id}`, `  evolve-items: ${cluster.size}`, `  evolve-sessions: ${cluster.sessions}`, `  evolve-date: ${date}`];
+}
+
+const num = (re, text) => {
+  const m = re.exec(text);
+  return m ? Number(m[1]) : null;
+};
+
+/** What a skill's front matter says: { version, cluster, items, sessions, date } (null for what is absent). */
+export function parseProvenance(skillText) {
+  const fm = FM.exec(String(skillText ?? ""))?.[1] ?? "";
+  return {
+    version: num(/^version:[ \t]*["']?(\d+)["']?[ \t]*$/m, fm),
+    cluster: /^[ \t]+evolve-cluster:[ \t]*["']?(ev-[0-9a-f]{8})["']?[ \t]*$/m.exec(fm)?.[1] ?? null,
+    items: num(/^[ \t]+evolve-items:[ \t]*["']?(\d+)["']?[ \t]*$/m, fm),
+    sessions: num(/^[ \t]+evolve-sessions:[ \t]*["']?(\d+)["']?[ \t]*$/m, fm),
+    date: /^[ \t]+evolve-date:[ \t]*["']?(\d{4}-\d{2}-\d{2})["']?[ \t]*$/m.exec(fm)?.[1] ?? null,
+  };
+}
+
+/** A new skill's provenance against the cluster it cites: → null when fine, else why not. */
+export function newSkillProblem(body, cluster) {
+  const p = parseProvenance(body);
+  if (p.version === null || p.version < 1) return "an evolve skill carries `version:` in its front matter (the brief gives the lines)";
+  if (p.cluster !== cluster.id) return `the front matter must name the cluster it rests on (metadata evolve-cluster: ${cluster.id})`;
+  if (p.items !== cluster.size || p.sessions !== cluster.sessions) return `the provenance must say ${cluster.size} items over ${cluster.sessions} sessions, as the evidence does`;
+  if (!p.date) return "the provenance needs evolve-date: YYYY-MM-DD";
+  return null;
+}
+
+/**
+ * A change to an existing skill, from its unified diff: it must raise `version` and carry the cluster. → null when fine, else why not.
+ * (`diff` is what the wrap-up stored for the review: removed lines start with "-", added with "+".)
+ */
+export function updateProblem(diff, cluster) {
+  const lines = String(diff ?? "").split("\n");
+  const added = lines.filter((l) => l.startsWith("+") && !l.startsWith("+++")).map((l) => l.slice(1));
+  const removed = lines.filter((l) => l.startsWith("-") && !l.startsWith("---")).map((l) => l.slice(1));
+  const verOf = (ls) => ls.map((l) => /^version:[ \t]*["']?(\d+)["']?[ \t]*$/.exec(l)?.[1]).filter(Boolean).map(Number)[0] ?? null;
+  const to = verOf(added);
+  const from = verOf(removed);
+  if (to === null) return "a change to a skill from evidence raises `version` in its front matter";
+  if (from !== null && to <= from) return `version must go up (it was ${from})`;
+  if (!added.some((l) => new RegExp(`^[ \\t]+evolve-cluster:[ \\t]*["']?${cluster.id}["']?[ \\t]*$`).test(l))) return `the change must name the cluster (metadata evolve-cluster: ${cluster.id})`;
+  return null;
+}
+
+/** The sentence the review shows after an apply. */
+export const provenanceNote = (cluster, id) => `Provenance: ${id ?? cluster.id}${cluster?.size ? `, ${cluster.size} items over ${cluster.sessions} sessions` : ""} (local evidence only).`;
