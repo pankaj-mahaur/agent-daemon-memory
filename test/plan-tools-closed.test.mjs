@@ -14,6 +14,7 @@ import { approvalState } from "../src/packs/plan/approval.mjs";
 import { listPlans, readPlan } from "../src/packs/plan/store.mjs";
 import { packProjectKey } from "../src/packs/project-key.mjs";
 import { assertFakeHome } from "../testkit/real-home-guard.mjs";
+import { assertNoApproveCode } from "../testkit/plan-code.mjs";
 
 const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "plan-tools-")));
 after(() => fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 30, retryDelay: 100 }));
@@ -104,13 +105,13 @@ test("whatever a caller sends, a plan written through the tool is never approved
   const view = await planGetTool({}, ctx("s-never"));
   assert.match(view, /not approved yet/);
   assert.match(view, /There is no tool that approves/);
-  assert.doesNotMatch(view, /[0-9a-f]{5}-[0-9a-f]{5}/, "no approve code in a tool answer");
+  assertNoApproveCode(view, "no approve code in a tool answer");
 });
 
 test("submit and amend answers: no approve code (the user reads it through the status command), the status command for both hosts, lint, and the voided approval", async () => {
   const out = await planWriteTool({ ...PLAN, title: "Lint me", files: [{ path: "src/missing.mjs", mode: "edit" }, { path: "src/a.mjs", mode: "edit" }] }, ctx("s-lint"));
   assert.match(out, /\/agent-daemon-memory:plan status \(Codex: \$agent-daemon-memory-plan status\)/);
-  assert.doesNotMatch(out, /[0-9a-f]{5}-[0-9a-f]{5}/, "no approve code in a tool answer");
+  assertNoApproveCode(out, "no approve code in a tool answer");
   assert.match(out, /lint warn: file 1: marked edit but it does not exist yet/);
   assert.match(out, /Tell the user the plan is written and that they can read it and approve it with the plan status command; then wait for them. Do not tell them it is approved, and do not repeat any code/);
   const lines = out.split("\n");
