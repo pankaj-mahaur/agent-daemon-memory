@@ -23,6 +23,7 @@ import { packProjectKey } from "../src/packs/project-key.mjs";
 import { PLAN_TOOLS } from "../src/packs/plan/tool-defs.mjs";
 import { buildTemplate, newRoot, runCase } from "../testkit/dispatch-golden.mjs";
 import { writeSealedPackSettings } from "../testkit/sealed-settings.mjs";
+import { assertNoApproveCode } from "../testkit/plan-code.mjs";
 
 const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "plan-approve-")));
 const E2E = newRoot();
@@ -278,7 +279,8 @@ test("end to end: the typed line approves the session's plan, shows the user a l
   assert.equal(r.state.state, "approved");
   assert.match(r.json.systemMessage, /plan [0-9a-f]{5}-[0-9a-f]{5} approved: "Rewrite the exporter" \(2 steps, 1 files, 1 acceptance items\)/);
   assert.match(r.json.hookSpecificOutput.additionalContext, /The user approved the plan by typing the approve line/);
-  assert.doesNotMatch(r.json.hookSpecificOutput.additionalContext, /Rewrite the exporter|[0-9a-f]{5}-[0-9a-f]{5}/, "the model's context repeats no plan text and no code");
+  assert.doesNotMatch(r.json.hookSpecificOutput.additionalContext, /Rewrite the exporter/, "the model's context repeats no plan text");
+  assertNoApproveCode(r.json.hookSpecificOutput.additionalContext, "and no code");
   assert.equal(r.plan.approval.session, SID);
   // the typed line is neither captured nor extracted: nothing of it is in the store's files
   assert.doesNotMatch(JSON.stringify(Object.entries(r.files).filter(([k]) => !k.includes("memory/plans/") && !k.includes("state/packs"))), /plan approve|agent-daemon-memory:plan/);
@@ -300,7 +302,7 @@ test("end to end: a wrong hash approves nothing and names the current one", asyn
   assert.equal(r.state.state, "none");
   assert.match(r.json.systemMessage, /that code is not this session's current plan \(its code is [0-9a-f]{5}-[0-9a-f]{5}\)\. Nothing was approved/);
   // the current code is for the user alone: the model's context says only that the command was refused
-  assert.doesNotMatch(JSON.stringify(r.json.hookSpecificOutput ?? {}), /[0-9a-f]{5}-[0-9a-f]{5}/);
+  assertNoApproveCode(JSON.stringify(r.json.hookSpecificOutput ?? {}));
   assert.match(r.json.hookSpecificOutput.additionalContext, /was refused or changed nothing/);
 });
 
@@ -308,7 +310,7 @@ test("end to end, Codex: a mismatch refusal leaves the current code out and poin
   const r = await typed("$agent-daemon-memory-plan approve deadbeef00", { state: CODEX });
   assert.equal(r.state.state, "none");
   assert.match(r.json.systemMessage, /that code is not this session's current plan \(run `packs plan` to see the current code\)\. Nothing was approved/);
-  assert.doesNotMatch(JSON.stringify(r.json), /[0-9a-f]{5}-[0-9a-f]{5}/, "no code anywhere in the answer");
+  assertNoApproveCode(JSON.stringify(r.json), "no code anywhere in the answer");
 });
 
 test("end to end: not a code, a code with extra words, or no code approves nothing", async () => {
@@ -380,7 +382,7 @@ test("end to end, Codex: the status reply carries no plan and no code (a block r
   assert.equal(r.json.decision, undefined, "no block on Codex");
   assert.match(r.json.systemMessage, /run `packs plan` in your terminal to see the plan and its approve code/);
   const all = JSON.stringify(r.json);
-  assert.doesNotMatch(all, /[0-9a-f]{5}-[0-9a-f]{5}/, "no code anywhere in the answer");
+  assertNoApproveCode(all, "no code anywhere in the answer");
   assert.doesNotMatch(all, /Rewrite the exporter|export runs/, "no plan text either");
   assert.match(r.json.hookSpecificOutput.additionalContext, /told to run `packs plan`/);
   // approving on Codex works as before
