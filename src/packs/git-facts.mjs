@@ -215,3 +215,142 @@ export function quickHash(dir, o) {
   }
   return h.digest("hex");
 }
+
+// ---- Small reads for the handoff pack (H1): the facts a draft records and the drift check compares ----------------------------
+
+/** The commit HEAD points at (40 or 64 hex), or null (no commit yet, not a repository, no time). */
+export function head(dir, o) {
+  const out = git(dir, ["rev-parse", "--verify", "-q", "HEAD"], o)?.trim();
+  return out && /^[0-9a-f]{40,64}$/.test(out) ? out : null;
+}
+
+/** The branch HEAD is on, or null (detached, no commit yet, not a repository). */
+export function branch(dir, o) {
+  const out = git(dir, ["symbolic-ref", "--short", "-q", "HEAD"], o)?.trim();
+  return out && !/[\0\r\n]/.test(out) ? out : null;
+}
+
+/** Does a local branch of this name exist? true | false | null (git cannot say). */
+export function branchExists(dir, name, o) {
+  if (!safeRev(name)) return null;
+  const ms = budgetMs(o ?? {});
+  if (!ms || !isDir(dir)) return null;
+  try {
+    safeGit(dir, (o ?? {}).env ?? process.env)(["show-ref", "--verify", "--quiet", `refs/heads/${name}`], { timeout: ms, maxBuffer: 1024 });
+    return true;
+  } catch (e) {
+    return e?.status === 1 ? false : null;
+  }
+}
+
+/** The working tree's top folder as the operating system spells it (one string per worktree), or null. */
+export function worktree(dir, o) {
+  const out = git(dir, ["rev-parse", "--show-toplevel"], o)?.trim();
+  if (!out) return null;
+  try {
+    return fs.realpathSync.native(path.resolve(dir, out));
+  } catch {
+    return null;
+  }
+}
+
+/** How many commits `to` has that `from` has not (`from..to`); null when git cannot say. */
+export function commitsBetween(dir, from, to, o) {
+  if (!safeRev(from) || !safeRev(to)) return null;
+  const out = git(dir, ["rev-list", "--count", "--end-of-options", `${from}..${to}`], o)?.trim();
+  return out && /^\d{1,9}$/.test(out) ? Number(out) : null;
+}
+
+/** The host name of the `origin` remote (no user, no path), or null. A host only: a remote URL can hold a token. */
+export function remoteHost(dir, o) {
+  const url = git(dir, ["config", "--get", "remote.origin.url"], o)?.trim();
+  if (!url) return null;
+  const m = /^(?:[a-z][a-z0-9+.-]*:\/\/)?(?:[^@/]*@)?([A-Za-z0-9.-]+)(?::\d+)?[:/]/.exec(url);
+  return m ? m[1].toLowerCase().slice(0, 100) : null;
+}
+
+/** The files `git status` lists as not clean: [{status, path}] (untracked as "?"), or null. Over MAX_FILES is null. */
+export function statusFiles(dir, o) {
+  const out = git(dir, ["status", "--porcelain=v1", "-z", "--untracked-files=normal"], o);
+  if (out === null) return null;
+  const t = out.split("\0");
+  const rows = [];
+  for (let i = 0; i < t.length; i++) {
+    const rec = t[i];
+    if (!rec) continue;
+    const m = /^(.)(.) (.+)$/s.exec(rec);
+    if (!m) return null;
+    const x = m[1] === "?" ? "?" : (m[1] !== " " ? m[1] : m[2]);
+    rows.push({ status: x, path: m[3] });
+    if (m[1] === "R" || m[1] === "C") i++; // the old name follows as its own record
+    if (rows.length > MAX_FILES) return null;
+  }
+  return rows;
+}
+
+/**
+ * The repository's common git dir and this checkout's top folder in ONE git call (what a handoff is keyed by, with the branch).
+ * → { commonDir, worktree } as the operating system spells them, or null when `dir` is not in a repository.
+ */
+export function repoDirs(dir, o) {
+  const out = git(dir, ["rev-parse", "--git-common-dir", "--show-toplevel"], o);
+  const lines = out?.split("\n").map((l) => l.trim()).filter(Boolean);
+  if (!lines || lines.length < 2) return null;
+  try {
+    return { commonDir: fs.realpathSync.native(path.resolve(dir, lines[0])), worktree: fs.realpathSync.native(path.resolve(dir, lines[1])) };
+  } catch {
+    return null;
+  }
+}
+
+/** The branch a `status --branch` header names: "main", "main...origin/main [ahead 1]", "No commits yet on main"; null for a detached HEAD. */
+function branchOfHeader(h) {
+  let t = h.replace(/^## /, "");
+  const fresh = /^(?:No commits yet on|Initial commit on) (.+)$/.exec(t);
+  if (fresh) return fresh[1];
+  if (/^HEAD \(no branch\)/.test(t)) return null;
+  t = t.split("...")[0].replace(/ \[.*\]$/, "");
+  return t && !/[\0\r\n]/.test(t) ? t : null;
+}
+
+/**
+ * One read-only look at the checkout for a handoff: HEAD, the branch, the files `git status` lists, and a fingerprint of the working tree
+ * (HEAD, the status output without its tracking part, and the size, time and mode of every listed file). Two git calls; it writes nothing, so a hook may
+ * call it. The fingerprint compares only with another snapshot of the same repository ("may have changed", never "passed"): it is not verify's
+ * tree hash. → { head, branch, files: [{status, path}], hash } or null (git failed, no time, more than 2,000 files listed).
+ */
+export function snapshot(dir, o) {
+  const head = git(dir, ["rev-parse", "--verify", "-q", "HEAD"], o)?.trim() || null;
+  const out = git(dir, ["status", "--porcelain=v1", "-z", "--branch", "--untracked-files=normal"], o);
+  if (out === null) return null;
+  const recs = out.split("\0");
+  const header = recs[0]?.startsWith("## ") ? recs.shift() : null;
+  const files = [];
+  for (let i = 0; i < recs.length; i++) {
+    const rec = recs[i];
+    if (!rec) continue;
+    const m = /^(.)(.) (.+)$/s.exec(rec);
+    if (!m) return null;
+    files.push({ status: m[1] === "?" ? "?" : m[1] !== " " ? m[1] : m[2], path: m[3] });
+    if (m[1] === "R" || m[1] === "C") i++;
+    if (files.length > MAX_STAT_FILES) return null;
+  }
+  let top;
+  try {
+    top = fs.realpathSync(dir);
+  } catch {
+    return null;
+  }
+  const h = createHash("sha256");
+  h.update(`head\0${head ?? ""}\0`);
+  for (const f of files) {
+    let st = null;
+    try {
+      st = fs.lstatSync(path.join(top, f.path));
+    } catch {
+      // deleted: part of the fingerprint as "gone"
+    }
+    h.update(`${f.status}\0${f.path}\0${st ? `${st.size}:${Math.trunc(st.mtimeMs)}:${st.mode}` : "gone"}\0`);
+  }
+  return { head: head && /^[0-9a-f]{40,64}$/.test(head) ? head : null, branch: header ? branchOfHeader(header) : null, files, hash: h.digest("hex") };
+}

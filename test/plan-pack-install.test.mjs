@@ -127,6 +127,6 @@ test("Codex setup plans the command and the plan pack's three skills; the duplic
   assert.equal(typeof duplicateCodexSkills, "function");
 });
 
-test("the plan pack lists plan_get and plan_write (and no other tool)", () => {
-  assert.deepEqual(PACKS.filter((p) => p.name === "plan").flatMap((p) => p.tools.map((t) => t.def.name)), ["plan_get", "plan_write"]);
+test("the server lists plan_get and plan_write; the handoff pack adds handoff_get and the map pack map_get, the evolve pack no tool yet", () => {
+  assert.deepEqual(PACKS.flatMap((p) => p.tools.map((t) => t.def.name)), ["plan_get", "plan_write", "handoff_get", "map_get"]);
 });

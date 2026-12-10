@@ -5,14 +5,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PACKS, PACK_FIELDS, fromPacks } from "../src/packs/registry.mjs";
 import { KIND_NAMES, registerKindsForTest } from "../src/wrapup/kinds.mjs";
+import { PACK_TOOLS, TOOLS, RECORD_TOOLS, WRAPUP_TOOLS, buildPackTools } from "../src/mcp/tools.mjs";
 
-test("four packs, each exporting every field as a list; the plan pack (PL1) fills some, the others are still empty", () => {
+test("four packs, each exporting every field as a list; the plan (PL1), handoff (H1) and map (M1) packs fill some, the evolve pack is still empty", () => {
   assert.deepEqual(PACKS.map((p) => p.name), ["plan", "handoff", "map", "evolve"]);
   assert.deepEqual([...PACK_FIELDS], ["steps", "typedHandlers", "typed", "tools", "kinds", "briefBlocks", "sessionLines", "skills", "stores"]);
   for (const p of PACKS) for (const f of PACK_FIELDS) assert.ok(Array.isArray(p[f]), `${p.name}.${f}`);
   // one line per pack, so a pack's part adds its own line and none of the others'
   const filled = {
     plan: ["typed", "tools", "sessionLines", "skills"],
+    handoff: ["tools", "kinds", "sessionLines"],
     map: ["typed", "tools", "kinds", "sessionLines", "skills"],
   };
   for (const p of PACKS) for (const f of PACK_FIELDS) if (!(filled[p.name] ?? []).includes(f)) assert.deepEqual(p[f], [], `${p.name}.${f}`);
@@ -21,6 +23,9 @@ test("four packs, each exporting every field as a list; the plan pack (PL1) fill
   assert.deepEqual(of("plan", "tools").map((x) => x.def.name), ["plan_get", "plan_write"]);
   assert.deepEqual(of("plan", "sessionLines").map((x) => x.slot), ["plan"]);
   assert.deepEqual(of("plan", "skills").map((x) => x.name), ["plan-change", "plan-write", "plan-track"]);
+  assert.deepEqual(of("handoff", "tools").map((x) => x.def.name), ["handoff_get"]);
+  assert.equal(of("handoff", "kinds").length, 1);
+  assert.deepEqual(of("handoff", "sessionLines").map((x) => x.slot), ["handoff"]);
   assert.deepEqual(of("map", "typed").map((x) => x.command), ["map"]);
   assert.deepEqual(of("map", "tools").map((x) => x.def.name), ["map_get"]);
   assert.deepEqual(of("map", "sessionLines").map((x) => x.slot), ["map"]);
@@ -31,7 +36,7 @@ test("four packs, each exporting every field as a list; the plan pack (PL1) fill
   assert.equal(Object.isFrozen(PACKS), true);
 });
 
-test("with the stubs empty, the registry holds exactly the sixteen core kinds", () => {
+test("the handoff pack replaces a core kind: the registry still holds exactly the sixteen kinds", () => {
   assert.equal(KIND_NAMES.length, 16);
 });
 
@@ -86,4 +91,15 @@ test("an augment row is held to the same strictness as a kind row", () => {
   for (const [r, re] of bad) assert.throws(() => registerKindsForTest([r]), re, JSON.stringify(r).slice(0, 60));
   assert.deepEqual([...KIND_NAMES], before);
   assert.doesNotThrow(() => registerKindsForTest([{ augment: ["doc-new"], afterApply: f }])());
+});
+
+test("a pack tool may not take a core tool's name or another pack tool's: the build throws", () => {
+  const core = [...TOOLS, ...RECORD_TOOLS, ...WRAPUP_TOOLS].map((t) => t.name);
+  const row = (pack, name) => ({ pack, item: { def: { name }, call: () => "" } });
+  assert.deepEqual(buildPackTools([row("a", "a_get"), row("b", "b_get")], core).map((d) => d.name), ["a_get", "b_get"]);
+  assert.throws(() => buildPackTools([row("a", "memory_search")], core), /pack a: tool "memory_search" collides with another tool/);
+  assert.throws(() => buildPackTools([row("a", "wrapup_brief")], core), /collides/);
+  assert.throws(() => buildPackTools([row("a", "x_get"), row("b", "x_get")], core), /pack b: tool "x_get" collides/);
+  // the shipped packs pass their own guard (it ran when tools.mjs loaded)
+  assert.deepEqual(PACK_TOOLS.map((d) => d.name), fromPacks("tools").map((x) => x.item.def.name));
 });

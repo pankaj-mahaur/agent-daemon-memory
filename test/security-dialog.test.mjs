@@ -235,6 +235,7 @@ const refOnce = () => Math.min(...[0, 1, 2].map(() => { const t = performance.no
   // (A Windows runner is slower at regex passes over a megabyte than at the plain pass the reference is: this test is about growth, not the runner.)
   const slack = process.platform === "win32" ? 2.5 : 1;
   let scale = 1;
+  let worstPs = 0;
   const shapes = {
     "one run": (n) => "x".repeat(n), "spaces": (n) => " ".repeat(n), "a b": (n) => rep("a ", n), "a line, repeated": (n) => rep("echo hi; ls -la /tmp/some/where && cat file | grep foo\n", n),
     "sh": (n) => rep("sh ", n), "git": (n) => rep("git ", n), "git -c": (n) => rep("git -c a=b ", n), "curl": (n) => rep("curl -x ", n), "wget": (n) => rep("wget a ", n), "tar": (n) => rep("tar ", n),
@@ -252,12 +253,18 @@ const refOnce = () => Math.min(...[0, 1, 2].map(() => { const t = performance.no
     // (The limit comes from a reference taken right before and right after the timing: a load that comes and goes during it counts.)
     scale = Math.max(1, refBefore / 30, refOnce() / 30) * slack;
     assert.ok(scan < 200 * scale, `${label}: the scan took ${scan.toFixed(0)} ms (limit ${(200 * scale).toFixed(0)})`);
-    assert.ok(psScan < 200 * scale, `${label}: the PowerShell scan took ${psScan.toFixed(0)} ms`);
+    // The PowerShell scan is the plain scan plus a regex pass of its own, so it is judged against the plain scan of the same line timed in the same
+    // second (a slow runner slows both), with a floor of 300 ms for the fixed cost: 205-220 ms on a shared ubuntu runner failed the old 200 ms.
+    // A quadratic pass (the blank-line regex) takes seconds to minutes at 1 MB, far over either.
+    const psLimit = Math.max(300 * scale, 2.5 * scan + 50 * scale);
+    worstPs = Math.max(worstPs, psScan / psLimit);
+    assert.ok(psScan < psLimit, `${label}: the PowerShell scan took ${psScan.toFixed(0)} ms (the plain scan ${scan.toFixed(0)} ms, limit ${psLimit.toFixed(0)})`);
     const trig = best(() => selfProtectTriggered(call(command)));
     assert.ok(trig < 200 * scale, `${label}: the fast path took ${trig.toFixed(0)} ms`);
     const whole = Math.min(...[0, 1].map(() => { const t = performance.now(); judge(command); return performance.now() - t; }));
     assert.ok(whole < 4000 * scale, `${label}: the whole check took ${whole.toFixed(0)} ms`);
   }
+  process.stdout.write(`# PowerShell scan: at most ${(worstPs * 100).toFixed(0)}% of its limit\n`);
   // A command of ordinary size runs the trigger regexes: linear enough up to the gate (4 KB), and past it the fast path says "check" without them.
   for (const [label, make] of Object.entries(shapes)) {
     const trig = best(() => selfProtectTriggered(call(make(4 * 1024))));

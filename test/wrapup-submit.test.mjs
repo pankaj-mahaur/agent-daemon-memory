@@ -7,7 +7,7 @@ import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { makeWorld, writeTranscript, user, assistant, toolUse, toolResult, bigTranscript, realToken } from "../testkit/wrapup-fixtures.mjs";
+import { makeWorld, writeTranscript, user, assistant, toolUse, toolResult, bigTranscript, realToken, hoBody } from "../testkit/wrapup-fixtures.mjs";
 import { updateSession } from "../src/wrapup/state.mjs";
 import { briefTool, submitTool } from "../src/wrapup/tools.mjs";
 import { BRIEF_CHARS, newestBrief } from "../src/wrapup/brief.mjs";
@@ -159,7 +159,7 @@ test("submit: a secret the model reproduced is dropped; a generic one is redacte
   const { id } = await briefFor(feature());
   const line = await send(id, [
     { kind: "learning", title: "leak", text: `deploy with ${SECRET} from the shell`, evidence: [EV] },
-    { kind: "handoff", title: "state for tomorrow", body: `Next: set api_key = Zq81mXk2LpA9vT4rWb7N in the env. Ask dev@example.com or see /home/someone/app. I am at ${world.home}/work/app.` },
+    { kind: "handoff", title: "state for tomorrow", body: hoBody(`Next: set api_key = Zq81mXk2LpA9vT4rWb7N in the env. Ask dev@example.com or see /home/someone/app. I am at ${world.home}/work/app.`) },
   ]);
   assert.match(line, /holds a secret/);
   const [h] = listProposals(P);
@@ -167,7 +167,7 @@ test("submit: a secret the model reproduced is dropped; a generic one is redacte
   assert.ok(!/Zq81mXk2LpA9vT4rWb7N/.test(h.body) && /redacted:/.test(h.body));
   assert.ok(!h.body.includes("dev@example.com") && h.body.includes("[email]"));
   assert.ok(!h.body.includes(world.home) && h.body.includes("~/work/app"));
-  assert.ok(h.redactions.secrets.length > 0 && h.redactions.personal >= 2);
+  // (a handoff body is cleaned and scrubbed by its own kind row before submit looks at it, so the redaction counts are for the other kinds)
 });
 
 test("submit: paths are checked against the allowlist; refused files, escapes and absolute paths are dropped", async () => {
@@ -210,8 +210,11 @@ test("dedup: a skill draft at 70% or more of an existing skill becomes an update
     draft("cut-release", desc, "release release release tag version changelog publish bump"),
     draft("tag-and-notes", "Use when the user asks to tag a release and bump the version for the deployment pipeline artifact", "release tag version pipeline artifact"),
     draft("unrelated-thing", "Use when debugging the colour palette of the design system tokens", "palette tokens colour contrast"),
-    draft("release-helper", "Something else entirely about a same name", "name collision"),
   ]);
+  // (at most 3 non-learning proposals per session: the same-name draft is sent in a second session)
+  sid = `${sid}-b`;
+  const second = await briefFor(feature());
+  await send(second.id, [draft("release-helper", "Something else entirely about a same name", "name collision")]);
   const by = Object.fromEntries(listProposals(P).map((p) => [p.title, p]));
   assert.equal(by["skill cut-release"].kind, "skill-update");
   assert.equal(by["skill cut-release"].target, "release-helper");
@@ -294,7 +297,7 @@ test("a user-edited file: the changed target makes a pending proposal outdated a
   assert.equal(getProposal(P, p.id).status, "outdated");
   // expiry
   fs.writeFileSync(path.join(P, "README.md"), "# App\n\nRun `app serve` to start. The parser lives in src/parser.js.\n");
-  await send(id, [{ kind: "handoff", title: "h", body: "state" }]);
+  await send(id, [{ kind: "handoff", title: "h", body: hoBody("state") }]);
   const h = listProposals(P, { status: "pending" })[0];
   assert.equal(sweep(P, { now: now + 13 * 86_400_000 }).expired, 0);
   assert.equal(sweep(P, { now: now + 15 * 86_400_000 }).expired, 1);
@@ -318,7 +321,7 @@ test("submit never applies: it imports no apply code, no review service and no m
 
 test("submit through the module directly: an answer in prose and a fence is found; a brief that doesn't exist is refused", async () => {
   const { id } = await briefFor(feature());
-  const r = await submit({ cwd: P, answer: `Sure!\n\`\`\`json\n${JSON.stringify({ brief_id: id, proposals: [{ kind: "handoff", title: "h", body: "state" }] })}\n\`\`\``, briefId: id });
+  const r = await submit({ cwd: P, answer: `Sure!\n\`\`\`json\n${JSON.stringify({ brief_id: id, proposals: [{ kind: "handoff", title: "h", body: hoBody("state") }] })}\n\`\`\``, briefId: id });
   assert.equal(r.saved.length, 1);
   await world.reset();
   const none = await submit({ cwd: P, answer: { proposals: [] } });

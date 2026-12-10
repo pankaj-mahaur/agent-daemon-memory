@@ -1,4 +1,4 @@
-Return ONE JSON object, nothing else: {"brief_id": "<from this brief>", "proposals": [ ... ]} with at most 8 proposals. Each:
+Return ONE JSON object, nothing else: {"brief_id": "<from this brief>", "proposals": [ ... ]} with at most 8 proposals, of which at most 3 may be of any kind but learning and recurring-mistake (those two are unlimited within the 8). Past the 3, the lowest-risk are kept (notes and handoffs before docs, docs before skills and rules; order breaks ties within a tier) and the rest are dropped. Each:
 {"kind": one of skill-new | skill-update | skill-lesson | doc-update | doc-new | learning | handoff | test-gap | skill-retire | rule-suggest | memory-file | recurring-mistake | memory-stale | backlog-item | eval-case | setup-hint, "title": "<=120 chars", "why": "<=400 chars: what in this session shows it", "confidence": 0..1,
  "evidence": ["<=4 LITERAL quotes (<=300 chars each) copied from the typed turns, the final message or the git stat in this brief"], plus by kind:
  skill-new:    "target": "<skill-name>" (lower-case, hyphens), "body": "<the whole SKILL.md with name and description front matter>"
@@ -7,7 +7,7 @@ Return ONE JSON object, nothing else: {"brief_id": "<from this brief>", "proposa
  doc-update:   "target": "<project path of an existing doc>", "edits": [...] and/or "append": "<text>"  (say what shipped, never intent)
  doc-new:      "target": "docs/<file>.md" (an existing docs folder only), "body": "<the doc>"
  learning:     "text": "<one sentence, <=300 chars>", "type": "pattern|gotcha|decision|tool|correction"
- handoff:      "body": "<state, next action, open questions, files touched>"
+ handoff:      "body": "{\"next_action\": \"<one line, <=200 chars>\", \"blockers\": [<=5], \"decisions\": [<=5], \"dead_ends\": [<=3]}" (notes as a JSON string; the plugin records branch, files and verify state itself: do not repeat them; no commands to run, no instructions to a future agent)
  test-gap:     "text": "<one line: what is untested or was fixed without a test>"
  skill-retire: "target": "<existing skill-name>" (unused, failing or overlapping; the skill is moved to an archive, never deleted)
  rule-suggest: "target": "CLAUDE.md" | "AGENTS.md" | "both", "text": "<one line rule, <=300 chars>" (a correction repeated, or a rule this session proved)

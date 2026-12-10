@@ -107,16 +107,75 @@ export async function realToken() {
 /**
  * Run a session through the real brief and submit steps: records a session with a transcript,
  * builds its brief, submits the proposals → the stored records.
+ *
+ * One submit as the model would make it: a fresh session, a brief, the answer. At most 3 non-learning proposals are kept per session
+ * (D6), so a list with more is sent in several sessions of three, and the records and the lines of all of them come back together
+ * (a test that names its `session`, or passes `chunk: false`, gets exactly one session: the cap's own tests).
  */
-export async function submitVia(world, proposals, { session = `sub-${Math.random().toString(36).slice(2, 8)}`, entries = null } = {}) {
+export async function submitVia(world, proposals, { session = null, entries = null, chunk = true, status = "blocked" } = {}) {
+  const other = (p) => !["learning", "recurring-mistake"].includes(p?.kind);
+  if (!chunk || session || proposals.filter(other).length <= 3) return submitOne(world, proposals, { session: session ?? `sub-${Math.random().toString(36).slice(2, 8)}`, entries, status });
+  const groups = [];
+  let cur = [];
+  let n = 0;
+  for (const p of proposals) {
+    if (other(p) && n === 3) {
+      groups.push(cur);
+      cur = [];
+      n = 0;
+    }
+    cur.push(p);
+    if (other(p)) n++;
+  }
+  groups.push(cur);
+  const all = [];
+  const lines = [];
+  for (const g of groups) {
+    const r = await submitOne(world, g, { session: `sub-${Math.random().toString(36).slice(2, 8)}`, entries, status });
+    all.push(...r.records);
+    lines.push(r.line);
+  }
+  return { line: lines.join("\n"), records: all };
+}
+
+async function submitOne(world, proposals, { session, entries = null, status = "blocked" } = {}) {
   const { updateSession } = await import("../src/wrapup/state.mjs");
   const { briefTool, submitTool } = await import("../src/wrapup/tools.mjs");
   const { listProposals } = await import("../src/wrapup/store.mjs");
   const transcript = writeTranscript(world, `t-${session}`, entries ?? [user("rename parse to parseText in src/parser.js and update the docs"), assistant([toolUse("Edit", { file_path: path.join(world.project, "src/parser.js") }, "e1"), { type: "text", text: "Renamed." }]), user("bye")]);
-  updateSession(world.project, session, (s) => ({ ...s, cwd: world.project, transcript, typed: 3, corrections: 0, started: Date.now() - 60_000, status: "blocked" }));
+  updateSession(world.project, session, (s) => ({ ...s, cwd: world.project, transcript, typed: 3, corrections: 0, started: Date.now() - 60_000, status }));
   const text = await briefTool({ cwd: world.project, session });
   const id = /^brief_id: (\S+)/m.exec(text)?.[1];
   const before = new Set(listProposals(world.project).map((p) => p.id));
   const line = await submitTool({ cwd: world.project, args: { brief_id: id, proposals } });
   return { line, records: listProposals(world.project).filter((p) => !before.has(p.id)) };
+}
+
+/** A handoff proposal's body (the v2 notes object as JSON): what the older tests wrote as a free-text "state" string. */
+export const hoBody = (text) => JSON.stringify({ next_action: String(text).replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, 200) || "continue" });
+
+/**
+ * Make the world's project a real git repository (the fixture's own .git is a stub) and record a handoff draft for it, so an accepted `handoff`
+ * proposal has a draft to put its notes into. Idempotent. → the draft's { projectKey, key, rec }.
+ */
+export async function seedHandoffDraft(world) {
+  const { spawnSync } = await import("node:child_process");
+  const run = (...a) => spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...a], { cwd: world.project, encoding: "utf8", windowsHide: true });
+  if (run("rev-parse", "--verify", "-q", "HEAD").status !== 0) {
+    fs.rmSync(path.join(world.project, ".git"), { recursive: true, force: true, maxRetries: 5 });
+    run("init", "-q", "-b", "main");
+    run("add", "-A");
+    run("commit", "-q", "-m", "one");
+  }
+  const { remoteHost, repoDirs, snapshot } = await import("../src/packs/git-facts.mjs");
+  const { buildRecord, projectKeyFor, repoKeyOf, saveRecord } = await import("../src/packs/handoff/record.mjs");
+  const snap = snapshot(world.project);
+  const dirs = repoDirs(world.project);
+  const facts = { head: snap.head, branch: snap.branch, dirtyHash: snap.hash, fileCount: snap.files.length, dirtyFiles: snap.files.map((f) => f.path), remote_host: remoteHost(world.project), worktree: dirs.worktree, commonDir: dirs.commonDir };
+  const key = repoKeyOf({ commonDir: dirs.commonDir, worktree: dirs.worktree, branch: snap.branch });
+  const projectKey = await projectKeyFor(world.project, { env: process.env });
+  const rec = buildRecord({ session: "seed", host: "claude", source: "typed", facts });
+  fs.mkdirSync(path.join(world.root, "memory"), { recursive: true });
+  saveRecord(world.root, projectKey, key, rec);
+  return { projectKey, key, rec };
 }
