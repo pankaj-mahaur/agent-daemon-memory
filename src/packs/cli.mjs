@@ -24,6 +24,7 @@ export const PACKS_USAGE = [
   "  off                      turn every pack off (your own terminal; asks for the code from a dialog)",
   "  config [<key>=<value>…]  set a switch; loosening one asks for the same code, tightening is free; no argument shows the values",
   "  plan [list]              this project's plans: hash, whether you approved it, progress (read-only; you approve by typing the line in your coding agent)",
+  "  handoff <command>        the handoff of this folder: list, show, save, pin, unpin, rm, config (packs handoff help)",
   "  map <command>            the project map: lint, check, index, init, accept, adopt (run `packs map` for the list)",
 ].join("\n");
 
@@ -46,6 +47,12 @@ export async function packsStatus({ env = process.env, home = os.homedir(), cwd 
   } catch {
     leftovers = [];
   }
+  let handoffDropped = { count: 0, last: null };
+  try {
+    handoffDropped = (await import("./handoff/draft.mjs")).droppedDrafts(root);
+  } catch {
+    // no counter: nothing to say
+  }
   const surface = await packGroupSurface({ env, home, cwd, ...(pluginEnabled !== undefined ? { pluginEnabled } : {}) });
   let map = null;
   try {
@@ -60,6 +67,7 @@ export async function packsStatus({ env = process.env, home = os.homedir(), cwd 
     integrity,
     leftovers,
     surface,
+    handoffDropped,
     map,
     codexLimits: CODEX_LIMITS,
   };
@@ -93,6 +101,7 @@ export function renderStatus(s) {
   const lines = [`${PRODUCT.displayName} packs: ${s.enabled ? "on" : "OFF (packs.enabled=off: no pack runs)"}`, "", ...renderSwitches(s)];
   lines.push("", `Data: ${integrityLine(s.integrity)}`);
   if (s.settingsNote) lines.push(`Settings: ${SETTINGS_NOTES[s.settingsNote] ?? s.settingsNote}`);
+  if (s.handoffDropped?.count) lines.push("", `Handoff: ${s.handoffDropped.count} draft${s.handoffDropped.count === 1 ? " was" : "s were"} not stored because a secret survived the scrubber (nothing was kept; the next draft is tried again).`);
   if (s.map) {
     const m = s.map;
     lines.push("", "Project map:");
@@ -181,6 +190,7 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
     }
     return planList({ env, cwd, out });
   }
+  if (cmd === "handoff") return (await import("./handoff/cli.mjs")).handoffMain(rest, { out, err, env, cwd, gate, packsMain });
   if (cmd === "map") return (await import("./cli/map.mjs")).mapMain(rest, { out, err, env, gate, cwd });
   err(`packs: unknown command ${JSON.stringify(String(cmd).slice(0, 40))}\n${PACKS_USAGE}`);
   return 2;
