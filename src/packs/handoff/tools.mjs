@@ -16,10 +16,10 @@ const DEF = {
 };
 
 /** The tool body: → text for the agent. Never throws. */
-export async function handoffGet({ scope, env = process.env, now = Date.now(), cwd, root: givenRoot, projectKey: givenKey } = {}) {
+export async function handoffGet({ env = process.env, now = Date.now(), cwd, root: givenRoot, projectKey: givenKey } = {}) {
   try {
     const [{ identityOf }, { siblingsOf, latestAcross, projectKeysFor }, { driftOf }, { handoffText, inlineFact }, { reviewVerified }] = await Promise.all([import("./identity.mjs"), import("./record.mjs"), import("./drift.mjs"), import("./render.mjs"), import("./review-check.mjs")]);
-    const dir = cwd || scope?.dir || env.CLAUDE_PROJECT_DIR || process.cwd();
+    const dir = cwd || env.CLAUDE_PROJECT_DIR || process.cwd();
     const { packSetting } = await import("../settings.mjs");
     if (packSetting("packs.enabled", { env }) === "off") return "The packs are switched off (packs.enabled=off), so no handoff is read.";
     const root = givenRoot ?? adRoot({ env });
@@ -64,13 +64,14 @@ const PROPOSE = {
   annotations: { title: "Propose handoff notes", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
 };
 
+// `call(args, { cwd, env, meta, serverStart, host })`: the server has already refused an unbound or colliding folder, so `cwd` is the bound project.
 export const handoffTools = Object.freeze([
-  Object.freeze({ ...DEF, run: (args, ctx) => handoffGet({ scope: ctx?.scope, env: ctx?.env, cwd: undefined }) }),
+  Object.freeze({ def: Object.freeze(DEF), call: (args, ctx) => handoffGet({ cwd: ctx?.cwd, env: ctx?.env }) }),
   Object.freeze({
-    ...PROPOSE,
-    run: (args, ctx) =>
+    def: Object.freeze(PROPOSE),
+    call: (args, ctx) =>
       import("./propose.mjs").then((m) =>
-        m.proposeNotes({ cwd: ctx?.scope?.dir ?? null, notes: args?.notes, briefId: args?.brief_id ?? null, session: ctx?.env?.CLAUDE_CODE_SESSION_ID ?? null, host: ctx?.host ?? "unknown", env: ctx?.env ?? process.env })
+        m.proposeNotes({ cwd: ctx?.cwd ?? null, notes: args?.notes, briefId: args?.brief_id ?? null, session: ctx?.env?.CLAUDE_CODE_SESSION_ID ?? null, host: ctx?.host ?? "unknown", env: ctx?.env ?? process.env })
       ),
   }),
 ]);

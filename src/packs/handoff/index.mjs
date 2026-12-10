@@ -18,8 +18,8 @@ export const tools = [...handoffTools];
 export const kinds = [handoffKind];
 export const briefBlocks = [];
 // The session-start line (session-group.mjs): the latest draft of this worktree and branch, with its drift verdict.
-// `available`: no handoff store folder yet (nothing was ever drafted) means the pack costs a session start nothing: no git, no lookup.
-export const sessionLines = [{ slot: "handoff", available: () => storeExists(), run: (ctx) => import("./session-line.mjs").then((m) => m.handoffLine(ctx)) }];
+// `has`: no handoff store folder yet (nothing was ever drafted) means the pack costs a session start nothing: no git, no lookup.
+export const sessionLines = [{ slot: "handoff", has: () => storeExists(), run: (ctx) => import("./session-line.mjs").then((m) => m.handoffLine(ctx)) }];
 export const skills = [];
 export const stores = [];
 

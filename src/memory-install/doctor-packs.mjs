@@ -6,12 +6,14 @@
 //   packs.settings   a settings file whose loosening values are being ignored (not sealed, or copied from another install)
 //   packs.integrity  the stored records verify with this install's key ("integrity failed, key changed")
 //   packs.lines      the session-start pack lines can show here (an older `ad session-start` entry owns session start: they cannot)
+//   packs.plan-pointer  the plan tools cannot follow a /clear or a resume: the session-start hook runs under a shell wrapper
 //   packs.codex      Codex shows them only once the plugin's hooks are trusted in /hooks; what Codex does not get
 
 import { claudePluginEnabled } from "./hosts.mjs";
 import { packSettingsFileNote, packSettingsView } from "../packs/settings.mjs";
 import { CODEX_LIMITS, CODEX_TRUST_NOTE, LINE_CONDITIONS, NO_LINES_YET, packGroupSurface } from "../packs/group-state.mjs";
 import { storeIntegrity } from "../packs/stores.mjs";
+import { wrappedPointerCount } from "../packs/plan/session.mjs";
 
 /**
  * @param {object} ctx   the installer's context (root, home, env)
@@ -38,6 +40,11 @@ export async function packsChecks(ctx, { cwd = process.cwd(), codexTrust = [], c
   } catch (e) {
     add("packs.integrity", false, `the records could not be read (${e.message}): \`packs status\` says the same`, undefined, true);
   }
+
+  // The plan tools follow a /clear or a resume through a pointer the session-start hook leaves, bound to the host process: a hook started through a
+  // shell wrapper has another parent than the server, so the pointer cannot bind and the server keeps the session id from its own start.
+  const wrapped = wrappedPointerCount(ctx.root);
+  if (wrapped) add("packs.plan-pointer", false, `the plan tools cannot follow a /clear or a resume in ${wrapped} project${wrapped === 1 ? "" : "s"}: the session-start hook runs under a shell wrapper, so its pointer cannot bind to the server (the session id from the server's start is used, and after a /clear a plan may be bound to the earlier session; the typed approve still works). Use the plugin's hooks (exec form) without a wrapper`, undefined, true);
 
   if (enabled) {
     const s = await packGroupSurface({ env, home: ctx.home, cwd, pluginEnabled: Boolean(claudePluginEnabled(ctx.home, env)) });

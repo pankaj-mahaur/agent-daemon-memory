@@ -13,8 +13,15 @@
 // mcp__plugin_<plugin>_<server>__<tool>, the installer's mcp__<server>__<tool>).
 
 import { PRODUCT, pinnedCommand } from "../product.mjs";
+import { fromPacks } from "../packs/registry.mjs";
 
-export const COMMANDS = Object.freeze(["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust", "packs", "handoff"]);
+// The commands a pack registers (packs/<pack>/index.mjs `typed`: { command, hint, tools?, describe(host, h), body(host, h) → lines }) join the
+// built-in ones, so a pack adds its command without editing this file.
+const PACK_TYPED = Object.freeze(fromPacks("typed").map((x) => x.item));
+const packTyped = (command) => PACK_TYPED.find((t) => t.command === command);
+/** The typed commands the packs add (a subset of COMMANDS). The packs reach Claude Code and Codex only: the other hosts get their MCP tools and nothing typed. */
+export const PACK_COMMANDS = Object.freeze(PACK_TYPED.map((t) => t.command));
+export const COMMANDS = Object.freeze(["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust", "packs", "handoff", ...PACK_TYPED.map((t) => t.command)]);
 // The verification commands (verification plan D3): typed names distinct from the
 // model-invocable verify-change entry skill. Each runs the verify engine once.
 export const VERIFY_COMMANDS = Object.freeze({ "verify-run": "run --budget full", "verify-report": "report", "verify-plan": "plan", "verify-trust": "trust" });
@@ -88,10 +95,15 @@ const DESCRIPTIONS = {
 
 const HINTS = { remember: "<what to remember>", recall: "[topic]", report: "", forget: "<#number or last>", restore: "<#number>", mode: "[name|off]", "wrap-up": "[skip | --last]", "verify-run": "", "verify-report": "", "verify-plan": "", "verify-trust": "", packs: "[status]", handoff: "[save | propose | pin | unpin]" };
 
+/** A command's description: a pack's own, or the built-in one. */
+const describe = (host, command) => (packTyped(command) ? packTyped(command).describe(host, { typed: invocation(host, command), host }) : DESCRIPTIONS[command](host));
+
 function body(host, command, { launcher, cmd }) {
   const typed = invocation(host, command);
   const review = cmd("review");
   const doctor = cmd("doctor");
+  const pack = packTyped(command);
+  if (pack) return pack.body(host, { typed, doctor, host }).join("\n");
   if (command === "remember") {
     return [
       `# ${PRODUCT.displayName}: remember`,
@@ -289,8 +301,8 @@ export function renderCommandSkill(host, command, { version, launcher, command: 
   if (!COMMANDS.includes(command)) throw new Error(`unknown command: ${command}`);
   if (!version) throw new Error("a command skill names the installed version");
   const name = host === "codex" ? codexSkillName(command) : command;
-  const front = ["---", `name: ${name}`, `description: ${yaml(DESCRIPTIONS[command](host))}`];
-  if (HINTS[command]) front.push(`argument-hint: ${yaml(HINTS[command])}`);
+  const front = ["---", `name: ${name}`, `description: ${yaml(describe(host, command))}`];
+  if ((packTyped(command)?.hint ?? HINTS[command])) front.push(`argument-hint: ${yaml(packTyped(command)?.hint ?? HINTS[command])}`);
   front.push("disable-model-invocation: true");
   if (host === "claude-code" && command === "recall") front.push(`allowed-tools: ${searchToolNames().join(", ")}`);
   if (host === "claude-code" && command === "wrap-up") front.push(`allowed-tools: ${wrapupToolNames().join(", ")}`);
@@ -298,13 +310,14 @@ export function renderCommandSkill(host, command, { version, launcher, command: 
   if (host === "claude-code" && command in VERIFY_COMMANDS) front.push(`allowed-tools: Bash(${verifyProgram(host)}:*)`);
   if (host === "claude-code" && command === "packs") front.push(`allowed-tools: Bash(${packsProgram(host)} status:*)`);
   if (host === "claude-code" && command === "handoff") front.push(`allowed-tools: ${["save", "pin", "unpin"].map((v) => `Bash(${packsProgram(host)} handoff ${v}:*)`).join(", ")}, ${[`mcp__plugin_${PRODUCT.plugin}_${PRODUCT.mcpServerKey}__handoff_propose`, `mcp__${PRODUCT.mcpServerKey}__handoff_propose`].join(", ")}`);
+  else if (host === "claude-code" && packTyped(command)?.tools?.length) front.push(`allowed-tools: ${packTyped(command).tools.flatMap((t) => [`mcp__plugin_${PRODUCT.plugin}_${PRODUCT.mcpServerKey}__${t}`, `mcp__${PRODUCT.mcpServerKey}__${t}`]).join(", ")}`);
   front.push("---", "");
   const files = [{ path: "SKILL.md", text: front.join("\n") + body(host, command, { launcher, cmd: cmd ?? ((verb) => pinnedCommand(verb, version)) }) }];
   // Codex: typed only ($name), never picked by the model on its own.
   if (host === "codex") {
     files.push({
       path: "agents/openai.yaml",
-      text: ["interface:", `  display_name: ${yaml(`${PRODUCT.displayName}: ${command}`)}`, `  short_description: ${yaml(DESCRIPTIONS[command](host).split(". ")[0])}`, "policy:", "  allow_implicit_invocation: false", ""].join("\n"),
+      text: ["interface:", `  display_name: ${yaml(`${PRODUCT.displayName}: ${command}`)}`, `  short_description: ${yaml(describe(host, command).split(". ")[0])}`, "policy:", "  allow_implicit_invocation: false", ""].join("\n"),
     });
   }
   return files;

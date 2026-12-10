@@ -7,7 +7,8 @@
 // The verification pack's six skills (verification plan D12) go the same way, beside the
 // command skills: ad's marker and sha per folder, an upgrade replaces only ad's unchanged
 // folders, uninstall removes only marked ones. Unlike the typed command skills they are
-// model-invocable (allow_implicit_invocation: true).
+// model-invocable (allow_implicit_invocation: true). The packs' skills (src/packs/skills.mjs) go the same way: the plan pack's router is
+// implicit, its typed skills are not.
 // Codex also reads ~/.agents/skills: doctor flags a name in both (listed twice).
 
 import crypto from "node:crypto";
@@ -18,8 +19,42 @@ import { codexHome } from "./setup-codex.mjs";
 import { openLedger2ForWrite, removalDecision, upsertItem, writeLedger2 } from "./ledger2.mjs";
 import { launcherFile } from "../memory/launch/dists.mjs";
 import { VERIFY_PACK_SKILLS, packSource, renderPackSkill } from "./verify-pack.mjs";
+import { packSkillSource, packSkills, readPackSkill } from "../packs/skills.mjs";
+import { PRODUCT } from "../product.mjs";
 
 export const SKILL_MARKER = ".ad-skill.json";
+
+const yamlString = (v) => JSON.stringify(v);
+function firstSentence(skillMd) {
+  const m = /^description:\s*(.+)$/m.exec(skillMd);
+  if (!m) return null;
+  let d = m[1].trim();
+  try {
+    d = JSON.parse(d);
+  } catch {
+    d = d.replace(/^["']|["']$/g, "");
+  }
+  return `${String(d).split(". ")[0].replace(/\.$/, "")}.`;
+}
+
+/**
+ * One pack skill's files for the skills folder: the source files plus agents/openai.yaml (implicit use only for the pack's router).
+ * Throws on a Claude Code path in the text (a pack skill names tools by bare names and holds no engine path).
+ */
+export function renderPackRegistrySkill(skill, { src }) {
+  const files = readPackSkill(src);
+  for (const f of files) {
+    const left = /\$\{CLAUDE_PLUGIN_ROOT\}[^\s`"']*/.exec(f.text);
+    if (left) throw new Error(`${skill.name}/${f.path}: "${left[0]}" is a Claude Code path`);
+  }
+  // Claude Code's tool pre-approval line means nothing here.
+  files[0] = { path: "SKILL.md", text: files[0].text.replace(/^allowed-tools:.*\r?\n/m, "") };
+  files.push({
+    path: "agents/openai.yaml",
+    text: ["interface:", `  display_name: ${yamlString(`${PRODUCT.displayName}: ${skill.name}`)}`, `  short_description: ${yamlString(firstSentence(files[0].text) ?? `${PRODUCT.displayName}'s ${skill.name} skill.`)}`, "policy:", `  allow_implicit_invocation: ${skill.router}`, ""].join("\n"),
+  });
+  return files;
+}
 
 export const codexSkillsRoot = (ctx) => path.join(codexHome(ctx), "skills");
 const agentsSkillsRoot = (ctx) => path.join(ctx.home, ".agents", "skills");
@@ -81,6 +116,11 @@ export function planCodexSkills(ctx) {
   const wanted = [
     ...COMMANDS.map((command) => ({ command, name: codexSkillName(command), render: () => renderCommandSkill("codex", command, { version: ctx.version, launcher, command: ctx.command }) })),
     ...(src ? VERIFY_PACK_SKILLS.map((pack) => ({ pack, name: pack, render: () => renderPackSkill(pack, { src, launcher }) })) : []),
+    // The packs' own skills (packs/<pack>/index.mjs `skills`): the plan pack's router and typed skills. One that has no source here is left out.
+    ...packSkills().flatMap((skill) => {
+      const from = packSkillSource(ctx.packageRoot, skill);
+      return from ? [{ pack: skill.name, name: skill.name, render: () => renderPackRegistrySkill(skill, { src: from }) }] : [];
+    }),
   ];
   return wanted.map(({ command, pack, name, render }) => {
     const dir = path.join(root, name);
@@ -201,6 +241,6 @@ const flowsSkillNames = (ctx) => {
 
 /** Our skill names Codex finds twice (its own folder and ~/.agents/skills): memory's and flows'. */
 export function duplicateCodexSkills(ctx) {
-  return [...COMMANDS.map(codexSkillName), ...VERIFY_PACK_SKILLS, ...flowsSkillNames(ctx)].filter((n) => fs.existsSync(path.join(codexSkillsRoot(ctx), n, "SKILL.md")) && fs.existsSync(path.join(agentsSkillsRoot(ctx), n, "SKILL.md")));
+  return [...COMMANDS.map(codexSkillName), ...VERIFY_PACK_SKILLS, ...packSkills().map((s) => s.name), ...flowsSkillNames(ctx)].filter((n) => fs.existsSync(path.join(codexSkillsRoot(ctx), n, "SKILL.md")) && fs.existsSync(path.join(agentsSkillsRoot(ctx), n, "SKILL.md")));
 }
 

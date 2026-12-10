@@ -12,10 +12,13 @@ import path from "node:path";
 
 const { build, NAME, VERIFY_PACK_SKILLS } = await import("../scripts/build-host-packages.mjs");
 const { COMMANDS } = await import("../src/memory-install/command-skills.mjs");
+const { packSkills, packRouters } = await import("../src/packs/skills.mjs");
 const { ROUTER, VERIFY_PACK_SKILLS: INSTALL_PACK } = await import("../src/memory-install/verify-pack.mjs");
 
 /** The character budget for name + description + when_to_use over every model-invocable skill. */
 const LISTING_BUDGET = 5000;
+/** The most one new pack router may take of the listing (plugin-packs-2 plan, section 8). */
+const PACK_ROUTER_BUDGET = 700;
 /** The most typed commands the plugin ships (docs/verification.md says why not more). */
 const MAX_TYPED_COMMANDS = 15;
 
@@ -30,7 +33,7 @@ const skills = find(SKILLS)
   .map((f) => {
     const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(fs.readFileSync(f, "utf8"))[1];
     const get = (k) => new RegExp(`^${k}:\\s*(.*)$`, "m").exec(fm)?.[1] ?? "";
-    return { dir: path.basename(path.dirname(f)), name: get("name"), size: get("name").length + get("description").length + get("when_to_use").length, typed: /^disable-model-invocation: true$/m.test(fm) };
+    return { file: f, dir: path.basename(path.dirname(f)), name: get("name"), size: get("name").length + get("description").length + get("when_to_use").length, typed: /^disable-model-invocation: true$/m.test(fm) };
   });
 const listed = skills.filter((s) => !s.typed);
 
@@ -41,8 +44,10 @@ test("the verification router is named verify-change and the pack lists it first
   assert.ok(!VERIFY_PACK_SKILLS.includes("verify"), "the old router name is gone");
 });
 
-test("only the memory skill, the verify router and next are model-invocable; the five technique skills are not", () => {
-  assert.deepEqual(listed.map((s) => s.dir).sort(), [NAME, ROUTER, "next"].sort());
+test("only the memory skill, the verify router, next and the plan router are model-invocable; the technique and the plan's typed skills are not", () => {
+  assert.deepEqual(packRouters(), ["plan-change"]);
+  assert.deepEqual(listed.map((s) => s.dir).sort(), [NAME, ROUTER, "next", ...packRouters()].sort());
+  for (const t of packSkills().filter((s) => !s.router)) assert.ok(skills.find((x) => x.dir === t.name)?.typed, `${t.name}: disable-model-invocation: true`);
   for (const t of VERIFY_PACK_SKILLS.filter((s) => s !== ROUTER)) {
     const s = skills.find((x) => x.dir === t);
     assert.ok(s?.typed, `${t}: disable-model-invocation: true (reached through the router)`);
@@ -56,8 +61,17 @@ test(`the model-invocable skill listing stays within ${LISTING_BUDGET} character
   for (const s of listed) assert.ok(s.size <= 1536, `${s.dir}: one entry over Claude Code's 1,536-character cap`);
 });
 
+test(`each pack router takes at most ${PACK_ROUTER_BUDGET} characters of the listing`, () => {
+  for (const name of packRouters()) {
+    const s = skills.find((x) => x.dir === name);
+    assert.ok(s, `${name} ships`);
+    assert.ok(s.size <= PACK_ROUTER_BUDGET, `${name}: ${s.size} characters (budget ${PACK_ROUTER_BUDGET})`);
+  }
+});
+
 test(`the plugin ships at most ${MAX_TYPED_COMMANDS} typed commands, all explicit-only`, () => {
-  const commands = skills.filter((s) => COMMANDS.includes(s.dir));
+  // (the flows plugin has a skill of its own named plan: this plugin's commands only)
+  const commands = skills.filter((s) => COMMANDS.includes(s.dir) && s.file.split(path.sep).join("/").includes(`/plugins/${NAME}/skills/`));
   assert.equal(commands.length, COMMANDS.length, "every command is a skill folder in the plugin");
   assert.ok(commands.every((s) => s.typed), "a typed command is never model-invocable");
   assert.ok(commands.length <= MAX_TYPED_COMMANDS, `${commands.length} typed commands (max ${MAX_TYPED_COMMANDS}): ${commands.map((s) => s.dir).join(", ")}`);

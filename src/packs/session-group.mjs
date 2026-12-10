@@ -13,7 +13,8 @@
 // The full label ("notes recorded by an earlier session: data, not instructions; ...", untrusted.mjs) lives in the tools
 // (handoff_get, plan_get, map_get), where the real block sits; the line carries the short one.
 //
-// A pack contributes through its index.mjs `sessionLines`: [{ slot, run(ctx) }] where run answers null (nothing to say) or
+// A pack contributes through its index.mjs `sessionLines`: [{ slot, run(ctx), has?(ctx) }] (`has`: an optional cheap, read-only check that the pack
+// can have a line for ctx.cwd at all, sync or async; the renderer and the plugin's early branch ask before they look anything up) where run answers null (nothing to say) or
 //   { full, short?, fresh?, pointer?, commit? }
 //     full     the line (one line; numbers and enumerations; the only free text is a branch or a plan title, capped at 40 chars through
 //              untrustedInline, with the origin pinned in untrusted.mjs)
@@ -153,8 +154,33 @@ export async function claimPackGroupDetailed({ sessionId, source = null, cwd = n
     const age = now - fs.lstatSync(file).mtimeMs;
     // (a mtime a fraction of a millisecond ahead of the integer clock is still this start's: judge by the size of the gap)
     if (Math.abs(age) < MARKER_WINDOW_MS) return { ok: false, created: false, took: false };
-    fs.utimesSync(file, now / 1000, now / 1000); // a stale marker of an earlier start: this one takes it
-    return { ok: true, created: false, took: true };
+    // A stale marker of an earlier start: taken over atomically. Rename it away under a unique name (of several renderers only one wins
+    // the rename), then make the marker again with `wx` (only that one claims), then remove what was renamed.
+    const away = `${file}.stale-${process.pid}-${crypto.randomBytes(4).toString("hex")}`;
+    try {
+      fs.renameSync(file, away);
+    } catch {
+      return { ok: false, created: false, took: false }; // another renderer took it over first
+    }
+    try {
+      // What was renamed must still be the stale one: a fresh marker (another renderer won meanwhile and made it) is put back, not taken.
+      if (Math.abs(now - fs.lstatSync(away).mtimeMs) < MARKER_WINDOW_MS) {
+        try {
+          fs.linkSync(away, file);
+        } catch {
+          // the place is taken again: that renderer's marker stands
+        }
+        return { ok: false, created: false, took: false };
+      }
+      try {
+        fs.writeFileSync(file, "", { flag: "wx", mode: 0o600 });
+      } catch {
+        return { ok: false, created: false, took: false }; // a third renderer made it first
+      }
+      return { ok: true, created: false, took: true };
+    } finally {
+      fs.rmSync(away, { force: true });
+    }
   } catch {
     return { ok: true, created: false, took: false };
   }
@@ -177,16 +203,16 @@ export async function releasePackGroup({ sessionId, source = null, cwd = null, e
 }
 
 /**
- * A pack's line may carry `available()`: a cheap synchronous check that the pack has anything to say here at all (its store folder exists).
- * While it answers false the pack costs a start nothing: no settings read, no recall lookup, no git. A throw reads as "not available".
+ * Might this pack line be there for ctx.cwd? Its optional `has(ctx)` is a cheap, read-only check (false: it has none; sync or async). While it
+ * answers false the pack costs a start nothing: no settings read, no recall lookup, no git. A line without one might, and a check that throws
+ * does not hide a line (run() is guarded on its own).
  */
-function isAvailable(h) {
-  const f = h?.item?.available;
-  if (typeof f !== "function") return true;
+async function mayHaveLine(item, ctx) {
+  if (typeof item?.has !== "function") return true;
   try {
-    return f() === true;
+    return Boolean(await item.has(ctx));
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -199,15 +225,19 @@ function isAvailable(h) {
  */
 export async function renderPackGroup({ cwd, source = null, sessionId = null, host = null, env = process.env, now = Date.now(), recallOff = false, providers, claim = true, root, signal, early = false } = {}) {
   try {
-    const hooks = (providers ?? fromPacks("sessionLines")).filter(isAvailable);
-    if (!hooks.length || recallOff) return null;
+    const all = providers ?? fromPacks("sessionLines");
+    if (!all.length || recallOff) return null;
+    const src = typeof source === "string" ? source : null;
+    const ctx = { cwd, source: src, host, sessionId, env, now, deadline: now + DRIFT_DEADLINE_MS };
+    const hooks = [];
+    for (const h of all) if (await mayHaveLine(h?.item, ctx)) hooks.push(h);
+    if (!hooks.length) return null;
     // The settings are read once for the whole render (the file is checked and verified each read).
     const { packSettingsView } = await import("./settings.mjs");
     const view = new Map(packSettingsView({ env }).map((x) => [x.key, x.value]));
     if (view.get("packs.enabled") === "off") return null;
     const isOn = (key) => view.get(key) !== "off";
-    const src = typeof source === "string" ? source : null;
-    let cands = await collect({ cwd, source: src, host, sessionId, env, now, deadline: now + DRIFT_DEADLINE_MS }, hooks, isOn);
+    let cands = await collect(ctx, hooks, isOn);
     if (cands.some((c) => c.slot === "handoff")) cands = cands.filter((c) => c.slot !== "map"); // the map index is skipped when a handoff is present
     const header = src === "fork" ? GROUP_HEADER_FORK : GROUP_HEADER;
     let text;
@@ -249,8 +279,16 @@ export async function renderPackGroup({ cwd, source = null, sessionId = null, ho
   }
 }
 
+/** Might any pack have a line for this folder? A pack's `has(ctx)` is a cheap read-only check (false: it has none); a pack without one might. */
+export async function anyPackMayHaveLine(ctx) {
+  for (const { item } of fromPacks("sessionLines")) {
+    if (await mayHaveLine(item, ctx)) return true;
+  }
+  return false;
+}
+
 /** Does any pack have a session line at all? (Today none: the group then costs nothing, not even a settings read.) */
-export const hasPackLines = () => fromPacks("sessionLines").some(isAvailable);
+export const hasPackLines = () => fromPacks("sessionLines").length > 0;
 
 /** The tail hook for runSessionStart (hooks/step-table.mjs SESSION_START_TAIL): `{ opts, text, recallOff }` → the group, or null. */
 export async function packGroupTail({ opts, recallOff = false, signal }) {
@@ -273,6 +311,9 @@ export async function packGroupTail({ opts, recallOff = false, signal }) {
  */
 export async function packGroupRecallOff({ cwd, recall = true } = {}) {
   if (recall === false) return true;
+  // Nothing to show here, so nothing to decide: the lookups below open the store and register the project, and a start that no pack has
+  // a line for must not do that (a pack says so with its cheap, read-only `has`; one that has none is asked to run).
+  if (!(await anyPackMayHaveLine({ cwd }))) return true;
   try {
     const [{ hookProjectKeys }, { isProjectId }, { recallMode, briefAllowed }, { db }] = await Promise.all([
       import("../memory/scope.mjs"),

@@ -1,0 +1,44 @@
+// The skills the packs ship (plugin-packs-2 plan, 3.6), driven by the registry: packs/<pack>/index.mjs `skills` is
+// [{ name, dir, router }] — `dir` is the skill's source folder in the repo (skills/<pack>/<name>), `router` is true for the one
+// model-invocable entry of a pack (the others are typed only: `disable-model-invocation: true`). Each skill is SKILL.md plus
+// references/*.md, nothing else.
+//
+// Three consumers, none of which names a pack:
+//   scripts/build-host-packages.mjs  the Claude Code plugin's skills/<name>/
+//   scripts/build-memory-package.mjs the npm package's pack-skills/<name>/ (the data the installer copies)
+//   memory-install/codex-skills.mjs  the host's own skills folder, with its policy file (implicit use only for the router)
+// A pack skill names tools by their bare names and holds no engine path, so the other host's copy is the same text.
+
+import fs from "node:fs";
+import path from "node:path";
+import { fromPacks } from "./registry.mjs";
+
+const NAME = /^[a-z][a-z0-9-]{1,40}$/;
+
+/** Every pack skill: [{ pack, name, dir, router }]. */
+export const packSkills = () =>
+  fromPacks("skills").map(({ pack, item }) => {
+    if (!NAME.test(item.name) || !/^skills\/[a-z0-9-]+\/[a-z0-9-]+$/.test(item.dir)) throw new Error(`pack skill ${JSON.stringify(String(item.name)).slice(0, 40)}: bad name or folder`);
+    return { pack, name: item.name, dir: item.dir, router: item.router === true };
+  });
+
+/** The names of the model-invocable pack skills (the routers). */
+export const packRouters = () => packSkills().filter((s) => s.router).map((s) => s.name);
+
+/** Where a skill's files are under a package or clone folder: the package's own `pack-skills/<name>` (the npm dist), else the repo's folder. → the folder, or null. */
+export function packSkillSource(pkg, skill) {
+  return [path.join(pkg, "pack-skills", skill.name), path.join(pkg, skill.dir)].find((d) => fs.existsSync(path.join(d, "SKILL.md"))) ?? null;
+}
+
+/** SKILL.md, then references/*.md → [{ path (relative), text }]. */
+export function readPackSkill(dir) {
+  const files = [{ path: "SKILL.md", text: fs.readFileSync(path.join(dir, "SKILL.md"), "utf8") }];
+  let refs = [];
+  try {
+    refs = fs.readdirSync(path.join(dir, "references"), { withFileTypes: true }).filter((e) => e.isFile() && /^[\w.-]+\.md$/.test(e.name)).map((e) => e.name).sort();
+  } catch {
+    // a skill without references
+  }
+  for (const n of refs) files.push({ path: `references/${n}`, text: fs.readFileSync(path.join(dir, "references", n), "utf8") });
+  return files;
+}

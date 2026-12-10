@@ -101,11 +101,11 @@ test("off switches: handoff.inject=off drops the slot", async () => {
   assert.equal(await render(dir, root, { env: { ...process.env, AD_HANDOFF_INJECT: "off" } }), null);
 });
 
-test("a line that is not available costs a start nothing: its run is never called", async () => {
+test("a line that has none costs a start nothing: its run is never called", async () => {
   let called = 0;
-  const p = [{ pack: "handoff", item: { slot: "handoff", available: () => false, run: async () => { called++; return { full: "handoff x" }; } } }];
+  const p = [{ pack: "handoff", item: { slot: "handoff", has: () => false, run: async () => { called++; return { full: "handoff x" }; } } }];
   assert.equal(await renderPackGroup({ cwd: "/nope", providers: p, claim: false }), null);
   assert.equal(called, 0);
   const real = fromPacks("sessionLines").find((x) => x.item.slot === "handoff").item;
-  assert.equal(real.available(), false, "no handoff store in this fresh home");
+  assert.equal(real.has(), false, "no handoff store in this fresh home");
 });

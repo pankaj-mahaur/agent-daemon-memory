@@ -53,7 +53,7 @@ test("an instruction-shaped note is stored flagged, so it can never be applied",
 });
 
 test("the tool is closed, writes only plugin data, and says it is a proposal", () => {
-  const t = handoffTools.find((x) => x.name === "handoff_propose");
+  const t = handoffTools.find((x) => x.def.name === "handoff_propose").def;
   assert.equal(t.inputSchema.additionalProperties, false);
   assert.equal(t.inputSchema.properties.notes.additionalProperties, false);
   assert.deepEqual(t.inputSchema.required, ["notes"]);

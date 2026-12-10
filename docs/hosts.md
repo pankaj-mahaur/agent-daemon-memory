@@ -141,3 +141,7 @@ node scripts/build-host-packages.mjs --out <dir> --target claude-code
 
   A target that isn't configured is skipped with a notice.
 - `test/release-memory-workflow.test.mjs` keeps it that way: dispatch only, a dry run by default, the name gate, the flows check (with `release-flows-check.test.mjs`), inputs only through the environment, publishing only behind the environment, and every artifact built by the script.
+
+## Plan pack on Codex
+
+On Codex the plan's approve code is read from `packs plan` in your own terminal. `/plan status` there answers only with a line that says so, because nobody has verified that a blocked prompt's reason stays out of the model's context on Codex (on Claude Code it is shown to you alone). Approving works the same: `$agent-daemon-memory-plan approve <code>`. See [plan](plan.md).
