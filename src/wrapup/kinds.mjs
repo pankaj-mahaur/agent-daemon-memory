@@ -128,7 +128,7 @@ function rebuild(extra = []) {
     if (item.replaces !== undefined && !replaces) throw new Error(`pack ${pack}: kind ${JSON.stringify(item.name)}: replaces is not allowed here (the reviewed pairs: ${Object.entries(REPLACEABLE).map(([k, v]) => `${k} by ${v}`).join(", ")}; once each)`);
     if (replaces) replaced.add(item.name);
     checkPackRow(item, pack, replaces ? new Map() : rows);
-    rows.set(item.name, { ...item });
+    rows.set(item.name, { ...item, pack });
   }
   const aug = [];
   for (const { pack, item } of items) {
@@ -158,6 +158,20 @@ export function bindKind(slot, table) {
     if (row[slot] === undefined) row[slot] = fn;
   }
 }
+
+/**
+ * Which wrap-up cap a proposal counts against: "learning" (a learning or a recurring mistake: never capped by the non-learning cap) or
+ * "other". A pack's row says so itself (`counts`); a core kind is a learning when its family is `learning`. memory-file and
+ * memory-stale (family `memory`) count as "other".
+ */
+export const countClass = (kind) => KINDS[kind]?.counts ?? (KINDS[kind]?.family === "learning" ? "learning" : "other");
+
+/** How a kind ranks when a session has more of them than the cap allows: tier A first, then B, then C, a text-only hint last. */
+export const tierRank = (kind) => ["A", "B", "C", "-"].indexOf(KINDS[kind]?.tier ?? "C");
+
+/** What the review's digest calls a kind's group: the pack that brought it, else the family in plain words ("skills", "docs", "notes"). */
+const GROUP = { skill: "skills", doc: "docs", learning: "notes", memory: "memory", handoff: "handoff", "test-gap": "test gaps", rule: "rules", backlog: "backlog", eval: "evals", hint: "hints" };
+export const digestGroup = (kind) => KINDS[kind]?.pack ?? GROUP[KINDS[kind]?.family] ?? KINDS[kind]?.family ?? "other";
 
 /** The row's function (or table) for a slot; undefined when the kind has none. */
 export const slotOf = (kind, slot) => KINDS[kind]?.[slot];

@@ -146,6 +146,8 @@ test("a pack's kind row is validated, resolved, screened, rendered and keyed thr
 });
 
 test("an augment row adds a check before the proposal is stored, and a step after it is applied", () => {
+  // (the packs' own augment rows, the map's on the doc kinds, are counted before and after: the test row adds exactly one)
+  const had = { newAfter: augmentsFor("doc-new", "afterApply").length, learnAfter: augmentsFor("learning", "afterApply").length, updResolve: augmentsFor("doc-update", "resolve").length };
   const off = registerKindsForTest([
     {
       augment: ["doc-new", "doc-update"],
@@ -159,9 +161,9 @@ test("an augment row adds a check before the proposal is stored, and a step afte
     assert.equal(mk("fine").ok, true);
     assert.deepEqual(mk("FORBIDDEN text"), { ok: false, why: "the augment refused it" });
     assert.equal(validateProposal({ kind: "learning", title: "t", text: "FORBIDDEN text here" }).ok, true, "only the named kinds");
-    assert.equal(augmentsFor("doc-new", "afterApply").length, 1);
-    assert.equal(augmentsFor("learning", "afterApply").length, 0);
-    assert.equal(augmentsFor("doc-update", "resolve").length, 1);
+    assert.equal(augmentsFor("doc-new", "afterApply").length, had.newAfter + 1);
+    assert.equal(augmentsFor("learning", "afterApply").length, had.learnAfter);
+    assert.equal(augmentsFor("doc-update", "resolve").length, had.updResolve + 1);
   } finally {
     off();
   }

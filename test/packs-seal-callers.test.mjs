@@ -15,8 +15,14 @@ const rel = (f) => path.relative(SRC, f).split(path.sep).join("/");
 
 /** The user-only modules allowed to seal with a pack purpose (and to name those purposes as a signer). */
 const USER_ONLY_PACK_MODULES = ["packs/settings-write.mjs", "packs/plan/approve-hook.mjs", "packs/handoff/review.mjs"];
+/**
+ * Modules that seal with the user's signer but only on proof of the user's own terminal: each checks a review token (an object only
+ * memory/review-service.mjs issues, and only there) before it signs. They are reachable from agent-side code (wrap-up's apply passes its token
+ * to the map's afterApply), because reaching one gives no power: no token, no seal. The test below holds each to the check.
+ */
+const TOKEN_GATED_PACK_MODULES = ["packs/map/seal.mjs"];
 /** Modules that read a pack seal (verifySealed) and may therefore name the purpose. */
-const PURPOSE_READERS = ["packs/settings.mjs", "security/user-seal.mjs", "packs/plan/approval.mjs", "packs/handoff/review-check.mjs"];
+const PURPOSE_READERS = ["packs/settings.mjs", "security/user-seal.mjs", "packs/plan/approval.mjs", "packs/handoff/review-check.mjs", "packs/map/trust.mjs"];
 /** The prompt hook's own handler is the one agent-unreachable path that may be loaded by hooks/. */
 const HOOK_MAY_REACH = ["packs/plan/approve-hook.mjs"];
 
@@ -80,7 +86,7 @@ const isAgentSide = (r) =>
   r.startsWith("hooks/") ||
   r === "verify/stop.mjs" ||
   r === "wrapup/hooks.mjs" ||
-  (r.startsWith("packs/") && !USER_ONLY_PACK_MODULES.includes(r) && r !== "packs/cli.mjs" && !r.startsWith("packs/cli/"));
+  (r.startsWith("packs/") && !USER_ONLY_PACK_MODULES.includes(r) && !TOKEN_GATED_PACK_MODULES.includes(r) && r !== "packs/cli.mjs" && !r.startsWith("packs/cli/"));
 
 test("the scanner sees what it should (not vacuous)", () => {
   const im = importsOf(`import { a, sealRecord as s } from "../security/user-seal.mjs";\nconst m = await import("./x.mjs");\nexport { q } from "./y.mjs";\n// import { sealRecord } from "nope"`);
@@ -127,7 +133,7 @@ test("only a user-only module (or a reader of the seal) names a pack purpose of 
   const bad = [];
   for (const f of FILES) {
     const r = rel(f);
-    if (USER_ONLY_PACK_MODULES.includes(r) || PURPOSE_READERS.includes(r)) continue;
+    if (USER_ONLY_PACK_MODULES.includes(r) || TOKEN_GATED_PACK_MODULES.includes(r) || PURPOSE_READERS.includes(r)) continue;
     if (names.test(stripComments(fs.readFileSync(f, "utf8")))) bad.push(r);
   }
   assert.deepEqual(bad, []);
@@ -139,4 +145,23 @@ test("the agent signer is not a user-only module and is reachable from agent-sid
   // and the store never reaches the user's signer at all
   assert.equal(reach("packs/store.mjs").has("security/user-seal.mjs"), false);
   assert.equal(reach("security/agent-seal.mjs").has("security/user-seal.mjs"), false);
+});
+
+test("a token-gated sealer checks the review token before it signs, and takes no other way in", () => {
+  for (const r of TOKEN_GATED_PACK_MODULES) {
+    const code = stripComments(fs.readFileSync(path.join(SRC, r), "utf8"));
+    const check = code.indexOf("isReviewToken(");
+    const seal = code.indexOf("sealRecord(");
+    assert.ok(check > 0 && seal > check, `${r}: isReviewToken( comes before sealRecord(`);
+    assert.match(code, /import\s*\{[^}]*\bisReviewToken\b[^}]*\}\s*from\s*["'][^"']*memory\/review-service\.mjs["']/, `${r}: the token is the review service's own`);
+    // not a way around the check: no other module in src/ imports sealRecord with a map purpose, and this module takes no env or file path of a key
+    assert.ok(!/AD_TOOL_SHELL|process\.env/.test(code), `${r}: no environment switch stands in for the token`);
+  }
+});
+
+test("wrap-up's apply gives a post-apply step a named seal operation, not the review token", () => {
+  const code = stripComments(fs.readFileSync(path.join(SRC, "wrapup/apply.mjs"), "utf8"));
+  assert.match(code, /const sealMapAccepted = async \(args\) =>/);
+  assert.doesNotMatch(code, /useToken/);
+  assert.doesNotMatch(code, /aug\(\{[^}]*\btoken\b/, "no row is given the token");
 });
