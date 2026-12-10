@@ -1,7 +1,8 @@
 // The skill-description index (packs-2 plan 4.4, finding 6): which skills this project can see, as trigger words, so the prompt hook can
 // score a prompt against them WITHOUT parsing a skill file.
 //
-//   <ad root>/state/packs/skill-index/<projectKey>.json   { format: 1, sig, built, skills: [{ name, scope, ver?, tokens: [...] }] }
+//   <ad root>/state/packs/skill-index/<projectKey>.json   { format: 1, sig, built, roots: [dir], skills: [{ name, scope, ver?, tokens: [...] }] }
+// (`roots`: the skill folders it was built from, so a hook can tell a SKILL.md inside one of them from a file merely called SKILL.md.)
 //
 // Only session start builds it (`refreshIndex`, the tail hook in evolve/hooks.mjs): it stats the skill folders, and rebuilds only when
 // the stat signature (the file count and the newest mtime of every skill folder) changed. The prompt hook only READS it (`readIndex`):
@@ -23,6 +24,7 @@ export const INDEX_FORMAT = 1;
 export const INDEX_MAX_BYTES = 768 * 1024;
 export const MAX_SKILLS = 400;
 const HEAD_BYTES = 12 * 1024;
+const MAX_SKILL_WORDS = 80;
 const REL = ["state", "packs", "skill-index"];
 
 const isDir = (p) => {
@@ -160,6 +162,7 @@ export function readIndex({ root, projectKey }) {
     if (!r.ok) return null;
     const j = JSON.parse(r.text);
     if (j?.format !== INDEX_FORMAT || !Array.isArray(j.skills)) return null;
+    j.roots = Array.isArray(j.roots) ? j.roots.filter((r) => typeof r === "string").slice(0, 32) : [];
     return j;
   } catch {
     return null;
@@ -179,8 +182,19 @@ export function refreshIndex({ root, projectKey, cwd, env = process.env, now = D
     const skills = files.map(entryOf).filter(Boolean);
     // No skill and no index yet: nothing to keep (a home with no skills is left exactly as it was).
     if (!skills.length && !cur) return { built: false, count: 0, sig };
-    const text = JSON.stringify({ format: INDEX_FORMAT, sig, built: now, skills });
-    if (Buffer.byteLength(text) > INDEX_MAX_BYTES) return { built: false, count: 0, sig, why: "too large" };
+    const rootDirs = roots.map((r) => r.dir);
+    let kept = skills;
+    let text = JSON.stringify({ format: INDEX_FORMAT, sig, built: now, roots: rootDirs, skills: kept });
+    // Over the cap: shorten the trigger words, then drop skills from the tail, until it fits. It always fits in the end, so a big folder is
+    // never rebuilt at every session start for nothing.
+    for (let cap = MAX_SKILL_WORDS; Buffer.byteLength(text) > INDEX_MAX_BYTES && cap > 4; cap = Math.floor(cap / 2)) {
+      kept = skills.map((e) => ({ ...e, tokens: e.tokens.slice(0, cap) }));
+      text = JSON.stringify({ format: INDEX_FORMAT, sig, built: now, roots: rootDirs, skills: kept });
+    }
+    while (Buffer.byteLength(text) > INDEX_MAX_BYTES && kept.length > 1) {
+      kept = kept.slice(0, Math.floor(kept.length * 0.8));
+      text = JSON.stringify({ format: INDEX_FORMAT, sig, built: now, roots: rootDirs, skills: kept });
+    }
     writeTextInside(root, REL, `${projectKey}.json`, text, { maxBytes: INDEX_MAX_BYTES });
     return { built: true, count: skills.length, sig };
   } catch (e) {

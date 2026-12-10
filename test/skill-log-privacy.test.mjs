@@ -68,12 +68,16 @@ test("by default no prompt text is stored anywhere: not in the log, not in the s
   }
   const ev = readUsage({ root: f.root, projectKey: f.projectKey }).events;
   assert.ok(ev.every((e) => e.x === undefined));
-  assert.ok(ev.some((e) => e.h === sha12(SECRET)), "the prompt's hash is there");
+  const { promptHash } = await import("../src/packs/evolve/state.mjs");
+  assert.ok(ev.some((e) => e.h === promptHash(f.root, SECRET)), "the prompt's salted hash is there");
+  assert.ok(ev.every((e) => e.h !== sha12(SECRET)), "and it is not the plain hash a guess could check");
 });
 
 test("with the sealed snippets setting a short, secret-free snippet is stored, inside the line cap", SEALED, async (t) => {
   const f = fresh();
   sealed(t, f, { "evolve.log": "snippets" });
+  f.skill("alpha", "Use when alpha work happens in the alpha module");
+  await refreshTail({ opts: { cwd: f.project }, env: f.env });
   assert.equal(logMode({ env: f.env }), "snippets");
   await prompt(f, SECRET);
   await skillLogStep({ input: payloads.skillTool(f, "sp", "alpha"), host: "claude", env: f.env });

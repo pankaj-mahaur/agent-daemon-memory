@@ -42,6 +42,9 @@ export function logMode({ env = process.env } = {}) {
   }
 }
 
+/** The bare name of a skill: `plugin:skill` and `skill` are one skill (the host names a plugin skill both ways). */
+export const bareName = (name) => (String(name).includes(":") ? String(name).slice(String(name).lastIndexOf(":") + 1) : String(name));
+
 /** A skill name safe to store: [A-Za-z0-9._:-], at most 64 characters; null for anything else. */
 export const safeSkillName = (name) => (typeof name === "string" && NAME_RE.test(name.trim()) ? name.trim() : null);
 

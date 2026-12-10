@@ -19,7 +19,7 @@ export async function runPromptSubmit(ctx) {
     if (await ctx.pluginSkips(h.name, ctx.host)) continue;
     let claims = false;
     try {
-      claims = Boolean(await h.match(prompt, ctx.host, ctx.source, ctx));
+      claims = Boolean(await h.match(prompt, ctx.host, ctx.source, Object.freeze({ input: ctx.input, env: process.env, host: ctx.host, plugin: ctx.plugin === true, now: Date.now() })));
     } catch {
       claims = false;
     }
