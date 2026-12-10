@@ -52,10 +52,26 @@ test("proposals that cite no cluster are not counted, and an ordinary note rides
   const { id, cluster } = await brief(w, "cap-2");
   const cid = cluster[1];
   const plain = (n) => ({ kind: "skill-lesson", title: `Ordinary lesson ${n}`, why: "it came up", confidence: 0.7, evidence: ["the migration keeps failing without the dry run"], target: `plain-${n}`, append: `Ordinary lesson number ${n}.` });
-  await submitTool({ cwd: w.project, args: { brief_id: id, proposals: [plain(1), lessonFor(cid, 1), plain(2), lessonFor(cid, 2)] } });
+  // (three proposals: the wrap-up keeps at most 3 non-learning ones per session; the plain one is not counted against the cap of 2 from evidence)
+  await submitTool({ cwd: w.project, args: { brief_id: id, proposals: [plain(1), lessonFor(cid, 1), lessonFor(cid, 2)] } });
   const saved = listProposals(w.project);
-  assert.equal(saved.filter((p) => /Ordinary/.test(p.title)).length, 2);
+  assert.equal(saved.filter((p) => /Ordinary/.test(p.title)).length, 1);
   assert.equal(saved.filter((p) => p.title.includes(cid)).length, 2);
+});
+
+test("one stored from evidence and two in the next batch of the session: the first of the batch is kept, the second refused", async () => {
+  const w = await evolveWorld();
+  worlds.push(w);
+  w.migrationCluster(["src/db/migrate.mjs"]);
+  for (const n of ["skill-1", "skill-2", "skill-3"]) w.skill(n, `Write notes for ${n}`);
+  const first = await brief(w, "cap-3");
+  const cid = first.cluster[1];
+  await submitTool({ cwd: w.project, args: { brief_id: first.id, proposals: [lessonFor(cid, 1)] } });
+  assert.equal(listProposals(w.project).filter((p) => p.kind === "skill-lesson").length, 1);
+  const second = await brief(w, "cap-3");
+  const line = await submitTool({ cwd: w.project, args: { brief_id: second.id, proposals: [lessonFor(cid, 2), lessonFor(cid, 3)] } });
+  assert.equal(listProposals(w.project).filter((p) => p.kind === "skill-lesson").length, 2, line);
+  assert.match(line, /at most 2 proposals made from local evidence/);
 });
 
 test("a cluster id the brief never showed is refused, and a cluster of an old brief is not valid for a project with none", async () => {

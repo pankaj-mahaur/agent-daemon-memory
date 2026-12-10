@@ -90,7 +90,10 @@ function resolve(ctx, r) {
   if (ids.length > 1) return refuse("a proposal rests on one cluster: cite one");
   if (Date.now() - ev.built > EVIDENCE_FRESH_MS) return refuse("the evidence is from a brief over a day old: ask for the brief again");
   const cluster = ev.clusters.find((c) => c.id === ids[0]);
-  const mine = everything(ctx.cwd).filter((x) => SKILL_KINDS.includes(x.kind) && (!ev.session || x.session === ev.session) && citedIds(x).some((id) => ev.clusters.some((c) => c.id === id)));
+  const fromEvidence = (x) => SKILL_KINDS.includes(x.kind) && citedIds(x).some((id) => ev.clusters.some((c) => c.id === id));
+  // The stored proposals of the session (every status) and the cited ones of this same submit that came before (ctx.batch: the wrap-up validates the
+  // whole answer before it stores any of it, so the stored ones alone would not see the earlier ones of the batch).
+  const mine = [...everything(ctx.cwd).filter((x) => (!ev.session || x.session === ev.session) && fromEvidence(x)), ...(Array.isArray(ctx.batch) ? ctx.batch.filter(fromEvidence) : [])];
   if (mine.length >= MAX_EVOLVE_PER_SESSION) return refuse(`at most ${MAX_EVOLVE_PER_SESSION} proposals made from local evidence count for one session (rejected or replaced ones too)`);
   if (p.kind === "skill-new") {
     const why = newSkillProblem(String(p.body ?? ""), cluster);
