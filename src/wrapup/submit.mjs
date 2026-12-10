@@ -90,8 +90,8 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   if (effectiveMode({ env }) === "off" && state?.status !== "typed") return fail("wrap-up is switched off");
   // A submit answers an open brief of this session: one brief, one answer (a malformed answer leaves it open to retry).
   if (!state || state.brief_open !== brief.id) return fail("no open brief for this session: call wrapup_brief first");
-  const room = MAX_PER_SESSION - (state.submitted ?? 0);
-  if (room <= 0) return fail(`this session already has ${MAX_PER_SESSION} proposals saved`);
+  const sessionRoom = (st) => MAX_PER_SESSION - (st?.submitted ?? 0);
+  if (sessionRoom(state) <= 0) return fail(`this session already has ${MAX_PER_SESSION} proposals saved`);
 
   const saved = [];
   const skipped = [];
@@ -187,7 +187,7 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   // The counters are read again here, after every await and just before anything is written.
   const fresh = (session ? readSession(cwd, session) : null) ?? state;
   const allowance = Math.max(0, MAX_NONLEARNING_PER_SESSION - (Number(fresh?.submittedOther?.[runKey]) || 0));
-  const roomNow = MAX_PER_SESSION - (fresh?.submitted ?? 0);
+  const roomNow = sessionRoom(fresh);
   // Pass 2: the best of the survivors by tier (flagged after clean, ties by order), up to the allowance.
   const others = survivors.filter((x) => countClass(x.p.kind) === "other");
   const keep = others.length > allowance ? new Set([...others].sort((a, b) => (a.flags.length > 0) - (b.flags.length > 0) || tierRank(a.p.kind) - tierRank(b.p.kind) || a.i - b.i).slice(0, allowance)) : null;
