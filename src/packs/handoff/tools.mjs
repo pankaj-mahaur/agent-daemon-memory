@@ -72,8 +72,9 @@ export const handoffTools = Object.freeze([
   Object.freeze({
     def: Object.freeze(PROPOSE),
     call: (args, ctx) =>
-      import("./propose.mjs").then((m) =>
-        m.proposeNotes({ cwd: ctx?.cwd ?? null, notes: args?.notes, briefId: args?.brief_id ?? null, session: ctx?.env?.CLAUDE_CODE_SESSION_ID ?? null, host: ctx?.host ?? "unknown", env: ctx?.env ?? process.env })
+      // The brief's session is the host's, as plan_write takes it: Codex's per-call `_meta.sessionId` first, else Claude Code's env id.
+      Promise.all([import("./propose.mjs"), import("../plan/session.mjs")]).then(([m, { resolveSession }]) =>
+        m.proposeNotes({ cwd: ctx?.cwd ?? null, notes: args?.notes, briefId: args?.brief_id ?? null, session: resolveSession({ meta: ctx?.meta, env: ctx?.env ?? process.env, serverStart: ctx?.serverStart }).session ?? null, host: ctx?.host ?? "unknown", env: ctx?.env ?? process.env })
       ),
   }),
 ]);
