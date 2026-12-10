@@ -61,7 +61,10 @@ export const SLOTS = Object.freeze(["validate", "normalize", "resolve", "apply",
 const TIERS = ["A", "B", "C", "-"];
 const NEEDS = ["text", "rule", "ref", "eval", "body", "edits", "append", "retire"];
 const NAME = /^[a-z][a-z0-9-]{1,30}$/;
-const ROW_KEYS = new Set(["name", "tier", "family", "needs", "label", "counts", "schemaText", "appendOnly", "noSupersede", "refTarget", "evidence", "steers", "keyBy", "writesMemory", ...SLOTS]);
+const ROW_KEYS = new Set(["name", "replaces", "tier", "family", "needs", "label", "counts", "schemaText", "appendOnly", "noSupersede", "refTarget", "evidence", "steers", "keyBy", "writesMemory", ...SLOTS]);
+
+/** The core kinds a pack row may replace whole, and the pack that may: the handoff pack's v2 notes body replaces the free-text handoff. */
+const REPLACEABLE = Object.freeze({ handoff: "handoff" });
 
 const coreRows = new Map(Object.entries(CORE).map(([k, v]) => [k, v]));
 let KINDS_NOW = Object.freeze({});
@@ -115,10 +118,17 @@ export function frozenCopy(value) {
 function rebuild(extra = []) {
   const items = [...fromPacks("kinds"), ...extra];
   const rows = new Map(coreRows);
+  const replaced = new Set();
   for (const { pack, item } of items) {
     if (isAugment(item)) continue;
-    checkPackRow(item, pack, rows);
-    rows.set(item.name, { ...item });
+    // `replaces: true` takes over a core kind of the same name whole (the handoff pack's v2 body replaces the free-text one): the row
+    // brings every slot it needs, and none of the core row's functions carry over. Only a core kind can be replaced, never another pack's.
+    // Only the reviewed pairs below can replace a core kind (a pack row is repository code, but a core kind's rules are not any pack's to take), and only once.
+    const replaces = item.replaces === true && REPLACEABLE[item.name] === pack && !replaced.has(item.name);
+    if (item.replaces !== undefined && !replaces) throw new Error(`pack ${pack}: kind ${JSON.stringify(item.name)}: replaces is not allowed here (the reviewed pairs: ${Object.entries(REPLACEABLE).map(([k, v]) => `${k} by ${v}`).join(", ")}; once each)`);
+    if (replaces) replaced.add(item.name);
+    checkPackRow(item, pack, replaces ? new Map() : rows);
+    rows.set(item.name, { ...item, pack });
   }
   const aug = [];
   for (const { pack, item } of items) {
@@ -148,6 +158,20 @@ export function bindKind(slot, table) {
     if (row[slot] === undefined) row[slot] = fn;
   }
 }
+
+/**
+ * Which wrap-up cap a proposal counts against: "learning" (a learning or a recurring mistake: never capped by the non-learning cap) or
+ * "other". A pack's row says so itself (`counts`); a core kind is a learning when its family is `learning`. memory-file and
+ * memory-stale (family `memory`) count as "other".
+ */
+export const countClass = (kind) => KINDS[kind]?.counts ?? (KINDS[kind]?.family === "learning" ? "learning" : "other");
+
+/** How a kind ranks when a session has more of them than the cap allows: tier A first, then B, then C, a text-only hint last. */
+export const tierRank = (kind) => ["A", "B", "C", "-"].indexOf(KINDS[kind]?.tier ?? "C");
+
+/** What the review's digest calls a kind's group: the pack that brought it, else the family in plain words ("skills", "docs", "notes"). */
+const GROUP = { skill: "skills", doc: "docs", learning: "notes", memory: "memory", handoff: "handoff", "test-gap": "test gaps", rule: "rules", backlog: "backlog", eval: "evals", hint: "hints" };
+export const digestGroup = (kind) => KINDS[kind]?.pack ?? GROUP[KINDS[kind]?.family] ?? KINDS[kind]?.family ?? "other";
 
 /** The row's function (or table) for a slot; undefined when the kind has none. */
 export const slotOf = (kind, slot) => KINDS[kind]?.[slot];

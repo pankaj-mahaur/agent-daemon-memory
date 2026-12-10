@@ -16,7 +16,7 @@ export const CASES = [
   C("the writeInside real-path guard (a skill link out, correct base hash)", "realpath-skill", "wrapup/apply.mjs", 'if (!inside(realRoot, realOrResolved(target))) throw new Refused("outside the allowed folder", "OUTSIDE");', 'if (false) throw new Refused("outside the allowed folder", "OUTSIDE");', { applied: true }, { applied: false }),
   C("the real-path docs check (a docs link to .claude/commands)", "realpath-docs", "wrapup/docs.mjs", "if (!realRootDoc && !realUnderDocs) return {", "if (false) return {", { applied: true }, { applied: false }),
   C("submit's mode-off gate", "submit-off", "wrapup/submit.mjs", 'if (effectiveMode({ env }) === "off" && state?.status !== "typed") return fail(', "if (false) return fail(", { stored: true }, { stored: false }),
-  C("the 8-per-session count in state", "cap", "wrapup/submit.mjs", "const room = MAX_PER_SESSION - (state.submitted ?? 0);", "const room = MAX_PER_SESSION;", { stored: 9 }, { stored: 8 }),
+  C("the 8-per-session count in state", "cap", "wrapup/submit.mjs", "const sessionRoom = (st) => MAX_PER_SESSION - (st?.submitted ?? 0);", "const sessionRoom = (st) => MAX_PER_SESSION;", { stored: 9 }, { stored: 8 }),
   C("one answer per open brief", "openbrief", "wrapup/submit.mjs", "if (!state || state.brief_open !== brief.id) return fail(", "if (false) return fail(", { stored: 2 }, { stored: 1 }),
   C("the skill-powers flag", "skillrisk", "wrapup/screen.mjs", "for (const r of sc?.risks ?? []) flags.push(", "for (const r of []) flags.push(", { flagged: false }, { flagged: true }),
   C("the bare carriage return flag", "lonecr", "wrapup/screen.mjs", "if (texts(p).some(hasLoneCR)) flags.push(", "if (false) flags.push(", { flagged: false }, { flagged: true }),

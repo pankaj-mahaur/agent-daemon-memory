@@ -45,7 +45,7 @@ never captured as something you said.
 | `doc-update` | The named edits applied to an existing doc: a README, a CHANGELOG, a file under `docs/` | B |
 | `doc-new` | A new file under an existing docs folder | B |
 | `learning` | A note, accepted into this project's memory | A |
-| `handoff` | A file in the project's data folder (`handoffs/`) | A |
+| `handoff` | Notes (next action, blockers, decisions, dead ends) added to this worktree's latest handoff draft and sealed as approved by you ([handoff](handoff.md)). The body is the notes as JSON; the older free-text handoff is refused. Counts against the cap of 3 non-learning proposals. | A |
 | `test-gap` | One line in `handoffs/test-gaps.md`. Never test code. | A |
 | `memory-file` | One note in the project's memory file, in the digest's own format and dedup. It steers future agents like a rule: tier C, never batch. | C |
 | `recurring-mistake` | A note naming a mistake that came back, with the count the store holds for the note it points at; it links to the mistakes report. | A |
@@ -64,7 +64,7 @@ reviewed steps).
 Never proposed, whatever the kind: hooks, `settings*.json`, MCP configs, CI workflow files,
 package scripts and lock files, `.env*`, `.git/`, `CLAUDE.md` / `AGENTS.md` / `GEMINI.md`
 (except a `rule-suggest` line in the first two, outside ad's blocks), the plugin's own files. Commits, pushes and deploys are never proposals. At most 8 proposals
-per session, 6 KB per body, 200 lines per diff, 30 waiting in all.
+per session, of which at most 3 are of a kind other than learning and recurring-mistake (a skill, a doc, a handoff, a memory-file or memory-stale line, a pack's kind; learnings and recurring mistakes are unlimited within the 8). The model is told so in the schema and the tool description. Each proposal is first checked on its own (invalid, a secret, excluded, rejected before, already waiting); then, over the 3, the lowest-risk survivors are kept (tier A, then B, then C, a flagged one after the clean ones; the order the model gave breaks ties within a tier) and the rest are dropped with a reason, their titles and kinds noted in the session so that review names them ("N proposals were over the per-session cap"). The count is the session's own counter, so clearing old records gives no slot back, and your own typed wrap-up has an allowance of 3 apart from the automatic pass's (known limit: the global 8 per session is shared between automatic and typed runs, so one that fills it leaves the other none). 6 KB per body, 200 lines per diff, 30 waiting in all.
 
 **Skills from local evidence (local only by default).** The brief also carries a short "skill evolution" block (at most 2,000
 characters): the lessons this project keeps coming back to (3 or more items over 2 or more sessions in 30 days), the repo files they
@@ -76,6 +76,23 @@ session; the checks refuse anything else at submit. See [skill evolution](skill-
 A draft skill that overlaps an existing one with a similarity of 0.70 or more is rewritten into an update of that
 skill (0.45 to 0.70 stays new, with the closest match named). A new doc that repeats an existing doc's
 name or heading becomes an edit of it. A proposal you rejected before is not proposed again.
+
+### The project map
+
+A `doc-new` or `doc-update` for `docs/architecture.md` is the [project map](project-map.md), and the map pack adds checks to it (an
+`augment` row on those two kinds, `src/packs/map/augment.mjs`). Any other doc is untouched.
+
+- **At submit** the doc the proposal would produce is linted: the section markers, the size caps (8,000 characters, about 600 tokens a
+  section), no other HTML comment, and the anchors. **An anchor that is not a tracked file or folder (`git ls-files`) refuses the
+  proposal, with the reason** (the model is told which anchor; nothing is stored). A list item with no path inside its section's anchors
+  is refused too. Only what the proposal touches is judged: a stale anchor in a section it leaves alone, and a line that was already in
+  the doc, do not block an edit elsewhere. A new `docs/architecture.md` must have markers, and an edit cannot remove all of them. When
+  git does not answer, the proposal is refused (the anchors cannot be checked).
+- **At apply**, in your own review, the version you applied is sealed as accepted and the index is rebuilt; the line the review prints
+  says so. An undo puts the old text back and the acceptance goes with it. Review shows a map proposal like any doc: a diff.
+- Wrap-up still caps at 8 proposals per session, and a body proposal at 6 KB; a longer map arrives as updates. Adopting an existing doc
+  (`packs map adopt`) stores the same kind of proposal itself and applies it with your token, so it shows up in review as applied and can
+  be undone there.
 
 ## Review
 
@@ -112,6 +129,8 @@ edited until it is clean, or rejected. It can never be applied.
 target file changed since it was made is **outdated** at once and not offered; a newer proposal for
 the same target and base replaces an older one. Accepted file edits are left uncommitted: the
 loop never stages, commits or pushes.
+
+**By pack.** Review prints one line of what waits by pack (`By pack: map 2, handoff 1, skills 1`): a pack's kinds under the pack's name, core kinds under their family (skills, docs, notes). `b <pack>` in the interactive review picks that pack's tier A and B rows on the page you are on, like `a`, and says how many more wait on other pages; tier C rows and flagged rows are never batched.
 
 ## Safety
 
@@ -167,7 +186,7 @@ accepted, the loop drops to offer.
 ## Where it lives
 
 Per project, under `<ad root>/memory/wrapup/<project>/`: `sessions/`, `pending/`, `briefs/`,
-`proposals/`, `undo/`, `archive/` (retired skills), `locks/`, `ledger/`. The settings are `<ad root>/memory/wrapup.json`. Accepted handoffs and test gaps are written to the project's `handoffs/` folder (your data folder, or `.agent-daemon/handoffs/` for a repository you ran `ad init` in). The tools are
+`proposals/`, `undo/`, `archive/` (retired skills), `locks/`, `ledger/`. The settings are `<ad root>/memory/wrapup.json`. Accepted test gaps are written to the project's `handoffs/` folder (your data folder, or `.agent-daemon/handoffs/` for a repository you ran `ad init` in). The tools are
 `wrapup_brief` and `wrapup_submit` ([tools](tools.md)).
 
 ## Hosts

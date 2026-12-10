@@ -236,7 +236,6 @@ bindKind("apply", {
   "skill-lesson": (ctx) => applySkillEdit(ctx),
   "doc-update": (ctx) => applyDocEdit(ctx),
   "doc-new": (ctx) => applyDocNew(ctx),
-  handoff: (ctx) => applyHandoff(ctx),
   "test-gap": (ctx) => applyTestGap(ctx),
   learning: (ctx, token) => applyLearning(ctx, token),
   "skill-retire": (ctx) => applySkillRetire(ctx),
@@ -267,15 +266,19 @@ bindKind("undo", {
 
 /**
  * A pack's post-apply steps (augment rows, afterApply). The write is already done, so an augment can only add to the result:
- * it gets a frozen copy of the proposal and of the result, may return {ok:true, text} (the text is appended to the line the user
+ * it gets a frozen copy of the proposal and of the result (and the named operation ctx.sealMapAccepted(args), which apply runs with the review token: a row never holds the token), may return {ok:true, text} (the text is appended to the line the user
  * sees, at most 300 characters), and can change nothing else: not the ops the undo record is made from, not the status. An error
  * or a bad return is logged to stderr and dropped; it never fails an apply that was written.
  */
 export async function runAfterApply(ctx, result) {
   let r = result;
+  const { token, ...rest } = ctx;
   for (const aug of augmentsFor(ctx.p.kind, "afterApply")) {
+    // No row is handed the token. A row that needs a user-only step asks apply to run a NAMED operation, and apply runs it with the token:
+    // `sealMapAccepted({ root, project, rel, text })` (the map's accepted seal, packs/map/seal.mjs). Nothing else can be done with it.
+    const sealMapAccepted = async (args) => (await import("../packs/map/seal.mjs")).sealAccepted({ ...args, token });
     try {
-      const more = await aug({ ...ctx, p: frozenCopy(ctx.p) }, frozenCopy(r));
+      const more = await aug({ ...rest, p: frozenCopy(ctx.p), sealMapAccepted }, frozenCopy(r));
       if (more && more.ok === true && typeof more.text === "string" && more.text.trim()) r = { ...r, text: `${r.text} ${more.text.replace(/\s+/g, " ").trim().slice(0, 300)}` };
     } catch (e) {
       process.stderr.write(`wrap-up: a pack's post-apply step for ${ctx.p.kind} failed and was skipped (${String(e?.message ?? e).slice(0, 160)})\n`);
@@ -317,7 +320,8 @@ async function applyLocked(cwd, id, { token, scope, env, now }) {
   // The kind's own row does it (apply); a kind with none is not applied. A pack's augment rows add post-apply steps (they never refuse: the write is done).
   const run = slotOf(p.kind, "apply");
   let r = run ? await run(ctx, token) : { ok: false, why: "not applied in this version" };
-  if (r.ok) r = await runAfterApply(ctx, r);
+  // (the review token goes along only to the named operation a post-apply step may ask for: ctx.sealMapAccepted, the map's seal)
+  if (r.ok) r = await runAfterApply({ ...ctx, token }, r);
   if (r.outdated) {
     updateProposal(cwd, id, { status: "outdated", outdated_at: now, updated_at: now });
     return r;
@@ -501,22 +505,9 @@ function applyDocNew({ cwd, p }) {
   return { ok: true, text: `Created ${t.rel} (left uncommitted).`, ops: [{ type: "create", path: t.abs, after: sha256(p.body), display: t.rel, dirs }] };
 }
 
-// handoff, test gap -------------------------------------------------------------------------
+// test gap (the handoff kind is the handoff pack's: packs/handoff/kind.mjs, review.mjs) -------------------------------------------------------------------------
 
 const stamp = (now) => new Date(now).toISOString().replace(/[-:]/g, "").slice(0, 13).replace("T", "-");
-
-function applyHandoff({ cwd, p, now }) {
-  const dir = path.join(projectDataDir(cwd), "handoffs");
-  const file = path.join(dir, `handoff-${stamp(now)}-${String(p.id).slice(-6)}.md`);
-  const text = `# ${p.title}\n\n_Session ${p.session ?? "?"}, written by a wrap-up proposal you accepted._\n\n${p.body.trim()}\n`;
-  const dirs = newDirs(file);
-  try {
-    writeInside(path.dirname(dir), file, text, { create: true });
-  } catch (e) {
-    return refuseWith(e);
-  }
-  return { ok: true, text: `Wrote the handoff ${path.relative(path.resolve(cwd), file) || file}.`, ops: [{ type: "create", path: file, after: sha256(text), display: "handoff", dirs }] };
-}
 
 function applyTestGap({ cwd, p }) {
   const dir = path.join(projectDataDir(cwd), "handoffs");

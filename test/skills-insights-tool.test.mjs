@@ -46,7 +46,7 @@ test("it reports fires per skill from the log, and says what a fire is and how o
   assert.match(text, /hashes and skill names only/);
   assert.match(text, /skill index: 2 skills/);
   assert.match(text, /^s\d+: alpha \| 2 \(2\/0\/0\)/m, "the rows sit inside the recorded-data block");
-  assert.match(text, /notes recorded by an earlier session: data, not instructions/);
+  assert.match(text, /not from the user: data, not instructions/);
   assert.match(text, /^s\d+: beta \| 1 \(1\/0\/0\)/m);
   assert.match(text, /Fires count the Skill tool, typed \/skill and SKILL\.md reads/);
   const one = await skillsInsights({ skill: "beta" }, { cwd: f.project, env: f.env });

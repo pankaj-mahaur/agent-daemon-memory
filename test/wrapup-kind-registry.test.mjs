@@ -77,8 +77,8 @@ test("every core kind has an apply function, and the kinds that carry their own 
   assert.deepEqual(has("validate"), ["handoff"]);
   assert.deepEqual(has("normalize"), sorted(["learning", "memory-file", "backlog-item"]));
   assert.deepEqual(has("screen"), sorted(["skill-new", "skill-update", "skill-lesson", "skill-retire"]));
-  assert.deepEqual(has("render"), sorted(["skill-retire", "rule-suggest", "memory-file", "recurring-mistake", "memory-stale"]));
-  assert.deepEqual(has("undo"), ["backlog-item", "memory-file", "rule-suggest"]);
+  assert.deepEqual(has("render"), sorted(["handoff", "skill-retire", "rule-suggest", "memory-file", "recurring-mistake", "memory-stale"]));
+  assert.deepEqual(has("undo"), ["backlog-item", "handoff", "memory-file", "rule-suggest"]);
   assert.equal(slotOf("rule-suggest", "undo").strictSig, true);
   assert.equal(slotOf("memory-file", "undo").strictSig, true);
   assert.equal(slotOf("backlog-item", "undo").strictSig, undefined);
@@ -91,8 +91,9 @@ test("every core kind has an apply function, and the kinds that carry their own 
 test("existing kinds validate as before", () => {
   const base = { title: "A title", why: "w", confidence: 0.8, evidence: ["q"] };
   const v = (o) => validateProposal({ ...base, ...o });
-  assert.equal(v({ kind: "handoff", body: "state" }).ok, true);
-  assert.equal(v({ kind: "handoff", body: "state", target: "ignored" }).p.target, undefined);
+  // (the handoff kind is the v2 notes body: test/handoff-no-legacy.test.mjs)
+  assert.equal(v({ kind: "handoff", body: '{"next_action":"state"}' }).ok, true);
+  assert.equal(v({ kind: "handoff", body: '{"next_action":"state"}', target: "ignored" }).p.target, undefined);
   assert.equal(v({ kind: "handoff" }).why, "no body");
   assert.equal(v({ kind: "learning", text: "a lasting sentence", type: "nonsense" }).p.type, "pattern");
   assert.equal(v({ kind: "learning", text: "a lasting sentence", type: "gotcha" }).p.type, "gotcha");
@@ -145,6 +146,8 @@ test("a pack's kind row is validated, resolved, screened, rendered and keyed thr
 });
 
 test("an augment row adds a check before the proposal is stored, and a step after it is applied", () => {
+  // (the packs' own augment rows, the map's on the doc kinds, are counted before and after: the test row adds exactly one)
+  const had = { newAfter: augmentsFor("doc-new", "afterApply").length, learnAfter: augmentsFor("learning", "afterApply").length, updResolve: augmentsFor("doc-update", "resolve").length };
   const off = registerKindsForTest([
     {
       augment: ["doc-new", "doc-update"],
@@ -158,9 +161,9 @@ test("an augment row adds a check before the proposal is stored, and a step afte
     assert.equal(mk("fine").ok, true);
     assert.deepEqual(mk("FORBIDDEN text"), { ok: false, why: "the augment refused it" });
     assert.equal(validateProposal({ kind: "learning", title: "t", text: "FORBIDDEN text here" }).ok, true, "only the named kinds");
-    assert.equal(augmentsFor("doc-new", "afterApply").length, 1);
-    assert.equal(augmentsFor("learning", "afterApply").length, 0);
-    assert.equal(augmentsFor("doc-update", "resolve").length, 1);
+    assert.equal(augmentsFor("doc-new", "afterApply").length, had.newAfter + 1);
+    assert.equal(augmentsFor("learning", "afterApply").length, had.learnAfter);
+    assert.equal(augmentsFor("doc-update", "resolve").length, had.updResolve + 1);
   } finally {
     off();
   }

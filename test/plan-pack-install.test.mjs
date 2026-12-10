@@ -24,7 +24,7 @@ const front = (text) => /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)[1];
 const get = (fm, k) => new RegExp(`^${k}:\\s*(.*)$`, "m").exec(fm)?.[1] ?? "";
 
 test("the plan pack registers one router and two typed skills, in folders that exist", () => {
-  assert.deepEqual(packSkills().map((s) => [s.name, s.router]), [["plan-change", true], ["plan-write", false], ["plan-track", false]]);
+  assert.deepEqual(packSkills().filter((s) => s.pack === "plan").map((s) => [s.name, s.router]), [["plan-change", true], ["plan-write", false], ["plan-track", false]]);
   assert.deepEqual(packRouters(), ["plan-change"]);
   for (const s of packSkills()) {
     const src = packSkillSource(REPO, s);
@@ -47,7 +47,7 @@ test("the router's listing entry is at most 700 characters", () => {
 });
 
 test("the skills say what the user does, not what the agent may do: no approve action, the typed line, the cost", () => {
-  const text = Object.fromEntries(packSkills().map((s) => [s.name, readPackSkill(path.join(REPO, s.dir))[0].text]));
+  const text = Object.fromEntries(packSkills().filter((s) => s.pack === "plan").map((s) => [s.name, readPackSkill(path.join(REPO, s.dir))[0].text]));
   for (const t of Object.values(text)) {
     assert.match(t, /cannot approve|can't approve|no tool for it|only they can send/i);
     assert.doesNotMatch(t, /plan_write[^.\n]*action[^.\n]*approve\b(?!s)/i, "no instruction to call an approve action");
@@ -127,6 +127,6 @@ test("Codex setup plans the command and the plan pack's three skills; the duplic
   assert.equal(typeof duplicateCodexSkills, "function");
 });
 
-test("the server lists plan_get and plan_write; the evolve pack adds skills_insights, the others no tool yet", () => {
-  assert.deepEqual(PACKS.flatMap((p) => p.tools.map((t) => t.def.name)), ["plan_get", "plan_write", "skills_insights"]);
+test("the server lists plan_get and plan_write; the handoff pack adds handoff_get and the map pack map_get, the evolve pack skills_insights", () => {
+  assert.deepEqual(PACKS.flatMap((p) => p.tools.map((t) => t.def.name)), ["plan_get", "plan_write", "handoff_get", "map_get", "skills_insights"]);
 });

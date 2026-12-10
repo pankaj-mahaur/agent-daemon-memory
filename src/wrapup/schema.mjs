@@ -4,7 +4,7 @@
 // proposals are dropped with a reason, never repaired by guessing.
 
 import { KINDS, NOT_BUILT, KIND_NAMES, SKILL_NAME, bindKind, schemaLines, augmentsFor, frozenCopy } from "./kinds.mjs";
-import { MAX_BODY, MAX_PER_SESSION } from "./util.mjs";
+import { MAX_BODY, MAX_NONLEARNING_PER_SESSION, MAX_PER_SESSION } from "./util.mjs";
 import { HIDDEN_CHARS } from "./screen.mjs";
 
 export const LIMITS = Object.freeze({ title: 120, why: 400, evidence: 4, quote: 300, edits: 8, editText: 2000, append: 2000, text: 300, target: 200, hardProposals: 12, evalText: 1500 });
@@ -34,7 +34,7 @@ bindKind("schemaText", {
 
 /** The schema as the brief states it to the model (short, no commands), assembled from the kind registry's schemaText rows. */
 export function schemaText() {
-  return `Return ONE JSON object, nothing else: {"brief_id": "<from this brief>", "proposals": [ ... ]} with at most ${MAX_PER_SESSION} proposals. Each:
+  return `Return ONE JSON object, nothing else: {"brief_id": "<from this brief>", "proposals": [ ... ]} with at most ${MAX_PER_SESSION} proposals, of which at most ${MAX_NONLEARNING_PER_SESSION} may be of any kind but learning and recurring-mistake (those two are unlimited within the ${MAX_PER_SESSION}). Past the ${MAX_NONLEARNING_PER_SESSION}, the lowest-risk are kept (notes and handoffs before docs, docs before skills and rules; order breaks ties within a tier) and the rest are dropped. Each:
 {"kind": one of ${KIND_NAMES.join(" | ")}, "title": "<=${LIMITS.title} chars", "why": "<=${LIMITS.why} chars: what in this session shows it", "confidence": 0..1,
  "evidence": ["<=${LIMITS.evidence} LITERAL quotes (<=${LIMITS.quote} chars each) copied from the typed turns, the final message or the git stat in this brief"], plus by kind:
 ${schemaLines().join("\n")}}

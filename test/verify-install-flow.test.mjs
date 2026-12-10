@@ -22,8 +22,9 @@ after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 const PACK = ["verify-change", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"];
-const COMMANDS = ["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust", "packs", "plan"].map((c) => `${PRODUCT.package}-${c}`);
+const COMMANDS = ["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust", "packs", "plan", "map"].map((c) => `${PRODUCT.package}-${c}`);
 const PLAN_PACK = ["plan-change", "plan-write", "plan-track"];
+const MAP_PACK = ["map-write"];
 
 function home(answer = "") {
   const h = fs.mkdtempSync(path.join(os.tmpdir(), "ad-vp-flow-"));
@@ -65,6 +66,10 @@ test("setup installs the commands, the six pack skills and the guard entry; doct
     assert.ok(fs.existsSync(path.join(t.dir(n), ".ad-skill.json")), `${n}: marked`);
     assert.doesNotMatch(fs.readFileSync(path.join(t.dir(n), "SKILL.md"), "utf8"), /allowed-tools|CLAUDE_PLUGIN_ROOT/, `${n}: nothing of Claude Code's in Codex's copy`);
   }
+  for (const n of MAP_PACK) {
+    assert.match(fs.readFileSync(path.join(t.dir(n), "agents", "openai.yaml"), "utf8"), /allow_implicit_invocation: false/, `${n}: typed only`);
+    assert.ok(fs.existsSync(path.join(t.dir(n), ".ad-skill.json")), `${n}: marked`);
+  }
   assert.ok(fs.existsSync(path.join(t.dir("verify-tests"), "references", "unit.md")), "references come along");
   const skill = fs.readFileSync(path.join(t.dir("verify-change"), "SKILL.md"), "utf8");
   assert.ok(skill.includes(`node "${path.join(t.adRoot, "memory", "launch", "run.mjs").replace(/\\/g, "/")}" verify plan`), "the engine is the launcher's verify verb");
@@ -83,7 +88,7 @@ test("uninstall removes the pack skill folders and the guard entry, keeps the ve
   assert.match(hookText(t), /tool\.before/, "the guard's entry is installed");
   t.lines.length = 0;
   assert.equal(await uninstall({ ctx: t.ctx, hosts: ["codex"] }), 0, t.text());
-  for (const n of [...COMMANDS, ...PACK, ...PLAN_PACK]) assert.ok(!fs.existsSync(t.dir(n)), `${n} removed`);
+  for (const n of [...COMMANDS, ...PACK, ...PLAN_PACK, ...MAP_PACK]) assert.ok(!fs.existsSync(t.dir(n)), `${n} removed`);
   assert.doesNotMatch(hookText(t), /tool\.before|tool\.after/, "the guard entry is gone");
   assert.ok(fs.existsSync(path.join(state, "proj-0123456789", "last-summary.md")), "state is data: kept without --purge-data");
   assert.match(t.text(), /Left on disk:[\s\S]*\/verify[^\n]*verification summaries, evidence and settings \(remove with uninstall --purge-data\)/);

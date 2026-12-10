@@ -35,7 +35,12 @@ const resolveImport = (file, spec) => rel(path.resolve(path.dirname(file), spec)
 test("only the review command's module reaches the apply engines; hooks, tools, submit and the server never do", () => {
   const importers = [];
   for (const f of walk(SRC)) for (const spec of importsOf(f)) if (resolveImport(f, spec) === "wrapup/apply.mjs") importers.push(rel(f));
-  assert.deepEqual(importers.sort(), ["wrapup/review.mjs"]);
+  // (plus `packs map adopt`, the user's own terminal command: it stores the adoption as a proposal and applies it with the review token
+     // reviewToken() gives it, the same gate; only packs/cli.mjs, the user's packs command, reaches it)
+  assert.deepEqual(importers.sort(), ["packs/cli/map.mjs", "wrapup/review.mjs"]);
+  const mapCli = [];
+  for (const f of walk(SRC)) for (const spec of importsOf(f)) if (resolveImport(f, spec) === "packs/cli/map.mjs") mapCli.push(rel(f));
+  assert.deepEqual(mapCli.sort(), ["packs/cli.mjs"], "the adopt command is reached by the packs command line only");
   const reviewers = [];
   for (const f of walk(SRC)) for (const spec of importsOf(f)) if (resolveImport(f, spec) === "wrapup/review.mjs") reviewers.push(rel(f));
   assert.deepEqual(reviewers.sort(), ["review.mjs"], "the review module is reached by the review command only (a dynamic import)");
