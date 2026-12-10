@@ -12,13 +12,13 @@
 import fs from "node:fs";
 import { contentFlags, texts } from "./screen.mjs";
 import { historyHashKey, keyedHash } from "../memory/proposal-tables.mjs";
-import { KINDS, bindKind, slotOf, augmentsFor, frozenCopy, countClass } from "./kinds.mjs";
+import { KINDS, bindKind, slotOf, augmentsFor, frozenCopy, countClass, tierRank } from "./kinds.mjs";
 import { parseAnswer, validateProposal, LIMITS } from "./schema.mjs";
 import { scrub, holdsSecret, holdsAnySecret } from "./scrub.mjs";
 import { applyEdits, unifiedDiff, withinDiffCap } from "./diff.mjs";
 import { closestSkill, inventory, parseSkill, NEAR_AT } from "./skills.mjs";
 import { matchingDoc, resolveDocTarget } from "./docs.mjs";
-import { addProposal, listProposals, duplicateOfPending, flaggedPendingCount, isRejected, supersedeOlder, unflaggedPendingCount } from "./store.mjs";
+import { addProposal, duplicateOfPending, flaggedPendingCount, isRejected, supersedeOlder, unflaggedPendingCount } from "./store.mjs";
 import { readConfig, kindEnabled, excluded, effectiveMode, backlogFor } from "./config.mjs";
 import { openContext, planRule } from "./instr.mjs";
 import { backlogLine, evalText, memoryTarget, resolveBacklog, resolveEval, resolveRetire, retireDiff } from "./places.mjs";
@@ -102,10 +102,25 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   if (pending >= MAX_PENDING) return { ok: true, saved, skipped: [{ why: "the review queue is full (30 waiting)" }], line: `wrapup_submit: nothing stored: ${MAX_PENDING} proposals already wait for the user's review.`, session };
   if (raw.length > LIMITS.hardProposals) skip(`more than ${LIMITS.hardProposals} proposals: only the first ${MAX_PER_SESSION} are considered`);
 
-  // D6: at most MAX_NONLEARNING_PER_SESSION non-learning proposals per session, counted from what this session already stored (whatever has
-  // become of it since) and what this call has saved; a learning is never counted. Composes with a pack's own, smaller cap (evolve's).
-  const otherBefore = session ? listProposals(cwd, { session }).filter((r) => countClass(r.kind) === "other").length : 0;
+  // D6: at most MAX_NONLEARNING_PER_SESSION proposals of a kind that is not a learning or a recurring mistake per run (the user's own typed
+  // run has an allowance of its own, so an automatic pass cannot use it up). Counted from the session's own counter in its state, not from
+  // the stored proposals, so clearing old records gives nothing back. Over the allowance the best (lowest tier, then earliest) are kept; the
+  // others are dropped, and their titles and kinds go in the session's overflow list for the review to show.
+  const runKey = state?.status === "typed" ? "typed" : "auto";
+  const otherBefore = Number(state?.submittedOther?.[runKey]) || 0;
+  const allowance = Math.max(0, MAX_NONLEARNING_PER_SESSION - otherBefore);
   const otherSaved = () => saved.filter((r) => countClass(r.kind) === "other").length;
+  const overCapReason = `over the ${MAX_NONLEARNING_PER_SESSION} non-learning proposals per session (learnings and recurring mistakes do not count; the lowest-risk ones are kept)`;
+  const overflow = [];
+  const overCap = new Set();
+  {
+    const candidates = raw.slice(0, LIMITS.hardProposals).map((item, i) => ({ item, i })).filter(({ item }) => item && countClass(item.kind) === "other" && validateProposal(item).ok && kindEnabled(item.kind, cfg));
+    if (candidates.length > allowance) {
+      const keep = new Set([...candidates].sort((a, b) => tierRank(a.item.kind) - tierRank(b.item.kind) || a.i - b.i).slice(0, allowance).map((c) => c.item));
+      for (const c of candidates) if (!keep.has(c.item)) overCap.add(c.item);
+    }
+  }
+  const noteOverflow = (p) => overflow.push({ title: String(p?.title ?? "").replace(/\s+/g, " ").slice(0, 120), kind: String(p?.kind ?? "").slice(0, 40) });
 
   const inv = inventory(cwd, { env });
   // The notes a proposal names (a recurring mistake, a stale note) are looked up once, in this project's own store.
@@ -126,8 +141,9 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
       skip(`${p.kind} is switched off`, p.title);
       continue;
     }
-    if (countClass(p.kind) === "other" && otherBefore + otherSaved() >= MAX_NONLEARNING_PER_SESSION) {
-      skip(`over the ${MAX_NONLEARNING_PER_SESSION} non-learning proposals per session (notes do not count)`, p.title);
+    if (overCap.has(item) || (countClass(p.kind) === "other" && otherSaved() >= allowance)) {
+      skip(overCapReason, p.title);
+      noteOverflow(p);
       continue;
     }
     // A secret the model reproduced is dropped, not stored (a lower-confidence one is redacted below).
@@ -186,7 +202,14 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   }
   if (session) {
     recordPass(cwd, { session, proposed: saved.length, kind: state?.status === "typed" ? "typed" : "auto", at: now });
-    updateSession(cwd, session, (s) => ({ ...s, submitted: (s.submitted ?? 0) + saved.length, brief_open: null }));
+    updateSession(cwd, session, (s) => ({
+      ...s,
+      submitted: (s.submitted ?? 0) + saved.length,
+      submittedOther: { ...(s.submittedOther ?? {}), [runKey]: (Number(s.submittedOther?.[runKey]) || 0) + otherSaved() },
+      // titles and kinds only, never proposals: what the cap dropped, for the review to name (at most 20 are kept)
+      ...(overflow.length ? { overflow: [...(s.overflow ?? []), ...overflow.map((o) => ({ ...o, at: now }))].slice(-20) } : {}),
+      brief_open: null,
+    }));
   }
   const by = {};
   for (const r of saved) by[KINDS[r.kind].label] = (by[KINDS[r.kind].label] ?? 0) + 1;

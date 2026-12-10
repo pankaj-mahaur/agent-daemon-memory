@@ -38,7 +38,7 @@ const seed = () => [
 test("the digest groups core kinds by family and a pack's kinds by the pack, most first", () => {
   const rows = seed();
   assert.equal(packDigest(rows), "map 3, handoff 1, notes 1, skills 1");
-  assert.deepEqual(["handoff", "map-doc", "skill-new", "doc-update", "learning", "memory-stale", "test-gap", "rule-suggest", "backlog-item", "eval-case", "setup-hint"].map(digestGroup), ["handoff", "map", "skills", "docs", "notes", "notes", "test gaps", "rules", "backlog", "evals", "hints"]);
+  assert.deepEqual(["handoff", "map-doc", "skill-new", "doc-update", "learning", "memory-stale", "test-gap", "rule-suggest", "backlog-item", "eval-case", "setup-hint"].map(digestGroup), ["handoff", "map", "skills", "docs", "notes", "memory", "test gaps", "rules", "backlog", "evals", "hints"]);
   assert.equal(packDigest([]), "");
 });
 
@@ -56,7 +56,7 @@ test("review --list prints the digest line before the rows, with the pending one
   assert.ok(!none.join("\n").includes("By pack"));
 });
 
-test("the interactive review shows the digest and `b PACK` picks that pack's tier A and B rows across pages, never tier C or flagged ones", async () => {
+test("the interactive review shows the digest and `b PACK` picks that pack's tier A and B rows on this page (like `a`), says how many are on other pages, never tier C or flagged ones", async () => {
   const rows = seed();
   for (let i = 0; i < 12; i++) add("map-doc", { text: `map section number ${i} is stale` }); // 15 map rows: more than a page
   updateProposal(P, rows[1].id, { flagged: true, flags: ["x"] });
@@ -65,9 +65,9 @@ test("the interactive review shows the digest and `b PACK` picks that pack's tie
   assert.equal(await runWrapupReview({ cwd: P, out: (l) => out.push(l), ask: async () => answers.shift() ?? "q", gate: async () => ({ refused: "no token here" }), isTTY: true, opts: {}, now: at + 1 }), 0);
   const text = out.join("\n");
   assert.match(text, /By pack: map 15, handoff 1, notes 1, skills 1/);
-  assert.match(text, /b PACK pick a whole pack's tier A\/B/);
-  // 15 map rows: 14 tier A (2 + 12 + ...) minus the flagged one = 13; the tier C map-fix is never batched
-  assert.match(text, /Picked 13 from map \(tier A and B; tier C and flagged rows stay unpicked/);
+  assert.match(text, /b PACK pick that pack's tier A\/B on this page/);
+  // 15 map rows sort first (the flagged map-doc, a map-doc, the tier C map-fix, then 12 map-docs): page one holds 10, so 8 can be picked there and 5 wait on page two
+  assert.match(text, /Picked 8 on this page from map, 5 more on other pages \(go there with n\) \(tier A and B; tier C and flagged rows stay unpicked/);
   assert.match(text, /Nothing to pick for skills \(names are in the By pack line; tier C and flagged rows are never batched\)/, "skills are tier C");
   assert.match(text, /Nothing to pick for nothing-here/);
 });
