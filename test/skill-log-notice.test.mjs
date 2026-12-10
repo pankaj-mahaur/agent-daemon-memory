@@ -71,8 +71,8 @@ test("with the log off there is no notice, even after something was recorded", {
 
 test("the pack registry carries the notice as the evolve pack's session line, with the cheap `has` check", async () => {
   const { fromPacks } = await import("../src/packs/registry.mjs");
-  const [row] = fromPacks("sessionLines");
-  assert.equal(row.pack, "evolve");
+  const row = fromPacks("sessionLines").find((x) => x.pack === "evolve");
+  assert.ok(row, "the evolve pack has a session line");
   assert.equal(row.item.slot, "notice");
   assert.equal(typeof row.item.has, "function");
 });
