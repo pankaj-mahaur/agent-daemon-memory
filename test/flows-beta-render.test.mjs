@@ -11,7 +11,7 @@ import { renderCursor } from "../src/flows/render-cursor.mjs";
 import { renderGemini } from "../src/flows/render-gemini.mjs";
 import { renderCopilot } from "../src/flows/render-copilot.mjs";
 import { SERVER_PLACEHOLDER } from "../src/flows/render-codex.mjs";
-import { COMMANDS } from "../src/memory-install/command-skills.mjs";
+import { COMMANDS, PACK_COMMANDS } from "../src/memory-install/command-skills.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -67,7 +67,8 @@ for (const [host, h] of Object.entries(HOSTS)) {
   test(`${host}: no duplicate listing, and memory's command names stay memory's`, () => {
     const names = Object.keys(h.tree).filter((p) => !p.endsWith(".json")).map((p) => p.replace(/^.*\//, "").replace(/\.(prompt|agent)?\.?(md|toml)$/, ""));
     assert.equal(new Set(names).size, names.length);
-    for (const c of COMMANDS) assert.ok(!names.some((n) => n === c || n === `flow-${c}`), c);
+    // (the packs' typed commands, e.g. plan, are Claude Code's and Codex's only: a beta host gets their MCP tools and nothing typed)
+    for (const c of COMMANDS.filter((x) => !PACK_COMMANDS.includes(x))) assert.ok(!names.some((n) => n === c || n === `flow-${c}`), c);
     assert.throws(() => renderBeta({ ...SRC, presets: [], blocks: [{ ...SRC.blocks[0], front: { ...SRC.blocks[0].front, name: "recall" } }] }, { host, spell: flatSpelling, args: "", command: ({ name }) => [name, ""], agent: ({ name }) => [name, ""] }), /already listed/);
   });
 

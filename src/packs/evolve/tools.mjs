@@ -18,9 +18,9 @@ const DEF = {
 };
 
 /** The tool body: → text. Never throws. */
-export async function skillsInsights(args = {}, { scope, env = process.env, cwd } = {}) {
+export async function skillsInsights(args = {}, { env = process.env, cwd } = {}) {
   try {
-    const dir = cwd || scope?.dir || env.CLAUDE_PROJECT_DIR || process.cwd();
+    const dir = cwd || env.CLAUDE_PROJECT_DIR || process.cwd();
     const { packSetting } = await import("../settings.mjs");
     if (packSetting("packs.enabled", { env }) === "off") return "The packs are switched off (packs.enabled=off), so there are no skill insights.";
     const { skillStats, renderStats } = await import("./insights.mjs");
@@ -34,4 +34,5 @@ export async function skillsInsights(args = {}, { scope, env = process.env, cwd 
   }
 }
 
-export const evolveTools = Object.freeze([Object.freeze({ ...DEF, run: (args, ctx) => skillsInsights(args ?? {}, { scope: ctx?.scope, env: ctx?.env }) })]);
+// `call(args, { cwd, env, meta, serverStart })`: the server has already refused an unbound or colliding folder, so `cwd` is the bound project.
+export const evolveTools = Object.freeze([Object.freeze({ def: Object.freeze(DEF), call: (args, ctx) => skillsInsights(args ?? {}, { cwd: ctx?.cwd, env: ctx?.env }) })]);

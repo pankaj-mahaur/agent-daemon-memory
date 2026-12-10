@@ -52,8 +52,8 @@ test("through the group: the header and the notice go out once; the second start
   const f = own();
   await indexed(f);
   await skillLogStep({ input: payloads.skillTool(f, "n2", "alpha"), host: "claude", env: f.env });
-  // (`available` reads the process env, where this test's root is not: the group is asked without it, as the line itself is tested above.)
-  const provider = [{ pack: "evolve", item: { ...noticeLine, available: undefined, run: (ctx) => noticeLine.run({ ...ctx, env: f.env }) } }];
+  // (`has` reads the process env, where this test's root is not: the group is asked without it, as the line itself is tested above.)
+  const provider = [{ pack: "evolve", item: { ...noticeLine, has: undefined, run: (ctx) => noticeLine.run({ ...ctx, env: f.env }) } }];
   const first = await renderPackGroup({ cwd: f.project, sessionId: "grp-1", source: "startup", env: f.env, providers: provider, claim: false });
   assert.match(first ?? "", /Notes from earlier sessions/);
   assert.match(first ?? "", /skill usage log on: hashes and skill names only/);
@@ -69,10 +69,10 @@ test("with the log off there is no notice, even after something was recorded", {
   assert.equal(await noticeLine.run({ env: { ...f.env, AD_EVOLVE_LOG: "off" } }), null);
 });
 
-test("the pack registry carries the notice as the evolve pack's session line, with the cheap `available` check", async () => {
+test("the pack registry carries the notice as the evolve pack's session line, with the cheap `has` check", async () => {
   const { fromPacks } = await import("../src/packs/registry.mjs");
   const [row] = fromPacks("sessionLines");
   assert.equal(row.pack, "evolve");
   assert.equal(row.item.slot, "notice");
-  assert.equal(typeof row.item.available, "function");
+  assert.equal(typeof row.item.has, "function");
 });

@@ -10,6 +10,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { makeContext, install } from "../src/memory-install/install.mjs";
 import { doctor } from "../src/memory-install/doctor.mjs";
+
+/** The package's own version: the "current" a fixture means, so a release bump needs no edit here. */
+export const PKG_VERSION = JSON.parse(fs.readFileSync(fileURLToPath(new URL("../package/package.json", import.meta.url)), "utf8")).version;
 import * as F from "../src/memory-install/flows-install.mjs";
 
 const SHIM = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "fake-claude.mjs");
@@ -63,7 +66,7 @@ export function home({ claude = true, codex = false, noSetup = !claude } = {}) {
 }
 
 /** Memory on the plugin route for Claude Code: the memory plugin is recorded and enabled, as /plugin install leaves it. */
-export function withMemoryPlugin(t, version = "3.4.0") {
+export function withMemoryPlugin(t, version = PKG_VERSION) {
   const dir = path.join(t.h, ".claude");
   const installPath = path.join(dir, "plugins", "cache", "agent-daemon", "agent-daemon-memory", version);
   fs.mkdirSync(path.join(installPath, ".claude-plugin"), { recursive: true });

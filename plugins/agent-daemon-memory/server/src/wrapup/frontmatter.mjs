@@ -155,3 +155,129 @@ export function parseFrontMatter(text) {
   }
   return out;
 }
+
+const HYPHENS = /[\u2010-\u2015\u2212\ufe58\ufe63\uff0d]/g;
+const NORM_POWERS = [
+  ["allowed-tools", /(?<![a-z0-9])allowed[-_ ]?tools["']?[ \t]*:/i],
+  ["hooks", /(?<![a-z0-9])hooks["']?[ \t]*:/i],
+  ["context", /(?<![a-z0-9])context["']?[ \t]*:/i],
+  ["agent", /(?<![a-z0-9])agent["']?[ \t]*:/i],
+  ["shell", /(?<![a-z0-9])shell["']?[ \t]*:/i],
+];
+
+/**
+ * The powers a text names after the YAML spellings of a key are folded away: escapes decoded ("allowed\x2dtools"), compatibility forms and
+ * hyphen look-alikes folded, invisible characters dropped, an anchor or a tag before a key dropped (`&k allowed-tools:`, `!!str allowed-tools:`),
+ * a `? key` complex key and a value on the next line (`allowed-tools` newline `: Bash`) joined up, and a key inside a flow mapping read as
+ * a key (`{allowed-tools: Bash}`). A second reading beside the strict front matter reader: whatever either one finds is a power.
+ */
+export function foldedPowers(text) {
+  const t = foldText(text);
+  return NORM_POWERS.filter(([, re]) => re.test(t)).map(([name]) => name);
+}
+
+/** The text with the YAML spellings folded away (see foldedPowers). `keepCase`: leave the case (a value is compared as written). */
+function foldText(text, keepCase = false) {
+  let t = String(text ?? "")
+    .replace(/\\x([0-9a-fA-F]{2})|\\u([0-9a-fA-F]{4})|\\U([0-9a-fA-F]{8})/g, (_, a, b, c) => {
+      const cp = parseInt(a ?? b ?? c, 16);
+      return cp <= 0x10ffff ? String.fromCodePoint(cp) : "";
+    })
+    .normalize("NFKC")
+    .replace(/[\p{Cf}\u00ad]/gu, "")
+    .replace(HYPHENS, "-")
+    .replace(/\r\n?/g, "\n");
+  if (!keepCase) t = t.toLowerCase();
+  return t.replace(/\n[ \t]*:/g, ":").replace(/(^|[\s{,\[])[&!][^\s:,{}\[\]]*[ \t]+/gm, "$1").replace(/(^|\n)[ \t]*\?[ \t]+/g, "$1");
+}
+
+/** The block between the `---` lines of a file's front matter, or "" (an unclosed one reads to the end). */
+export const frontMatterBlock = (text) => {
+  const t = String(text ?? "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const open = /^[ \t\n]*---[ \t]*\n/.exec(t);
+  if (!open) return "";
+  const rest = t.slice(open[0].length);
+  const close = /^---[ \t]*$/m.exec(rest);
+  return close ? rest.slice(0, close.index) : rest;
+};
+
+// ---- what a file's powers are, and how they change -------------------------------------------------------------------------------
+
+const POWER_NAMES = ["allowed-tools", "hooks", "context", "agent", "shell"];
+const PREV_LINE = /(?:^|\n)[ \t]*/.source;
+const LINE_START_POWERS = [
+  ["allowed-tools", new RegExp(`${PREV_LINE}["']?allowed[-_ ]?tools["']?[ \\t]*:`, "gi")],
+  ["hooks", new RegExp(`${PREV_LINE}["']?hooks["']?[ \\t]*:`, "gi")],
+  ["context", new RegExp(`${PREV_LINE}["']?context["']?[ \\t]*:`, "gi")],
+  ["agent", new RegExp(`${PREV_LINE}["']?agent["']?[ \\t]*:`, "gi")],
+  ["shell", new RegExp(`${PREV_LINE}["']?shell["']?[ \\t]*:`, "gi")],
+];
+
+/** The value that follows a key: the rest of its line and the lines under it (indented, or list items), whitespace collapsed. */
+function valueAfter(text, at) {
+  const lines = text.slice(at).split("\n");
+  const out = [lines[0]];
+  for (const l of lines.slice(1)) {
+    if (/^[ \t]+\S/.test(l) || /^-[ \t]/.test(l)) out.push(l);
+    else if (!l.trim()) continue;
+    else break;
+  }
+  return out.join(" ").replace(/\s+/g, " ").trim();
+}
+
+/** Every command a file runs inline: `!`cmd``, a double-tick form, a `! ` before the tick, and a ```! block (the text up to its close). */
+export function shellCommands(text) {
+  const t = String(text ?? "").replace(/\r\n?/g, "\n");
+  const out = new Set();
+  for (const m of t.matchAll(/!\s?(`{1,2})([\s\S]+?)\1/g)) out.add(m[2].replace(/\s+/g, " ").trim());
+  for (const m of t.matchAll(/`{3,}[ \t]*!([\s\S]*?)(?:`{3,}|$)/g)) out.add(m[1].replace(/\s+/g, " ").trim() || "(empty block)");
+  return out;
+}
+
+/**
+ * Each power a file carries and its value(s): Map name → Set of normalised values. Read from every `---` delimited block (a second document or
+ * a later block counts: the first reads the key anywhere in a line, as foldedPowers does, the others at the start of a line) and from the strict
+ * reader's list (a power it names that the folded reading did not see has the value "").
+ */
+export function powerValues(text) {
+  const t = String(text ?? "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const out = new Map();
+  const add = (name, v) => {
+    if (!out.has(name)) out.set(name, new Set());
+    out.get(name).add(v);
+  };
+  const segs = t.split(/^[ \t]*---[ \t]*$/m);
+  segs.forEach((seg, i) => {
+    if (i === 0 && segs.length > 1 && !seg.trim()) return;
+    const folded = foldText(seg, true);
+    if (i <= 1) {
+      for (const [name, re] of NORM_POWERS) for (const m of folded.matchAll(new RegExp(re.source, "gi"))) add(name, valueAfter(folded, m.index + m[0].length));
+    } else {
+      for (const [name, re] of LINE_START_POWERS) for (const m of folded.matchAll(re)) add(name, valueAfter(folded, m.index + m[0].length));
+    }
+  });
+  for (const n of parseFrontMatter(t).powers) if (!out.has(n)) add(n, "");
+  return out;
+}
+
+/**
+ * What a change adds to a file's powers: [{ name, how: "adds" | "changes" }] for every power (allowed-tools, hooks, context, agent, shell) that the
+ * result carries with a value the file did not, and for inline shell any command the file did not run. A power that is only removed, or kept
+ * as it was, is not listed. `how` is "changes" when the file already carried that power with another value.
+ */
+export function powerChanges(baseText, resultText) {
+  const a = powerValues(baseText);
+  const b = powerValues(resultText);
+  const out = [];
+  for (const name of POWER_NAMES) {
+    const had = a.get(name);
+    const now = b.get(name);
+    if (!now) continue;
+    const fresh = [...now].filter((v) => !had?.has(v));
+    if (fresh.length) out.push({ name, how: had && had.size ? "changes" : "adds" });
+  }
+  const ran = shellCommands(baseText);
+  const fresh = [...shellCommands(resultText)].filter((c) => !ran.has(c));
+  if (fresh.length) out.push({ name: "inline shell", how: ran.size ? "changes" : "adds" });
+  return out;
+}

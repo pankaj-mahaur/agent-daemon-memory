@@ -26,10 +26,10 @@ export function noticeAvailable(env = process.env) {
   }
 }
 
-/** The session line row: { slot: "notice", available, run }. */
+/** The session line row: { slot: "notice", has, run }. `has` is the cheap check: no notice to show means the line costs a start nothing. */
 export const noticeLine = Object.freeze({
   slot: "notice",
-  available: () => noticeAvailable(),
+  has: () => noticeAvailable(),
   run: async (ctx) => {
     const env = ctx?.env ?? process.env;
     if (!noticeAvailable(env)) return null;
