@@ -47,7 +47,9 @@ export async function briefTool({ cwd, scope = "full", last = false, session: ho
   if (!last && !["typed", "blocked"].includes(cur.status ?? "")) updateSession(cwd, cur.session, (s) => ({ ...s, status: "typed", typed_at: now }));
   const journal = await readJournal({ cwd }).catch(() => null);
   const notes = scope === "lessons" ? null : await notesForBrief(cwd).catch(() => null);
-  const brief = buildBrief({ cwd, session, scope: scope === "lessons" ? "lessons" : "full", journal, notes, lastAssistant, env, now });
+  // The packs' brief blocks (the evolve pack's local evidence): data like the rest of the brief; one that fails adds nothing.
+  const blocks = scope === "lessons" ? [] : await import("../packs/brief-blocks.mjs").then((m) => m.collectBriefBlocks({ cwd, session: session.session, env, now })).catch(() => []);
+  const brief = buildBrief({ cwd, session, scope: scope === "lessons" ? "lessons" : "full", journal, notes, lastAssistant, blocks, env, now });
   saveBrief(cwd, brief, session);
   // One open brief per session: a submit answers it once (a malformed answer leaves it open to retry).
   updateSession(cwd, session.session, (s) => ({ ...s, brief_open: brief.id }));

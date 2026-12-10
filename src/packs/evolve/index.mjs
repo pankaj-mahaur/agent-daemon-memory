@@ -1,4 +1,4 @@
-// The evolve pack's registrations (plugin-packs-2 plan, 3.2): the skill usage log and index (E1), later the local research evidence (E1L).
+// The evolve pack's registrations (plugin-packs-2 plan, 3.2): the skill usage log and index (E1) and the local research evidence (E1L).
 // The shared files read only these fields, so a lane edits this file and its own new files, not the shared ones.
 //   steps, typedHandlers, typed, tools   hook steps, typed commands and MCP tools
 //   kinds                                wrap-up kind rows and augment rows (src/wrapup/kinds.mjs)
@@ -8,13 +8,16 @@
 // The hook rows themselves are in hooks/step-table.mjs (inline: it imports nothing, and lazy-loads ./hooks.mjs); the pack's registrations are these fields.
 import { evolveTools } from "./tools.mjs";
 import { noticeLine } from "./notice.mjs";
+import { kinds as evolveKinds } from "./kinds.mjs";
 
 export const steps = ["skill-log", "skill-log-prompt", "skill-index-refresh"];
 export const typedHandlers = [];
 export const typed = [];
 export const tools = [...evolveTools];
-export const kinds = [];
-export const briefBlocks = [];
+export const kinds = [...evolveKinds];
+// The brief's evolve block (E1L): local evidence for recurring lessons, at most 2,000 characters. Lazy: the block loads the database and the
+// skill folders only when a brief is built.
+export const briefBlocks = [{ name: "evolve", title: "skill evolution: local evidence for recurring lessons", max: 2000, run: (ctx) => import("./block.mjs").then((m) => m.evolveBlock(ctx)) }];
 export const sessionLines = [noticeLine];
 export const skills = [];
 export const stores = [];

@@ -66,6 +66,13 @@ package scripts and lock files, `.env*`, `.git/`, `CLAUDE.md` / `AGENTS.md` / `G
 (except a `rule-suggest` line in the first two, outside ad's blocks), the plugin's own files. Commits, pushes and deploys are never proposals. At most 8 proposals
 per session, of which at most 3 are of a kind other than learning and recurring-mistake (a skill, a doc, a handoff, a memory-file or memory-stale line, a pack's kind; learnings and recurring mistakes are unlimited within the 8). The model is told so in the schema and the tool description. Each proposal is first checked on its own (invalid, a secret, excluded, rejected before, already waiting); then, over the 3, the lowest-risk survivors are kept (tier A, then B, then C, a flagged one after the clean ones; the order the model gave breaks ties within a tier) and the rest are dropped with a reason, their titles and kinds noted in the session so that review names them ("N proposals were over the per-session cap"). The count is the session's own counter, so clearing old records gives no slot back, and your own typed wrap-up has an allowance of 3 apart from the automatic pass's (known limit: the global 8 per session is shared between automatic and typed runs, so one that fills it leaves the other none). 6 KB per body, 200 lines per diff, 30 waiting in all.
 
+**Skills from local evidence (local only by default).** The brief also carries a short "skill evolution" block (at most 2,000
+characters): the lessons this project keeps coming back to (3 or more items over 2 or more sessions in 30 days), the repo files they
+touch, the verify results of those sessions and the closest existing skill. It is built from this machine's learnings, queue, saved
+briefs and verify results only; nothing is fetched. The screen flags `allowed-tools`, hooks and inline shell in any skill proposal (judged on the file a change would leave); one made from a
+cluster is refused at submit for those and for scripts, and also names the cluster id, carries provenance and a `version` in its front matter, and is limited to 2 a
+session; the checks refuse anything else at submit. See [skill evolution](skill-evolution.md). `evolve.research=off` removes the block.
+
 A draft skill that overlaps an existing one with a similarity of 0.70 or more is rewritten into an update of that
 skill (0.45 to 0.70 stays new, with the closest match named). A new doc that repeats an existing doc's
 name or heading becomes an edit of it. A proposal you rejected before is not proposed again.

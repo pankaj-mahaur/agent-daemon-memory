@@ -2,7 +2,7 @@
 
 **The skill usage log is on by default. It stores hashes and skill names only, on this machine, outside your repository. Turn it off with `packs config evolve.log=off` (tightening is free, no code needed): with that setting nothing is written, not the log, not the scratch files, not the index.**
 
-This is the first half of "keep skills good from what actually happens". It records which skills fire, notices when a skill should have fired and did not, notices corrections that follow a skill, and reads verify results back. All of it is **local only by default**: nothing is sent anywhere, no model reads it, and no hook calls a model or the network. (The second half, the local research that turns recurring lessons into reviewed skill proposals, is described at the end.)
+This is the first half of "keep skills good from what actually happens". It records which skills fire, notices when a skill should have fired and did not, notices corrections that follow a skill, and reads verify results back. All of it is **local only by default**: nothing is sent anywhere, no model reads it, and no hook calls a model or the network. (The second half, the local research that turns recurring lessons into reviewed skill proposals, is described under "Local research" below. It is local only by default too.)
 
 ## What is recorded
 
@@ -51,6 +51,30 @@ The plugin's hooks do this (the ad-only setup has no such hook). The Read entry 
 - The miss detector and the votes are proxies. They suggest where to look; they do not prove a skill is good or bad.
 - No skill is ever changed, created or removed from this data alone. Proposals come from the wrap-up review (below), and you apply or reject each one.
 
+## Local research: evidence for a skill proposal
+
+**Local only by default: nothing leaves your machine, and no model or network is used to gather it.** When the session-end learning loop builds its brief (see [session-end learning](session-end.md)), the plugin adds one block of at most 2,000 characters, "skill evolution", made only from what this machine already holds:
+
+- **Recurrence.** Accepted learnings (corrections included) and `skill-lesson` candidates from the last 30 days are grouped by word overlap. A group is a *cluster* only when it has 3 or more items over 2 or more sessions; a one-off stays a memory note. Each cluster gets an id, `ev-` and eight hex digits.
+- **Repo files.** The files the cluster touches: first the file tags on its learnings (the same tags `memory_files` searches). Wrap-up learnings carry no file tags, so with none the block falls back to the files those sessions' briefs say the agent touched, and says "no file evidence in the learnings' tags" so you know which it is. With neither, "no file evidence".
+- **Verify and test results** recorded for those sessions, newest first.
+- **The closest existing skill**, with a hint: edit it (the usual case), create a new one (nothing close), or consider retiring it (many corrections in its fires, from the usage log above).
+
+The wrap-up screen flags powers in every skill proposal (a flagged proposal is stored with its reasons and can never be applied), and one made from a cluster is held to more, at submit (refused, not just flagged):
+
+1. **No powers**: no `allowed-tools`, hooks, scripts (a `scripts/...` file), inline shell (`!`) or the other keys that change what a skill may do, in any YAML spelling, and a new skill's front matter must read cleanly. A change to an existing skill is judged on the file it would leave. 
+2. The proposal cites **one** cluster id, and every id it cites must be a cluster the last brief *showed* (the brief's evidence is kept for a day and for 30 days at most; ask for the brief again after that).
+3. **Provenance in the front matter**: a `version`, and `metadata` with the cluster id, the item and session counts the evidence states, and the date. The brief gives the exact lines. A change to an existing skill must leave a higher `version` and the same provenance in the front matter of the result; a lesson must end with the cluster id.
+4. At most 2 such proposals count for one session (inside the loop's cap of 3 non-learning proposals), whatever their status: a rejected or replaced one still counts.
+
+File and skill names the block shows are quoted and capped; one that holds a line break or another control character is left out, so a hostile file name cannot pose as the brief's own markers.
+
+You still review every one, and apply and undo work as for any skill. Apply says what the provenance records.
+
+Not in this part: a trigger regression gate, a generated-skill listing budget, and the opt-in web research. `evolve.research=off` removes the block altogether (free to set); `evolve.research=web` is not used yet.
+
+A proposal that cites no cluster id is the loop's ordinary one: flagged by the screen if it carries a power, as before.
+
 ## Where it plugs in
 
-`src/packs/evolve/` (the log, votes, hooks, the tool), `src/packs/skill-index.mjs`, and `src/packs/trigger-score.mjs`, the one shared scorer that the wrap-up loop's skill dedup also uses.
+`src/packs/evolve/` (the log, votes, hooks, the tool; `cluster`, `evidence`, `block`, `kinds`, `provenance`, `powers` for the local research), `src/packs/skill-index.mjs`, `src/packs/brief-blocks.mjs`, and `src/packs/trigger-score.mjs`, the one shared scorer that the wrap-up loop's skill dedup also uses.

@@ -378,6 +378,11 @@ repository; they are in the packs' store list, so forget, purge, export and unin
 that write it read the settings, the index and one scratch file: no SQLite, no git, no model and no network
 (`test/skill-log-latency.test.mjs` checks the import graph). A skill is never created, changed or removed from this data alone.
 
+Skills made from local evidence (the wrap-up brief's "skill evolution" block) are held to a stricter rule than other skill proposals: one
+that cites an evidence cluster and carries `allowed-tools`, hooks, scripts or inline shell is refused at submit, not just flagged
+(`test/evolve-refuse-powers.test.mjs`), and it must carry provenance. Gathering that evidence uses no network and no model
+(`test/evolve-no-network.test.mjs` checks the import graph). Every proposal is still yours to review, apply and undo.
+
 ## Flows: workspaces, Apply and undo
 
 A flows run works in its own git worktree, and a run agent can write there. So git's own state and what

@@ -36,8 +36,9 @@ const quote = (s) => s.replace(/\r?\n/g, " ⏎ ");
  * @param {"full"|"lessons"} [i.scope]
  * @param {{entries:object[]}|null} [i.journal]  learnings already captured (the caller reads the journal)
  * @param {string} [i.lastAssistant]  the hook's last_assistant_message when there is no transcript
+ * @param {{title:string, text:string}[]} [i.blocks]  the packs' brief blocks (packs/brief-blocks.mjs), already clipped: one section each, after the places
  */
-export function buildBrief({ cwd, session, scope = "full", journal = null, notes = null, lastAssistant = "", env = process.env, now = Date.now() }) {
+export function buildBrief({ cwd, session, scope = "full", journal = null, notes = null, lastAssistant = "", blocks = [], env = process.env, now = Date.now() }) {
   const t = readTranscript(session.transcript);
   const git = changedSince(cwd, session.head);
   const touched = [...new Set(t.edits.map((f) => rel(cwd, f)))];
@@ -130,6 +131,7 @@ export function buildBrief({ cwd, session, scope = "full", journal = null, notes
     clip(capturedText, SECTION.captured),
     "## notes and places proposals may name",
     clip(places, SECTION.places),
+    ...(Array.isArray(blocks) ? blocks.flatMap((b) => [`## ${String(b.title).replace(/[\r\n]+/g, " ").slice(0, 100)}`, String(b.text)]) : []),
     "## trimmed transcript",
     clip(transcript, SECTION.transcript),
     "=== END DATA ===",

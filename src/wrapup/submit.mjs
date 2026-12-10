@@ -175,7 +175,7 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
     // What steers future agents (a skill, a rule, a memory line) must rest on what the user typed.
     if (needsEvidence && KINDS[p.kind].steers && p.evidence_from && p.evidence_from !== "your typed turns") flags.push("not all its evidence is from your own typed turns (it steers future agents)");
 
-    const resolved = resolveTarget({ cwd, p, inv, env, cfg, notes });
+    const resolved = resolveTarget({ cwd, p, inv, env, cfg, notes, batch: survivors.map((x) => x.p) }); // (`batch`: the earlier survivors of this submit, for a pack's per-session cap)
     if (!resolved.ok) {
       skip(resolved.why, p.title);
       continue;
@@ -397,6 +397,7 @@ bindKind("resolve", RESOLVERS);
  * an existing file, the diff for the review, and the dedup rewrites (a skill-new at 70% or more or a
  * doc-new that repeats a doc becomes an update). The kind's own row does it (resolve); a pack's augment
  * rows then run on the result and may refuse it. A kind with no file to hash passes through.
+ * `batch` (optional): the proposals of this same submit that passed their checks before this one, in order; an augment gets a frozen copy.
  */
 export function resolveTarget(args) {
   const ctx = { ...args, notes: args.notes ?? new Map() };
@@ -411,7 +412,7 @@ export function resolveTarget(args) {
     if (!r.ok) break;
     let verdict;
     try {
-      verdict = aug({ ...ctx, p: frozenCopy(r.p) }, frozenCopy(r));
+      verdict = aug({ ...ctx, p: frozenCopy(r.p), batch: frozenCopy(ctx.batch ?? []) }, frozenCopy(r));
     } catch {
       return { ok: false, why: "a check on this kind failed to run" };
     }

@@ -26,7 +26,8 @@ test("the map pack registered its augment on doc-new and doc-update, and on noth
   assert.equal(augmentsFor("doc-update", "resolve").length, 1);
   assert.equal(augmentsFor("doc-new", "afterApply").length, 1);
   assert.equal(augmentsFor("learning", "resolve").length, 0);
-  assert.equal(augmentsFor("skill-update", "resolve").length, 0);
+  // (the evolve pack's own augment (E1L) is the one on the skill kinds; the map pack adds none there)
+  assert.equal(augmentsFor("skill-update", "resolve").length, 1);
 });
 
 test("a new map with resolvable anchors passes, and the proposal comes back as the doc kinds made it", () => {
