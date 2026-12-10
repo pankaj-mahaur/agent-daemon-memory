@@ -7,17 +7,30 @@ import { PACKS, PACK_FIELDS, fromPacks } from "../src/packs/registry.mjs";
 import { KIND_NAMES, registerKindsForTest } from "../src/wrapup/kinds.mjs";
 import { PACK_TOOLS, TOOLS, RECORD_TOOLS, WRAPUP_TOOLS, buildPackTools } from "../src/mcp/tools.mjs";
 
-test("four packs, each exporting every field as a list; the plan (PL1) and handoff (H1) packs fill some, the others are still empty", () => {
+test("four packs, each exporting every field as a list; the plan (PL1), handoff (H1) and map (M1) packs fill some, the evolve pack is still empty", () => {
   assert.deepEqual(PACKS.map((p) => p.name), ["plan", "handoff", "map", "evolve"]);
   assert.deepEqual([...PACK_FIELDS], ["steps", "typedHandlers", "typed", "tools", "kinds", "briefBlocks", "sessionLines", "skills", "stores"]);
   for (const p of PACKS) for (const f of PACK_FIELDS) assert.ok(Array.isArray(p[f]), `${p.name}.${f}`);
-  const filled = { plan: ["typed", "tools", "sessionLines", "skills"], handoff: ["tools", "kinds", "sessionLines"] };
+  // one line per pack, so a pack's part adds its own line and none of the others'
+  const filled = {
+    plan: ["typed", "tools", "sessionLines", "skills"],
+    handoff: ["tools", "kinds", "sessionLines"],
+    map: ["typed", "tools", "kinds", "sessionLines", "skills"],
+  };
   for (const p of PACKS) for (const f of PACK_FIELDS) if (!(filled[p.name] ?? []).includes(f)) assert.deepEqual(p[f], [], `${p.name}.${f}`);
-  assert.deepEqual(fromPacks("typed").map((x) => x.item.command), ["plan"]);
-  assert.deepEqual(fromPacks("tools").map((x) => x.item.def.name), ["plan_get", "plan_write", "handoff_get"]);
-  assert.equal(fromPacks("kinds").length, 1);
-  assert.deepEqual(fromPacks("sessionLines").map((x) => x.item.slot), ["plan", "handoff"]);
-  assert.deepEqual(fromPacks("skills").map((x) => x.item.name), ["plan-change", "plan-write", "plan-track"]);
+  const of = (pack, f) => fromPacks(f).filter((x) => x.pack === pack).map((x) => x.item);
+  assert.deepEqual(of("plan", "typed").map((x) => x.command), ["plan"]);
+  assert.deepEqual(of("plan", "tools").map((x) => x.def.name), ["plan_get", "plan_write"]);
+  assert.deepEqual(of("plan", "sessionLines").map((x) => x.slot), ["plan"]);
+  assert.deepEqual(of("plan", "skills").map((x) => x.name), ["plan-change", "plan-write", "plan-track"]);
+  assert.deepEqual(of("handoff", "tools").map((x) => x.def.name), ["handoff_get"]);
+  assert.equal(of("handoff", "kinds").length, 1);
+  assert.deepEqual(of("handoff", "sessionLines").map((x) => x.slot), ["handoff"]);
+  assert.deepEqual(of("map", "typed").map((x) => x.command), ["map"]);
+  assert.deepEqual(of("map", "tools").map((x) => x.def.name), ["map_get"]);
+  assert.deepEqual(of("map", "sessionLines").map((x) => x.slot), ["map"]);
+  assert.deepEqual(of("map", "skills").map((x) => x.name), ["map-write"]);
+  assert.deepEqual(of("map", "kinds").map((x) => x.augment), [["doc-new", "doc-update"]]);
   for (const f of ["steps", "typedHandlers", "briefBlocks", "stores"]) assert.deepEqual(fromPacks(f), []);
   assert.throws(() => fromPacks("nope"), /unknown field/);
   assert.equal(Object.isFrozen(PACKS), true);
