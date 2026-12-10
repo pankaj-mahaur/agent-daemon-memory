@@ -21,7 +21,7 @@ import { ensureRulesTables } from "./rules-tables.mjs";
 import { ensureFlowSkillTables } from "./flow-skill-tables.mjs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { adRoot, legacyAdRoots } from "../ad-root.mjs";
 import { availableDrivers, openDatabase } from "./driver.mjs";
 import { migrateProjectIds, syncProjectKeys } from "./project-db.mjs";
@@ -414,13 +414,21 @@ export async function schemaState(dbPath = defaultDbPath(), { env = process.env,
  * path is unsafe: another process may have opened the store since our check and committed into that -wal (a store's first
  * creation by the detached migrate job races exactly this), and unlinking it loses the commit. So let SQLite do it: a read-write
  * open that only reads, closed at once. The last connection to close checkpoints and removes both files under SQLite's own
- * locks; with any other connection open they stay for it. Never creates a store; a failure leaves the (empty) files, which any
+ * locks; with any other connection open they stay for it. Never creates a store, and never runs when a non-empty -wal is left to
+ * replay (see below); a failure leaves the (empty) files, which any
  * opener reuses.
  */
 export async function releaseSidecars(dbPath, created = ["-wal", "-shm"]) {
   if (!created.length || !existsSync(dbPath)) return;
+  // Only when there is no log to replay: a -wal with frames and no -shm (a crash, a copied or restored store) is recovered and
+  // checkpointed into the main file by a read-write open, and a version check must never change a store (a newer one least of all).
   try {
-    const raw = await openDatabase(dbPath, { mustExist: true });
+    if (existsSync(dbPath + "-wal") && statSync(dbPath + "-wal").size > 0) return;
+  } catch {
+    return;
+  }
+  try {
+    const raw = await openDatabase(dbPath, { mustExist: true, busyTimeoutMs: 200 });
     try {
       // A connection attaches the WAL only on its first read: without one there is nothing for its close to clean up.
       raw?.prepare("SELECT count(*) FROM sqlite_master").get();
