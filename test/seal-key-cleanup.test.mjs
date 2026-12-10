@@ -132,6 +132,7 @@ test("after a failed no-link write the file is removed only if it is still the o
     const file = SEAL.keyPath(root);
     const rival = "ef".repeat(32);
     let first = true;
+    let failed = false;
     const fsx = {
       ...fs,
       linkSync: () => { throw err("EPERM"); },
@@ -139,10 +140,18 @@ test("after a failed no-link write the file is removed only if it is still the o
         // the temp file's write goes through; the final path's write fails
         if (first) { first = false; return fs.writeSync(fd, data, ...rest); }
         if (rivalWins) {
-          fs.writeFileSync(`${file}.rival`, rival);
-          fs.renameSync(`${file}.rival`, file); // a rival's file now at the path (a new inode; ours is still open)
+          fs.writeFileSync(`${file}.rival`, rival); // a new inode, made while ours still exists
+          failed = true;
         }
         throw err("ENOSPC");
+      },
+      // (Windows can't rename over an open file, so the rival takes the path once this writer has closed its descriptor, as a real rival could.)
+      closeSync: (fd) => {
+        fs.closeSync(fd);
+        if (failed) {
+          failed = false;
+          fs.renameSync(`${file}.rival`, file);
+        }
       },
     };
     assert.throws(() => readOrCreate(file, newKey, { fsx, valid: hexOfLength(64) }), /ENOSPC/);
