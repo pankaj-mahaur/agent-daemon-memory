@@ -16,4 +16,4 @@ node "${CLAUDE_PLUGIN_ROOT}/server/verify.mjs" run --budget full --session "${CL
 - Never call a check passed that the summary doesn't show as passed. "No applicable technique" or "no tests" is not a pass: say so.
 - When a check failed, offer to fix the code, not the test. Don't loosen, skip or delete a test to make it pass.
 - If it fails because the engine is missing (module not found for verify.mjs, or an unknown `verify` command), tell the user: "The verification engine is not installed yet: update the package." Don't try to run checks another way.
-- If it fails for another reason, show the error and suggest `npx -y agent-daemon-memory@3.4.0 doctor` in the user's own terminal.
+- If it fails for another reason, show the error and suggest `npx -y agent-daemon-memory@3.4.1 doctor` in the user's own terminal.
