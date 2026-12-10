@@ -31,6 +31,13 @@ export const hexOfLength = (n) => {
   return (v) => re.test(v);
 };
 
+/**
+ * Is this content the start of a value of `n` hex characters that a writer died before finishing: only hex characters (either case), and fewer than n?
+ * (The one kind of never-valid content a heal may replace. A longer file, or one with anything else in it, may be a real secret written another way:
+ * uppercase, a trailing note. That is the user's to look at, never replaced.)
+ */
+export const hexPartialOf = (n) => (v) => /^[0-9a-fA-F]+$/.test(v) && v.length < n;
+
 /** Remove `p` (a file or a folder), retrying where Windows briefly locks it, and let it go if it still won't: never throws. */
 export function removeQuiet(p, { fsx = nodeFs } = {}) {
   for (let i = 0; i < 20; i++) {
@@ -79,10 +86,11 @@ export function sweepTemps(file, { fsx = nodeFs, olderMs = STALE_MS } = {}) {
  * heal: a file that is still empty after the wait (a writer that died, an older non-atomic create) is replaced, whole, under a lock:
  * only the user-only paths ask for this (a reader that merely wants the value must not rewrite a key).
  * valid: does this content have the shape the value should have (default: not empty). A file that is there with content that never becomes
- * valid is returned as it is, for the caller to refuse; it is not replaced.
+ * valid is returned as it is, for the caller to refuse; it is not replaced, unless `partial(content)` says it is the unfinished start of a value
+ * (see hexPartialOf) and the file is older than STALE_MS: then a heal caller keeps a copy beside it (`<file>.invalid.<ms>`) and replaces it.
  * fsx: the file system (a test's stand-in); defaults to node's.
  */
-export function readOrCreate(file, make, { heal = false, fsx = nodeFs, valid = (v) => v.length > 0 } = {}) {
+export function readOrCreate(file, make, { heal = false, fsx = nodeFs, valid = (v) => v.length > 0, partial = () => false } = {}) {
   // { state: "ok" | "absent" | "empty" | "invalid", value }
   const read = () => {
     let last = null;
@@ -207,7 +215,18 @@ export function readOrCreate(file, make, { heal = false, fsx = nodeFs, valid = (
         try {
           v = fsx.readFileSync(file, "utf8").trim();
         } catch {}
-        if (v && valid(v)) return; // it became a value while we took the lock
+        if (v && (valid(v) || !partial(v))) return; // it became a value while we took the lock, or is not an unfinished write
+        // Keep what was there before it is replaced (never lose bytes): if the copy can't be made, the file stays.
+        let kept = false;
+        for (let i = 0; i < 5 && !kept; i++) {
+          try {
+            fsx.copyFileSync(file, `${file}.invalid.${Date.now() + i}`, nodeFs.constants.COPYFILE_EXCL);
+            kept = true;
+          } catch (e) {
+            if (e.code !== "EEXIST") return;
+          }
+        }
+        if (!kept) return;
       }
       tmp = writeTmp(make());
       for (let i = 0; ; i++) {
@@ -236,7 +255,7 @@ export function readOrCreate(file, make, { heal = false, fsx = nodeFs, valid = (
       // that way past STALE_MS is a dead no-link writer's, and a heal caller replaces it.
       let old = false;
       try {
-        old = heal && Date.now() - fsx.lstatSync(file).mtimeMs > STALE_MS;
+        old = heal && partial(r.value) && Date.now() - fsx.lstatSync(file).mtimeMs > STALE_MS;
       } catch {}
       if (!old) return r.value;
       healFile("invalid");

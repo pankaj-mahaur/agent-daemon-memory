@@ -15,7 +15,7 @@ after(() => fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 30, retry
 
 const SEAL = await import("../src/security/user-seal.mjs");
 const AGENT = await import("../src/security/agent-seal.mjs");
-const { readOrCreate, newKey, hexOfLength, sweepTemps, removeQuiet } = await import("../src/security/read-or-create.mjs");
+const { readOrCreate, newKey, hexOfLength, hexPartialOf, sweepTemps, removeQuiet } = await import("../src/security/read-or-create.mjs");
 
 let n = 0;
 function fresh() {
@@ -47,13 +47,12 @@ test("a temp name that can't be removed after the link doesn't fail the create; 
 test("a temp name left by a crash and older than 30 s is swept; a fresh one (a live creator's) is not; the key is never touched", () => {
   const root = fresh();
   const file = AGENT.agentKeyPath(root);
-  const k = AGENT.ensureAgentKey(root);
   const stale = `${file}.4242.deadbeef.tmp`;
   const live = `${file}.4343.cafe0123.tmp`;
   const other = `${file}.notatemp`;
   for (const f of [stale, live, other]) fs.writeFileSync(f, "x");
   old(stale);
-  assert.equal(AGENT.ensureAgentKey(root), k);
+  const k = AGENT.ensureAgentKey(root); // (the key is made here: the call that sweeps)
   assert.ok(!fs.existsSync(stale), "the old temp is gone");
   assert.ok(fs.existsSync(live), "a fresh temp is a creator at work: left");
   assert.ok(fs.existsSync(other), "a file that is not named like a temp is left");
@@ -104,19 +103,79 @@ test("a fresh heal lock is left alone: the healer that holds it wins and this ca
   await new Promise((r) => child.on("close", r));
 });
 
-test("a key that never became valid and is older than 30 s is healed under the lock; a fresh one, or a reader that doesn't heal, leaves it", () => {
+test("an unfinished key (hex, shorter than 64) older than 30 s is healed under the lock, with a copy kept; a fresh one, or a reader that doesn't heal, leaves it", () => {
   const root = fresh();
   const file = SEAL.keyPath(root);
   fs.writeFileSync(file, "ab12"); // a no-link writer that died part-way
   assert.throws(() => SEAL.ensureSealKey(root), /isn't readable/, "fresh: left for the caller to refuse");
   assert.equal(fs.readFileSync(file, "utf8"), "ab12");
   old(file);
-  assert.equal(readOrCreate(file, newKey, { valid: hexOfLength(64) }), "ab12", "a caller that doesn't heal never replaces it");
+  assert.equal(readOrCreate(file, newKey, { valid: hexOfLength(64), partial: hexPartialOf(64) }), "ab12", "a caller that doesn't heal never replaces it");
   assert.equal(fs.readFileSync(file, "utf8"), "ab12");
   const k = SEAL.ensureSealKey(root);
   assert.match(k, /^[0-9a-f]{64}$/);
   assert.equal(fs.readFileSync(file, "utf8").trim(), k);
+  const backups = names(root).filter((x) => /^wrapup\.key\.invalid\.\d+$/.test(x));
+  assert.equal(backups.length, 1, "a copy of what was replaced");
+  assert.equal(fs.readFileSync(path.join(root, "memory", backups[0]), "utf8"), "ab12");
+  assert.deepEqual(names(root), ["wrapup.key", backups[0]].sort(), "nothing else left (no lock, no temp)");
+});
+
+test("a secret written another way is never healed, however old: UPPERCASE hex, a trailing note, 64+ hex characters, anything not hex", () => {
+  const secret = newKey();
+  for (const content of [secret.toUpperCase(), `${secret}\n# note`, `${secret}00`, "not-a-key-at-all", `${secret.slice(0, 40)} # half`]) {
+    const root = fresh();
+    const file = SEAL.keyPath(root);
+    fs.writeFileSync(file, content);
+    old(file, 100000);
+    assert.throws(() => SEAL.ensureSealKey(root), /isn't readable/, content.slice(0, 20));
+    assert.equal(fs.readFileSync(file, "utf8"), content, "the file is untouched");
+    assert.deepEqual(names(root), ["wrapup.key"], "no backup, no lock, no temp");
+  }
+});
+
+test("if the copy can't be made the unfinished key is left where it is", () => {
+  const root = fresh();
+  const file = SEAL.keyPath(root);
+  fs.writeFileSync(file, "ab12");
+  old(file);
+  const fsx = { ...fs, copyFileSync: () => { throw err("ENOSPC"); } };
+  assert.throws(() => SEAL.ensureSealKey(root, { fsx }));
+  assert.equal(fs.readFileSync(file, "utf8"), "ab12");
   assert.deepEqual(names(root), ["wrapup.key"]);
+});
+
+test("the key backups are covered by the packs' lists: not exported, reported by the uninstall, removed by a purge", async () => {
+  const STORES = await import("../src/packs/stores.mjs");
+  const root = fresh();
+  const mem = path.join(root, "memory");
+  const b1 = "wrapup.key.invalid.1700000000000";
+  const b2 = "pack-agent.key.invalid.1700000000001";
+  for (const b of [b1, b2, "wrapup.key.invalid.notanumber"]) fs.writeFileSync(path.join(mem, b), "ab12");
+  assert.deepEqual(STORES.keyBackups(root).sort(), [`memory/${b2}`, `memory/${b1}`].sort());
+  assert.equal(STORES.isExportExcluded(root, path.join(mem, b1)), true);
+  assert.equal(STORES.isExportExcluded(root, path.join(mem, "wrapup.key.invalid.9")), true, "also one that isn't there yet");
+  assert.equal(STORES.isExportExcluded(root, path.join(mem, "wrapup.key.invalid.notanumber")), false);
+  assert.ok(STORES.uninstallLeftovers(root).includes(`memory/${b1}`) && STORES.uninstallLeftovers(root).includes(`memory/${b2}`));
+  STORES.purgeAll(root, { key: true });
+  assert.ok(!fs.existsSync(path.join(mem, b1)) && !fs.existsSync(path.join(mem, b2)), "the purge removed both");
+  assert.ok(fs.existsSync(path.join(mem, "wrapup.key.invalid.notanumber")), "and only those");
+});
+
+test("ensureAgentKey lists memory/ only when the key is not there yet or has a second name, not on every call", () => {
+  const root = fresh();
+  const reads = [];
+  const spy = { ...fs, readdirSync: (...a) => (reads.push(a[0]), fs.readdirSync(...a)) };
+  const k = AGENT.ensureAgentKey(root, { fsx: spy });
+  assert.equal(reads.length >= 1, true, "creating the key sweeps once");
+  reads.length = 0;
+  for (let i = 0; i < 5; i++) assert.equal(AGENT.ensureAgentKey(root, { fsx: spy }), k);
+  assert.equal(reads.length, 0, "a healthy key: no folder listing");
+  // a second name on the key: swept
+  fs.linkSync(AGENT.agentKeyPath(root), `${AGENT.agentKeyPath(root)}.4242.deadbeef.tmp`);
+  assert.equal(AGENT.ensureAgentKey(root, { fsx: spy }), k);
+  assert.ok(reads.length >= 1);
+  assert.deepEqual(names(root), ["pack-agent.key"]);
 });
 
 test("a valid key is never healed, however old", () => {

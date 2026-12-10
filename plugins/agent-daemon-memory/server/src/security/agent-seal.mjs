@@ -73,7 +73,9 @@ export function ensureAgentKey(root, { fsx = fs } = {}) {
     if (e.code !== "ENOENT") throw e;
   }
   if (st && (!st.isFile() || st.size > 256)) throw new Error("the agent key in ad's folder isn't a plain file");
-  sweepTemps(file, { fsx }); // temp names a crash or a locked removal left (old ones only here): a leftover second name would get the key refused
+  // Temp names a crash or a locked removal left: swept when the key is not there yet (its creation, rare) or already has a second name; every
+  // other call (each pack-store write) skips the folder listing, which costs ~19 ms at 22k entries. A read that fails sweeps below.
+  if (!st || st.nlink > 1) sweepTemps(file, { fsx });
   const k = readOrCreate(file, newKey, { fsx, valid: hexOfLength(64) });
   // Read back through the checking reader: a file that appeared as a link or with a bad shape is refused, not used.
   // (A winner that has just linked its temp file into place still has two names for a moment: wait that out, it is not a bad key.)
