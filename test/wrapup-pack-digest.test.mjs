@@ -3,7 +3,7 @@
 
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { makeWorld } from "../testkit/wrapup-fixtures.mjs";
+import { makeWorld, hoBody } from "../testkit/wrapup-fixtures.mjs";
 import { addProposal, updateProposal } from "../src/wrapup/store.mjs";
 import { digestGroup, registerKindsForTest } from "../src/wrapup/kinds.mjs";
 import { batchOfPack, packDigest, runWrapupReview } from "../src/wrapup/review.mjs";
@@ -27,7 +27,7 @@ after(() => off());
 
 const add = (kind, extra = {}) => addProposal(P, { kind, title: `${kind} ${Math.random().toString(36).slice(2, 6)}`, session: "s1", ...extra }, { now: (at += 1000) });
 const seed = () => [
-  add("handoff", { body: "state" }),
+  add("handoff", { body: hoBody("state") }),
   add("map-doc", { text: "a map section is stale" }),
   add("map-doc", { text: "another map section is stale" }),
   add("map-fix", { text: "re-anchor a section" }),

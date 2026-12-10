@@ -19,7 +19,9 @@ const DEF = {
 export async function handoffGet({ env = process.env, now = Date.now(), cwd, root: givenRoot, projectKey: givenKey } = {}) {
   try {
     const [{ identityOf }, { siblingsOf, latestAcross, projectKeysFor }, { driftOf }, { handoffText, inlineFact }, { reviewVerified }] = await Promise.all([import("./identity.mjs"), import("./record.mjs"), import("./drift.mjs"), import("./render.mjs"), import("./review-check.mjs")]);
-    const dir = cwd || env.CLAUDE_PROJECT_DIR || process.cwd();
+    // The server binds the folder before it calls (and refuses an unbound one): no folder here is a refusal, never a guess from the process.
+    if (!cwd) return "No handoff is read: no project folder is bound to this call.";
+    const dir = cwd;
     const { packSetting } = await import("../settings.mjs");
     if (packSetting("packs.enabled", { env }) === "off") return "The packs are switched off (packs.enabled=off), so no handoff is read.";
     const root = givenRoot ?? adRoot({ env });

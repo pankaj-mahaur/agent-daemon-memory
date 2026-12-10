@@ -109,3 +109,12 @@ test("a line that has none costs a start nothing: its run is never called", asyn
   const real = fromPacks("sessionLines").find((x) => x.item.slot === "handoff").item;
   assert.equal(real.has(), false, "no handoff store in this fresh home");
 });
+
+test("the line's `has` asks the start's own ad root: a store there says yes, an empty root says no", () => {
+  const real = fromPacks("sessionLines").find((x) => x.item.slot === "handoff").item;
+  const { root: withStore } = newRoot();
+  const { root: empty } = newRoot();
+  fs.mkdirSync(path.join(withStore, "memory", "handoffs"), { recursive: true });
+  assert.equal(real.has({ env: { ...process.env, AD_ROOT: withStore } }), true);
+  assert.equal(real.has({ env: { ...process.env, AD_ROOT: empty } }), false);
+});

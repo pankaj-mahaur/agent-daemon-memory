@@ -19,13 +19,14 @@ export const kinds = [handoffKind];
 export const briefBlocks = [];
 // The session-start line (session-group.mjs): the latest draft of this worktree and branch, with its drift verdict.
 // `has`: no handoff store folder yet (nothing was ever drafted) means the pack costs a session start nothing: no git, no lookup.
-export const sessionLines = [{ slot: "handoff", has: () => storeExists(), run: (ctx) => import("./session-line.mjs").then((m) => m.handoffLine(ctx)) }];
+export const sessionLines = [{ slot: "handoff", has: (ctx) => storeExists(ctx?.env), run: (ctx) => import("./session-line.mjs").then((m) => m.handoffLine(ctx)) }];
 export const skills = [];
 export const stores = [];
 
-function storeExists() {
+/** Is there a handoff store in this start's ad root (the env the start runs with, not the process's)? */
+function storeExists(env = process.env) {
   try {
-    return fs.statSync(path.join(adRoot(), "memory", "handoffs")).isDirectory();
+    return fs.statSync(path.join(adRoot({ env }), "memory", "handoffs")).isDirectory();
   } catch {
     return false;
   }
