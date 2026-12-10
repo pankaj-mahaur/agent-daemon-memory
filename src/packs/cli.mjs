@@ -16,6 +16,7 @@ import { PRODUCT, command as productCommand } from "../product.mjs";
 import { PACK_SETTING_DEFS, PACK_SETTING_KEYS, loosensPackSetting, packSettingsFileNote, packSettingsView, validValue } from "./settings.mjs";
 import { CODEX_LIMITS, LINE_CONDITIONS, packGroupSurface } from "./group-state.mjs";
 import { storeIntegrity, uninstallLeftovers } from "./stores.mjs";
+import { mapStatus, mapStatusLines } from "./map/status.mjs";
 
 export const PACKS_USAGE = [
   "usage: packs <command>",
@@ -23,6 +24,7 @@ export const PACKS_USAGE = [
   "  off                      turn every pack off (your own terminal; asks for the code from a dialog)",
   "  config [<key>=<value>…]  set a switch; loosening one asks for the same code, tightening is free; no argument shows the values",
   "  plan [list]              this project's plans: hash, whether you approved it, progress (read-only; you approve by typing the line in your coding agent)",
+  "  map <command>            the project map: lint, check, index, init, accept, adopt (run `packs map` for the list)",
   "  skills stats [--days N] [<skill>]  how this project's skills are used (local usage log; read-only)",
 ].join("\n");
 
@@ -54,6 +56,12 @@ export async function packsStatus({ env = process.env, home = os.homedir(), cwd 
     readFilter = { state: "unknown", version: null, note: "Claude Code's version could not be read" };
   }
   const surface = await packGroupSurface({ env, home, cwd, ...(pluginEnabled !== undefined ? { pluginEnabled } : {}) });
+  let map = null;
+  try {
+    map = mapStatus({ cwd, env, root });
+  } catch {
+    map = null;
+  }
   return {
     enabled: switches.find((s) => s.key === "packs.enabled")?.value !== "off",
     switches,
@@ -61,6 +69,7 @@ export async function packsStatus({ env = process.env, home = os.homedir(), cwd 
     integrity,
     leftovers,
     surface,
+    map,
     skillLog: { mode: switches.find((x) => x.key === "evolve.log")?.value ?? "on", readFilter },
     codexLimits: CODEX_LIMITS,
   };
@@ -94,6 +103,11 @@ export function renderStatus(s) {
   const lines = [`${PRODUCT.displayName} packs: ${s.enabled ? "on" : "OFF (packs.enabled=off: no pack runs)"}`, "", ...renderSwitches(s)];
   lines.push("", `Data: ${integrityLine(s.integrity)}`);
   if (s.settingsNote) lines.push(`Settings: ${SETTINGS_NOTES[s.settingsNote] ?? s.settingsNote}`);
+  if (s.map) {
+    const m = s.map;
+    lines.push("", "Project map:");
+    lines.push(...mapStatusLines(m).map((l) => `  ${l}`));
+  }
   lines.push("", "Session-start lines:", `  Claude Code: ${s.surface.claude.note}`, `  Codex: ${s.surface.codex.note}`, `  ${LINE_CONDITIONS}`);
   if (s.skillLog) lines.push("", "Skill usage log:", `  ${s.skillLog.mode === "off" ? "off: nothing is recorded" : `${s.skillLog.mode}: hashes and skill names only (stored in your ad root, never in a repository)`}`, `  SKILL.md reads: ${s.skillLog.readFilter.note}`);
   lines.push("", "Codex limits:", ...s.codexLimits.map((l) => `  ${l}`));
@@ -178,6 +192,7 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
     }
     return planList({ env, cwd, out });
   }
+  if (cmd === "map") return (await import("./cli/map.mjs")).mapMain(rest, { out, err, env, gate, cwd });
   if (cmd === "skills") return (await import("./evolve/cli.mjs")).skillsMain(rest, { out, err, env, cwd });
   err(`packs: unknown command ${JSON.stringify(String(cmd).slice(0, 40))}\n${PACKS_USAGE}`);
   return 2;

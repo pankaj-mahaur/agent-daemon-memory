@@ -117,9 +117,11 @@ test("skill powers: allowed-tools, hooks and inline shell are flagged, named, an
 });
 
 test("submit needs an open brief, is gated by the mode, counts per session, and takes one answer per brief", async () => {
-  const { records } = await submitVia(world, Array.from({ length: 8 }, (_, i) => ({ kind: "handoff", title: `h${i}`, body: `state number ${i}` })), { session: "cap-s" });
+  // (notes: at most 3 non-learning proposals are kept per session, so the 8-per-session count is shown with notes)
+  const note = (t, i) => ({ kind: "learning", title: t, evidence: [EV], text: `a lasting fact number ${i} about this repo` });
+  const { records } = await submitVia(world, Array.from({ length: 8 }, (_, i) => note(`n${i}`, i)), { session: "cap-s" });
   assert.equal(records.length, 8);
-  const { line } = await submitVia(world, [{ kind: "handoff", title: "ninth", body: "state nine" }], { session: "cap-s" });
+  const { line } = await submitVia(world, [note("ninth", 9)], { session: "cap-s" });
   assert.match(line, /this session already has 8 proposals saved/);
 });
 

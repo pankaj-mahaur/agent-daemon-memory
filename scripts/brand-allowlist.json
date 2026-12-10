@@ -1545,6 +1545,14 @@
       "reason": "packs-2 PL1: a comment naming the user's own Codex CLI skills folder, where the pack skills are installed; not ad's engine"
     },
     {
+      "path": "src/packs/map/names.mjs",
+      "rules": [
+        "A",
+        "C"
+      ],
+      "reason": "packs-2 M1: names the user's own Codex CLI host (its typed form of the map command, `$agent-daemon-memory-map`); not ad's engine"
+    },
+    {
       "path": "docs/hosts.md",
       "rules": [
         "A"

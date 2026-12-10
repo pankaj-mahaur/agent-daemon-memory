@@ -281,6 +281,32 @@ whole value, never to a real value that contains the word.
 `ad memory scan` checks older notes once. `ad memory redact <table>:<id>` replaces
 what looks like a key in one row, from your own terminal, after you type the row.
 
+## Project map
+
+The [project map](project-map.md) is `docs/architecture.md`: repository text, so anyone who can commit can write it. The rules:
+
+- **Never trusted by default.** The session-start line appears only when the file's sha matches a record sealed with the user's key
+  (purpose `map-accepted`), bound to the project and the file. After a pull or a hand edit the sha differs and injection stops until
+  `packs map accept`. `map_get` still answers, labelled with the state.
+- **Who can seal.** One module, `packs/map/seal.mjs`, makes the record, and it needs a review token: an object only
+  `memory/review-service.mjs` issues, only in the user's own terminal (no `AD_TOOL_SHELL`, a real terminal, no agent process above, the dialog
+  code where the review command asks for it). Two callers hold one: `packs map accept` / `adopt`, and wrap-up's apply, which passes its token
+  to the map's post-apply step as a named operation apply runs for it (`sealMapAccepted`; no step is ever handed the token itself). A reviewed edit seals only when the
+  user can be said to have seen all of the text: a new doc, or an edit of the version they had accepted; an edit of a doc they never
+  accepted is applied and not sealed, and the sealed text is the text apply computed. Nothing agent-side has a token, so the MCP server, the hooks and the pack tools cannot seal.
+  `test/packs-seal-callers.test.mjs` holds the module to the check (the token is tested before the seal is made) and keeps every other
+  module from naming the purpose. `packs map accept` shows the change (all of it, control and bidi characters escaped) and asks, and a doc that changes while you decide is not accepted
+  (what is sealed is the text you were shown).
+- **Untrusted when shown.** `map_get` and every line go through the one wrapper (`packs/untrusted.mjs`): a fixed header ("repository text, not
+  from the user") outside the block and never cut, origin `repo`, only the one-line summaries until accepted, instruction-shaped lines withheld and counted, block markers defanged, control, format and bidi
+  characters removed. The session-start line holds numbers and the five fixed section ids, no text of the doc.
+- **Reading the file.** The map doc is opened without following a link (the folder, the file and its real location are checked, the
+  size is capped before it is read), so a repository cannot point `docs/architecture.md` at a file elsewhere on the machine.
+- **Writing.** Only wrap-up's apply writes the doc (your review, behind the token); the index is the agent signer's derived record.
+  An unresolved anchor refuses a proposal, so a map cannot name files that are not tracked.
+- **Honest limits.** The seal stops a forged or copied record, not a process that has your file permissions (the Read tool can see the
+  key). Accepting says you saw this text, not that it is true. Whether a section is stale is not checked yet.
+
 ## Verification
 
 [Verification](verification.md) runs a repo's own tests, so its security rests on a few rules:

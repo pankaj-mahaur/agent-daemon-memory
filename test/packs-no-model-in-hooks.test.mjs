@@ -28,12 +28,12 @@ test("no pack module calls a model or the network", () => {
   for (const f of files) assert.doesNotMatch(fs.readFileSync(f, "utf8").replace(/\/\/.*$/gm, ""), FORBIDDEN, path.relative(REPO, f));
 });
 
-test("the group reads the registry's sessionLines: the plan pack's line and the evolve pack's notice", () => {
+test("the group reads the registry's sessionLines: the plan and map packs have a line, and the evolve pack its notice", () => {
   assert.ok(PACK_FIELDS.includes("sessionLines"));
   assert.deepEqual(PACKS.map((p) => p.name), ["plan", "handoff", "map", "evolve"]);
-  assert.deepEqual(fromPacks("sessionLines").map((x) => [x.pack, x.item.slot]), [["plan", "plan"], ["evolve", "notice"]]);
+  assert.deepEqual(fromPacks("sessionLines").map((x) => x.pack), ["plan", "map", "evolve"]);
   // The notice has a cheap `has`: false while nothing was recorded (no marker in this install's state), so the evolve pack costs a start nothing.
-  assert.equal(typeof fromPacks("sessionLines")[1].item.has, "function");
+  assert.equal(typeof fromPacks("sessionLines").find((x) => x.pack === "evolve").item.has, "function");
   assert.equal(hasPackLines(), true);
 });
 
