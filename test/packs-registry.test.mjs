@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PACKS, PACK_FIELDS, fromPacks } from "../src/packs/registry.mjs";
 import { KIND_NAMES, registerKindsForTest } from "../src/wrapup/kinds.mjs";
-import { PACK_TOOLS, TOOLS, RECORD_TOOLS, WRAPUP_TOOLS, buildPackTools } from "../src/mcp/tools.mjs";
+import { FLOW_TOOL_NAMES, PACK_TOOLS, PACK_TOOL_ROWS, TOOLS, RECORD_TOOLS, WRAPUP_TOOLS, acceptPackTools } from "../src/mcp/tools.mjs";
 
 test("four packs, each exporting every field as a list; the plan (PL1), handoff (H1) and map (M1) and evolve (E1, E1L) packs fill some", () => {
   assert.deepEqual(PACKS.map((p) => p.name), ["plan", "handoff", "map", "evolve"]);
@@ -100,13 +100,36 @@ test("an augment row is held to the same strictness as a kind row", () => {
   assert.doesNotThrow(() => registerKindsForTest([{ augment: ["doc-new"], afterApply: f }])());
 });
 
-test("a pack tool may not take a core tool's name or another pack tool's: the build throws", () => {
-  const core = [...TOOLS, ...RECORD_TOOLS, ...WRAPUP_TOOLS].map((t) => t.name);
+test("a pack tool that takes a core tool's name or another pack tool's is skipped, with one stderr line; the others keep working", () => {
+  const core = [...TOOLS, ...RECORD_TOOLS, ...WRAPUP_TOOLS, ...FLOW_TOOL_NAMES.map((name) => ({ name }))].map((t) => t.name);
   const row = (pack, name) => ({ pack, item: { def: { name }, call: () => "" } });
-  assert.deepEqual(buildPackTools([row("a", "a_get"), row("b", "b_get")], core).map((d) => d.name), ["a_get", "b_get"]);
-  assert.throws(() => buildPackTools([row("a", "memory_search")], core), /pack a: tool "memory_search" collides with another tool/);
-  assert.throws(() => buildPackTools([row("a", "wrapup_brief")], core), /collides/);
-  assert.throws(() => buildPackTools([row("a", "x_get"), row("b", "x_get")], core), /pack b: tool "x_get" collides/);
-  // the shipped packs pass their own guard (it ran when tools.mjs loaded)
-  assert.deepEqual(PACK_TOOLS.map((d) => d.name), fromPacks("tools").map((x) => x.item.def.name));
+  const lines = [];
+  const warn = (l) => lines.push(l);
+  assert.deepEqual(acceptPackTools([row("a", "a_get"), row("b", "b_get")], core, warn).map((x) => x.item.def.name), ["a_get", "b_get"]);
+  assert.deepEqual(lines, []);
+  for (const bad of ["memory_search", "memory_mode", "wrapup_brief", "memory_record_learning", "verify_status", "flow_start", "flow_evolve"]) {
+    lines.length = 0;
+    const kept = acceptPackTools([row("a", "a_get"), row("x", bad), row("b", "b_get")], core, warn);
+    assert.deepEqual(kept.map((x) => x.item.def.name), ["a_get", "b_get"], bad);
+    assert.equal(lines.length, 1, bad);
+    assert.match(lines[0], new RegExp(`pack x: tool "${bad}" collides with another tool and is skipped`));
+  }
+  lines.length = 0;
+  assert.deepEqual(acceptPackTools([row("a", "x_get"), row("b", "x_get")], core, warn).map((x) => x.pack), ["a"], "the first pack keeps its name");
+  assert.match(lines[0], /pack b: tool "x_get" collides/);
+  lines.length = 0;
+  assert.equal(acceptPackTools([{ pack: "z", item: { def: { name: "z_get" } } }, { pack: "y", item: null }, null], core, warn).length, 0, "a row without a call, or a null one, is skipped");
+  assert.equal(lines.length, 3);
+});
+
+test("the shipped packs skip no tool: every registered pack tool is listed and dispatched", () => {
+  const rows = fromPacks("tools");
+  assert.ok(rows.length > 0);
+  assert.deepEqual(PACK_TOOL_ROWS.map((x) => x.item.def.name), rows.map((x) => x.item.def.name));
+  assert.deepEqual(PACK_TOOLS.map((d) => d.name), rows.map((x) => x.item.def.name));
+});
+
+test("the flow tool names the collision guard knows are the flow pack's own", async () => {
+  const { FLOW_TOOLS } = await import("../src/mcp/flow-tools.mjs");
+  assert.deepEqual([...FLOW_TOOL_NAMES], FLOW_TOOLS.map((t) => t.name));
 });

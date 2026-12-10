@@ -72,3 +72,17 @@ test("in a repository the proposal records the branch and repository it was made
   assert.match(b.mac, /^[0-9a-f]{64}$/, "sealed by the plugin");
   assert.equal(/main|\.git/.test(JSON.stringify(JSON.parse(rec.body).bound)), false, "hashes only, no names");
 });
+
+test("the tool takes the brief's session from the call's _meta.sessionId first, else the env id", async () => {
+  const tool = handoffTools.find((x) => x.def.name === "handoff_propose");
+  const env = (id) => ({ ...process.env, CLAUDE_CODE_SESSION_ID: id });
+  const viaMeta = await tool.call({ notes: NOTES }, { cwd: P, env: env("not-a-session-with-a-transcript"), meta: { sessionId: "prop-1" }, host: "unknown" });
+  assert.match(viaMeta, /Nothing is applied/);
+  assert.equal(listProposals(P).filter((p) => p.kind === "handoff").length, 1, viaMeta);
+  await world.reset();
+  const transcript = writeTranscript(world, "t-prop", [user("rename parse to parseText in src/parser.js and update the docs"), assistant("ok")]);
+  updateSession(P, "prop-1", (s) => ({ ...s, cwd: P, transcript, typed: 3, corrections: 0, started: Date.now() - 60_000, status: "blocked" }));
+  const viaEnv = await tool.call({ notes: NOTES }, { cwd: P, env: env("prop-1"), host: "claude" });
+  assert.match(viaEnv, /Nothing is applied/);
+  assert.equal(listProposals(P).filter((p) => p.kind === "handoff").length, 1, viaEnv);
+});

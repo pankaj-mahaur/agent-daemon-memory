@@ -128,6 +128,7 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
 
   // Pass 1: each proposal on its own.
   const survivors = [];
+  let packsOff; // read once, only if a pack's kind turns up
   for (const item of raw.slice(0, LIMITS.hardProposals)) {
     const v = validateProposal(item);
     if (!v.ok) {
@@ -138,6 +139,14 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
     if (!kindEnabled(p.kind, cfg)) {
       skip(`${p.kind} is switched off`, p.title);
       continue;
+    }
+    // A kind a pack brought (the handoff pack's notes) is the pack's: with the packs off it is not stored, since nothing could apply it.
+    if (KINDS[p.kind]?.pack) {
+      packsOff ??= (await import("../packs/settings.mjs")).packSetting("packs.enabled", { env }) === "off";
+      if (packsOff) {
+        skip(`${p.kind} needs the ${KINDS[p.kind].pack} pack (packs.enabled=off)`, p.title);
+        continue;
+      }
     }
     // A secret the model reproduced is dropped, not stored (a lower-confidence one is redacted below).
     if (texts(p).some(holdsSecret)) {
