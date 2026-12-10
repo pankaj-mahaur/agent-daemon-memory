@@ -23,7 +23,7 @@ import { adRoot } from "../ad-root.mjs";
 // the user's switches, whose writers never make a key except past the user-only gate. That is acceptable: setup (the user's own terminal) makes
 // the key at install, so on an installed copy it already exists; and a seal's worth never rested on who created the key but on its not being
 // readable or forgeable by what a seal guards against (the stated limit: same-user code can read it). The format is hex, as the seals read it.
-import { newKey, readOrCreate } from "../security/read-or-create.mjs";
+import { hexOfLength, newKey, readOrCreate } from "../security/read-or-create.mjs";
 
 /** The fields a signature covers. */
 export const SIGNED = Object.freeze(["id", "kind", "title", "target", "scope", "body", "text", "type", "edits", "append", "base_sha256", "diff", "session", "created", "evidence"]);
@@ -36,12 +36,12 @@ export const SIGNED_MORE = Object.freeze(["input", "expected", "count", "note_te
 
 const keyFile = () => path.join(adRoot(), "memory", "wrapup.key");
 
-const key = () => readOrCreate(keyFile(), newKey);
+const key = () => readOrCreate(keyFile(), newKey, { valid: hexOfLength(64) });
 
 const rootIdFile = () => path.join(adRoot(), "memory", "wrapup.rootid");
 
 /** This ad root's own id: random, made once, kept beside the key. */
-const rootId = () => readOrCreate(rootIdFile(), () => randomBytes(16).toString("hex"));
+const rootId = () => readOrCreate(rootIdFile(), () => randomBytes(16).toString("hex"), { valid: hexOfLength(32) });
 
 const HEX64 = /^[0-9a-f]{64}$/;
 const sameSig = (want, got) => {

@@ -272,7 +272,7 @@ const refOnce = () => Math.min(...[0, 1, 2].map(() => { const t = performance.no
   assert.equal(judge(`${"x ".repeat(300000)}`), null);
 });
 
-test("the shared creator: a zero-byte key self-heals on the user-only path, the folder is private, no hard links falls back to an exclusive copy, fsx is passed through", async () => {
+test("the shared creator: a zero-byte key self-heals on the user-only path, the folder is private, no hard links falls back to an exclusive open, fsx is passed through", async () => {
   const { readOrCreate } = await import("../src/security/read-or-create.mjs");
   const c = fresh();
   // A zero-byte key (a dead writer's): ensureSealKey (user-only) replaces it whole; a plain reader gets an error, not an empty key or a rewrite.
@@ -293,7 +293,7 @@ test("the shared creator: a zero-byte key self-heals on the user-only path, the 
     assert.equal(fs.statSync(d).mode & 0o777, 0o700);
     assert.equal(fs.statSync(path.join(d, "wrapup.key")).mode & 0o077, 0, "the key is private");
   }
-  // No hard links on this file system: the exclusive copy, and the first writer still wins.
+  // No hard links on this file system: the exclusive open, and the first writer still wins.
   const d2 = fresh();
   const noLinks = { ...fs, linkSync: () => { throw Object.assign(new Error("EPERM"), { code: "EPERM" }); } };
   const k1 = SEAL.ensureSealKey(d2.root, { fsx: noLinks });

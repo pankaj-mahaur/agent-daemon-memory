@@ -20,7 +20,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { newKey, readOrCreate } from "./read-or-create.mjs";
+import { hexOfLength, newKey, readOrCreate } from "./read-or-create.mjs";
 
 // node:crypto is loaded on first use: the hook path imports this module on every tool call and only some calls verify a seal.
 const crypto = () => process.getBuiltinModule("node:crypto");
@@ -65,7 +65,7 @@ export function ensureSealKey(root, { fsx = fs } = {}) {
   if (have) return have;
   // (A file that is there but isn't a key is left alone: readOrCreate returns it, and the check below refuses it.)
   // (heal: a zero-byte key file, which can only be a dead writer's, is replaced: this is a user-only path.)
-  const k = readOrCreate(keyPath(root), newKey, { heal: true, fsx });
+  const k = readOrCreate(keyPath(root), newKey, { heal: true, fsx, valid: hexOfLength(64) });
   if (!KEY_RE.test(k)) throw new Error("the signing key in ad's folder isn't readable");
   return k;
 }
