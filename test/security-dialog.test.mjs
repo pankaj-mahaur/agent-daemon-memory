@@ -305,7 +305,7 @@ test("the shared creator: a zero-byte key self-heals on the user-only path, the 
   const seen = new Set();
   const spy = new Proxy(fs, { get: (t, k) => (typeof t[k] === "function" ? (...a) => (seen.add(k), t[k](...a)) : t[k]) });
   SEAL.ensureSealKey(fresh().root, { fsx: spy });
-  for (const call of ["lstatSync", "readFileSync", "mkdirSync", "writeFileSync", "linkSync", "rmSync"]) assert.ok(seen.has(call), `fsx saw ${call}`);
+  for (const call of ["lstatSync", "readFileSync", "mkdirSync", "openSync", "writeSync", "fsyncSync", "closeSync", "linkSync", "rmSync"]) assert.ok(seen.has(call), `fsx saw ${call}`);
 });
 
 test("the wrap-up signer and the seal's creator racing on one fresh root agree on one key (both use the shared creator)", async () => {
