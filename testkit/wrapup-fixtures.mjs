@@ -107,8 +107,38 @@ export async function realToken() {
 /**
  * Run a session through the real brief and submit steps: records a session with a transcript,
  * builds its brief, submits the proposals → the stored records.
+ *
+ * One submit as the model would make it: a fresh session, a brief, the answer. At most 3 non-learning proposals are kept per session
+ * (D6), so a list with more is sent in several sessions of three, and the records and the lines of all of them come back together
+ * (a test that names its `session`, or passes `chunk: false`, gets exactly one session: the cap's own tests).
  */
-export async function submitVia(world, proposals, { session = `sub-${Math.random().toString(36).slice(2, 8)}`, entries = null } = {}) {
+export async function submitVia(world, proposals, { session = null, entries = null, chunk = true } = {}) {
+  const other = (p) => !["learning", "recurring-mistake"].includes(p?.kind);
+  if (!chunk || session || proposals.filter(other).length <= 3) return submitOne(world, proposals, { session: session ?? `sub-${Math.random().toString(36).slice(2, 8)}`, entries });
+  const groups = [];
+  let cur = [];
+  let n = 0;
+  for (const p of proposals) {
+    if (other(p) && n === 3) {
+      groups.push(cur);
+      cur = [];
+      n = 0;
+    }
+    cur.push(p);
+    if (other(p)) n++;
+  }
+  groups.push(cur);
+  const all = [];
+  const lines = [];
+  for (const g of groups) {
+    const r = await submitOne(world, g, { session: `sub-${Math.random().toString(36).slice(2, 8)}`, entries });
+    all.push(...r.records);
+    lines.push(r.line);
+  }
+  return { line: lines.join("\n"), records: all };
+}
+
+async function submitOne(world, proposals, { session, entries = null } = {}) {
   const { updateSession } = await import("../src/wrapup/state.mjs");
   const { briefTool, submitTool } = await import("../src/wrapup/tools.mjs");
   const { listProposals } = await import("../src/wrapup/store.mjs");

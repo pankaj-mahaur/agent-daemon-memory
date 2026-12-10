@@ -12,13 +12,13 @@
 import fs from "node:fs";
 import { contentFlags, texts } from "./screen.mjs";
 import { historyHashKey, keyedHash } from "../memory/proposal-tables.mjs";
-import { KINDS, bindKind, slotOf, augmentsFor, frozenCopy } from "./kinds.mjs";
+import { KINDS, bindKind, slotOf, augmentsFor, frozenCopy, countClass } from "./kinds.mjs";
 import { parseAnswer, validateProposal, LIMITS } from "./schema.mjs";
 import { scrub, holdsSecret, holdsAnySecret } from "./scrub.mjs";
 import { applyEdits, unifiedDiff, withinDiffCap } from "./diff.mjs";
 import { closestSkill, inventory, parseSkill, NEAR_AT } from "./skills.mjs";
 import { matchingDoc, resolveDocTarget } from "./docs.mjs";
-import { addProposal, duplicateOfPending, flaggedPendingCount, isRejected, supersedeOlder, unflaggedPendingCount } from "./store.mjs";
+import { addProposal, listProposals, duplicateOfPending, flaggedPendingCount, isRejected, supersedeOlder, unflaggedPendingCount } from "./store.mjs";
 import { readConfig, kindEnabled, excluded, effectiveMode, backlogFor } from "./config.mjs";
 import { openContext, planRule } from "./instr.mjs";
 import { backlogLine, evalText, memoryTarget, resolveBacklog, resolveEval, resolveRetire, retireDiff } from "./places.mjs";
@@ -27,7 +27,7 @@ import { planMemoryAppend } from "../digest/proposals.mjs";
 import { PRODUCT } from "../product.mjs";
 import { newestBrief, readBrief } from "./brief.mjs";
 import { readSession, recordPass, updateSession } from "./state.mjs";
-import { MAX_FLAGGED, MAX_PENDING, MAX_PER_SESSION, MAX_BODY, normText, readExact, sha256 } from "./util.mjs";
+import { MAX_FLAGGED, MAX_NONLEARNING_PER_SESSION, MAX_PENDING, MAX_PER_SESSION, MAX_BODY, normText, readExact, sha256 } from "./util.mjs";
 
 const norm = (s) => String(s ?? "").replace(/⏎/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -102,6 +102,11 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   if (pending >= MAX_PENDING) return { ok: true, saved, skipped: [{ why: "the review queue is full (30 waiting)" }], line: `wrapup_submit: nothing stored: ${MAX_PENDING} proposals already wait for the user's review.`, session };
   if (raw.length > LIMITS.hardProposals) skip(`more than ${LIMITS.hardProposals} proposals: only the first ${MAX_PER_SESSION} are considered`);
 
+  // D6: at most MAX_NONLEARNING_PER_SESSION non-learning proposals per session, counted from what this session already stored (whatever has
+  // become of it since) and what this call has saved; a learning is never counted. Composes with a pack's own, smaller cap (evolve's).
+  const otherBefore = session ? listProposals(cwd, { session }).filter((r) => countClass(r.kind) === "other").length : 0;
+  const otherSaved = () => saved.filter((r) => countClass(r.kind) === "other").length;
+
   const inv = inventory(cwd, { env });
   // The notes a proposal names (a recurring mistake, a stale note) are looked up once, in this project's own store.
   const named = raw.slice(0, LIMITS.hardProposals).filter((i) => KINDS[i?.kind]?.refTarget).map((i) => String(i.target ?? "").replace(/^#/, ""));
@@ -119,6 +124,10 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
     let p = v.p;
     if (!kindEnabled(p.kind, cfg)) {
       skip(`${p.kind} is switched off`, p.title);
+      continue;
+    }
+    if (countClass(p.kind) === "other" && otherBefore + otherSaved() >= MAX_NONLEARNING_PER_SESSION) {
+      skip(`over the ${MAX_NONLEARNING_PER_SESSION} non-learning proposals per session (notes do not count)`, p.title);
       continue;
     }
     // A secret the model reproduced is dropped, not stored (a lower-confidence one is redacted below).

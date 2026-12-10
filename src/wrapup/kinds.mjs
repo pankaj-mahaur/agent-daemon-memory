@@ -118,7 +118,7 @@ function rebuild(extra = []) {
   for (const { pack, item } of items) {
     if (isAugment(item)) continue;
     checkPackRow(item, pack, rows);
-    rows.set(item.name, { ...item });
+    rows.set(item.name, { ...item, pack });
   }
   const aug = [];
   for (const { pack, item } of items) {
@@ -148,6 +148,16 @@ export function bindKind(slot, table) {
     if (row[slot] === undefined) row[slot] = fn;
   }
 }
+
+/**
+ * Which wrap-up cap a proposal counts against: "learning" (a note: never capped by the non-learning cap) or "other". A pack's row says so
+ * itself (`counts`); a core kind is a learning when its family is.
+ */
+export const countClass = (kind) => KINDS[kind]?.counts ?? (KINDS[kind]?.family === "learning" ? "learning" : "other");
+
+/** What the review's digest calls a kind's group: the pack that brought it, else the family in plain words ("skills", "docs", "notes"). */
+const GROUP = { skill: "skills", doc: "docs", learning: "notes", memory: "notes", handoff: "handoff", "test-gap": "test gaps", rule: "rules", backlog: "backlog", eval: "evals", hint: "hints" };
+export const digestGroup = (kind) => KINDS[kind]?.pack ?? GROUP[KINDS[kind]?.family] ?? KINDS[kind]?.family ?? "other";
 
 /** The row's function (or table) for a slot; undefined when the kind has none. */
 export const slotOf = (kind, slot) => KINDS[kind]?.[slot];

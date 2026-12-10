@@ -45,6 +45,8 @@ async function open(sid = "probe", extra = {}) {
 }
 const submit = (id, proposals) => submitTool({ cwd: project, args: { brief_id: id, proposals } });
 const stored = () => store.listProposals(project).length;
+// (notes: the 8-per-session cap is probed with them, since at most 3 non-learning proposals are kept per session)
+const notes = (n = 1) => Array.from({ length: n }, (_, i) => ({ kind: "learning", title: `n${i}`, text: `a lasting fact number ${i} about this repo`, evidence: [QUOTE] }));
 const handoff = (n = 1) => Array.from({ length: n }, (_, i) => ({ kind: "handoff", title: `h${i}`, body: `state ${i}` }));
 const readmeBase = () => sha256(read(README));
 
@@ -138,9 +140,9 @@ switch (scenario) {
   case "cap": {
     // 8 per session across calls, not per call.
     const id = await open();
-    await submit(id, handoff(8));
+    await submit(id, notes(8));
     const id2 = await briefTool({ cwd: project, session: "probe" }).then((t) => /^brief_id: (\S+)/m.exec(t)?.[1]);
-    await submit(id2, handoff(1).map((p) => ({ ...p, title: "one more", body: "one more state" })));
+    await submit(id2, notes(1).map((p) => ({ ...p, title: "one more", text: "one more lasting fact about this repo" })));
     out.stored = stored();
     break;
   }
