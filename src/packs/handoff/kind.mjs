@@ -104,7 +104,9 @@ export const handoffKind = Object.freeze({
       const r = notesOfProposal({ body: p.body });
       if (!r.ok) return [];
       const n = r.notes;
-      return [`next action: ${n.next_action}`, ...n.blockers.map((x) => `blocker: ${x}`), ...n.decisions.map((x) => `decision: ${x}`), ...n.dead_ends.map((x) => `dead end: ${x}`), "(goes into this worktree's latest handoff draft as notes; undo takes them out again)"].map((l) => h.clean(l, 260));
+      // A proposal without the plugin's place is accepted wherever it is applied: say so, so the user sees it.
+      const unbound = r.bound ? [] : ["unbound: the branch is not checked when this is accepted (it goes into the latest draft of the worktree it is accepted in)"];
+      return [...unbound, `next action: ${n.next_action}`, ...n.blockers.map((x) => `blocker: ${x}`), ...n.decisions.map((x) => `decision: ${x}`), ...n.dead_ends.map((x) => `dead end: ${x}`), "(goes into this worktree's latest handoff draft as notes; undo takes them out again)"].map((l) => h.clean(l, 260));
     },
   }),
   // The queue's sweep asks this for a pending proposal: a free-text handoff left over from before the notes body (it can only be rejected now)

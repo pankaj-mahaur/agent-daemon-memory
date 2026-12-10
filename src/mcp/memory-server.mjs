@@ -176,7 +176,7 @@ async function callTool(name, args, { meta = null } = {}) {
   const packTool = PACK_TOOL_ROWS.find((x) => x.item.def.name === name);
   if (packTool) {
     if (!s.dir) return s.kind === "collision" ? COLLISION_TEXT : UNBOUND_TEXT;
-    return packTool.item.call(args ?? {}, { cwd: s.dir, env: process.env, meta, serverStart: SERVER_START });
+    return packTool.item.call(args ?? {}, { cwd: s.dir, env: process.env, meta, serverStart: SERVER_START, host: HOST });
   }
   if (name === "memory_stats" && s.kind !== "project" && s.kind !== "cross-project") return `scope: ${s.kind}${s.kind === "unbound" ? " (no project signal)" : ""}`;
   // Read-only, no store: the verify engine's files for the bound project.

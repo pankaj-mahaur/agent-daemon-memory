@@ -44,5 +44,36 @@ export async function handoffGet({ env = process.env, now = Date.now(), cwd, roo
   }
 }
 
-// `call(args, { cwd, env, meta, serverStart })`: the server has already refused an unbound or colliding folder, so `cwd` is the bound project.
-export const handoffTools = Object.freeze([Object.freeze({ def: Object.freeze(DEF), call: (args, ctx) => handoffGet({ cwd: ctx?.cwd, env: ctx?.env }) })]);
+const LINE = { type: "string", maxLength: 200 };
+const PROPOSE = {
+  name: "handoff_propose",
+  title: "Propose handoff notes",
+  description: "Only when the user asked for a handoff: propose the notes the next session should start from (the next action, blockers, decisions, dead ends), for the user's review. It stores a PENDING wrap-up proposal and applies nothing; the user accepts it in their own terminal. The plugin records the branch, files and verify state itself: do not repeat them. Notes are one line each, no commands, no instructions to a future agent.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      notes: {
+        type: "object",
+        properties: { next_action: LINE, blockers: { type: "array", maxItems: 5, items: LINE }, decisions: { type: "array", maxItems: 5, items: LINE }, dead_ends: { type: "array", maxItems: 3, items: LINE } },
+        required: ["next_action"],
+        additionalProperties: false,
+      },
+      brief_id: { type: "string", maxLength: 160, description: "the brief_id of an open wrap-up brief, if you have one; otherwise one is made" },
+    },
+    required: ["notes"],
+    additionalProperties: false,
+  },
+  annotations: { title: "Propose handoff notes", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+};
+
+// `call(args, { cwd, env, meta, serverStart, host })`: the server has already refused an unbound or colliding folder, so `cwd` is the bound project.
+export const handoffTools = Object.freeze([
+  Object.freeze({ def: Object.freeze(DEF), call: (args, ctx) => handoffGet({ cwd: ctx?.cwd, env: ctx?.env }) }),
+  Object.freeze({
+    def: Object.freeze(PROPOSE),
+    call: (args, ctx) =>
+      import("./propose.mjs").then((m) =>
+        m.proposeNotes({ cwd: ctx?.cwd ?? null, notes: args?.notes, briefId: args?.brief_id ?? null, session: ctx?.env?.CLAUDE_CODE_SESSION_ID ?? null, host: ctx?.host ?? "unknown", env: ctx?.env ?? process.env })
+      ),
+  }),
+]);
