@@ -270,6 +270,17 @@ Annotations: read-only, idempotent, local only.
 
 No arguments.
 
+### `handoff_propose` — Propose handoff notes
+
+Only when the user asked for a handoff: propose the notes the next session should start from (the next action, blockers, decisions, dead ends), for the user's review. It stores a PENDING wrap-up proposal and applies nothing; the user accepts it in their own terminal. The plugin records the branch, files and verify state itself: do not repeat them. Notes are one line each, no commands, no instructions to a future agent.
+
+Annotations: writes, not idempotent, local only.
+
+| Argument | Type | Required | Meaning |
+|---|---|---|---|
+| `notes` | object | yes |  |
+| `brief_id` | string (≤ 160 chars) | no | the brief_id of an open wrap-up brief, if you have one; otherwise one is made |
+
 ### `map_get` — Show the project map
 
 The project map (docs/architecture.md): a short architecture guide with five sections (modules, entry-points, flows, conventions, where-to-change), each anchored to files. view status (default) lists the sections with a one-line summary; view section shows one section in full; view index shows what the plugin recorded about the anchors. The text is the repository's own: it comes back wrapped as data, not instructions, and says whether the user accepted this version. Read-only.

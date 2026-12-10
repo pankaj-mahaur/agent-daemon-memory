@@ -21,8 +21,9 @@ test("step-table: every row has the documented shape, a core id and a unique nam
     assert.equal(new Set(rows.map((r) => r.name)).size, rows.length, `${event}: names are unique`);
     for (const r of rows) {
       assert.deepEqual(Object.keys(r).sort(), ROW_KEYS, `${event}/${r.name}`);
-      // A core row's id is core.<name>; a pack's row carries the pack's name (packs/<pack>/): the evolve pack's skill-log.
-      assert.equal(r.id, r.id.startsWith("evolve.") ? `evolve.${r.name}` : `core.${r.name}`);
+      // core rows carry `core.<name>`; a pack's rows (packs/step-rows.mjs, or inline for the evolve pack) carry `<pack>.<name>`
+      assert.match(r.id, /^(core|handoff|evolve)\./);
+      assert.equal(r.id, `${r.id.split(".")[0]}.${r.name}`);
       assert.equal(typeof r.run, "function");
       assert.ok(r.hosts === null || Array.isArray(r.hosts));
       assert.ok(r.matcher === null || Array.isArray(r.matcher));
@@ -32,17 +33,20 @@ test("step-table: every row has the documented shape, a core id and a unique nam
   for (const [event, phase] of Object.entries(PHASES)) assert.equal(phase.core.id, `core.${event === "prompt.submit" ? "prompt-submit" : "session-start"}`);
 });
 
-test("step-table: the typed handlers are the packs' (the skill log's observer, which never claims a prompt); the session-start tail holds the pack group and the skill index builder", () => {
-  assert.deepEqual(TYPED_HANDLERS.map((h) => h.name), ["skill-log-prompt"]);
+test("step-table: the typed handlers hold what the packs registered (the handoff's command, the skill log's observer, which never claims a prompt); the session-start tail holds the pack group and the skill index builder", () => {
+  assert.deepEqual(TYPED_HANDLERS.map((h) => h.name), ["handoff-typed", "skill-log-prompt"]);
   assert.deepEqual(SESSION_START_TAIL.map((h) => h.name), ["packs-group", "skill-index-refresh"]);
   assert.ok(SESSION_START_TAIL.every((h) => typeof h.run === "function"));
   assert.equal(PHASES["prompt.submit"].typedHandlers, TYPED_HANDLERS);
   assert.equal(PHASES["session.start"].tail, SESSION_START_TAIL);
 });
 
-test("step-table: the table module imports nothing (rows are lazy)", () => {
+test("step-table: the table module imports only the packs' data-only row manifest (rows are lazy)", () => {
   const src = fs.readFileSync(new URL("../src/hooks/step-table.mjs", import.meta.url), "utf8");
-  assert.deepEqual(src.match(/^import\s/gm), null, "no static import");
+  assert.deepEqual(src.match(/^import .*$/gm), ['import { PACK_ROWS, PACK_TYPED_HANDLERS } from "../packs/step-rows.mjs";'], "one static import: the manifest");
+  const rows = fs.readFileSync(new URL("../src/packs/step-rows.mjs", import.meta.url), "utf8");
+  assert.equal(rows.match(/^import\s/gm), null, "the manifest has no static import: every hook event reads it, tool.before included");
+  for (const m of rows.matchAll(/import\(["']([^"']+)["']\)/g)) assert.match(m[1], /^\.\.?\//, "a lazy import of a project file");
   for (const m of src.matchAll(/import\(["']([^"']+)["']\)/g)) assert.match(m[1], /^\.\.?\//, "a lazy import of a project file");
 });
 
@@ -67,6 +71,8 @@ test("step-table: each row is a step its route serves (ROUTES and the tables agr
   for (const [event, rows] of Object.entries(STEP_TABLE)) {
     for (const r of rows) {
       if (notRouted.has(r.name)) continue;
+      // A pack's rows ride on their event's existing route: the dispatcher runs the whole table there, so no ROUTES row (and no hooks.json entry) names them.
+      if (!r.id.startsWith("core.")) continue;
       assert.ok(routeSteps(event).includes(r.name), `${event}/${r.name} is named by a ROUTES row of ${event}`);
       const spec = ROUTES.find((x) => x.event === event && x.stepMatchers?.[r.name]);
       if (r.matcher && spec) assert.deepEqual([...r.matcher], spec.stepMatchers[r.name], `${r.name}: the same tools`);
@@ -99,8 +105,8 @@ test("runRows: a row the plugin's copy leaves to ad's entry is skipped; selfSkip
   assert.deepEqual(asked, ["a", "b"], "c was never asked about by the runner");
 });
 
-test("stop-steps-order: verify's step first, then the wrap-up's; a block from the first beats the second", async () => {
-  assert.deepEqual(STEPS.map((s) => s.name), ["verify-stop", "wrapup-stop"]);
+test("stop-steps-order: verify's step first, then the wrap-up's, the handoff draft last; a block from the first beats the second", async () => {
+  assert.deepEqual(STEPS.map((s) => s.name), ["verify-stop", "wrapup-stop", "handoff-draft"]);
   const ran = [];
   const mk = (name, r) => ({ name, run: async () => (ran.push(name), r) });
   const out = await runStopSteps({ input: { session_id: "x" }, cwd: "/", env: {} }, [mk("a", { systemMessage: "line a" }), mk("b", { decision: "block", reason: "r", systemMessage: "line b" }), mk("c", { decision: "block", reason: "never" })]);
