@@ -228,15 +228,42 @@ function normalise(record) {
  * Throws StoreRefusal for a bad name, a link, a hard link, an oversize record, a value JSON can't keep exactly (BigInt, NaN, Infinity)
  * or a path that leaves the root.
  */
-export function writeRecord(root, store, projectKey, name, record) {
+export function writeRecord(root, store, projectKey, name, record, { afterWrite } = {}) {
   const { purpose, maxBytes } = spec(store);
   const { rel } = locate(root, store, projectKey, name);
   if (!record || typeof record !== "object" || Array.isArray(record)) refuse("a record is an object");
   const clean = normalise(record);
   // Look at the folders before the seal: signing makes the key on first use, and that must not happen through a link.
   walkDirs(root, store, projectKey, { create: false });
-  const sealed = sealAgent({ ...clean, format: RECORD_FORMAT }, purpose, { root, bind: bindOf(rel) });
-  return writeTextInside(root, ["memory", store, projectKey], `${name}.json`, `${JSON.stringify(sealed)}\n`, { maxBytes });
+  const put = () => {
+    const sealed = sealAgent({ ...clean, format: RECORD_FORMAT }, purpose, { root, bind: bindOf(rel) });
+    return writeTextInside(root, ["memory", store, projectKey], `${name}.json`, `${JSON.stringify(sealed)}\n`, { maxBytes });
+  };
+  // No lock: a purge may delete the key between the seal and the write. So the record is read back and checked against the key that is
+  // there NOW (sealing makes one when it is gone); if it does not verify it is sealed again and rewritten, once. A record that still does
+  // not verify is left and reads as "integrity failed" (and is logged), as a record under a swapped key does.
+  const out = put();
+  afterWrite?.(1);
+  if (!readRecordChecked(root, store, projectKey, name).ok) {
+    const again = put();
+    afterWrite?.(2);
+    if (!readRecordChecked(root, store, projectKey, name).ok) logSealFailure(root, store);
+    return again;
+  }
+  return out;
+}
+
+/**
+ * A record that would not verify after a second seal: one line in the hook log (hooks/hook.log, the format hooks/hook-log.mjs writes;
+ * not imported from there, it reaches the user's signer), never thrown (a hook path must not break).
+ */
+function logSealFailure(root, store) {
+  try {
+    const dir = walkInside(root, ["hooks"], { create: true });
+    fs.appendFileSync(path.join(dir, "hook.log"), `${new Date().toISOString()} packs a ${store} record did not verify after it was sealed again (the key changed under it): it reads as integrity failed\n`);
+  } catch {
+    // the log is a convenience
+  }
 }
 
 /**

@@ -18,6 +18,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PRODUCT } from "../src/product.mjs";
 import { VERIFY_PACK_SKILLS } from "../src/memory-install/verify-pack.mjs";
+import { packSkillSource, packSkills, readPackSkill } from "../src/packs/skills.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = RUNTIME;
@@ -117,6 +118,25 @@ export function stripSeams(text) {
 }
 
 /** Copy one runtime file into a build, without the test seams. */
+/**
+ * The packs' skills as data (src/packs/skills.mjs): dist/pack-skills/<name>/SKILL.md and references/*.md, the source setup copies into
+ * Codex's skills folder. Only the registered skills, only those files. → the files written (dist-relative).
+ */
+export function writePackSkillsData(dist) {
+  const written = [];
+  for (const skill of packSkills()) {
+    const src = packSkillSource(REPO, skill);
+    if (!src) throw new Error(`pack skill ${skill.name}: no ${skill.dir}/SKILL.md`);
+    for (const f of readPackSkill(src)) {
+      const dest = path.join(dist, "pack-skills", skill.name, f.path);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, f.text);
+      written.push(`pack-skills/${skill.name}/${f.path}`);
+    }
+  }
+  return written;
+}
+
 export function copyRuntimeFile(rel, dest) {
   if (rel.split(path.sep).join("/") === GATE_ENV) fs.writeFileSync(dest, stripSeams(fs.readFileSync(path.join(RUNTIME, rel), "utf8")));
   else fs.copyFileSync(path.join(RUNTIME, rel), dest);
@@ -162,7 +182,7 @@ export function build({ out = TEMPLATE } = {}) {
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     copyRuntimeFile(rel, dest);
   }
-  const pack = writeVerifyPack(dist);
+  const pack = [...writeVerifyPack(dist), ...writePackSkillsData(dist)];
   fs.writeFileSync(path.join(dist, "cli.mjs"), BIN);
   fs.writeFileSync(path.join(dist, "package.json"), JSON.stringify({ name: tpl.name, version: tpl.version, type: "module", private: true }, null, 2) + "\n");
   if (path.resolve(out) !== TEMPLATE) {

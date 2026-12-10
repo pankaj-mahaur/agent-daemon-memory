@@ -219,11 +219,21 @@ export function wrapNodeSqlite(native) {
 
 /**
  * @param {string} file
- * @param {{prefer?: "better-sqlite3"|"node:sqlite", env?: object, readonly?: boolean}} [opts]
+ * @param {{prefer?: "better-sqlite3"|"node:sqlite", env?: object, readonly?: boolean, mustExist?: boolean}} [opts]
  *   readonly: open an existing file without the right to change it (never creates one)
+ *   mustExist: a read-write open that never creates the file (null when it is missing or can't be opened for writing)
+ *   busyTimeoutMs: how long a locked store is waited for (default BUSY_TIMEOUT_MS)
  * @returns {Promise<object|null>} the database (with .driver), or null when no driver loads
  */
-export async function openDatabase(file, { prefer, env = process.env, readonly = false } = {}) {
+export async function openDatabase(file, { prefer, env = process.env, readonly = false, mustExist = false, busyTimeoutMs = BUSY_TIMEOUT_MS } = {}) {
+  if (mustExist) {
+    // Opened for writing and closed: no driver can then create the file (node:sqlite has no fileMustExist), short of a purge in between.
+    try {
+      fs.closeSync(fs.openSync(file, "r+"));
+    } catch {
+      return null;
+    }
+  }
   const wanted = DRIVERS.includes(env.AD_SQLITE_DRIVER) ? env.AD_SQLITE_DRIVER : prefer;
   const order = wanted === "node:sqlite" ? ["node:sqlite", "better-sqlite3"] : ["better-sqlite3", "node:sqlite"];
   // An explicit AD_SQLITE_DRIVER is the only one tried: a test that asks for node:sqlite must get it.
@@ -231,15 +241,15 @@ export async function openDatabase(file, { prefer, env = process.env, readonly =
     if (name === "better-sqlite3") {
       const Database = await loadBetterSqlite3();
       if (!Database) continue;
-      const native = new Database(file, { timeout: BUSY_TIMEOUT_MS, ...(readonly ? { readonly: true, fileMustExist: true } : {}) });
+      const native = new Database(file, { timeout: busyTimeoutMs, ...(readonly ? { readonly: true, fileMustExist: true } : mustExist ? { fileMustExist: true } : {}) });
       native.driver = "better-sqlite3";
       return native;
     }
     const DatabaseSync = await loadNodeSqlite();
     if (!DatabaseSync) continue;
-    const native = new DatabaseSync(file, { timeout: BUSY_TIMEOUT_MS, ...(readonly ? { readOnly: true } : {}) });
+    const native = new DatabaseSync(file, { timeout: busyTimeoutMs, ...(readonly ? { readOnly: true } : {}) });
     // The timeout option is newer than Node 22.13: the pragma covers every version.
-    native.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}`);
+    native.exec(`PRAGMA busy_timeout = ${busyTimeoutMs}`);
     return wrapNodeSqlite(native);
   }
   return null;

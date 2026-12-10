@@ -13,7 +13,7 @@
 //   createSession() → {legacyVersion, cancelled, inFlight}
 //   handle(session, msg, {listTools, callTool, serverInfo, instructions}) → response | null
 //     msg {parseError: true} stands for a line that wasn't JSON.
-//     callTool(name, args) → text; a throw becomes isError content.
+//     callTool(name, args, { meta }) → text; a throw becomes isError content. meta is the call's _meta (Codex sends its session id there).
 
 export const MODERN = ["2026-07-28"];
 export const LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -117,7 +117,7 @@ async function runTool(session, id, params, { listTools, callTool }) {
   const args = dropWhereClosed(tool.inputSchema, given);
   session.inFlight.set(id, true);
   try {
-    const text = await callTool(name, args);
+    const text = await callTool(name, args, { meta: params?._meta });
     return { result: { content: [{ type: "text", text: String(text) }] } };
   } catch (err) {
     // A tool's failure is the tool's answer (MCP: isError), never a protocol error.

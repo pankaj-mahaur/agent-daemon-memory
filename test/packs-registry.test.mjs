@@ -5,15 +5,20 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PACKS, PACK_FIELDS, fromPacks } from "../src/packs/registry.mjs";
 import { KIND_NAMES, registerKindsForTest } from "../src/wrapup/kinds.mjs";
+import { PACK_TOOLS, TOOLS, RECORD_TOOLS, WRAPUP_TOOLS, buildPackTools } from "../src/mcp/tools.mjs";
 
-// What each pack has registered so far (a part adds its own here, in review): the handoff pack's reader (H1) is the first.
-const REGISTERED = { handoff: { tools: 1, kinds: 1, sessionLines: 1 } };
-
-test("four packs, each exporting every field as a list; only what a landed part registered is non-empty", () => {
+test("four packs, each exporting every field as a list; the plan (PL1) and handoff (H1) packs fill some, the others are still empty", () => {
   assert.deepEqual(PACKS.map((p) => p.name), ["plan", "handoff", "map", "evolve"]);
   assert.deepEqual([...PACK_FIELDS], ["steps", "typedHandlers", "typed", "tools", "kinds", "briefBlocks", "sessionLines", "skills", "stores"]);
-  for (const p of PACKS) for (const f of PACK_FIELDS) assert.equal(p[f].length, REGISTERED[p.name]?.[f] ?? 0, `${p.name}.${f}`);
-  for (const f of PACK_FIELDS) assert.equal(fromPacks(f).length, PACKS.reduce((n, p) => n + (REGISTERED[p.name]?.[f] ?? 0), 0), f);
+  for (const p of PACKS) for (const f of PACK_FIELDS) assert.ok(Array.isArray(p[f]), `${p.name}.${f}`);
+  const filled = { plan: ["typed", "tools", "sessionLines", "skills"], handoff: ["tools", "kinds", "sessionLines"] };
+  for (const p of PACKS) for (const f of PACK_FIELDS) if (!(filled[p.name] ?? []).includes(f)) assert.deepEqual(p[f], [], `${p.name}.${f}`);
+  assert.deepEqual(fromPacks("typed").map((x) => x.item.command), ["plan"]);
+  assert.deepEqual(fromPacks("tools").map((x) => x.item.def.name), ["plan_get", "plan_write", "handoff_get"]);
+  assert.equal(fromPacks("kinds").length, 1);
+  assert.deepEqual(fromPacks("sessionLines").map((x) => x.item.slot), ["plan", "handoff"]);
+  assert.deepEqual(fromPacks("skills").map((x) => x.item.name), ["plan-change", "plan-write", "plan-track"]);
+  for (const f of ["steps", "typedHandlers", "briefBlocks", "stores"]) assert.deepEqual(fromPacks(f), []);
   assert.throws(() => fromPacks("nope"), /unknown field/);
   assert.equal(Object.isFrozen(PACKS), true);
 });
@@ -73,4 +78,15 @@ test("an augment row is held to the same strictness as a kind row", () => {
   for (const [r, re] of bad) assert.throws(() => registerKindsForTest([r]), re, JSON.stringify(r).slice(0, 60));
   assert.deepEqual([...KIND_NAMES], before);
   assert.doesNotThrow(() => registerKindsForTest([{ augment: ["doc-new"], afterApply: f }])());
+});
+
+test("a pack tool may not take a core tool's name or another pack tool's: the build throws", () => {
+  const core = [...TOOLS, ...RECORD_TOOLS, ...WRAPUP_TOOLS].map((t) => t.name);
+  const row = (pack, name) => ({ pack, item: { def: { name }, call: () => "" } });
+  assert.deepEqual(buildPackTools([row("a", "a_get"), row("b", "b_get")], core).map((d) => d.name), ["a_get", "b_get"]);
+  assert.throws(() => buildPackTools([row("a", "memory_search")], core), /pack a: tool "memory_search" collides with another tool/);
+  assert.throws(() => buildPackTools([row("a", "wrapup_brief")], core), /collides/);
+  assert.throws(() => buildPackTools([row("a", "x_get"), row("b", "x_get")], core), /pack b: tool "x_get" collides/);
+  // the shipped packs pass their own guard (it ran when tools.mjs loaded)
+  assert.deepEqual(PACK_TOOLS.map((d) => d.name), fromPacks("tools").map((x) => x.item.def.name));
 });

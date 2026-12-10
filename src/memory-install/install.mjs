@@ -1018,6 +1018,7 @@ const packLeftWhat = (rel) => {
   const store = PACK_STORES.find((s) => s.rel === rel);
   if (rel === PACK_STATE_REL) return "the packs' session-start markers (removed by uninstall --purge-data)";
   if (store) return `the ${store.pack} pack's ${store.kind === "log" ? "log" : "records"} (remove with uninstall --purge-data)`;
+  if (/\.key\.invalid\.\d+$/.test(rel)) return "a copy of an unfinished signing key kept when it was replaced (removed by uninstall --purge-data)";
   return /\.key$/.test(rel) ? "the key that signs the packs' records (removed with them by uninstall --purge-data)" : "the packs' switches (remove with uninstall --purge-data)";
 };
 

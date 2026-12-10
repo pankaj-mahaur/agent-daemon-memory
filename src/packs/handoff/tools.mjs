@@ -16,10 +16,10 @@ const DEF = {
 };
 
 /** The tool body: → text for the agent. Never throws. */
-export async function handoffGet({ scope, env = process.env, now = Date.now(), cwd, root: givenRoot, projectKey: givenKey } = {}) {
+export async function handoffGet({ env = process.env, now = Date.now(), cwd, root: givenRoot, projectKey: givenKey } = {}) {
   try {
     const [{ identityOf }, { siblingsOf, latestAcross, projectKeysFor }, { driftOf }, { handoffText, inlineFact }, { reviewVerified }] = await Promise.all([import("./identity.mjs"), import("./record.mjs"), import("./drift.mjs"), import("./render.mjs"), import("./review-check.mjs")]);
-    const dir = cwd || scope?.dir || env.CLAUDE_PROJECT_DIR || process.cwd();
+    const dir = cwd || env.CLAUDE_PROJECT_DIR || process.cwd();
     const { packSetting } = await import("../settings.mjs");
     if (packSetting("packs.enabled", { env }) === "off") return "The packs are switched off (packs.enabled=off), so no handoff is read.";
     const root = givenRoot ?? adRoot({ env });
@@ -42,4 +42,5 @@ export async function handoffGet({ scope, env = process.env, now = Date.now(), c
   }
 }
 
-export const handoffTools = Object.freeze([Object.freeze({ ...DEF, run: (args, ctx) => handoffGet({ scope: ctx?.scope, env: ctx?.env, cwd: undefined }) })]);
+// `call(args, { cwd, env, meta, serverStart })`: the server has already refused an unbound or colliding folder, so `cwd` is the bound project.
+export const handoffTools = Object.freeze([Object.freeze({ def: Object.freeze(DEF), call: (args, ctx) => handoffGet({ cwd: ctx?.cwd, env: ctx?.env }) })]);

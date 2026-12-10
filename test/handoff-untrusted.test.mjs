@@ -98,6 +98,6 @@ test("handoff_get outside a repository says so; the tool's input schema is close
   const os = await import("node:os");
   assert.match(await handoffGet({ cwd: os.tmpdir(), root, projectKey: "prj_T", env: { ...process.env } }), /not in a git repository/);
   const { handoffTools } = await import("../src/packs/handoff/tools.mjs");
-  assert.equal(handoffTools[0].inputSchema.additionalProperties, false);
-  assert.equal(handoffTools[0].annotations.readOnlyHint, true);
+  assert.equal(handoffTools[0].def.inputSchema.additionalProperties, false);
+  assert.equal(handoffTools[0].def.annotations.readOnlyHint, true);
 });
