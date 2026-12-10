@@ -14,7 +14,14 @@ export async function runPromptSubmit(ctx) {
   ctx.suppress = false;
   ctx.typedOut = null;
   const prompt = String(ctx.input?.prompt ?? "");
-  for (const h of PHASES["prompt.submit"].typedHandlers) {
+  // (a pack handler that cannot load leaves the old handler list: the prompt goes the old way)
+  let packHandlers = [];
+  try {
+    packHandlers = await (await import("./pack-typed.mjs")).packTypedHandlers();
+  } catch {
+    packHandlers = [];
+  }
+  for (const h of [...PHASES["prompt.submit"].typedHandlers, ...packHandlers]) {
     // The plugin's copy leaves a handler to ad's own entry when that entry runs its step (own or not: the entry decides, not the handler).
     if (await ctx.pluginSkips(h.name, ctx.host)) continue;
     let claims = false;
@@ -29,6 +36,13 @@ export async function runPromptSubmit(ctx) {
       const out = await h.run(ctx);
       ctx.suppress = true;
       ctx.typedOut = out ?? null;
+      // `{ block }` is USER-ONLY output for first-party typed handlers (the plan's status shows the approve code): the prompt is blocked and `reason` is
+      // shown to the user, not given to the model (nothing of it is captured, extracted or recalled either). On Claude Code a block reason is
+      // user-only; where that is not verified (Codex) a handler must not put anything the model must not see in it (plan/approve-hook.mjs).
+      if (typeof out?.block === "string" && out.block) {
+        ctx.print({ decision: "block", reason: out.block });
+        return 0;
+      }
     } catch {
       // a failed handler leaves the prompt to the old path
     }

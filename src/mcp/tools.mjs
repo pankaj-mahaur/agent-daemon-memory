@@ -4,13 +4,13 @@
 // a security boundary: memory_get bumps retrieval counters and memory_feedback
 // writes a usefulness verdict, so neither claims to be read-only.
 
-import { fromPacks } from "../packs/registry.mjs";
-
 export const MAX_RESULTS = 5;
 export const MAX_TIMELINE = 50;
 export const MAX_IDS = 20;
 export const MAX_QUERY = 500;
 export const MAX_QUERY_TOKENS = 32;
+
+import { fromPacks } from "../packs/registry.mjs";
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const WRITES = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
@@ -185,15 +185,27 @@ export const WRAPUP_TOOLS = Object.freeze([
   },
 ]);
 
+/**
+ * The defs of the packs' tools, in pack order. A pack's tool may not take a core tool's name (it would shadow it in the server's dispatch) or
+ * another pack tool's name: that throws, at load. `rows`: [{ pack, item: { def, call } }]; `core`: the names already taken.
+ */
+export function buildPackTools(rows, core) {
+  const taken = new Set(core);
+  return rows.map(({ pack, item }) => {
+    const name = item.def.name;
+    if (taken.has(name)) throw new Error(`pack ${pack}: tool ${JSON.stringify(name)} collides with another tool`);
+    taken.add(name);
+    return item.def;
+  });
+}
+// The packs' tools (packs/<pack>/index.mjs `tools`: [{ def, call }]): listed after the wrap-up tools in every capture mode. They are not
+// capture, and each pack gates itself (packs.enabled). `call` is the handler memory-server.mjs runs; it is not part of the listing.
+export const PACK_TOOLS = Object.freeze(buildPackTools(fromPacks("tools"), [...TOOLS, ...RECORD_TOOLS, ...WRAPUP_TOOLS].map((t) => t.name)));
+
 export const CAPTURE_MODES = Object.freeze(["auto", "tools", "hooks", "off"]);
 
 /** The tools a server lists: the record tools only with --capture tools or auto (the default); the wrap-up tools unless off. */
 export function toolsFor(capture = "auto") {
   const base = capture === "tools" || capture === "auto" ? [...TOOLS, ...RECORD_TOOLS] : [...TOOLS];
-  return [...(capture === "off" ? base : [...base, ...WRAPUP_TOOLS]), ...packToolDefs()];
+  return [...(capture === "off" ? base : [...base, ...WRAPUP_TOOLS]), ...PACK_TOOLS];
 }
-
-/** The packs' tools (packs-2 3.6), as listed: each pack's index.mjs `tools` rows without their `run` body. In pack order. */
-export const packToolDefs = () => fromPacks("tools").map(({ item: { run: _run, ...def } }) => def);
-/** The pack tool of this name (its row, with `run`), or undefined. */
-export const packToolNamed = (name) => fromPacks("tools").find(({ item }) => item.name === name)?.item;

@@ -2,7 +2,7 @@
 
 Typed presets for Claude Code: `/flow:build`, `/flow:iterate`, `/flow:critique`, `/flow:parallel`, `/flow:fix`, `/flow:project`. A run works in its own git worktree under `.claude/worktrees/`, made from a snapshot of your current state; nothing reaches your files until you pick **Apply**, which writes per file (checked right before each write) and can be undone with `/flow:undo`.
 
-Version 3.4.0. It needs the agent-daemon memory plugin (agent-daemon-memory), which Claude Code installs with it.
+Version 3.4.1. It needs the agent-daemon memory plugin (agent-daemon-memory), which Claude Code installs with it.
 
 ```
 /plugin marketplace add pankaj-mahaur/agent-daemon-memory

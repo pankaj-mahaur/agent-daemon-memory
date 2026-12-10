@@ -60,7 +60,7 @@ test("the table row: skill-log is own-only, Claude-only, and the observer never 
 
 test("the pack registers its three steps, its tool and its notice, and nothing the lane does not own", () => {
   assert.deepEqual(steps, ["skill-log", "skill-log-prompt", "skill-index-refresh"]);
-  assert.deepEqual(tools.map((t) => t.name), ["skills_insights"]);
+  assert.deepEqual(tools.map((t) => t.def.name), ["skills_insights"]);
   assert.deepEqual(sessionLines.map((l) => l.slot), ["notice"]);
   assert.deepEqual(typedHandlers, []);
 });

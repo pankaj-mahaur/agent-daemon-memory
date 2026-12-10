@@ -198,7 +198,18 @@ test("status says 'wired' while no pack has a line, drops it once one does, and 
   fs.mkdirSync(path.join(f.home, ".claude"), { recursive: true });
   fs.writeFileSync(path.join(f.home, ".claude", "settings.json"), JSON.stringify({ enabledPlugins: { "agent-daemon-memory@agent-daemon": true } }));
   const handoffPack = await import("../src/packs/handoff/index.mjs");
-  const none = await run(["status"], f);
+  // (the plan pack has a line since PL1 and the evolve pack its notice since E1: take them out for the "no pack has a line" half, and put them back)
+  const planPack = await import("../src/packs/plan/index.mjs");
+  const planLines = planPack.sessionLines.splice(0);
+  const evolvePack = await import("../src/packs/evolve/index.mjs");
+  const evolveLines = evolvePack.sessionLines.splice(0);
+  let none;
+  try {
+    none = await run(["status"], f);
+  } finally {
+    planPack.sessionLines.push(...planLines);
+    evolvePack.sessionLines.push(...evolveLines);
+  }
   assert.match(none.out, /Claude Code: [^\n]*wired, no pack has a line yet/);
   assert.match(none.out, /A line shows only when recall is on for the project and its switch is on \(handoff\.inject, map\.inject\)/);
   const line = { slot: "handoff", run: async () => null };

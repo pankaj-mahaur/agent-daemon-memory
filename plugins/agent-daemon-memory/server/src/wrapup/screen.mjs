@@ -12,7 +12,8 @@
 import { screenPrompt, FLAG_PHRASES } from "../memory/prompt-screen.mjs";
 import { screenLearning } from "../digest/sanitize.mjs";
 import { bindKind, slotOf } from "./kinds.mjs";
-import { parseFrontMatter } from "./frontmatter.mjs";
+import { parseFrontMatter, foldedPowers, frontMatterBlock, powerChanges } from "./frontmatter.mjs";
+export { foldedPowers };
 
 /** Every text a proposal carries that reaches the user or a file. */
 export const texts = (p) => [p.title, p.why, p.body, p.text, p.input, p.expected, p.append, ...(p.edits ?? []).map((e) => e.new), ...(p.evidence ?? [])].filter(Boolean);
@@ -54,10 +55,31 @@ export function skillRisks(p) {
   return slotOf(p.kind, "screen")?.(p).risks ?? [];
 }
 
+
+/**
+ * What a change to an existing skill adds, judged on the FILE it would leave (the edits applied to the target's current text), not on the
+ * pieces: an edit that turns `description:` into `allowed-tools:`, or splits a `!` from its command across two edits, adds a power no
+ * single piece shows. → the flag reasons (plain words) for each power, unreadable front-matter form or inline shell the result has and the
+ * current file did not. `base` null: a new file (its whole text is judged).
+ */
+export function skillResultFlags(base, result) {
+  const flags = [];
+  const a = parseFrontMatter(base ?? "");
+  const b = parseFrontMatter(result);
+  // A power the file did not have, or one it had with another value (`allowed-tools: Read` made `Bash`, a changed hook command, a swapped
+  // inline command), in the front matter or in any later `---` block.
+  for (const { name, how } of powerChanges(base ?? "", result)) flags.push(`a skill that ${how} ${name}`);
+  for (const m of b.problems) if (!a.problems.includes(m)) flags.push(`front matter with ${m} (this screen can't tell what it grants: write plain \`key: value\` lines)`);
+  for (const k of b.unknown) if (!a.unknown.includes(k)) flags.push(`a front matter key this screen doesn't know (${k.slice(0, 40)}): only name, description and a few display keys may be added`);
+  return flags;
+}
+
 /** The powers a skill proposal adds (the screen slot's risks). */
 function skillPowers(p) {
   const t = skillText(p);
   const found = new Set();
+  // (A fragment of an edit has no front matter of its own: its pieces are read as lines below, and the file it leaves by skillResultFlags.)
+  if (p.kind === "skill-new") for (const n of foldedPowers(frontMatterBlock(p.body))) found.add(n);
   const fm = frontMatterOf(p);
   // The keys as parsed (quoted, escaped, in any case), plus the line scan over everything the file would gain, front matter included:
   // whatever a parser reads differently from this one is still a line that names a power.
@@ -108,13 +130,16 @@ export function injectionFlags(text, { render = false } = {}) {
 }
 
 /** → the reasons this proposal is flagged (plain words), empty when clean. */
-export function contentFlags(p) {
+export function contentFlags(p, files = null) {
   const flags = [...injectionFlags(texts(p).join("\n"))];
   if (texts(p).some(hasHidden)) flags.push("invisible or control characters (they would be written to a file but not shown to you)");
   if (texts(p).some(hasLoneCR)) flags.push("a bare carriage return (it can overwrite what you read in a terminal)");
   const sc = slotOf(p.kind, "screen")?.(p);
   for (const r of sc?.risks ?? []) flags.push(`a skill that adds ${r}`);
   flags.push(...(sc?.flags ?? []));
+  // A change to an existing skill is also judged on the file it would leave: `files` is { base, result } (the target's current text and the
+  // text the edits make of it), given by the callers that hold the folder (submit, review, apply). A skill proposal without it is judged on its pieces.
+  if (files && typeof files.result === "string" && (p.kind === "skill-update" || p.kind === "skill-lesson")) flags.push(...skillResultFlags(files.base, files.result));
   return [...new Set(flags)];
 }
 

@@ -289,9 +289,9 @@ function psNode(pid, run, stat) {
  * windowsDir: the Windows folder the loader used (never SystemRoot, which the caller's
  * environment sets); powershell: Windows PowerShell by absolute path under it.
  */
-export function processChain({ pid = process.pid, platform = process.platform, spawn = spawnSync, windowsDir = platform === "win32" ? loaderWindowsDir() : null, powershell = () => systemTool("powershell.exe", { platform, env: { SystemRoot: windowsDir } }), linux = linuxNode, stat } = {}) {
+export function processChain({ timeoutMs = 15_000, pid = process.pid, platform = process.platform, spawn = spawnSync, windowsDir = platform === "win32" ? loaderWindowsDir() : null, powershell = () => systemTool("powershell.exe", { platform, env: { SystemRoot: windowsDir } }), linux = linuxNode, stat } = {}) {
   const run = (cmd, args, env) => {
-    const r = spawn(cmd, args, { encoding: "utf8", timeout: 15_000, windowsHide: true, ...(env ? { env } : {}) });
+    const r = spawn(cmd, args, { encoding: "utf8", timeout: timeoutMs, windowsHide: true, ...(env ? { env } : {}) });
     if (r.status !== 0) throw new Error(`${cmd} exited ${r.status}`);
     return r.stdout ?? "";
   };
