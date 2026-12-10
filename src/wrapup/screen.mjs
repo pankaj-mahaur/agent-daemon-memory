@@ -12,7 +12,7 @@
 import { screenPrompt, FLAG_PHRASES } from "../memory/prompt-screen.mjs";
 import { screenLearning } from "../digest/sanitize.mjs";
 import { bindKind, slotOf } from "./kinds.mjs";
-import { parseFrontMatter, foldedPowers, frontMatterBlock } from "./frontmatter.mjs";
+import { parseFrontMatter, foldedPowers, frontMatterBlock, powerChanges } from "./frontmatter.mjs";
 export { foldedPowers };
 
 /** Every text a proposal carries that reaches the user or a file. */
@@ -55,8 +55,6 @@ export function skillRisks(p) {
   return slotOf(p.kind, "screen")?.(p).risks ?? [];
 }
 
-const INLINE_SHELL = /!`[^`\n]+`|```!/g;
-const countShell = (t) => (String(t ?? "").match(INLINE_SHELL) ?? []).length;
 
 /**
  * What a change to an existing skill adds, judged on the FILE it would leave (the edits applied to the target's current text), not on the
@@ -68,10 +66,9 @@ export function skillResultFlags(base, result) {
   const flags = [];
   const a = parseFrontMatter(base ?? "");
   const b = parseFrontMatter(result);
-  const had = new Set([...a.powers, ...foldedPowers(frontMatterBlock(base))]);
-  const now = new Set([...b.powers, ...foldedPowers(frontMatterBlock(result))]);
-  for (const n of POWER_ORDER) if (now.has(n) && !had.has(n)) flags.push(`a skill that adds ${n}`);
-  if (countShell(result) > countShell(base)) flags.push("a skill that adds inline shell");
+  // A power the file did not have, or one it had with another value (`allowed-tools: Read` made `Bash`, a changed hook command, a swapped
+  // inline command), in the front matter or in any later `---` block.
+  for (const { name, how } of powerChanges(base ?? "", result)) flags.push(`a skill that ${how} ${name}`);
   for (const m of b.problems) if (!a.problems.includes(m)) flags.push(`front matter with ${m} (this screen can't tell what it grants: write plain \`key: value\` lines)`);
   for (const k of b.unknown) if (!a.unknown.includes(k)) flags.push(`a front matter key this screen doesn't know (${k.slice(0, 40)}): only name, description and a few display keys may be added`);
   return flags;
