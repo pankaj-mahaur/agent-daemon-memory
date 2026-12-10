@@ -14,7 +14,7 @@
 // (handoff_get, plan_get, map_get), where the real block sits; the line carries the short one.
 //
 // A pack contributes through its index.mjs `sessionLines`: [{ slot, run(ctx), has?(ctx) }] (`has`: an optional cheap, read-only check that the pack
-// can have a line for ctx.cwd at all; the plugin's early branch asks before it looks the project up) where run answers null (nothing to say) or
+// can have a line for ctx.cwd at all, sync or async; the renderer and the plugin's early branch ask before they look anything up) where run answers null (nothing to say) or
 //   { full, short?, fresh?, pointer?, commit? }
 //     full     the line (one line; numbers and enumerations; the only free text is a branch or a plan title, capped at 40 chars through
 //              untrustedInline, with the origin pinned in untrusted.mjs)
@@ -203,6 +203,20 @@ export async function releasePackGroup({ sessionId, source = null, cwd = null, e
 }
 
 /**
+ * Might this pack line be there for ctx.cwd? Its optional `has(ctx)` is a cheap, read-only check (false: it has none; sync or async). While it
+ * answers false the pack costs a start nothing: no settings read, no recall lookup, no git. A line without one might, and a check that throws
+ * does not hide a line (run() is guarded on its own).
+ */
+async function mayHaveLine(item, ctx) {
+  if (typeof item?.has !== "function") return true;
+  try {
+    return Boolean(await item.has(ctx));
+  } catch {
+    return true;
+  }
+}
+
+/**
  * The group's text for this start, or null. See the header of this file for the rules.
  * @param {{ cwd: string, source?: string|null, sessionId?: string|null, host?: string|null, env?: object, now?: number,
  *           recallOff?: boolean, providers?: {pack: string, item: object}[], claim?: boolean, root?: string, signal?: AbortSignal, early?: boolean }} o
@@ -211,15 +225,19 @@ export async function releasePackGroup({ sessionId, source = null, cwd = null, e
  */
 export async function renderPackGroup({ cwd, source = null, sessionId = null, host = null, env = process.env, now = Date.now(), recallOff = false, providers, claim = true, root, signal, early = false } = {}) {
   try {
-    const hooks = providers ?? fromPacks("sessionLines");
-    if (!hooks.length || recallOff) return null;
+    const all = providers ?? fromPacks("sessionLines");
+    if (!all.length || recallOff) return null;
+    const src = typeof source === "string" ? source : null;
+    const ctx = { cwd, source: src, host, sessionId, env, now, deadline: now + DRIFT_DEADLINE_MS };
+    const hooks = [];
+    for (const h of all) if (await mayHaveLine(h?.item, ctx)) hooks.push(h);
+    if (!hooks.length) return null;
     // The settings are read once for the whole render (the file is checked and verified each read).
     const { packSettingsView } = await import("./settings.mjs");
     const view = new Map(packSettingsView({ env }).map((x) => [x.key, x.value]));
     if (view.get("packs.enabled") === "off") return null;
     const isOn = (key) => view.get(key) !== "off";
-    const src = typeof source === "string" ? source : null;
-    let cands = await collect({ cwd, source: src, host, sessionId, env, now, deadline: now + DRIFT_DEADLINE_MS }, hooks, isOn);
+    let cands = await collect(ctx, hooks, isOn);
     if (cands.some((c) => c.slot === "handoff")) cands = cands.filter((c) => c.slot !== "map"); // the map index is skipped when a handoff is present
     const header = src === "fork" ? GROUP_HEADER_FORK : GROUP_HEADER;
     let text;
@@ -264,11 +282,7 @@ export async function renderPackGroup({ cwd, source = null, sessionId = null, ho
 /** Might any pack have a line for this folder? A pack's `has(ctx)` is a cheap read-only check (false: it has none); a pack without one might. */
 export async function anyPackMayHaveLine(ctx) {
   for (const { item } of fromPacks("sessionLines")) {
-    try {
-      if (typeof item?.has !== "function" || (await item.has(ctx))) return true;
-    } catch {
-      return true; // a check that fails does not hide a line
-    }
+    if (await mayHaveLine(item, ctx)) return true;
   }
   return false;
 }

@@ -61,7 +61,10 @@ export const SLOTS = Object.freeze(["validate", "normalize", "resolve", "apply",
 const TIERS = ["A", "B", "C", "-"];
 const NEEDS = ["text", "rule", "ref", "eval", "body", "edits", "append", "retire"];
 const NAME = /^[a-z][a-z0-9-]{1,30}$/;
-const ROW_KEYS = new Set(["name", "tier", "family", "needs", "label", "counts", "schemaText", "appendOnly", "noSupersede", "refTarget", "evidence", "steers", "keyBy", "writesMemory", ...SLOTS]);
+const ROW_KEYS = new Set(["name", "replaces", "tier", "family", "needs", "label", "counts", "schemaText", "appendOnly", "noSupersede", "refTarget", "evidence", "steers", "keyBy", "writesMemory", ...SLOTS]);
+
+/** The core kinds a pack row may replace whole, and the pack that may: the handoff pack's v2 notes body replaces the free-text handoff. */
+const REPLACEABLE = Object.freeze({ handoff: "handoff" });
 
 const coreRows = new Map(Object.entries(CORE).map(([k, v]) => [k, v]));
 let KINDS_NOW = Object.freeze({});
@@ -115,9 +118,16 @@ export function frozenCopy(value) {
 function rebuild(extra = []) {
   const items = [...fromPacks("kinds"), ...extra];
   const rows = new Map(coreRows);
+  const replaced = new Set();
   for (const { pack, item } of items) {
     if (isAugment(item)) continue;
-    checkPackRow(item, pack, rows);
+    // `replaces: true` takes over a core kind of the same name whole (the handoff pack's v2 body replaces the free-text one): the row
+    // brings every slot it needs, and none of the core row's functions carry over. Only a core kind can be replaced, never another pack's.
+    // Only the reviewed pairs below can replace a core kind (a pack row is repository code, but a core kind's rules are not any pack's to take), and only once.
+    const replaces = item.replaces === true && REPLACEABLE[item.name] === pack && !replaced.has(item.name);
+    if (item.replaces !== undefined && !replaces) throw new Error(`pack ${pack}: kind ${JSON.stringify(item.name)}: replaces is not allowed here (the reviewed pairs: ${Object.entries(REPLACEABLE).map(([k, v]) => `${k} by ${v}`).join(", ")}; once each)`);
+    if (replaces) replaced.add(item.name);
+    checkPackRow(item, pack, replaces ? new Map() : rows);
     rows.set(item.name, { ...item, pack });
   }
   const aug = [];

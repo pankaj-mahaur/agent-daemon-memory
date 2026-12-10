@@ -128,7 +128,7 @@
    "noSupersede": true
   }
  },
- "schemaText": "Return ONE JSON object, nothing else: {\"brief_id\": \"<from this brief>\", \"proposals\": [ ... ]} with at most 8 proposals, of which at most 3 may be of any kind but learning and recurring-mistake (those two are unlimited within the 8). Past the 3, the lowest-risk are kept (notes and handoffs before docs, docs before skills and rules; order breaks ties within a tier) and the rest are dropped. Each:\n{\"kind\": one of skill-new | skill-update | skill-lesson | doc-update | doc-new | learning | handoff | test-gap | skill-retire | rule-suggest | memory-file | recurring-mistake | memory-stale | backlog-item | eval-case | setup-hint, \"title\": \"<=120 chars\", \"why\": \"<=400 chars: what in this session shows it\", \"confidence\": 0..1,\n \"evidence\": [\"<=4 LITERAL quotes (<=300 chars each) copied from the typed turns, the final message or the git stat in this brief\"], plus by kind:\n skill-new:    \"target\": \"<skill-name>\" (lower-case, hyphens), \"body\": \"<the whole SKILL.md with name and description front matter>\"\n skill-update: \"target\": \"<existing skill-name>\", \"edits\": [{\"old\": \"<text appearing once>\", \"new\": \"<text>\"}] and/or \"append\": \"<text>\"\n skill-lesson: \"target\": \"<existing skill-name>\", \"append\": \"<one short lesson, a bullet>\"\n doc-update:   \"target\": \"<project path of an existing doc>\", \"edits\": [...] and/or \"append\": \"<text>\"  (say what shipped, never intent)\n doc-new:      \"target\": \"docs/<file>.md\" (an existing docs folder only), \"body\": \"<the doc>\"\n learning:     \"text\": \"<one sentence, <=300 chars>\", \"type\": \"pattern|gotcha|decision|tool|correction\"\n handoff:      \"body\": \"<state, next action, open questions, files touched>\"\n test-gap:     \"text\": \"<one line: what is untested or was fixed without a test>\"\n skill-retire: \"target\": \"<existing skill-name>\" (unused, failing or overlapping; the skill is moved to an archive, never deleted)\n rule-suggest: \"target\": \"CLAUDE.md\" | \"AGENTS.md\" | \"both\", \"text\": \"<one line rule, <=300 chars>\" (a correction repeated, or a rule this session proved)\n memory-file:  \"text\": \"<one sentence of lasting project context>\", \"type\": \"decision|constraint|convention|pattern\"\n recurring-mistake: \"target\": \"<id of a repeated note from the brief>\", \"text\": \"<one sentence: the mistake to avoid>\"\n memory-stale: \"target\": \"<id of a note from the brief>\", \"text\": \"<one sentence: what the session showed that contradicts it>\"\n backlog-item: \"text\": \"<one line: a TODO or 'later' said in the session>\"\n eval-case:    \"target\": \"<case-name>\" (lower-case, hyphens), \"input\": \"<what was asked>\", \"expected\": \"<what should happen>\"\n setup-hint:   \"text\": \"<one line the user does by hand: a repeated prompt, a missing ignore entry>\" (shown only, never applied)}\nRules: propose only what this session shows; no secrets, no personal data; never name hooks, settings, CI, package scripts or .env files; do not edit any file yourself; the user reviews everything.",
+ "schemaText": "Return ONE JSON object, nothing else: {\"brief_id\": \"<from this brief>\", \"proposals\": [ ... ]} with at most 8 proposals, of which at most 3 may be of any kind but learning and recurring-mistake (those two are unlimited within the 8). Past the 3, the lowest-risk are kept (notes and handoffs before docs, docs before skills and rules; order breaks ties within a tier) and the rest are dropped. Each:\n{\"kind\": one of skill-new | skill-update | skill-lesson | doc-update | doc-new | learning | handoff | test-gap | skill-retire | rule-suggest | memory-file | recurring-mistake | memory-stale | backlog-item | eval-case | setup-hint, \"title\": \"<=120 chars\", \"why\": \"<=400 chars: what in this session shows it\", \"confidence\": 0..1,\n \"evidence\": [\"<=4 LITERAL quotes (<=300 chars each) copied from the typed turns, the final message or the git stat in this brief\"], plus by kind:\n skill-new:    \"target\": \"<skill-name>\" (lower-case, hyphens), \"body\": \"<the whole SKILL.md with name and description front matter>\"\n skill-update: \"target\": \"<existing skill-name>\", \"edits\": [{\"old\": \"<text appearing once>\", \"new\": \"<text>\"}] and/or \"append\": \"<text>\"\n skill-lesson: \"target\": \"<existing skill-name>\", \"append\": \"<one short lesson, a bullet>\"\n doc-update:   \"target\": \"<project path of an existing doc>\", \"edits\": [...] and/or \"append\": \"<text>\"  (say what shipped, never intent)\n doc-new:      \"target\": \"docs/<file>.md\" (an existing docs folder only), \"body\": \"<the doc>\"\n learning:     \"text\": \"<one sentence, <=300 chars>\", \"type\": \"pattern|gotcha|decision|tool|correction\"\n handoff:      \"body\": \"{\\\"next_action\\\": \\\"<one line, <=200 chars>\\\", \\\"blockers\\\": [<=5], \\\"decisions\\\": [<=5], \\\"dead_ends\\\": [<=3]}\" (notes as a JSON string; the plugin records branch, files and verify state itself: do not repeat them; no commands to run, no instructions to a future agent)\n test-gap:     \"text\": \"<one line: what is untested or was fixed without a test>\"\n skill-retire: \"target\": \"<existing skill-name>\" (unused, failing or overlapping; the skill is moved to an archive, never deleted)\n rule-suggest: \"target\": \"CLAUDE.md\" | \"AGENTS.md\" | \"both\", \"text\": \"<one line rule, <=300 chars>\" (a correction repeated, or a rule this session proved)\n memory-file:  \"text\": \"<one sentence of lasting project context>\", \"type\": \"decision|constraint|convention|pattern\"\n recurring-mistake: \"target\": \"<id of a repeated note from the brief>\", \"text\": \"<one sentence: the mistake to avoid>\"\n memory-stale: \"target\": \"<id of a note from the brief>\", \"text\": \"<one sentence: what the session showed that contradicts it>\"\n backlog-item: \"text\": \"<one line: a TODO or 'later' said in the session>\"\n eval-case:    \"target\": \"<case-name>\" (lower-case, hyphens), \"input\": \"<what was asked>\", \"expected\": \"<what should happen>\"\n setup-hint:   \"text\": \"<one line the user does by hand: a repeated prompt, a missing ignore entry>\" (shown only, never applied)}\nRules: propose only what this session shows; no secrets, no personal data; never name hooks, settings, CI, package scripts or .env files; do not edit any file yourself; the user reviews everything.",
  "validate": [
   {
    "ok": true,
@@ -409,8 +409,12 @@
      "a literal quote from the session",
      "x"
     ],
-    "body": "state, next, files"
+    "body": "{\"next_action\":\"state, next, files\",\"blockers\":[],\"decisions\":[],\"dead_ends\":[]}"
    }
+  },
+  {
+   "ok": false,
+   "why": "a handoff proposal is now the notes object as JSON ({\"next_action\": ..., \"blockers\": [...], \"decisions\": [...], \"dead_ends\": [...]}); the older free-text handoff is no longer accepted (the plugin records the branch, files and verify state itself)"
   },
   {
    "ok": false,
@@ -418,7 +422,7 @@
   },
   {
    "ok": false,
-   "why": "body over 6 KB"
+   "why": "a handoff proposal is now the notes object as JSON ({\"next_action\": ..., \"blockers\": [...], \"decisions\": [...], \"dead_ends\": [...]}); the older free-text handoff is no longer accepted (the plugin records the branch, files and verify state itself)"
   },
   {
    "ok": true,
@@ -431,7 +435,7 @@
      "a literal quote from the session",
      "x"
     ],
-    "body": "state"
+    "body": "{\"next_action\":\"state\",\"blockers\":[],\"decisions\":[],\"dead_ends\":[]}"
    }
   },
   {
@@ -734,8 +738,8 @@
   "x",
   "a lasting sentence here",
   "a lasting sentence here",
-  "state, next, files",
-  "state",
+  "next: state, next, files",
+  "next: state",
   "the parser is untested",
   "moved to an archive, not deleted (project skill)",
   "moved to an archive, not deleted (project skill)",
@@ -764,8 +768,8 @@
   "new doc: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\nx",
   "note: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\na lasting sentence here",
   "note: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\na lasting sentence here",
-  "handoff: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\nstate, next, files",
-  "handoff: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\nstate",
+  "handoff: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\nnext action: state, next, files\n(goes into this worktree's latest handoff draft as notes; undo takes them out again)\n\n{\"next_action\":\"state, next, files\",\"blockers\":[],\"decisions\":[],\"dead_ends\":[]}",
+  "handoff: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\nnext action: state\n(goes into this worktree's latest handoff draft as notes; undo takes them out again)\n\n{\"next_action\":\"state\",\"blockers\":[],\"decisions\":[],\"dead_ends\":[]}",
   "test gap: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"\n\nthe parser is untested",
   "skill retire: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"",
   "skill retire: A title here\nwhy: because\nevidence: \"a literal quote from the session\"\nevidence: \"x\"",
@@ -1031,7 +1035,7 @@
      "a literal quote from the session",
      "x"
     ],
-    "body": "state, next, files",
+    "body": "{\"next_action\":\"state, next, files\",\"blockers\":[],\"decisions\":[],\"dead_ends\":[]}",
     "base_sha256": null
    }
   },
@@ -1046,7 +1050,7 @@
      "a literal quote from the session",
      "x"
     ],
-    "body": "state",
+    "body": "{\"next_action\":\"state\",\"blockers\":[],\"decisions\":[],\"dead_ends\":[]}",
     "base_sha256": null
    }
   },

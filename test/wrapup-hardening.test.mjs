@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { makeWorld, realToken, submitVia, writeTranscript, user, assistant, toolUse } from "../testkit/wrapup-fixtures.mjs";
+import { makeWorld, realToken, submitVia, writeTranscript, user, assistant, toolUse, hoBody, seedHandoffDraft } from "../testkit/wrapup-fixtures.mjs";
 import { applyProposal, undoProposal } from "../src/wrapup/apply.mjs";
 import { addProposal, getProposal, listProposals } from "../src/wrapup/store.mjs";
 import { updateSession } from "../src/wrapup/state.mjs";
@@ -51,14 +51,15 @@ test("the loop's files live under the ad root's protected memory folder, never i
     fs.writeFileSync(path.join(P, ".gitignore"), "");
     git("add", "README.md", "docs", "src", ".gitignore");
     git("commit", "-q", "-m", "init");
-    await submitVia(world, [{ kind: "handoff", title: "h", body: "state" }, { kind: "doc-update", title: "d", evidence: [EV], target: "README.md", append: "x" }]);
+    await submitVia(world, [{ kind: "handoff", title: "h", body: hoBody("state") }, { kind: "doc-update", title: "d", evidence: [EV], target: "README.md", append: "x" }]);
     assert.equal(git("status", "--porcelain").stdout.trim(), "", "a full pass leaves the working tree clean");
   }
   assert.ok(listProposals(P).length >= 2);
 });
 
 test("a record written into the folder by something else is refused: no signature, or content changed after signing", async () => {
-  const { records: [r] } = await submitVia(world, [{ kind: "handoff", title: "h", body: "benign state" }]);
+  await seedHandoffDraft(world); // accepting a handoff puts its notes into the latest draft
+  const { records: [r] } = await submitVia(world, [{ kind: "handoff", title: "h", body: hoBody("benign state") }]);
   assert.equal(verifyRecord(getProposal(P, r.id), proposalScope(P)), true);
   const token = await realToken();
   // content changed on disk after the signature
@@ -93,7 +94,7 @@ test("the view is the apply: the diff is recomputed and shown in full; a mismatc
   assert.match((await applyProposal(P, forged.id, { token: await realToken() })).why, /stored diff isn't what this would write/);
   assert.equal(fs.readFileSync(path.join(P, "README.md"), "utf8"), BASE);
   // a bare \r
-  const { records: [cr] } = await submitVia(world, [{ kind: "handoff", title: "cr", body: "line one\rOVERWRITTEN" }]);
+  const { records: [cr] } = await submitVia(world, [{ kind: "test-gap", title: "cr", text: "line one\rOVERWRITTEN and untested" }]);
   assert.equal(cr.flagged, true);
   assert.ok(cr.flags.some((f) => /carriage return/.test(f)));
   assert.ok(viewText(cr, { cwd: P }).includes("␍") && !/\r(?!\n)/.test(viewText(cr, { cwd: P })));
@@ -214,7 +215,8 @@ test("undo: a tampered record is refused; undoing a new doc removes only the fol
 });
 
 test("a proposal being applied elsewhere is not applied twice; a stale lock is ignored", async () => {
-  const { records: [r] } = await submitVia(world, [{ kind: "handoff", title: "h", body: "state" }]);
+  await seedHandoffDraft(world); // accepting a handoff puts its notes into the latest draft
+  const { records: [r] } = await submitVia(world, [{ kind: "handoff", title: "h", body: hoBody("state") }]);
   const lock = path.join(wrapupDir(P), "locks", `${r.id}.lock`);
   fs.mkdirSync(path.dirname(lock), { recursive: true });
   fs.writeFileSync(lock, "");

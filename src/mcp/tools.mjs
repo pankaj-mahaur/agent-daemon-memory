@@ -185,9 +185,22 @@ export const WRAPUP_TOOLS = Object.freeze([
   },
 ]);
 
+/**
+ * The defs of the packs' tools, in pack order. A pack's tool may not take a core tool's name (it would shadow it in the server's dispatch) or
+ * another pack tool's name: that throws, at load. `rows`: [{ pack, item: { def, call } }]; `core`: the names already taken.
+ */
+export function buildPackTools(rows, core) {
+  const taken = new Set(core);
+  return rows.map(({ pack, item }) => {
+    const name = item.def.name;
+    if (taken.has(name)) throw new Error(`pack ${pack}: tool ${JSON.stringify(name)} collides with another tool`);
+    taken.add(name);
+    return item.def;
+  });
+}
 // The packs' tools (packs/<pack>/index.mjs `tools`: [{ def, call }]): listed after the wrap-up tools in every capture mode. They are not
 // capture, and each pack gates itself (packs.enabled). `call` is the handler memory-server.mjs runs; it is not part of the listing.
-export const PACK_TOOLS = Object.freeze(fromPacks("tools").map((x) => x.item.def));
+export const PACK_TOOLS = Object.freeze(buildPackTools(fromPacks("tools"), [...TOOLS, ...RECORD_TOOLS, ...WRAPUP_TOOLS].map((t) => t.name)));
 
 export const CAPTURE_MODES = Object.freeze(["auto", "tools", "hooks", "off"]);
 

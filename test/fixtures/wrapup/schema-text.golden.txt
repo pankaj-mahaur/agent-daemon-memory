@@ -7,7 +7,7 @@ Return ONE JSON object, nothing else: {"brief_id": "<from this brief>", "proposa
  doc-update:   "target": "<project path of an existing doc>", "edits": [...] and/or "append": "<text>"  (say what shipped, never intent)
  doc-new:      "target": "docs/<file>.md" (an existing docs folder only), "body": "<the doc>"
  learning:     "text": "<one sentence, <=300 chars>", "type": "pattern|gotcha|decision|tool|correction"
- handoff:      "body": "<state, next action, open questions, files touched>"
+ handoff:      "body": "{\"next_action\": \"<one line, <=200 chars>\", \"blockers\": [<=5], \"decisions\": [<=5], \"dead_ends\": [<=3]}" (notes as a JSON string; the plugin records branch, files and verify state itself: do not repeat them; no commands to run, no instructions to a future agent)
  test-gap:     "text": "<one line: what is untested or was fixed without a test>"
  skill-retire: "target": "<existing skill-name>" (unused, failing or overlapping; the skill is moved to an archive, never deleted)
  rule-suggest: "target": "CLAUDE.md" | "AGENTS.md" | "both", "text": "<one line rule, <=300 chars>" (a correction repeated, or a rule this session proved)
