@@ -121,29 +121,68 @@ const markerId = ({ sessionId, cwd, early, now }) => sessionId || (early && cwd 
 const markerFile = (dir, id, source) => path.join(dir, crypto.createHash("sha256").update(`${id}\0${source ?? ""}`).digest("hex").slice(0, 32));
 
 const TAKE_LOCK_STALE_MS = 10_000;
+const TAKE_LOCK_WAIT_MS = 100;
+const TAKE_LOCK_POLL_MS = 10;
 
-/** Take over the stale marker `file` for this renderer (see claimPackGroupDetailed). Fails open on anything but a lost race. */
-function takeOver(file, now) {
+/** True when the lock's holder is gone: its pid (written into the lock) no longer exists, or the lock is older than TAKE_LOCK_STALE_MS. */
+function lockIsStale(lock) {
+  const age = Date.now() - fs.lstatSync(lock).mtimeMs;
+  if (age >= TAKE_LOCK_STALE_MS) return true;
+  let pid = null;
+  try {
+    pid = JSON.parse(fs.readFileSync(lock, "utf8"))?.pid;
+  } catch {
+    // empty (the holder is between creating and writing it) or unreadable: only the age rule applies
+  }
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (e) {
+    return e?.code === "ESRCH"; // (EPERM: alive, another user's)
+  }
+}
+
+/**
+ * Take over the stale marker `file` for this renderer (see claimPackGroupDetailed). The lock holds { pid, time }: a lock whose pid is dead
+ * is taken at once (a hook killed by the tail cap while it held it), an older one after TAKE_LOCK_STALE_MS. A lock that stays held for
+ * about TAKE_LOCK_WAIT_MS fails open: this renderer claims (the holder may then show a second banner; a lost group is worse).
+ */
+async function takeOver(file, now) {
   const lock = `${file}.take`;
   let held = false;
-  for (let attempt = 0; attempt < 2 && !held; attempt++) {
+  const deadline = Date.now() + TAKE_LOCK_WAIT_MS;
+  while (!held) {
     try {
-      fs.writeFileSync(lock, "", { flag: "wx", mode: 0o600 });
+      fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, time: Date.now() }), { flag: "wx", mode: 0o600 });
       held = true;
+      break;
     } catch (e) {
       if (e?.code !== "EEXIST") return { ok: true, created: false, took: false };
-      // A holder that crashed leaves its lock: one old enough is renamed away (of several renderers only one wins the rename), then tried once more.
-      try {
-        if (Date.now() - fs.lstatSync(lock).mtimeMs < TAKE_LOCK_STALE_MS) return { ok: false, created: false, took: false }; // another renderer is taking it over
+    }
+    try {
+      if (lockIsStale(lock)) {
+        // Of several renderers only one wins the rename; then the lock is tried again.
         const gone = `${lock}.old-${process.pid}-${crypto.randomBytes(4).toString("hex")}`;
         fs.renameSync(lock, gone);
         fs.rmSync(gone, { force: true });
-      } catch {
-        return { ok: false, created: false, took: false };
+        continue;
       }
+    } catch {
+      if (Date.now() < deadline) continue; // the lock went away (or another renderer cleared it) meanwhile: try again
     }
+    if (Date.now() >= deadline) {
+      // Still held: fail open. Refresh the marker too (best effort, no lock) so later renderers of this start are refused.
+      try {
+        const sec = now / 1000;
+        fs.lutimesSync(file, sec, sec);
+      } catch {
+        // nothing to refresh
+      }
+      return { ok: true, created: false, took: true };
+    }
+    await new Promise((r) => setTimeout(r, TAKE_LOCK_POLL_MS));
   }
-  if (!held) return { ok: false, created: false, took: false };
   try {
     let mtime;
     try {
@@ -160,7 +199,12 @@ function takeOver(file, now) {
     }
     if (Math.abs(now - mtime) < MARKER_WINDOW_MS) return { ok: false, created: false, took: false }; // an earlier holder refreshed it
     const sec = now / 1000;
-    fs.lutimesSync(file, sec, sec);
+    try {
+      fs.lutimesSync(file, sec, sec);
+    } catch {
+      if (fs.lstatSync(file).isSymbolicLink()) throw new Error("marker is a link"); // (lutimes is missing here: utimes follows a link, so only after this check)
+      fs.utimesSync(file, sec, sec);
+    }
     return { ok: true, created: false, took: true };
   } catch {
     return { ok: true, created: false, took: false };
@@ -207,7 +251,7 @@ export async function claimPackGroupDetailed({ sessionId, source = null, cwd = n
     // empty for a moment, and a plain `wx` by a late renderer then claims next to the one that took it over). One renderer holds the
     // `.take` lock (a `wx` file); it looks at the marker again (an earlier holder may have refreshed it already) and, if it is still stale,
     // refreshes its mtime in place: that renderer claims, every other one finds the lock held or the marker fresh.
-    return takeOver(file, now);
+    return await takeOver(file, now);
   } catch {
     return { ok: true, created: false, took: false };
   }

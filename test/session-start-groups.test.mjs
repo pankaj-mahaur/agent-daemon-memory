@@ -355,25 +355,43 @@ test("two processes racing one stale marker: exactly one claims it (the takeover
   }
 });
 
-test("a stale marker is taken over under a lock: a held lock loses, a crashed holder's old lock is cleared, a refreshed marker is not taken twice", async () => {
+test("a stale marker is taken over under a lock: a dead holder's lock is cleared at once, a live holder's is waited for then failed open, an old lock is cleared", async () => {
+  const { spawnSync } = await import("node:child_process");
   const dir = path.join(root, "state", "packs", "session-start");
   const o = { sessionId: "sess-lock", source: "compact", root };
   const before = new Set(fs.existsSync(dir) ? fs.readdirSync(dir) : []);
   assert.equal((await claimPackGroupDetailed(o)).created, true);
   const [name] = fs.readdirSync(dir).filter((f) => !before.has(f));
   const marker = path.join(dir, name);
+  const lock = `${marker}.take`;
   const mine = () => fs.readdirSync(dir).filter((f) => f.startsWith(name));
   const stale = () => { const old = (Date.now() - 5 * 60_000) / 1000; fs.utimesSync(marker, old, old); };
+  const fresh = () => Math.abs(Date.now() - fs.lstatSync(marker).mtimeMs) < 60_000;
+  const deadPid = Number(spawnSync(process.execPath, ["-e", "process.stdout.write(String(process.pid))"], { encoding: "utf8" }).stdout);
+  assert.ok(deadPid > 0 && deadPid !== process.pid);
   stale();
-  // another renderer holds the lock right now: this one loses, and touches nothing
-  fs.writeFileSync(`${marker}.take`, "", { flag: "wx" });
-  assert.deepEqual(await claimPackGroupDetailed(o), { ok: false, created: false, took: false });
-  assert.ok(Date.now() - fs.lstatSync(marker).mtimeMs > 60_000, "the stale marker was left alone");
-  // a holder that crashed long ago: its lock is cleared and the takeover goes through, once
-  const old = (Date.now() - 60_000) / 1000;
-  fs.utimesSync(`${marker}.take`, old, old);
+  // a holder killed while it held the lock (a dead pid in it, a fresh time): cleared at once, the takeover goes through, once
+  fs.writeFileSync(lock, JSON.stringify({ pid: deadPid, time: Date.now() }), { flag: "wx" });
+  const t0 = Date.now();
   assert.deepEqual(await claimPackGroupDetailed(o), { ok: true, created: false, took: true });
+  assert.ok(Date.now() - t0 < 90, "a dead holder is not waited for");
   assert.deepEqual(mine(), [name], "the lock is gone, the marker kept its name");
-  assert.ok(Math.abs(Date.now() - fs.lstatSync(marker).mtimeMs) < 60_000, "the marker is fresh again");
+  assert.ok(fresh(), "the marker is fresh again");
   assert.deepEqual(await claimPackGroupDetailed(o), { ok: false, created: false, took: false }, "the second renderer of this start is refused");
+  // a live holder (this process) keeps the lock: this renderer polls about 100 ms, then fails open and claims, and leaves the lock alone
+  stale();
+  fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, time: Date.now() }), { flag: "wx" });
+  const t1 = Date.now();
+  assert.deepEqual(await claimPackGroupDetailed(o), { ok: true, created: false, took: true });
+  assert.ok(Date.now() - t1 >= 90, "it waited for the live holder first");
+  assert.ok(fs.existsSync(lock), "a live holder's lock is not taken from it");
+  assert.ok(fresh(), "the marker was refreshed so a later renderer is refused");
+  fs.rmSync(lock);
+  // an empty lock (its holder died between creating and writing it) falls back to the age rule: an old one is cleared
+  stale();
+  fs.writeFileSync(lock, "", { flag: "wx" });
+  const old = (Date.now() - 60_000) / 1000;
+  fs.utimesSync(lock, old, old);
+  assert.deepEqual(await claimPackGroupDetailed(o), { ok: true, created: false, took: true });
+  assert.deepEqual(mine(), [name]);
 });
