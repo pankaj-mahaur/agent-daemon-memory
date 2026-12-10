@@ -73,10 +73,10 @@ test("in a repository the proposal records the branch and repository it was made
   assert.equal(/main|\.git/.test(JSON.stringify(JSON.parse(rec.body).bound)), false, "hashes only, no names");
 });
 
-test("the tool takes the brief's session from the host: Codex's _meta.sessionId first, else Claude Code's env id", async () => {
+test("the tool takes the brief's session from the call's _meta.sessionId first, else the env id", async () => {
   const tool = handoffTools.find((x) => x.def.name === "handoff_propose");
   const env = (id) => ({ ...process.env, CLAUDE_CODE_SESSION_ID: id });
-  const viaMeta = await tool.call({ notes: NOTES }, { cwd: P, env: env("not-a-session-with-a-transcript"), meta: { sessionId: "prop-1" }, host: "codex" });
+  const viaMeta = await tool.call({ notes: NOTES }, { cwd: P, env: env("not-a-session-with-a-transcript"), meta: { sessionId: "prop-1" }, host: "unknown" });
   assert.match(viaMeta, /Nothing is applied/);
   assert.equal(listProposals(P).filter((p) => p.kind === "handoff").length, 1, viaMeta);
   await world.reset();
