@@ -178,11 +178,10 @@ test("accept shows all of it with control and bidi characters escaped, however l
   assert.match(out.out, /^\+last-line-marker$/m, "the end of a long doc is shown too");
   assert.ok(out.out.split("\n").length > 260, "nothing is cut");
   assert.equal(readAccepted(r.root, r.project, "docs/architecture.md").record.text, text.replace(/\r\n?/g, "\n"));
-  // a large change against an accepted version: the whole new text, not a cut diff
+  // a large change against an accepted version: the diff is shown whole, not cut (and a diff too large to be one prints the whole text)
   writeDoc(r.cwd, text.replace("last-line-marker\n", `last-line-marker\n${Array.from({ length: 300 }, (_, i) => `extra ${i}`).join("\n")}\n`));
   const big = await run(r, ["accept"]);
   assert.equal(big.code, 0, big.err);
-  assert.match(big.out, /too large for a diff: the whole new text follows/);
   assert.match(big.out, /^\+extra 299$/m);
 });
 
