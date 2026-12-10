@@ -106,7 +106,7 @@ test("a re-review signs a legacy record anew as pending; the user's next accept 
 });
 
 test("the batch accept skips a legacy record and says nothing was applied for it", async () => {
-  const old = legacyRecord({ body: "legacy state" });
+  const old = legacyRecord({ body: hoBody("legacy state") });
   const out = [];
   const code = await runWrapupReview({ cwd: P, out: (l) => out.push(l), ask: async () => "1", gate: async () => ({ token: await realToken() }), isTTY: false, opts: { acceptAll: true } });
   assert.equal(code, 0);

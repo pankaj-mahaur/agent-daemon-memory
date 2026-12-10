@@ -65,6 +65,8 @@ const ROW_KEYS = new Set(["name", "replaces", "tier", "family", "needs", "label"
 
 /** The core kinds a pack row may replace whole, and the pack that may: the handoff pack's v2 notes body replaces the free-text handoff. */
 const REPLACEABLE = Object.freeze({ handoff: "handoff" });
+/** The keep order of a session's tiers when it has more proposals than the limit allows: A first, a text-only hint last. */
+const TIER_ORDER = Object.freeze(["A", "B", "C", "-"]);
 
 const coreRows = new Map(Object.entries(CORE).map(([k, v]) => [k, v]));
 let KINDS_NOW = Object.freeze({});
@@ -115,6 +117,17 @@ export function frozenCopy(value) {
   return freeze(copy);
 }
 
+/**
+ * A replacing row keeps the D6 load limit of the kind it takes over: it still counts against the 3 non-learning proposals of a session
+ * (counts "other"), and it is not demoted below the core row in the keep order (tier A first, then B, C). A later edit to the handoff row
+ * cannot quietly move handoffs out of the cap or to the front of the drop order.
+ */
+export function checkReplacement(item, core, pack) {
+  const name = JSON.stringify(item.name);
+  if (item.counts !== "other") throw new Error(`pack ${pack}: kind ${name}: a replacing row must count as "other" (it stays inside the per-session limit of non-learning proposals)`);
+  if (TIER_ORDER.indexOf(item.tier) < 0 || TIER_ORDER.indexOf(item.tier) > TIER_ORDER.indexOf(core?.tier)) throw new Error(`pack ${pack}: kind ${name}: a replacing row's tier ${item.tier} is below the core row's ${core?.tier}`);
+}
+
 function rebuild(extra = []) {
   const items = [...fromPacks("kinds"), ...extra];
   const rows = new Map(coreRows);
@@ -126,7 +139,10 @@ function rebuild(extra = []) {
     // Only the reviewed pairs below can replace a core kind (a pack row is repository code, but a core kind's rules are not any pack's to take), and only once.
     const replaces = item.replaces === true && REPLACEABLE[item.name] === pack && !replaced.has(item.name);
     if (item.replaces !== undefined && !replaces) throw new Error(`pack ${pack}: kind ${JSON.stringify(item.name)}: replaces is not allowed here (the reviewed pairs: ${Object.entries(REPLACEABLE).map(([k, v]) => `${k} by ${v}`).join(", ")}; once each)`);
-    if (replaces) replaced.add(item.name);
+    if (replaces) {
+      checkReplacement(item, rows.get(item.name), pack);
+      replaced.add(item.name);
+    }
     checkPackRow(item, pack, replaces ? new Map() : rows);
     rows.set(item.name, { ...item, pack });
   }
@@ -167,7 +183,7 @@ export function bindKind(slot, table) {
 export const countClass = (kind) => KINDS[kind]?.counts ?? (KINDS[kind]?.family === "learning" ? "learning" : "other");
 
 /** How a kind ranks when a session has more of them than the cap allows: tier A first, then B, then C, a text-only hint last. */
-export const tierRank = (kind) => ["A", "B", "C", "-"].indexOf(KINDS[kind]?.tier ?? "C");
+export const tierRank = (kind) => TIER_ORDER.indexOf(KINDS[kind]?.tier ?? "C");
 
 /** What the review's digest calls a kind's group: the pack that brought it, else the family in plain words ("skills", "docs", "notes"). */
 const GROUP = { skill: "skills", doc: "docs", learning: "notes", memory: "memory", handoff: "handoff", "test-gap": "test gaps", rule: "rules", backlog: "backlog", eval: "evals", hint: "hints" };

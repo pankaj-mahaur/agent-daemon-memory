@@ -43,8 +43,7 @@ import { slugCollides } from "../memory/safety.mjs";
 import { profileNeutralizer } from "../memory/render-safe.mjs";
 import { createMemoryService } from "../memory/service.mjs";
 import { createSession, handle } from "./protocol.mjs";
-import { fromPacks } from "../packs/registry.mjs";
-import { CAPTURE_MODES, MAX_IDS, MAX_RESULTS, MAX_TIMELINE, toolsFor } from "./tools.mjs";
+import { CAPTURE_MODES, MAX_IDS, MAX_RESULTS, MAX_TIMELINE, PACK_TOOL_ROWS, toolsFor } from "./tools.mjs";
 import { captureExplicit } from "../memory/capture.mjs";
 import { hostId } from "../memory/host-ids.mjs";
 import { runMemoryMaintenance } from "../memory/maintenance.mjs";
@@ -174,7 +173,7 @@ async function callTool(name, args, { meta = null } = {}) {
     return (await import("../wrapup/tools.mjs")).callWrapupTool(name, args, { scope: s, host: HOST });
   }
   // The packs' tools (packs/<pack>/index.mjs `tools`): each runs in the bound project and takes the host's session id (the call's _meta on Codex, the server's env on Claude Code).
-  const packTool = fromPacks("tools").find((x) => x.item.def.name === name);
+  const packTool = PACK_TOOL_ROWS.find((x) => x.item.def.name === name);
   if (packTool) {
     if (!s.dir) return s.kind === "collision" ? COLLISION_TEXT : UNBOUND_TEXT;
     return packTool.item.call(args ?? {}, { cwd: s.dir, env: process.env, meta, serverStart: SERVER_START, host: HOST });
