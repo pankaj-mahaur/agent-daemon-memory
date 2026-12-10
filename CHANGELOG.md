@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed (packs foundation, session-start group): taking over a stale `wx` marker (a second `compact` in the same session) is atomic: the marker is renamed to a unique name, the one renderer that wins the rename makes it again with `wx` and claims the start, and the renamed file is removed (before, two renderers could both take it over and both render). A fresh marker caught by the rename is put back.
+
 ## 3.4.1 (beta)
 
 A security release on top of 3.4.0, from a full audit of the guard, the verify pack, memory and

@@ -153,8 +153,33 @@ export async function claimPackGroupDetailed({ sessionId, source = null, cwd = n
     const age = now - fs.lstatSync(file).mtimeMs;
     // (a mtime a fraction of a millisecond ahead of the integer clock is still this start's: judge by the size of the gap)
     if (Math.abs(age) < MARKER_WINDOW_MS) return { ok: false, created: false, took: false };
-    fs.utimesSync(file, now / 1000, now / 1000); // a stale marker of an earlier start: this one takes it
-    return { ok: true, created: false, took: true };
+    // A stale marker of an earlier start: taken over atomically. Rename it away under a unique name (of several renderers only one wins
+    // the rename), then make the marker again with `wx` (only that one claims), then remove what was renamed.
+    const away = `${file}.stale-${process.pid}-${crypto.randomBytes(4).toString("hex")}`;
+    try {
+      fs.renameSync(file, away);
+    } catch {
+      return { ok: false, created: false, took: false }; // another renderer took it over first
+    }
+    try {
+      // What was renamed must still be the stale one: a fresh marker (another renderer won meanwhile and made it) is put back, not taken.
+      if (Math.abs(now - fs.lstatSync(away).mtimeMs) < MARKER_WINDOW_MS) {
+        try {
+          fs.linkSync(away, file);
+        } catch {
+          // the place is taken again: that renderer's marker stands
+        }
+        return { ok: false, created: false, took: false };
+      }
+      try {
+        fs.writeFileSync(file, "", { flag: "wx", mode: 0o600 });
+      } catch {
+        return { ok: false, created: false, took: false }; // a third renderer made it first
+      }
+      return { ok: true, created: false, took: true };
+    } finally {
+      fs.rmSync(away, { force: true });
+    }
   } catch {
     return { ok: true, created: false, took: false };
   }
