@@ -103,3 +103,23 @@ test("a proposal made on branch A is refused when accepted on branch B, and appl
   assert.equal(back.ok, true, back.why);
   assert.deepEqual(latestFor(world.root, d.projectKey, d.key).rec.notes, NOTES);
 });
+
+test("a proposal made on a detached HEAD (no branch) is refused on a branch, and one made on a branch is refused detached", async () => {
+  await draft();
+  const id = identityOf(P);
+  const seal = (branch) => sealAgent({ branchHash: hashOf(branch), commonDirHash: hashOf(id.commonDir) }, AGENT_SEAL_PURPOSE.handoffBound, { root: world.root, bind: "bound" });
+  assert.equal(hashOf(null), null, "a detached HEAD has no branch hash");
+  const detached = await propose({ ...NOTES, bound: seal(null) });
+  const token = await realToken();
+  const onBranch = await applyProposal(P, detached.id, { token });
+  assert.equal(onBranch.ok, false);
+  assert.match(onBranch.why, /another branch/);
+  const onMain = await propose({ ...NOTES, bound: seal(id.branch) });
+  git(P, ["checkout", "-q", "--detach"]);
+  await draft();
+  const inDetached = await applyProposal(P, onMain.id, { token });
+  assert.equal(inDetached.ok, false);
+  assert.match(inDetached.why, /another branch/);
+  const same = await applyProposal(P, detached.id, { token });
+  assert.equal(same.ok, true, same.why);
+});
