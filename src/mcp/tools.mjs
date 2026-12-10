@@ -10,6 +10,8 @@ export const MAX_IDS = 20;
 export const MAX_QUERY = 500;
 export const MAX_QUERY_TOKENS = 32;
 
+import { fromPacks } from "../packs/registry.mjs";
+
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const WRITES = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
 const SCOPE = { type: "string", enum: ["project", "global", "any"], description: "default any (this project's notes and notes accepted as global)" };
@@ -183,10 +185,14 @@ export const WRAPUP_TOOLS = Object.freeze([
   },
 ]);
 
+// The packs' tools (packs/<pack>/index.mjs `tools`: [{ def, call }]): listed after the wrap-up tools in every capture mode. They are not
+// capture, and each pack gates itself (packs.enabled). `call` is the handler memory-server.mjs runs; it is not part of the listing.
+export const PACK_TOOLS = Object.freeze(fromPacks("tools").map((x) => x.item.def));
+
 export const CAPTURE_MODES = Object.freeze(["auto", "tools", "hooks", "off"]);
 
 /** The tools a server lists: the record tools only with --capture tools or auto (the default); the wrap-up tools unless off. */
 export function toolsFor(capture = "auto") {
   const base = capture === "tools" || capture === "auto" ? [...TOOLS, ...RECORD_TOOLS] : [...TOOLS];
-  return capture === "off" ? base : [...base, ...WRAPUP_TOOLS];
+  return [...(capture === "off" ? base : [...base, ...WRAPUP_TOOLS]), ...PACK_TOOLS];
 }

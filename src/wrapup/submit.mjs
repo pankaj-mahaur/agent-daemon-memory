@@ -18,6 +18,7 @@ import { scrub, holdsSecret, holdsAnySecret } from "./scrub.mjs";
 import { applyEdits, unifiedDiff, withinDiffCap } from "./diff.mjs";
 import { closestSkill, inventory, parseSkill, NEAR_AT } from "./skills.mjs";
 import { matchingDoc, resolveDocTarget } from "./docs.mjs";
+import { skillFiles } from "./targets.mjs";
 import { addProposal, proposalSignature, duplicateOfPending, flaggedPendingCount, isRejected, supersedeOlder, unflaggedPendingCount } from "./store.mjs";
 import { readConfig, kindEnabled, excluded, effectiveMode, backlogFor } from "./config.mjs";
 import { openContext, planRule } from "./instr.mjs";
@@ -171,6 +172,8 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
       continue;
     }
     p = resolved.p;
+    // A change to an existing skill is judged on the file it would leave too (a power no single edit shows): its flags join the proposal's.
+    for (const f of contentFlags(p, skillFiles(cwd, p, env))) if (!flags.includes(f)) flags.push(f);
     if (p.target && p.kind !== "learning" && !KINDS[p.kind].refTarget && excluded(p.target, cfg)) {
       skip("the path is excluded", p.title);
       continue;

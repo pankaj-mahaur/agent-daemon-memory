@@ -28,11 +28,11 @@ test("no pack module calls a model or the network", () => {
   for (const f of files) assert.doesNotMatch(fs.readFileSync(f, "utf8").replace(/\/\/.*$/gm, ""), FORBIDDEN, path.relative(REPO, f));
 });
 
-test("the group reads the registry's sessionLines and today every pack's list is empty", () => {
+test("the group reads the registry's sessionLines: the plan and map packs have one each", () => {
   assert.ok(PACK_FIELDS.includes("sessionLines"));
   assert.deepEqual(PACKS.map((p) => p.name), ["plan", "handoff", "map", "evolve"]);
-  assert.deepEqual(fromPacks("sessionLines"), []);
-  assert.equal(hasPackLines(), false);
+  assert.deepEqual(fromPacks("sessionLines").map((x) => x.pack), ["plan", "map"]);
+  assert.equal(hasPackLines(), true);
 });
 
 test("fail-open: odd providers, a throwing getter, a null env and a bad cwd add nothing and do not throw", async () => {

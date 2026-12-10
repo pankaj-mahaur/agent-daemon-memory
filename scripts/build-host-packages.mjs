@@ -46,6 +46,7 @@ import { PRODUCT, pinnedCommand } from "../src/product.mjs";
 import { renderAll } from "./render-copy.mjs";
 import { renderSkill } from "../src/hosts/skill-formats.mjs";
 import { COMMANDS, invocation, renderCommandSkill } from "../src/memory-install/command-skills.mjs";
+import { packSkillSource, packSkills, readPackSkill } from "../src/packs/skills.mjs";
 import { EXEC_FORM_MIN_VERSION } from "../src/hooks/routes.mjs";
 import { iconPng } from "./plugin-icon.mjs";
 import { loadSources } from "../src/flows/sources.mjs";
@@ -170,6 +171,25 @@ export function writeVerifyPackSkills(pluginDir, { src = VERIFY_PACK_SRC, skills
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.copyFileSync(from, dest);
     written.push(`skills/${skill}/SKILL.md`);
+  }
+  return written;
+}
+
+/**
+ * The packs' skills (packs/<pack>/index.mjs `skills`, src/packs/skills.mjs): each skill's SKILL.md and references/*.md into the plugin's
+ * skills/<name>/. Only those files, only from the repo's source tree. Returns the files written.
+ */
+export function writePackSkills(pluginDir, { root = REPO } = {}) {
+  const written = [];
+  for (const skill of packSkills()) {
+    const src = packSkillSource(root, skill);
+    if (!src) throw new Error(`pack skill ${skill.name}: no ${skill.dir}/SKILL.md`);
+    for (const f of readPackSkill(src)) {
+      const dest = path.join(pluginDir, "skills", skill.name, f.path);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, f.text);
+      written.push(`skills/${skill.name}/${f.path}`);
+    }
   }
   return written;
 }
@@ -374,6 +394,7 @@ function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code",
   writeCommandSkills(plugin, version);
   writeVerifyPackSkills(plugin);
   writeVerifyPackReferences(plugin);
+  writePackSkills(plugin);
   writeAgents(plugin);
   fs.writeFileSync(path.join(plugin, "README.md"), pluginReadme(version, hookForm));
   fs.writeFileSync(path.join(plugin, ".claude-plugin", "icon.png"), iconPng());

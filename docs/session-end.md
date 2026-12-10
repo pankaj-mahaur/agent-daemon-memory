@@ -70,6 +70,23 @@ A draft skill that overlaps an existing one with a similarity of 0.70 or more is
 skill (0.45 to 0.70 stays new, with the closest match named). A new doc that repeats an existing doc's
 name or heading becomes an edit of it. A proposal you rejected before is not proposed again.
 
+### The project map
+
+A `doc-new` or `doc-update` for `docs/architecture.md` is the [project map](project-map.md), and the map pack adds checks to it (an
+`augment` row on those two kinds, `src/packs/map/augment.mjs`). Any other doc is untouched.
+
+- **At submit** the doc the proposal would produce is linted: the section markers, the size caps (8,000 characters, about 600 tokens a
+  section), no other HTML comment, and the anchors. **An anchor that is not a tracked file or folder (`git ls-files`) refuses the
+  proposal, with the reason** (the model is told which anchor; nothing is stored). A list item with no path inside its section's anchors
+  is refused too. Only what the proposal touches is judged: a stale anchor in a section it leaves alone, and a line that was already in
+  the doc, do not block an edit elsewhere. A new `docs/architecture.md` must have markers, and an edit cannot remove all of them. When
+  git does not answer, the proposal is refused (the anchors cannot be checked).
+- **At apply**, in your own review, the version you applied is sealed as accepted and the index is rebuilt; the line the review prints
+  says so. An undo puts the old text back and the acceptance goes with it. Review shows a map proposal like any doc: a diff.
+- Wrap-up still caps at 8 proposals per session, and a body proposal at 6 KB; a longer map arrives as updates. Adopting an existing doc
+  (`packs map adopt`) stores the same kind of proposal itself and applies it with your token, so it shows up in review as applied and can
+  be undone there.
+
 ## Review
 
 One queue. `review` shows the wrap-up proposals after your notes; `review --wrapup` shows only

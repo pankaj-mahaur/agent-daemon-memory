@@ -329,3 +329,28 @@ test("the settings are read once per render", async () => {
   assert.equal((src.match(/packSettingsView\(/g) ?? []).length, 1);
   assert.ok(!/packSetting\(/.test(src), "no per-key reads");
 });
+
+test("two processes racing one stale marker: exactly one claims it (the takeover is a rename, then wx)", async () => {
+  const { spawn } = await import("node:child_process");
+  const href = new URL("../src/packs/session-group.mjs", import.meta.url).href;
+  const script = `import { claimPackGroupDetailed } from ${JSON.stringify(href)};
+    const [root, id, at] = process.argv.slice(1);
+    while (Date.now() < Number(at)) { /* start together */ }
+    const r = await claimPackGroupDetailed({ sessionId: id, source: "compact", root });
+    process.exitCode = r.ok ? 0 : 3;`;
+  const run = (id, at) => new Promise((res) => spawn(process.execPath, ["--input-type=module", "-e", script, root, id, String(at)], { stdio: "ignore", timeout: 30_000 }).on("exit", (code) => res(code)));
+  const dir = path.join(root, "state", "packs", "session-start");
+  for (let round = 0; round < 6; round++) {
+    const id = `sess-race-${round}`;
+    assert.equal((await claimPackGroupDetailed({ sessionId: id, source: "compact", root })).created, true);
+    for (const f of fs.readdirSync(dir)) {
+      const old = (Date.now() - 5 * 60_000) / 1000;
+      fs.utimesSync(path.join(dir, f), old, old); // every marker so far is stale
+    }
+    const at = Date.now() + 400;
+    const codes = await Promise.all([run(id, at), run(id, at), run(id, at)]);
+    assert.equal(codes.filter((c) => c === 0).length, 1, `round ${round}: exactly one renderer claims: ${codes}`);
+    assert.equal(codes.filter((c) => c === 3).length, 2);
+    assert.deepEqual(fs.readdirSync(dir).filter((f) => f.includes(".stale-")), [], "no renamed leftover");
+  }
+});

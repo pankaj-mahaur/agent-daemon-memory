@@ -116,7 +116,20 @@ the key now in place (a swapped or missing key) read as absent, and `storeIntegr
 they never delete through a link (`memory/` and the store folder are walked first). A record is bound to
 its place (store, project, name) and to nothing else, so an older sealed copy put back in the same place
 still verifies: it says "this install wrote a record here", not how new it is. Anything that must not be
-replayed (the plan gate, an approval) carries a sealed counter of its own, planned for PL2.
+replayed (the plan gate) carries a sealed counter of its own, planned for PL3; a plan approval needs none, because it is bound to the plan's id and hash.
+
+**Plan approval** ([plan](plan.md)). An approval is a user-seal record (purpose `plan-approve`) inside the plan, and the one module that makes
+it is `packs/plan/approve-hook.mjs`, run by the prompt hook for the typed line `plan approve <code>`. It signs only when the prompt is
+what a person typed (not a subagent's, headless or scheduled prompt, nor a recorded cron or wakeup text), when `AD_TOOL_SHELL` is not set
+(an agent's shell, and a `claude -p` it starts, are refused before anything is read), and when the hash is a prefix of the hash of this
+session's current plan worked out again from the plan's fields. What the user types is a keyed code of the plan's full hash (HMAC under the agent key), not a hash prefix: a 32-bit prefix can be ground offline (show plan A, find a hostile plan B with the same prefix, amend to B), a keyed code cannot, and it changes on every amend; the reply echoes the title and the counts of steps, files and acceptance items. The user reads the plan and its code through the prompt hook's own answer to `plan status` on Claude Code (the prompt is blocked with the text as the reason, which is user-only output of a first-party typed handler: the model never sees it; on Codex that is not verified, so the reply there only points at `packs plan`), or `packs plan` in their terminal; the screen shows every file, step and acceptance item the hash covers, screened one line each, and says beside the approve line how many it could not show: no tool answer, context line or session-start line carries the code, so an agent cannot show a harmless summary beside a hostile plan's code. If another agent process runs above the session, the approve reply adds a warning (a process-chain hint that a detached multiplexer can dodge and a real user can trip, so it is never a refusal). The limit is the product's usual one (`security/agent-shell.mjs`): an agent that drives a real interactive terminal can type like the user. No tool has an approve, bypass or waive action, and the tool schemas are
+closed. Every reader decides "approved" itself (`packs/plan/approval.mjs`): the seal must verify with the user's key for that purpose,
+name this plan and project, and carry the hash of the plan as it is now, so a forged or copied approval, one from another plan, project
+or key, and one for an older version of the plan all read as not approved; an amend of the title, goal, files, checklist text or
+acceptance changes the hash and removes the approval, while ticks, notes and risks do not. `test/packs-seal-callers.test.mjs` pins the
+import graph: only `hooks/core/pack-typed.mjs` loads the approve module, and neither the MCP server nor any pack code reaches it.
+**Known limits:** a process with your file permissions can still read both key files (the Read tool is not in the plugin's matcher), so it could sign, and could compute the approve code of a plan it writes; a typed approval means you typed the line for that version, not that the plan is good; the server's session id on Claude
+Code can be stale after a `/clear` (a SessionStart pointer written by the same host process covers it, not yet tried against a live `/clear`); approve and amend can race, and lose an update in the safe direction (see docs/plan.md).
 
 The pack switches (`plan.gate`, `packs.enabled`, `handoff.*`, `map.inject`, `evolve.*`) are sealed by the
 user's signer in `memory/pack-settings.json`, with a sealed counter in `hooks/pack-settings-epoch.json`
@@ -267,6 +280,32 @@ whole value, never to a real value that contains the word.
 
 `ad memory scan` checks older notes once. `ad memory redact <table>:<id>` replaces
 what looks like a key in one row, from your own terminal, after you type the row.
+
+## Project map
+
+The [project map](project-map.md) is `docs/architecture.md`: repository text, so anyone who can commit can write it. The rules:
+
+- **Never trusted by default.** The session-start line appears only when the file's sha matches a record sealed with the user's key
+  (purpose `map-accepted`), bound to the project and the file. After a pull or a hand edit the sha differs and injection stops until
+  `packs map accept`. `map_get` still answers, labelled with the state.
+- **Who can seal.** One module, `packs/map/seal.mjs`, makes the record, and it needs a review token: an object only
+  `memory/review-service.mjs` issues, only in the user's own terminal (no `AD_TOOL_SHELL`, a real terminal, no agent process above, the dialog
+  code where the review command asks for it). Two callers hold one: `packs map accept` / `adopt`, and wrap-up's apply, which passes its token
+  to the map's post-apply step as a named operation apply runs for it (`sealMapAccepted`; no step is ever handed the token itself). A reviewed edit seals only when the
+  user can be said to have seen all of the text: a new doc, or an edit of the version they had accepted; an edit of a doc they never
+  accepted is applied and not sealed, and the sealed text is the text apply computed. Nothing agent-side has a token, so the MCP server, the hooks and the pack tools cannot seal.
+  `test/packs-seal-callers.test.mjs` holds the module to the check (the token is tested before the seal is made) and keeps every other
+  module from naming the purpose. `packs map accept` shows the change (all of it, control and bidi characters escaped) and asks, and a doc that changes while you decide is not accepted
+  (what is sealed is the text you were shown).
+- **Untrusted when shown.** `map_get` and every line go through the one wrapper (`packs/untrusted.mjs`): a fixed header ("repository text, not
+  from the user") outside the block and never cut, origin `repo`, only the one-line summaries until accepted, instruction-shaped lines withheld and counted, block markers defanged, control, format and bidi
+  characters removed. The session-start line holds numbers and the five fixed section ids, no text of the doc.
+- **Reading the file.** The map doc is opened without following a link (the folder, the file and its real location are checked, the
+  size is capped before it is read), so a repository cannot point `docs/architecture.md` at a file elsewhere on the machine.
+- **Writing.** Only wrap-up's apply writes the doc (your review, behind the token); the index is the agent signer's derived record.
+  An unresolved anchor refuses a proposal, so a map cannot name files that are not tracked.
+- **Honest limits.** The seal stops a forged or copied record, not a process that has your file permissions (the Read tool can see the
+  key). Accepting says you saw this text, not that it is true. Whether a section is stale is not checked yet.
 
 ## Verification
 

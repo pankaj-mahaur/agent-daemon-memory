@@ -16,6 +16,6 @@ node "${CLAUDE_PLUGIN_ROOT}/server/packs.mjs" status
 ```
 
 - It reads this computer's pack settings and data only: it changes nothing and sends nothing.
-- `off` and `config <key>=<value>` are the user's own decision. They ask for a code from a dialog in the user's own terminal and refuse to run from here: don't run them. If the user typed one, tell them to run `npx -y agent-daemon-memory@3.4.0 packs off` or `npx -y agent-daemon-memory@3.4.0 packs config <key>=<value>` in their own terminal (the table above lists the keys and the command that turns each off).
+- `off` and `config <key>=<value>` are the user's own decision. They ask for a code from a dialog in the user's own terminal and refuse to run from here: don't run them. If the user typed one, tell them to run `npx -y agent-daemon-memory@3.4.1 packs off` or `npx -y agent-daemon-memory@3.4.1 packs config <key>=<value>` in their own terminal (the table above lists the keys and the command that turns each off).
 - Say plainly what the output says about the session-start lines (can they show here?) and about the data (does it verify?). Don't guess.
-- If it fails, show the error and suggest `npx -y agent-daemon-memory@3.4.0 doctor` in the user's own terminal.
+- If it fails, show the error and suggest `npx -y agent-daemon-memory@3.4.1 doctor` in the user's own terminal.

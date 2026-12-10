@@ -14,7 +14,7 @@ import { neutralizeText } from "../digest/sanitize.mjs";
 import { KINDS, kindsOfWord, tierOf, batchable, textOnly, bindKind, slotOf, digestGroup } from "./kinds.mjs";
 import { applyProposal, rejectProposal, rereviewProposal, undoProposal, undoRecord } from "./apply.mjs";
 import { getProposal, listProposals, restore, sweep, updateProposal } from "./store.mjs";
-import { currentBase, targetText, expectedDiff, previewAppend } from "./targets.mjs";
+import { currentBase, targetText, expectedDiff, previewAppend, skillFiles } from "./targets.mjs";
 import { memoryTarget } from "./places.mjs";
 import { resetReminder } from "./hooks.mjs";
 import { validateProposal } from "./schema.mjs";
@@ -384,7 +384,7 @@ export async function editProposal(cwd, p, { editText, env = process.env }) {
   const next = { ...p, [field]: scrub(edited, { max: 6 * 1024 }).text };
   const v = validateProposal(next);
   if (!v.ok) return { ok: false, why: v.why };
-  const flags = contentFlags(next);
+  const flags = contentFlags(next, skillFiles(cwd, next, env));
   // The diff is recomputed from the edited record and the file as it is now (the same function apply checks it with).
   const merged = { ...p, [field]: next[field] };
   let diff = p.diff;

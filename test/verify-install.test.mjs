@@ -39,7 +39,7 @@ const tmp = (p) => {
 
 const PACK = ["verify-change", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"];
 const REPO_PACK = path.join(REPO, "skills", "verify");
-const COMMAND_NAMES = ["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust", "packs"].map((c) => `${PRODUCT.package}-${c}`);
+const COMMAND_NAMES = ["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust", "packs", "plan", "map"].map((c) => `${PRODUCT.package}-${c}`);
 
 // A small stand-in for the package's verify-pack folder: revision `rev` changes every file.
 function fakePackage(rev, { version = "1.0.0" } = {}) {
