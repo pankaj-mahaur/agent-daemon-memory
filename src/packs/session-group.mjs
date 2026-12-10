@@ -120,6 +120,55 @@ async function collect(ctx, providers, isOn) {
 const markerId = ({ sessionId, cwd, early, now }) => sessionId || (early && cwd ? `cwd:${cwd}:${Math.floor(now / 60_000)}` : null);
 const markerFile = (dir, id, source) => path.join(dir, crypto.createHash("sha256").update(`${id}\0${source ?? ""}`).digest("hex").slice(0, 32));
 
+const TAKE_LOCK_STALE_MS = 10_000;
+
+/** Take over the stale marker `file` for this renderer (see claimPackGroupDetailed). Fails open on anything but a lost race. */
+function takeOver(file, now) {
+  const lock = `${file}.take`;
+  let held = false;
+  for (let attempt = 0; attempt < 2 && !held; attempt++) {
+    try {
+      fs.writeFileSync(lock, "", { flag: "wx", mode: 0o600 });
+      held = true;
+    } catch (e) {
+      if (e?.code !== "EEXIST") return { ok: true, created: false, took: false };
+      // A holder that crashed leaves its lock: one old enough is renamed away (of several renderers only one wins the rename), then tried once more.
+      try {
+        if (Date.now() - fs.lstatSync(lock).mtimeMs < TAKE_LOCK_STALE_MS) return { ok: false, created: false, took: false }; // another renderer is taking it over
+        const gone = `${lock}.old-${process.pid}-${crypto.randomBytes(4).toString("hex")}`;
+        fs.renameSync(lock, gone);
+        fs.rmSync(gone, { force: true });
+      } catch {
+        return { ok: false, created: false, took: false };
+      }
+    }
+  }
+  if (!held) return { ok: false, created: false, took: false };
+  try {
+    let mtime;
+    try {
+      mtime = fs.lstatSync(file).mtimeMs;
+    } catch (e) {
+      if (e?.code !== "ENOENT") throw e;
+      // given back (or swept) since: the name is empty, `wx` decides
+      try {
+        fs.writeFileSync(file, "", { flag: "wx", mode: 0o600 });
+        return { ok: true, created: true, took: false };
+      } catch {
+        return { ok: false, created: false, took: false };
+      }
+    }
+    if (Math.abs(now - mtime) < MARKER_WINDOW_MS) return { ok: false, created: false, took: false }; // an earlier holder refreshed it
+    const sec = now / 1000;
+    fs.lutimesSync(file, sec, sec);
+    return { ok: true, created: false, took: true };
+  } catch {
+    return { ok: true, created: false, took: false };
+  } finally {
+    fs.rmSync(lock, { force: true });
+  }
+}
+
 /**
  * Claim this start for one renderer: a `wx` marker per session and source, valid for a minute (a second `compact` later in the same
  * session claims again). → { ok, created, took }: ok when this process may render; created when this call made the marker; took when it
@@ -154,33 +203,11 @@ export async function claimPackGroupDetailed({ sessionId, source = null, cwd = n
     const age = now - fs.lstatSync(file).mtimeMs;
     // (a mtime a fraction of a millisecond ahead of the integer clock is still this start's: judge by the size of the gap)
     if (Math.abs(age) < MARKER_WINDOW_MS) return { ok: false, created: false, took: false };
-    // A stale marker of an earlier start: taken over atomically. Rename it away under a unique name (of several renderers only one wins
-    // the rename), then make the marker again with `wx` (only that one claims), then remove what was renamed.
-    const away = `${file}.stale-${process.pid}-${crypto.randomBytes(4).toString("hex")}`;
-    try {
-      fs.renameSync(file, away);
-    } catch {
-      return { ok: false, created: false, took: false }; // another renderer took it over first
-    }
-    try {
-      // What was renamed must still be the stale one: a fresh marker (another renderer won meanwhile and made it) is put back, not taken.
-      if (Math.abs(now - fs.lstatSync(away).mtimeMs) < MARKER_WINDOW_MS) {
-        try {
-          fs.linkSync(away, file);
-        } catch {
-          // the place is taken again: that renderer's marker stands
-        }
-        return { ok: false, created: false, took: false };
-      }
-      try {
-        fs.writeFileSync(file, "", { flag: "wx", mode: 0o600 });
-      } catch {
-        return { ok: false, created: false, took: false }; // a third renderer made it first
-      }
-      return { ok: true, created: false, took: true };
-    } finally {
-      fs.rmSync(away, { force: true });
-    }
+    // A stale marker of an earlier start: taken over under a lock. The marker itself is never removed and made again (that leaves the name
+    // empty for a moment, and a plain `wx` by a late renderer then claims next to the one that took it over). One renderer holds the
+    // `.take` lock (a `wx` file); it looks at the marker again (an earlier holder may have refreshed it already) and, if it is still stale,
+    // refreshes its mtime in place: that renderer claims, every other one finds the lock held or the marker fresh.
+    return takeOver(file, now);
   } catch {
     return { ok: true, created: false, took: false };
   }
