@@ -110,7 +110,7 @@ test("Claude Code: marketplace and plugin manifests, ./ paths, the hooks wrapper
 
 test("Claude Code: the command skills (typed only), the memory skill (model-invocable), README, LICENSE, author, icon", () => {
   const front = (f) => /^---\r?\n([\s\S]*?)\r?\n---/.exec(fs.readFileSync(f, "utf8"))[1];
-  for (const c of ["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust", "packs", "plan"]) {
+  for (const c of ["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust", "packs", "plan", "map"]) {
     const f = path.join(CC_PLUGIN, "skills", c, "SKILL.md");
     assert.match(front(f), /^disable-model-invocation: true$/m, `${c}: only when the user types /${NAME}:${c}`);
     assert.match(front(f), new RegExp(`^name: ${c}$`, "m"));
@@ -134,7 +134,14 @@ test("Claude Code: the command skills (typed only), the memory skill (model-invo
     else assert.match(fm, /^disable-model-invocation: true$/m, `${p}: reached through the router`);
     assert.match(fm, new RegExp(`^name: ${p}$`, "m"));
   }
-  assert.deepEqual(fs.readdirSync(path.join(CC_PLUGIN, "skills")).sort(), [NAME, "forget", "recall", "remember", "report", "restore", "mode", "wrap-up", "verify-report", "verify-run", "verify-plan", "verify-trust", "packs", "plan", ...PLAN_PACK, ...PACK].sort(), "forget and restore since L5; mode since 3.3.0; packs since the packs foundation; the verify commands, the router and the pack entry skills with the verification pack");
+  // The map pack's skill: typed only.
+  const MAP_PACK = ["map-write"];
+  for (const p of MAP_PACK) {
+    const fm = front(path.join(CC_PLUGIN, "skills", p, "SKILL.md"));
+    assert.match(fm, /^disable-model-invocation: true$/m, `${p}: typed only`);
+    assert.match(fm, new RegExp(`^name: ${p}$`, "m"));
+  }
+  assert.deepEqual(fs.readdirSync(path.join(CC_PLUGIN, "skills")).sort(), [NAME, "forget", "recall", "remember", "report", "restore", "mode", "wrap-up", "verify-report", "verify-run", "verify-plan", "verify-trust", "packs", "plan", "map", ...PLAN_PACK, ...MAP_PACK, ...PACK].sort(), "forget and restore since L5; mode since 3.3.0; packs since the packs foundation; the verify commands, the router and the pack entry skills with the verification pack");
   // The plugin directory refuses a plugin without a README (40+ words) and a licence; it warns without author and icon.
   const readme = fs.readFileSync(path.join(CC_PLUGIN, "README.md"), "utf8");
   assert.ok(readme.split(/\s+/).filter(Boolean).length >= 40);

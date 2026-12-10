@@ -21,12 +21,14 @@ const made = [];
 after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
-const NAMES = ["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust", "packs", "plan"].map((c) => `${PRODUCT.package}-${c}`);
+const NAMES = ["remember", "recall", "report", "forget", "restore", "mode", "wrap-up", "verify-run", "verify-report", "verify-plan", "verify-trust", "packs", "plan", "map"].map((c) => `${PRODUCT.package}-${c}`);
 // The verification pack's six skills, installed beside the command skills (verification plan D12).
 const PACK = ["verify-change", "verify-tests", "verify-quality", "verify-security", "verify-ui", "verify-ship"];
 // The plan pack's skills (packs/plan/index.mjs `skills`): the router is model-invocable, the other two are typed only.
 const PLAN_PACK = ["plan-change", "plan-write", "plan-track"];
-const ALL = [...NAMES, ...PACK, ...PLAN_PACK];
+// The map pack's skill (packs/map/index.mjs `skills`): typed only.
+const MAP_PACK = ["map-write"];
+const ALL = [...NAMES, ...PACK, ...PLAN_PACK, ...MAP_PACK];
 
 function home() {
   const h = fs.mkdtempSync(path.join(os.tmpdir(), "ad-codex-skills-"));

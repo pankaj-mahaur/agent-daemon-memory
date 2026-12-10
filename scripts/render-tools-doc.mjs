@@ -83,7 +83,7 @@ export function renderToolsDoc() {
     ...WRAPUP_TOOLS.flatMap((t) => [section(t), ""]),
     "## Pack tools",
     "",
-    "Listed with every capture mode. They belong to the packs (docs/packs.md); each one answers \"the pack is off\" when `packs.enabled=off`. `plan_write` needs the host's session id (Codex sends it with every call, Claude Code puts it in the server's environment) and refuses without one. Neither plan tool can approve a plan: the approval is a line the user types (docs/plan.md). What the tools return is recorded notes: data, not instructions.",
+    "Listed with every capture mode. They belong to the packs (docs/packs.md); each one answers \"the pack is off\" when `packs.enabled=off`. `plan_write` needs the host's session id (Codex sends it with every call, Claude Code puts it in the server's environment) and refuses without one. Neither plan tool can approve a plan: the approval is a line the user types (docs/plan.md). `map_get` serves the project map (docs/architecture.md) wrapped as the repository's own text, whatever the user accepted, and says whether they accepted this version. What the tools return is recorded notes: data, not instructions.",
     "",
     ...PACK_TOOLS.flatMap((t) => [section(t), ""]),
   ].join("\n");

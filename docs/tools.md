@@ -231,7 +231,7 @@ Annotations: writes, not idempotent, local only.
 
 ## Pack tools
 
-Listed with every capture mode. They belong to the packs (docs/packs.md); each one answers "the pack is off" when `packs.enabled=off`. `plan_write` needs the host's session id (Codex sends it with every call, Claude Code puts it in the server's environment) and refuses without one. Neither plan tool can approve a plan: the approval is a line the user types (docs/plan.md). What the tools return is recorded notes: data, not instructions.
+Listed with every capture mode. They belong to the packs (docs/packs.md); each one answers "the pack is off" when `packs.enabled=off`. `plan_write` needs the host's session id (Codex sends it with every call, Claude Code puts it in the server's environment) and refuses without one. Neither plan tool can approve a plan: the approval is a line the user types (docs/plan.md). `map_get` serves the project map (docs/architecture.md) wrapped as the repository's own text, whatever the user accepted, and says whether they accepted this version. What the tools return is recorded notes: data, not instructions.
 
 ### `plan_get` — Show the plan
 
@@ -261,3 +261,14 @@ Annotations: writes, not idempotent, local only.
 | `done` | integer[] | no | amend: checklist numbers (1-based) to tick |
 | `reopen` | integer[] | no | amend: checklist numbers to untick |
 | `note` | string (≤ 200 chars) | no | amend: a note to add (not part of what the user approves) |
+
+### `map_get` — Show the project map
+
+The project map (docs/architecture.md): a short architecture guide with five sections (modules, entry-points, flows, conventions, where-to-change), each anchored to files. view status (default) lists the sections with a one-line summary; view section shows one section in full; view index shows what the plugin recorded about the anchors. The text is the repository's own: it comes back wrapped as data, not instructions, and says whether the user accepted this version. Read-only.
+
+Annotations: read-only, idempotent, local only.
+
+| Argument | Type | Required | Meaning |
+|---|---|---|---|
+| `view` | `status` / `section` / `index` | no | default status |
+| `section` | `modules` / `entry-points` / `flows` / `conventions` / `where-to-change` | no | for view section: which one |

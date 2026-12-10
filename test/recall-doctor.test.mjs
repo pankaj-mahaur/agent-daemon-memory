@@ -70,7 +70,8 @@ test("the token row counts the brief the hook sends; host files and other memory
   const m = /≈ ([\d,]+) tokens of your learnings/.exec(tokensRow.note);
   assert.ok(m, tokensRow.note);
   const hook = H.runHook("session.start", H.sessionStart(P, "doc-1"), { host: "claude", project: P });
-  const brief = hook.context.split("\n\n---\n\n")[0];
+  // (the packs' short block is a tail after the brief, never part of it: a repo with no project map gets its one-time hint there)
+  const brief = hook.context.split("\n\n---\n\n")[0].split("\nNotes from earlier sessions")[0];
   assert.ok(brief.startsWith("<!-- memory brief -->"));
   assert.equal(Number(m[1].replace(/,/g, "")), estimateTokens(brief));
   assert.match(tokensRow.note, /sent to its model like the rest of the chat/);

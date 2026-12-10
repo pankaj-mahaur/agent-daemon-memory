@@ -2,7 +2,7 @@
 
 The plan, handoff, project-map and skill packs are being added one at a time. This page covers what is already there for all of
 them: the switches, the `packs` command and the short block they add at session start. Each pack's own page comes with the pack;
-the first is [plan](plan.md).
+the first two are [plan](plan.md) and the [project map](project-map.md).
 
 ## The `packs` command
 
@@ -14,6 +14,7 @@ Run it as `npx -y agent-daemon-memory@<version> packs <command>` (or `/agent-dae
 | `packs status [--json]` | every switch with its value, its default and the command that turns it off; whether the stored records verify; whether the session-start lines can show on this machine; what Codex does not get |
 | `packs off` | the master switch (`packs.enabled=off`): no pack runs, and the plan guard goes with them. Your own terminal, and it asks for the code from a dialog |
 | `packs config [<key>=<value> …]` | set a switch. A value looser than the default asks for the same code; tightening never does. With no argument, the current values |
+| `packs map <command>` | the project map: `lint`, `check`, `index`, `init`, `accept` and `adopt` ([project map](project-map.md)); accepting and adopting are for your own terminal |
 | `packs plan [list]` | this project's plans, newest first: hash, whether you approved it, progress. Read-only; you approve by typing the line in your coding agent ([plan](plan.md)) |
 
 | Switch | Default | Turns off with |
