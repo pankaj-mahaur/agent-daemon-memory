@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+## 3.4.1 (beta)
+
+A security release on top of 3.4.0, from a full audit of the guard, the verify pack, memory and
+wrap-up, flows and the installer. It goes to npm `beta` only; `latest` does not move. Upgrade from
+3.4.0 with `npx agent-daemon-memory@beta install`. The highlights come first; the details follow
+under Details.
+
+### Highlights
+
+- Security (self-protect): the guard is harder to turn off or walk around. The user's switches are
+  sealed, every loosening (`protect off`, a looser `verify config`, registering an `AD_ROOT`) asks
+  you in your own terminal and warns that an agent may be behind the request, and long, computed or
+  history-changing shell commands are judged instead of waved through. Long and oddly blank-padded
+  commands no longer hang the hook (every scan is linear), and a word built at run time (a `$`,
+  brace or glob standing directly where a command is) now asks.
+- Changed (plugin-only installs, Claude Code): the read-only work mode now also asks before a write
+  on a plugin-only install (no setup step run), the same as on a full install.
+- Security (signing keys): when many processes created a signing key at once (the wrap-up key, the pack agent key), more than one could win and return different keys, seen on a loaded Windows runner. The shared creator now has exactly one winner and nothing renames over it.
+- Security (session-end learning): a change to an existing skill is now screened on the file it would leave, so an edit can no longer add `allowed-tools`, an inline shell command or another power through a YAML spelling the line patterns did not know, or by splitting it across edits.
+- Fixed (memory store): the read-only version check a hook makes no longer deletes the store's `-wal` and `-shm` files by path, which could lose the first commit of a store being created at the same moment.
+- Security (verify): the repo's own commands run only after you trust how the repo runs, in your own
+  terminal; the Stop check and the trust gate cover more cases, and verify's git calls ignore
+  repository-supplied filters, hooks and attributes.
+- Security (memory and wrap-up): secrets are redacted more reliably, memory files are checked more
+  strictly (links, parent folders, write-time re-checks), and a non-user note can no longer pass as
+  an instruction at render time.
+- Security (flows and installer): a flow run can no longer redirect the workspace's git or write
+  through `.git`, submodule or escaping-link paths; apply and undo refuse them; the installer
+  verifies its guard copy file by file and keeps its backups owner-only.
+- New: the `packs` command (`packs status`, `packs off`, `packs config`), the typed
+  `/agent-daemon-memory:packs` command and a doctor section for packs. No pack sends a session line
+  yet, so nothing else shows.
+- CI: pull requests and pushes to `main` run one quick job; the full matrix (three operating systems,
+  two Node versions, install e2e, flows) runs nightly and on dispatch. `npm run ci:local` runs the
+  tests on your machine, and no test run can touch your real home folder.
+- Internal (pack foundations): groundwork for packs (signers, a record store, settings, an
+  untrusted-text wrapper, the session-start group, the wrap-up kind registry). Nothing else changes
+  for users yet.
+
+### Details
+
 - Fixed (release blocker for 3.4.1, security): the signing keys (`wrapup.key`, `pack-agent.key`, the wrap-up root id; also seen on ubuntu when the wrap-up signer and the seal creator raced) could end up with more than one winner when many processes made them at once; seen on a loaded Windows runner, where 3 of 12 racers returned different `wrapup.key` values. The shared creator decided "no file" with a read and then asked "does it exist?" again; a winner's link could land in between, and the heal step then renamed the racer's own key over the winner's. Now "absent" is only what the failed read said, nothing renames or copies over a file that may be a winner, a zero-byte file is healed under a lock that re-checks it, and where hard links are refused the value is written with an exclusive open (written whole, fsynced) and readers wait for the expected shape before taking it. `ensureAgentKey` also waits out the moment a winner's temp name is still linked. New stress tests: 24 racers over several rounds with the link injected to fail, on every platform.
 - Security: a change to an existing skill in the session-end loop (`skill-update`, `skill-lesson`) is now screened on the file it would leave, not only on the pieces of its edits. Before, an edit that turned `description` into `allowed-tools`, a YAML spelling of a power key the line patterns did not know (`&k allowed-tools:`, `!!str allowed-tools:`, `? allowed-tools` with the value on the next line, `{allowed-tools: Bash}`, `"allowed\x2dtools":`, a key and its colon on separate lines), or an inline shell `!` split from its command across two edits added a power that nothing flagged, and the proposal could be applied. Now the screen applies the edits to the skill's current text, reads the result's front matter and flags every power, unreadable front-matter form and inline shell the file did not have before ("a skill that adds ..."); a flagged proposal can never be applied. A power the file already had is flagged when its value changes too (`allowed-tools: Read` made `Bash`, a changed hook command, an inline `!` command swapped for another), as is a power in a second `---` document or a later `---` block. The same key spellings are flagged in a new skill (`skill-new`). The check runs at submit, at a review edit and again at apply.
 - Fixed (memory store): the read-only version check a hook makes (`schemaState`) no longer deletes the `-wal` and `-shm` files by path. A process that opened the store between the check and the delete, typically the detached job creating the store for the first time, could have its commit lost when another reader was open at its close: the store then stayed empty with the job gone and nothing logged, and captures waited in the journal until the next 5-minute upgrade window. The cleanup is now a read-write open that only reads and closes at once, so SQLite removes the files itself when no other connection is open. (This was the rare `plugin-remember` CI flake, "the detached store creation never finished".)
