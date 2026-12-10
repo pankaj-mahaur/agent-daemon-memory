@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { driveServer, text } from "../testkit/mcp-client.mjs";
+import { assertNoApproveCode } from "../testkit/plan-code.mjs";
 import { tempHomeEnv, tmpDir, cleanup } from "../testkit/verify-fixtures.mjs";
 import { isSnoozed, readCurrentSession, readPlanPointer, resolveSession, sessionHash, snoozeSession, validSession, writeCurrentSession, writePlanPointer } from "../src/packs/plan/session.mjs";
 
@@ -106,7 +107,7 @@ test("server, Claude Code: plan_write uses CLAUDE_CODE_SESSION_ID: the plan is t
   assert.match(text(first[2]), /^Plan recorded\./);
   assert.match(text(first[2]), /not approved yet/);
   assert.match(text(first[2]), /plan status/);
-  assert.doesNotMatch(text(first[2]), /[0-9a-f]{5}-[0-9a-f]{5}/, "the server never tells the model the approve code");
+  assertNoApproveCode(text(first[2]), "the server never tells the model the approve code");
   const same = await p.ask("claude-sess-1", [call(2, "plan_get", {})]);
   assert.match(text(same[2]), /Plan \(id p-/);
   assert.doesNotMatch(text(same[2]), ADOPTED, "bound to this session by its pointer");
