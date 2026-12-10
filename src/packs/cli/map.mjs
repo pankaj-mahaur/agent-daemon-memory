@@ -14,7 +14,7 @@
 import { adRoot } from "../../ad-root.mjs";
 import { packProjectKey } from "../project-key.mjs";
 import { findAdoptable, readMapDoc } from "../map/doc.mjs";
-import { MAP_DOC, docSha, parseMap } from "../map/sections.mjs";
+import { MAP_DOC, docSha, parseMap, printable, safeId } from "../map/sections.mjs";
 import { lintMap } from "../map/lint.mjs";
 import { trackedFiles } from "../map/tree.mjs";
 import { mapStatus, mapStatusLines } from "../map/status.mjs";
@@ -36,7 +36,6 @@ export const MAP_USAGE = [
 
 /** Problems that stop a version being accepted: the shape of the doc. Stale anchors and unanchored lines are shown, not blocking. */
 const STRUCTURAL = new Set(["doc-size", "no-sections", "marker-bad", "id-unknown", "id-duplicate", "comment-other", "section-size"]);
-const MAX_SHOWN_LINES = 200;
 
 async function askLine(q) {
   const readline = await import("node:readline/promises");
@@ -48,7 +47,7 @@ async function askLine(q) {
   }
 }
 
-const place = (p) => `${p.section ? `[${p.section}] ` : ""}${p.line ? `line ${p.line}: ` : ""}${p.msg}`;
+const place = (p) => `${p.section ? `[${safeId(p.section)}] ` : ""}${p.line ? `line ${p.line}: ` : ""}${p.msg}`;
 
 /** The user's own terminal: the review token (no agent shell, a real terminal, no agent above, the dialog code when the terminal is not vouched for). */
 async function ownTerminal({ env, gate, err, ask }) {
@@ -57,13 +56,21 @@ async function ownTerminal({ env, gate, err, ask }) {
   return t?.token ? { ok: true, token: t.token } : { ok: false, text: t?.refused ?? "this needs your own terminal" };
 }
 
-/** A unified diff, at most MAX_SHOWN_LINES lines. */
-async function showDiff(oldText, newText, rel, out) {
+/**
+ * Show what the user is about to accept, all of it: a unified diff against the version they accepted, or the whole text when there is none
+ * (or the diff is too large to be one). Nothing is cut: the doc is at most 8,000 characters, and what is sealed is exactly what was printed.
+ * Every line is passed through printable(): control characters (an ANSI escape), format and bidi characters show as \u{..} escapes, so the text
+ * cannot rewrite the screen or hide itself.
+ */
+async function showChange(oldText, newText, rel, out) {
   const { unifiedDiff } = await import("../../wrapup/diff.mjs");
-  const d = unifiedDiff(oldText, newText, { path: rel });
-  const lines = d.text.split("\n");
-  for (const l of lines.slice(0, MAX_SHOWN_LINES)) out(l);
-  if (lines.length > MAX_SHOWN_LINES || d.tooLarge) out(`... (${d.tooLarge ? "a large change" : `${lines.length} lines`}: only the first ${MAX_SHOWN_LINES} are shown)`);
+  const d = oldText == null ? null : unifiedDiff(oldText, newText, { path: rel });
+  if (d && !d.tooLarge) {
+    for (const l of d.text.split("\n")) out(printable(l));
+    return;
+  }
+  if (d) out("(the change is too large for a diff: the whole new text follows)");
+  for (const l of String(newText).split("\n")) out(`+${printable(l)}`);
 }
 
 export async function mapMain(argv = [], { out = (l) => console.log(l), err = (l) => console.error(l), env = process.env, gate = {}, cwd = process.cwd() } = {}) {
@@ -125,7 +132,8 @@ export async function mapMain(argv = [], { out = (l) => console.log(l), err = (l
   if (verb === "init") {
     const typed = mapInvocations();
     const s = mapStatus({ cwd, env, root });
-    if (s.isMap) out(`${MAP_DOC} is already a project map. \`packs map check\` shows its state.`);
+    if (s.state === "unreadable") out(`${MAP_DOC} cannot be used (${printable(s.reason ?? "unreadable")}), so there is nothing to start from: fix that first.`);
+    else if (s.isMap) out(`${MAP_DOC} is already a project map. \`packs map check\` shows its state.`);
     else if (s.adoptable) out(`${s.adoptable} exists. \`packs map adopt\` turns it into a map in one step (add --check to preview). Or have your agent write a new one: type ${typed} init.`);
     else out(`Type ${typed} init in your coding agent. It writes the map as one proposal for you to review; applying it accepts it.`);
     return 0;
@@ -163,12 +171,12 @@ export async function mapMain(argv = [], { out = (l) => console.log(l), err = (l
     const warnings = lint.problems.filter((p) => !STRUCTURAL.has(p.code));
     if (trust.record) {
       out(`${doc.rel} changed since you accepted it (${trust.acceptedAt ?? "earlier"}). The change:`);
-      await showDiff(trust.record.text, doc.text, doc.rel, out);
+      await showChange(trust.record.text, doc.text, doc.rel, out);
     } else {
       out(`You have not accepted a version of ${doc.rel} yet. This is the whole text (${parsed.sections.length} section${parsed.sections.length === 1 ? "" : "s"}, ${doc.text.length} characters):`);
-      await showDiff(null, doc.text, doc.rel, out);
+      await showChange(null, doc.text, doc.rel, out);
     }
-    for (const w of warnings) out(`warning: ${place(w)}`);
+    for (const w of warnings) out(printable(`warning: ${place(w)}`));
     out("It is repo text. Accepting means it may be shown to your agent at session start, as data. It grants no permission either way.");
     const answer = String(await ask("Accept this version? [y/N] ")).trim().toLowerCase();
     if (answer !== "y" && answer !== "yes") {
@@ -195,8 +203,9 @@ export async function mapMain(argv = [], { out = (l) => console.log(l), err = (l
       return plan.already ? 0 : 1;
     }
     out(`Adopting ${plan.rel} as the project map: ${plan.sections.length} marker${plan.sections.length === 1 ? "" : "s"} added, no other text changed${plan.kind === "doc-new" ? `. The root file stays; the map is ${MAP_DOC}` : ""}.`);
-    for (const s of plan.sections) out(`  ${s.id}: anchors ${s.anchors.join(", ")}`);
-    await showDiff(plan.kind === "doc-new" ? null : plan.oldText, plan.newText, MAP_DOC, out);
+    for (const s of plan.sections) out(printable(`  ${safeId(s.id)}: anchors ${s.anchors.join(", ")}`));
+    out(`You have not accepted any version of this doc, so this is the whole text you would be accepting (${plan.newText.length} characters; the added markers start with <!-- map:section):`);
+    await showChange(null, plan.newText, MAP_DOC, out);
     if (flags.has("--check")) {
       out("(--check: nothing was changed. Run `packs map adopt` in your own terminal to apply it.)");
       return 0;
@@ -217,6 +226,17 @@ export async function mapMain(argv = [], { out = (l) => console.log(l), err = (l
       return 1;
     }
     out(r.text);
+    // What was shown is the whole text; seal exactly that, and only if the file is still exactly that.
+    const now = readMapDoc(cwd);
+    const project = packProjectKey(cwd, { create: true, env });
+    if (!now.ok || now.sha !== docSha(plan.newText) || !project) {
+      err(`packs map adopt: the file is not what you were shown, so it is not accepted. Run \`packs map accept\` to review it.`);
+      return 1;
+    }
+    const { sealAccepted } = await import("../map/seal.mjs");
+    const sealed = sealAccepted({ root, project, rel: MAP_DOC, text: plan.newText, token: t.token });
+    const idx = rebuildIndex({ cwd, root, project, text: plan.newText });
+    out(`Accepted ${MAP_DOC} (${sealed.sha.slice(0, 8)}). ${idx.ok ? "Index rebuilt." : `The index was not rebuilt (${idx.why}): \`packs map index\` does it.`} Session start shows the map line from now on.`);
     return 0;
   }
 

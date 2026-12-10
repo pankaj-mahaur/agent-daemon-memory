@@ -108,3 +108,16 @@ test("nothing to adopt, nothing anchorable, or the doc edited between the previe
   assert.equal(listProposals(r.cwd).length, 0);
   assert.equal(mapTrust({ root: r.root, project: project(r), doc: readMapDoc(r.cwd) }).state, "never");
 });
+
+test("adopt shows the whole text it would accept (nothing of it is hidden by showing only the markers), then seals exactly that", async () => {
+  const r = repo();
+  const doc = `${PLAIN}\nAn untouched paragraph the user must see before accepting.\n`;
+  writeDoc(r.cwd, doc);
+  commitAll(r.cwd);
+  const res = await adopt(r);
+  assert.equal(res.code, 0, res.err);
+  assert.match(res.out, /whole text you would be accepting/);
+  assert.match(res.out, /^\+An untouched paragraph the user must see before accepting\.$/m);
+  assert.match(res.out, /Accepted docs\/architecture\.md \(/);
+  assert.equal(mapTrust({ root: r.root, project: project(r), doc: readMapDoc(r.cwd) }).state, "accepted");
+});

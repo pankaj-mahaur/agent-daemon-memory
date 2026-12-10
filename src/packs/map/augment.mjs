@@ -4,15 +4,17 @@
 //   resolveCheck(ctx, r)   at submit, after the doc kinds resolved the target: lint what the doc would become. An unresolved anchor, a size
 //                          over the cap, a bad marker, a new claim line with no anchor: the proposal is refused, with the reason (the model
 //                          is told; nothing is stored). Synchronous (wrap-up does not await it).
-//   afterApply(ctx, r)     after the user's own review applied it: seal the version the user just applied as accepted, and rebuild the index.
-//                          It needs the review token apply passes in `ctx.token`; without one nothing is sealed.
+//   afterApply(ctx, r)     after the user's own review applied it: seal the version the user just applied as accepted when they can be said
+//                          to have reviewed all of it (a new doc, or an edit of the version they had accepted), and rebuild the index.
+//                          The review token is not handed over: apply gives a one-shot `ctx.useToken(fn)`.
 //
 // Neither changes the proposal or the write.
 
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { readExact } from "../../wrapup/util.mjs";
 import { applyEdits } from "../../wrapup/diff.mjs";
-import { MAP_DOC, parseMap } from "./sections.mjs";
+import { MAP_DOC, docSha, parseMap } from "./sections.mjs";
 import { lintMap, refusalReason } from "./lint.mjs";
 import { trackedFiles } from "./tree.mjs";
 import { readMapDoc } from "./doc.mjs";
@@ -50,22 +52,47 @@ export function resolveCheck(ctx, r) {
   return undefined;
 }
 
-export async function afterApply(ctx) {
+const sha256 = (t) => createHash("sha256").update(t).digest("hex");
+const lf = (t) => String(t).replace(/\r\n?/g, "\n");
+
+/**
+ * Seal the version apply just wrote, when the user can be said to have reviewed all of it:
+ *   - a new doc (doc-new): the applied text is the whole reviewed body;
+ *   - an edit of a doc whose text before the apply was the version the user accepted: the accepted text plus the reviewed edit.
+ * An edit of a doc the user never accepted is not sealed: it would launder the untouched sections (a one-line edit must not accept a
+ * hostile paragraph nobody showed the user). They run `packs map accept`, which shows them the whole text.
+ * The text sealed is what apply computed (its own record of the write: ops[0].after is that text's hash), never a re-read of the file.
+ */
+export async function afterApply(ctx, result) {
   const p = ctx?.p;
   if (!p || !isMapTarget(p.target)) return null;
-  const [{ packProjectKey }, { adRoot }] = await Promise.all([import("../project-key.mjs"), import("../../ad-root.mjs")]);
-  const doc = readMapDoc(ctx.cwd);
-  if (!doc.ok) return null;
-  const parsed = parseMap(doc.text);
-  if (!parsed.sections.length) return null; // a plain doc: there is no map to accept
-  if (!ctx.token) return { ok: true, text: "Not sealed as accepted: apply gave no review token. Run `packs map accept` in your own terminal." };
+  if (p.host === "map-adopt") return null; // `packs map adopt` shows the whole text and seals it itself
+  const { adRoot } = await import("../../ad-root.mjs");
+  const { packProjectKey } = await import("../project-key.mjs");
+  const { readAccepted } = await import("./trust.mjs");
+  const op = result?.ops?.[0];
   const env = ctx.env ?? process.env;
+  const note = "Not sealed as accepted: run `packs map accept` in your own terminal (it shows you the whole text).";
+  if (!op || typeof op.after !== "string") return { ok: true, text: note };
   const root = adRoot({ env });
   const project = packProjectKey(ctx.cwd, { create: true, env });
-  if (!project) return { ok: true, text: "Not sealed: no project key. Run `packs map accept` in your own terminal." };
+  if (!project) return { ok: true, text: note };
+  let text = null;
+  if (op.type === "create" && p.kind === "doc-new" && typeof p.body === "string" && sha256(p.body) === op.after) text = p.body;
+  else if (op.type === "modify" && typeof op.before === "string") {
+    const prior = readAccepted(root, project, MAP_DOC);
+    if (prior.ok && prior.record.docSha === docSha(lf(op.before))) {
+      const applied = applyEdits(op.before, { edits: p.edits ?? [], append: p.append ?? "" });
+      if (applied.ok && sha256(applied.text) === op.after) text = applied.text;
+    }
+  }
+  if (text === null || !parseMap(text).sections.length) return { ok: true, text: note };
+  if (typeof ctx.useToken !== "function") return { ok: true, text: note };
   const { sealAccepted } = await import("./seal.mjs");
-  const sealed = sealAccepted({ root, project, rel: doc.rel, text: doc.text, token: ctx.token });
+  const sealed = ctx.useToken((token) => sealAccepted({ root, project, rel: MAP_DOC, text, token }));
   const { rebuildIndex } = await import("./map-index.mjs");
-  const idx = rebuildIndex({ cwd: ctx.cwd, root, project, text: doc.text });
-  return { ok: true, text: `Project map accepted by you (${sealed.sha.slice(0, 8)}); ${idx.ok ? "index rebuilt." : `index not rebuilt (${idx.why}): run \`packs map index\`.`}` };
+  const idx = rebuildIndex({ cwd: ctx.cwd, root, project, text: lf(text) });
+  const here = readMapDoc(ctx.cwd);
+  const moved = !here.ok || here.sha !== sealed.sha ? " The file differs from what was applied (it changed since): it is not accepted, run `packs map accept`." : "";
+  return { ok: true, text: `Project map accepted by you (${sealed.sha.slice(0, 8)}); ${idx.ok ? "index rebuilt." : `index not rebuilt (${idx.why}): run \`packs map index\`.`}${moved}` };
 }

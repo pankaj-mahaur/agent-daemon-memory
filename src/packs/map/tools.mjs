@@ -44,7 +44,10 @@ export async function mapGetTool(args = {}, ctx = {}) {
   const project = packProjectKey(cwd, { create: false, env });
   const trust = mapTrust({ root, project, doc });
   const head = `Project map (${MAP_DOC}): ${TRUST_NOTE[trust.state] ?? trust.state}.`;
-  const view = args.view ?? "status";
+  // Until the user accepts this version, the agent gets the one-line summaries and nothing more (the repo's own text is not served in full).
+  const accepted = trust.state === "accepted";
+  const view = !accepted && args.view === "section" ? "status" : args.view ?? "status";
+  const withheld = !accepted && args.view === "section" ? "The section text is not served until the user accepts this version; here are the one-line summaries.\n" : "";
   const sections = parsed.sections.filter((s) => SECTION_IDS.includes(s.id));
 
   if (view === "section") {
@@ -71,5 +74,5 @@ export async function mapGetTool(args = {}, ctx = {}) {
     fields[`${field(s.id)}_anchors`] = s.anchors;
   }
   const facts = sections.map((s) => `${field(s.id)}_anchors`);
-  return `${head}\n${wrapUntrusted("map", fields, { maxChars: 2200, perField: 200, facts })}\nAsk for one section in full with view section.`;
+  return `${head}\n${withheld}${wrapUntrusted("map", fields, { maxChars: 2200, perField: 200, facts })}\n${accepted ? "Ask for one section in full with view section." : "The full sections are served once the user accepts this version."}`;
 }

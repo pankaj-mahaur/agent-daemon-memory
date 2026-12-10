@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { acceptNow, cleanup, commitAll, repo, writeDoc } from "../testkit/map-fixtures.mjs";
 import { mapGetTool } from "../src/packs/map/tools.mjs";
 import { mapSessionLine } from "../src/packs/map/line.mjs";
-import { UNTRUSTED_HEADER } from "../src/packs/untrusted.mjs";
+import { REPO_UNTRUSTED_HEADER as UNTRUSTED_HEADER } from "../src/packs/untrusted.mjs";
 import { renderPackGroup } from "../src/packs/session-group.mjs";
 
 after(cleanup);

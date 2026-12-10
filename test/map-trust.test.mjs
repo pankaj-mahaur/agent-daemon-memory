@@ -136,3 +136,11 @@ test("status and doctor say what to do, in the plugin's own words", () => {
   assert.equal(s.state, "absent");
   assert.match(mapStatusLines(s)[0], /no project map yet/);
 });
+
+test("status prints a section id from the doc only when it is one of the five", () => {
+  const r = ready();
+  writeDoc(r.cwd, `${MAP_TEXT}<!-- map:section id=run-this anchors=bin/cli.mjs -->\nx\n`);
+  const s = mapStatus({ cwd: r.cwd, env: r.env, root: r.root });
+  assert.deepEqual(s.sections, ["modules", "entry-points", "?"]);
+  assert.ok(!mapStatusLines(s).join("\n").includes("run-this"));
+});

@@ -10,7 +10,7 @@ import { MAP_GET } from "../src/packs/map/tool-defs.mjs";
 import { mapGetTool } from "../src/packs/map/tools.mjs";
 import { rebuildIndex } from "../src/packs/map/map-index.mjs";
 import { packProjectKey } from "../src/packs/project-key.mjs";
-import { UNTRUSTED_HEADER } from "../src/packs/untrusted.mjs";
+import { REPO_UNTRUSTED_HEADER as UNTRUSTED_HEADER } from "../src/packs/untrusted.mjs";
 import { toolsFor, PACK_TOOLS } from "../src/mcp/tools.mjs";
 import { fromPacks } from "../src/packs/registry.mjs";
 
@@ -68,8 +68,21 @@ test("served in every trust state, always wrapped, and the label says whether th
   assert.match(unverified, /does not verify/);
 });
 
+test("until the user accepts this version only the one-line summaries are served; a section request gets them, not the text", async () => {
+  const r = ready();
+  const text = await call(r, { view: "section", section: "modules" });
+  wrapped(text);
+  assert.match(text, /not served until the user accepts this version/);
+  assert.match(text, /^modules: Two engines share one repository\.$/m);
+  assert.ok(!text.includes("Hooks: the dispatcher routes every event"), "the section text is withheld");
+  assert.match(text, /full sections are served once the user accepts/);
+  assert.ok(text.includes("repository text, not from the user"), "the header says whose text it is");
+  assert.ok(!text.includes("recorded by an earlier session"));
+});
+
 test("view status lists each section with its one line and its anchors; the rest is one call away", async () => {
   const r = ready();
+  acceptNow(r);
   const text = await call(r, { view: "status" });
   wrapped(text);
   assert.match(text, /^modules: Two engines share one repository\.$/m);
@@ -81,6 +94,7 @@ test("view status lists each section with its one line and its anchors; the rest
 
 test("view section shows one section in full; a missing section or none named is said, not guessed", async () => {
   const r = ready();
+  acceptNow(r);
   const text = await call(r, { view: "section", section: "modules" });
   wrapped(text);
   assert.match(text, /Hooks: the dispatcher routes every event/);

@@ -86,7 +86,8 @@ export async function mapSessionLine(ctx) {
     const when = trust.acceptedAt ? ago(trust.acceptedAt, now) : null;
     return { full: `map: ${ids.length} section${ids.length === 1 ? "" : "s"} (${ids.join(", ")})${when ? `, accepted ${when}` : ""}; map_get`, short: `map: ${ids.length} section${ids.length === 1 ? "" : "s"}; map_get` };
   }
-  // No map: the hint, once per repo.
+  // No map: the hint, once per repo, and only when the doc is simply not there (a link or an oversize file is not "no map yet").
+  if (!doc.ok && doc.reason !== "absent") return null;
   if (!isRepoFolder(ctx.cwd) || hintShown(root, ctx.cwd)) return null;
   const typed = mapInvocation(ctx.host);
   const adoptable = findAdoptable(ctx.cwd);
@@ -98,6 +99,7 @@ export async function mapSessionLine(ctx) {
 /** Cheap and read-only: could this folder have a map line at all? A doc, or a hint not shown yet. */
 export async function mapMayHaveLine(ctx) {
   const env = ctx.env ?? process.env;
-  if (readMapDoc(ctx.cwd).ok) return true;
-  return isRepoFolder(ctx.cwd) && !hintShown(adRoot({ env }), ctx.cwd);
+  const d = readMapDoc(ctx.cwd);
+  if (d.ok) return true;
+  return d.reason === "absent" && isRepoFolder(ctx.cwd) && !hintShown(adRoot({ env }), ctx.cwd);
 }

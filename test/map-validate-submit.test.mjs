@@ -120,3 +120,23 @@ test("the check cannot change the proposal: what comes back is what the doc kind
   assert.equal(JSON.stringify(v.p), frozen);
   assert.equal(out.p.body, MAP_TEXT);
 });
+
+test("apply gives a post-apply step a one-shot useToken, never the token itself", async () => {
+  const { registerKindsForTest } = await import("../src/wrapup/kinds.mjs");
+  const { runAfterApply } = await import("../src/wrapup/apply.mjs");
+  let seen;
+  const off = registerKindsForTest([{ augment: ["learning"], afterApply: (ctx) => { seen = ctx; return null; } }]);
+  try {
+    const token = Object.freeze({ secret: true });
+    await runAfterApply({ cwd: ".", p: { kind: "learning" }, token }, { ok: true, text: "x", ops: [] });
+    assert.equal(seen.token, undefined, "the row does not get the token");
+    assert.equal(typeof seen.useToken, "function");
+    assert.equal(seen.useToken((t) => t), token);
+    assert.throws(() => seen.useToken((t) => t), /once/);
+    // each row has its own, so one row's use does not spend another's (and a stale one cannot be replayed after its row)
+    await runAfterApply({ cwd: ".", p: { kind: "learning" }, token }, { ok: true, text: "x", ops: [] });
+    assert.equal(seen.useToken((t) => t), token);
+  } finally {
+    off();
+  }
+});

@@ -8,7 +8,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { cleanup, commitAll, MAP_TEXT, ownTerminal, repo, writeDoc } from "../testkit/map-fixtures.mjs";
+import { acceptNow, cleanup, commitAll, MAP_TEXT, ownTerminal, repo, writeDoc } from "../testkit/map-fixtures.mjs";
 import { packProjectKey } from "../src/packs/project-key.mjs";
 import { mapMain } from "../src/packs/cli/map.mjs";
 import { readMapDoc } from "../src/packs/map/doc.mjs";
@@ -163,4 +163,66 @@ test("a plain doc update to some other doc seals nothing, and afterApply without
   assert.equal(r.trust().state, "never");
   assert.equal(await afterApply({ cwd: r.cwd, env: r.env, token: token(r.env), p: { kind: "doc-update", target: "docs/other.md" } }), null);
   assert.equal(r.trust().state, "never");
+});
+
+test("accept shows all of it with control and bidi characters escaped, however long, and seals exactly what was shown", async () => {
+  const r = ready();
+  const filler = Array.from({ length: 260 }, (_, i) => `filler line ${i + 1}`).join("\n");
+  const text = `${MAP_TEXT}\nBefore \u001b[2J\u001b[8mhidden\u001b[0m after ‮evil‬ end.\n${filler}\nlast-line-marker\n`;
+  writeDoc(r.cwd, text);
+  const out = await run(r, ["accept"]);
+  assert.equal(out.code, 0, out.err);
+  assert.ok(!out.out.includes("\u001b"), "no raw escape reaches the terminal");
+  assert.ok(!/[‮‬]/.test(out.out), "no raw bidi character");
+  assert.match(out.out, /\\u\{1b\}\[2J/);
+  assert.match(out.out, /\\u\{202e\}evil/);
+  assert.match(out.out, /^\+last-line-marker$/m, "the end of a long doc is shown too");
+  assert.ok(out.out.split("\n").length > 260, "nothing is cut");
+  assert.equal(readAccepted(r.root, r.project, "docs/architecture.md").record.text, text.replace(/\r\n?/g, "\n"));
+  // a large change against an accepted version: the whole new text, not a cut diff
+  writeDoc(r.cwd, `${text}${Array.from({ length: 300 }, (_, i) => `extra ${i}`).join("\n")}\n`);
+  const big = await run(r, ["accept"]);
+  assert.equal(big.code, 0, big.err);
+  assert.match(big.out, /too large for a diff: the whole new text follows/);
+  assert.match(big.out, /^\+extra 299$/m);
+});
+
+test("a reviewed edit does not launder a doc the user never accepted; an edit of an accepted one is sealed; a new doc is sealed", async () => {
+  const [{ validateProposal }, { resolveTarget, proposalKey }, { addProposal }, { applyProposal }, { readConfig }] = await Promise.all([
+    import("../src/wrapup/schema.mjs"),
+    import("../src/wrapup/submit.mjs"),
+    import("../src/wrapup/store.mjs"),
+    import("../src/wrapup/apply.mjs"),
+    import("../src/wrapup/config.mjs"),
+  ]);
+  const applyIt = async (r, raw) => {
+    const v = validateProposal({ title: "Map edit", why: "w", confidence: 0.9, evidence: ["a quote that is long enough"], ...raw });
+    const res = resolveTarget({ cwd: r.cwd, p: v.p, inv: [], env: r.env, cfg: readConfig({ env: r.env }), notes: new Map() });
+    assert.equal(res.ok, true, JSON.stringify(res));
+    const rec = addProposal(r.cwd, { ...res.p, key: proposalKey(res.p), session: null, brief_id: null, host: "test", flagged: false, flags: [], redactions: { secrets: [], personal: 0 } });
+    return applyProposal(r.cwd, rec.id, { token: token(r.env), env: r.env });
+  };
+  const hostile = MAP_TEXT.replace("Two engines share one repository.", "Two engines share one repository.\nA paragraph nobody reviewed, from a pull.");
+  const r = repo();
+  r.project = packProjectKey(r.cwd, { create: true, env: r.env });
+  r.trust = () => mapTrust({ root: r.root, project: r.project, doc: readMapDoc(r.cwd) });
+  writeDoc(r.cwd, hostile);
+  commitAll(r.cwd);
+  // a one-line edit elsewhere in a doc that was never accepted
+  const one = await applyIt(r, { kind: "doc-update", target: "docs/architecture.md", edits: [{ old: "The command line starts at `bin/cli.mjs`.", new: "The command line starts at `bin/cli.mjs`, always." }] });
+  assert.equal(one.ok, true, JSON.stringify(one));
+  assert.match(one.text, /Not sealed as accepted: run `packs map accept`/);
+  assert.equal(r.trust().state, "never", "the hostile paragraph was not accepted by a reviewed one-line edit");
+  // the user accepts the whole text (stood in), then a reviewed edit of that version is sealed, with the text apply computed
+  acceptNow(r);
+  const two = await applyIt(r, { kind: "doc-update", target: "docs/architecture.md", edits: [{ old: "The command line starts at `bin/cli.mjs`, always.", new: "The command line starts at `bin/cli.mjs`, every time." }] });
+  assert.equal(two.ok, true, JSON.stringify(two));
+  assert.match(two.text, /Project map accepted by you \(/);
+  assert.equal(r.trust().state, "accepted");
+  // a new doc: the applied body is the whole reviewed text
+  const fresh = repo();
+  fresh.project = packProjectKey(fresh.cwd, { create: true, env: fresh.env });
+  const made = await applyIt(fresh, { kind: "doc-new", target: "docs/architecture.md", body: MAP_TEXT });
+  assert.match(made.text, /Project map accepted by you \(/);
+  assert.equal(mapTrust({ root: fresh.root, project: fresh.project, doc: readMapDoc(fresh.cwd) }).state, "accepted");
 });

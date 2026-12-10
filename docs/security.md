@@ -291,12 +291,14 @@ The [project map](project-map.md) is `docs/architecture.md`: repository text, so
 - **Who can seal.** One module, `packs/map/seal.mjs`, makes the record, and it needs a review token: an object only
   `memory/review-service.mjs` issues, only in the user's own terminal (no `AD_TOOL_SHELL`, a real terminal, no agent process above, the dialog
   code where the review command asks for it). Two callers hold one: `packs map accept` / `adopt`, and wrap-up's apply, which passes its token
-  to the map's post-apply step. Nothing agent-side has a token, so the MCP server, the hooks and the pack tools cannot seal.
+  to the map's post-apply step as a one-shot `useToken(fn)` (no step is handed the token itself). A reviewed edit seals only when the
+  user can be said to have seen all of the text: a new doc, or an edit of the version they had accepted; an edit of a doc they never
+  accepted is applied and not sealed, and the sealed text is the text apply computed. Nothing agent-side has a token, so the MCP server, the hooks and the pack tools cannot seal.
   `test/packs-seal-callers.test.mjs` holds the module to the check (the token is tested before the seal is made) and keeps every other
-  module from naming the purpose. `packs map accept` shows the diff and asks, and a doc that changes while you decide is not accepted
+  module from naming the purpose. `packs map accept` shows the change (all of it, control and bidi characters escaped) and asks, and a doc that changes while you decide is not accepted
   (what is sealed is the text you were shown).
-- **Untrusted when shown.** `map_get` and every line go through the one wrapper (`packs/untrusted.mjs`): the fixed header outside the block
-  and never cut, origin `repo`, instruction-shaped lines withheld and counted, block markers defanged, control, format and bidi
+- **Untrusted when shown.** `map_get` and every line go through the one wrapper (`packs/untrusted.mjs`): a fixed header ("repository text, not
+  from the user") outside the block and never cut, origin `repo`, only the one-line summaries until accepted, instruction-shaped lines withheld and counted, block markers defanged, control, format and bidi
   characters removed. The session-start line holds numbers and the five fixed section ids, no text of the doc.
 - **Reading the file.** The map doc is opened without following a link (the folder, the file and its real location are checked, the
   size is capped before it is read), so a repository cannot point `docs/architecture.md` at a file elsewhere on the machine.

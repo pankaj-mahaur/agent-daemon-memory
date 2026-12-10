@@ -22,6 +22,12 @@ export const MAX_SECTION_TOKENS = 600;
 export const MAX_ANCHORS = 8;
 export const MAX_ANCHOR_CHARS = 120;
 
+/** A section id as it may be printed: one of the five, or `?` (an id in a repo's doc is never shown as written). */
+export const safeId = (id) => (SECTION_IDS.includes(id) ? id : "?");
+
+/** Text from a repo made safe to print in a terminal: control, format and bidi characters shown as \u{..} escapes. */
+export const printable = (s) => String(s).replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, (c) => (c === "\t" ? "    " : `\\u{${c.codePointAt(0).toString(16)}}`));
+
 export const estTokens = (s) => Math.ceil(String(s).length / 4);
 
 const MARKER = /^<!--\s*map:section\s+(.*?)\s*-->$/;
@@ -32,7 +38,7 @@ const H12 = /^[0-9a-f]{12}$/;
 /** A repository path as an anchor or a claim names it: relative, forward slashes, no `..`, no control characters. → the path, or null. */
 export function cleanPath(p) {
   const s = String(p ?? "");
-  if (!s || s.length > MAX_ANCHOR_CHARS || /[\u0000-\u001f\u007f\\\s,<>"'`]/.test(s) || /^[A-Za-z]:/.test(s)) return null;
+  if (!s || s.length > MAX_ANCHOR_CHARS || /[\u0000-\u001f\u007f\\\s,<>"'`]/.test(s) || /[\p{Cc}\p{Cf}\u2028\u2029]/u.test(s) || /^[A-Za-z]:/.test(s)) return null;
   if (s.startsWith("/") || s.startsWith("~")) return null;
   const segs = s.split("/");
   const last = segs.pop();
@@ -69,6 +75,7 @@ function parseMarkerAttrs(attrs) {
     }
   }
   if (!out.id) return { error: "the marker has no id" };
+  if (!/^[a-z0-9-]{1,24}$/.test(out.id)) return { error: "the section id is lower-case letters, digits and hyphens, at most 24" };
   if (!out.anchors.length) return { error: "the marker has no anchors" };
   return out;
 }
@@ -112,8 +119,8 @@ export function parseMap(text) {
         cur = null; // the lines after a bad marker belong to nothing: they are not counted as a section
         return;
       }
-      if (!SECTION_IDS.includes(a.id)) problems.push({ code: "id-unknown", line: ln, section: a.id, msg: `section id ${JSON.stringify(a.id.slice(0, 30))} is not one of ${SECTION_IDS.join(", ")}` });
-      else if (seenIds.has(a.id)) problems.push({ code: "id-duplicate", line: ln, section: a.id, msg: `section ${a.id} has more than one marker` });
+      if (!SECTION_IDS.includes(a.id)) problems.push({ code: "id-unknown", line: ln, msg: `a section id is one of ${SECTION_IDS.join(", ")}` });
+      else if (seenIds.has(a.id)) problems.push({ code: "id-duplicate", line: ln, section: safeId(a.id), msg: `section ${safeId(a.id)} has more than one marker` });
       seenIds.add(a.id);
       cur = { id: a.id, anchors: a.anchors, h: a.h, line: ln, textLines: [raw], bodyLines: [] };
       sections.push(cur);

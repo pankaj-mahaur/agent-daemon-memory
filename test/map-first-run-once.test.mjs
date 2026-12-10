@@ -79,3 +79,13 @@ test("the marker lives in the ad root's state, never in the repository", async (
   assert.ok(fs.readdirSync(path.join(r.root, "state", "packs", "map-hint")).length === 1);
   assert.deepEqual(fs.readdirSync(r.cwd).filter((n) => n !== ".git" && n !== "docs" && n !== "src" && n !== "bin" && n !== "README.md"), []);
 });
+
+test("the init hint is for a doc that is simply not there: a link or an oversize file at its place gets none", { skip: process.platform === "win32" }, async () => {
+  const r = repo();
+  fs.symlinkSync(path.join(r.root, "memory", "wrapup.key"), path.join(r.cwd, "docs", "architecture.md"));
+  assert.equal(await mapSessionLine({ cwd: r.cwd, env: r.env, host: "claude-code" }), null);
+  assert.equal(await mapMayHaveLine({ cwd: r.cwd, env: r.env }), false);
+  fs.rmSync(path.join(r.cwd, "docs", "architecture.md"));
+  fs.writeFileSync(path.join(r.cwd, "docs", "architecture.md"), "x".repeat(70 * 1024));
+  assert.equal(await mapSessionLine({ cwd: r.cwd, env: r.env, host: "claude-code" }), null);
+});

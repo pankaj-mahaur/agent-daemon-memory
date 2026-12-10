@@ -1,5 +1,5 @@
 // The typed `map` command's skill text (plugin-packs-2 plan 3.6, 4.3). One entry point with arguments (init, check, accept, adopt), not four commands:
-// the typed-command slots are 15 of 15. `h` is the renderer's helpers: { typed, doctor, host }.
+// the plugin ships at most 15 typed commands, and arguments cost none. `h` is the renderer's helpers: { typed, doctor, host }.
 //
 // Nothing here can accept a map or write one: accepting and adopting are the user's own terminal (`packs map accept`, `packs map adopt`), and the doc
 // is written only by wrap-up's apply after the user reviewed the proposal.

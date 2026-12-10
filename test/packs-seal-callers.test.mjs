@@ -151,3 +151,9 @@ test("a token-gated sealer checks the review token before it signs, and takes no
     assert.ok(!/AD_TOOL_SHELL|process\.env/.test(code), `${r}: no environment switch stands in for the token`);
   }
 });
+
+test("wrap-up's apply hands a post-apply step a one-shot useToken, not the review token", () => {
+  const code = stripComments(fs.readFileSync(path.join(SRC, "wrapup/apply.mjs"), "utf8"));
+  assert.match(code, /const useToken = \(fn\) =>/);
+  assert.doesNotMatch(code, /aug\(\{[^}]*\btoken\b/, "no row is given the token");
+});
