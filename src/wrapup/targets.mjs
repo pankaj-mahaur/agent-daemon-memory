@@ -93,6 +93,18 @@ export function expectedDiff(cwd, p, env = process.env) {
 }
 
 /**
+ * The two texts a change to an existing skill is judged on: the target's current text and the text its edits would leave.
+ * → { base, result }, or null for any other proposal, an unreadable target or edits that do not apply (those fail on their own).
+ */
+export function skillFiles(cwd, p, env = process.env) {
+  if (p?.kind !== "skill-update" && p?.kind !== "skill-lesson") return null;
+  const base = targetText(cwd, p, env);
+  if (base === null) return null;
+  const r = applyEdits(base, { edits: p.edits ?? [], append: p.append ?? "" });
+  return r.ok ? { base, result: r.text } : null;
+}
+
+/**
  * What an append-only proposal (a rule, a backlog item) would add now: the text the review shows and apply writes
  * from. It is computed from the file as it is, never stored, because other proposals add to the same file.
  * → { ok:true, text } or { ok:false, why }
