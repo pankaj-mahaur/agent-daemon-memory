@@ -155,3 +155,43 @@ export function parseFrontMatter(text) {
   }
   return out;
 }
+
+const HYPHENS = /[\u2010-\u2015\u2212\ufe58\ufe63\uff0d]/g;
+const NORM_POWERS = [
+  ["allowed-tools", /(?<![a-z0-9])allowed[-_ ]?tools["']?[ \t]*:/],
+  ["hooks", /(?<![a-z0-9])hooks["']?[ \t]*:/],
+  ["context", /(?<![a-z0-9])context["']?[ \t]*:/],
+  ["agent", /(?<![a-z0-9])agent["']?[ \t]*:/],
+  ["shell", /(?<![a-z0-9])shell["']?[ \t]*:/],
+];
+
+/**
+ * The powers a text names after the YAML spellings of a key are folded away: escapes decoded ("allowed\x2dtools"), compatibility forms and
+ * hyphen look-alikes folded, invisible characters dropped, an anchor or a tag before a key dropped (`&k allowed-tools:`, `!!str allowed-tools:`),
+ * a `? key` complex key and a value on the next line (`allowed-tools` newline `: Bash`) joined up, and a key inside a flow mapping read as
+ * a key (`{allowed-tools: Bash}`). A second reading beside the strict front matter reader: whatever either one finds is a power.
+ */
+export function foldedPowers(text) {
+  let t = String(text ?? "")
+    .replace(/\\x([0-9a-fA-F]{2})|\\u([0-9a-fA-F]{4})|\\U([0-9a-fA-F]{8})/g, (_, a, b, c) => {
+      const cp = parseInt(a ?? b ?? c, 16);
+      return cp <= 0x10ffff ? String.fromCodePoint(cp) : "";
+    })
+    .normalize("NFKC")
+    .replace(/[\p{Cf}\u00ad]/gu, "")
+    .replace(HYPHENS, "-")
+    .toLowerCase()
+    .replace(/\r\n?/g, "\n");
+  t = t.replace(/\n[ \t]*:/g, ":").replace(/(^|[\s{,\[])[&!][^\s:,{}\[\]]*[ \t]+/gm, "$1").replace(/(^|\n)[ \t]*\?[ \t]+/g, "$1");
+  return NORM_POWERS.filter(([, re]) => re.test(t)).map(([name]) => name);
+}
+
+/** The block between the `---` lines of a file's front matter, or "" (an unclosed one reads to the end). */
+export const frontMatterBlock = (text) => {
+  const t = String(text ?? "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const open = /^[ \t\n]*---[ \t]*\n/.exec(t);
+  if (!open) return "";
+  const rest = t.slice(open[0].length);
+  const close = /^---[ \t]*$/m.exec(rest);
+  return close ? rest.slice(0, close.index) : rest;
+};
