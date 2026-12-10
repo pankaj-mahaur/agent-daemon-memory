@@ -53,6 +53,8 @@ export async function briefTool({ cwd, scope = "full", last = false, session: ho
   saveBrief(cwd, brief, session);
   // One open brief per session: a submit answers it once (a malformed answer leaves it open to retry).
   updateSession(cwd, session.session, (s) => ({ ...s, brief_open: brief.id }));
+  // The handoff pack's facts-only draft (packs-2 H2): a brief is a natural moment for it. Fail-open and never part of the brief.
+  await import("../packs/handoff/draft.mjs").then((m) => m.writeDraft({ cwd, session: session.session, host: null, source: "brief", env, now, deadline: Date.now() + 3000 })).catch(() => {});
   return brief.text;
 }
 

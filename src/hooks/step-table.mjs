@@ -1,5 +1,5 @@
 // The hook dispatcher's step tables (packs-2 P0.1a): one table per event, so a part adds a row instead of editing the
-// dispatcher. This module imports nothing: rows hold lazy `() => import()` bodies, so reading the table costs no more than
+// dispatcher. This module imports only the packs' data-only row manifest (packs/step-rows.mjs: data and lazy imports, nothing static): rows hold lazy `() => import()` bodies, so reading the table costs no more than
 // the dispatcher's own start (the tool.before path stays near node's own start-up).
 //
 // A row: { id, name, own, hosts, matcher, plugin, selfSkip, minLeftMs, after, run }
@@ -20,6 +20,8 @@
 // The tables are the source of OWN_ONLY_STEPS (hooks/routes.mjs). ROUTES and EVENTS stay literal there: they carry the host
 // config (host events, matchers, timeouts) and ad's own rows, which no table can derive; test/routes-set-equality.test.mjs
 // holds them to what they were and test/step-table.test.mjs checks the two agree.
+
+import { PACK_ROWS, PACK_TYPED_HANDLERS } from "../packs/step-rows.mjs";
 
 /** Stop's shared deadline: this long after the hook process started (the host's limit is 5 s; spike S5, docs/plans). */
 export const STOP_DEADLINE_MS = 4200;
@@ -48,9 +50,11 @@ export const STEP_TABLE = Object.freeze({
   stop: Object.freeze([
     core("verify-stop", { run: (ctx) => import("../verify/stop.mjs").then((m) => m.stopStep(ctx)) }),
     core("wrapup-stop", { own: true, run: (ctx) => import("../wrapup/hooks.mjs").then((m) => m.stopStep(ctx)) }),
+    // The packs' rows (packs/step-rows.mjs): the handoff draft is an `after` row, last, so it runs even behind a block.
+    ...PACK_ROWS.stop,
   ]),
-  "pre.compact": Object.freeze([core("wrapup-snapshot", { own: true, run: (ctx) => import("./core/wrapup.mjs").then((m) => m.preCompact(ctx)) })]),
-  "session.mark": Object.freeze([core("wrapup-mark", { own: true, run: (ctx) => import("./core/wrapup.mjs").then((m) => m.sessionMark(ctx)) })]),
+  "pre.compact": Object.freeze([core("wrapup-snapshot", { own: true, run: (ctx) => import("./core/wrapup.mjs").then((m) => m.preCompact(ctx)) }), ...PACK_ROWS["pre.compact"]]),
+  "session.mark": Object.freeze([core("wrapup-mark", { own: true, run: (ctx) => import("./core/wrapup.mjs").then((m) => m.sessionMark(ctx)) }), ...PACK_ROWS["session.mark"]]),
   // ad's own dispatcher serves its skill-use today.
   // skill-log (Claude only): a Skill tool call, a typed /skill, a SKILL.md Read; own, so an ad install that has its own skill-use never double-runs it.
   // It is served by the plugin's own hooks.json entries (scripts/build-host-packages.mjs), not by ROUTES: it needs the host's `if` filter.
@@ -64,6 +68,7 @@ export const STEP_TABLE = Object.freeze({
  * (Mutable on purpose: a pack's index fills it, a test injects a dummy and takes it out.)
  */
 export const TYPED_HANDLERS = [
+  ...PACK_TYPED_HANDLERS,
   // The skill usage log's prompt observer (packs/evolve/hooks.mjs): it never claims a prompt; `match` does its work and answers false.
   { name: "skill-log-prompt", own: true, match: (prompt, host, source, ctx) => import("../packs/evolve/hooks.mjs").then((m) => m.promptObserver.match(prompt, host, source, ctx)), run: async () => ({}) },
 ];

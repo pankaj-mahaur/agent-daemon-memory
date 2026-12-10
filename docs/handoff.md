@@ -2,7 +2,38 @@
 
 The handoff pack leaves the next session a short, checked note about where the last one stopped: the branch, the files that changed, the last verify verdict, the names of failing tests and the open plan step. The next session, in Claude Code or Codex, sees one line of it at start and can ask for the rest. Nothing in it needs you to do anything, and nothing in it is written by a model unless you approved it.
 
-This page covers the record, the line at session start and `handoff_get`. The part that writes the record at the end of a session (the draft, the typed `/handoff` command and `packs handoff`) comes with the next part of the pack.
+This page covers the record, how it is written, the line at session start and `handoff_get`.
+
+## Writing a draft
+
+A draft needs nothing from you and nothing from a model: it is the facts above, collected by the plugin.
+
+| Written by | When |
+|---|---|
+| The Stop hook (Claude Code) | After each turn, when the working tree or the verify result changed since the last draft of this worktree and branch (or there is none). It runs last, even when an earlier Stop step blocked the turn, cannot block anything itself, needs 600 ms of the Stop deadline and makes at most four git calls on it. |
+| The PreCompact hook | Before a compaction. |
+| `wrapup_brief` | When a wrap-up brief is built. |
+| The typed `handoff save` | On request, on Claude Code and on Codex. |
+
+SessionEnd does no git: it only adds the end time to the draft that Stop wrote. A draft is written whole to a temp file and renamed, so a kill keeps the previous one. With the verify state, the draft records the verdict (`green` or `red`, or verify's own word), the command verify recorded, the working-tree it ran on and the number of failing checks. Verify does not keep test names, so the draft records the count; names appear only if a caller supplies them. The open plan step reads empty until the plan pack records one.
+
+`handoff.draft=off` stops the automatic drafts (Stop, PreCompact, brief); a typed `save` is your own request and still writes.
+
+## The typed command
+
+`/agent-daemon-memory:handoff` on Claude Code, `$agent-daemon-memory-handoff` on Codex:
+
+| Argument | What happens |
+|---|---|
+| `save` | The prompt hook writes the draft now and says so (no model turn). The only way to write one on Codex, which has no Stop hook. |
+| `pin`, `unpin` | Keep the latest record past its expiry (at most 3 pinned), or release it. |
+| `propose` | The agent writes the notes for the next session and calls `handoff_propose`; it stores a pending wrap-up proposal and applies nothing. You accept it in your terminal. One model turn. |
+
+`packs handoff list | show | save | pin | unpin | rm | config` does the same from your own terminal ([packs](packs.md)). `save`, `pin` and `unpin` write facts only and keep at most 3 pins, so they are also the agent's fallback when the prompt hook did not run (the typed skill may run only those three). `rm` (it deletes records, reviewed and pinned ones too) and `config` are your own terminal's: they refuse in the agent's shell.
+
+A pin sits on the latest record and moves to each new draft, so it never gets stuck on an old one; `unpin` clears every pin of this worktree and branch. Only pins that can still be shown count toward the cap of 3.
+
+**Approved notes and a new draft.** The notes you approved are sealed to the draft they were accepted into. When a newer draft is written (the tree or the verify result changed), the new draft starts with no notes, so the notes drop out of the session-start and `handoff_get` view; the older record keeps them until it expires. Run `propose` again if the next session should still see them. (The pin and `endedAt` updates are read-modify-write without a lock: a draft written at the same moment can lose one of them, which is harmless.)
 
 ## What a record holds
 
@@ -61,4 +92,4 @@ Shown at session start for 3 days; readable through `handoff_get` for 7; deleted
 
 ## Switches
 
-`handoff.inject` (one line at session start, on) and `handoff.draft` (the end-of-session draft, on); both can be turned off without a code (`packs config handoff.inject=off`). See [packs](packs.md).
+`handoff.inject` (one line at session start, on) and `handoff.draft` (the automatic draft, on); both can be turned off without a code (`packs config handoff.inject=off`). See [packs](packs.md).

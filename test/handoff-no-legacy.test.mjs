@@ -84,3 +84,16 @@ test("a proposal may carry the place it was made, only with the plugin's seal; a
   assert.match(v({ notes: { ...NOTES, bound: { branchHash: "not a hash" } } }).why, /bound/);
   assert.match(v({ notes: { ...NOTES, bound: "x" } }).why, /bound/);
 });
+
+test("a bound made on a detached HEAD verifies (null branch hash), and the review says when a proposal is unbound", () => {
+  const root = adRoot();
+  fs.mkdirSync(path.join(root, "memory"), { recursive: true });
+  const bound = sealAgent({ branchHash: null, commonDirHash: "b".repeat(32) }, AGENT_SEAL_PURPOSE.handoffBound, { root, bind: "bound" });
+  const ok = v({ notes: { ...NOTES, bound } });
+  assert.equal(ok.ok, true, ok.why);
+  assert.equal(notesOfProposal({ body: ok.p.body }).bound.branchHash, null, "the null is kept, so the apply side compares it");
+  const view = (p) => KINDS.handoff.render.view(p, { clean: (t) => String(t) });
+  assert.equal(view(ok.p).some((l) => /^unbound:/.test(l)), false);
+  const unbound = v({ body: JSON.stringify(NOTES) });
+  assert.ok(view(unbound.p).some((l) => /^unbound: the branch is not checked/.test(l)));
+});
