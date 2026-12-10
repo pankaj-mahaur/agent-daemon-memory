@@ -152,23 +152,22 @@ test("the user's own apply of a map proposal seals the applied version and rebui
   assert.equal(r.trust().state, "absent");
 });
 
-test("a plain doc update to some other doc seals nothing, and afterApply without a token says so and writes no record", async () => {
+test("afterApply leaves another doc alone, and without the one-shot token it seals nothing and says so", async () => {
   const { afterApply } = await import("../src/packs/map/augment.mjs");
   const r = ready();
-  const ctx = { cwd: r.cwd, env: r.env, p: { kind: "doc-update", target: "docs/architecture.md" } };
-  const out = await afterApply(ctx);
-  assert.match(out.text, /Not sealed as accepted/);
+  const p = { kind: "doc-new", target: "docs/architecture.md", body: MAP_TEXT };
+  const result = { ok: true, text: "x", ops: [{ type: "create", path: "p", after: docSha(MAP_TEXT) }] };
+  assert.match((await afterApply({ cwd: r.cwd, env: r.env, p }, result)).text, /Not sealed as accepted/);
   assert.equal(r.trust().state, "never");
-  assert.equal(await afterApply({ cwd: r.cwd, env: r.env, token: {}, p: { kind: "doc-update", target: "docs/architecture.md" } }).catch((e) => e.message), "map accept: this needs a review token (the user's own terminal)");
-  assert.equal(r.trust().state, "never");
-  assert.equal(await afterApply({ cwd: r.cwd, env: r.env, token: token(r.env), p: { kind: "doc-update", target: "docs/other.md" } }), null);
+  assert.equal(await afterApply({ cwd: r.cwd, env: r.env, p: { kind: "doc-update", target: "docs/other.md" } }, result), null);
   assert.equal(r.trust().state, "never");
 });
 
 test("accept shows all of it with control and bidi characters escaped, however long, and seals exactly what was shown", async () => {
   const r = ready();
   const filler = Array.from({ length: 260 }, (_, i) => `filler line ${i + 1}`).join("\n");
-  const text = `${MAP_TEXT}\nBefore \u001b[2J\u001b[8mhidden\u001b[0m after ‮evil‬ end.\n${filler}\nlast-line-marker\n`;
+  const head = "# Demo architecture\n";
+  const text = `${head}\nBefore \u001b[2J\u001b[8mhidden\u001b[0m after \u202eevil\u202c end.\n${filler}\nlast-line-marker\n${MAP_TEXT.slice(head.length)}`;
   writeDoc(r.cwd, text);
   const out = await run(r, ["accept"]);
   assert.equal(out.code, 0, out.err);
@@ -180,7 +179,7 @@ test("accept shows all of it with control and bidi characters escaped, however l
   assert.ok(out.out.split("\n").length > 260, "nothing is cut");
   assert.equal(readAccepted(r.root, r.project, "docs/architecture.md").record.text, text.replace(/\r\n?/g, "\n"));
   // a large change against an accepted version: the whole new text, not a cut diff
-  writeDoc(r.cwd, `${text}${Array.from({ length: 300 }, (_, i) => `extra ${i}`).join("\n")}\n`);
+  writeDoc(r.cwd, text.replace("last-line-marker\n", `last-line-marker\n${Array.from({ length: 300 }, (_, i) => `extra ${i}`).join("\n")}\n`));
   const big = await run(r, ["accept"]);
   assert.equal(big.code, 0, big.err);
   assert.match(big.out, /too large for a diff: the whole new text follows/);

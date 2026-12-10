@@ -36,7 +36,7 @@ test("docs/architecture.md: one command, one yes: markers added, applied, accept
   const res = await adopt(r);
   assert.equal(res.code, 0, res.err);
   assert.equal(res.asked.length, 1, "one question, one step");
-  assert.match(res.out, /Project map accepted by you \(/);
+  assert.match(res.out, /Accepted docs\/architecture\.md \(/);
   const doc = readMapDoc(r.cwd);
   assert.deepEqual(parseMap(doc.text).sections.map((s) => s.id), ["modules", "entry-points"]);
   assert.equal(doc.text.split("\n").filter((l) => !l.startsWith("<!-- map:section")).join("\n"), PLAIN);
