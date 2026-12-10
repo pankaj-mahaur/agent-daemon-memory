@@ -12,11 +12,13 @@ import { packProjectKey } from "../project-key.mjs";
 import { readTextInside, writeTextInside } from "../store.mjs";
 
 export const EVIDENCE_REL = ["state", "packs", "evolve-evidence"];
+/** Evidence older than the research window (30 days), or from the future, reads as absent. */
+export const MAX_AGE_MS = 30 * 86_400_000;
 const MAX_BYTES = 16 * 1024;
 const ID = /^ev-[0-9a-f]{8}$/;
 
-/** The newest evidence of a project: { built, session, clusters } or null. */
-export function readEvidence(cwd, { env = process.env } = {}) {
+/** The newest evidence of a project: { built, session, clusters } or null (absent, unreadable, older than the window, from the future). */
+export function readEvidence(cwd, { env = process.env, now = Date.now() } = {}) {
   try {
     const key = packProjectKey(cwd, { create: false, env });
     if (!key) return null;
@@ -25,7 +27,9 @@ export function readEvidence(cwd, { env = process.env } = {}) {
     const j = JSON.parse(r.text);
     if (j?.format !== 1 || !Array.isArray(j.clusters)) return null;
     const clusters = j.clusters.filter((c) => ID.test(String(c?.id)) && Number.isInteger(c.size) && Number.isInteger(c.sessions)).slice(0, 8);
-    return { built: Number(j.built) || 0, session: typeof j.session === "string" ? j.session : null, clusters };
+    const built = Number(j.built) || 0;
+    if (!built || built > now + 3_600_000 || now - built > MAX_AGE_MS) return null;
+    return { built, session: typeof j.session === "string" ? j.session : null, clusters };
   } catch {
     return null;
   }

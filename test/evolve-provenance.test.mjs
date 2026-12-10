@@ -41,15 +41,20 @@ test("a new skill needs version, the cluster, the counts and a date, exactly as 
   assert.match(newSkillProblem("no front matter at all", C), /version/);
 });
 
-test("a change to a skill must raise version and carry the cluster", () => {
-  const diff = (lines) => lines.join("\n");
-  assert.equal(updateProblem(diff(["--- a", "+++ b", "-version: 1", "+version: 2", " metadata:", "+  evolve-cluster: ev-1a2b3c4d"]), C), null);
-  assert.equal(updateProblem(diff(["+version: 1", "+metadata:", "+  evolve-cluster: ev-1a2b3c4d"]), C), null, "a skill with no version yet starts at 1");
-  assert.match(updateProblem(diff(["-version: 2", "+version: 2", "+  evolve-cluster: ev-1a2b3c4d"]), C), /go up/);
-  assert.match(updateProblem(diff(["-version: 3", "+version: 2", "+  evolve-cluster: ev-1a2b3c4d"]), C), /go up/);
-  assert.match(updateProblem(diff(["+Some new text"]), C), /raises `version`/);
-  assert.match(updateProblem(diff(["-version: 1", "+version: 2"]), C), /name the cluster/);
-  assert.match(updateProblem(diff(["-version: 1", "+version: 2", "+  evolve-cluster: ev-00000000"]), C), /name the cluster/);
+test("a change to a skill is judged on the front matter of the file it leaves: version up, the cluster, the counts, a date", () => {
+  const file = (o = {}) => `---\nname: x\ndescription: d\n${o.version === null ? "" : `version: ${o.version ?? 2}\n`}metadata:\n  evolve-cluster: ${o.cluster ?? C.id}\n  evolve-items: ${o.items ?? 3}\n  evolve-sessions: ${o.sessions ?? 3}\n${o.date === null ? "" : `  evolve-date: ${o.date ?? "2026-12-10"}\n`}---\n\n${o.body ?? "body"}\n`;
+  const base = "---\nname: x\ndescription: d\nversion: 1\n---\n\nbody\n";
+  assert.equal(updateProblem(base, file(), C), null);
+  assert.equal(updateProblem("---\nname: x\n---\nbody\n", file({ version: 1 }), C), null, "a skill with no version yet starts at 1");
+  assert.match(updateProblem(base, file({ version: 1 }), C), /go up/);
+  assert.match(updateProblem(file({ version: 3 }), file({ version: 2 }), C), /go up/);
+  assert.match(updateProblem(base, file({ version: null }), C), /raises `version`/);
+  assert.match(updateProblem(base, file({ cluster: "ev-00000000" }), C), /name the cluster/);
+  assert.match(updateProblem(base, file({ items: 9 }), C), /3 items over 3 sessions/);
+  assert.match(updateProblem(base, file({ sessions: 1 }), C), /3 items over 3 sessions/);
+  assert.match(updateProblem(base, file({ date: null }), C), /evolve-date/);
+  // a version line in the body or a comment is not the front matter's
+  assert.match(updateProblem(base, "---\nname: x\n---\nversion: 5\nmetadata:\n  evolve-cluster: ev-1a2b3c4d\n", C), /raises `version`/);
 });
 
 test("citedIds finds the ids in a title, reason, body, append and edits, once each", () => {

@@ -50,19 +50,18 @@ export function newSkillProblem(body, cluster) {
 }
 
 /**
- * A change to an existing skill, from its unified diff: it must raise `version` and carry the cluster. → null when fine, else why not.
- * (`diff` is what the wrap-up stored for the review: removed lines start with "-", added with "+".)
+ * A change to an existing skill, judged on the file it LEAVES: the front matter of the result must carry a `version` above the file's own, the
+ * cluster id, the item and session counts the evidence says, and a date. (A diff would let a `version:` line in the body or a comment pass.)
+ * → null when fine, else why not.
  */
-export function updateProblem(diff, cluster) {
-  const lines = String(diff ?? "").split("\n");
-  const added = lines.filter((l) => l.startsWith("+") && !l.startsWith("+++")).map((l) => l.slice(1));
-  const removed = lines.filter((l) => l.startsWith("-") && !l.startsWith("---")).map((l) => l.slice(1));
-  const verOf = (ls) => ls.map((l) => /^version:[ \t]*["']?(\d+)["']?[ \t]*$/.exec(l)?.[1]).filter(Boolean).map(Number)[0] ?? null;
-  const to = verOf(added);
-  const from = verOf(removed);
-  if (to === null) return "a change to a skill from evidence raises `version` in its front matter";
-  if (from !== null && to <= from) return `version must go up (it was ${from})`;
-  if (!added.some((l) => new RegExp(`^[ \\t]+evolve-cluster:[ \\t]*["']?${cluster.id}["']?[ \\t]*$`).test(l))) return `the change must name the cluster (metadata evolve-cluster: ${cluster.id})`;
+export function updateProblem(baseText, resultText, cluster) {
+  const b = parseProvenance(baseText);
+  const r = parseProvenance(resultText);
+  if (r.version === null || r.version < 1) return "a change to a skill from evidence raises `version` in its front matter";
+  if (b.version !== null && r.version <= b.version) return `version must go up (it was ${b.version})`;
+  if (r.cluster !== cluster.id) return `the change must name the cluster (metadata evolve-cluster: ${cluster.id})`;
+  if (r.items !== cluster.size || r.sessions !== cluster.sessions) return `the provenance must say ${cluster.size} items over ${cluster.sessions} sessions, as the evidence does`;
+  if (!r.date) return "the provenance needs evolve-date: YYYY-MM-DD";
   return null;
 }
 

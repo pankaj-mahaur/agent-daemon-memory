@@ -23,7 +23,7 @@ function graph(entry, seen = new Set()) {
   return seen;
 }
 
-const NET = /node:https?\b|node:http2|node:net\b|node:tls|node:dns|node:dgram|node:child_process|\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|undici|\bhttps?:\/\/[a-z]|openrouter|api\.anthropic|api\.openai|chat\/completions|\/v1\/messages|WebFetch|WebSearch/i;
+const NET = /(?:node:(?:https?|http2|net|tls|dns|dgram|child_process|worker_threads|cluster)\b|["'](?:https?|http2|net|tls|dns|dgram|child_process|worker_threads)["'])|node:https?\b|node:http2|node:net\b|node:tls|node:dns|node:dgram|node:child_process|\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|undici|\bhttps?:\/\/[a-z]|openrouter|api\.anthropic|api\.openai|chat\/completions|\/v1\/messages|WebFetch|WebSearch/i;
 
 test("every evolve module has no network, model or process call in its own text", () => {
   const files = fs.readdirSync(EVOLVE).filter((f) => f.endsWith(".mjs"));
@@ -51,4 +51,18 @@ test("nothing reachable from the pack's registrations, the brief block, the chec
 test("web research is not in this part: evolve.research=web adds no module that fetches", () => {
   const names = fs.readdirSync(EVOLVE);
   for (const n of names) assert.doesNotMatch(n, /web|fetch|retire/i, n);
+});
+
+test("under src/packs/evolve every import is a literal: no computed specifier can reach a module this test does not see", () => {
+  for (const f of fs.readdirSync(EVOLVE).filter((n) => n.endsWith(".mjs"))) {
+    const text = fs.readFileSync(path.join(EVOLVE, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    for (const m of text.matchAll(/\bimport\s*\(\s*([^)]*?)\s*\)/g)) assert.match(m[1], /^(["'`])[^"'`$]*\1$/, `src/packs/evolve/${f}: import(${m[1]}) is not a literal`);
+    assert.doesNotMatch(text, /\brequire\s*\(|createRequire|process\.binding|\beval\s*\(|new Function\s*\(/, `src/packs/evolve/${f}`);
+  }
+});
+
+test("the network pattern catches a bare builtin and a prefixed one, in an import and in a require", () => {
+  const NETPAT = /(?:node:(?:https?|http2|net|tls|dns|dgram|child_process|worker_threads|cluster)\b|["'](?:https?|http2|net|tls|dns|dgram|child_process|worker_threads)["'])/;
+  for (const t of ['import https from "https";', 'import net from "net"', 'import { request } from "node:http"', "const h = require('http2')", 'await import("dns")', 'import cp from "child_process"']) assert.match(t, NETPAT, t);
+  for (const t of ['import path from "node:path"', 'import fs from "node:fs"', 'const x = "network"']) assert.doesNotMatch(t, NETPAT, t);
 });

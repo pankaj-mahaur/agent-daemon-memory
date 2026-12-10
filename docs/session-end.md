@@ -69,9 +69,9 @@ per session, 6 KB per body, 200 lines per diff, 30 waiting in all.
 **Skills from local evidence (local only by default).** The brief also carries a short "skill evolution" block (at most 2,000
 characters): the lessons this project keeps coming back to (3 or more items over 2 or more sessions in 30 days), the repo files they
 touch, the verify results of those sessions and the closest existing skill. It is built from this machine's learnings, queue, saved
-briefs and verify results only; nothing is fetched. A skill proposal made from a cluster names the cluster id, may carry no
-`allowed-tools`, hooks, scripts or inline shell, carries provenance and a `version` in its front matter, and is limited to 2 a session;
-the checks refuse anything else at submit. See [skill evolution](skill-evolution.md). `evolve.research=off` removes the block.
+briefs and verify results only; nothing is fetched. Every skill proposal may carry no `allowed-tools`, hooks, scripts or inline shell (refused at submit, judged on the file a change would
+leave); one made from a cluster names the cluster id, carries provenance and a `version` in its front matter, and is limited to 2 a
+session; the checks refuse anything else at submit. See [skill evolution](skill-evolution.md). `evolve.research=off` removes the block.
 
 A draft skill that overlaps an existing one with a similarity of 0.70 or more is rewritten into an update of that
 skill (0.45 to 0.70 stays new, with the closest match named). A new doc that repeats an existing doc's

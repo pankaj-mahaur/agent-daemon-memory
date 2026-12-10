@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BLOCK_HARD_MAX, collectBriefBlocks } from "../src/packs/brief-blocks.mjs";
+import { BLOCKS_TOTAL_MAX, BLOCK_HARD_MAX, collectBriefBlocks } from "../src/packs/brief-blocks.mjs";
 import { fromPacks } from "../src/packs/registry.mjs";
 import { buildBrief } from "../src/wrapup/brief.mjs";
 
@@ -47,4 +47,11 @@ test("the brief carries a block as its own section after the places, before the 
 test("the evolve pack registers one brief block, capped at 2,000 characters", () => {
   const rows = fromPacks("briefBlocks");
   assert.deepEqual(rows.map((r) => [r.pack, r.item.name, r.item.max]), [["evolve", "evolve", 2000]]);
+});
+
+test("all the blocks together take at most BLOCKS_TOTAL_MAX: a block that would pass it is left out, a later small one still fits", async () => {
+  const big = (n) => row({ name: n, max: BLOCK_HARD_MAX, run: async () => ({ text: "z".repeat(BLOCK_HARD_MAX - 100) }) });
+  const out = await collectBriefBlocks({}, [big("one"), big("two"), row({ name: "tiny", run: async () => ({ text: "small" }) })]);
+  assert.deepEqual(out.map((b) => b.name), ["one", "tiny"]);
+  assert.ok(out.reduce((n, b) => n + b.text.length + b.title.length, 0) <= BLOCKS_TOTAL_MAX);
 });

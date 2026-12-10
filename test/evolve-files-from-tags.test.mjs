@@ -30,10 +30,10 @@ test("a learning with a file tag: the cluster's files are the tags, and the bloc
   assert.equal(c.filesFrom, "tags");
   assert.deepEqual(c.files, ["src/db/migrate.mjs"], "the file tag, not the plain tags, and not the unrelated learning's");
   const block = renderBlock(ev, { date: "2026-12-10" });
-  assert.match(block, /src\/db\/migrate\.mjs/);
+  assert.match(block, /"src\/db\/migrate\.mjs"/);
   assert.match(block, /from the learnings' file tags/);
   assert.doesNotMatch(block, /no file evidence/);
-  assert.equal(filesLine(c), "files: src/db/migrate.mjs (from the learnings' file tags)");
+  assert.equal(filesLine(c), `files: "src/db/migrate.mjs" (from the learnings' file tags)`);
 });
 
 test("no tags: the block says 'no file evidence' and falls back to the sessions' touched files", async () => {
@@ -49,7 +49,7 @@ test("no tags: the block says 'no file evidence' and falls back to the sessions'
   assert.deepEqual([...c.files].sort(), ["docs/db.md", "src/db/migrate.mjs", "src/db/schema.sql"], "the member sessions' touched files, once each; another session's are not");
   const block = renderBlock(ev, { date: "2026-12-10" });
   assert.match(block, /no file evidence in the learnings' tags/);
-  assert.match(block, /touched instead: [^\n]*src\/db\/migrate\.mjs/);
+  assert.match(block, /touched instead: [^\n]*"src\/db\/migrate\.mjs"/);
   assert.doesNotMatch(block, /member\.js/);
 });
 

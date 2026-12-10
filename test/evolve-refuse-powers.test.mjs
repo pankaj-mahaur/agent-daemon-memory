@@ -1,10 +1,10 @@
-// packs-2 E1L / plan 5.11: a skill made from local evidence (a proposal that cites a cluster id) gets no powers. The wrap-up screen FLAGS
-// allowed-tools, hooks, scripts and inline shell for every skill; for an evolve-origin one they are REFUSED at validation. A proposal that
-// cites no cluster is the loop's ordinary one: this check does not touch it.
+// packs-2 E1L / plan 5.11: a skill proposal gets no powers. The wrap-up screen FLAGS allowed-tools, hooks, scripts and inline shell (a flagged
+// proposal can never be applied); the evolve checks REFUSE them at submit for every skill proposal, cited or not, in any YAML spelling, and
+// judge a change to an existing skill on the file it would leave.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { powersIn, powerProblem } from "../src/packs/evolve/powers.mjs";
+import { powersIn, powerProblem, resultProblem } from "../src/packs/evolve/powers.mjs";
 import { validateProposal } from "../src/wrapup/schema.mjs";
 
 const ID = "ev-1a2b3c4d";
@@ -53,10 +53,41 @@ test("the same powers in an edit or a lesson are refused when it cites a cluster
   assert.equal(accepted(lesson(`Run !\`rm -rf build\` first (${ID}).`)), false);
 });
 
-test("a proposal that cites no cluster is the ordinary one: the evolve check leaves it to the screen's flags", () => {
+test("a proposal that cites no cluster is held to the same rule: refused, not stored flagged", () => {
   const plain = { ...newSkill(fm("allowed-tools: Bash\n")), title: "A skill", why: "it came up" };
-  const plainBody = plain.body.replace(ID, "x-none");
-  assert.equal(accepted({ ...plain, body: plainBody }), true, "valid shape: the existing screen flags the power for the review, as before");
+  assert.equal(accepted({ ...plain, body: plain.body.replace(ID, "x-none") }), false);
+  assert.equal(accepted({ ...plain, body: plain.body.replace(ID, "x-none").replace("allowed-tools: Bash\n", "") }), true);
+});
+
+const SPELLINGS = ["&k allowed-tools: Bash", "!!str allowed-tools: Bash", "? allowed-tools\n: Bash", "{allowed-tools: Bash}", '"allowed\\x2dtools": Bash', '"allowed\\u002dtools": Bash', "allowed-tools\n  : Bash", "allowed‑tools: Bash", "allowed-\u200btools: Bash", "allowed-tools： Bash"];
+
+test("every YAML spelling of a power key in a new skill is refused (cited or not)", () => {
+  for (const l of SPELLINGS) {
+    assert.equal(accepted(newSkill(fm(`${l}\n`))), false, JSON.stringify(l));
+    assert.equal(accepted({ ...newSkill(fm(`${l}\n`)), title: "plain", body: fm(`${l}\n`).replace(ID, "x-none") }), false, `uncited ${JSON.stringify(l)}`);
+  }
+});
+
+test("front matter the strict reader cannot read is refused for a new skill", () => {
+  assert.match(why(newSkill(fm("x: &a Bash\ny: *a\n"))), /plain front matter|no powers/);
+  assert.equal(accepted(newSkill(`---\nname: x\ndescription: d\nversion: 1\nmetadata:\n  evolve-cluster: ${ID}\n  evolve-items: 3\n  evolve-sessions: 3\n  evolve-date: 2026-12-10\n`)), false, "an unclosed block");
+});
+
+test("script files are refused for every skill kind, cited or not", () => {
+  for (const t of ["run ./scripts/fix.sh", "see scripts/deploy.mjs", "bash ${CLAUDE_SKILL_DIR}/scripts/x.sh"]) {
+    assert.equal(accepted({ kind: "skill-lesson", title: "plain lesson", why: "w", confidence: 0.7, evidence: ["a quote that is long enough"], target: "some-skill", append: t }), false, t);
+  }
+});
+
+test("resultProblem judges the file a change leaves: a renamed key, a split shell, a script mention, unreadable front matter", () => {
+  const base = "---\nname: a\ndescription: d\nversion: 1\n---\n\nrun X now\n";
+  assert.match(resultProblem(base, base.replace("description", "allowed-tools")), /allowed-tools/);
+  assert.match(resultProblem(base, base.replace("run X", "run !`rm -rf x`")), /inline shell/);
+  assert.match(resultProblem(base, base + "\nsee scripts/a.sh\n"), /script file/);
+  assert.match(resultProblem(base, base.replace("description: d", "&k description: d")), /cannot read|no powers/);
+  assert.equal(resultProblem(base, base.replace("run X now", "run X carefully")), null);
+  const had = "---\nname: a\nallowed-tools: Bash\n---\nsee scripts/a.sh and !`ls`\n";
+  assert.equal(resultProblem(had, had.replace("and", "then")), null, "what the file already had is not new");
 });
 
 test("powersIn lists what it found, sorted; powerProblem is null for a clean proposal", () => {

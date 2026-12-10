@@ -34,10 +34,10 @@ test("the block names the cluster, its recurrence, its repo files, its verify re
   const block = renderBlock(ev, { date: "2026-12-10" });
   assert.ok(block.length <= BLOCK_MAX, `${block.length} chars`);
   assert.match(block, /cluster ev-[0-9a-f]{8}: 3 items in 3 sessions/);
-  assert.match(block, /files: src\/db\/migrate\.mjs/);
+  assert.match(block, /files: "src\/db\/migrate\.mjs"/);
   assert.match(block, /verify: red \(3 failing\), green/, "newest first");
-  assert.match(block, /closest skill: db-migrations \(\d+%, (near|update)\)/);
-  assert.match(block, /hint: edit db-migrations/);
+  assert.match(block, /closest skill: "db-migrations" \(\d+%, (near|update)\)/);
+  assert.match(block, /hint: edit "db-migrations"/);
   assert.match(block, /local evidence only \(this machine; nothing fetched\)/);
   assert.match(block, /version: 1 \/ metadata: \/ evolve-cluster: ev-[0-9a-f]{8} \/ evolve-items: 3 \/ evolve-sessions: 3 \/ evolve-date: 2026-12-10/);
   assert.match(block, /at most 2 per session/);
