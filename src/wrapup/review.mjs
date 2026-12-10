@@ -11,7 +11,7 @@
 // is clean, or rejected, never applied. Applying is apply.mjs behind the review token.
 
 import { neutralizeText } from "../digest/sanitize.mjs";
-import { KINDS, kindsOfWord, tierOf, batchable, textOnly, bindKind, slotOf } from "./kinds.mjs";
+import { KINDS, kindsOfWord, tierOf, batchable, textOnly, bindKind, slotOf, digestGroup } from "./kinds.mjs";
 import { applyProposal, rejectProposal, rereviewProposal, undoProposal, undoRecord } from "./apply.mjs";
 import { getProposal, listProposals, restore, sweep, updateProposal } from "./store.mjs";
 import { currentBase, targetText, expectedDiff, previewAppend, skillFiles } from "./targets.mjs";
@@ -21,7 +21,8 @@ import { validateProposal } from "./schema.mjs";
 import { contentFlags, skillRisks, markHidden } from "./screen.mjs";
 import { scrub } from "./scrub.mjs";
 import { withinDiffCap } from "./diff.mjs";
-import { sha256 } from "./util.mjs";
+import { sha256, DAY_MS, EXPIRY_DAYS } from "./util.mjs";
+import { listSessions } from "./state.mjs";
 
 const PAGE = 10;
 const ORDER = ["handoff", "learning", "memory", "test-gap", "backlog", "hint", "doc", "eval", "skill", "rule"];
@@ -66,6 +67,36 @@ bindKind("render", {
   },
   "memory-stale": { detail: (p, h) => `note #${p.target} "${h.clean(p.note_text ?? "", 120)}": ${h.clean(p.text, 120)}` },
 });
+
+/**
+ * The queue by pack, in one line (D6, the review load): "handoff 1, map 2, skills 1", most first. A pack that brought a kind is named by
+ * the pack; a core kind by its family in plain words (skills, docs, notes). Empty when nothing waits.
+ */
+export function packDigest(rows) {
+  const by = new Map();
+  for (const p of rows) by.set(digestGroup(p.kind), (by.get(digestGroup(p.kind)) ?? 0) + 1);
+  return [...by].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, n]) => `${k} ${n}`).join(", ");
+}
+
+/** The rows a batch key may pick for one pack: tier A and B, not flagged, stored by this version; across the whole queue, not one page. */
+/**
+ * What the per-session cap dropped lately (titles and kinds the submit step noted in each session's state, nothing else; 14 days), as
+ * lines for the review's header. The titles are the model's words: each is neutralised and cut to one line. [] when nothing was dropped.
+ */
+export function overflowLines(cwd, { now = Date.now() } = {}) {
+  const items = [];
+  try {
+    for (const s of listSessions(cwd)) for (const o of Array.isArray(s.overflow) ? s.overflow : []) if (o && typeof o.title === "string" && now - Number(o.at ?? 0) < EXPIRY_DAYS * DAY_MS) items.push(o);
+  } catch {
+    return [];
+  }
+  if (!items.length) return [];
+  items.sort((a, b) => Number(a.at ?? 0) - Number(b.at ?? 0));
+  const shown = items.slice(-8).map((o) => `  - ${clean(String(o.kind ?? ""), 24)}: ${clean(o.title, 80)}`);
+  return [`${items.length} proposal${items.length === 1 ? " was" : "s were"} over the per-session cap and dropped:`, ...shown, ...(items.length > 8 ? [`  (and ${items.length - 8} more)`] : [])];
+}
+
+export const batchOfPack = (rows, word) => rows.filter((p) => digestGroup(p.kind).toLowerCase() === String(word).toLowerCase() && batchable(p.kind) && !p.flagged && p.sv === 2);
 
 const rowLine = (p, n, picked) => {
   const k = KINDS[p.kind];
@@ -162,6 +193,8 @@ export async function runWrapupReview({ cwd, out, ask, gate, isTTY, command = (v
       return 0;
     }
     out(`Wrap-up proposals (${pending.length} waiting${outdated.length ? `, ${outdated.length} outdated` : ""}):`);
+    for (const l of overflowLines(cwd, { now })) out(l);
+    if (pending.length) out(`By pack: ${packDigest(pending)}`);
     pending.forEach((p, i) => out(rowLine(p, i + 1, false)));
     for (const p of outdated) out(`     --  ${clean(p.title, 90)}  (outdated: ${p.target ?? "its target"} changed since)`);
     out(opts.list ? `Review them in your own terminal: ${command("review")}` : "Not an interactive terminal: listing only.");
@@ -175,6 +208,7 @@ export async function runWrapupReview({ cwd, out, ask, gate, isTTY, command = (v
 
   if (opts.acceptAll) return acceptAll({ cwd, pending, kinds, out, ask, gate, env, now });
 
+  for (const l of overflowLines(cwd, { now })) out(l);
   const picked = new Set();
   let page = 0;
   let rows = pending;
@@ -182,8 +216,9 @@ export async function runWrapupReview({ cwd, out, ask, gate, isTTY, command = (v
     const start = page * PAGE;
     out("");
     out(`Wrap-up proposals from this and earlier sessions (${rows.length}; page ${page + 1} of ${Math.max(1, Math.ceil(rows.length / PAGE))}):`);
+    if (rows.length) out(`By pack: ${packDigest(rows)}`);
     rows.slice(start, start + PAGE).forEach((p, i) => out(rowLine(p, start + i + 1, picked.has(p.id))));
-    out("keys: numbers pick · a pick all tier A/B on this page · v N view · e N edit · x N reject · n next page · y apply picked · q quit");
+    out("keys: numbers pick · a pick all tier A/B on this page · b PACK pick that pack's tier A/B on this page (as in the By pack line) · v N view · e N edit · x N reject · n next page · y apply picked · q quit");
   };
   show();
   for (;;) {
@@ -198,6 +233,16 @@ export async function runWrapupReview({ cwd, out, ask, gate, isTTY, command = (v
     } else if (line === "a") {
       for (const p of pageRows) if (batchable(p.kind) && !p.flagged && p.sv === 2) picked.add(p.id);
       out(`Picked ${[...picked].length} (tier A and B; skills and rules stay unpicked: pick them by number).`);
+      show();
+    } else if (/^b\s+\S+/.test(line)) {
+      // Like `a`: this page only. What is on the other pages is counted and said, so nothing is picked unseen.
+      const word = line.split(/\s+/).slice(1).join(" ");
+      const batch = batchOfPack(pageRows, word);
+      for (const p of batch) picked.add(p.id);
+      const elsewhere = batchOfPack(rows, word).filter((p) => !pageRows.includes(p)).length;
+      out(batch.length || elsewhere
+        ? `Picked ${batch.length} on this page from ${clean(word, 30)}${elsewhere ? `, ${elsewhere} more on other pages (go there with n)` : ""} (tier A and B; tier C and flagged rows stay unpicked: pick them by number).`
+        : `Nothing to pick for ${clean(word, 30)} (names are in the By pack line; tier C and flagged rows are never batched).`);
       show();
     } else if (/^v\s+\d+$/.test(line)) {
       const p = at(line.split(/\s+/)[1]);

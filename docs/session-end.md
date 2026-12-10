@@ -64,7 +64,7 @@ reviewed steps).
 Never proposed, whatever the kind: hooks, `settings*.json`, MCP configs, CI workflow files,
 package scripts and lock files, `.env*`, `.git/`, `CLAUDE.md` / `AGENTS.md` / `GEMINI.md`
 (except a `rule-suggest` line in the first two, outside ad's blocks), the plugin's own files. Commits, pushes and deploys are never proposals. At most 8 proposals
-per session, 6 KB per body, 200 lines per diff, 30 waiting in all.
+per session, of which at most 3 are of a kind other than learning and recurring-mistake (a skill, a doc, a handoff, a memory-file or memory-stale line, a pack's kind; learnings and recurring mistakes are unlimited within the 8). The model is told so in the schema and the tool description. Each proposal is first checked on its own (invalid, a secret, excluded, rejected before, already waiting); then, over the 3, the lowest-risk survivors are kept (tier A, then B, then C, a flagged one after the clean ones; the order the model gave breaks ties within a tier) and the rest are dropped with a reason, their titles and kinds noted in the session so that review names them ("N proposals were over the per-session cap"). The count is the session's own counter, so clearing old records gives no slot back, and your own typed wrap-up has an allowance of 3 apart from the automatic pass's (known limit: the global 8 per session is shared between automatic and typed runs, so one that fills it leaves the other none). 6 KB per body, 200 lines per diff, 30 waiting in all.
 
 A draft skill that overlaps an existing one with a similarity of 0.70 or more is rewritten into an update of that
 skill (0.45 to 0.70 stays new, with the closest match named). A new doc that repeats an existing doc's
@@ -122,6 +122,8 @@ edited until it is clean, or rejected. It can never be applied.
 target file changed since it was made is **outdated** at once and not offered; a newer proposal for
 the same target and base replaces an older one. Accepted file edits are left uncommitted: the
 loop never stages, commits or pushes.
+
+**By pack.** Review prints one line of what waits by pack (`By pack: map 2, handoff 1, skills 1`): a pack's kinds under the pack's name, core kinds under their family (skills, docs, notes). `b <pack>` in the interactive review picks that pack's tier A and B rows on the page you are on, like `a`, and says how many more wait on other pages; tier C rows and flagged rows are never batched.
 
 ## Safety
 
