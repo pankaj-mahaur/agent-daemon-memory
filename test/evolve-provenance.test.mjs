@@ -82,7 +82,7 @@ test("end to end: the brief names the cluster and the lines; a proposal that cop
   // Apply needs the user's review token, which only the seams give (not inside an agent's shell): the rest runs where it can.
   const token = await realToken().catch(() => null);
   if (!token) return t.skip("no review token here (agent shell): the matrix runs the apply");
-  const r = await applyProposal(w.project, saved[0].id, { token: await realToken() });
+  const r = await applyProposal(w.project, saved[0].id, { token, scope: "project" });
   assert.ok(r.ok, JSON.stringify(r));
   assert.match(r.text, new RegExp(`Provenance: ${cid}, ${items} items over ${sessions} sessions \\(local evidence only\\)`));
   const file = path.join(w.project, ".claude", "skills", "migration-dry-run", "SKILL.md");
@@ -105,4 +105,25 @@ test("afterApply: the review line gains the provenance sentence for an evolve-or
   assert.equal(b.text, "Applied.");
   const c = await runAfterApply(ctx({ kind: "learning", title: "ev-0a0b0c0d", why: "", text: "x" }), { ok: true, text: "Applied." });
   assert.equal(c.text, "Applied.", "only the skill kinds");
+});
+
+test("a change to an existing skill through the real submit: it must raise version and carry the cluster", async () => {
+  const w = await evolveWorld();
+  worlds.push(w);
+  w.migrationCluster(["src/db/migrate.mjs"]);
+  const dir = path.join(w.project, ".claude", "skills", "release-notes");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "SKILL.md"), "---\nname: release-notes\ndescription: Write release notes\nversion: 1\n---\n\n# Notes\n\nWrite them.\n");
+  const transcript = writeTranscript(w, "t-upd", [user("the migration keeps failing without the dry run, run the dry run first"), assistant("ok")]);
+  updateSession(w.project, "upd-1", (s) => ({ ...s, cwd: w.project, transcript, typed: 3, corrections: 0, started: Date.now() - 60_000, status: "blocked" }));
+  const text = await briefTool({ cwd: w.project, session: "upd-1" });
+  const id = /^brief_id: (\S+)/m.exec(text)[1];
+  const [, cid, items, sessions] = /cluster (ev-[0-9a-f]{8}): (\d+) items in (\d+) sessions/.exec(text);
+  const upd = (n, neu) => ({ kind: "skill-update", title: `Notes ${n} (${cid})`, why: "recurs", confidence: 0.7, evidence: ["the migration keeps failing without the dry run"], target: "release-notes", edits: [{ old: "version: 1\n", new: neu }] });
+  const goodNew = `version: 2\nmetadata:\n  evolve-cluster: ${cid}\n  evolve-items: ${items}\n  evolve-sessions: ${sessions}\n  evolve-date: 2026-12-10\n`;
+  const line = await submitTool({ cwd: w.project, args: { brief_id: id, proposals: [upd(1, "version: 1\n"), upd(2, goodNew)] } });
+  const saved = listProposals(w.project).filter((p) => p.kind === "skill-update" && p.status !== "superseded");
+  assert.equal(saved.length, 1, line);
+  assert.match(saved[0].title, /Notes 2/);
+  assert.match(line, /raises `version`|go up/);
 });
