@@ -128,6 +128,8 @@ test("the user's own apply of a map proposal seals the applied version and rebui
   ]);
   const r = repo();
   r.project = packProjectKey(r.cwd, { create: true, env: r.env });
+  r.doc = () => readMapDoc(r.cwd);
+  r.trust = () => mapTrust({ root: r.root, project: r.project, doc: r.doc() });
   const v = validateProposal({ kind: "doc-new", title: "Project map", why: "the tree shows it", confidence: 0.9, evidence: ["a quote that is long enough"], target: "docs/architecture.md", body: MAP_TEXT });
   const resolved = resolveTarget({ cwd: r.cwd, p: v.p, inv: [], env: r.env, cfg: readConfig({ env: r.env }), notes: new Map() });
   assert.equal(resolved.ok, true, JSON.stringify(resolved));
