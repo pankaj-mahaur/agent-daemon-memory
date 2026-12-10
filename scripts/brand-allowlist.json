@@ -1342,6 +1342,35 @@
       "reason": "packs-2 P0.3: names the user's own Codex CLI host (the packs command text, doctor's trust row)"
     },
     {
+      "path": "src/packs/handoff/record.mjs",
+      "rules": [
+        "A",
+        "C"
+      ],
+      "reason": "packs-2 H1: the handoff names the user's own Codex CLI host (the host id of a record and its resume line `codex resume <session>`), not ad's engine"
+    },
+    {
+      "path": "test/handoff-record.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 H1: the handoff names the user's own Codex CLI host (the host id of a record and its resume line `codex resume <session>`), not ad's engine"
+    },
+    {
+      "path": "test/handoff-session-start.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 H1: the test that Codex's session-start line is the same as Claude's names the user's own Codex CLI host"
+    },
+    {
+      "path": "docs/handoff.md",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 H1: names the user's own Codex CLI host (the host id of a record and its resume line, the session-start line on that host)"
+    },
+    {
       "path": "CHANGELOG.md",
       "rules": [
         "A"

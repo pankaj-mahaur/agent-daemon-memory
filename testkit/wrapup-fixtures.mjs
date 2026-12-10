@@ -150,3 +150,32 @@ async function submitOne(world, proposals, { session, entries = null, status = "
   const line = await submitTool({ cwd: world.project, args: { brief_id: id, proposals } });
   return { line, records: listProposals(world.project).filter((p) => !before.has(p.id)) };
 }
+
+/** A handoff proposal's body (the v2 notes object as JSON): what the older tests wrote as a free-text "state" string. */
+export const hoBody = (text) => JSON.stringify({ next_action: String(text).replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, 200) || "continue" });
+
+/**
+ * Make the world's project a real git repository (the fixture's own .git is a stub) and record a handoff draft for it, so an accepted `handoff`
+ * proposal has a draft to put its notes into. Idempotent. → the draft's { projectKey, key, rec }.
+ */
+export async function seedHandoffDraft(world) {
+  const { spawnSync } = await import("node:child_process");
+  const run = (...a) => spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...a], { cwd: world.project, encoding: "utf8", windowsHide: true });
+  if (run("rev-parse", "--verify", "-q", "HEAD").status !== 0) {
+    fs.rmSync(path.join(world.project, ".git"), { recursive: true, force: true, maxRetries: 5 });
+    run("init", "-q", "-b", "main");
+    run("add", "-A");
+    run("commit", "-q", "-m", "one");
+  }
+  const { remoteHost, repoDirs, snapshot } = await import("../src/packs/git-facts.mjs");
+  const { buildRecord, projectKeyFor, repoKeyOf, saveRecord } = await import("../src/packs/handoff/record.mjs");
+  const snap = snapshot(world.project);
+  const dirs = repoDirs(world.project);
+  const facts = { head: snap.head, branch: snap.branch, dirtyHash: snap.hash, fileCount: snap.files.length, dirtyFiles: snap.files.map((f) => f.path), remote_host: remoteHost(world.project), worktree: dirs.worktree, commonDir: dirs.commonDir };
+  const key = repoKeyOf({ commonDir: dirs.commonDir, worktree: dirs.worktree, branch: snap.branch });
+  const projectKey = await projectKeyFor(world.project, { env: process.env });
+  const rec = buildRecord({ session: "seed", host: "claude", source: "typed", facts });
+  fs.mkdirSync(path.join(world.root, "memory"), { recursive: true });
+  saveRecord(world.root, projectKey, key, rec);
+  return { projectKey, key, rec };
+}

@@ -6,7 +6,7 @@ import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { makeWorld, submitVia, writeTranscript, user, assistant } from "../testkit/wrapup-fixtures.mjs";
+import { makeWorld, submitVia, writeTranscript, user, assistant, hoBody } from "../testkit/wrapup-fixtures.mjs";
 import { validateProposal, RULE_TARGETS, ruleProblem, SCHEMA_TEXT } from "../src/wrapup/schema.mjs";
 import { KINDS, KIND_NAMES, NOT_BUILT, batchable, tierOf, textOnly, kindsOfWord } from "../src/wrapup/kinds.mjs";
 import { insertRule, managedSpans, managedTexts, planRule, removeRule, ruleFiles, ruleLine, openContext, RULES_HEADING } from "../src/wrapup/instr.mjs";
@@ -420,7 +420,7 @@ test("submit: recurring-mistake and memory-stale name only this project's own ac
 
 test("signatures: the new fields are signed when present", () => {
   const scope = proposalScope(P);
-  const rec = addProposal(P, { kind: "handoff", title: "h", body: "state", why: "", evidence: [], flagged: false, flags: [], session: "s" });
+  const rec = addProposal(P, { kind: "handoff", title: "h", body: hoBody("state"), why: "", evidence: [], flagged: false, flags: [], session: "s" });
   assert.equal(verifyRecord(rec, scope), true);
   // phase 2's fields are part of the signature only when the record has them
   const withInput = addProposal(P, { kind: "eval-case", title: "e", target: "x-case", input: "a", expected: "b", why: "", evidence: [], flagged: false, flags: [], session: "s" });
@@ -460,12 +460,12 @@ test("invisible and control characters: a rule refuses them, every other kind is
   fs.writeFileSync(path.join(P, "CLAUDE.md"), "# C\n");
   chooseBacklog("BACKLOG.md");
   const { records } = await submitVia(world, [
-    { kind: "handoff", title: "h", body: "state\u001b[31m red" },
+    { kind: "test-gap", title: "h", text: "state\u001b[31m red and untested" },
     { kind: "backlog-item", title: "b", evidence: ev, text: "Add a test\u001b[2K for empty input" },
     { kind: "memory-file", title: "m", evidence: ev, text: "The parser\u0007 lives in src/parser.js" },
     { kind: "rule-suggest", title: "r", evidence: ev, target: "CLAUDE.md", text: "Always use pnpm\u001b[2J here" },
   ]);
-  assert.deepEqual(records.map((r) => r.kind), ["handoff", "backlog-item", "memory-file"], "the rule is refused outright");
+  assert.deepEqual(records.map((r) => r.kind), ["test-gap", "backlog-item", "memory-file"], "the rule is refused outright");
   assert.ok(records.every((r) => r.flagged && r.flags.some((f) => /invisible or control/.test(f))));
 });
 

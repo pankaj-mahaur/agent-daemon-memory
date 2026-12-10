@@ -236,7 +236,6 @@ bindKind("apply", {
   "skill-lesson": (ctx) => applySkillEdit(ctx),
   "doc-update": (ctx) => applyDocEdit(ctx),
   "doc-new": (ctx) => applyDocNew(ctx),
-  handoff: (ctx) => applyHandoff(ctx),
   "test-gap": (ctx) => applyTestGap(ctx),
   learning: (ctx, token) => applyLearning(ctx, token),
   "skill-retire": (ctx) => applySkillRetire(ctx),
@@ -506,22 +505,9 @@ function applyDocNew({ cwd, p }) {
   return { ok: true, text: `Created ${t.rel} (left uncommitted).`, ops: [{ type: "create", path: t.abs, after: sha256(p.body), display: t.rel, dirs }] };
 }
 
-// handoff, test gap -------------------------------------------------------------------------
+// test gap (the handoff kind is the handoff pack's: packs/handoff/kind.mjs, review.mjs) -------------------------------------------------------------------------
 
 const stamp = (now) => new Date(now).toISOString().replace(/[-:]/g, "").slice(0, 13).replace("T", "-");
-
-function applyHandoff({ cwd, p, now }) {
-  const dir = path.join(projectDataDir(cwd), "handoffs");
-  const file = path.join(dir, `handoff-${stamp(now)}-${String(p.id).slice(-6)}.md`);
-  const text = `# ${p.title}\n\n_Session ${p.session ?? "?"}, written by a wrap-up proposal you accepted._\n\n${p.body.trim()}\n`;
-  const dirs = newDirs(file);
-  try {
-    writeInside(path.dirname(dir), file, text, { create: true });
-  } catch (e) {
-    return refuseWith(e);
-  }
-  return { ok: true, text: `Wrote the handoff ${path.relative(path.resolve(cwd), file) || file}.`, ops: [{ type: "create", path: file, after: sha256(text), display: "handoff", dirs }] };
-}
 
 function applyTestGap({ cwd, p }) {
   const dir = path.join(projectDataDir(cwd), "handoffs");

@@ -6,7 +6,7 @@ import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { makeWorld, realToken } from "../testkit/wrapup-fixtures.mjs";
+import { makeWorld, realToken, hoBody, seedHandoffDraft } from "../testkit/wrapup-fixtures.mjs";
 import { addProposal, getProposal, proposalScope, updateProposal } from "../src/wrapup/store.mjs";
 import { isLegacyRecord, signJson, signRecordLegacy, verifyJson, verifyRecord } from "../src/wrapup/sign.mjs";
 import { applyProposal, rereviewProposal } from "../src/wrapup/apply.mjs";
@@ -92,7 +92,8 @@ test("a record from before version 2 verifies under the old scheme only, and is 
 });
 
 test("a re-review signs a legacy record anew as pending; the user's next accept applies it", async () => {
-  const old = legacyRecord({ body: "state to hand over" });
+  await seedHandoffDraft(world); // accepting a handoff puts its notes into the latest draft
+  const old = legacyRecord({ body: hoBody("state to hand over") });
   const token = await realToken();
   assert.equal(rereviewProposal(P, old.id, { token }).ok, true);
   const cur = getProposal(P, old.id);

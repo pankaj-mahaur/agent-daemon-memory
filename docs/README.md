@@ -65,6 +65,7 @@ Restart your agents after install. Details: [install](install.md),
 | [hosts and plugins](hosts.md) | Each host's plugin route, and when to use the installer instead |
 | [packs](packs.md) | The `packs` command, the switches, and the short block the packs add at session start |
 | [plan](plan.md) | A written plan before a big change: the record, lint, approving it with one typed line, what the agent cannot do |
+| [handoff](handoff.md) | The handoff pack: the record, the line at session start, `handoff_get` and the notes you approve |
 | [project map](project-map.md) | A short architecture guide for your agent (`docs/architecture.md`): sections tied to files, adopting an existing doc, accepting a version, what the agent sees |
 | [capture, review and forget](review.md) | What a correction becomes, the review checklist, forget and restore, review mode |
 | [your learnings](learnings.md) | `learnings list`, `show`, `edit`, `forget`, `export`, `import` |
