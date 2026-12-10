@@ -20,7 +20,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { readOrCreate, newKey, hexOfLength } from "./read-or-create.mjs";
+import { readOrCreate, newKey, hexOfLength, sweepTemps } from "./read-or-create.mjs";
 
 export const AGENT_KEY_FILE = "pack-agent.key";
 const KEY_RE = /^[0-9a-f]{64}$/;
@@ -73,12 +73,15 @@ export function ensureAgentKey(root, { fsx = fs } = {}) {
     if (e.code !== "ENOENT") throw e;
   }
   if (st && (!st.isFile() || st.size > 256)) throw new Error("the agent key in ad's folder isn't a plain file");
+  sweepTemps(file, { fsx }); // temp names a crash or a locked removal left (old ones only here): a leftover second name would get the key refused
   const k = readOrCreate(file, newKey, { fsx, valid: hexOfLength(64) });
   // Read back through the checking reader: a file that appeared as a link or with a bad shape is refused, not used.
   // (A winner that has just linked its temp file into place still has two names for a moment: wait that out, it is not a bad key.)
   let back = readAgentKey(root, { fsx });
   for (let i = 0; i < 100 && !back; i++) {
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    // Still two names after a moment: the winner's temp name is stuck (its removal was locked, or it died): clear it, the key itself stays.
+    if (i === 20) sweepTemps(file, { fsx });
     back = readAgentKey(root, { fsx });
   }
   if (!back || back !== k) throw new Error("the agent key in ad's folder isn't readable");
