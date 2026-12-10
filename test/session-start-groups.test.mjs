@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { LINE_MAX, GROUP_BUDGET, GROUP_HEADER, GROUP_HEADER_FORK, POINTER_MAX, claimPackGroup, compactPointer, fitGroup, renderPackGroup } from "../src/packs/session-group.mjs";
+import { claimPackGroupDetailed, LINE_MAX, GROUP_BUDGET, GROUP_HEADER, GROUP_HEADER_FORK, POINTER_MAX, claimPackGroup, compactPointer, fitGroup, renderPackGroup } from "../src/packs/session-group.mjs";
 import { untrustedInline } from "../src/packs/untrusted.mjs";
 import { runSessionStart } from "../src/session-start.mjs";
 import { closeDb, db } from "../src/memory/episodic.mjs";
@@ -301,19 +301,25 @@ test("an abort between two commits stops the rest: nothing is marked shown once 
   assert.deepEqual(went, ["handoff"], "the second commit did not run");
 });
 
-test("a cancelled render gives back only a marker it made: a marker it merely took over from an older start stays", async () => {
-  const o = { sessionId: "sess-took", source: "startup" };
+test("a cancelled render gives back a marker it took over from an older start too: the other renderer can still claim", async () => {
+  const o = { sessionId: "sess-took", source: "compact" };
   assert.ok(await render([handoff()], o));
   const dir = path.join(root, "state", "packs", "session-start");
   const [name] = fs.readdirSync(dir);
   const old = (Date.now() - 5 * 60_000) / 1000;
+  fs.utimesSync(path.join(dir, name), old, old); // a second compact in the same session: the earlier marker is stale
+  const taken = await claimPackGroupDetailed({ ...o, root });
+  assert.deepEqual([taken.ok, taken.created, taken.took], [true, false, true], "a stale marker is taken over, and said so");
   fs.utimesSync(path.join(dir, name), old, old);
-  const ctrl = new AbortController();
-  const slow = provider("handoff", { full: FULL_HANDOFF });
-  const first = render([slow], { ...o, signal: ctrl.signal });
-  ctrl.abort();
-  assert.equal(await first, null);
-  assert.ok(fs.existsSync(path.join(dir, name)), "the marker was not created by this render, so it is not unlinked");
+  // The cap passes between the claim and the commit: the first check (before the claim) is clear, the second (after it) is aborted.
+  let reads = 0;
+  const signal = { get aborted() { return ++reads > 1; } };
+  assert.equal(await render([handoff()], { ...o, signal }), null);
+  assert.equal(fs.existsSync(path.join(dir, name)), false, "the taken-over marker was given back (it was stale anyway)");
+  assert.ok(await render([handoff()], o), "the other renderer of this start is not refused for a minute");
+  // a fresh marker is never taken or released by a render that lost the claim
+  assert.equal(await render([handoff()], o), null);
+  assert.ok(fs.existsSync(path.join(dir, name)));
 });
 
 test("the settings are read once per render", async () => {
@@ -322,4 +328,29 @@ test("the settings are read once per render", async () => {
   const src = fs.readFileSync(new URL("../src/packs/session-group.mjs", import.meta.url), "utf8");
   assert.equal((src.match(/packSettingsView\(/g) ?? []).length, 1);
   assert.ok(!/packSetting\(/.test(src), "no per-key reads");
+});
+
+test("two processes racing one stale marker: exactly one claims it (the takeover is a rename, then wx)", async () => {
+  const { spawn } = await import("node:child_process");
+  const href = new URL("../src/packs/session-group.mjs", import.meta.url).href;
+  const script = `import { claimPackGroupDetailed } from ${JSON.stringify(href)};
+    const [root, id, at] = process.argv.slice(1);
+    while (Date.now() < Number(at)) { /* start together */ }
+    const r = await claimPackGroupDetailed({ sessionId: id, source: "compact", root });
+    process.exitCode = r.ok ? 0 : 3;`;
+  const run = (id, at) => new Promise((res) => spawn(process.execPath, ["--input-type=module", "-e", script, root, id, String(at)], { stdio: "ignore", timeout: 30_000 }).on("exit", (code) => res(code)));
+  const dir = path.join(root, "state", "packs", "session-start");
+  for (let round = 0; round < 6; round++) {
+    const id = `sess-race-${round}`;
+    assert.equal((await claimPackGroupDetailed({ sessionId: id, source: "compact", root })).created, true);
+    for (const f of fs.readdirSync(dir)) {
+      const old = (Date.now() - 5 * 60_000) / 1000;
+      fs.utimesSync(path.join(dir, f), old, old); // every marker so far is stale
+    }
+    const at = Date.now() + 400;
+    const codes = await Promise.all([run(id, at), run(id, at), run(id, at)]);
+    assert.equal(codes.filter((c) => c === 0).length, 1, `round ${round}: exactly one renderer claims: ${codes}`);
+    assert.equal(codes.filter((c) => c === 3).length, 2);
+    assert.deepEqual(fs.readdirSync(dir).filter((f) => f.includes(".stale-")), [], "no renamed leftover");
+  }
 });

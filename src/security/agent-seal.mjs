@@ -20,7 +20,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { readOrCreate, newKey } from "./read-or-create.mjs";
+import { readOrCreate, newKey, hexOfLength } from "./read-or-create.mjs";
 
 export const AGENT_KEY_FILE = "pack-agent.key";
 const KEY_RE = /^[0-9a-f]{64}$/;
@@ -57,25 +57,30 @@ export function readAgentKey(root, { fsx = fs } = {}) {
 }
 
 /** The key, made once when there is none. Refuses a link or anything that isn't a well-formed key file (never trusts one). */
-export function ensureAgentKey(root) {
+export function ensureAgentKey(root, { fsx = fs } = {}) {
   const file = agentKeyPath(root);
   // The key goes into <root>/memory: that folder must be a real folder, never a link that would take the key somewhere else.
   try {
-    const mem = fs.lstatSync(path.dirname(file));
+    const mem = fsx.lstatSync(path.dirname(file));
     if (mem.isSymbolicLink() || !mem.isDirectory()) throw new Error("memory/ in ad's folder isn't a plain folder; the agent key is not made there");
   } catch (e) {
     if (e.code !== "ENOENT") throw e;
   }
   let st = null;
   try {
-    st = fs.lstatSync(file);
+    st = fsx.lstatSync(file);
   } catch (e) {
     if (e.code !== "ENOENT") throw e;
   }
   if (st && (!st.isFile() || st.size > 256)) throw new Error("the agent key in ad's folder isn't a plain file");
-  const k = readOrCreate(file, newKey);
+  const k = readOrCreate(file, newKey, { fsx, valid: hexOfLength(64) });
   // Read back through the checking reader: a file that appeared as a link or with a bad shape is refused, not used.
-  const back = readAgentKey(root);
+  // (A winner that has just linked its temp file into place still has two names for a moment: wait that out, it is not a bad key.)
+  let back = readAgentKey(root, { fsx });
+  for (let i = 0; i < 100 && !back; i++) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    back = readAgentKey(root, { fsx });
+  }
   if (!back || back !== k) throw new Error("the agent key in ad's folder isn't readable");
   return back;
 }

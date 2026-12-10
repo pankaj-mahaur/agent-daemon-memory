@@ -6,7 +6,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { home, withMemoryPlugin, withCodexMemory, read, flowSkills, flowAgents, seedRunData, rows, row } from "../testkit/memory-install-flows-kit.mjs";
+import { PKG_VERSION, home, withMemoryPlugin, withCodexMemory, read, flowSkills, flowAgents, seedRunData, rows, row } from "../testkit/memory-install-flows-kit.mjs";
+
+// The version a fresh install gives flow and memory: the package's own, as a pattern.
+const V = PKG_VERSION.replace(/\./g, "\\.");
 
 const { makeContext, install, uninstall } = await import("../src/memory-install/install.mjs");
 const { doctor } = await import("../src/memory-install/doctor.mjs");
@@ -54,9 +57,9 @@ test("doctor: installed, enabled, version matches memory, range satisfied (claud
   await install({ ctx: t.ctx, hosts: ["claude-code"], flows: true, yes: true });
   const rs = await rows(t);
   assert.equal(row(rs, "flows.installed").ok, true);
-  assert.match(row(rs, "flows.installed").note, /flow@agent-daemon 3\.4\.0/);
+  assert.match(row(rs, "flows.installed").note, new RegExp(`flow@agent-daemon ${V}`));
   assert.equal(row(rs, "flows.version").ok, true);
-  assert.match(row(rs, "flows.version").note, /both 3\.4\.0/);
+  assert.match(row(rs, "flows.version").note, new RegExp(`both ${V}`));
   assert.equal(row(rs, "flows.dependency").ok, true);
   assert.match(row(rs, "flows.dependency").note, /Claude Code loads flow with no errors \(memory >=3\.4\.0-0 <4\)/);
   assert.ok(t.pluginCalls().filter((c) => c === "list --json").length >= 2, "the verdict came from claude plugin list --json");
@@ -91,7 +94,7 @@ test("doctor: a claude that can't be asked falls back to the plugin files (range
   let rs = await rows(t);
   assert.equal(t.log().length, n, "no claude command ran");
   assert.equal(row(rs, "flows.dependency").ok, true);
-  assert.match(row(rs, "flows.dependency").note, /memory 3\.4\.0 satisfies >=3\.4\.0-0 <4 \(from the plugin files/);
+  assert.match(row(rs, "flows.dependency").note, new RegExp(`memory ${V} satisfies >=3\\.4\\.0-0 <4 \\(from the plugin files`));
   // memory moved out of range: the same fallback says so.
   const f = path.join(t.h, ".claude", "plugins", "installed_plugins.json");
   const rec = read(f);
@@ -117,7 +120,7 @@ test("doctor: a flow that is turned off, a mismatched version and a missing memo
   rec.plugins["agent-daemon-memory@agent-daemon"][0].version = "3.3.0";
   fs.writeFileSync(f, JSON.stringify(rec));
   rs = await rows(t);
-  assert.match(row(rs, "flows.version").note, /flow 3\.4\.0 but memory 3\.3\.0/);
+  assert.match(row(rs, "flows.version").note, new RegExp(`flow ${V} but memory 3\\.3\\.0`));
   assert.equal(row(rs, "flows.version").advice, true);
   delete rec.plugins["agent-daemon-memory@agent-daemon"];
   fs.writeFileSync(f, JSON.stringify(rec));

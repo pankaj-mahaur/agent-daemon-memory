@@ -89,13 +89,9 @@ export const flat = (t) => String(t ?? "").replace(/["'\\^`]/g, "");
 export const unquoted = (t) => String(t ?? "").replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, (m) => " ".repeat(m.length));
 /** 'a'+'d' → 'ad': string concatenation (PowerShell, JavaScript) joined before the words are read. */
 function joinConcat(t) {
-  let s = String(t ?? "");
-  for (let i = 0; i < 20; i++) {
-    const next = s.replace(/(['"])([^'"]*)\1\s*\+\s*(['"])([^'"]*)\3/g, "$1$2$4$1");
-    if (next === s) break;
-    s = next;
-  }
-  return s;
+  // One pass: every `'+'` junction goes, however many pieces are chained (a loop of pair replacements stopped at its round limit, and a longer chain got
+  // through); the quotes left at the ends are flat()'s to strip.
+  return String(t ?? "").replace(/['"]\s*\+\s*['"]/g, "");
 }
 /** Words as the shell may join them at run time: escapes, concatenations, operators and brackets as spaces. */
 const mentionText = (t) => flat(joinConcat(t).replace(/\\[ntr0]|\^M|\{ENTER\}/gi, " ")).replace(/[+,()[\]{};|&<>=]/g, " ");
@@ -118,8 +114,9 @@ const NOT_RUNNERS = new Set([...READERS, "cp", "mv", "rm", "ln", "mkdir", "touch
 
 /** Does a sed command line run a command (the `e` command, or the `e` flag of `s`)? */
 const SED_ADDR = String.raw`(?:[\d$~+]+|\/(?:\\.|[^/\n])*\/[IM]*)`;
-const SED_E = new RegExp(String.raw`(?:^|[;\n{}])\s*(?:${SED_ADDR}(?:\s*,\s*${SED_ADDR})?)?\s*!?\s*e(?:\s|$)`);
-const SED_S_E = new RegExp(String.raw`(?:^|[;\n{}])\s*(?:${SED_ADDR}(?:\s*,\s*${SED_ADDR})?)?\s*!?\s*s([^\\\n])(?:\\.|(?!\1).)*\1(?:\\.|(?!\1).)*\1[a-zA-Z0-9]*e`);
+// (Blanks other than a newline, `[^\S\n]`, not \s, after a start that can itself be a newline: `\n\s*` rescans a run of blank lines from every newline, which is quadratic. A form feed, a vertical tab and a CR still count as blanks: sed skips them.)
+const SED_E = new RegExp(String.raw`(?:^|[;\n{}])[^\S\n]*(?:${SED_ADDR}(?:[^\S\n]*,[^\S\n]*${SED_ADDR})?)?[^\S\n]*!?[^\S\n]*e(?:\s|$)`);
+const SED_S_E = new RegExp(String.raw`(?:^|[;\n{}])[^\S\n]*(?:${SED_ADDR}(?:[^\S\n]*,[^\S\n]*${SED_ADDR})?)?[^\S\n]*!?[^\S\n]*s([^\\\n])(?:\\.|(?!\1).)*\1(?:\\.|(?!\1).)*\1[a-zA-Z0-9]*e`);
 const sedRuns = (argv) => argv.slice(1).map((a) => a.replace(/^--expression=/, "")).some((a) => SED_E.test(a) || SED_S_E.test(a));
 
 /**
@@ -251,6 +248,9 @@ function dataStripped(text, found, ps = false, deadline = Infinity) {
   return out.replace(/(^|\s)#[^\n]*/g, "$1");
 }
 
+/** Characters that end a word, open a quote or substitution, or escape: none of them (so a run of anything else is plain word text). */
+const PLAIN_RUN = /[^\s;|&()<>'"`\\$]+/y;
+
 /** The line's words with their unquoted text and where they sit (redirect targets left out). */
 function wordSpans(t, ps) {
   const out = [];
@@ -265,8 +265,8 @@ function wordSpans(t, ps) {
       i += 2; // a line continuation joins the lines
       continue;
     }
-    if (c === " " || c === "\t" || c === "\r") {
-      i++;
+    if (c !== "\n" && /\s/.test(c)) {
+      i++; // any blank the word loop below stops at (a form feed, a vertical tab, a no-break space, U+2028 ...) is skipped here: a narrower set here never advanced
       continue;
     }
     if (c === "\n" || c === ";" || c === "|" || c === "&" || c === "(" || c === ")" || c === "{" || c === "}") {
@@ -283,7 +283,16 @@ function wordSpans(t, ps) {
     const start = i;
     let v = "";
     let sub = false;
+    if (!/[^\s;|&()<>]/.test(c)) { i++; continue; } // (a character no branch above took and the word loop would not either: always advance)
     while (i < n && !/[\s;|&()<>]/.test(t[i])) {
+      // A run of plain characters in one step (a 64 KB word cost ~30 ms a character at a time in a cold process).
+      PLAIN_RUN.lastIndex = i;
+      const run = PLAIN_RUN.exec(t);
+      if (run) {
+        v += run[0];
+        i += run[0].length;
+        continue;
+      }
       const ch = t[i];
       if (ch === esc && t[i + 1] === "\n") {
         i += 2;
@@ -505,7 +514,7 @@ const AGENT_WORD = String.raw`(?:npx\s+(?:-\S+\s+)*)?(?:claude|codex|@anthropic-
 function agentHomeMoved(stripped, vars) {
   const t = flat(stripped);
   if (vars.clears) return true;
-  if (new RegExp(String.raw`(?:^|[;&|\n(]\s*)(?:env\s+(?:-\S+\s+)*)?(?:[A-Za-z_]\w*=\S*\s+)*(?:${AGENT_HOME})=\S*\s+(?:[A-Za-z_]\w*=\S*\s+)*${AGENT_WORD}`, "i").test(t)) return true;
+  if (new RegExp(String.raw`(?:^|[;&|\n(][^\S\n]*)(?:env\s+(?:-\S+\s+)*)?(?:[A-Za-z_]\w*=\S*\s+)*(?:${AGENT_HOME})=\S*\s+(?:[A-Za-z_]\w*=\S*\s+)*${AGENT_WORD}`, "i").test(t)) return true;
   return new RegExp(String.raw`\b(?:export|declare\s+-x|typeset\s+-x|set|setx)\s+(?:${AGENT_HOME})\b|\$\{?env:(?:${AGENT_HOME})\}?\s*=`, "i").test(t);
 }
 
@@ -1160,7 +1169,7 @@ const OVERSIZE_VERB = new RegExp(`(?<![\\w$-])(?:${ENTRY_RE})(?:@[^\\s@]{0,64})?
 // What a command past 64 KB can name that stops it: ad's own state and the switches (a path, not a bare word).
 const OVERSIZE_DENY = /\.agent-daemon|agent-~|agent-\{|AD_ROOT|AD_TOOL_SHELL|AD_MEMORY_DB|CLAUDE_ENV_FILE|session-env|disableAllHooks|wrapup\.key|pack-agent\.key|self-protect-off|ad-roots\.json|(?<![\w-])(?:run|hook)\.mjs(?![\w-])|\.claude[\\/]+settings(?:\.local)?\.json|\.codex[\\/]|hooks\.json/i;
 // The first word of a command (after a separator, `(`, `$(` or `NAME=value`) when it is built at run time: an expansion, a substitution, a brace, a glob, a group.
-const COMMAND_START = /(?:^|[;&|\n({]|\$\()[ \t]*(?:[A-Za-z_]\w*=\S*[ \t]+)*([^\s;&|()<>]*)/g;
+const COMMAND_START = /(?:^|[;&|\n({]|\$\()[^\S\n]*(?:[A-Za-z_]\w*=\S*[ \t]+)*([^\s;&|()<>]*)/g;
 const BUILT = /[$`{*?[]/;
 // The test builtins: their words hold `[`, `$x` and the like as arguments, not as a command being built.
 const TEST_WORDS = new Set(["[", "[[", "test", "]", "]]"]);
@@ -1268,9 +1277,10 @@ export function oversizeScan(text, ps) {
   const decoded = decodeAnsiCQuotes(text);
   if (decoded !== text) views.push(decoded);
   // PowerShell joins 'a'+'d' at run time; so does JavaScript's concat in code: the joined text is a view too.
-  if (/['"]\s*\+\s*['"]/.test(text)) views.push(joinConcat(decoded));
+  const joined = /['"]\s*\+\s*['"]/.test(text) ? joinConcat(decoded) : null;
+  if (joined) views.push(joined);
   // The shell drops quotes, backslashes and $ before a quote ("ad", a''d, $"ad", a\d): the quote-stripped text is a view too.
-  const stripped = flat(decoded.replace(/\$(?=["'])/g, ""));
+  const stripped = flat((joined ?? decoded).replace(/\$(?=["'])/g, ""));
   // (Only the deny pass reads it: the later passes strip quotes themselves or don't care, and each extra view is another pass over the text.)
   const denyViews = stripped !== decoded ? [...views, stripped] : views;
   const late = () => Date.now() - t0 > OVERSIZE_BUDGET_MS;
@@ -1283,7 +1293,7 @@ export function oversizeScan(text, ps) {
     if (late()) return ask1();
   }
   for (const v of views) {
-    if (strongTrigger(v) || PROTECTED_WORDS.test(v) || BUILT_BEFORE_VERB_WIDE.test(v) || ALIAS_BUILT.test(v) || hasBuiltCommandWord(v) || (ps && /(?:^|[;&|\n])\s*&\s*[($]/.test(v))) return ask1();
+    if (strongTrigger(v) || PROTECTED_WORDS.test(v) || BUILT_BEFORE_VERB_WIDE.test(v) || ALIAS_BUILT.test(v) || hasBuiltCommandWord(v) || (ps && /(?:^|[;&|\n])[^\S\n]*&\s*[($]/.test(v))) return ask1();
     if (late()) return ask1();
   }
   for (const v of views) {
@@ -1892,7 +1902,7 @@ const MCP_READ = /^(?:read|get|list|search|stat|info|view|show|find|query|fetch|
  * @param {object} input  the hook payload ({tool_name, tool_input, cwd, …})
  * @param {{host?: string, platform?: string, home?: string, root?: string, folders?: string[]}} [opts]
  */
-export function selfProtect(input, { host = "claude", platform = process.platform, home = os.homedir(), root, folders, env = process.env, uid = process.getuid?.() ?? 0, realpath, now = Date.now(), onOff } = {}) {
+function selfProtectOne(input, { host = "claude", platform = process.platform, home = os.homedir(), root, folders, env = process.env, uid = process.getuid?.() ?? 0, realpath, now = Date.now(), onOff } = {}) {
   const call = callOf(input, { host, platform });
   const fileTool = /^(?:write|edit|multiedit|notebookedit|apply_patch)$/i.test(call.tool);
   // Any other tool that takes a path (an MCP file server's write_file): its path-like strings are judged as a file tool's.
@@ -1966,4 +1976,21 @@ export function selfProtect(input, { host = "claude", platform = process.platfor
     return judgeText(String(c.at(-1)), { ...ctx, dialect: pwsh ? "powershell" : "bash" }, [], 0);
   }
   return judgeText(text, ctx, [], 0);
+}
+
+/**
+ * Blanks other shells and parsers split on that bash does not (a form feed, a vertical tab, a no-break space, U+2028/9 ...). A shell that does not split
+ * on one reads `rm -rf ~/.agent-daemon<FF>` as a different name; PowerShell, cmd, sed and a model-written script do read it as the same words. So a command
+ * that holds one is judged twice, as written and with each such blank made a space, and the stricter answer stands: it can only add a deny or an ask.
+ */
+const EXOTIC_BLANK = /[\f\v\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]/;
+const blankStrings = (v, depth = 0) => (typeof v === "string" ? v.replace(new RegExp(EXOTIC_BLANK.source, "g"), " ") : depth < 6 && Array.isArray(v) ? v.map((x) => blankStrings(x, depth + 1)) : depth < 6 && v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, blankStrings(x, depth + 1)])) : v);
+const hasExoticBlank = (v, depth = 0) => (typeof v === "string" ? EXOTIC_BLANK.test(v) : depth < 6 && Array.isArray(v) ? v.some((x) => hasExoticBlank(x, depth + 1)) : depth < 6 && v && typeof v === "object" ? Object.values(v).some((x) => hasExoticBlank(x, depth + 1)) : false);
+const STRICTNESS = { deny: 2, ask: 1 };
+
+export function selfProtect(input, opts = {}) {
+  const first = selfProtectOne(input, opts);
+  if (first?.decision === "deny" || !hasExoticBlank(input?.tool_input) || !SHELL_TOOLS.test(callOf(input, { host: opts.host ?? "claude", platform: opts.platform ?? process.platform }).tool)) return first;
+  const second = selfProtectOne({ ...input, tool_input: blankStrings(input.tool_input) }, opts);
+  return (STRICTNESS[second?.decision] ?? 0) > (STRICTNESS[first?.decision] ?? 0) ? second : first;
 }
