@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { skillFixture, payloads } from "../testkit/skill-log-fixtures.mjs";
 import { NOTICE_MARKER, NOTICE_TEXT, ACTIVE_MARKER, noticeAvailable, noticeLine } from "../src/packs/evolve/notice.mjs";
-import { skillLogStep } from "../src/packs/evolve/hooks.mjs";
+import { refreshTail, skillLogStep } from "../src/packs/evolve/hooks.mjs";
 import { renderPackGroup } from "../src/packs/session-group.mjs";
 
 const fixtures = [];
@@ -18,8 +18,11 @@ const own = () => {
   const f = skillFixture();
   fixtures.push(f);
   for (const m of [ACTIVE_MARKER, NOTICE_MARKER]) fs.rmSync(state(f, m), { force: true });
+  f.skill("alpha", "Use when alpha work happens");
   return f;
 };
+// (a fire is logged only for a skill the index knows)
+const indexed = (f) => refreshTail({ opts: { cwd: f.project }, env: f.env });
 const OWN_ROOT = process.env.AD_SKL_FORCE_OWN === "1" || (() => { const f = skillFixture(); const ok = f.root === f.env.AD_ROOT; f.cleanup(); return ok; })();
 
 test("nothing recorded: no notice, and no line for the group", { skip: !OWN_ROOT && "shared ad root here (agent shell): the matrix runs this" }, async () => {
@@ -30,6 +33,7 @@ test("nothing recorded: no notice, and no line for the group", { skip: !OWN_ROOT
 
 test("after the first recorded line the notice shows, once, and says what the log keeps", { skip: !OWN_ROOT && "shared ad root here (agent shell): the matrix runs this" }, async () => {
   const f = own();
+  await indexed(f);
   await skillLogStep({ input: payloads.skillTool(f, "n1", "alpha"), host: "claude", env: f.env });
   assert.ok(fs.existsSync(state(f, ACTIVE_MARKER)), "the first line leaves the marker");
   assert.equal(noticeAvailable(f.env), true);
@@ -46,6 +50,7 @@ test("after the first recorded line the notice shows, once, and says what the lo
 
 test("through the group: the header and the notice go out once; the second start is quiet", { skip: !OWN_ROOT && "shared ad root here (agent shell): the matrix runs this" }, async () => {
   const f = own();
+  await indexed(f);
   await skillLogStep({ input: payloads.skillTool(f, "n2", "alpha"), host: "claude", env: f.env });
   // (`available` reads the process env, where this test's root is not: the group is asked without it, as the line itself is tested above.)
   const provider = [{ pack: "evolve", item: { ...noticeLine, available: undefined, run: (ctx) => noticeLine.run({ ...ctx, env: f.env }) } }];
@@ -58,6 +63,7 @@ test("through the group: the header and the notice go out once; the second start
 
 test("with the log off there is no notice, even after something was recorded", { skip: !OWN_ROOT && "shared ad root here (agent shell): the matrix runs this" }, async () => {
   const f = own();
+  await indexed(f);
   await skillLogStep({ input: payloads.skillTool(f, "n3", "alpha"), host: "claude", env: f.env });
   assert.equal(noticeAvailable({ ...f.env, AD_EVOLVE_LOG: "off" }), false);
   assert.equal(await noticeLine.run({ env: { ...f.env, AD_EVOLVE_LOG: "off" } }), null);
