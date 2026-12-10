@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderPackGroup, packGroupTail, hasPackLines } from "../src/packs/session-group.mjs";
@@ -45,7 +46,13 @@ test("fail-open: odd providers, a throwing getter, a null env and a bad cwd add 
   }
   const trap = { pack: "p", get item() { throw new Error("getter"); } };
   assert.equal(await renderPackGroup({ cwd: "/nope", providers: [trap], claim: false }), null);
-  assert.equal(await renderPackGroup(undefined), null);
+  // (an explicit empty root: the shared one may hold a parallel test's `skill-log-active` marker, which turns the evolve notice on)
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), "ad-nomodel-"));
+  try {
+    assert.equal(await renderPackGroup({ env: { ...process.env, AD_ROOT: empty }, claim: false }), null);
+  } finally {
+    fs.rmSync(empty, { recursive: true, force: true });
+  }
   assert.equal(await renderPackGroup({ cwd: undefined, source: 42, sessionId: {}, env: null, providers: [{ pack: "p", item: { slot: "handoff", run: async () => ({ full: "handoff line; handoff_get" }) } }], claim: false }), null, "a null env cannot read the settings: nothing, not a throw");
   assert.equal(await packGroupTail({ opts: { cwd: "/nope" } }), null);
 });

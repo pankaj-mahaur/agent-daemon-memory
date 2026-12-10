@@ -7,6 +7,15 @@
 
 import { PHASES } from "../step-table.mjs";
 
+/**
+ * The handlers in the order they are asked: the phase's own (the handoff's typed command), the packs' (the plan's typed commands first), and an
+ * observer (`observer: true`, one that never claims: the skill log's) LAST, so a first-party typed command claims its prompt before any observer
+ * sees it (a claimed prompt ends the loop: no observer counts, hashes or stores it).
+ */
+export function orderedHandlers(phaseHandlers, packHandlers) {
+  return [...phaseHandlers.filter((h) => !h.observer), ...packHandlers, ...phaseHandlers.filter((h) => h.observer)];
+}
+
 /** The whole event: the prompt's source (once: the verdict is a per-call object), the typed handlers, then the core row. */
 export async function runPromptSubmit(ctx) {
   const { promptSource } = await import("../prompt-source.mjs");
@@ -21,7 +30,7 @@ export async function runPromptSubmit(ctx) {
   } catch {
     packHandlers = [];
   }
-  for (const h of [...PHASES["prompt.submit"].typedHandlers, ...packHandlers]) {
+  for (const h of orderedHandlers(PHASES["prompt.submit"].typedHandlers, packHandlers)) {
     // The plugin's copy leaves a handler to ad's own entry when that entry runs its step (own or not: the entry decides, not the handler).
     if (await ctx.pluginSkips(h.name, ctx.host)) continue;
     let claims = false;

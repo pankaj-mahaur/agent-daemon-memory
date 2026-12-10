@@ -70,7 +70,7 @@ export const STEP_TABLE = Object.freeze({
 export const TYPED_HANDLERS = [
   ...PACK_TYPED_HANDLERS,
   // The skill usage log's prompt observer (packs/evolve/hooks.mjs): it never claims a prompt; `match` does its work and answers false.
-  { name: "skill-log-prompt", own: true, match: (prompt, host, source, ctx) => import("../packs/evolve/hooks.mjs").then((m) => m.promptObserver.match(prompt, host, source, ctx)), run: async () => ({}) },
+  { name: "skill-log-prompt", own: true, observer: true, match: (prompt, host, source, ctx) => import("../packs/evolve/hooks.mjs").then((m) => m.promptObserver.match(prompt, host, source, ctx)), run: async () => ({}) },
 ];
 
 /** The most one tail hook may take; a slower one adds nothing (session start must stay inside its host limit). */
