@@ -210,8 +210,11 @@ test("dedup: a skill draft at 70% or more of an existing skill becomes an update
     draft("cut-release", desc, "release release release tag version changelog publish bump"),
     draft("tag-and-notes", "Use when the user asks to tag a release and bump the version for the deployment pipeline artifact", "release tag version pipeline artifact"),
     draft("unrelated-thing", "Use when debugging the colour palette of the design system tokens", "palette tokens colour contrast"),
-    draft("release-helper", "Something else entirely about a same name", "name collision"),
   ]);
+  // (at most 3 non-learning proposals per session: the same-name draft is sent in a second session)
+  sid = `${sid}-b`;
+  const second = await briefFor(feature());
+  await send(second.id, [draft("release-helper", "Something else entirely about a same name", "name collision")]);
   const by = Object.fromEntries(listProposals(P).map((p) => [p.title, p]));
   assert.equal(by["skill cut-release"].kind, "skill-update");
   assert.equal(by["skill cut-release"].target, "release-helper");
