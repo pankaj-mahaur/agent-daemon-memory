@@ -27,4 +27,4 @@ A plan with no files or no acceptance criteria is refused. A path that leaves th
 
 ## After the call
 
-The tool returns the plan with its approve code and the one line the user types to approve it. Show both to the user, say what the plan covers in a sentence, and stop. You cannot approve a plan: only the user's typed line does, and there is no tool for it. The plan is not approved until they type it; do not say it is, and do not start the work as if it were.
+The tool returns the plan and no approve code: the code is shown only to the user, by the typed plan `status` command (the prompt hook answers it for them alone, so the plan they read there is not your summary of it). Tell the user the plan is written, say what it covers in a sentence, tell them to type the plan `status` command to read it and approve it, and stop. Never look for, guess or repeat any code. You cannot approve a plan: only the user's typed line does, and there is no tool for it. The plan is not approved until they type it; do not say it is, and do not start the work as if it were.

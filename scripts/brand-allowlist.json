@@ -1479,6 +1479,22 @@
         "C"
       ],
       "reason": "packs-2 M1: names the user's own Codex CLI host (its typed form of the map command, `$agent-daemon-memory-map`); not ad's engine"
+    },
+    {
+      "path": "docs/hosts.md",
+      "rules": [
+        "A"
+      ],
+      "match": "Plan pack on Codex|On Codex the plan's approve code.*",
+      "reason": "packs-2 PL1: names the user's own Codex CLI host (where the plan's approve code is read); not ad's engine"
+    },
+    {
+      "path": "docs/security.md",
+      "rules": [
+        "A"
+      ],
+      "match": "on Codex that is not verified",
+      "reason": "packs-2 PL1: names the user's own Codex CLI host (a block reason is not verified to stay out of the model's context there); not ad's engine"
     }
   ]
 }

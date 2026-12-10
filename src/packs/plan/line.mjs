@@ -8,7 +8,7 @@ import { approvalState } from "./approval.mjs";
 import { planLine } from "./render.mjs";
 import { listRecords } from "../store.mjs";
 import { STORE, currentPlan, isComplete } from "./store.mjs";
-import { validSession, writeCurrentSession } from "./session.mjs";
+import { parentIsShell, validSession, writeCurrentSession } from "./session.mjs";
 
 /** ctx = { cwd, source, host, sessionId, env, now }  → { full, short } or null */
 export async function planSessionLine(ctx) {
@@ -17,7 +17,7 @@ export async function planSessionLine(ctx) {
   const project = packProjectKey(ctx.cwd, { create: false, env });
   if (!project) return null;
   // The pointer is for the plan tools after a /clear or a resume, so a project that has never had a plan gets none: a start there leaves no file.
-  if (validSession(ctx.sessionId) && listRecords(root, STORE, project, { limit: 1 }).length) writeCurrentSession(root, project, { session: ctx.sessionId, source: ctx.source ?? null, ppid: process.ppid }, ctx.now);
+  if (validSession(ctx.sessionId) && listRecords(root, STORE, project, { limit: 1 }).length) writeCurrentSession(root, project, { session: ctx.sessionId, source: ctx.source ?? null, ppid: process.ppid, wrapped: parentIsShell() === true }, ctx.now);
   const cur = currentPlan(root, project, ctx.sessionId ?? null, { adopt: true, now: ctx.now });
   if (!cur || isComplete(cur.record)) return null;
   return planLine(cur.record, approvalState(cur.record, { root, project }));

@@ -48,7 +48,7 @@ import { getProposal, updateProposal, recordRejected, proposalScope } from "./st
 import { recordAccepted } from "./state.mjs";
 import { contentFlags } from "./screen.mjs";
 import { verifyRecord, isLegacyRecord, signJson, verifyJson } from "./sign.mjs";
-import { expectedDiff, currentBase } from "./targets.mjs";
+import { expectedDiff, currentBase, skillFiles } from "./targets.mjs";
 import { excluded, readConfig, backlogFor } from "./config.mjs";
 import { inside, readExact, readJson, realOrResolved, sha256, sub, writeJson } from "./util.mjs";
 
@@ -300,7 +300,7 @@ async function applyLocked(cwd, id, { token, scope, env, now }) {
   if (!verifyRecord(p, proposalScope(cwd))) return refuseRecord(p);
   const v = validateProposal({ ...p, evidence: p.evidence });
   if (!v.ok) return { ok: false, why: `the record is malformed (${v.why})` };
-  const flags = contentFlags(p);
+  const flags = contentFlags(p, skillFiles(cwd, p, env));
   if (flags.length) return { ok: false, why: `it screens as ${flags[0]}: reject it` };
   if (p.target && p.kind !== "learning" && !KINDS[p.kind].refTarget && excluded(p.target)) return { ok: false, why: "its path is excluded in your settings" };
   // The diff the user saw is the diff apply would write: recomputed from the body, the edits and the file as it is now.

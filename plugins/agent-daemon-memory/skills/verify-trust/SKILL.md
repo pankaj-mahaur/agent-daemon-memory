@@ -15,4 +15,4 @@ node "${CLAUDE_PLUGIN_ROOT}/server/verify.mjs" trust
 - It checks the diff's tests only (time-boxed, no downloads): tamper flags (weakened, skipped or deleted tests) and mutation results on changed lines where a mutation tool is already installed.
 - Never call a check passed that the output doesn't show as passed.
 - If it fails because the engine is missing (module not found for verify.mjs, or an unknown `verify` command), tell the user: "The verification engine is not installed yet: update the package." Don't try to run checks another way.
-- If it fails for another reason, show the error and suggest `npx -y agent-daemon-memory@3.4.0 doctor` in the user's own terminal.
+- If it fails for another reason, show the error and suggest `npx -y agent-daemon-memory@3.4.1 doctor` in the user's own terminal.

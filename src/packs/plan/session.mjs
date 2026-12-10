@@ -17,6 +17,8 @@
 // A reader treats anything unreadable as absent. Nothing here is authority: an approval is a user-seal record inside the plan itself.
 
 import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { readTextInside, writeTextInside } from "../store.mjs";
 
 const MAX_STATE = 1024;
@@ -61,10 +63,54 @@ export function readCurrentSession(root, project) {
   const v = readJson(root, "current-session", `${sha(project)}.json`);
   return v && validSession(v.session) ? { session: v.session, source: typeof v.source === "string" ? v.source.slice(0, 20) : null, at: Number(v.at) || 0, ppid: Number.isInteger(v.ppid) ? v.ppid : null } : null;
 }
-/** `ppid`: the process that started the hook, which is the host: the MCP server's own parent is the same host process. */
-export function writeCurrentSession(root, project, { session, source = null, ppid = null }, now = Date.now()) {
+/**
+ * `ppid`: the process that started the hook, which is the host: the MCP server's own parent is the same host process. `wrapped`: that process is a
+ * shell, so a wrapper sits between the host and the hook and the pointer cannot bind to a server (doctor says so).
+ */
+export function writeCurrentSession(root, project, { session, source = null, ppid = null, wrapped = false }, now = Date.now()) {
   if (!validSession(session)) return false;
-  return writeJson(root, "current-session", `${sha(project)}.json`, { session, source, at: now, ...(Number.isInteger(ppid) ? { ppid } : {}) });
+  return writeJson(root, "current-session", `${sha(project)}.json`, { session, source, at: now, ...(Number.isInteger(ppid) ? { ppid } : {}), ...(wrapped ? { wrapped: true } : {}) });
+}
+
+const SHELLS = new Set(["sh", "bash", "zsh", "dash", "fish", "ash", "ksh", "csh", "tcsh"]);
+/** Is the hook's parent a shell (a wrapper between the host and the hook)? true | false | null when it cannot be told (Linux only: /proc/<pid>/comm). */
+export function parentIsShell(ppid = process.ppid) {
+  if (process.platform !== "linux" || !Number.isInteger(ppid) || ppid <= 0) return null;
+  try {
+    return SHELLS.has(fs.readFileSync(`/proc/${ppid}/comm`, "utf8").trim().toLowerCase());
+  } catch {
+    return null;
+  }
+}
+
+/** How many projects' pointers were written by a hook whose parent is a shell (they cannot bind to a server: the env's session id stands). For doctor. */
+export function wrappedPointerCount(root) {
+  try {
+    const dir = path.join(root, "state", "packs", "current-session");
+    let n = 0;
+    for (const f of fs.readdirSync(dir)) {
+      if (!f.endsWith(".json")) continue;
+      const r = readTextInside(root, ["state", "packs", "current-session"], f, { maxBytes: MAX_STATE });
+      if (r.ok && JSON.parse(r.text)?.wrapped === true) n++;
+    }
+    return n;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * `plan status` was just shown for this session (a second hook entry running the same prompt must not show it again): the hash of what was shown
+ * and when. The same screen inside `windowMs` counts as shown; a changed plan is another screen.
+ */
+export function markStatusShown(root, session, text, now = Date.now()) {
+  if (!validSession(session)) return false;
+  return writeJson(root, "status-shown", `${sha(session)}.json`, { h: sha(text), at: now });
+}
+export function statusShownRecently(root, session, text, { now = Date.now(), windowMs = 30_000 } = {}) {
+  if (!validSession(session)) return false;
+  const v = readJson(root, "status-shown", `${sha(session)}.json`);
+  return Boolean(v && v.h === sha(text) && Number.isFinite(v.at) && Math.abs(now - v.at) < windowMs);
 }
 
 /** `plan snooze`: the nudge stays quiet for this session. */

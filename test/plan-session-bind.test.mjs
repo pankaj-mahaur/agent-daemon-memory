@@ -105,9 +105,10 @@ test("server, Claude Code: plan_write uses CLAUDE_CODE_SESSION_ID: the plan is t
   const first = await p.ask("claude-sess-1", [call(2, "plan_write", PLAN)]);
   assert.match(text(first[2]), /^Plan recorded\./);
   assert.match(text(first[2]), /not approved yet/);
-  assert.match(text(first[2]), /approve [0-9a-f]{5}-[0-9a-f]{5}/);
+  assert.match(text(first[2]), /plan status/);
+  assert.doesNotMatch(text(first[2]), /[0-9a-f]{5}-[0-9a-f]{5}/, "the server never tells the model the approve code");
   const same = await p.ask("claude-sess-1", [call(2, "plan_get", {})]);
-  assert.match(text(same[2]), /Plan [0-9a-f]{5}-[0-9a-f]{5} \(id p-/);
+  assert.match(text(same[2]), /Plan \(id p-/);
   assert.doesNotMatch(text(same[2]), ADOPTED, "bound to this session by its pointer");
   const other = await p.ask("claude-sess-2", [call(2, "plan_get", {})]);
   assert.match(text(other[2]), ADOPTED, "another session sees it as an earlier session's");
