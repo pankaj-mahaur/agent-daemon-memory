@@ -6,7 +6,7 @@
 // The front matter is read twice: by the strict reader (wrapup/frontmatter.mjs) and as text with the YAML spellings of a key folded away.
 // Pure: no I/O.
 
-import { foldedPowers, frontMatterBlock, parseFrontMatter } from "../../wrapup/frontmatter.mjs";
+import { foldedPowers, frontMatterBlock, parseFrontMatter, powerChanges } from "../../wrapup/frontmatter.mjs";
 
 const LINE_POWERS = [
   { name: "allowed-tools", re: /^[ \t]*["']?allowed[-_]tools["']?[ \t]*:/im },
@@ -16,7 +16,7 @@ const LINE_POWERS = [
   { name: "shell", re: /^[ \t]*["']?shell["']?[ \t]*:/im },
   { name: "scripts", re: /^[ \t]*["']?scripts["']?[ \t]*:/im },
 ];
-const INLINE_SHELL = /!`[^`\n]+`|```!/g;
+const INLINE_SHELL = /!\s?`{1,2}[\s\S]+?`{1,2}|`{3,}[ \t]*!/g;
 const SCRIPT_FILE = /(?:^|[\s("'`/])(?:\.\/)?scripts\/[\w.-]+/gm;
 const count = (re, t) => (String(t ?? "").match(re) ?? []).length;
 
@@ -50,13 +50,13 @@ export function powerProblem(p) {
 }
 
 /**
- * A change to an existing skill, judged on the file it leaves. → null when the result has no power the file did not have, no new inline shell
- * or script mention, and no front-matter form the strict reader refuses that the file did not already have; else the refusal text.
+ * A change to an existing skill, judged on the file it leaves. → null when the result carries no power, inline command or script mention the
+ * file did not already carry in the same form, and no front-matter form the strict reader refuses that the file did not already have; else the
+ * refusal text. A power the file had with another value (allowed-tools widened, a changed hook command, a swapped inline command) is a change.
  */
 export function resultProblem(baseText, resultText) {
-  const had = frontMatterPowers(baseText);
-  const added = [...frontMatterPowers(resultText)].filter((n) => !had.has(n));
-  if (count(INLINE_SHELL, resultText) > count(INLINE_SHELL, baseText)) added.push("inline shell");
+  const changes = powerChanges(baseText, resultText);
+  const added = changes.map((c) => c.name);
   if (count(SCRIPT_FILE, resultText) > count(SCRIPT_FILE, baseText)) added.push("script file");
   if (added.length) return `a skill made from evidence gets no powers (${[...new Set(added)].sort().join(", ")}): the change would leave the file with them`;
   const a = parseFrontMatter(baseText);

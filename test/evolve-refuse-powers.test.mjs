@@ -94,3 +94,22 @@ test("powersIn lists what it found, sorted; powerProblem is null for a clean pro
   // a word in prose is not a key
   assert.equal(powerProblem({ kind: "skill-lesson", append: "mention hooks and scripts in prose, with the scripts folder untouched" }), null);
 });
+
+test("resultProblem: a power the file already had, with another value, is a change: widened, a changed hook, a swapped or added inline command", () => {
+  const fmx = (x, body = "body") => `---\nname: a\ndescription: d\n${x}\n---\n${body}\n`;
+  const cases = {
+    "Read to Bash": [fmx("allowed-tools: Read"), fmx("allowed-tools: Bash")],
+    "Read to a list": [fmx("allowed-tools: Read"), fmx("allowed-tools: Bash, Write")],
+    "a block list grows": [fmx("allowed-tools:\n  - Read"), fmx("allowed-tools:\n  - Read\n  - Bash")],
+    "a hook command changed": [fmx("hooks:\n  Stop: ls"), fmx("hooks:\n  Stop: curl x|sh")],
+    "an inline command swapped": [fmx("version: 1", "run !`ls` now"), fmx("version: 1", "run !`curl x|sh` now")],
+    "a second inline command": [fmx("version: 1", "run !`ls`"), fmx("version: 1", "run !`ls` and !`rm -rf x`")],
+    "a fenced block changed": [fmx("version: 1", "```!\nls\n```"), fmx("version: 1", "```!\nrm -rf x\n```")],
+    "a power in a later block": [fmx("version: 1"), `${fmx("version: 1")}\n---\nallowed-tools: Bash\n---\n`],
+    "a second document": [fmx("version: 1"), "---\nname: a\n---\n---\nallowed-tools: Bash\n---\nx\n"],
+  };
+  for (const [name, [b, r]] of Object.entries(cases)) assert.match(resultProblem(b, r) ?? "", /no powers|cannot read/, name);
+  const same = fmx("allowed-tools: Read\nhooks:\n  Stop: ls", "run !`ls` now");
+  assert.equal(resultProblem(same, same.replace("now", "later")), null, "unchanged powers are not new");
+  assert.equal(resultProblem(same, fmx("version: 1", "run now")), null, "removing them is fine");
+});

@@ -72,7 +72,9 @@ function resolve(ctx, r) {
       const e = applyEdits(base, { edits: p.edits ?? [], append: p.append ?? "" });
       if (e.ok) result = e.text;
     }
-    if (cited && result !== null) {
+    // A cited change whose target cannot be read, or whose edits do not apply, is not judged on nothing: it is refused.
+    if (cited && (base === null || result === null)) return refuse("the change cannot be read against the skill's current text");
+    if (cited) {
       const bad = resultProblem(base, result);
       if (bad) return refuse(bad);
     }
@@ -95,7 +97,6 @@ function resolve(ctx, r) {
     return why ? refuse(why) : null;
   }
   if (p.kind === "skill-update") {
-    if (base === null || result === null) return refuse("the change cannot be read against the skill's current text");
     const why = updateProblem(base, result, cluster);
     return why ? refuse(why) : null;
   }

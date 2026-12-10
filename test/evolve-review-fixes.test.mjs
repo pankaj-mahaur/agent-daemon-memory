@@ -166,3 +166,24 @@ test("a cited skill change is refused when the file it leaves has a power the fi
   assert.equal(listProposals(w.project).filter((p) => /rename key|split shell/.test(p.title) && !p.flagged).length, 0, line);
   assert.match(line, /no powers|cannot read/);
 });
+
+test("a cited skill change whose target cannot be read is refused, not judged on nothing", async () => {
+  const w = await world();
+  w.migrationCluster(["src/db/migrate.mjs"]);
+  skills(w, ["skill-1"]);
+  const { id, cid } = await brief(w, "unreadable-1");
+  // the skill is listed by the inventory when the brief is built; its file is gone by the time the proposal is checked
+  fs.rmSync(path.join(w.project, ".claude", "skills", "skill-1", "SKILL.md"));
+  const line = await submitTool({ cwd: w.project, args: { brief_id: id, proposals: [lesson(cid, 1)] } });
+  assert.equal(listProposals(w.project).length, 0, line);
+});
+
+test("kinds.resolve refuses a cited update or lesson when the base cannot be read, and leaves an uncited one to the screen", async () => {
+  const { kinds } = await import("../src/packs/evolve/kinds.mjs");
+  const [row] = kinds;
+  const ctx = (p, inv) => ({ cwd: process.cwd(), env: process.env, inv, p });
+  const cited = { kind: "skill-lesson", target: "ghost", title: "x ev-0a0b0c0d", why: "", append: "a lesson ev-0a0b0c0d" };
+  assert.match(row.resolve(ctx(cited, []), undefined)?.why ?? "", /cannot be read/);
+  assert.match(row.resolve(ctx({ ...cited, kind: "skill-update", edits: [{ old: "a", new: "b" }] }, [{ name: "ghost", file: "/nonexistent/SKILL.md" }]), undefined)?.why ?? "", /cannot be read/);
+  assert.equal(row.resolve(ctx({ ...cited, title: "plain", append: "plain lesson" }, []), undefined), null);
+});
