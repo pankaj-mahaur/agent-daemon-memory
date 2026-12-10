@@ -48,7 +48,7 @@ import { getProposal, updateProposal, recordRejected, proposalScope } from "./st
 import { recordAccepted } from "./state.mjs";
 import { contentFlags } from "./screen.mjs";
 import { verifyRecord, isLegacyRecord, signJson, verifyJson } from "./sign.mjs";
-import { expectedDiff, currentBase } from "./targets.mjs";
+import { expectedDiff, currentBase, skillFiles } from "./targets.mjs";
 import { excluded, readConfig, backlogFor } from "./config.mjs";
 import { inside, readExact, readJson, realOrResolved, sha256, sub, writeJson } from "./util.mjs";
 
