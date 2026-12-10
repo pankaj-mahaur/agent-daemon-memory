@@ -8,7 +8,7 @@ import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { makeWorld, writeTranscript, user, assistant, toolUse, SCRUB_ENV } from "../testkit/wrapup-fixtures.mjs";
+import { makeWorld, hoBody, writeTranscript, user, assistant, toolUse, SCRUB_ENV } from "../testkit/wrapup-fixtures.mjs";
 import { dispatchHook } from "../src/api/hooks.mjs";
 import { wrapupDir } from "../src/wrapup/util.mjs";
 import { readSession, listPending } from "../src/wrapup/state.mjs";
@@ -283,7 +283,7 @@ test("PreCompact leaves a snapshot and never blocks", async () => {
 test("the start line: N proposals ready, daily, then weekly after three reminders; none for zero", async () => {
   const start = async () => (await run("session.start", { hook_event_name: "SessionStart", source: "startup" })).systemMessage ?? "";
   assert.ok(!/wrap-up/.test(await start()), "zero proposals: nothing");
-  addProposal(P, { kind: "handoff", title: "h", body: "b", session: "old", flagged: false, flags: [] });
+  addProposal(P, { kind: "handoff", title: "h", body: hoBody("b"), session: "old", flagged: false, flags: [] });
   addProposal(P, { kind: "doc-update", title: "d", target: "README.md", edits: [], append: "x", session: "old", flagged: false, flags: [], base_sha256: sha256(fs.readFileSync(path.join(P, "README.md"), "utf8")) });
   const one = await start();
   assert.match(one, /wrap-up: 2 proposals ready \(1 doc edit, 1 handoff\)\. Review in your own terminal: npx -y agent-daemon-memory/);
