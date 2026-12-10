@@ -6,13 +6,17 @@
 // files Claude Code keeps, under CLAUDE_CONFIG_DIR: plugins/installed_plugins.json,
 // plugins/known_marketplaces.json, settings.json (enabledPlugins). Like the real CLI, an install whose
 // dependency is missing or out of range exits 0 and `list --json` shows the plugin with errors[].
-//   FAKE_CLAUDE_FLOW_VERSION (default 3.4.0)  the version `install`/`update` give flow
-//   FAKE_CLAUDE_MEMORY_VERSION (3.4.0)        the version a pulled-in memory dependency gets
+//   FAKE_CLAUDE_FLOW_VERSION (default: the package version)  the version `install`/`update` give flow
+//   FAKE_CLAUDE_MEMORY_VERSION (package version) the version a pulled-in memory dependency gets
 //   FAKE_CLAUDE_FAIL=<subcommand>             that plugin subcommand exits 1
 //   FAKE_CLAUDE_NOOP=<subcommand>             that plugin subcommand exits 0 and changes nothing
 //   FAKE_CLAUDE_HANG=<subcommand>             that plugin subcommand ignores SIGTERM and never exits
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+// The version a fake install gives a plugin is the package's own (a release bump needs no edit here).
+const PKG_VERSION = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "package", "package.json"), "utf8")).version;
 
 const [, , ...argv] = process.argv;
 const state = process.env.FAKE_CLAUDE_STATE;
@@ -108,8 +112,8 @@ function plugin(args) {
   const installed = rd(files.installed, { version: 2, plugins: {} });
   const known = rd(files.known, {});
   const settings = rd(files.settings, {});
-  const flowVersion = process.env.FAKE_CLAUDE_FLOW_VERSION || "3.4.0";
-  const memVersion = process.env.FAKE_CLAUDE_MEMORY_VERSION || "3.4.0";
+  const flowVersion = process.env.FAKE_CLAUDE_FLOW_VERSION || PKG_VERSION;
+  const memVersion = process.env.FAKE_CLAUDE_MEMORY_VERSION || PKG_VERSION;
   const RANGE = ">=3.4.0-0 <4";
   const put = (id, version) => {
     const [name, market] = id.split("@");

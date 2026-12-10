@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { home, withMemoryPlugin, withCodexMemory, read, flowSkills, flowAgents, seedRunData, rows, row } from "../testkit/memory-install-flows-kit.mjs";
+import { PKG_VERSION, home, withMemoryPlugin, withCodexMemory, read, flowSkills, flowAgents, seedRunData, rows, row } from "../testkit/memory-install-flows-kit.mjs";
 
 const { makeContext, install, uninstall } = await import("../src/memory-install/install.mjs");
 const { doctor } = await import("../src/memory-install/doctor.mjs");
@@ -181,8 +181,8 @@ test("a flow plugin you had before is yours: recorded as such, kept on uninstall
   withMemoryPlugin(t);
   const f = path.join(t.h, ".claude", "plugins", "installed_plugins.json");
   const rec = read(f);
-  const installPath = path.join(t.h, ".claude", "plugins", "cache", "agent-daemon", "flow", "3.4.0");
-  rec.plugins["flow@agent-daemon"] = [{ scope: "user", installPath, version: "3.4.0" }];
+  const installPath = path.join(t.h, ".claude", "plugins", "cache", "agent-daemon", "flow", PKG_VERSION);
+  rec.plugins["flow@agent-daemon"] = [{ scope: "user", installPath, version: PKG_VERSION }];
   fs.writeFileSync(f, JSON.stringify(rec));
   await install({ ctx: t.ctx, hosts: ["claude-code"], flows: true, yes: true });
   assert.deepEqual(t.ledger().map((i) => [i.kind, i.preExisted]), [["plugin", true]]);

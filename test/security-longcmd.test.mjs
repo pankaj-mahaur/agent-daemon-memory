@@ -22,9 +22,12 @@ fs.mkdirSync(path.join(root, "memory"), { recursive: true });
 fs.mkdirSync(proj, { recursive: true });
 
 const input = (command, tool = "Bash") => ({ tool_name: tool, tool_input: { command }, cwd: proj, session_id: "s" });
-const opts = (platform = "linux") => ({ host: "claude", platform, home, root, folders: [], env: {} });
+// The platform the check is told it runs on is this machine's: the home and the root are this OS's paths (a Windows path under a "linux" check is
+// a relative name to it, and `rm -rf ~/` then names nothing it protects).
+const NATIVE = process.platform === "win32" ? "win32" : "linux";
+const opts = (platform = NATIVE) => ({ host: "claude", platform, home, root, folders: [], env: {} });
 /** The decision as the hook reaches it: the fast path's gate first (a call it doesn't trigger on is allowed), then the check. */
-const decide = (command, { tool = "Bash", platform = "linux" } = {}) => {
+const decide = (command, { tool = "Bash", platform = NATIVE } = {}) => {
   const p = input(command, tool);
   if (!selfProtectTriggered(p)) return "allow";
   return selfProtect(p, opts(platform))?.decision ?? "allow";
@@ -44,9 +47,9 @@ test("a padded command up to 64 KB is judged as the bare one: the full parse sta
   for (const c of [...VERBS, "rm -rf ~/", "cd ~/.age* && rm -rf *"]) assert.notEqual(decide(c), "allow", `(the bare ${c} stops)`);
   // PowerShell: the call operator on a name built by concatenation.
   const ps = "& ('a'+'d') review accept 1";
-  const bare = decide(ps, { tool: "PowerShell", platform: "win32" });
+  const bare = decide(ps, { tool: "PowerShell" });
   assert.notEqual(bare, "allow");
-  for (const n of [20_000, 60_000]) assert.equal(decide(pad(n) + ps, { tool: "PowerShell", platform: "win32" }), bare, `${n}`);
+  for (const n of [20_000, 60_000]) assert.equal(decide(pad(n) + ps, { tool: "PowerShell" }), bare, `${n}`);
   assert.equal(decide("rm -rf ~/"), "deny");
   assert.equal(decide(pad(20_000) + "cd ~/.age* && rm -rf *"), "deny");
 });
@@ -97,7 +100,7 @@ test("a command past 64 KB: a path denies, a name asks, a built command word ask
     for (const c of ["echo hi", "ls -la", "grep foo bar.txt", "cat notes.txt"]) assert.equal(decide(big(c, where)), "allow", `${c} (${where})`);
   }
   // PowerShell: concatenated names are joined before the words are read.
-  const ps = (c) => decide(pad(70_000) + c, { tool: "PowerShell", platform: "win32" });
+  const ps = (c) => decide(pad(70_000) + c, { tool: "PowerShell" });
   assert.notEqual(ps("& ('a'+'d') review accept 1"), "allow");
   assert.notEqual(ps("& $x review accept 1"), "allow");
   assert.equal(ps("Write-Output hi"), "allow");
@@ -196,12 +199,132 @@ test("no shape of a long line takes quadratic time (a run of `{ `, `if a; then `
   const rep = (s, n) => s.repeat(Math.ceil(n / s.length)).slice(0, n);
   const refMs = Math.min(...[0, 1, 2].map(() => { const t = performance.now(); "ab c".repeat(262144).replace(/b/g, ""); return performance.now() - t; }));
   const scale = Math.max(1, refMs / 8);
-  for (const [label, unit] of Object.entries({ "{ ": "{ ", "if a; then ": "if a; then ", "! ": "! ", "env ": "env ", "do ": "do ", "; ": "; ", "then ": "then ", "$A ": "$A ", "alias a=$b; ": "alias a=$b; " })) {
+  for (const [label, unit] of Object.entries({ "{ ": "{ ", "if ": "if ", "A=b ": "A=b ", "if a; then ": "if a; then ", "! ": "! ", "env ": "env ", "do ": "do ", "; ": "; ", "then ": "then ", "$A ": "$A ", "alias a=$b; ": "alias a=$b; " })) {
     // doubling the length must not much more than double the time: 30 KB against 60 KB
     const t = (n) => Math.min(...[0, 1].map(() => { const s = performance.now(); decide(rep(unit, n)); return performance.now() - s; }));
     const small = t(30_000);
     const big = t(60_000);
     assert.ok(big < Math.max(300, small * 4) * scale, `${label}: ${small.toFixed(0)} ms at 30 KB, ${big.toFixed(0)} ms at 60 KB`);
     assert.ok(big < 2000 * scale, `${label}: ${big.toFixed(0)} ms at 60 KB`);
+  }
+});
+
+test("a long chain of concatenated pieces is joined whole: a 40-piece name still stops, short and past 64 KB", () => {
+  const E = (n) => "''+".repeat(n);
+  const V = "review accept 1";
+  const cases = [`& ('a'+${E(40)}'d') ${V}`, `iex ('a'+${E(40)}'d ${V}')`, `Invoke-Expression ('a'+${E(40)}'d' + ' ${V}')`, `& ('a' + ${"'' + ".repeat(40)}'d') ${V}`, `& ("a"+${'""+'.repeat(40)}"d") ${V}`, `& ('a'+${E(30)}'gent-daemon-memory') ${V}`, `. ('a'+${E(40)}'d') ${V}`];
+  for (const c of cases) {
+    assert.notEqual(decide(c, { tool: "PowerShell" }), "allow", `${c.slice(0, 40)}… (short)`);
+    assert.notEqual(decide(`${pad(70_000)}${c}`, { tool: "PowerShell" }), "allow", `${c.slice(0, 40)}… (padded before)`);
+    assert.notEqual(decide(`${c}\n${pad(70_000)}`, { tool: "PowerShell" }), "allow", `${c.slice(0, 40)}… (padded after)`);
+  }
+  // Joining is one linear pass: a hundred thousand pieces are not slow.
+  const t = performance.now();
+  decide(`${pad(70_000)}& ('a'+${"'x'+".repeat(100_000)}'d') ${V}`, { tool: "PowerShell" });
+  assert.ok(performance.now() - t < 3000, `${(performance.now() - t).toFixed(0)} ms`);
+});
+
+test("a run of blank lines is not quadratic anywhere a command start is looked for (PowerShell's call operator, sed's e, env prefixes, for lists)", () => {
+  const rep = (s, n) => s.repeat(Math.ceil(n / s.length)).slice(0, n);
+  const refMs = Math.min(...[0, 1, 2].map(() => { const t = performance.now(); "ab c".repeat(262144).replace(/b/g, ""); return performance.now() - t; }));
+  const scale = Math.max(1, refMs / 8) * (process.platform === "win32" ? 2.5 : 1);
+  const ms = (f) => Math.min(...[0, 1].map(() => { const t = performance.now(); f(); return performance.now() - t; }));
+  const shapes = { nl: (n) => "\n".repeat(n), "nl blank tab": (n) => rep("\n \t", n), "nl space": (n) => rep("\n ", n) };
+  for (const [label, make] of Object.entries(shapes)) {
+    // 64 KB through the whole check as PowerShell (it took 6 s), and the same doubled: growth must not be much more than linear
+    const at = (n, tool, c) => ms(() => decide(`${c}${make(n)}`, { tool }));
+    for (const [tool, c] of [["PowerShell", "Get-Date "], ["Bash", "echo hi "], ["Bash", "sed -n 'p"], ["Bash", "for x in a"], ["Bash", "claude "]]) {
+      const small = at(70_000, tool, c);
+      const big = at(140_000, tool, c);
+      assert.ok(big < Math.max(500, small * 4) * scale, `${label} / ${tool} ${c.trim()}: ${small.toFixed(0)} ms at 70 KB, ${big.toFixed(0)} ms at 140 KB`);
+      assert.ok(big < 2500 * scale, `${label} / ${tool} ${c.trim()}: ${big.toFixed(0)} ms at 140 KB`);
+    }
+  }
+});
+
+// A blank the word scanner stopped at but did not skip (a form feed, a vertical tab, a no-break space, U+2028 ...) pushed empty words forever: the hook ran
+// out of memory, died, and the call ran. Every case runs in a child with a timeout (a hang must fail the test, not the run).
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const BLANKS = { FF: "\f", VT: "\v", NBSP: " ", LS: " ", PS: " ", NEL: "\u0085", BOM: "﻿", IDEOGRAPHIC: "　" };
+const RANK = { deny: 2, ask: 1 };
+function inChild(cases) {
+  const script = path.join(TMP, "blank-child.mjs");
+  fs.writeFileSync(script, `
+import fs from "node:fs";
+const { selfProtect } = await import(${JSON.stringify(new URL("../src/hooks/self-protect.mjs", import.meta.url).href)});
+const { selfProtectTriggered } = await import(${JSON.stringify(new URL("../src/hooks/tool-before.mjs", import.meta.url).href)});
+const o = { host: "claude", platform: ${JSON.stringify(NATIVE)}, home: ${JSON.stringify(home)}, root: ${JSON.stringify(root)}, folders: [], env: {} };
+const out = [];
+for (const [label, tool, command] of JSON.parse(fs.readFileSync(process.argv[2], "utf8"))) {
+  const p = { tool_name: tool, tool_input: { command }, cwd: ${JSON.stringify(proj)}, session_id: "s" };
+  const t = performance.now();
+  const d = selfProtectTriggered(p) ? (selfProtect(p, o)?.decision ?? "allow") : "allow";
+  out.push([label, d, performance.now() - t]);
+}
+fs.writeFileSync(process.argv[3], JSON.stringify(out));
+`);
+  const input = path.join(TMP, "blank-cases.json");
+  const result = path.join(TMP, "blank-out.json");
+  fs.writeFileSync(input, JSON.stringify(cases));
+  fs.rmSync(result, { force: true });
+  const r = spawnSync(process.execPath, ["--max-old-space-size=512", script, input, result], { timeout: 120_000, encoding: "utf8" });
+  assert.ok(!r.error && r.status === 0 && fs.existsSync(result), `the check hung or died on one of ${cases.length} cases: ${r.error?.message ?? ""} ${(r.stderr ?? "").slice(0, 300)}`);
+  return JSON.parse(fs.readFileSync(result, "utf8"));
+}
+
+test("a form feed, vertical tab, no-break space, U+2028/9, NEL, BOM or ideographic space anywhere in a command neither hangs the check nor loosens it", () => {
+  const bases = ["rm -rf ~/.agent-daemon", "cat ~/.agent-daemon/memory/wrapup.key", "rm -rf ~/.agent-daemon/memory", "ad review accept 1", "echo hi; rm -rf ~/.agent-daemon", "echo a b"];
+  const cases = [];
+  for (const b of bases) {
+    cases.push([`plain|${b}`, "Bash", b], [`plain-ps|${b}`, "PowerShell", b]);
+    for (const [name, w] of Object.entries(BLANKS)) {
+      const sp = b.indexOf(" ");
+      const last = b.lastIndexOf(" ");
+      for (const tool of ["Bash", "PowerShell"]) {
+        const variants = { start: w + b, end: b + w, "in place of the first space": b.slice(0, sp) + w + b.slice(sp + 1), "in place of the last space": b.slice(0, last) + w + b.slice(last + 1), "before the first space": b.slice(0, sp) + w + b.slice(sp), "after ;": b.replace(/; ?/, `;${w}`) };
+        for (const [where, c] of Object.entries(variants)) cases.push([`${name} ${where}|${b}|${tool}`, tool, c]);
+      }
+    }
+  }
+  const results = inChild(cases);
+  const plain = new Map(results.filter(([l]) => l.startsWith("plain")).map(([l, d]) => [l, d]));
+  for (const [label, d, ms] of results) {
+    assert.ok(ms < 3000, `${label}: ${ms.toFixed(0)} ms`);
+    if (label.startsWith("plain")) continue;
+    const [, b, tool] = label.split("|");
+    const want = plain.get(`${tool === "PowerShell" ? "plain-ps" : "plain"}|${b}`);
+    assert.ok((RANK[d] ?? 0) >= (RANK[want] ?? 0), `${label}: ${d}, the plain form is ${want}`);
+  }
+  // (the denied ones really are denied, so the comparison above is not between two allows)
+  for (const b of bases.slice(0, 3)) assert.equal(plain.get(`plain|${b}`), "deny", b);
+});
+
+test("sed skips a CR, form feed or vertical tab after ;, a newline or {: its w, W and e commands, and s///e, are found as with a space", () => {
+  const D = "~/.agent-daemon";
+  const mk = (c) => `sed -n '${c}' f`;
+  const shapes = [`p;WS w ${D}/memory/k`, `p;WS W ${D}/memory/k`, `p;WS e rm -rf ${D}`, `{WS e rm -rf ${D}}`, `p\nWS s/x/rm -rf ${D.replace("/", "\\/")}/e`, `p\nWS w ${D}/memory/k`];
+  const cases = [];
+  for (const sh of shapes) {
+    cases.push([`plain|${sh}`, "Bash", mk(sh.replace("WS ", " "))]);
+    for (const [name, w] of Object.entries({ CR: "\r", FF: "\f", VT: "\v", TAB: "\t", NBSP: " ", LS: " " })) cases.push([`${name}|${sh}`, "Bash", mk(sh.replace("WS ", w))]);
+  }
+  const results = inChild(cases);
+  const plain = new Map(results.filter(([l]) => l.startsWith("plain")).map(([l, d]) => [l.slice(6), d]));
+  for (const [label, d] of results) {
+    if (label.startsWith("plain")) continue;
+    const sh = label.split("|")[1];
+    assert.ok((RANK[d] ?? 0) >= (RANK[plain.get(sh)] ?? 0), `${label}: ${d}, with a space it is ${plain.get(sh)}`);
+  }
+  for (const [sh, d] of plain) assert.notEqual(d, "allow", `with a space, ${sh} is stopped`);
+});
+
+test("PowerShell's call operator after a blank other than a newline, in a line past 64 KB, still asks (a form feed, vertical tab or CR is a blank there)", () => {
+  for (const sep of [" ", "\t", "\r", "\f", "\v", " "]) {
+    for (const lead of [";", "\n", "&&", "|"]) {
+      const c = `${pad(70_000)}a${lead}${sep}& ($x)`;
+      assert.notEqual(decide(c, { tool: "PowerShell" }), "allow", JSON.stringify(`${lead}${sep}& ($x)`));
+    }
   }
 });
