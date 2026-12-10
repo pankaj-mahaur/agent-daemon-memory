@@ -9,7 +9,7 @@
 import { adRoot } from "../../ad-root.mjs";
 import { packProjectKey } from "../project-key.mjs";
 import { findAdoptable, readMapDoc } from "./doc.mjs";
-import { MAP_DOC, parseMap, safeId } from "./sections.mjs";
+import { MAP_DOC, parseMap, printable, safeId } from "./sections.mjs";
 import { readIndex } from "./map-index.mjs";
 import { TRUST_NOTE, mapTrust } from "./trust.mjs";
 
@@ -26,7 +26,7 @@ export function mapStatus({ cwd, env = process.env, root = adRoot({ env }) } = {
     const trust = mapTrust({ root, project, doc });
     const idx = readIndex(root, project);
     const index = idx.ok ? (idx.record.docSha === doc.sha ? "fresh" : "stale") : idx.reason === "absent" ? "missing" : "integrity";
-    return { present: true, isMap: true, rel: doc.rel, sections: parsed.sections.map((s) => safeId(s.id)), state: trust.state, trustNote: TRUST_NOTE[trust.state] ?? null, acceptedAt: trust.acceptedAt ?? null, index, adoptable: null, problems: parsed.problems.map((p) => p.msg) };
+    return { present: true, isMap: true, rel: doc.rel, sections: parsed.sections.map((s) => safeId(s.id)), state: trust.state, trustNote: TRUST_NOTE[trust.state] ?? null, acceptedAt: trust.acceptedAt ?? null, index, adoptable: null, problems: parsed.problems.map((p) => printable(p.msg)) };
   } catch (e) {
     return { present: false, isMap: false, rel: MAP_DOC, sections: [], state: "unreadable", reason: String(e?.message ?? e).slice(0, 80), trustNote: null, index: "none", adoptable: null, problems: [] };
   }

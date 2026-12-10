@@ -152,8 +152,9 @@ test("a token-gated sealer checks the review token before it signs, and takes no
   }
 });
 
-test("wrap-up's apply hands a post-apply step a one-shot useToken, not the review token", () => {
+test("wrap-up's apply gives a post-apply step a named seal operation, not the review token", () => {
   const code = stripComments(fs.readFileSync(path.join(SRC, "wrapup/apply.mjs"), "utf8"));
-  assert.match(code, /const useToken = \(fn\) =>/);
+  assert.match(code, /const sealMapAccepted = async \(args\) =>/);
+  assert.doesNotMatch(code, /useToken/);
   assert.doesNotMatch(code, /aug\(\{[^}]*\btoken\b/, "no row is given the token");
 });

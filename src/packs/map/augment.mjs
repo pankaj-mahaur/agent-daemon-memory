@@ -6,7 +6,7 @@
 //                          is told; nothing is stored). Synchronous (wrap-up does not await it).
 //   afterApply(ctx, r)     after the user's own review applied it: seal the version the user just applied as accepted when they can be said
 //                          to have reviewed all of it (a new doc, or an edit of the version they had accepted), and rebuild the index.
-//                          The review token is not handed over: apply gives a one-shot `ctx.useToken(fn)`.
+//                          The review token is not handed over: apply runs the named operation `ctx.sealMapAccepted(args)` with it.
 //
 // Neither changes the proposal or the write.
 
@@ -87,9 +87,8 @@ export async function afterApply(ctx, result) {
     }
   }
   if (text === null || !parseMap(text).sections.length) return { ok: true, text: note };
-  if (typeof ctx.useToken !== "function") return { ok: true, text: note };
-  const { sealAccepted } = await import("./seal.mjs");
-  const sealed = ctx.useToken((token) => sealAccepted({ root, project, rel: MAP_DOC, text, token }));
+  if (typeof ctx.sealMapAccepted !== "function") return { ok: true, text: note };
+  const sealed = await ctx.sealMapAccepted({ root, project, rel: MAP_DOC, text });
   const { rebuildIndex } = await import("./map-index.mjs");
   const idx = rebuildIndex({ cwd: ctx.cwd, root, project, text: lf(text) });
   const here = readMapDoc(ctx.cwd);

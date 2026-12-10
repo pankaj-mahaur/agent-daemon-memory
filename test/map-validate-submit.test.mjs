@@ -121,7 +121,7 @@ test("the check cannot change the proposal: what comes back is what the doc kind
   assert.equal(out.p.body, MAP_TEXT);
 });
 
-test("apply gives a post-apply step a one-shot useToken, never the token itself", async () => {
+test("apply gives a post-apply step a named seal operation, never the token", async () => {
   const { registerKindsForTest } = await import("../src/wrapup/kinds.mjs");
   const { runAfterApply } = await import("../src/wrapup/apply.mjs");
   let seen;
@@ -130,12 +130,11 @@ test("apply gives a post-apply step a one-shot useToken, never the token itself"
     const token = Object.freeze({ secret: true });
     await runAfterApply({ cwd: ".", p: { kind: "learning" }, token }, { ok: true, text: "x", ops: [] });
     assert.equal(seen.token, undefined, "the row does not get the token");
-    assert.equal(typeof seen.useToken, "function");
-    assert.equal(seen.useToken((t) => t), token);
-    assert.throws(() => seen.useToken((t) => t), /once/);
-    // each row has its own, so one row's use does not spend another's (and a stale one cannot be replayed after its row)
-    await runAfterApply({ cwd: ".", p: { kind: "learning" }, token }, { ok: true, text: "x", ops: [] });
-    assert.equal(seen.useToken((t) => t), token);
+    assert.equal(seen.useToken, undefined);
+    assert.equal(typeof seen.sealMapAccepted, "function");
+    assert.ok(!Object.values(seen).includes(token));
+    // the operation runs with the token apply holds: a made-up token (here: not a review token) is refused by the sealer itself
+    await assert.rejects(() => seen.sealMapAccepted({ root: "/nonexistent", project: "p", rel: "docs/architecture.md", text: "x" }), /review token/);
   } finally {
     off();
   }

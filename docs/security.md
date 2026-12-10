@@ -291,7 +291,7 @@ The [project map](project-map.md) is `docs/architecture.md`: repository text, so
 - **Who can seal.** One module, `packs/map/seal.mjs`, makes the record, and it needs a review token: an object only
   `memory/review-service.mjs` issues, only in the user's own terminal (no `AD_TOOL_SHELL`, a real terminal, no agent process above, the dialog
   code where the review command asks for it). Two callers hold one: `packs map accept` / `adopt`, and wrap-up's apply, which passes its token
-  to the map's post-apply step as a one-shot `useToken(fn)` (no step is handed the token itself). A reviewed edit seals only when the
+  to the map's post-apply step as a named operation apply runs for it (`sealMapAccepted`; no step is ever handed the token itself). A reviewed edit seals only when the
   user can be said to have seen all of the text: a new doc, or an edit of the version they had accepted; an edit of a doc they never
   accepted is applied and not sealed, and the sealed text is the text apply computed. Nothing agent-side has a token, so the MCP server, the hooks and the pack tools cannot seal.
   `test/packs-seal-callers.test.mjs` holds the module to the check (the token is tested before the seal is made) and keeps every other

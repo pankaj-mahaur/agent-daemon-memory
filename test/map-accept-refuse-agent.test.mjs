@@ -83,3 +83,24 @@ test("the other verbs run anywhere: lint, check, index, init", async () => {
   }
   assert.ok(noRecord(r), "none of them accepts anything");
 });
+
+test("no line the map command prints carries a control, C1 or bidi character from the repo, whichever message echoes it", async () => {
+  const r = repo();
+  const evil = [
+    "<!-- map:section id=modules anchors=bin/cli\u009b.mjs‮ -->",
+    "<!-- map:section id=flows bad\u009battr‮=1 anchors=bin/cli.mjs -->",
+    "<!-- map:section id=conventions x\u009by -->",
+    "text \u009b[2J ‮",
+  ].join("\n");
+  writeDoc(r.cwd, `${evil}\n`);
+  commitAll(r.cwd);
+  const seen = [];
+  for (const argv of [["lint"], ["lint", "--json"], ["check"], ["accept"], ["adopt", "--check"], ["init"], ["nonsense\u009b"], ["lint", "--x\u009b"]]) {
+    const o = await run(r, argv, r.agentEnv);
+    seen.push(o.out, o.err);
+  }
+  const all = seen.join("\n");
+  assert.ok(all.length > 200, "the commands said something");
+  assert.ok(!/[\u0000-\u0008\u000b-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/.test(all.replace(/\n/g, " ").replace(/\\u\{[0-9a-f]+\}/g, "")), "nothing raw");
+  assert.match(all, /\\u\{9b\}/, "shown as an escape instead");
+});

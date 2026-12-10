@@ -73,7 +73,12 @@ async function showChange(oldText, newText, rel, out) {
   for (const l of String(newText).split("\n")) out(`+${printable(l)}`);
 }
 
-export async function mapMain(argv = [], { out = (l) => console.log(l), err = (l) => console.error(l), env = process.env, gate = {}, cwd = process.cwd() } = {}) {
+export async function mapMain(argv = [], { out: rawOut = (l) => console.log(l), err: rawErr = (l) => console.error(l), env = process.env, gate = {}, cwd = process.cwd() } = {}) {
+  // Every line goes through printable() (per line): text derived from a repo (a message that echoes a marker, a path, an error) can carry control,
+  // format and bidi characters, C1 ones included, and must not reach a terminal raw.
+  const clean = (l) => String(l).split("\n").map(printable).join("\n");
+  const out = (l) => rawOut(clean(l));
+  const err = (l) => rawErr(clean(l));
   const [verb, ...rest] = argv;
   if (!verb || ["help", "--help", "-h"].includes(verb)) {
     out(MAP_USAGE);

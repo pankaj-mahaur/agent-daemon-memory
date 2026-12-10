@@ -55,10 +55,10 @@ function parseMarkerAttrs(attrs) {
   const seen = new Set();
   for (const part of attrs.split(/\s+/).filter(Boolean)) {
     const eq = part.indexOf("=");
-    if (eq < 1) return { error: `a marker attribute is key=value (got ${JSON.stringify(part.slice(0, 30))})` };
+    if (eq < 1) return { error: `a marker attribute is key=value (got ${JSON.stringify(printable(part.slice(0, 30)))})` };
     const k = part.slice(0, eq);
     const v = part.slice(eq + 1);
-    if (!["id", "anchors", "h"].includes(k)) return { error: `unknown marker attribute ${JSON.stringify(k.slice(0, 20))}` };
+    if (!["id", "anchors", "h"].includes(k)) return { error: `unknown marker attribute ${JSON.stringify(printable(k.slice(0, 20)))}` };
     if (seen.has(k)) return { error: `the marker names ${k} twice` };
     seen.add(k);
     if (k === "id") out.id = v;
@@ -69,7 +69,7 @@ function parseMarkerAttrs(attrs) {
       const list = v.split(",");
       if (list.length > MAX_ANCHORS) return { error: `a section names at most ${MAX_ANCHORS} anchors` };
       for (const a of list) {
-        if (cleanPath(a) === null) return { error: `anchor ${JSON.stringify(a.slice(0, 40))} is not a project-relative path` };
+        if (cleanPath(a) === null) return { error: `anchor ${JSON.stringify(printable(a.slice(0, 40)))} is not a project-relative path` };
       }
       out.anchors = list;
     }
