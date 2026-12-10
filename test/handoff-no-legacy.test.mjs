@@ -5,6 +5,10 @@ import assert from "node:assert/strict";
 import { KINDS, KIND_NAMES, batchable, tierOf } from "../src/wrapup/kinds.mjs";
 import { SCHEMA_TEXT, schemaText, validateProposal } from "../src/wrapup/schema.mjs";
 import { detail } from "../src/wrapup/review.mjs";
+import fs from "node:fs";
+import path from "node:path";
+import { adRoot } from "../src/ad-root.mjs";
+import { AGENT_SEAL_PURPOSE, sealAgent } from "../src/security/agent-seal.mjs";
 import { notesOfProposal } from "../src/packs/handoff/kind.mjs";
 
 const base = { kind: "handoff", title: "where I stopped", why: "the session ends mid-change", confidence: 0.7 };
@@ -63,15 +67,20 @@ test("the review line shows the next action, not a JSON blob", () => {
   assert.ok(KINDS.handoff.render.view(ok.p, { clean: (t) => String(t) }).some((l) => l.startsWith("decision: use the stream API")));
 });
 
-test("a proposal may carry the place it was made (bound: hashes of the branch and the common git dir); anything else in it is refused", () => {
-  const bound = { branchHash: "a".repeat(32), commonDirHash: "b".repeat(32) };
+test("a proposal may carry the place it was made, only with the plugin's seal; a model-written bound is refused", () => {
+  const root = adRoot();
+  fs.mkdirSync(path.join(root, "memory"), { recursive: true });
+  const bound = sealAgent({ branchHash: "a".repeat(32), commonDirHash: "b".repeat(32) }, AGENT_SEAL_PURPOSE.handoffBound, { root, bind: "bound" });
   const ok = v({ notes: { ...NOTES, bound } });
-  assert.equal(ok.ok, true);
+  assert.equal(ok.ok, true, ok.why);
   assert.deepEqual(JSON.parse(ok.p.body).bound, bound);
   assert.deepEqual(notesOfProposal({ body: ok.p.body }).bound, bound);
   assert.equal(notesOfProposal({ body: ok.p.body }).notes.next_action, NOTES.next_action, "bound is not a note");
   assert.equal(notesOfProposal({ body: JSON.stringify(NOTES) }).bound, null, "an unbound proposal stays valid");
+  // a model cannot write one: no seal, a forged seal, a seal over other hashes
+  assert.match(v({ notes: { ...NOTES, bound: { branchHash: "a".repeat(32), commonDirHash: "b".repeat(32) } } }).why, /plugin's seal|plugin's handoff_propose/);
+  assert.match(v({ notes: { ...NOTES, bound: { ...bound, mac: "0".repeat(64) } } }).why, /plugin's seal/);
+  assert.match(v({ notes: { ...NOTES, bound: { ...bound, branchHash: "c".repeat(32) } } }).why, /plugin's seal/);
   assert.match(v({ notes: { ...NOTES, bound: { branchHash: "not a hash" } } }).why, /bound/);
-  assert.match(v({ notes: { ...NOTES, bound: { branchHash: "a".repeat(32), extra: 1 } } }).why, /bound/);
   assert.match(v({ notes: { ...NOTES, bound: "x" } }).why, /bound/);
 });

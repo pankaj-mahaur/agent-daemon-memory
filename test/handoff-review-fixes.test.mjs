@@ -7,7 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { cleanup, draftFor, git, newRepo, newRoot } from "../testkit/handoff-fixtures.mjs";
-import { HANDOFF_STORE, buildRecord, hashOf, latestFor, namesFor, parseName, plausibleName, recordName, saveRecord, siblingsOf, sweep, newId, JUNK_MS } from "../src/packs/handoff/record.mjs";
+import { HANDOFF_STORE, buildRecord, hashOf, latestFor, namesFor, parseName, plausibleName, recordName, saveRecord, siblingsOf, sweep, newId } from "../src/packs/handoff/record.mjs";
 import { recordPath } from "../src/packs/store.mjs";
 import { handoffLine } from "../src/packs/handoff/session-line.mjs";
 import { handoffGet } from "../src/packs/handoff/tools.mjs";
@@ -56,22 +56,37 @@ test("a record under another record's name (the id in the name is not its own) i
   assert.equal(plausibleName(d.name), true);
 });
 
-test("a read never changes the store; sweep (a write) removes junk older than the limit and keeps a fresh unverifiable file", () => {
+test("a read never changes the store; a draft write removes every junk file of the key at once, and leaves a newer version's record alone", () => {
   const dir = newRepo();
   const { root } = newRoot();
   const d = draftFor(dir, root, { projectKey: P });
-  const junkOld = path.join(folder(root), `${d.key}-${newId(Date.now() - 60_000)}.json`);
-  const junkNew = path.join(folder(root), `${d.key}-${newId(Date.now() - 30_000)}.json`);
-  fs.writeFileSync(junkOld, "{}");
-  fs.writeFileSync(junkNew, "{}");
-  const old = new Date(Date.now() - JUNK_MS - 60_000);
-  fs.utimesSync(junkOld, old, old);
+  const junk = [`${d.key}-${newId(Date.now() - 60_000)}.json`, `${d.key}-${newId(Date.now() - 30_000)}.json`];
+  for (const f of junk) fs.writeFileSync(path.join(folder(root), f), "{}");
+  // a forged seal with a plausible shape, and a record a newer version wrote
+  const forged = `${d.key}-${newId(Date.now() - 20_000)}.json`;
+  fs.writeFileSync(path.join(folder(root), forged), JSON.stringify({ format: 1, id: forged.slice(17, -5), mac: "0".repeat(64), facts: {}, capturedAt: 1 }));
+  const newer = `${d.key}-${newId(Date.now() - 10_000)}.json`;
+  fs.writeFileSync(path.join(folder(root), newer), JSON.stringify({ format: 2, id: newer.slice(17, -5), something: "a later version's" }));
   const before = fs.readdirSync(folder(root)).sort();
   latestFor(root, P, d.key);
   assert.deepEqual(fs.readdirSync(folder(root)).sort(), before, "latestFor changed nothing");
-  assert.equal(sweep(root, P, d.key), 1);
-  assert.equal(fs.existsSync(junkOld), false);
-  assert.equal(fs.existsSync(junkNew), true);
+  assert.equal(sweep(root, P, d.key), 3);
+  const left = fs.readdirSync(folder(root)).sort();
+  assert.equal(left.includes(newer), true, "a newer version's record is not ours to delete");
+  assert.equal(left.some((f) => junk.includes(f) || f === forged), false);
+  assert.equal(left.includes(`${d.name}.json`), true);
+});
+
+test("many planted files with plausible stamps (the bp7 shape) cannot hide the handoff, and the next draft write clears them", () => {
+  const dir = newRepo();
+  const { root } = newRoot();
+  const d = draftFor(dir, root, { projectKey: P, now: Date.now() - 3_600_000 });
+  for (let i = 0; i < 250; i++) fs.writeFileSync(path.join(folder(root), `${d.key}-${newId(Date.now() + 5 * 60_000 - i)}.json`), "{}");
+  assert.equal(latestFor(root, P, d.key).rec.id, d.rec.id, "the genuine record is found behind 250 plants");
+  fs.writeFileSync(path.join(dir, "z"), "z");
+  const d2 = draftFor(dir, root, { projectKey: P });
+  assert.equal(latestFor(root, P, d.key).rec.id, d2.rec.id);
+  assert.equal(namesFor(root, P, d.key).length, 2, "the plants went with the write");
 });
 
 test("session start only reads: a record for a deleted branch is still there after the line is built", async () => {

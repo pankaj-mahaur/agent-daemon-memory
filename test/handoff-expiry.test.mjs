@@ -3,10 +3,11 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { cleanup, draftFor, git, newRepo, newRoot } from "../testkit/handoff-fixtures.mjs";
-import { DELETE_MS, EXPIRE_MS, FRESH_MS, HANDOFF_STORE, SOFT_HIDE_MS, ageState, ageWord, latestFor, namesFor, parseName, saveRecord, buildRecord, repoKeyOf, sweep } from "../src/packs/handoff/record.mjs";
+import { DELETE_MS, EXPIRE_MS, FRESH_MS, HANDOFF_STORE, SOFT_HIDE_MS, ageState, ageWord, latestFor, namesFor, parseName, saveRecord, newId, buildRecord, repoKeyOf, sweep } from "../src/packs/handoff/record.mjs";
 import { hiddenByDrift, sweepGoneBranches } from "../src/packs/handoff/expiry.mjs";
 import { handoffLine } from "../src/packs/handoff/session-line.mjs";
 import fs from "node:fs";
+import path from "node:path";
 import { listRecords, recordPath } from "../src/packs/store.mjs";
 
 after(cleanup);
@@ -86,7 +87,7 @@ test("early expiry: a diverged checkout hides an old record at start, not a fres
   assert.equal(hiddenByDrift({ capturedAt: now - 13 * HOUR }, { verdict: "fresh" }, now), false);
 });
 
-test("a record that does not verify is left alone by the sweep, not deleted", () => {
+test("a record whose seal no longer matches is junk to the sweep (a write removes it); one in a newer format is left alone", () => {
   const { root } = newRoot();
   const key = repoKeyOf({ commonDir: "/c", worktree: "/w", branch: "main" });
   const { name, rec } = saveRecord(root, "prj_Z", key, buildRecord({ facts: { branch: "main" }, now: Date.now() }));
@@ -94,7 +95,8 @@ test("a record that does not verify is left alone by the sweep, not deleted", ()
   const raw = JSON.parse(fs.readFileSync(file, "utf8"));
   raw.capturedAt = Date.now() - 31 * 24 * HOUR; // an edit: the seal no longer matches
   fs.writeFileSync(file, JSON.stringify(raw) + "\n", { mode: 0o600 });
-  assert.equal(sweep(root, "prj_Z", key), 0);
-  assert.equal(namesFor(root, "prj_Z", key).length, 1);
+  fs.writeFileSync(path.join(path.dirname(file), `${key}-${newId(Date.now() - 1000)}.json`), JSON.stringify({ format: 2, id: "x" }));
+  assert.equal(sweep(root, "prj_Z", key), 1);
+  assert.equal(namesFor(root, "prj_Z", key).length, 1, "only the newer version's file is left");
   assert.equal(rec.id.length > 0, true);
 });

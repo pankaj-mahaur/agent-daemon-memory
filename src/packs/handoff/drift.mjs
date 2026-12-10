@@ -24,11 +24,13 @@ export const VERDICTS = Object.freeze(["fresh", "ahead", "diverged", "branch dif
  */
 export function driftOf(rec, cwd, o = {}) {
   const deadline = Number.isFinite(o.deadline) ? o.deadline : Date.now() + 700;
-  const opts = { deadline, ...(o.env ? { env: o.env } : {}) };
+  // A git-safe call may take up to about twice its budget (it reads the config, then runs the command), so each call gets half of what is left,
+  // and none starts when too little is left: the verdict ends inside the deadline even when every git call is slow.
+  const opts = () => ({ deadline: Date.now() + Math.max(0, (deadline - Date.now()) / 2), ...(o.env ? { env: o.env } : {}) });
   const none = { verdict: "unknown", label: "unknown", head: null, branch: null };
   try {
     const f = rec?.facts ?? {};
-    const snap = snapshot(cwd, opts);
+    const snap = snapshot(cwd, opts());
     if (!snap) return none;
     const nowHead = snap.head;
     const nowBranch = snap.branch;
@@ -38,9 +40,9 @@ export function driftOf(rec, cwd, o = {}) {
     const sameBranch = f.branchHash ? f.branchHash === hashOf(nowBranch) : (f.branch ?? null) === nowBranch;
     if (!sameBranch) return { verdict: "branch differs", label: "branch differs", ...base };
     if (nowHead !== f.head) {
-      const anc = isAncestor(cwd, f.head, nowHead, opts);
+      const anc = isAncestor(cwd, f.head, nowHead, opts());
       if (anc === true) {
-        const n = commitsBetween(cwd, f.head, nowHead, opts);
+        const n = commitsBetween(cwd, f.head, nowHead, opts());
         return n === null ? { verdict: "ahead", label: "ahead", ...base } : { verdict: "ahead", label: `${n} ahead`, ahead: n, ...base };
       }
       if (anc === false) return { verdict: "diverged", label: "diverged", ...base };

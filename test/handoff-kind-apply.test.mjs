@@ -16,6 +16,7 @@ import { HANDOFF_STORE, buildRecord, latestFor, projectKeyFor, repoKeyOf, saveRe
 import { reviewVerified } from "../src/packs/handoff/review-check.mjs";
 import { identityOf } from "../src/packs/handoff/identity.mjs";
 import { hashOf } from "../src/packs/handoff/record.mjs";
+import { AGENT_SEAL_PURPOSE, sealAgent } from "../src/security/agent-seal.mjs";
 
 const world = makeWorld({ prefix: "ad-handoff-apply-" });
 after(async () => {
@@ -87,7 +88,7 @@ test("legacy md bodies never reach a proposal; the old handoffs folder is never 
 test("a proposal made on branch A is refused when accepted on branch B, and applies back on A", async () => {
   const d = await draft();
   const id = identityOf(P);
-  const bound = { branchHash: hashOf(id.branch), commonDirHash: hashOf(id.commonDir) };
+  const bound = sealAgent({ branchHash: hashOf(id.branch), commonDirHash: hashOf(id.commonDir) }, AGENT_SEAL_PURPOSE.handoffBound, { root: world.root, bind: "bound" });
   const p = await propose({ ...NOTES, bound });
   git(P, ["checkout", "-q", "-b", "feat/b"]);
   await draft(); // branch B has a draft of its own: the notes would have somewhere to go
