@@ -14,6 +14,8 @@ import { getProposal } from "../src/wrapup/store.mjs";
 import { ensureSealKey } from "../src/security/user-seal.mjs";
 import { HANDOFF_STORE, buildRecord, latestFor, projectKeyFor, repoKeyOf, saveRecord } from "../src/packs/handoff/record.mjs";
 import { reviewVerified } from "../src/packs/handoff/review-check.mjs";
+import { identityOf } from "../src/packs/handoff/identity.mjs";
+import { hashOf } from "../src/packs/handoff/record.mjs";
 
 const world = makeWorld({ prefix: "ad-handoff-apply-" });
 after(async () => {
@@ -80,4 +82,22 @@ test("legacy md bodies never reach a proposal; the old handoffs folder is never 
   const r = await submitVia(world, [{ kind: "handoff", title: "old style", why: "x", confidence: 0.8, body: "state: halfway\nnext: finish it" }]);
   assert.equal(r.records.length, 0);
   assert.equal(fs.existsSync(path.join(P, ".agent-daemon", "handoffs")), false);
+});
+
+test("a proposal made on branch A is refused when accepted on branch B, and applies back on A", async () => {
+  const d = await draft();
+  const id = identityOf(P);
+  const bound = { branchHash: hashOf(id.branch), commonDirHash: hashOf(id.commonDir) };
+  const p = await propose({ ...NOTES, bound });
+  git(P, ["checkout", "-q", "-b", "feat/b"]);
+  await draft(); // branch B has a draft of its own: the notes would have somewhere to go
+  const token = await realToken();
+  const r = await applyProposal(P, p.id, { token });
+  assert.equal(r.ok, false);
+  assert.match(r.why, /another branch/);
+  assert.equal(getProposal(P, p.id).status, "pending");
+  git(P, ["checkout", "-q", "main"]);
+  const back = await applyProposal(P, p.id, { token });
+  assert.equal(back.ok, true, back.why);
+  assert.deepEqual(latestFor(world.root, d.projectKey, d.key).rec.notes, NOTES);
 });

@@ -14,6 +14,18 @@ import { RECORD_STORES, writeTextInside } from "../store.mjs";
 import { HANDOFF_STORE, LIMITS, cleanNotes } from "./record.mjs";
 
 const NOTE_KEYS = new Set(["next_action", "blockers", "decisions", "dead_ends"]);
+/**
+ * `bound` is not a note: it is the place a proposal was made, set by the plugin's handoff_propose (hashes of the real branch name and common git
+ * dir of the session that proposed it) and checked when the proposal is accepted, so notes written on one branch are never attached to another
+ * branch's draft. A proposal that comes without it (the wrap-up schema path) is unbound and is accepted as before.
+ */
+const HASH_RE = /^[0-9a-f]{32}$/;
+const boundOf = (b) => {
+  if (b === undefined) return { ok: true, bound: null };
+  if (!b || typeof b !== "object" || Array.isArray(b) || Object.keys(b).some((k) => k !== "branchHash" && k !== "commonDirHash")) return { ok: false, why: "bound: the plugin's own field (branchHash, commonDirHash)" };
+  for (const k of ["branchHash", "commonDirHash"]) if (b[k] !== undefined && b[k] !== null && !HASH_RE.test(String(b[k]))) return { ok: false, why: `bound.${k} is a hash` };
+  return { ok: true, bound: { branchHash: b.branchHash ?? null, commonDirHash: b.commonDirHash ?? null } };
+};
 const LEGACY_WHY = "a handoff proposal is now the notes object as JSON ({\"next_action\": ..., \"blockers\": [...], \"decisions\": [...], \"dead_ends\": [...]}); the older free-text handoff is no longer accepted (the plugin records the branch, files and verify state itself)";
 
 /** The notes a proposal carries, checked and cleaned; → { ok: true, notes } | { ok: false, why }. No guessing, no repair of an over-long field. */
@@ -29,7 +41,7 @@ export function notesOfProposal(raw) {
     }
   } else return { ok: false, why: "no body" };
   if (!obj || typeof obj !== "object" || Array.isArray(obj)) return { ok: false, why: LEGACY_WHY };
-  const extra = Object.keys(obj).find((k) => !NOTE_KEYS.has(k));
+  const extra = Object.keys(obj).find((k) => !NOTE_KEYS.has(k) && k !== "bound");
   if (extra) return { ok: false, why: `unknown field ${JSON.stringify(extra.slice(0, 30))} in the handoff notes` };
   const strs = (v) => v === undefined || (Array.isArray(v) && v.every((x) => typeof x === "string"));
   if ((obj.next_action !== undefined && typeof obj.next_action !== "string") || !strs(obj.blockers) || !strs(obj.decisions) || !strs(obj.dead_ends)) return { ok: false, why: "the handoff notes are text: next_action a string, the others lists of strings" };
@@ -39,8 +51,10 @@ export function notesOfProposal(raw) {
   if (over(obj.blockers, LIMITS.blockers, LIMITS.item)) return { ok: false, why: `blockers: at most ${LIMITS.blockers}, ${LIMITS.item} chars each` };
   if (over(obj.decisions, LIMITS.decisions, LIMITS.item)) return { ok: false, why: `decisions: at most ${LIMITS.decisions}, ${LIMITS.item} chars each` };
   if (over(obj.dead_ends, LIMITS.deadEnds, LIMITS.item)) return { ok: false, why: `dead_ends: at most ${LIMITS.deadEnds}, ${LIMITS.item} chars each` };
+  const b = boundOf(obj.bound);
+  if (!b.ok) return b;
   const notes = cleanNotes(obj);
-  return notes?.next_action ? { ok: true, notes } : { ok: false, why: "a handoff needs a next_action" };
+  return notes?.next_action ? { ok: true, notes, bound: b.bound } : { ok: false, why: "a handoff needs a next_action" };
 }
 
 export const handoffKind = Object.freeze({
@@ -56,7 +70,7 @@ export const handoffKind = Object.freeze({
   validate(raw, p) {
     const r = notesOfProposal(raw);
     if (!r.ok) return r;
-    p.body = JSON.stringify(r.notes);
+    p.body = JSON.stringify(r.bound ? { ...r.notes, bound: r.bound } : r.notes);
     return { ok: true, p };
   },
   render: Object.freeze({
