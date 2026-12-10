@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Fixed (security review follow-up to the signing-key race fix): the key creator's cleanup. Removing the temp name after a link is best effort (retried on Windows' EBUSY/EPERM/EACCES, then let go), and `ensureAgentKey` sweeps `pack-agent.key.*.tmp` that is older than 30 s or still hard-linked to the key, so a locked removal or a crash can't get the agent key refused for good. A stale heal lock is taken by renaming it to a unique name (a folder works too), an unfinished key (only hex characters, fewer than 64) that is older than 30 s is healed under the lock after a copy is kept as `memory/<key>.invalid.<ms>` (the copies are never exported, are listed by the uninstall and removed by a purge; a secret written another way, such as uppercase hex or a trailing note, is never replaced), `ensureAgentKey` lists `memory/` only when the key is new or has a second name, and a failed no-link write removes the file only if it is still the one that writer made.
+- Fixed (packs foundation, session-start group): taking over a stale `wx` marker (a second `compact` in the same session) is atomic: the marker is renamed to a unique name, the one renderer that wins the rename makes it again with `wx` and claims the start, and the renamed file is removed (before, two renderers could both take it over and both render). A fresh marker caught by the rename is put back.
+
 ## 3.4.1 (beta)
 
 A security release on top of 3.4.0, from a full audit of the guard, the verify pack, memory and
