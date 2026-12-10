@@ -154,14 +154,14 @@ test("the cap counts every proposal of the session, rejected or replaced ones to
   assert.match(line, /at most 2 proposals made from local evidence count/);
 });
 
-test("any skill change, cited or not, is refused when the file it leaves has a power the file did not", async () => {
+test("a cited skill change is refused when the file it leaves has a power the file did not", async () => {
   const w = await world();
   w.skill("notes", "Write release notes", "run X now");
   const transcript = writeTranscript(w, "t-r", [user("rename parse to parseText in src/parser.js"), assistant("ok")]);
   updateSession(w.project, "res-1", (s) => ({ ...s, cwd: w.project, transcript, typed: 3, corrections: 0, started: Date.now() - 60_000, status: "blocked" }));
   const text = await briefTool({ cwd: w.project, session: "res-1" });
   const id = /^brief_id: (\S+)/m.exec(text)[1];
-  const upd = (title, edits) => ({ kind: "skill-update", title, why: "w", confidence: 0.7, evidence: ["rename parse to parseText in src/parser.js"], target: "notes", edits });
+  const upd = (title, edits) => ({ kind: "skill-update", title: `${title} ev-0a0b0c0d`, why: "w", confidence: 0.7, evidence: ["rename parse to parseText in src/parser.js"], target: "notes", edits });
   const line = await submitTool({ cwd: w.project, args: { brief_id: id, proposals: [upd("rename key", [{ old: "description", new: "allowed-tools" }]), upd("split shell", [{ old: "run ", new: "run !" }, { old: "X", new: "`rm -rf build`" }])] } });
   assert.equal(listProposals(w.project).filter((p) => /rename key|split shell/.test(p.title) && !p.flagged).length, 0, line);
   assert.match(line, /no powers|cannot read/);

@@ -1,10 +1,11 @@
 // The evolve pack's wrap-up checks (packs-2 plan 4.4 and 5.11, E1L): one `augment` row over the skill kinds. An augment only judges (it may
 // refuse, never change a proposal).
 //
-//   validate   EVERY skill proposal (cited or not) carries no power: no allowed-tools, hooks, scripts, inline shell, context, agent or shell
-//              key, in any YAML spelling, no script file, and a new skill's front matter reads cleanly (powers.mjs). Refused here, not just flagged.
-//   resolve    a change to an existing skill is judged on the file it leaves (powers, shell, scripts and unreadable front matter it did not have).
-//              A proposal that CITES a cluster id (`ev-` and eight hex digits: provenance.mjs) must cite only clusters the last brief SHOWED
+//   validate   a proposal that CITES a cluster id carries no power: no allowed-tools, hooks, scripts, inline shell, context, agent or shell
+//              key, in any YAML spelling, no script file, and a new skill's front matter reads cleanly (powers.mjs). Refused here, not just
+//              flagged. (One that cites none is the loop's ordinary one: the screen flags it, and a flagged proposal is never applied.)
+//   resolve    a cited change to an existing skill is judged on the file it leaves (powers, shell, scripts and unreadable front matter it did
+//              not have). A proposal that CITES a cluster id (`ev-` and eight hex digits: provenance.mjs) must cite only clusters the last brief SHOWED
 //              (evidence-store.mjs, at most a day old), one of them; at most 2 count for a session whatever their status; a new skill carries
 //              its provenance front matter and a `version`; a change leaves a higher `version`, the cluster and the evidence's counts in the
 //              front matter of the result; a lesson names the cluster in its text
@@ -37,8 +38,13 @@ function everything(cwd) {
   }
 }
 
-/** validate(p): a frozen copy of the cleaned proposal. Every skill proposal is held to the no-power rule, cited or not. */
+/**
+ * validate(p): a frozen copy of the cleaned proposal. A proposal that cites a cluster is held to the no-power rule here (refused). One that cites
+ * none keeps the wrap-up loop's own behaviour, which the kind differential test pins: it is stored FLAGGED by the screen (which now judges a
+ * change on the file it leaves too), and a flagged proposal can never be applied.
+ */
 function validate(p) {
+  if (!citedIds(p).length) return null;
   const bad = powerProblem(p);
   return bad ? refuse(bad) : null;
 }
@@ -56,7 +62,8 @@ function baseTextOf(ctx, p) {
 /** resolve(ctx, r): ctx has the folder and the (frozen) proposal; r is the resolved result. */
 function resolve(ctx, r) {
   const p = r?.p ?? ctx.p;
-  // A change to an existing skill is judged on the file it leaves, cited or not.
+  const cited = citedIds(p).length > 0;
+  // A change to an existing skill is judged on the file it leaves (for a cited one: refused here; an uncited one is flagged by the screen).
   let base = null;
   let result = null;
   if (p.kind === "skill-update" || p.kind === "skill-lesson") {
@@ -65,15 +72,15 @@ function resolve(ctx, r) {
       const e = applyEdits(base, { edits: p.edits ?? [], append: p.append ?? "" });
       if (e.ok) result = e.text;
     }
-    if (result !== null) {
+    if (cited && result !== null) {
       const bad = resultProblem(base, result);
       if (bad) return refuse(bad);
     }
   }
+  if (!cited) return null;
   const bad = powerProblem(p); // (a dedup can rewrite a new skill into an edit: the resolved text again)
   if (bad) return refuse(bad);
   const ids = citedIds(p);
-  if (!ids.length) return null;
   const ev = readEvidence(ctx.cwd, { env: ctx.env });
   if (!ev) return refuse("a proposal that cites a cluster rests on the last brief's evidence, and there is none (ask for the brief again)");
   const unknown = ids.filter((id) => !ev.clusters.some((c) => c.id === id));

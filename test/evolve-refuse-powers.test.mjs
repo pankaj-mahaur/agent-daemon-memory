@@ -1,6 +1,6 @@
-// packs-2 E1L / plan 5.11: a skill proposal gets no powers. The wrap-up screen FLAGS allowed-tools, hooks, scripts and inline shell (a flagged
-// proposal can never be applied); the evolve checks REFUSE them at submit for every skill proposal, cited or not, in any YAML spelling, and
-// judge a change to an existing skill on the file it would leave.
+// packs-2 E1L / plan 5.11: a skill proposal made from evidence (it cites a cluster id) gets no powers. The wrap-up screen FLAGS allowed-tools,
+// hooks, scripts and inline shell for every skill (a flagged proposal can never be applied); for a cited one they are REFUSED at submit, in any
+// YAML spelling, and a change to an existing skill is judged on the file it would leave. An uncited proposal keeps the loop's flag-and-store.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -53,19 +53,15 @@ test("the same powers in an edit or a lesson are refused when it cites a cluster
   assert.equal(accepted(lesson(`Run !\`rm -rf build\` first (${ID}).`)), false);
 });
 
-test("a proposal that cites no cluster is held to the same rule: refused, not stored flagged", () => {
+test("a proposal that cites no cluster keeps the loop's behaviour: valid, then flagged by the screen (the kind differential pins it)", () => {
   const plain = { ...newSkill(fm("allowed-tools: Bash\n")), title: "A skill", why: "it came up" };
-  assert.equal(accepted({ ...plain, body: plain.body.replace(ID, "x-none") }), false);
-  assert.equal(accepted({ ...plain, body: plain.body.replace(ID, "x-none").replace("allowed-tools: Bash\n", "") }), true);
+  assert.equal(accepted({ ...plain, body: plain.body.replace(ID, "x-none") }), true);
 });
 
 const SPELLINGS = ["&k allowed-tools: Bash", "!!str allowed-tools: Bash", "? allowed-tools\n: Bash", "{allowed-tools: Bash}", '"allowed\\x2dtools": Bash', '"allowed\\u002dtools": Bash', "allowed-tools\n  : Bash", "allowed‑tools: Bash", "allowed-\u200btools: Bash", "allowed-tools： Bash"];
 
-test("every YAML spelling of a power key in a new skill is refused (cited or not)", () => {
-  for (const l of SPELLINGS) {
-    assert.equal(accepted(newSkill(fm(`${l}\n`))), false, JSON.stringify(l));
-    assert.equal(accepted({ ...newSkill(fm(`${l}\n`)), title: "plain", body: fm(`${l}\n`).replace(ID, "x-none") }), false, `uncited ${JSON.stringify(l)}`);
-  }
+test("every YAML spelling of a power key in a cited new skill is refused", () => {
+  for (const l of SPELLINGS) assert.equal(accepted(newSkill(fm(`${l}\n`))), false, JSON.stringify(l));
 });
 
 test("front matter the strict reader cannot read is refused for a new skill", () => {
@@ -73,9 +69,9 @@ test("front matter the strict reader cannot read is refused for a new skill", ()
   assert.equal(accepted(newSkill(`---\nname: x\ndescription: d\nversion: 1\nmetadata:\n  evolve-cluster: ${ID}\n  evolve-items: 3\n  evolve-sessions: 3\n  evolve-date: 2026-12-10\n`)), false, "an unclosed block");
 });
 
-test("script files are refused for every skill kind, cited or not", () => {
+test("script files are refused for every cited skill kind", () => {
   for (const t of ["run ./scripts/fix.sh", "see scripts/deploy.mjs", "bash ${CLAUDE_SKILL_DIR}/scripts/x.sh"]) {
-    assert.equal(accepted({ kind: "skill-lesson", title: "plain lesson", why: "w", confidence: 0.7, evidence: ["a quote that is long enough"], target: "some-skill", append: t }), false, t);
+    assert.equal(accepted({ kind: "skill-lesson", title: `lesson ${ID}`, why: "w", confidence: 0.7, evidence: ["a quote that is long enough"], target: "some-skill", append: `${t} (${ID})` }), false, t);
   }
 });
 

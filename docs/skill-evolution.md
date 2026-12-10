@@ -60,9 +60,9 @@ The plugin's hooks do this (the ad-only setup has no such hook). The Read entry 
 - **Verify and test results** recorded for those sessions, newest first.
 - **The closest existing skill**, with a hint: edit it (the usual case), create a new one (nothing close), or consider retiring it (many corrections in its fires, from the usage log above).
 
-Every skill proposal is held to a no-power rule at submit (they are refused, not just flagged), and one made from a cluster is held to more:
+The wrap-up screen flags powers in every skill proposal (a flagged proposal is stored with its reasons and can never be applied), and one made from a cluster is held to more, at submit (refused, not just flagged):
 
-1. **No powers, for every skill proposal, cited or not**: no `allowed-tools`, hooks, scripts (a `scripts/...` file), inline shell (`!`) or the other keys that change what a skill may do, in any YAML spelling, and a new skill's front matter must read cleanly. A change to an existing skill is judged on the file it would leave. (The wrap-up screen flags the same things, and a flagged proposal can never be applied.)
+1. **No powers**: no `allowed-tools`, hooks, scripts (a `scripts/...` file), inline shell (`!`) or the other keys that change what a skill may do, in any YAML spelling, and a new skill's front matter must read cleanly. A change to an existing skill is judged on the file it would leave. 
 2. The proposal cites **one** cluster id, and every id it cites must be a cluster the last brief *showed* (the brief's evidence is kept for a day and for 30 days at most; ask for the brief again after that).
 3. **Provenance in the front matter**: a `version`, and `metadata` with the cluster id, the item and session counts the evidence states, and the date. The brief gives the exact lines. A change to an existing skill must leave a higher `version` and the same provenance in the front matter of the result; a lesson must end with the cluster id.
 4. At most 2 such proposals count for one session (inside the loop's cap of 3 non-learning proposals), whatever their status: a rejected or replaced one still counts.
@@ -73,7 +73,7 @@ You still review every one, and apply and undo work as for any skill. Apply says
 
 Not in this part: a trigger regression gate, a generated-skill listing budget, and the opt-in web research. `evolve.research=off` removes the block altogether (free to set); `evolve.research=web` is not used yet.
 
-A proposal that cites no cluster id is the loop's ordinary one, apart from the no-power rule above.
+A proposal that cites no cluster id is the loop's ordinary one: flagged by the screen if it carries a power, as before.
 
 ## Where it plugs in
 
