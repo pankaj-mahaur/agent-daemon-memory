@@ -21,7 +21,7 @@ import { ensureRulesTables } from "./rules-tables.mjs";
 import { ensureFlowSkillTables } from "./flow-skill-tables.mjs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { existsSync, rmSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { adRoot, legacyAdRoots } from "../ad-root.mjs";
 import { availableDrivers, openDatabase } from "./driver.mjs";
 import { migrateProjectIds, syncProjectKeys } from "./project-db.mjs";
@@ -405,17 +405,30 @@ export async function schemaState(dbPath = defaultDbPath(), { env = process.env,
     } catch {
       // already closed
     }
-    dropEmptySidecars(dbPath, sidecars);
+    await releaseSidecars(dbPath, sidecars);
   }
 }
 
-/** Remove the -wal/-shm a read-only open created, only while the -wal is still empty. */
-function dropEmptySidecars(dbPath, created) {
+/**
+ * Clean up the -wal/-shm a read-only open created. A read-only connection can't checkpoint or delete them, and deleting them by
+ * path is unsafe: another process may have opened the store since our check and committed into that -wal (a store's first
+ * creation by the detached migrate job races exactly this), and unlinking it loses the commit. So let SQLite do it: a read-write
+ * open that only reads, closed at once. The last connection to close checkpoints and removes both files under SQLite's own
+ * locks; with any other connection open they stay for it. Never creates a store; a failure leaves the (empty) files, which any
+ * opener reuses.
+ */
+export async function releaseSidecars(dbPath, created = ["-wal", "-shm"]) {
+  if (!created.length || !existsSync(dbPath)) return;
   try {
-    if (!created.includes("-wal") || (existsSync(dbPath + "-wal") && statSync(dbPath + "-wal").size > 0)) return;
-    for (const x of created) rmSync(dbPath + x, { force: true });
+    const raw = await openDatabase(dbPath, { mustExist: true });
+    try {
+      // A connection attaches the WAL only on its first read: without one there is nothing for its close to clean up.
+      raw?.prepare("SELECT count(*) FROM sqlite_master").get();
+    } finally {
+      raw?.close();
+    }
   } catch {
-    // another opener holds them: theirs to keep
+    // locked or unreadable: theirs to keep
   }
 }
 

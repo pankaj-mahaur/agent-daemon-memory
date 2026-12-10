@@ -219,11 +219,13 @@ export function wrapNodeSqlite(native) {
 
 /**
  * @param {string} file
- * @param {{prefer?: "better-sqlite3"|"node:sqlite", env?: object, readonly?: boolean}} [opts]
+ * @param {{prefer?: "better-sqlite3"|"node:sqlite", env?: object, readonly?: boolean, mustExist?: boolean}} [opts]
  *   readonly: open an existing file without the right to change it (never creates one)
+ *   mustExist: a read-write open that never creates the file (null when it is missing)
  * @returns {Promise<object|null>} the database (with .driver), or null when no driver loads
  */
-export async function openDatabase(file, { prefer, env = process.env, readonly = false } = {}) {
+export async function openDatabase(file, { prefer, env = process.env, readonly = false, mustExist = false } = {}) {
+  if (mustExist && !fs.existsSync(file)) return null;
   const wanted = DRIVERS.includes(env.AD_SQLITE_DRIVER) ? env.AD_SQLITE_DRIVER : prefer;
   const order = wanted === "node:sqlite" ? ["node:sqlite", "better-sqlite3"] : ["better-sqlite3", "node:sqlite"];
   // An explicit AD_SQLITE_DRIVER is the only one tried: a test that asks for node:sqlite must get it.
@@ -231,7 +233,7 @@ export async function openDatabase(file, { prefer, env = process.env, readonly =
     if (name === "better-sqlite3") {
       const Database = await loadBetterSqlite3();
       if (!Database) continue;
-      const native = new Database(file, { timeout: BUSY_TIMEOUT_MS, ...(readonly ? { readonly: true, fileMustExist: true } : {}) });
+      const native = new Database(file, { timeout: BUSY_TIMEOUT_MS, ...(readonly ? { readonly: true, fileMustExist: true } : mustExist ? { fileMustExist: true } : {}) });
       native.driver = "better-sqlite3";
       return native;
     }
