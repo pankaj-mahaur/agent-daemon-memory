@@ -22,6 +22,15 @@ test("a real code is still found, alone, in prose, and next to a plan id", () =>
   assert.throws(() => assertNoApproveCode("code abcde-12345"));
 });
 
+test("a code glued to a prefix, a suffix or an id is still flagged (the check is as strict as the plain pattern, minus plan ids)", () => {
+  const id = "p-0mxh0e7b0-1f2e3";
+  for (const text of ["approve-abcde-12345", "code_abcde-12345", `${id}-abcde-12345`, "ABCDE-12345", "x\nabcde-12345", "abcde-12345z", `see ${id} and AbCdE-12345.`]) {
+    assert.equal(approveCodesIn(text).length, 1, text);
+    assert.throws(() => assertNoApproveCode(text), text);
+  }
+  assert.deepEqual(approveCodesIn(`${id} ${id.toUpperCase()}`), [], "ids alone, in either case, are no code");
+});
+
 test("every plan id the store can make is free of a code once ids are left out", () => {
   for (let i = 0; i < 2000; i++) {
     const id = newPlanId(Date.now() + i * 7919, Math.random());
