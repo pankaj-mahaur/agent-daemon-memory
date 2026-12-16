@@ -213,7 +213,8 @@ export async function buildTemplate(root) {
 const sha = (s) => crypto.createHash("sha1").update(s).digest("hex").slice(0, 10);
 const normalizer = (root) => {
   const esc = (p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const homeRe = new RegExp([...new Set([root, fs.realpathSync.native(root)])].map(esc).join("|"), "g");
+  // Without case: a folder used as a key is folded to lower case where the file system is (macOS), and the temp name is mixed case.
+  const homeRe = new RegExp([...new Set([root, fs.realpathSync.native(root)])].map(esc).join("|"), "gi");
   // The project slug the store keys a folder by is its path with the separators turned into dashes.
   const slugRe = new RegExp(`-?(?:${[...new Set([root, fs.realpathSync.native(root)])].map((p) => esc(p.replace(/[^A-Za-z0-9]/g, "-").replace(/^-/, ""))).join("|")})`, "gi");
   // The checkout the run came from: the own-entry state writes HOOK_PATH into the settings it makes. A golden must not know where the repo is.
