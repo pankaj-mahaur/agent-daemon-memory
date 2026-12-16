@@ -46,7 +46,8 @@ test("a Skill-tool call, a slash skill and a SKILL.md read each append one line 
   const text = fs.readFileSync(path.join(dir, file), "utf8");
   for (const l of text.trim().split("\n")) assert.ok(Buffer.byteLength(l) + 1 <= LINE_MAX, l);
   assert.doesNotMatch(text, /SECRET|ARGS|s1|pid1/, "no raw session id, prompt id or arguments");
-  assert.equal(fs.statSync(path.join(dir, file)).mode & 0o077, 0, "private");
+  // Windows has no POSIX mode bits (stat reports 0o666 for any writable file).
+  if (process.platform !== "win32") assert.equal(fs.statSync(path.join(dir, file)).mode & 0o077, 0, "private");
 });
 
 test("the same skill twice in one turn (a /skill, then the model reads its file) is one fire; a new turn is a new fire", async () => {

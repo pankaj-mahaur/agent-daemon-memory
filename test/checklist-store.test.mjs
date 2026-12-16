@@ -5,12 +5,13 @@ import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { openFilesUnder } from "../testkit/open-files.mjs";
 
-const ROOT = mkdtempSync(path.join(tmpdir(), "ad-l5-checklist-"));
+// The real path: macOS keeps its temp folder behind a link (/var), and a memory file is never written through one.
+const ROOT = realpathSync.native(mkdtempSync(path.join(tmpdir(), "ad-l5-checklist-")));
 process.env.HOME = ROOT;
 process.env.USERPROFILE = ROOT;
 process.env.AD_ROOT = path.join(ROOT, ".agent-daemon");

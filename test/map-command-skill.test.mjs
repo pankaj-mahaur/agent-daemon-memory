@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { COMMANDS, PACK_COMMANDS, invocation, renderCommandSkill } from "../src/memory-install/command-skills.mjs";
 import { HOST_IDS } from "../src/memory/host-ids.mjs";
 import { packSkillSource, packSkills, readPackSkill } from "../src/packs/skills.mjs";
@@ -14,7 +15,7 @@ import { PRODUCT } from "../src/product.mjs";
 const HOSTS = [HOST_IDS[1], HOST_IDS[2]];
 const VERSION = "3.4.0";
 const LAUNCHER = "/tmp/launcher/run.mjs";
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const md = (host) => renderCommandSkill(host, "map", { version: VERSION, launcher: LAUNCHER }).find((f) => f.path === "SKILL.md").text;
 const front = (text) => Object.fromEntries(/^---\n([\s\S]*?)\n---\n/.exec(text)[1].split("\n").map((l) => [l.slice(0, l.indexOf(":")), l.slice(l.indexOf(":") + 2)]));
 

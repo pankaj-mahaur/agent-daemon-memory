@@ -9,12 +9,13 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const made = [];
 after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
-const SHIM = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "testkit", "fake-claude.mjs");
+const SHIM = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "testkit", "fake-claude.mjs");
 
 const { makeContext, install } = await import("../src/memory-install/install.mjs");
 const { doctor } = await import("../src/memory-install/doctor.mjs");

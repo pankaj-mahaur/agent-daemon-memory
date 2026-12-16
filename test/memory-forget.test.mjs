@@ -9,11 +9,12 @@
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-const ROOT = mkdtempSync(path.join(tmpdir(), "ad-forget-"));
+// The real path: macOS keeps its temp folder behind a link (/var), and a memory file is never written through one.
+const ROOT = realpathSync.native(mkdtempSync(path.join(tmpdir(), "ad-forget-")));
 process.env.HOME = ROOT;
 process.env.USERPROFILE = ROOT;
 for (const k of ["AD_ROOT", "AD_MEMORY_DB", "AD_MEMORY_PROJECT", "CLAUDE_PROJECT_DIR", "AD_TOOL_SHELL"]) delete process.env[k];

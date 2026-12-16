@@ -226,6 +226,8 @@ const normalizer = (root) => {
       .replace(slugRe, "<ROOTSLUG>")
       .replace(/\b[0-9a-f]{32}\b/g, "<HEX32>")
       .replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?Z?/g, "<ISO>")
+      // The ISO week the weekly line was last decided for (memory_settings `weekly_line:<project>`): a golden must not expire on Monday.
+      .replace(/\b20\d\d-W\d\d\b/g, "<WEEK>")
       .replace(/(?<![0-9A-Za-z])[0-9A-HJKMNP-TV-Z]{26}(?![0-9A-Za-z])/g, "<ULID>")
       .replace(/\b[0-9a-f]{16}\b/g, "<HEX16>")
       .replace(/\b[0-9a-f]{64}\b/g, "<HEX64>")
