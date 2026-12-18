@@ -79,6 +79,7 @@ async function seedMain(args, { out, err, env, cwd }) {
   const { packProjectKey } = await import("../project-key.mjs");
   const { root, mode } = evalContext({ cwd, env });
   const projectKey = packProjectKey(cwd, { create: true, env });
+  if (projectKey && mode !== "snippets") (await import("./evalpurge.mjs")).purgeSnippetCases({ root, projectKey });
   if (!projectKey) {
     err("packs skills seed: this folder has no project key (run it from the project's folder)");
     return 1;
@@ -114,6 +115,7 @@ async function evalMain(args, { out, err, env, cwd }) {
   const { evalContext, effectiveSet, readSet } = await import("./evalset.mjs");
   const { evaluate } = await import("./regress.mjs");
   const { root, projectKey, mode } = evalContext({ cwd, env });
+  if (projectKey && mode !== "snippets") (await import("./evalpurge.mjs")).purgeSnippetCases({ root, projectKey });
   const { skillMetas } = await import("../skill-index.mjs");
   const { bareName } = await import("./log.mjs");
   let targets;

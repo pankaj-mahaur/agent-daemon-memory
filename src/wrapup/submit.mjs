@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import { contentFlags, texts } from "./screen.mjs";
 import { historyHashKey, keyedHash } from "../memory/proposal-tables.mjs";
-import { KINDS, STAMP_KEYS, bindKind, slotOf, augmentsFor, frozenCopy, countClass, tierRank } from "./kinds.mjs";
+import { KINDS, STAMPS, bindKind, slotOf, augmentsFor, augmentEntriesFor, frozenCopy, countClass, tierRank } from "./kinds.mjs";
 import { parseAnswer, validateProposal, LIMITS } from "./schema.mjs";
 import { scrub, holdsSecret, holdsAnySecret } from "./scrub.mjs";
 import { applyEdits, unifiedDiff, withinDiffCap } from "./diff.mjs";
@@ -414,11 +414,11 @@ function triggerDuplicate({ cwd, env, p, inv }) {
   return null;
 }
 
-/** The allowed stamp fields of a check's verdict, as plain JSON of at most 2 KB each; null when none. */
-function stampOf(stamp) {
+/** The stamp fields of a check's verdict that its pack owns and the proposal's kind allows, as plain JSON of at most 2 KB each; null when none. */
+function stampOf(stamp, { pack, kind }) {
   const out = {};
-  for (const k of STAMP_KEYS) {
-    if (stamp[k] === undefined) continue;
+  for (const [k, own] of Object.entries(STAMPS)) {
+    if (stamp[k] === undefined || own.pack !== pack || !own.kinds.includes(kind)) continue;
     try {
       const text = JSON.stringify(stamp[k]);
       if (text !== undefined && text.length <= 2000) out[k] = JSON.parse(text);
@@ -445,7 +445,7 @@ export function resolveTarget(args) {
   let r = own ? own(ctx) : { ok: true, p: { ...p, base_sha256: null } };
   // A pack's augment rows only judge: each gets a frozen copy and may refuse ({ok:false, why}). Anything else it returns, a changed
   // proposal included, is dropped, so a pack cannot move the target, the kind or the screened text after the checks above ran.
-  for (const aug of augmentsFor(p.kind, "resolve")) {
+  for (const { pack, fn: aug } of augmentEntriesFor(p.kind, "resolve")) {
     if (!r.ok) break;
     let verdict;
     try {
@@ -455,7 +455,7 @@ export function resolveTarget(args) {
     }
     if (verdict && verdict.ok === false) return { ok: false, why: String(verdict.why ?? "refused by a check on this kind").slice(0, 200) };
     // One exception to "judge only": a check may add the named STAMP_KEYS fields (plain data, small), which the record's signature covers.
-    const stamped = verdict && verdict.ok === true && verdict.stamp && typeof verdict.stamp === "object" ? stampOf(verdict.stamp) : null;
+    const stamped = verdict && verdict.ok === true && verdict.stamp && typeof verdict.stamp === "object" ? stampOf(verdict.stamp, { pack, kind: r.p.kind }) : null;
     if (stamped) r = { ...r, p: { ...r.p, ...stamped } };
   }
   return r;

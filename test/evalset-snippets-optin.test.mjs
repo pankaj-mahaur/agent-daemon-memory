@@ -12,6 +12,8 @@ import { skillMetas } from "../src/packs/skill-index.mjs";
 import { appendUsage, sha12 } from "../src/packs/evolve/log.mjs";
 import { casesOf, effectiveSet, readSet, seedCases, writeSet } from "../src/packs/evolve/evalset.mjs";
 import { skillsMain } from "../src/packs/evolve/cli.mjs";
+import { purgeSnippetCases } from "../src/packs/evolve/evalpurge.mjs";
+import { refreshTail } from "../src/packs/evolve/hooks.mjs";
 
 const fixtures = [];
 const fresh = () => {
@@ -114,4 +116,53 @@ test("with the sealed snippets setting the CLI seed uses the log's snippets and 
   assert.equal(await skillsMain(["seed", "release"], { out: (x) => out.push(x), err: (x) => out.push(`ERR ${x}`), env: f.env, cwd: f.project }), 0, out.join("\n"));
   assert.match(out.join("\n"), /Real prompt snippets from the usage log were used/);
   assert.ok(readSet({ root: f.root, projectKey: f.projectKey, skill: "release" }).cases.some((c) => c.src === "snippet"));
+});
+
+test("snippet cases leave the disk when the opt-in is gone: the CLI's seed and eval, and the session-start tail, rewrite the set without them", async () => {
+  const f = fresh();
+  const cases = [
+    { id: "aaaaaaa1", text: SNIP_OWN, expect: "fire", src: "snippet", split: "train" },
+    { id: "aaaaaaa2", text: "bump the version number for the release", expect: "fire", src: "synthetic", split: "train" },
+  ];
+  const write = () => writeSet({ root: f.root, projectKey: f.projectKey, skill: "release", cases, source: "synthetic+snippets" });
+  const stored = () => readSet({ root: f.root, projectKey: f.projectKey, skill: "release" })?.cases.map((c) => c.id);
+  // the pure function
+  write();
+  assert.deepEqual(stored(), ["aaaaaaa1", "aaaaaaa2"]);
+  assert.equal(purgeSnippetCases({ root: f.root, projectKey: f.projectKey }), 1);
+  assert.deepEqual(stored(), ["aaaaaaa2"]);
+  assert.equal(purgeSnippetCases({ root: f.root, projectKey: f.projectKey }), 0, "nothing left to remove");
+  assert.ok(!fs.readFileSync(path.join(f.root, "memory", "skill-evals", f.projectKey, "release.json"), "utf8").includes("tag the release commit"));
+  const io = (out = []) => ({ out: (t) => out.push(t), err: (t) => out.push(`ERR ${t}`), env: f.env, cwd: f.project });
+  // eval (default mode)
+  write();
+  assert.equal(await skillsMain(["eval", "release"], io()), 0);
+  assert.deepEqual(stored(), ["aaaaaaa2"], "eval took them out");
+  // seed --replace (default mode) never carries them back
+  write();
+  assert.equal(await skillsMain(["seed", "release", "--replace"], io()), 0);
+  assert.ok(readSet({ root: f.root, projectKey: f.projectKey, skill: "release" }).cases.every((c) => c.src === "synthetic"));
+  // the session-start tail
+  write();
+  await refreshTail({ opts: { cwd: f.project }, env: f.env });
+  assert.deepEqual(stored(), ["aaaaaaa2"], "the session-start tail took them out");
+});
+
+test("a set with no snippet case is not rewritten, and the purge needs a project", () => {
+  const f = fresh();
+  writeSet({ root: f.root, projectKey: f.projectKey, skill: "release", cases: [{ id: "aaaaaaa2", text: "bump the version number for the release", expect: "fire", src: "synthetic", split: "train" }], source: "synthetic" });
+  const file = path.join(f.root, "memory", "skill-evals", f.projectKey, "release.json");
+  const before = fs.statSync(file).mtimeMs;
+  assert.equal(purgeSnippetCases({ root: f.root, projectKey: f.projectKey }), 0);
+  assert.equal(fs.statSync(file).mtimeMs, before);
+  assert.equal(purgeSnippetCases({ root: f.root, projectKey: null }), 0);
+});
+
+test("with the sealed snippets setting the purge leaves the snippet cases alone (CLI eval)", SEALED, async (t) => {
+  const f = fresh();
+  writeSealedPackSettings(f.root, { "evolve.log": "snippets" });
+  t.after(() => { for (const rel of [["memory", "pack-settings.json"], ["hooks", "pack-settings-epoch.json"]]) fs.rmSync(path.join(f.root, ...rel), { force: true }); });
+  writeSet({ root: f.root, projectKey: f.projectKey, skill: "release", cases: [{ id: "aaaaaaa1", text: SNIP_OWN, expect: "fire", src: "snippet", split: "train" }], source: "synthetic+snippets" });
+  assert.equal(await skillsMain(["eval", "release"], { out: () => {}, err: () => {}, env: f.env, cwd: f.project }), 0);
+  assert.deepEqual(readSet({ root: f.root, projectKey: f.projectKey, skill: "release" }).cases.map((c) => c.id), ["aaaaaaa1"]);
 });

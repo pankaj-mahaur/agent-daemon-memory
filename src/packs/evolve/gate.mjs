@@ -12,10 +12,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { applyEdits } from "../../wrapup/diff.mjs";
+import { skillsDir } from "../../wrapup/skills.mjs";
 import { metaOfText, skillMetas } from "../skill-index.mjs";
 import { packSetting } from "../settings.mjs";
 import { skillTokens } from "../trigger-score.mjs";
 import { effectiveSet, evalContext, otherSets } from "./evalset.mjs";
+import { bareName } from "./log.mjs";
 import { regress } from "./regress.mjs";
 
 const CHANGE_KINDS = Object.freeze(["skill-update", "skill-lesson"]);
@@ -28,11 +30,17 @@ const realOf = (f) => {
   }
 };
 
-/** The skill's text and its file, from the inventory the submit step read (or by scanning the skill folders at apply). */
+/**
+ * The skill's file, found the way the apply finds it: the folder named by the proposal's target in the skills folder of its scope (project or
+ * user), not by the name in the front matter (a folder `foo` may say `name: Foo`). At submit the inventory the resolver read is the same folders.
+ * → the file, or null.
+ */
 function targetFile({ cwd, env, p, inv }) {
-  const hit = (inv ?? []).find((x) => x.name === p.target && (!p.scope || x.scope === p.scope)) ?? (inv ?? []).find((x) => x.name === p.target);
+  const hit = (inv ?? []).find((x) => x.name === p.target && (!p.scope || x.scope === p.scope));
   if (hit?.file) return hit.file;
-  return skillMetas({ cwd, env }).find((m) => m.name === p.target && (!p.scope || m.scope === p.scope))?.file ?? null;
+  if (p.scope !== "project" && p.scope !== "user") return null;
+  const file = path.join(skillsDir(p.scope, cwd, env), String(p.target), "SKILL.md");
+  return fs.existsSync(file) ? file : null;
 }
 
 const tokensOf = (text, name) => {
@@ -50,7 +58,7 @@ export function gateReport({ cwd, env = process.env, name, file, base, result })
   const here = realOf(file);
   const metas = skillMetas({ cwd, env });
   // The skill itself (by file) and any skill of the same name in another folder are not "other" skills.
-  const others = metas.filter((m) => realOf(m.file) !== here && m.name !== name);
+  const others = metas.filter((m) => realOf(m.file) !== here && bareName(m.name) !== bareName(name));
   const before = metaOfText(base, name);
   const beforeMeta = { ...before, tokens: tokensOf(base, name) };
   const { cases } = effectiveSet({ root, projectKey, meta: beforeMeta, others, mode });
@@ -67,37 +75,42 @@ function resolve(ctx, r) {
   const p = r?.p ?? ctx.p;
   if (!CHANGE_KINDS.includes(p.kind)) return null;
   const file = targetFile({ cwd: ctx.cwd, env: ctx.env, p, inv: ctx.inv });
-  if (!file) return null;
+  if (!file) return refuse("the trigger check cannot find the skill this change is for");
   let base;
   try {
     base = fs.readFileSync(file, "utf8");
   } catch {
-    return null;
+    return refuse("the trigger check cannot read the skill this change is for");
   }
   const result = leaves(base, p);
-  if (result === null) return null;
+  if (result === null) return null; // (the kind's own resolver already judged edits that do not fit)
   const report = gateReport({ cwd: ctx.cwd, env: ctx.env, name: p.target, file, base, result });
   if (!report) return null;
   if (!report.ok) return refuse(`the trigger check refuses this change: ${report.why}`);
   return { ok: true, stamp: { gate: report } };
 }
 
-/** At apply: the same judgement on the files as they are now. A throw is a refusal (the gate fails closed: the user can ask again). */
+/**
+ * At apply: the same judgement on the files as they are now. A throw is a refusal (the gate fails closed: the user can ask again). A change
+ * whose skill cannot be found is refused, not waved through. A proposal that carries a gate report (so the gate ran at submit) is refused when the
+ * gate cannot run now (the packs were switched off since): the check is not skipped because the switch moved.
+ */
 function beforeApply(ctx) {
   const p = ctx.p;
   if (!CHANGE_KINDS.includes(p.kind)) return null;
   const file = targetFile({ cwd: ctx.cwd, env: ctx.env, p, inv: null });
-  if (!file) return null;
+  if (!file) return refuse("the trigger check cannot find the skill this change is for");
   let base;
   try {
     base = fs.readFileSync(file, "utf8");
   } catch {
-    return null; // the apply itself reports a skill that is gone
+    return refuse("the trigger check cannot read the skill this change is for");
   }
   const result = leaves(base, p);
   if (result === null) return null; // the apply itself reports edits that no longer fit
   const report = gateReport({ cwd: ctx.cwd, env: ctx.env, name: p.target, file, base, result });
-  if (report && !report.ok) return refuse(`the trigger check refuses this change now: ${report.why}`);
+  if (!report) return p.gate ? refuse("this change was trigger-checked when it was proposed and the check cannot run now (the packs are off): turn packs on or re-submit") : null;
+  if (!report.ok) return refuse(`the trigger check refuses this change now: ${report.why}`);
   return null;
 }
 

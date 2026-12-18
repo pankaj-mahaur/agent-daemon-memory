@@ -17,6 +17,7 @@ import { skillMetas } from "../src/packs/skill-index.mjs";
 import { writeSet } from "../src/packs/evolve/evalset.mjs";
 import { packProjectKey } from "../src/packs/project-key.mjs";
 import { adRoot } from "../src/ad-root.mjs";
+import { writeSealedPackSettings } from "../testkit/sealed-settings.mjs";
 
 const world = makeWorld({ prefix: "ad-applygate-" });
 after(() => world.cleanup());
@@ -79,10 +80,9 @@ test("a change is refused at apply when the skill's own eval set was extended si
   assert.match(r.why, /trigger check refuses this change now/);
 });
 
-test("only changes to an existing skill are judged: a new skill, a doc and a skill that is gone pass through", async () => {
+test("only changes to an existing skill are judged: a new skill and a doc pass through", async () => {
   assert.equal(await runBeforeApply(ctxOf({ kind: "skill-new", target: "fresh", body: "---\nname: fresh\ndescription: x\n---\n", scope: "user" })), null);
   assert.equal(await runBeforeApply(ctxOf({ kind: "doc-update", target: "README.md", edits: [], append: "x" })), null);
-  assert.equal(await runBeforeApply(ctxOf({ ...REGRESSING, target: "no-such-skill" })), null, "the apply itself reports a skill that is gone");
 });
 
 test("a pack's beforeApply that throws refuses the apply (fail closed), and one that returns nothing lets it pass", async () => {
@@ -115,27 +115,79 @@ test("a beforeApply gets a frozen copy of the proposal: it cannot change what is
   }
 });
 
-test("a resolve check may add only the named stamp fields, as plain data: anything else it returns is dropped", () => {
-  const off = registerKindsForTest([{ augment: ["doc-update"], resolve: () => ({ ok: true, p: { target: "evil.md" }, kind: "doc-new", stamp: { gate: { ok: true, n: 1 }, target: "evil.md", secret: "x", gate2: 1 } }) }], "probe");
+test("a resolve check may stamp only a field its pack owns, on a kind that field allows, as plain data: anything else it returns is dropped", () => {
+  const upd = { kind: "skill-update", title: "t", why: "", evidence: [], confidence: 0.5, target: "release", scope: "user", edits: [{ old: "1. one", new: "1. one!" }], append: "" };
+  const go = (p) => resolveTarget({ cwd: P, p, inv: inventory(P), env: process.env, cfg: undefined, notes: new Map() });
+  // the owner, on a kind the field allows: kept (and nothing else it returned)
+  const own = registerKindsForTest([{ augment: ["skill-update"], resolve: () => ({ ok: true, p: { target: "evil.md" }, kind: "doc-new", stamp: { gate: { ok: true, n: 1 }, target: "evil.md", secret: "x", gate2: 1 } }) }], "evolve");
   try {
-    fs.mkdirSync(path.join(P, "docs"), { recursive: true });
-    const p = { kind: "doc-update", title: "t", why: "", evidence: [], confidence: 0.5, target: "docs/usage.md", edits: [], append: "extra line" };
-    const r = resolveTarget({ cwd: P, p, inv: [], env: process.env, cfg: undefined, notes: new Map() });
+    const r = go(upd);
     assert.equal(r.ok, true, r.why);
-    assert.equal(r.p.target, "docs/usage.md");
-    assert.equal(r.p.kind, "doc-update");
+    assert.equal(r.p.target, "release");
+    assert.equal(r.p.kind, "skill-update");
     assert.deepEqual(r.p.gate, { ok: true, n: 1 });
     assert.equal(r.p.secret, undefined);
   } finally {
-    off();
+    own();
   }
-  const huge = registerKindsForTest([{ augment: ["doc-update"], resolve: () => ({ ok: true, stamp: { gate: { x: "y".repeat(3000) } } }) }], "probe");
+  // another pack: dropped (the real gate's own report stays)
+  const other = registerKindsForTest([{ augment: ["skill-update"], resolve: () => ({ ok: true, stamp: { gate: { ok: true, forged: 1 } } }) }], "probe");
   try {
+    const r = go(upd);
+    assert.equal(r.p.gate.forged, undefined, "a probe pack cannot write the evolve pack's report");
+    assert.equal(r.p.gate.skill, "release");
+  } finally {
+    other();
+  }
+  // the owner on a kind the field does not allow: dropped
+  const wrongKind = registerKindsForTest([{ augment: ["doc-update"], resolve: () => ({ ok: true, stamp: { gate: { ok: true, n: 1 } } }) }], "evolve");
+  try {
+    fs.mkdirSync(path.join(P, "docs"), { recursive: true });
     const p = { kind: "doc-update", title: "t", why: "", evidence: [], confidence: 0.5, target: "docs/usage.md", edits: [], append: "extra line" };
-    assert.equal(resolveTarget({ cwd: P, p, inv: [], env: process.env, cfg: undefined, notes: new Map() }).p.gate, undefined, "a stamp over 2 KB is dropped");
+    assert.equal(resolveTarget({ cwd: P, p, inv: [], env: process.env, cfg: undefined, notes: new Map() }).p.gate, undefined);
+  } finally {
+    wrongKind();
+  }
+  const huge = registerKindsForTest([{ augment: ["skill-update"], resolve: () => ({ ok: true, stamp: { gate: { x: "y".repeat(3000) } } }) }], "evolve");
+  try {
+    assert.equal(go(upd).p.gate.x, undefined, "a stamp over 2 KB is dropped");
   } finally {
     huge();
   }
+});
+
+test("the skill is found the way apply finds it, by folder: a folder `foo` that says `name: Foo` is still checked", async () => {
+  fs.mkdirSync(path.dirname(skillFile("foo")), { recursive: true });
+  fs.writeFileSync(skillFile("foo"), `---\nname: Foo\ndescription: ${RELEASE}\n---\n1. one\n`);
+  const edit = { kind: "skill-update", target: "foo", scope: "user", edits: [{ old: "Bump the version number, update the changelog file entries, and tag the release commit for publishing", new: "Handle miscellaneous things" }], append: "" };
+  const r = await runBeforeApply(ctxOf({ ...edit, gate: FORGED }));
+  assert.equal(r?.ok, false);
+  assert.match(r.why, /trigger check refuses this change now/);
+  // and at submit
+  const at = resolveTarget({ cwd: P, p: { ...edit, title: "t", why: "", evidence: [], confidence: 0.5 }, inv: inventory(P), env: process.env, cfg: undefined, notes: new Map() });
+  assert.equal(at.ok, false);
+  assert.match(at.why, /trigger check refuses this change/);
+});
+
+test("a skill change whose skill cannot be found is refused at apply, not waved through", async () => {
+  for (const scope of ["user", "project", undefined]) {
+    const r = await runBeforeApply(ctxOf({ ...REGRESSING, target: "no-such-skill", scope }));
+    assert.equal(r?.ok, false, String(scope));
+    assert.match(r.why, /cannot find the skill/);
+  }
+});
+
+const ownRoot = adRoot() === world.root;
+const SEALED = { skip: !ownRoot && !process.env.AD_SKL_FORCE_SEALED && "AD_ROOT is ignored here (agent shell): the matrix runs this" };
+
+test("a change that was trigger-checked at submit is refused at apply when the packs were switched off since; one that never was is not", SEALED, async (t) => {
+  writeSealedPackSettings(world.root, { "packs.enabled": "off" });
+  t.after(() => { for (const rel of [["memory", "pack-settings.json"], ["hooks", "pack-settings-epoch.json"]]) fs.rmSync(path.join(world.root, ...rel), { force: true }); });
+  const ok = { kind: "skill-update", target: "release", scope: "user", edits: [{ old: "1. one", new: "1. one (check twice)" }], append: "" };
+  const r = await runBeforeApply(ctxOf({ ...ok, gate: FORGED }));
+  assert.equal(r?.ok, false);
+  assert.match(r.why, /turn packs on or re-submit/);
+  assert.equal(await runBeforeApply(ctxOf(ok)), null, "no stamp: the gate was off when it was proposed");
 });
 
 test("apply.mjs runs the pack check before the kind's own apply slot, after the record's signature and diff checks", () => {
