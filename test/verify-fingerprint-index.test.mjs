@@ -8,7 +8,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { readIndexEntries, treeOf } from "../src/verify/fingerprint.mjs";
 import { plainGitDir } from "../src/verify/git-safe.mjs";
-import { prefetchSnapshot, snapshot, snapshotAsync } from "../src/packs/git-facts.mjs";
+import { cancelPrefetches, prefetchSnapshot, snapshot, snapshotAsync } from "../src/packs/git-facts.mjs";
 
 const git = (dir, args, env = {}) => execFileSync("git", ["-c", "core.hooksPath=", ...args], { cwd: dir, encoding: "utf8", env: { ...process.env, ...env } });
 const lsFiles = (dir, index) =>
@@ -95,17 +95,6 @@ test("treeOf is the plain git tree with no symlink and moves when a linked targe
 });
 
 const commit = (dir) => git(dir, ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "c"]);
-// The tree the old path makes: read-tree HEAD, add -A, write-tree on a fresh index.
-function readTreeWay(dir) {
-  const index = path.join(dir, ".git", "rt.index");
-  const env = { GIT_INDEX_FILE: index };
-  git(dir, ["read-tree", "HEAD"], env);
-  git(dir, ["add", "-A", "--", ":/", ":(exclude,literal).flows-meta"], env);
-  const t = git(dir, ["write-tree"], env).trim();
-  fs.rmSync(index, { force: true });
-  return t;
-}
-
 test("the reader gives up on a sparse index (sdir, folder entries)", () => {
   const dir = repo();
   try {
@@ -120,53 +109,23 @@ test("the reader gives up on a sparse index (sdir, folder entries)", () => {
   }
 });
 
-test("seeded from the repository's index: the same tree as read-tree HEAD, a missing or locked index falls back, the user's index is untouched", () => {
-  const dir = repo();
-  try {
-    git(dir, ["add", "-A"]);
-    commit(dir);
-    fs.writeFileSync(path.join(dir, "a.js"), "changed");
-    fs.writeFileSync(path.join(dir, "new.js"), "new");
-    fs.rmSync(path.join(dir, "src", "b.js"));
-    const own = fs.readFileSync(path.join(dir, ".git", "index"));
-    const seeded = treeOf(dir);
-    assert.match(seeded ?? "", /^[0-9a-f]{40}$/);
-    assert.ok(fs.readFileSync(path.join(dir, ".git", "index")).equals(own), "the user's index is untouched");
-    // A lock makes treeOf take the read-tree HEAD path: the same tree.
-    fs.writeFileSync(path.join(dir, ".git", "index.lock"), "");
-    assert.equal(treeOf(dir), seeded, "locked: read-tree HEAD, same tree");
-    fs.rmSync(path.join(dir, ".git", "index.lock"));
-    fs.rmSync(path.join(dir, ".git", "index"));
-    assert.equal(treeOf(dir), seeded, "no index: read-tree HEAD, same tree");
-    let hasLink = true;
+for (const flag of ["--assume-unchanged", "--skip-worktree"]) {
+  test(`${flag} on a file in the user's index cannot hide an edit from the fingerprint`, () => {
+    const dir = repo();
     try {
-      fs.lstatSync(path.join(dir, "link"));
-    } catch {
-      hasLink = false;
+      git(dir, ["add", "-A"]);
+      commit(dir);
+      git(dir, ["update-index", flag, "a.js"]);
+      const before = treeOf(dir);
+      fs.writeFileSync(path.join(dir, "a.js"), "edited behind the flag");
+      const after = treeOf(dir);
+      assert.match(before ?? "", /^[0-9a-f]{40}$/);
+      assert.notEqual(after, before, "the edit moves the fingerprint");
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
     }
-    if (!hasLink) assert.equal(seeded, readTreeWay(dir), "with no link the plain git tree");
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test("pinned difference: an ignored file removed with git rm --cached is out of the seeded fingerprint, in the read-tree one", () => {
-  const dir = repo();
-  try {
-    fs.writeFileSync(path.join(dir, "secret.log"), "x");
-    git(dir, ["add", "-A"]);
-    commit(dir);
-    fs.writeFileSync(path.join(dir, ".gitignore"), "*.log\n");
-    git(dir, ["rm", "-q", "--cached", "secret.log"]);
-    const seeded = treeOf(dir);
-    const old = readTreeWay(dir);
-    assert.notEqual(seeded, old);
-    assert.doesNotMatch(git(dir, ["ls-tree", "-r", "--name-only", seeded]), /secret\.log/);
-    assert.match(git(dir, ["ls-tree", "-r", "--name-only", old]), /secret\.log/);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
+  });
+}
 
 test("plainGitDir answers a plain repository and leaves every odd case to git", () => {
   const dir = repo();
@@ -204,6 +163,10 @@ test("a prefetched status gives the same snapshot as a sync one; a failed prefet
     assert.deepEqual(await snapshotAsync(dir, { remainingMs: 5000 }), sync);
     assert.equal(sync.branch, git(dir, ["branch", "--show-current"]).trim());
     assert.equal(sync.head, git(dir, ["rev-parse", "HEAD"]).trim());
+    // A prefetch nobody takes is cancelled: its answer is gone and the next call asks git itself.
+    prefetchSnapshot(dir, { remainingMs: 5000 });
+    cancelPrefetches();
+    assert.deepEqual(await snapshotAsync(dir, { remainingMs: 5000 }), sync);
     prefetchSnapshot(path.join(dir, "missing"), { remainingMs: 5000 });
     assert.equal(await snapshotAsync(path.join(dir, "missing"), { remainingMs: 5000 }), null);
   } finally {

@@ -11,7 +11,7 @@
 //   plugin     null = on both entries; true = only the plugin's own entry; false = only ad's / the launcher's
 //   selfSkip   the body asks `pluginSkips` itself (at its own point), so the runner does not
 //   minLeftMs  Stop only: skipped when less than this is left of the shared deadline (STOP_DEADLINE_MS from process start)
-//   prefetch   Stop only, optional: (ctx) => starts background work before the chain runs (the handoff draft's git status); never blocks
+//   prefetch   Stop only, optional: (ctx) => starts background work before the chain runs (the handoff draft's git status); may return a cancel function the runner calls at the end; never blocks
 //   after      Stop only: runs after the chain even when an earlier row blocked; cannot block, its message is dropped
 //   run        async (ctx) => result; never throws out of the dispatcher (the runner catches where the old body did)
 //

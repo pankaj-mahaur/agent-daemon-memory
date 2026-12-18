@@ -345,12 +345,22 @@ export function prefetchSnapshot(dir, o) {
   const ms = budgetMs(o);
   if (!ms || !isDir(dir) || prefetched.has(dir)) return;
   let p;
+  let cancel = () => {};
   try {
-    p = safeGitAsync(dir, o.env ?? process.env)(SNAPSHOT_ARGS, { timeout: ms, maxBuffer: MAX_OUTPUT }).catch(() => null);
+    const run = safeGitAsync(dir, o.env ?? process.env)(SNAPSHOT_ARGS, { timeout: ms, maxBuffer: MAX_OUTPUT });
+    cancel = run.cancel;
+    p = run.catch(() => null);
   } catch {
     p = Promise.resolve(null);
   }
+  p.cancel = cancel;
   prefetched.set(dir, p);
+}
+
+/** Kill every prefetch nobody took (the Stop's chain ended before the draft step ran): none may hold the hook process open. */
+export function cancelPrefetches() {
+  for (const p of prefetched.values()) p.cancel?.();
+  prefetched.clear();
 }
 
 /** snapshot(), from a prefetched status when one was started for `dir` (and answered), else one sync git call. */

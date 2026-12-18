@@ -300,12 +300,13 @@ export function safeGit(dir, env = process.env, { drop = GIT_ENV_DROP } = {}) {
 /**
  * safeGit's async twin, for a call that should overlap other work (the Stop's handoff status runs while the fingerprint does): the same
  * resolution, `-c` guards and environment, no shell. → Promise of stdout; rejects on a non-zero exit, a timeout (the child is killed) or
- * output over maxBuffer. Never use it for a call that writes.
+ * output over maxBuffer. The promise has `cancel()`: kill the child and reject. Never use it for a call that writes.
  */
 export function safeGitAsync(dir, env = process.env, { drop = GIT_ENV_DROP } = {}) {
   if (env === process.env) env = { ...process.env }; // see safeGit
-  return (args, { timeout = 30000, maxBuffer = 16 * 1024 * 1024, extra = {} } = {}) =>
-    new Promise((resolve, reject) => {
+  return (args, { timeout = 30000, maxBuffer = 16 * 1024 * 1024, extra = {} } = {}) => {
+    let cancel = () => {};
+    const promise = new Promise((resolve, reject) => {
       let child;
       try {
         const resolved = resolveGitFor(safeGitEnv(env, { extra, drop }));
@@ -339,5 +340,14 @@ export function safeGitAsync(dir, env = process.env, { drop = GIT_ENV_DROP } = {
       });
       child.on("error", (e) => end(e));
       child.on("close", (code) => end(code === 0 ? null : new Error(`git exited ${code}`), Buffer.concat(chunks).toString("utf8")));
+      // Nobody wants the answer any more: kill the child and let go of its pipe and timer, so it cannot hold the process open.
+      cancel = () => {
+        child.stdout.destroy();
+        child.unref();
+        end(new Error("git: cancelled"));
+      };
     });
+    promise.cancel = () => cancel();
+    return promise;
+  };
 }
