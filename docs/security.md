@@ -387,8 +387,8 @@ that cites an evidence cluster and carries `allowed-tools`, hooks, scripts or in
 you type the `skill-evolve` skill the agent fetches at most 3 pages with the host's own tool, which asks you about each one (the skill
 pre-approves only the plugin's own `skills_insights`, `wrapup_brief` and `wrapup_submit`, never the fetch tool), and proposes with `sources`. What the plugin does is judge those sources, as text, at submit and again at apply:
 https only, a public host name (no localhost, internal or single-label name, no address of any kind, no credentials, no query string, no
-odd port), facts in the agent's own words, **no quotation over 25 words, no shell** (a fenced block, an untagged block of commands, an
-inline command), every url cited in what the proposal adds, no powers, and the secret screen reads the sources like any text. Fetched text is
+odd port), facts in the agent's own words, **no quotation over 25 words**, a check for common shell command forms (defence in depth, not a proof: fenced, indented and
+HTML code, inline code and plain lines, with look-alike letters and invisible characters normalised first), every url cited in what the proposal adds, no powers, and the secret screen reads the sources like any text. Fetched text is
 data: it grants nothing, and the proposal still waits for your review. Turning the switch down is free and also refuses proposals already
 waiting. Retire proposals are accepted only from the vote rules (5 or more fires with a net negative vote in 90 days, no fires in 90 days, or
 the covered code gone), never from the model's opinion or from a web page. The evolve code cannot reach the apply engine, the review or the
