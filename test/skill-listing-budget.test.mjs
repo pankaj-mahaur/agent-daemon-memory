@@ -14,11 +14,16 @@ const { build, NAME, VERIFY_PACK_SKILLS } = await import("../scripts/build-host-
 const { COMMANDS } = await import("../src/memory-install/command-skills.mjs");
 const { packSkills, packRouters } = await import("../src/packs/skills.mjs");
 const { ROUTER, VERIFY_PACK_SKILLS: INSTALL_PACK } = await import("../src/memory-install/verify-pack.mjs");
+const { GENERATED_LISTING_BUDGET, MAX_NEW_SKILLS_PER_WEEK } = await import("../src/packs/evolve/budget.mjs");
 
 /** The character budget for name + description + when_to_use over every model-invocable skill. */
 const LISTING_BUDGET = 5000;
 /** The most one new pack router may take of the listing (plugin-packs-2 plan, section 8). */
 const PACK_ROUTER_BUDGET = 700;
+/** The combined listing characters the skills the wrap-up generates may take on top of the plugin's own (plugin-packs-2 plan, section 8 and finding 16). */
+const GENERATED_BUDGET = 1500;
+/** The tighter host's skill listing holds roughly this many characters (finding 16): the plugin's own plus the generated ones stay under it. */
+const TIGHT_LISTING = 8000;
 /** The most typed commands the plugin ships (docs/verification.md says why not more). */
 const MAX_TYPED_COMMANDS = 15;
 
@@ -75,4 +80,13 @@ test(`the plugin ships at most ${MAX_TYPED_COMMANDS} typed commands, all explici
   assert.equal(commands.length, COMMANDS.length, "every command is a skill folder in the plugin");
   assert.ok(commands.every((s) => s.typed), "a typed command is never model-invocable");
   assert.ok(commands.length <= MAX_TYPED_COMMANDS, `${commands.length} typed commands (max ${MAX_TYPED_COMMANDS}): ${commands.map((s) => s.dir).join(", ")}`);
+});
+
+test(`generated skills share ${GENERATED_BUDGET} more characters of listing, and the two budgets together stay under the tighter host's ${TIGHT_LISTING}`, () => {
+  assert.equal(GENERATED_LISTING_BUDGET, GENERATED_BUDGET, "the engine enforces the same number this test states");
+  assert.ok(LISTING_BUDGET + GENERATED_BUDGET < TIGHT_LISTING, `${LISTING_BUDGET} + ${GENERATED_BUDGET} must stay under ${TIGHT_LISTING}`);
+  // the plugin's own listing plus its whole generated allowance still fits the larger budget
+  const total = listed.reduce((n, s) => n + s.size, 0);
+  assert.ok(total + GENERATED_BUDGET < TIGHT_LISTING, `${total} + ${GENERATED_BUDGET}`);
+  assert.equal(MAX_NEW_SKILLS_PER_WEEK, 3, "at most 3 new skills a week (plan, section 8)");
 });

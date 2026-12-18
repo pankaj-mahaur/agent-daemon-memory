@@ -29,10 +29,12 @@ import { hexOfLength, newKey, readOrCreate } from "../security/read-or-create.mj
 export const SIGNED = Object.freeze(["id", "kind", "title", "target", "scope", "body", "text", "type", "edits", "append", "base_sha256", "diff", "session", "created", "evidence"]);
 
 /**
- * Fields phase 2 added. A record signed before them has none of them: they join the signed text only when
+ * Fields phase 2 added (and `gate`, the trigger check's report a pack stamps into a skill change at submit). A record signed before them has none of them: they join the signed text only when
  * the record has them, so an earlier pending proposal still verifies.
  */
-export const SIGNED_MORE = Object.freeze(["input", "expected", "count", "note_text"]);
+// (`gate` is a display record: apply recomputes the trigger check from the files, so a record that never had one, or one rewritten without it, only loses the line the
+// review shows, never the check.)
+export const SIGNED_MORE = Object.freeze(["input", "expected", "count", "note_text", "gate"]);
 
 const keyFile = () => path.join(adRoot(), "memory", "wrapup.key");
 

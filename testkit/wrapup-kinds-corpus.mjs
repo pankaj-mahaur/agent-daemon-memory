@@ -99,7 +99,9 @@ export async function snapshot(root) {
     out.view = valid.map((p) => settle(() => review.viewText(p)));
     // memory-file resolves through the project registry (a store write): not in the corpus of this snapshot.
     const files = valid.filter((p) => p.kind !== "memory-file");
-    out.resolve = files.map((p) => settle(() => submit.resolveTarget({ cwd: proj, p, inv, env, cfg: undefined, notes })));
+    // (a pack's trigger gate stamps its report into a skill change as `gate`: additive data of a later part, not an answer of the kind's own code)
+    const unstamped = (r) => (r && r.ok && r.p && "gate" in r.p ? { ...r, p: Object.fromEntries(Object.entries(r.p).filter(([k]) => k !== "gate")) } : r);
+    out.resolve = files.map((p) => settle(() => unstamped(submit.resolveTarget({ cwd: proj, p, inv, env, cfg: undefined, notes }))));
     out.base = files.map((p) => settle(() => targets.currentBase(proj, p, env)));
     out.expDiff = files.map((p) => settle(() => targets.expectedDiff(proj, p, env)));
     out.preview = files.map((p) => settle(() => targets.previewAppend(proj, p)));

@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import { contentFlags, texts } from "./screen.mjs";
 import { historyHashKey, keyedHash } from "../memory/proposal-tables.mjs";
-import { KINDS, bindKind, slotOf, augmentsFor, frozenCopy, countClass, tierRank } from "./kinds.mjs";
+import { KINDS, STAMPS, bindKind, slotOf, augmentsFor, augmentEntriesFor, frozenCopy, countClass, tierRank } from "./kinds.mjs";
 import { parseAnswer, validateProposal, LIMITS } from "./schema.mjs";
 import { scrub, holdsSecret, holdsAnySecret } from "./scrub.mjs";
 import { applyEdits, unifiedDiff, withinDiffCap } from "./diff.mjs";
@@ -305,13 +305,15 @@ const RESOLVERS = {
     if (!withinDiffCap(diff)) return { ok: false, why: "the case is over 200 lines" };
     return { ok: true, p: { ...p, base_sha256: null, diff: diff.text } };
   },
-  "skill-new": ({ p, inv }) => {
+  "skill-new": ({ p, inv, cwd, env }) => {
     const sk = parseSkill(p.body);
     if (!sk.hasFrontMatter || sk.name !== p.target) return { ok: false, why: "a new skill's front matter must name it (name: <target>)" };
     if (!sk.description || sk.description.length > 1024) return { ok: false, why: "a new skill needs a description of at most 1024 characters" };
     const same = inv.find((s) => s.name === p.target);
     const near = closestSkill({ description: sk.description, body: sk.body }, inv);
-    const hit = same ?? (near && near.verdict === "update" ? near.skill : null);
+    // A pack may also say the draft's trigger phrases already fire an existing skill (a dedupe check: the evolve pack's): then it is an edit of that skill too.
+    const byTrigger = !same && !(near && near.verdict === "update") ? triggerDuplicate({ cwd, env, p, inv }) : null;
+    const hit = same ?? (near && near.verdict === "update" ? near.skill : null) ?? byTrigger?.skill ?? null;
     if (hit) {
       // 70% or more (or the same name): the draft becomes an update of that skill, origin kept.
       const text = read(hit.file);
@@ -322,7 +324,7 @@ const RESOLVERS = {
       const diff = unifiedDiff(text, r.text, { path: `${hit.name}/SKILL.md` });
       if (!withinDiffCap(diff)) return { ok: false, why: "the diff is over 200 lines" };
       const { body: _drop, ...rest } = p;
-      return { ok: true, p: { ...rest, kind: "skill-update", target: hit.name, scope: hit.scope, edits: [], append, base_sha256: sha256(text), rewritten_from: "skill-new", overlap: same ? 1 : Math.round(near.score * 100) / 100, diff: diff.text } };
+      return { ok: true, p: { ...rest, kind: "skill-update", target: hit.name, scope: hit.scope, edits: [], append, base_sha256: sha256(text), rewritten_from: "skill-new", overlap: same ? 1 : near && near.verdict === "update" ? Math.round(near.score * 100) / 100 : Math.round(byTrigger.fired / byTrigger.of * 100) / 100, ...(byTrigger ? { dedupe_by: "trigger" } : {}), diff: diff.text } };
     }
     const diff = unifiedDiff(null, p.body, { path: `${p.target}/SKILL.md` });
     if (!withinDiffCap(diff)) return { ok: false, why: "the draft is over 200 lines" };
@@ -393,6 +395,41 @@ function resolveDocEdit({ cwd, p }) {
 bindKind("resolve", RESOLVERS);
 
 /**
+ * A pack's dedupe checks for a new-skill draft: → { skill, fired, of } when one says the draft's trigger phrases already fire an existing
+ * skill of `inv` (the first check that does wins), else null. A check gets frozen, slim copies (names and scopes, not skill bodies) and may
+ * only name a skill of the inventory: anything else is ignored. A check that throws says nothing.
+ */
+function triggerDuplicate({ cwd, env, p, inv }) {
+  const slim = frozenCopy(inv.map((s) => ({ name: s.name, scope: s.scope })));
+  for (const check of augmentsFor("skill-new", "dedupe")) {
+    let v;
+    try {
+      v = check({ cwd, env, p: frozenCopy({ target: p.target, body: p.body }), inv: slim });
+    } catch {
+      continue;
+    }
+    const skill = v && typeof v.name === "string" ? inv.find((s) => s.name === v.name && (!v.scope || s.scope === v.scope)) : null;
+    if (skill && Number.isInteger(v.fired) && Number.isInteger(v.of) && v.of > 0 && v.fired > 0 && v.fired <= v.of) return { skill, fired: v.fired, of: v.of };
+  }
+  return null;
+}
+
+/** The stamp fields of a check's verdict that its pack owns and the proposal's kind allows, as plain JSON of at most 2 KB each; null when none. */
+function stampOf(stamp, { pack, kind }) {
+  const out = {};
+  for (const [k, own] of Object.entries(STAMPS)) {
+    if (stamp[k] === undefined || own.pack !== pack || !own.kinds.includes(kind)) continue;
+    try {
+      const text = JSON.stringify(stamp[k]);
+      if (text !== undefined && text.length <= 2000) out[k] = JSON.parse(text);
+    } catch {
+      // not plain data: dropped
+    }
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/**
  * Check a proposal's target against the disk and fill in what apply needs: the base hash of
  * an existing file, the diff for the review, and the dedup rewrites (a skill-new at 70% or more or a
  * doc-new that repeats a doc becomes an update). The kind's own row does it (resolve); a pack's augment
@@ -408,7 +445,7 @@ export function resolveTarget(args) {
   let r = own ? own(ctx) : { ok: true, p: { ...p, base_sha256: null } };
   // A pack's augment rows only judge: each gets a frozen copy and may refuse ({ok:false, why}). Anything else it returns, a changed
   // proposal included, is dropped, so a pack cannot move the target, the kind or the screened text after the checks above ran.
-  for (const aug of augmentsFor(p.kind, "resolve")) {
+  for (const { pack, fn: aug } of augmentEntriesFor(p.kind, "resolve")) {
     if (!r.ok) break;
     let verdict;
     try {
@@ -417,6 +454,9 @@ export function resolveTarget(args) {
       return { ok: false, why: "a check on this kind failed to run" };
     }
     if (verdict && verdict.ok === false) return { ok: false, why: String(verdict.why ?? "refused by a check on this kind").slice(0, 200) };
+    // One exception to "judge only": a check may add the named STAMP_KEYS fields (plain data, small), which the record's signature covers.
+    const stamped = verdict && verdict.ok === true && verdict.stamp && typeof verdict.stamp === "object" ? stampOf(verdict.stamp, { pack, kind: r.p.kind }) : null;
+    if (stamped) r = { ...r, p: { ...r.p, ...stamped } };
   }
   return r;
 }
