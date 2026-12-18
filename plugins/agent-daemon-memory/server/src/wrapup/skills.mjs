@@ -12,45 +12,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { claudeConfigDir } from "../env/host-dirs.mjs";
 import { realOrResolved, inside } from "./util.mjs";
+import { tokens, topKeywords, overlapCoefficient, overlapScore as sharedOverlapScore } from "../packs/trigger-score.mjs";
 
 export const UPDATE_AT = 0.7;
 export const NEAR_AT = 0.45;
 
-const STOP = new Set("the and for with that this from when you your are was were have has had not but all any can use used using into than then them they their what which will would should could also only just very more most some such each other these those about after before over under between while where there here how why who whom whose its it's".split(" "));
+// The word rules and the blended overlap live in the packs' shared scorer (packs/trigger-score.mjs): one definition, used by the dedup
+// here and by the skill usage log's miss detection. Same numbers as before the move (test/overlap-score-parity.test.mjs).
+export { tokens, topKeywords, overlapCoefficient };
 
-/** Lower-case words of 3+ letters (digits kept), without stop words. */
-export function tokens(text) {
-  return String(text ?? "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s-]/gu, " ")
-    .split(/[\s-]+/)
-    .filter((w) => w.length >= 3 && !STOP.has(w));
-}
-
-export function topKeywords(text, n = 5) {
-  const freq = new Map();
-  for (const w of tokens(text)) freq.set(w, (freq.get(w) ?? 0) + 1);
-  return [...freq.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, n).map(([w]) => w);
-}
-
-/** Overlap coefficient of two word lists: |A ∩ B| / min(|A|, |B|). */
-export function overlapCoefficient(a, b) {
-  const A = new Set(a);
-  const B = new Set(b);
-  if (!A.size || !B.size) return 0;
-  let n = 0;
-  for (const w of A) if (B.has(w)) n++;
-  return n / Math.min(A.size, B.size);
-}
-
-/** The blended score of a draft against one existing skill (0..1). */
-export function overlapScore(draft, existing) {
-  const trigger = overlapCoefficient(tokens(draft.description), tokens(`${existing.description} ${existing.triggers?.join(" ") ?? ""}`));
-  const keys = topKeywords(draft.body, 5);
-  const bodyWords = new Set(tokens(existing.body));
-  const body = keys.length ? keys.filter((k) => bodyWords.has(k)).length / keys.length : 0;
-  return 0.6 * trigger + 0.4 * body;
-}
+/** The blended score of a draft against one existing skill (0..1): the shared scorer's. */
+export const overlapScore = (draft, existing) => sharedOverlapScore(draft, existing);
 
 /** → "update" | "near" | "new" */
 // A tiny epsilon: 0.6 * 0.5 + 0.4 is 0.7 on paper and not always in floating point.

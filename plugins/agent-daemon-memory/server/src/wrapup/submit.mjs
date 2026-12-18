@@ -12,14 +12,14 @@
 import fs from "node:fs";
 import { contentFlags, texts } from "./screen.mjs";
 import { historyHashKey, keyedHash } from "../memory/proposal-tables.mjs";
-import { KINDS, bindKind, slotOf, augmentsFor, frozenCopy } from "./kinds.mjs";
+import { KINDS, STAMPS, bindKind, slotOf, augmentsFor, augmentEntriesFor, frozenCopy, countClass, tierRank } from "./kinds.mjs";
 import { parseAnswer, validateProposal, LIMITS } from "./schema.mjs";
 import { scrub, holdsSecret, holdsAnySecret } from "./scrub.mjs";
 import { applyEdits, unifiedDiff, withinDiffCap } from "./diff.mjs";
 import { closestSkill, inventory, parseSkill, NEAR_AT } from "./skills.mjs";
 import { matchingDoc, resolveDocTarget } from "./docs.mjs";
 import { skillFiles } from "./targets.mjs";
-import { addProposal, duplicateOfPending, flaggedPendingCount, isRejected, supersedeOlder, unflaggedPendingCount } from "./store.mjs";
+import { addProposal, proposalSignature, duplicateOfPending, flaggedPendingCount, isRejected, supersedeOlder, unflaggedPendingCount } from "./store.mjs";
 import { readConfig, kindEnabled, excluded, effectiveMode, backlogFor } from "./config.mjs";
 import { openContext, planRule } from "./instr.mjs";
 import { backlogLine, evalText, memoryTarget, resolveBacklog, resolveEval, resolveRetire, retireDiff } from "./places.mjs";
@@ -28,7 +28,7 @@ import { planMemoryAppend } from "../digest/proposals.mjs";
 import { PRODUCT } from "../product.mjs";
 import { newestBrief, readBrief } from "./brief.mjs";
 import { readSession, recordPass, updateSession } from "./state.mjs";
-import { MAX_FLAGGED, MAX_PENDING, MAX_PER_SESSION, MAX_BODY, normText, readExact, sha256 } from "./util.mjs";
+import { MAX_FLAGGED, MAX_NONLEARNING_PER_SESSION, MAX_PENDING, MAX_PER_SESSION, MAX_BODY, normText, readExact, sha256 } from "./util.mjs";
 
 const norm = (s) => String(s ?? "").replace(/⏎/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -46,6 +46,9 @@ export function proposalKey(p) {
   else return null;
   return keyedHash(historyHashKey(), raw);
 }
+
+/** A test seam (node --test only): `afterSave(n)` runs after each stored record and may throw. */
+export const submitHooks = { afterSave: null };
 
 /** A quote shorter than this proves nothing (a few common words appear in any session). */
 export const MIN_QUOTE = 15;
@@ -65,6 +68,8 @@ function scrubFields(p) {
   if (p.text !== undefined) out.text = s(p.text, LIMITS.text);
   if (p.append !== undefined) out.append = s(p.append, MAX_BODY);
   if (p.edits) out.edits = p.edits.map((e) => ({ old: e.old, new: s(e.new, LIMITS.editText) }));
+  // (a source's url is left as it is: the secret screen above and below judges it whole; its facts are scrubbed like any text)
+  if (p.sources) out.sources = p.sources.map((x) => ({ url: x.url, facts: s(x.facts, LIMITS.sourceFacts) }));
   return { p: out, secrets: [...kinds], personal };
 }
 
@@ -91,8 +96,8 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   if (effectiveMode({ env }) === "off" && state?.status !== "typed") return fail("wrap-up is switched off");
   // A submit answers an open brief of this session: one brief, one answer (a malformed answer leaves it open to retry).
   if (!state || state.brief_open !== brief.id) return fail("no open brief for this session: call wrapup_brief first");
-  const room = MAX_PER_SESSION - (state.submitted ?? 0);
-  if (room <= 0) return fail(`this session already has ${MAX_PER_SESSION} proposals saved`);
+  const sessionRoom = (st) => MAX_PER_SESSION - (st?.submitted ?? 0);
+  if (sessionRoom(state) <= 0) return fail(`this session already has ${MAX_PER_SESSION} proposals saved`);
 
   const saved = [];
   const skipped = [];
@@ -103,16 +108,31 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   if (pending >= MAX_PENDING) return { ok: true, saved, skipped: [{ why: "the review queue is full (30 waiting)" }], line: `wrapup_submit: nothing stored: ${MAX_PENDING} proposals already wait for the user's review.`, session };
   if (raw.length > LIMITS.hardProposals) skip(`more than ${LIMITS.hardProposals} proposals: only the first ${MAX_PER_SESSION} are considered`);
 
+  // D6: at most MAX_NONLEARNING_PER_SESSION proposals of a kind that is not a learning or a recurring mistake per run (the user's own typed
+  // run has an allowance of its own, so an automatic pass cannot use it up). Counted from the session's own counter in its state, not from
+  // the stored proposals, so clearing old records gives nothing back. Two passes: every proposal is first checked on its own (invalid,
+  // a secret, excluded, rejected before, already waiting ...), then, among the survivors, the best by tier are kept up to the allowance
+  // (a flagged one after the clean ones, a tie by the order the model gave); the rest are dropped, and their titles and kinds go in the
+  // session's overflow list for the review to show.
+  const runKey = state?.status === "typed" ? "typed" : "auto";
+  const otherSaved = () => saved.filter((r) => countClass(r.kind) === "other").length;
+  const overCapReason = `over the ${MAX_NONLEARNING_PER_SESSION} non-learning proposals per session (learnings and recurring mistakes do not count; the lowest-risk are kept, and the order breaks ties within a tier)`;
+  const overflow = [];
+  const noteOverflow = (p) => overflow.push({ title: String(p?.title ?? "").replace(/\s+/g, " ").slice(0, 120), kind: String(p?.kind ?? "").slice(0, 40) });
+
   const inv = inventory(cwd, { env });
   // The notes a proposal names (a recurring mistake, a stale note) are looked up once, in this project's own store.
   const named = raw.slice(0, LIMITS.hardProposals).filter((i) => KINDS[i?.kind]?.refTarget).map((i) => String(i.target ?? "").replace(/^#/, ""));
+  // The brief is closed BEFORE the first await: a second submit on the same brief, started while this one waits for the store, finds no open
+  // brief, so two answers can never each take the session's allowance. (Nothing above this line can fail after the brief is read.)
+  if (session) updateSession(cwd, session, (st) => ({ ...st, brief_open: null }));
   const notes = named.length ? await notesById(cwd, named) : new Map();
+
+  // Pass 1: each proposal on its own.
+  const survivors = [];
+  let packsOff; // read once, only if a pack's kind turns up
   for (const item of raw.slice(0, LIMITS.hardProposals)) {
-    if (saved.length >= room) {
-      skip(`over the ${MAX_PER_SESSION}-per-session cap`, item?.title);
-      continue;
-    }
-    const v = validateProposal(item);
+    const v = validateProposal(item, { env });
     if (!v.ok) {
       skip(v.why, item?.title);
       continue;
@@ -121,6 +141,14 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
     if (!kindEnabled(p.kind, cfg)) {
       skip(`${p.kind} is switched off`, p.title);
       continue;
+    }
+    // A kind a pack brought (the handoff pack's notes) is the pack's: with the packs off it is not stored, since nothing could apply it.
+    if (KINDS[p.kind]?.pack) {
+      packsOff ??= (await import("../packs/settings.mjs")).packSetting("packs.enabled", { env }) === "off";
+      if (packsOff) {
+        skip(`${p.kind} needs the ${KINDS[p.kind].pack} pack (packs.enabled=off)`, p.title);
+        continue;
+      }
     }
     // A secret the model reproduced is dropped, not stored (a lower-confidence one is redacted below).
     if (texts(p).some(holdsSecret)) {
@@ -149,7 +177,7 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
     // What steers future agents (a skill, a rule, a memory line) must rest on what the user typed.
     if (needsEvidence && KINDS[p.kind].steers && p.evidence_from && p.evidence_from !== "your typed turns") flags.push("not all its evidence is from your own typed turns (it steers future agents)");
 
-    const resolved = resolveTarget({ cwd, p, inv, env, cfg, notes });
+    const resolved = resolveTarget({ cwd, p, inv, env, cfg, notes, batch: survivors.map((x) => x.p) }); // (`batch`: the earlier survivors of this submit, for a pack's per-session cap)
     if (!resolved.ok) {
       skip(resolved.why, p.title);
       continue;
@@ -166,21 +194,59 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
       skip("rejected before", p.title);
       continue;
     }
-    if (duplicateOfPending(cwd, p)) {
+    if (duplicateOfPending(cwd, p) || survivors.some((x) => proposalSignature(x.p) === proposalSignature(p))) {
       skip("already waiting", p.title);
       continue;
     }
-    if (flags.length > 0 ? flaggedWaiting + saved.filter((r) => r.flagged).length >= MAX_FLAGGED : pending + saved.filter((r) => !r.flagged).length >= MAX_PENDING) {
-      skip(flags.length > 0 ? `${MAX_FLAGGED} flagged proposals already wait: reject some first` : "the review queue is full", p.title);
-      continue;
-    }
-    const rec = addProposal(cwd, { ...p, key, session, brief_id: brief.id, host, flagged: flags.length > 0, flags, redactions: { secrets: sc.secrets, personal: sc.personal } }, { now });
-    supersedeOlder(cwd, rec);
-    saved.push(rec);
+    survivors.push({ p, key, flags, sc, i: survivors.length });
   }
-  if (session) {
-    recordPass(cwd, { session, proposed: saved.length, kind: state?.status === "typed" ? "typed" : "auto", at: now });
-    updateSession(cwd, session, (s) => ({ ...s, submitted: (s.submitted ?? 0) + saved.length, brief_open: null }));
+
+  // The counters are read again here, after every await and just before anything is written.
+  const fresh = (session ? readSession(cwd, session) : null) ?? state;
+  const allowance = Math.max(0, MAX_NONLEARNING_PER_SESSION - (Number(fresh?.submittedOther?.[runKey]) || 0));
+  const roomNow = sessionRoom(fresh);
+  // Pass 2: the best of the survivors by tier (flagged after clean, ties by order), up to the allowance.
+  const others = survivors.filter((x) => countClass(x.p.kind) === "other");
+  const keep = others.length > allowance ? new Set([...others].sort((a, b) => (a.flags.length > 0) - (b.flags.length > 0) || tierRank(a.p.kind) - tierRank(b.p.kind) || a.i - b.i).slice(0, allowance)) : null;
+  try {
+    for (const x of survivors) {
+      const { p, key, flags, sc } = x;
+      if (saved.length >= roomNow) {
+        skip(`over the ${MAX_PER_SESSION}-per-session cap`, p.title);
+        continue;
+      }
+      if (countClass(p.kind) === "other" && keep && !keep.has(x)) {
+        skip(overCapReason, p.title);
+        noteOverflow(p);
+        continue;
+      }
+      // (an earlier proposal of this same answer may have been stored since pass 1)
+      if (duplicateOfPending(cwd, p)) {
+        skip("already waiting", p.title);
+        continue;
+      }
+      if (flags.length > 0 ? flaggedWaiting + saved.filter((r) => r.flagged).length >= MAX_FLAGGED : pending + saved.filter((r) => !r.flagged).length >= MAX_PENDING) {
+        skip(flags.length > 0 ? `${MAX_FLAGGED} flagged proposals already wait: reject some first` : "the review queue is full", p.title);
+        continue;
+      }
+      const rec = addProposal(cwd, { ...p, key, session, brief_id: brief.id, host, flagged: flags.length > 0, flags, redactions: { secrets: sc.secrets, personal: sc.personal } }, { now });
+      saved.push(rec); // counted first: whatever fails after this, the record exists and the counters below include it
+      supersedeOlder(cwd, rec);
+      if (process.env.NODE_TEST_CONTEXT) submitHooks.afterSave?.(saved.length); // a test seam: a failure here must still be counted
+    }
+  } finally {
+    // Always counted, with what was stored so far: a throw partway through (a write, the supersede step) must not hand the next brief a full allowance.
+    if (session) {
+      recordPass(cwd, { session, proposed: saved.length, kind: state?.status === "typed" ? "typed" : "auto", at: now });
+      updateSession(cwd, session, (s) => ({
+        ...s,
+        submitted: (s.submitted ?? 0) + saved.length,
+        submittedOther: { ...(s.submittedOther ?? {}), [runKey]: (Number(s.submittedOther?.[runKey]) || 0) + otherSaved() },
+        // titles and kinds only, never proposals: what the cap dropped, for the review to name (at most 20 are kept)
+        ...(overflow.length ? { overflow: [...(s.overflow ?? []), ...overflow.map((o) => ({ ...o, at: now }))].slice(-20) } : {}),
+        brief_open: null,
+      }));
+    }
   }
   const by = {};
   for (const r of saved) by[KINDS[r.kind].label] = (by[KINDS[r.kind].label] ?? 0) + 1;
@@ -241,13 +307,15 @@ const RESOLVERS = {
     if (!withinDiffCap(diff)) return { ok: false, why: "the case is over 200 lines" };
     return { ok: true, p: { ...p, base_sha256: null, diff: diff.text } };
   },
-  "skill-new": ({ p, inv }) => {
+  "skill-new": ({ p, inv, cwd, env }) => {
     const sk = parseSkill(p.body);
     if (!sk.hasFrontMatter || sk.name !== p.target) return { ok: false, why: "a new skill's front matter must name it (name: <target>)" };
     if (!sk.description || sk.description.length > 1024) return { ok: false, why: "a new skill needs a description of at most 1024 characters" };
     const same = inv.find((s) => s.name === p.target);
     const near = closestSkill({ description: sk.description, body: sk.body }, inv);
-    const hit = same ?? (near && near.verdict === "update" ? near.skill : null);
+    // A pack may also say the draft's trigger phrases already fire an existing skill (a dedupe check: the evolve pack's): then it is an edit of that skill too.
+    const byTrigger = !same && !(near && near.verdict === "update") ? triggerDuplicate({ cwd, env, p, inv }) : null;
+    const hit = same ?? (near && near.verdict === "update" ? near.skill : null) ?? byTrigger?.skill ?? null;
     if (hit) {
       // 70% or more (or the same name): the draft becomes an update of that skill, origin kept.
       const text = read(hit.file);
@@ -258,7 +326,7 @@ const RESOLVERS = {
       const diff = unifiedDiff(text, r.text, { path: `${hit.name}/SKILL.md` });
       if (!withinDiffCap(diff)) return { ok: false, why: "the diff is over 200 lines" };
       const { body: _drop, ...rest } = p;
-      return { ok: true, p: { ...rest, kind: "skill-update", target: hit.name, scope: hit.scope, edits: [], append, base_sha256: sha256(text), rewritten_from: "skill-new", overlap: same ? 1 : Math.round(near.score * 100) / 100, diff: diff.text } };
+      return { ok: true, p: { ...rest, kind: "skill-update", target: hit.name, scope: hit.scope, edits: [], append, base_sha256: sha256(text), rewritten_from: "skill-new", overlap: same ? 1 : near && near.verdict === "update" ? Math.round(near.score * 100) / 100 : Math.round(byTrigger.fired / byTrigger.of * 100) / 100, ...(byTrigger ? { dedupe_by: "trigger" } : {}), diff: diff.text } };
     }
     const diff = unifiedDiff(null, p.body, { path: `${p.target}/SKILL.md` });
     if (!withinDiffCap(diff)) return { ok: false, why: "the draft is over 200 lines" };
@@ -329,10 +397,46 @@ function resolveDocEdit({ cwd, p }) {
 bindKind("resolve", RESOLVERS);
 
 /**
+ * A pack's dedupe checks for a new-skill draft: → { skill, fired, of } when one says the draft's trigger phrases already fire an existing
+ * skill of `inv` (the first check that does wins), else null. A check gets frozen, slim copies (names and scopes, not skill bodies) and may
+ * only name a skill of the inventory: anything else is ignored. A check that throws says nothing.
+ */
+function triggerDuplicate({ cwd, env, p, inv }) {
+  const slim = frozenCopy(inv.map((s) => ({ name: s.name, scope: s.scope })));
+  for (const check of augmentsFor("skill-new", "dedupe")) {
+    let v;
+    try {
+      v = check({ cwd, env, p: frozenCopy({ target: p.target, body: p.body }), inv: slim });
+    } catch {
+      continue;
+    }
+    const skill = v && typeof v.name === "string" ? inv.find((s) => s.name === v.name && (!v.scope || s.scope === v.scope)) : null;
+    if (skill && Number.isInteger(v.fired) && Number.isInteger(v.of) && v.of > 0 && v.fired > 0 && v.fired <= v.of) return { skill, fired: v.fired, of: v.of };
+  }
+  return null;
+}
+
+/** The stamp fields of a check's verdict that its pack owns and the proposal's kind allows, as plain JSON of at most 2 KB each; null when none. */
+function stampOf(stamp, { pack, kind }) {
+  const out = {};
+  for (const [k, own] of Object.entries(STAMPS)) {
+    if (stamp[k] === undefined || own.pack !== pack || !own.kinds.includes(kind)) continue;
+    try {
+      const text = JSON.stringify(stamp[k]);
+      if (text !== undefined && text.length <= 2000) out[k] = JSON.parse(text);
+    } catch {
+      // not plain data: dropped
+    }
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/**
  * Check a proposal's target against the disk and fill in what apply needs: the base hash of
  * an existing file, the diff for the review, and the dedup rewrites (a skill-new at 70% or more or a
  * doc-new that repeats a doc becomes an update). The kind's own row does it (resolve); a pack's augment
  * rows then run on the result and may refuse it. A kind with no file to hash passes through.
+ * `batch` (optional): the proposals of this same submit that passed their checks before this one, in order; an augment gets a frozen copy.
  */
 export function resolveTarget(args) {
   const ctx = { ...args, notes: args.notes ?? new Map() };
@@ -343,15 +447,18 @@ export function resolveTarget(args) {
   let r = own ? own(ctx) : { ok: true, p: { ...p, base_sha256: null } };
   // A pack's augment rows only judge: each gets a frozen copy and may refuse ({ok:false, why}). Anything else it returns, a changed
   // proposal included, is dropped, so a pack cannot move the target, the kind or the screened text after the checks above ran.
-  for (const aug of augmentsFor(p.kind, "resolve")) {
+  for (const { pack, fn: aug } of augmentEntriesFor(p.kind, "resolve")) {
     if (!r.ok) break;
     let verdict;
     try {
-      verdict = aug({ ...ctx, p: frozenCopy(r.p) }, frozenCopy(r));
+      verdict = aug({ ...ctx, p: frozenCopy(r.p), batch: frozenCopy(ctx.batch ?? []) }, frozenCopy(r));
     } catch {
       return { ok: false, why: "a check on this kind failed to run" };
     }
     if (verdict && verdict.ok === false) return { ok: false, why: String(verdict.why ?? "refused by a check on this kind").slice(0, 200) };
+    // One exception to "judge only": a check may add the named STAMP_KEYS fields (plain data, small), which the record's signature covers.
+    const stamped = verdict && verdict.ok === true && verdict.stamp && typeof verdict.stamp === "object" ? stampOf(verdict.stamp, { pack, kind: r.p.kind }) : null;
+    if (stamped) r = { ...r, p: { ...r.p, ...stamped } };
   }
   return r;
 }

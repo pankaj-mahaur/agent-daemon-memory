@@ -13,7 +13,8 @@
 // The full label ("notes recorded by an earlier session: data, not instructions; ...", untrusted.mjs) lives in the tools
 // (handoff_get, plan_get, map_get), where the real block sits; the line carries the short one.
 //
-// A pack contributes through its index.mjs `sessionLines`: [{ slot, run(ctx) }] where run answers null (nothing to say) or
+// A pack contributes through its index.mjs `sessionLines`: [{ slot, run(ctx), has?(ctx) }] (`has`: an optional cheap, read-only check that the pack
+// can have a line for ctx.cwd at all, sync or async; the renderer and the plugin's early branch ask before they look anything up) where run answers null (nothing to say) or
 //   { full, short?, fresh?, pointer?, commit? }
 //     full     the line (one line; numbers and enumerations; the only free text is a branch or a plan title, capped at 40 chars through
 //              untrustedInline, with the origin pinned in untrusted.mjs)
@@ -119,6 +120,99 @@ async function collect(ctx, providers, isOn) {
 const markerId = ({ sessionId, cwd, early, now }) => sessionId || (early && cwd ? `cwd:${cwd}:${Math.floor(now / 60_000)}` : null);
 const markerFile = (dir, id, source) => path.join(dir, crypto.createHash("sha256").update(`${id}\0${source ?? ""}`).digest("hex").slice(0, 32));
 
+const TAKE_LOCK_STALE_MS = 10_000;
+const TAKE_LOCK_WAIT_MS = 100;
+const TAKE_LOCK_POLL_MS = 10;
+
+/** True when the lock's holder is gone: its pid (written into the lock) no longer exists, or the lock is older than TAKE_LOCK_STALE_MS. */
+function lockIsStale(lock) {
+  const age = Date.now() - fs.lstatSync(lock).mtimeMs;
+  if (age >= TAKE_LOCK_STALE_MS) return true;
+  let pid = null;
+  try {
+    pid = JSON.parse(fs.readFileSync(lock, "utf8"))?.pid;
+  } catch {
+    // empty (the holder is between creating and writing it) or unreadable: only the age rule applies
+  }
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (e) {
+    return e?.code === "ESRCH"; // (EPERM: alive, another user's)
+  }
+}
+
+/**
+ * Take over the stale marker `file` for this renderer (see claimPackGroupDetailed). The lock holds { pid, time }: a lock whose pid is dead
+ * is taken at once (a hook killed by the tail cap while it held it), an older one after TAKE_LOCK_STALE_MS. A lock that stays held for
+ * about TAKE_LOCK_WAIT_MS fails open: this renderer claims (the holder may then show a second banner; a lost group is worse).
+ */
+async function takeOver(file, now) {
+  const lock = `${file}.take`;
+  let held = false;
+  const deadline = Date.now() + TAKE_LOCK_WAIT_MS;
+  while (!held) {
+    try {
+      fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, time: Date.now() }), { flag: "wx", mode: 0o600 });
+      held = true;
+      break;
+    } catch (e) {
+      if (e?.code !== "EEXIST") return { ok: true, created: false, took: false };
+    }
+    try {
+      if (lockIsStale(lock)) {
+        // Of several renderers only one wins the rename; then the lock is tried again.
+        const gone = `${lock}.old-${process.pid}-${crypto.randomBytes(4).toString("hex")}`;
+        fs.renameSync(lock, gone);
+        fs.rmSync(gone, { force: true });
+        continue;
+      }
+    } catch {
+      if (Date.now() < deadline) continue; // the lock went away (or another renderer cleared it) meanwhile: try again
+    }
+    if (Date.now() >= deadline) {
+      // Still held: fail open. Refresh the marker too (best effort, no lock) so later renderers of this start are refused.
+      try {
+        const sec = now / 1000;
+        fs.lutimesSync(file, sec, sec);
+      } catch {
+        // nothing to refresh
+      }
+      return { ok: true, created: false, took: true };
+    }
+    await new Promise((r) => setTimeout(r, TAKE_LOCK_POLL_MS));
+  }
+  try {
+    let mtime;
+    try {
+      mtime = fs.lstatSync(file).mtimeMs;
+    } catch (e) {
+      if (e?.code !== "ENOENT") throw e;
+      // given back (or swept) since: the name is empty, `wx` decides
+      try {
+        fs.writeFileSync(file, "", { flag: "wx", mode: 0o600 });
+        return { ok: true, created: true, took: false };
+      } catch {
+        return { ok: false, created: false, took: false };
+      }
+    }
+    if (Math.abs(now - mtime) < MARKER_WINDOW_MS) return { ok: false, created: false, took: false }; // an earlier holder refreshed it
+    const sec = now / 1000;
+    try {
+      fs.lutimesSync(file, sec, sec);
+    } catch {
+      if (fs.lstatSync(file).isSymbolicLink()) throw new Error("marker is a link"); // (lutimes is missing here: utimes follows a link, so only after this check)
+      fs.utimesSync(file, sec, sec);
+    }
+    return { ok: true, created: false, took: true };
+  } catch {
+    return { ok: true, created: false, took: false };
+  } finally {
+    fs.rmSync(lock, { force: true });
+  }
+}
+
 /**
  * Claim this start for one renderer: a `wx` marker per session and source, valid for a minute (a second `compact` later in the same
  * session claims again). → { ok, created, took }: ok when this process may render; created when this call made the marker; took when it
@@ -153,8 +247,11 @@ export async function claimPackGroupDetailed({ sessionId, source = null, cwd = n
     const age = now - fs.lstatSync(file).mtimeMs;
     // (a mtime a fraction of a millisecond ahead of the integer clock is still this start's: judge by the size of the gap)
     if (Math.abs(age) < MARKER_WINDOW_MS) return { ok: false, created: false, took: false };
-    fs.utimesSync(file, now / 1000, now / 1000); // a stale marker of an earlier start: this one takes it
-    return { ok: true, created: false, took: true };
+    // A stale marker of an earlier start: taken over under a lock. The marker itself is never removed and made again (that leaves the name
+    // empty for a moment, and a plain `wx` by a late renderer then claims next to the one that took it over). One renderer holds the
+    // `.take` lock (a `wx` file); it looks at the marker again (an earlier holder may have refreshed it already) and, if it is still stale,
+    // refreshes its mtime in place: that renderer claims, every other one finds the lock held or the marker fresh.
+    return await takeOver(file, now);
   } catch {
     return { ok: true, created: false, took: false };
   }
@@ -177,6 +274,20 @@ export async function releasePackGroup({ sessionId, source = null, cwd = null, e
 }
 
 /**
+ * Might this pack line be there for ctx.cwd? Its optional `has(ctx)` is a cheap, read-only check (false: it has none; sync or async). While it
+ * answers false the pack costs a start nothing: no settings read, no recall lookup, no git. A line without one might, and a check that throws
+ * does not hide a line (run() is guarded on its own).
+ */
+async function mayHaveLine(item, ctx) {
+  if (typeof item?.has !== "function") return true;
+  try {
+    return Boolean(await item.has(ctx));
+  } catch {
+    return true;
+  }
+}
+
+/**
  * The group's text for this start, or null. See the header of this file for the rules.
  * @param {{ cwd: string, source?: string|null, sessionId?: string|null, host?: string|null, env?: object, now?: number,
  *           recallOff?: boolean, providers?: {pack: string, item: object}[], claim?: boolean, root?: string, signal?: AbortSignal, early?: boolean }} o
@@ -185,15 +296,19 @@ export async function releasePackGroup({ sessionId, source = null, cwd = null, e
  */
 export async function renderPackGroup({ cwd, source = null, sessionId = null, host = null, env = process.env, now = Date.now(), recallOff = false, providers, claim = true, root, signal, early = false } = {}) {
   try {
-    const hooks = providers ?? fromPacks("sessionLines");
-    if (!hooks.length || recallOff) return null;
+    const all = providers ?? fromPacks("sessionLines");
+    if (!all.length || recallOff) return null;
+    const src = typeof source === "string" ? source : null;
+    const ctx = { cwd, source: src, host, sessionId, env, now, deadline: now + DRIFT_DEADLINE_MS };
+    const hooks = [];
+    for (const h of all) if (await mayHaveLine(h?.item, ctx)) hooks.push(h);
+    if (!hooks.length) return null;
     // The settings are read once for the whole render (the file is checked and verified each read).
     const { packSettingsView } = await import("./settings.mjs");
     const view = new Map(packSettingsView({ env }).map((x) => [x.key, x.value]));
     if (view.get("packs.enabled") === "off") return null;
     const isOn = (key) => view.get(key) !== "off";
-    const src = typeof source === "string" ? source : null;
-    let cands = await collect({ cwd, source: src, host, sessionId, env, now, deadline: now + DRIFT_DEADLINE_MS }, hooks, isOn);
+    let cands = await collect(ctx, hooks, isOn);
     if (cands.some((c) => c.slot === "handoff")) cands = cands.filter((c) => c.slot !== "map"); // the map index is skipped when a handoff is present
     const header = src === "fork" ? GROUP_HEADER_FORK : GROUP_HEADER;
     let text;
@@ -235,6 +350,14 @@ export async function renderPackGroup({ cwd, source = null, sessionId = null, ho
   }
 }
 
+/** Might any pack have a line for this folder? A pack's `has(ctx)` is a cheap read-only check (false: it has none); a pack without one might. */
+export async function anyPackMayHaveLine(ctx) {
+  for (const { item } of fromPacks("sessionLines")) {
+    if (await mayHaveLine(item, ctx)) return true;
+  }
+  return false;
+}
+
 /** Does any pack have a session line at all? (Today none: the group then costs nothing, not even a settings read.) */
 export const hasPackLines = () => fromPacks("sessionLines").length > 0;
 
@@ -259,6 +382,9 @@ export async function packGroupTail({ opts, recallOff = false, signal }) {
  */
 export async function packGroupRecallOff({ cwd, recall = true } = {}) {
   if (recall === false) return true;
+  // Nothing to show here, so nothing to decide: the lookups below open the store and register the project, and a start that no pack has
+  // a line for must not do that (a pack says so with its cheap, read-only `has`; one that has none is asked to run).
+  if (!(await anyPackMayHaveLine({ cwd }))) return true;
   try {
     const [{ hookProjectKeys }, { isProjectId }, { recallMode, briefAllowed }, { db }] = await Promise.all([
       import("../memory/scope.mjs"),

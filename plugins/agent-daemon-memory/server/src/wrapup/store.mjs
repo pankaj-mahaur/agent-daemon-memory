@@ -90,6 +90,7 @@ export function duplicateOfPending(cwd, rec) {
   const sig = signature(rec);
   return listProposals(cwd, { status: "pending" }).some((p) => signature(p) === sig);
 }
+export const proposalSignature = (p) => signature(p);
 const signature = (p) => sha256([p.kind, p.target ?? "", normText(p.text ?? p.body ?? p.append ?? JSON.stringify(p.edits ?? "")), normText(p.title)].join("|"));
 
 // Rejections ------------------------------------------------------------------------

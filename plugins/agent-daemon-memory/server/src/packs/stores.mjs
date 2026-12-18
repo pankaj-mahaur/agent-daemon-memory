@@ -16,6 +16,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { forgetState } from "./evolve/state.mjs";
 import { LOG_STORES, RECORD_STORES, StoreRefusal, listProjects, listRecords, readRecordChecked, walkInside } from "./store.mjs";
 import { readAgentKey, AGENT_KEY_FILE } from "../security/agent-seal.mjs";
 
@@ -30,6 +31,19 @@ export const PACK_STORES = Object.freeze(
 );
 
 export const PACK_KEY_REL = `memory/${AGENT_KEY_FILE}`;
+
+/**
+ * The copies the key creator keeps beside a key it replaced (`wrapup.key.invalid.<ms>`, `pack-agent.key.invalid.<ms>`, next to the keys: the
+ * unfinished start of a key, kept so no byte is lost). They are key material: never exported, reported by the uninstall, removed by a purge.
+ */
+const KEY_BACKUP_RE = /^(wrapup|pack-agent)\.key\.invalid\.\d+$/;
+export const keyBackups = (root) => {
+  try {
+    return fs.readdirSync(path.join(root, "memory")).filter((n) => KEY_BACKUP_RE.test(n)).map((n) => `memory/${n}`);
+  } catch {
+    return [];
+  }
+};
 export const PACK_SETTINGS_REL = "memory/pack-settings.json";
 export const PACK_EPOCH_REL = "hooks/pack-settings-epoch.json";
 /** Transient state the packs keep (the session-start markers, later the current-plan pointers): listed like the rest. */
@@ -77,6 +91,9 @@ export function isExportExcluded(root, file) {
   };
   const target = real(path.resolve(root, String(file)));
   const base = real(root);
+  // a key backup (<key>.invalid.<ms> next to the keys) is excluded like the keys themselves, whether or not it exists yet
+  const inMemory = path.relative(path.join(base, "memory"), target);
+  if (KEY_BACKUP_RE.test(inMemory)) return true;
   return exportExcluded().some((rel) => {
     const ex = path.join(base, ...rel.split("/"));
     const r = path.relative(ex, target);
@@ -87,7 +104,7 @@ export function isExportExcluded(root, file) {
 
 /** What exists now of the packs' data, relative to the root: for the uninstall report ("left in place") and `packs status`. */
 export function uninstallLeftovers(root) {
-  const out = [];
+  const out = [...keyBackups(root)];
   for (const rel of exportExcluded()) {
     try {
       fs.lstatSync(path.join(root, ...rel.split("/")));
@@ -182,6 +199,16 @@ export function forgetProject(root, projectKey, { rm } = {}) {
     if (removeTree(dir, rm, why)) removed.push(s.id);
     else (failed.push(s.id), (reasons[s.id] = why.code ?? "error"));
   }
+  // The skill index for this project (state/packs/skill-index/<key>.json: skill names and trigger words; the usage log's scratch is keyed by
+  // session, hashed, and goes at purge or after two days).
+  const idx = guarded(root, ["state", "packs", "skill-index"]);
+  if (idx.dir && hasEntry(idx.dir, `${projectKey}.json`)) {
+    const why = {};
+    if (removeTree(path.join(idx.dir, `${projectKey}.json`), rm, why)) removed.push("skill-index");
+    else (failed.push("skill-index"), (reasons["skill-index"] = why.code ?? "error"));
+  }
+  // The usage log's per-session scratch that belongs to this project (turn counter, prompt hashes).
+  if (forgetState(root, projectKey) > 0) removed.push("skill-log-scratch");
   return { removed, failed, reasons };
 }
 
@@ -252,6 +279,10 @@ export function purgeAll(root, { key = true, settings = false, rm, beforeKeyDele
     }
   };
   removeStores();
+  // The key creator's backups of an unfinished key go with a purge that asks for the key (they are key material and no key by themselves).
+  if (key && mem.dir) {
+    for (const rel of keyBackups(root)) removeTree(path.join(root, ...rel.split("/")), rm);
+  }
   let keyRemoved = false;
   let keyKept = null;
   let recordsLeft = 0;
@@ -283,6 +314,9 @@ export function purgeAll(root, { key = true, settings = false, rm, beforeKeyDele
     const hk = guarded(root, ["hooks"]);
     if (hk.dir) removeTree(path.join(hk.dir, PACK_EPOCH_REL.split("/")[1]), rm);
   }
+  // The usage log's per-session scratch (prompt hashes, a snippet) goes with any purge, the key or not: it is data about prompts.
+  const scratch = guarded(root, ["state", "packs"]);
+  if (scratch.dir) removeTree(path.join(scratch.dir, "skill-log"), rm);
   // The packs' transient state (the session-start markers): gone with the rest.
   if (key) {
     const st = guarded(root, ["state"]);
