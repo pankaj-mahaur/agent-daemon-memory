@@ -1,8 +1,8 @@
 // The hook dispatcher's step tables (packs-2 P0.1a): one table per event, so a part adds a row instead of editing the
-// dispatcher. This module imports nothing: rows hold lazy `() => import()` bodies, so reading the table costs no more than
+// dispatcher. This module imports only the packs' data-only row manifest (packs/step-rows.mjs: data and lazy imports, nothing static): rows hold lazy `() => import()` bodies, so reading the table costs no more than
 // the dispatcher's own start (the tool.before path stays near node's own start-up).
 //
-// A row: { id, name, own, hosts, matcher, plugin, selfSkip, minLeftMs, after, run }
+// A row: { id, name, own, hosts, matcher, plugin, selfSkip, minLeftMs, after, run, prefetch? }
 //   id         "core.<name>": every row today is the dispatcher's own (core); a pack's rows will carry its pack name
 //   name       the step's name: what `pluginSkips` is asked, what the stop-state file is keyed by, and what ROUTES names
 //   own        only this package's own entries run it: the plugin credits no older dispatcher with it (OWN_ONLY_STEPS)
@@ -11,6 +11,7 @@
 //   plugin     null = on both entries; true = only the plugin's own entry; false = only ad's / the launcher's
 //   selfSkip   the body asks `pluginSkips` itself (at its own point), so the runner does not
 //   minLeftMs  Stop only: skipped when less than this is left of the shared deadline (STOP_DEADLINE_MS from process start)
+//   prefetch   Stop only, optional: (ctx) => starts background work before the chain runs (the handoff draft's git status); may return a cancel function the runner calls at the end; never blocks
 //   after      Stop only: runs after the chain even when an earlier row blocked; cannot block, its message is dropped
 //   run        async (ctx) => result; never throws out of the dispatcher (the runner catches where the old body did)
 //
@@ -21,10 +22,15 @@
 // config (host events, matchers, timeouts) and ad's own rows, which no table can derive; test/routes-set-equality.test.mjs
 // holds them to what they were and test/step-table.test.mjs checks the two agree.
 
+import { PACK_ROWS, PACK_TYPED_HANDLERS } from "../packs/step-rows.mjs";
+
 /** Stop's shared deadline: this long after the hook process started (the host's limit is 5 s; spike S5, docs/plans). */
 export const STOP_DEADLINE_MS = 4200;
 
-const core = (name, o = {}) => ({ id: `core.${name}`, name, own: false, hosts: null, matcher: null, plugin: null, selfSkip: false, minLeftMs: 0, after: false, ...o });
+// A pack's row: the same shape, the pack's name in the id. Its body is a lazy import of the pack's own module, so this table still imports nothing.
+const packRow = (pack, name, o = {}) => ({ id: `${pack}.${name}`, name, own: false, hosts: null, matcher: null, plugin: null, selfSkip: false, minLeftMs: 0, after: false, prefetch: null, ...o });
+
+const core = (name, o = {}) => ({ id: `core.${name}`, name, own: false, hosts: null, matcher: null, plugin: null, selfSkip: false, minLeftMs: 0, after: false, prefetch: null, ...o });
 
 export const STEP_TABLE = Object.freeze({
   // One table for both entries: ad's (the rules check, then the trust guard) and the plugin's (self-protection, then the guard).
@@ -35,6 +41,8 @@ export const STEP_TABLE = Object.freeze({
     // PreToolUse entry exists on Claude Code alone, and `pluginSkips` cannot tell another host's entries apart, so a row there could ask twice.
     core("work-mode-ask", { plugin: true, hosts: Object.freeze(["claude"]), selfSkip: true, run: (ctx) => import("./core/tool-before.mjs").then((m) => m.workModeAsk(ctx)) }),
     core("verify-guard", { own: true, selfSkip: true, run: (ctx) => import("./core/tool-before.mjs").then((m) => m.verifyGuard(ctx)) }),
+    // The packs' rows (packs/step-rows.mjs): the plan gate's write-time nudge, after the guard (a decision made before it wins).
+    ...(PACK_ROWS["tool.before"] ?? []),
   ]),
   "tool.after": Object.freeze([
     core("scheduled-hashes", { matcher: Object.freeze(["CronCreate", "ScheduleWakeup"]), run: (ctx) => import("./core/tool-after.mjs").then((m) => m.scheduledHashes(ctx)) }),
@@ -45,11 +53,15 @@ export const STEP_TABLE = Object.freeze({
   stop: Object.freeze([
     core("verify-stop", { run: (ctx) => import("../verify/stop.mjs").then((m) => m.stopStep(ctx)) }),
     core("wrapup-stop", { own: true, run: (ctx) => import("../wrapup/hooks.mjs").then((m) => m.stopStep(ctx)) }),
+    // The packs' rows (packs/step-rows.mjs): the handoff draft is an `after` row, last, so it runs even behind a block.
+    ...PACK_ROWS.stop,
   ]),
-  "pre.compact": Object.freeze([core("wrapup-snapshot", { own: true, run: (ctx) => import("./core/wrapup.mjs").then((m) => m.preCompact(ctx)) })]),
-  "session.mark": Object.freeze([core("wrapup-mark", { own: true, run: (ctx) => import("./core/wrapup.mjs").then((m) => m.sessionMark(ctx)) })]),
-  // ad's own dispatcher serves it today; reserved here so a pack's skill-use row has a table to join.
-  "skill.use": Object.freeze([]),
+  "pre.compact": Object.freeze([core("wrapup-snapshot", { own: true, run: (ctx) => import("./core/wrapup.mjs").then((m) => m.preCompact(ctx)) }), ...PACK_ROWS["pre.compact"]]),
+  "session.mark": Object.freeze([core("wrapup-mark", { own: true, run: (ctx) => import("./core/wrapup.mjs").then((m) => m.sessionMark(ctx)) }), ...PACK_ROWS["session.mark"]]),
+  // ad's own dispatcher serves its skill-use today.
+  // skill-log (Claude only): a Skill tool call, a typed /skill, a SKILL.md Read; own, so an ad install that has its own skill-use never double-runs it.
+  // It is served by the plugin's own hooks.json entries (scripts/build-host-packages.mjs), not by ROUTES: it needs the host's `if` filter.
+  "skill.use": Object.freeze([packRow("evolve", "skill-log", { own: true, hosts: Object.freeze(["claude"]), run: (ctx) => import("../packs/evolve/hooks.mjs").then((m) => m.skillLogStep(ctx)) })]),
 });
 
 /**
@@ -58,7 +70,11 @@ export const STEP_TABLE = Object.freeze({
  * for the extractor. `run` answers { systemMessage?, context? }, which joins the output. Empty until a pack registers one.
  * (Mutable on purpose: a pack's index fills it, a test injects a dummy and takes it out.)
  */
-export const TYPED_HANDLERS = [];
+export const TYPED_HANDLERS = [
+  ...PACK_TYPED_HANDLERS,
+  // The skill usage log's prompt observer (packs/evolve/hooks.mjs): it never claims a prompt; `match` does its work and answers false.
+  { name: "skill-log-prompt", own: true, observer: true, match: (prompt, host, source, ctx) => import("../packs/evolve/hooks.mjs").then((m) => m.promptObserver.match(prompt, host, source, ctx)), run: async () => ({}) },
+];
 
 /** The most one tail hook may take; a slower one adds nothing (session start must stay inside its host limit). */
 export const TAIL_HOOK_MAX_MS = 800;
@@ -71,6 +87,8 @@ export const TAIL_HOOK_MAX_MS = 800;
 export const SESSION_START_TAIL = [
   // The pack group (packs-2 3.5): the packs' one-line states, after the budget. Empty (and free) while no pack has a line.
   { name: "packs-group", run: (a) => import("../packs/session-group.mjs").then((m) => m.packGroupTail(a)) },
+  // The skill index's only builder (packs-2 4.4): a stat of the skill folders, a rebuild only on a change; it adds no text.
+  { name: "skill-index-refresh", run: (a) => import("../packs/evolve/hooks.mjs").then((m) => m.refreshTail(a)) },
 ];
 
 export const PHASES = Object.freeze({

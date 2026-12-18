@@ -10,6 +10,8 @@ export const MAX_IDS = 20;
 export const MAX_QUERY = 500;
 export const MAX_QUERY_TOKENS = 32;
 
+import { fromPacks } from "../packs/registry.mjs";
+
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const WRITES = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
 const SCOPE = { type: "string", enum: ["project", "global", "any"], description: "default any (this project's notes and notes accepted as global)" };
@@ -177,16 +179,51 @@ export const WRAPUP_TOOLS = Object.freeze([
   {
     name: "wrapup_submit",
     title: "Submit wrap-up proposals",
-    description: "Only after wrapup_brief: stores up to 8 proposals for the user's review. Kinds: skill-new, skill-update, skill-lesson, skill-retire, doc-update, doc-new, learning, handoff, test-gap, rule-suggest, memory-file, recurring-mistake, memory-stale, backlog-item, eval-case, setup-hint. They are validated, scrubbed and checked in code; nothing is applied until the user accepts it in their own terminal.",
+    description: "Only after wrapup_brief: stores up to 8 proposals for the user's review: at most 3 that are not a learning or a recurring-mistake (those two are unlimited within the 8); past the 3 the lowest-risk are kept (order breaks ties within a tier) and the rest are dropped. Kinds: skill-new, skill-update, skill-lesson, skill-retire, doc-update, doc-new, learning, handoff, test-gap, rule-suggest, memory-file, recurring-mistake, memory-stale, backlog-item, eval-case, setup-hint. They are validated, scrubbed and checked in code; nothing is applied until the user accepts it in their own terminal.",
     inputSchema: closed({ brief_id: { type: "string", maxLength: 160, description: "the brief_id from the brief" }, proposals: { type: "array", maxItems: 12, items: { type: "object" }, description: "the proposals, as the brief's schema says" } }, ["proposals"]),
     annotations: { title: "Submit wrap-up proposals", ...PENDING_ONLY },
   },
 ]);
+
+// The flow pack's tool names (mcp/flow-tools.mjs FLOW_TOOLS, listed only with `--packs flows`). They are written out here so this module does not
+// load the flow pack; test/packs-registry.test.mjs holds the list to FLOW_TOOLS.
+export const FLOW_TOOL_NAMES = Object.freeze(["flow_start", "flow_step", "flow_finish", "flow_runs", "flow_evolve"]);
+
+/**
+ * The packs' tool rows this server accepts, in pack order. `rows`: [{ pack, item: { def, call } }]; `core`: the names already taken.
+ * A pack tool may not take a core tool's name (it would shadow it in the server's dispatch) or another pack tool's name. It fails closed, per
+ * tool: the colliding row is skipped, one line goes to stderr (`warn`), and every other tool keeps working. (One bad row must not take the
+ * whole memory server down; test/packs-registry.test.mjs holds the shipped packs to skipping nothing.)
+ */
+export function acceptPackTools(rows, core, warn = (line) => process.stderr.write(`${line}\n`)) {
+  const taken = new Set(core);
+  const kept = [];
+  for (const row of rows) {
+    const name = row?.item?.def?.name;
+    if (typeof name !== "string" || typeof row.item.call !== "function") {
+      warn(`pack ${row?.pack}: a tool row without a name and a call is skipped`);
+      continue;
+    }
+    if (taken.has(name)) {
+      warn(`pack ${row.pack}: tool ${JSON.stringify(name)} collides with another tool and is skipped`);
+      continue;
+    }
+    taken.add(name);
+    kept.push(row);
+  }
+  return kept;
+}
+
+// The packs' tools (packs/<pack>/index.mjs `tools`: [{ def, call }]): listed after the wrap-up tools in every capture mode. They are not
+// capture, and each pack gates itself (packs.enabled). `call` is the handler memory-server.mjs runs; it is not part of the listing.
+// PACK_TOOL_ROWS are the accepted rows (what the server dispatches), PACK_TOOLS their defs (what it lists).
+export const PACK_TOOL_ROWS = Object.freeze(acceptPackTools(fromPacks("tools"), [...TOOLS, ...RECORD_TOOLS, ...WRAPUP_TOOLS, ...FLOW_TOOL_NAMES.map((name) => ({ name }))].map((t) => t.name)));
+export const PACK_TOOLS = Object.freeze(PACK_TOOL_ROWS.map((x) => x.item.def));
 
 export const CAPTURE_MODES = Object.freeze(["auto", "tools", "hooks", "off"]);
 
 /** The tools a server lists: the record tools only with --capture tools or auto (the default); the wrap-up tools unless off. */
 export function toolsFor(capture = "auto") {
   const base = capture === "tools" || capture === "auto" ? [...TOOLS, ...RECORD_TOOLS] : [...TOOLS];
-  return capture === "off" ? base : [...base, ...WRAPUP_TOOLS];
+  return [...(capture === "off" ? base : [...base, ...WRAPUP_TOOLS]), ...PACK_TOOLS];
 }

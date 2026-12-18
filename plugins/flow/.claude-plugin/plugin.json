@@ -1,6 +1,6 @@
 {
   "name": "flow",
-  "version": "3.4.1",
+  "version": "3.5.0",
   "description": "agent-daemon-memory flows: Typed presets for Claude Code (build, iterate, critique, parallel, fix, project) that run in a guarded git workspace and apply back per file, with undo.",
   "author": {
     "name": "Agent Daemon",
@@ -18,7 +18,7 @@
   "dependencies": [
     {
       "name": "agent-daemon-memory",
-      "version": ">=3.4.0-0 <4"
+      "version": ">=3.5.0-0 <4"
     }
   ]
 }

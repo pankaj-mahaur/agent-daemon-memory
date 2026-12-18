@@ -20,6 +20,8 @@ export const EXPIRY_DAYS = 14;
 export const RESTORE_DAYS = 7;
 /** At most this many proposals per session (the validator drops the rest) and pending in all. */
 export const MAX_PER_SESSION = 8;
+/** Of those, at most this many may be non-learning proposals (a skill, a doc, a handoff, a pack's kind: D6, the review load). Learnings do not count. */
+export const MAX_NONLEARNING_PER_SESSION = 3;
 export const MAX_PENDING = 30;
 /** Flagged proposals wait apart from the 30: junk that screens as flagged can't fill the queue and block real wrap-ups, and it is capped itself. */
 export const MAX_FLAGGED = 20;
