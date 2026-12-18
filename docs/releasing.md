@@ -57,8 +57,8 @@ These need the owner's accounts. Nothing in the repository can do them.
    `validate-plugin.yml` with `--ref release/memory-v<version>`).
    Opening the pull request needs Settings → Actions → General → Workflow
    permissions → "Allow GitHub Actions to create and approve pull requests" (off
-   by default; while it is off the job still passes and prints the `gh pr create`
-   command to run by hand).
+   by default and still off: the job passes and prints the `gh pr create`
+   command to run by hand, see step 6).
    A pull request opened with `GITHUB_TOKEN` gets no `pull_request` workflows, so
    required checks never report on it by themselves. Start them with
    `gh workflow run test.yml --ref release/memory-v<version>` (the job already
@@ -83,24 +83,53 @@ These need the owner's accounts. Nothing in the repository can do them.
    `agent-daemon-memory-<version>.tgz`, and `server.json` and the plugin
    manifests in `hosts/claude-code` carry the same version.
 6. **Real run.** Run workflow again from `main`, `dry_run` unchecked,
-   `dist_tag` `beta`. The publish job:
-   - publishes `agent-daemon-memory@<version>` with provenance on `beta`,
+   `dist_tag` `beta` or `latest` (`latest` only on the owner's explicit OK; the same
+   run is `gh workflow run release-memory.yml --ref main -f dry_run=false -f dist_tag=<tag>`). The publish job:
+   - publishes `agent-daemon-memory@<version>` with provenance on the chosen tag,
    - creates the GitHub release `memory-v<version>` on the built commit (marked
      prerelease for a beta),
    - pushes the mirrors that are configured,
    - commits `chore(marketplace): the Claude Code plugin tree of <version>` to
      `main`. The ruleset on `main` refuses that push, so it pushes the same commit to
-     `release/memory-v<version>`, opens a pull request to `main` and dispatches CI on
-     the branch (a warning in the log says so). Merge that pull request (see step 3): until then
+     `release/memory-v<version>` and dispatches CI on the branch (a warning in the log
+     says so). It then tries to open the pull request. In 3.5.0 and 3.5.1 it could not
+     (Actions may not create pull requests here), so plan to open it by hand:
+     `gh pr create --repo pankaj-mahaur/agent-daemon-memory --base main --head release/memory-v<version> --title "chore(marketplace): the Claude Code plugin tree of <version>"`.
+     Check that `test.yml` and `validate-plugin.yml` ran on that branch; if not, start them:
+     `gh workflow run test.yml --ref release/memory-v<version>` and
+     `gh workflow run validate-plugin.yml --ref release/memory-v<version>`.
+     When they pass, squash-merge the pull request (see step 3): until then
      marketplace users still get the previous plugin.
-7. **Verify.**
-   - `npm view agent-daemon-memory dist-tags` shows `beta: <version>` (and
-     `latest` unchanged).
+   - npm can take a few minutes after the publish before `npm view` shows the version.
+     The job log line `+ agent-daemon-memory@<version>` is the proof of the publish.
+7. **Plugin tags.** On the merged tree commit (the squash commit on `main`), create annotated
+   tags for both plugins and push them:
+   ```sh
+   git fetch origin main && git checkout origin/main
+   git tag -a agent-daemon-memory--v<version> -m "agent-daemon-memory <version>"
+   git tag -a flow--v<version> -m "flow <version>"
+   git push origin agent-daemon-memory--v<version> flow--v<version>
+   ```
+   The "release tags" ruleset locks them once pushed, so check the commit first.
+8. **Git sources.** Only a git source makes Claude Code enforce flow's dependency range, and it
+   needs the tags from step 7. Build the marketplace file with the sources, copy it in, validate
+   and merge it as a pull request:
+   ```sh
+   node scripts/build-host-packages.mjs --target claude-code \
+     --git-sources https://github.com/pankaj-mahaur/agent-daemon-memory.git --out <dir>
+   cp <dir>/.claude-plugin/marketplace.json .claude-plugin/marketplace.json
+   T=$(mktemp -d); HOME=$T CLAUDE_CONFIG_DIR=$T/.claude claude plugin validate --strict .
+   ```
+   Open a branch and a pull request with that one file, run `test.yml` and `validate-plugin.yml`
+   on it, then merge. Each entry now carries `ref` and `sha` for its tag.
+9. **Verify.**
+   - `npm view agent-daemon-memory dist-tags` shows the tag you published as `<version>` (a
+     `beta` release leaves `latest` unchanged; `latest` leaves `beta` where it was).
    - In Claude Code: `/plugin marketplace add pankaj-mahaur/agent-daemon-memory`,
      then `/plugin install agent-daemon-memory@agent-daemon`. The plugin shows
      the new version.
-   - On a clean machine (or a fresh user account): `npx agent-daemon-memory@beta install`,
-     then `npx agent-daemon-memory@beta doctor`.
+   - On a clean machine (or a fresh user account): `npx agent-daemon-memory@<tag> install`,
+     then `npx agent-daemon-memory@<tag> doctor` (`<tag>` is `beta`, or `latest`).
 
 **At launch (the first `latest` release):** done in 3.5.1. The docs and README use the plain
 `npx agent-daemon-memory …`, because the untagged package name resolves to `latest`, and
@@ -125,9 +154,11 @@ again from `main`'s new tip.
   the version on npm and skips. `release` replaces the assets of an existing
   GitHub release (`gh release upload --clobber`), re-pushes the mirrors (no change
   means no commit), and commits the plugin tree only if it differs.
-- The plugin tree ended as a branch without a pull request (the job warned):
+- The plugin tree ended as a branch without a pull request (the job warned, as it did for
+  3.5.0 and 3.5.1):
   `gh pr create --repo pankaj-mahaur/agent-daemon-memory --base main --head release/memory-v<version> --title "chore(marketplace): the Claude Code plugin tree of <version>"`,
-  then merge it (step 3).
+  then run CI on the branch and merge it (steps 3 and 6). Steps 7 and 8 (tags, git sources)
+  come after that merge.
 - You can't recover the version (a bad package is already on npm): fix it in a
   new version and see Rollback.
 
