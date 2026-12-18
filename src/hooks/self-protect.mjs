@@ -1988,7 +1988,28 @@ const blankStrings = (v, depth = 0) => (typeof v === "string" ? v.replace(new Re
 const hasExoticBlank = (v, depth = 0) => (typeof v === "string" ? EXOTIC_BLANK.test(v) : depth < 6 && Array.isArray(v) ? v.some((x) => hasExoticBlank(x, depth + 1)) : depth < 6 && v && typeof v === "object" ? Object.values(v).some((x) => hasExoticBlank(x, depth + 1)) : false);
 const STRICTNESS = { deny: 2, ask: 1 };
 
+// A command that deletes, moves or links files: if the check itself fails on one, it is not let through unchecked.
+const DESTRUCTIVE_TEXT = /(?:^|[\s;&|(`$])(?:sudo\s+)?(?:rm|rmdir|unlink|shred|mv|ln|find|xargs|trash|trash-put|gio|remove-item|ri|del|erase|rd|move-item)(?=\s|$)/i;
+const PROTECTED_TEXT = /~|\$\{?HOME|\.claude|\.codex|\.config|\.agent-d|CLAUDE_CONFIG_DIR|CODEX_HOME|XDG_CONFIG_HOME|AD_ROOT|^\s*\S+\s+.*\/\s*$/i;
+
 export function selfProtect(input, opts = {}) {
+  try {
+    return selfProtectChecked(input, opts);
+  } catch (err) {
+    const text = (() => {
+      try {
+        return JSON.stringify(input?.tool_input ?? "");
+      } catch {
+        return "";
+      }
+    })();
+    if (!DESTRUCTIVE_TEXT.test(text)) throw err;
+    const why = `the self-protection check failed on a command that deletes, moves or links files (${String(err?.message ?? err).slice(0, 80)})`;
+    return { decision: PROTECTED_TEXT.test(text) ? "deny" : "ask", class: "c", why };
+  }
+}
+
+function selfProtectChecked(input, opts) {
   const first = selfProtectOne(input, opts);
   if (first?.decision === "deny" || !hasExoticBlank(input?.tool_input) || !SHELL_TOOLS.test(callOf(input, { host: opts.host ?? "claude", platform: opts.platform ?? process.platform }).tool)) return first;
   const second = selfProtectOne({ ...input, tool_input: blankStrings(input.tool_input) }, opts);
