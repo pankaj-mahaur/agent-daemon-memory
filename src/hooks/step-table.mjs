@@ -41,6 +41,8 @@ export const STEP_TABLE = Object.freeze({
     // PreToolUse entry exists on Claude Code alone, and `pluginSkips` cannot tell another host's entries apart, so a row there could ask twice.
     core("work-mode-ask", { plugin: true, hosts: Object.freeze(["claude"]), selfSkip: true, run: (ctx) => import("./core/tool-before.mjs").then((m) => m.workModeAsk(ctx)) }),
     core("verify-guard", { own: true, selfSkip: true, run: (ctx) => import("./core/tool-before.mjs").then((m) => m.verifyGuard(ctx)) }),
+    // The packs' rows (packs/step-rows.mjs): the plan gate's write-time nudge, after the guard (a decision made before it wins).
+    ...(PACK_ROWS["tool.before"] ?? []),
   ]),
   "tool.after": Object.freeze([
     core("scheduled-hashes", { matcher: Object.freeze(["CronCreate", "ScheduleWakeup"]), run: (ctx) => import("./core/tool-after.mjs").then((m) => m.scheduledHashes(ctx)) }),

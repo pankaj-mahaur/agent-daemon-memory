@@ -6,12 +6,20 @@
 //
 // `PACK_TYPED_HANDLERS` are the prompt.submit typed handlers: { name, own, match(prompt, host, source), run(ctx) } (hooks/core/prompt-submit.mjs).
 
+// The tools that can write a file (the plan guard's matcher: a Read or a Grep never loads the gate). Shells count for an apply_patch.
+const PLAN_WRITE_TOOLS = Object.freeze(["Write", "Edit", "MultiEdit", "NotebookEdit", "apply_patch", "ApplyPatch", "Bash", "PowerShell", "shell", "shell_command", "exec_command", "local_shell", "exec", "container.exec"]);
 const row = (pack, name, o) => ({ id: `${pack}.${name}`, name, own: false, hosts: null, matcher: null, plugin: null, selfSkip: false, minLeftMs: 0, after: false, prefetch: null, ...o });
 
 /** event -> rows, appended after the core rows of that event. */
 export const PACK_ROWS = Object.freeze({
   // The handoff draft: last in the Stop table, runs even when an earlier row blocked, cannot block, needs 600 ms of the shared deadline.
-  stop: Object.freeze([row("handoff", "handoff-draft", { after: true, minLeftMs: 600, prefetch: (ctx) => import("./handoff/steps.mjs").then((m) => m.stopDraftPrefetch(ctx)), run: (ctx) => import("./handoff/steps.mjs").then((m) => m.stopDraft(ctx)) })]),
+  // The plan gate (PL3): plan-guard counts the session's product-code writes and nudges once, asks once in plan-only; plan-stop blocks once
+  // in plan-only and otherwise only records the line count. Both fail open. plan-stop needs 800 ms of the shared deadline.
+  "tool.before": Object.freeze([row("plan", "plan-guard", { matcher: PLAN_WRITE_TOOLS, run: (ctx) => import("./plan/gate.mjs").then((m) => m.planGuard(ctx)) })]),
+  stop: Object.freeze([
+    row("plan", "plan-stop", { minLeftMs: 800, run: (ctx) => import("./plan/gate.mjs").then((m) => m.planStop(ctx)) }),
+    row("handoff", "handoff-draft", { after: true, minLeftMs: 600, prefetch: (ctx) => import("./handoff/steps.mjs").then((m) => m.stopDraftPrefetch(ctx)), run: (ctx) => import("./handoff/steps.mjs").then((m) => m.stopDraft(ctx)) }),
+  ]),
   "pre.compact": Object.freeze([row("handoff", "handoff-draft-compact", { run: (ctx) => import("./handoff/steps.mjs").then((m) => m.compactDraft(ctx)) })]),
   "session.mark": Object.freeze([row("handoff", "handoff-end", { run: (ctx) => import("./handoff/steps.mjs").then((m) => m.endStamp(ctx)) })]),
 });

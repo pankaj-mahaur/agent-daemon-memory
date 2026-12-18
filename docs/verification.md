@@ -42,7 +42,7 @@ Verification follows the session's work mode (`/agent-daemon-memory:mode`); ever
 | Mode | `verify run` | `verify trust` |
 |---|---|---|
 | `read-only` | shows the plan; runs no repository scripts | tamper flags only (a git read); no mutation |
-| `plan-only` | shows the plan, as `verify-plan` | tamper flags only; no mutation |
+| `plan-only` | shows the plan, as `verify-plan` | tamper flags only; no mutation (the plan gate's counterpart: it asks once before the first product-code write with no approved plan, and blocks one Stop; [plan](plan.md#the-gate)) |
 | `auto` (the default) | the 60-second agent budget (`verify-run` still asks for the full plan) | flags, and mutation in a 60-second box |
 | `nonstop` | the full plan without pausing; trust flags are recorded in the summary instead of asking | flags, and mutation in a 5-minute box |
 | any other mode | as `auto` | as `auto` |
