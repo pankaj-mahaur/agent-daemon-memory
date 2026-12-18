@@ -5,8 +5,7 @@
 
 import path from "node:path";
 import { projectIdOf } from "../memory/projects.mjs";
-
-const SEG = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+import { KEY_SEG as SEG } from "./project-key-read.mjs";
 
 /** → the key for a project folder, or null (no folder, no id yet and not creating, or an id that is not a plain name). */
 export function packProjectKey(cwd, { create = false, env = process.env } = {}) {

@@ -208,7 +208,8 @@ test("dedup: a skill draft at 70% or more of an existing skill becomes an update
   const draft = (name, description, body) => ({ kind: "skill-new", title: `skill ${name}`, evidence: ["rename parse to parseText"], target: name, body: `---\nname: ${name}\ndescription: ${description}\n---\n${body}\n` });
   await send(id, [
     draft("cut-release", desc, "release release release tag version changelog publish bump"),
-    draft("tag-and-notes", "Use when the user asks to tag a release and bump the version for the deployment pipeline artifact", "release tag version pipeline artifact"),
+    // (0.60 overlap, and only 1 of its 3 trigger phrases fires release-helper: under the evolve pack's half-of-them dedupe, E3)
+    draft("tag-and-notes", "Use when the deployment pipeline artifact build fails. Tag a release and bump the version for the pipeline artifact. Rerun the failed pipeline stage", "release tag version changelog bump"),
     draft("unrelated-thing", "Use when debugging the colour palette of the design system tokens", "palette tokens colour contrast"),
   ]);
   // (at most 3 non-learning proposals per session: the same-name draft is sent in a second session)

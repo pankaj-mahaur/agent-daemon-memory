@@ -14,7 +14,10 @@ export const BUDGET_MS = {
   "session.start": { linux: 250, macos: 350, windows: 900 },
   "prompt.submit": { linux: 250, macos: 350, windows: 900 },
   // The session-end learning loop (src/wrapup): the Stop step does one small file read and answers {} when the session is no end.
-  stop: { linux: 150, macos: 200, windows: 400 },
+  // Windows 500 (was 400): a Stop runs up to 4 git processes (the fingerprint's read-tree, add, write-tree and the handoff's
+  // status), each 50-80 ms to start on Windows; after both Stop speed-ups CI measured work p50 375-521 ms against 360 allowed
+  // (run 50297023941). Linux and macOS are unchanged.
+  stop: { linux: 150, macos: 200, windows: 500 },
 };
 // `node -e 0` p50 on the machines the budgets were set for (S-PERF: Windows 188–252 ms).
 const FLOOR_REF_MS = { linux: 45, macos: 60, windows: 220 };

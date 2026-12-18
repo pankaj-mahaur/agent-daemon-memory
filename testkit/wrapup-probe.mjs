@@ -23,6 +23,9 @@ fs.writeFileSync(path.join(project, "docs", "usage.md"), "# Usage\n\nCall parse(
 const { armTestSeams } = await load("memory/gate-env.mjs");
 armTestSeams();
 const svc = await load("memory/review-service.mjs");
+// A skill a retire rule allows (E4's beforeApply re-checks the rules at apply): the code it names is gone ("code-gone"), so the
+// retire scenarios reach the guard each one is about, not the rule check in front of it.
+const RETIRABLE = (name) => `---\nname: ${name}\ndescription: Use when pinning the old thing\n---\nBody for \`lib/gone-for-good.mjs\`.\n`;
 const realToken = async () => (await svc.reviewToken({ env: {}, isTTY: () => true, ancestry: () => ({ verdict: "terminal", root: "x" }) })).token;
 const store = await load("wrapup/store.mjs");
 const { applyProposal, undoProposal } = await load("wrapup/apply.mjs");
@@ -397,7 +400,7 @@ switch (scenario) {
     const places = await load("wrapup/places.mjs");
     const dir = path.join(project, ".claude", "skills", "old-skill");
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, "SKILL.md"), "---\nname: old-skill\ndescription: Use when pinning the old thing\n---\nBody.\n");
+    fs.writeFileSync(path.join(dir, "SKILL.md"), RETIRABLE("old-skill"));
     const tree = places.skillTree(dir).tree;
     const p = store.addProposal(project, { ...base, kind: "skill-retire", target: "old-skill", scope: "project", base_sha256: tree });
     fs.appendFileSync(path.join(dir, "SKILL.md"), "the user's own line\n");
@@ -410,7 +413,7 @@ switch (scenario) {
     const places = await load("wrapup/places.mjs");
     const outside = path.join(home, "outside-skill");
     fs.mkdirSync(outside, { recursive: true });
-    fs.writeFileSync(path.join(outside, "SKILL.md"), "---\nname: linked\ndescription: x\n---\nbody\n");
+    fs.writeFileSync(path.join(outside, "SKILL.md"), RETIRABLE("linked"));
     fs.mkdirSync(path.join(project, ".claude", "skills"), { recursive: true });
     fs.symlinkSync(outside, path.join(project, ".claude", "skills", "linked"));
     const p = store.addProposal(project, { ...base, kind: "skill-retire", target: "linked", scope: "project", base_sha256: places.skillTree(outside).tree });
@@ -423,7 +426,7 @@ switch (scenario) {
     const places = await load("wrapup/places.mjs");
     const dir = path.join(project, ".claude", "skills", "old-skill");
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, "SKILL.md"), "---\nname: old-skill\ndescription: Use when pinning the old thing\n---\nBody.\n");
+    fs.writeFileSync(path.join(dir, "SKILL.md"), RETIRABLE("old-skill"));
     const p = store.addProposal(project, { ...base, kind: "skill-retire", target: "old-skill", scope: "project", base_sha256: places.skillTree(dir).tree });
     const token = await realToken();
     await applyProposal(project, p.id, { token });

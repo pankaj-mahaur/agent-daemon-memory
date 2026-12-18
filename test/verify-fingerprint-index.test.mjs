@@ -130,7 +130,7 @@ for (const flag of ["--assume-unchanged", "--skip-worktree"]) {
 test("plainGitDir answers a plain repository and leaves every odd case to git", () => {
   const dir = repo();
   try {
-    const real = fs.realpathSync(dir);
+    const real = fs.realpathSync.native(dir); // (native: a Windows 8.3 short name such as RUNNER~1 is expanded, as plainGitDir does)
     assert.deepEqual(plainGitDir(path.join(dir, "src", "deep")), { gitDir: path.join(real, ".git"), top: real });
     const cfg = path.join(dir, ".git", "config");
     const base = fs.readFileSync(cfg, "utf8");

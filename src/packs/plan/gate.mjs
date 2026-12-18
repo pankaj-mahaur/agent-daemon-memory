@@ -188,8 +188,9 @@ async function context({ session, cwd, env, root: given = null, project: givenPr
   }
   const level = gateLevel(setting, modes);
   if (level === "off") return null;
-  const { packProjectKey } = await import("../project-key.mjs");
-  const project = givenProject ?? packProjectKey(cwd, { create: false, env });
+  // read-only and lock-free: this runs on every write, so it must not load the registry writer (startup.test)
+  const { readProjectKey } = await import("../project-key-read.mjs");
+  const project = givenProject ?? readProjectKey(cwd, { env });
   let record = null;
   let approved = null;
   if (project) {
