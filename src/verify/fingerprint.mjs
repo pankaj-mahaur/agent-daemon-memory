@@ -234,7 +234,9 @@ export function treeOf(dir, { env = process.env, timeoutMs = 30000, deadline = I
 const started = new Map(); // key -> { promise, cancel }
 const startKey = (dir, env) => `${path.resolve(dir)}\0${env?.HOME ?? ""}`;
 
-export function startTreeOf(dir, { env = process.env, deadline = Infinity, timeoutMs = 30000 } = {}) {
+// `gate` (optional): a promise of whether the Stop fingerprints at all (verify/stop.mjs shouldFingerprint). Only `read-tree HEAD` runs
+// before it answers; it writes nothing but the temporary index. `add -A`, the call that writes objects, waits for a yes.
+export function startTreeOf(dir, { env = process.env, deadline = Infinity, timeoutMs = 30000, gate = null } = {}) {
   const key = startKey(dir, env);
   if (started.has(key)) return;
   const track = { cancelled: false, current: null };
@@ -248,6 +250,7 @@ export function startTreeOf(dir, { env = process.env, deadline = Infinity, timeo
       const run = safeGitAsync(dir, env);
       let sha = "";
       for (const args of TREE_STEPS) {
+        if (args === TREE_STEPS[1] && gate && !(await Promise.resolve(gate).catch(() => false))) track.cancelled = true;
         if (track.cancelled) return null;
         track.current = run(args, { extra: e, timeout: left() });
         sha = (await track.current).trim();

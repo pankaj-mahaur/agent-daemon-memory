@@ -269,3 +269,22 @@ test("startTreeOf: a verify folder that can't be resolved is a null, never an un
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("startTreeOf with a gate that says no: only read-tree runs, add -A never does (no loose object for a new file), null", async () => {
+  const dir = repo();
+  try {
+    git(dir, ["add", "-A"]);
+    commit(dir);
+    const text = `fresh ${Date.now()}`;
+    fs.writeFileSync(path.join(dir, "fresh.js"), text);
+    const sha = execFileSync("git", ["hash-object", "--stdin"], { cwd: dir, input: text, encoding: "utf8" }).trim();
+    startTreeOf(dir, { gate: Promise.resolve(false) });
+    assert.equal(await takeStartedTree(dir), null);
+    assert.equal(fs.existsSync(path.join(dir, ".git", "objects", sha.slice(0, 2), sha.slice(2))), false);
+    assert.deepEqual(fs.readdirSync(verifyDir(dir)).filter((f) => f.startsWith("tree-")), []);
+    startTreeOf(dir, { gate: Promise.resolve(true) });
+    assert.equal(await takeStartedTree(dir), treeOf(dir), "a yes is the plain fingerprint");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

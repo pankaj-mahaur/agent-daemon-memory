@@ -172,11 +172,14 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
       const [{ shouldFingerprint, DEADLINE_MS }, fp, { stopDeadline }] = await Promise.all([import("../verify/stop.mjs"), import("../verify/fingerprint.mjs"), import("./stop-steps.mjs")]);
       const t0 = Date.now();
       const deadline = Math.min(stopDeadline({ fromProcessStart: processStart }), t0 + DEADLINE_MS);
-      // verify-stop's own gates (stopcheck off, read-only or plan-only, a folder too big, a reads-only session, no time): a Stop that
-      // would not fingerprint runs no git here either.
-      if (!(await shouldFingerprint(input, cwd, process.env, { deadline, sharedBinds: true, t0 }))) return;
+      // verify-stop's own gates (stopcheck off, read-only or plan-only, a folder too big, a reads-only session, no time). The cheap
+      // input ones decide before any git; the file reads (settings, mode, state, transcript) run while `read-tree HEAD` does, and
+      // `add -A` (the call that writes objects) waits for their yes. A Stop that would not fingerprint writes nothing to the repository.
+      if (input?.stop_hook_active === true || input?.agent_id || input?.agent_type || !input?.session_id) return;
       startedTree = true;
-      fp.startTreeOf(cwd, { env: process.env, deadline });
+      // (a microtask later: startTreeOf spawns read-tree first, then the gate's file reads run)
+      const gate = Promise.resolve().then(() => shouldFingerprint(input, cwd, process.env, { deadline, sharedBinds: true, t0 })).then(Boolean, () => false);
+      fp.startTreeOf(cwd, { env: process.env, deadline, gate });
     } catch {
       // verify-stop fingerprints the folder itself
     }
