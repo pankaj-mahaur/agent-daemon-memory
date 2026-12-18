@@ -91,8 +91,13 @@ function checkPackRow(row, pack, taken) {
 const isAugment = (item) => !!item && Array.isArray(item.augment);
 const AUGMENT_KEYS = new Set(["augment", "validate", "resolve", "beforeApply", "afterApply"]);
 const AUGMENT_PHASES = Object.freeze(["validate", "resolve", "beforeApply", "afterApply"]);
-/** The only fields a resolve augment may add to a proposal (`{ ok: true, stamp: { gate } }`): data the record's signature then covers. */
-export const STAMP_KEYS = Object.freeze(["gate"]);
+/**
+ * The only fields a resolve augment may add to a proposal (`{ ok: true, stamp: { gate } }`): data the record's signature then covers. Each has
+ * its OWNER, the one pack that may stamp it, and the kinds the stamped proposal may be (after any rewrite): another pack's stamp, or a stamp on
+ * another kind, is dropped.
+ */
+export const STAMPS = Object.freeze({ gate: Object.freeze({ pack: "evolve", kinds: Object.freeze(["skill-update", "skill-lesson"]) }) });
+export const STAMP_KEYS = Object.freeze(Object.keys(STAMPS));
 
 /** Throws on a malformed augment row: the same strictness as a kind row (unknown key, wrong type, no function, an unknown kind). */
 function checkAugmentRow(item, pack, rows) {
@@ -195,6 +200,8 @@ export const digestGroup = (kind) => KINDS[kind]?.pack ?? GROUP[KINDS[kind]?.fam
 export const slotOf = (kind, slot) => KINDS[kind]?.[slot];
 /** The augment rows' functions for one phase ("validate" | "resolve" | "beforeApply" | "afterApply") on one kind, in pack order. */
 export const augmentsFor = (kind, phase) => AUGMENTS_NOW.filter((a) => a.kind === kind && typeof a[phase] === "function").map((a) => a[phase]);
+/** The same rows with the pack each came from: [{ pack, fn }]. */
+export const augmentEntriesFor = (kind, phase) => AUGMENTS_NOW.filter((a) => a.kind === kind && typeof a[phase] === "function").map((a) => ({ pack: a.pack, fn: a[phase] }));
 
 /**
  * Test seam: add pack-shaped rows for the life of one test file (node --test only; production reads the packs' index files).
