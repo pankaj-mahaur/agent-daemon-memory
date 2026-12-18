@@ -51,6 +51,16 @@ export async function runStopSteps(given, steps = STEPS) {
   const lines = [];
   let answer = null;
   const left = () => ctx.deadline - Date.now();
+  // A step's `prefetch` starts background work (a git call) before the chain, so it overlaps the steps before it. Awaited here only for its
+  // start (a settings read and an import); the work itself is the step's to collect, and a prefetch never blocks or fails the Stop.
+  for (const step of steps) {
+    if (!step.prefetch || (step.minLeftMs && left() < step.minLeftMs)) continue;
+    try {
+      await step.prefetch(ctx);
+    } catch {
+      // the step does the work itself
+    }
+  }
   for (const step of steps) {
     if (step.after) continue;
     if (step.minLeftMs && left() < step.minLeftMs) continue;

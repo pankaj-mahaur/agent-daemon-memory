@@ -12,6 +12,16 @@ export async function stopDraft(ctx) {
   return null;
 }
 
+/** Before the Stop's steps run: start the draft's `git status` in the background, so it overlaps verify's fingerprint. Same gates as the draft. */
+export async function stopDraftPrefetch(ctx) {
+  const env = ctx.env ?? process.env;
+  const { packSetting } = await import("../settings.mjs");
+  if (packSetting("packs.enabled", { env }) === "off" || packSetting("handoff.draft", { env }) === "off") return;
+  const { prefetchSnapshot } = await import("../git-facts.mjs");
+  const end = Number.isFinite(ctx.deadline) ? ctx.deadline - 150 : Date.now() + 1500; // as captureFacts: 150 ms for the write and the exit
+  prefetchSnapshot(String(ctx.cwd || ctx.input?.cwd || process.cwd()), { deadline: end, env });
+}
+
 export async function compactDraft(ctx) {
   const input = ctx.input ?? {};
   const cwd = String(input.cwd || ctx.projectDir?.(input, ctx.host) || process.cwd());

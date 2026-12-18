@@ -14,7 +14,9 @@ test("handoff-draft-stop-budget: every git call sleeps 3 s; the Stop ends under 
   assert.equal(r.status, 0, r.stderr);
   assert.equal(typeof out, "object");
   assert.ok(ms < STOP_DEADLINE_MS, `ended in ${ms} ms, under ${STOP_DEADLINE_MS} ms`);
-  assert.equal(w.handoffFiles().length, 0, "no time for git: no draft, and nothing broken");
+  // The draft's git status is prefetched at the start of the Stop and overlaps verify's slow calls, so it may still land in time; what
+  // must hold is the deadline, the JSON, and at most one draft.
+  assert.ok(w.handoffFiles().length <= 1, "at most one draft, and nothing broken");
 });
 
 test("with git at its normal speed the same Stop writes the draft", () => {

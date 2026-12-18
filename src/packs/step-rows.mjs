@@ -6,12 +6,12 @@
 //
 // `PACK_TYPED_HANDLERS` are the prompt.submit typed handlers: { name, own, match(prompt, host, source), run(ctx) } (hooks/core/prompt-submit.mjs).
 
-const row = (pack, name, o) => ({ id: `${pack}.${name}`, name, own: false, hosts: null, matcher: null, plugin: null, selfSkip: false, minLeftMs: 0, after: false, ...o });
+const row = (pack, name, o) => ({ id: `${pack}.${name}`, name, own: false, hosts: null, matcher: null, plugin: null, selfSkip: false, minLeftMs: 0, after: false, prefetch: null, ...o });
 
 /** event -> rows, appended after the core rows of that event. */
 export const PACK_ROWS = Object.freeze({
   // The handoff draft: last in the Stop table, runs even when an earlier row blocked, cannot block, needs 600 ms of the shared deadline.
-  stop: Object.freeze([row("handoff", "handoff-draft", { after: true, minLeftMs: 600, run: (ctx) => import("./handoff/steps.mjs").then((m) => m.stopDraft(ctx)) })]),
+  stop: Object.freeze([row("handoff", "handoff-draft", { after: true, minLeftMs: 600, prefetch: (ctx) => import("./handoff/steps.mjs").then((m) => m.stopDraftPrefetch(ctx)), run: (ctx) => import("./handoff/steps.mjs").then((m) => m.stopDraft(ctx)) })]),
   "pre.compact": Object.freeze([row("handoff", "handoff-draft-compact", { run: (ctx) => import("./handoff/steps.mjs").then((m) => m.compactDraft(ctx)) })]),
   "session.mark": Object.freeze([row("handoff", "handoff-end", { run: (ctx) => import("./handoff/steps.mjs").then((m) => m.endStamp(ctx)) })]),
 });

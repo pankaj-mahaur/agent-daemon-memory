@@ -25,7 +25,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { diffArgs, plainGitDir, safeGit } from "../verify/git-safe.mjs";
+import { diffArgs, plainGitDir, safeGit, safeGitAsync } from "../verify/git-safe.mjs";
 import { treeOf } from "../verify/fingerprint.mjs";
 
 const MIN_MS = 25;
@@ -329,8 +329,42 @@ function statusV2Row(rec) {
  * tree hash. → { head, branch, files: [{status, path}], hash } or null (git failed, no time, more than 2,000 files listed).
  */
 export function snapshot(dir, o) {
-  // One git call: porcelain v2's `# branch.oid` header is HEAD (`(initial)` before the first commit), `# branch.head` the branch.
-  const out = git(dir, ["status", "--porcelain=v2", "-z", "--branch", "--untracked-files=normal"], o);
+  return snapshotOf(dir, git(dir, SNAPSHOT_ARGS, o));
+}
+
+// One git call: porcelain v2's `# branch.oid` header is HEAD (`(initial)` before the first commit), `# branch.head` the branch.
+const SNAPSHOT_ARGS = Object.freeze(["status", "--porcelain=v2", "-z", "--branch", "--untracked-files=normal"]);
+const prefetched = new Map(); // dir -> Promise<string | null>
+
+/**
+ * Start snapshot's `git status` now, in the background, so it overlaps other work (the Stop's tree fingerprint); snapshotAsync for the same
+ * folder then takes its output. Bounded by the same budget as a sync call; any failure is a null that snapshotAsync answers by asking again.
+ */
+export function prefetchSnapshot(dir, o) {
+  o ??= {};
+  const ms = budgetMs(o);
+  if (!ms || !isDir(dir) || prefetched.has(dir)) return;
+  let p;
+  try {
+    p = safeGitAsync(dir, o.env ?? process.env)(SNAPSHOT_ARGS, { timeout: ms, maxBuffer: MAX_OUTPUT }).catch(() => null);
+  } catch {
+    p = Promise.resolve(null);
+  }
+  prefetched.set(dir, p);
+}
+
+/** snapshot(), from a prefetched status when one was started for `dir` (and answered), else one sync git call. */
+export async function snapshotAsync(dir, o) {
+  const p = prefetched.get(dir);
+  if (p) {
+    prefetched.delete(dir);
+    const out = await p;
+    if (out !== null) return snapshotOf(dir, out);
+  }
+  return snapshot(dir, o);
+}
+
+function snapshotOf(dir, out) {
   if (out === null) return null;
   const recs = out.split("\0");
   let oid = null;
