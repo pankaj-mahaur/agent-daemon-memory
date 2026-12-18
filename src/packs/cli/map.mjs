@@ -2,7 +2,7 @@
 //
 //   lint [--json]     the map lint on the whole doc (structure, caps, anchors, claim lines): exit 1 when something blocks
 //   index             rebuild the index of anchors and their blob ids (derived: always safe to run)
-//   check             the state of the map: trust, lint, index. Read-only
+//   check             the state of the map: trust, lint, index, and which sections are stale (their anchored files changed). Read-only
 //   init              what to type in your coding agent to have a map written (and `adopt` when an architecture doc exists)
 //   accept            YOUR step: shows what changed since you last accepted, asks, then seals the version. Refuses from an agent's shell,
 //                     without a terminal, or under an agent process (the review token's checks)
@@ -20,6 +20,7 @@ import { trackedFiles } from "../map/tree.mjs";
 import { mapStatus, mapStatusLines } from "../map/status.mjs";
 import { mapTrust } from "../map/trust.mjs";
 import { rebuildIndex } from "../map/map-index.mjs";
+import { checkDrift, driftLines } from "../map/drift.mjs";
 import { planAdopt } from "../map/map-adopt.mjs";
 import { mapInvocations } from "../map/names.mjs";
 import { command } from "../../product.mjs";
@@ -27,7 +28,7 @@ import { command } from "../../product.mjs";
 export const MAP_USAGE = [
   "usage: packs map <command>",
   "  lint [--json]      check docs/architecture.md: structure, size caps, anchors, claim lines",
-  "  check              the state of the map: accepted or not, lint, index (read-only)",
+  "  check              the state of the map: accepted or not, lint, index, stale sections (read-only)",
   "  index              rebuild the index of anchors and their blob ids",
   "  init               how to have a map written",
   "  accept             accept this version of the map (your own terminal: it shows what changed and asks)",
@@ -119,6 +120,7 @@ export async function mapMain(argv = [], { out: rawOut = (l) => console.log(l), 
       const r = lintMap(doc.text, { files: trackedFiles(cwd, { remainingMs: 15000 }), claims: "off" });
       for (const p of r.problems) out(`  problem: ${place(p)}`);
       out(r.problems.length ? `lint: ${r.problems.length} problem${r.problems.length === 1 ? "" : "s"} (\`packs map lint\` is the strict form)` : "lint: ok");
+      for (const l of driftLines(checkDrift({ cwd, env, root, remainingMs: 15000 }))) out(l);
     }
     return 0;
   }
@@ -190,7 +192,7 @@ export async function mapMain(argv = [], { out: rawOut = (l) => console.log(l), 
     }
     const { sealAccepted } = await import("../map/seal.mjs");
     const sealed = sealAccepted({ root, project, rel: doc.rel, text: doc.text, token: t.token });
-    const idx = rebuildIndex({ cwd, root, project, text: doc.text });
+    const idx = rebuildIndex({ cwd, root, project, text: doc.text, keepStale: true });
     out(`Accepted ${doc.rel} (${sealed.sha.slice(0, 8)}). ${idx.ok ? "Index rebuilt." : `The index was not rebuilt (${idx.why}): \`packs map index\` does it.`} Session start shows the map line from now on.`);
     return 0;
   }
@@ -240,7 +242,7 @@ export async function mapMain(argv = [], { out: rawOut = (l) => console.log(l), 
     }
     const { sealAccepted } = await import("../map/seal.mjs");
     const sealed = sealAccepted({ root, project, rel: MAP_DOC, text: plan.newText, token: t.token });
-    const idx = rebuildIndex({ cwd, root, project, text: plan.newText });
+    const idx = rebuildIndex({ cwd, root, project, text: plan.newText, keepStale: true });
     out(`Accepted ${MAP_DOC} (${sealed.sha.slice(0, 8)}). ${idx.ok ? "Index rebuilt." : `The index was not rebuilt (${idx.why}): \`packs map index\` does it.`} Session start shows the map line from now on.`);
     return 0;
   }

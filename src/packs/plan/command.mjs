@@ -30,9 +30,30 @@ export function parsePlanCommand(prompt, host) {
   return { verb, arg: rest.slice(first.length).trim(), args: more };
 }
 
+const codeOf = (arg) => {
+  const c = String(arg).toLowerCase().replace(/^([0-9a-f]{5})-/, "$1");
+  return CODE_RE.test(c) ? c : null;
+};
+
 /** The approve command's code (lower case, no dash) when the line is exactly `approve <code>`; otherwise null. */
 export function approveCode(cmd) {
   if (!cmd || cmd.verb !== "approve" || cmd.args.length !== 1) return null;
-  const c = cmd.args[0].toLowerCase().replace(/^([0-9a-f]{5})-/, "$1");
-  return CODE_RE.test(c) ? c : null;
+  return codeOf(cmd.args[0]);
+}
+
+/** The typed waiver of the review (PL2): `approve <code> no-review`, exactly. */
+export const WAIVER_WORD = "no-review";
+
+/** → { code, waiver } for `approve <code>` or `approve <code> no-review`; otherwise null. */
+export function approveRequest(cmd) {
+  if (!cmd || cmd.verb !== "approve") return null;
+  if (cmd.args.length === 1) {
+    const code = codeOf(cmd.args[0]);
+    return code ? { code, waiver: false } : null;
+  }
+  if (cmd.args.length === 2 && cmd.args[1].toLowerCase() === WAIVER_WORD) {
+    const code = codeOf(cmd.args[0]);
+    return code ? { code, waiver: true } : null;
+  }
+  return null;
 }
