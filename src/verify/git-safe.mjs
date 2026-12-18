@@ -195,10 +195,74 @@ export function safeGitInvocation(resolved, dir, env = process.env, { extra = {}
  * A git runner for one folder.
  * @param {{ drop?: string[] }} [o]
  */
+/**
+ * The repository above `dir` without a git process, for the common case only: the nearest `.git` is a plain folder with a HEAD file and no
+ * `commondir` (not a linked worktree), and no folder on the way is itself named `.git`. → { gitDir, top } (real paths), or null for every
+ * other case (a `.git` file, a worktree, a submodule, anything odd), where the caller asks git. safeGit drops GIT_DIR, GIT_WORK_TREE and
+ * GIT_CEILING_DIRECTORIES, so git's own discovery is this same walk. A git process costs 50-80 ms on Windows; Stop runs on every turn.
+ */
+export function plainGitDir(dir) {
+  if (typeof dir !== "string" || !dir || dir.includes("\0")) return null;
+  let d;
+  try {
+    d = fs.realpathSync.native(path.resolve(dir));
+  } catch {
+    return null;
+  }
+  for (let i = 0; i < 256; i++) {
+    if (path.basename(d).toLowerCase() === ".git") return null;
+    const dot = path.join(d, ".git");
+    let st = null;
+    try {
+      st = fs.lstatSync(dot);
+    } catch {
+      // none here: look further up
+    }
+    if (st) {
+      if (!st.isDirectory()) return null;
+      try {
+        if (!fs.statSync(path.join(dot, "HEAD")).isFile() || fs.existsSync(path.join(dot, "commondir"))) return null;
+        return { gitDir: fs.realpathSync.native(dot), top: d };
+      } catch {
+        return null;
+      }
+    }
+    const up = path.dirname(d);
+    if (up === d) return null;
+    d = up;
+  }
+  return null;
+}
+
+// git's resolved path, per PATH and PATHEXT (git-safe drops neither): on Windows the lookup stats every PATH folder times every PATHEXT,
+// and a Stop makes several runners. A hit is checked to still be a file; a miss is never kept.
+const resolvedGit = new Map();
+function resolveGitFor(env) {
+  const get = (name) => env[Object.keys(env).find((k) => k.toUpperCase() === name) ?? name] ?? "";
+  const key = `${get("PATH")}\0${get("PATHEXT")}`;
+  const hit = resolvedGit.get(key);
+  if (hit) {
+    try {
+      if (process.platform !== "win32" || fs.statSync(hit.file).isFile()) return hit;
+    } catch {
+      // gone: look again
+    }
+    resolvedGit.delete(key);
+  }
+  const r = resolveCommand("git", { env });
+  if (r.cmd) {
+    if (resolvedGit.size > 8) resolvedGit.clear();
+    resolvedGit.set(key, r);
+  }
+  return r;
+}
+
 export function safeGit(dir, env = process.env, { drop = GIT_ENV_DROP } = {}) {
   let resolved = null;
+  // One plain copy of the caller's environment: spreading process.env (a host object) on every call is slow, most of all on Windows.
+  if (env === process.env) env = { ...process.env };
   return (args, { timeout = 30000, maxBuffer = 16 * 1024 * 1024, stdio, extra = {}, input } = {}) => {
-    resolved ??= resolveCommand("git", { env: safeGitEnv(env, { extra, drop }) });
+    resolved ??= resolveGitFor(safeGitEnv(env, { extra, drop }));
     const inv = safeGitInvocation(resolved, dir, env, { extra, drop, timeout });
     const [cmd, argv] = resolvedArgv(resolved, [...inv.args, ...args]);
     return execFileSyncNoShell(cmd, argv, { cwd: dir, encoding: "utf8", maxBuffer, stdio: stdio ?? [input === undefined ? "ignore" : "pipe", "pipe", "ignore"], timeout, env: inv.env, ...(input === undefined ? {} : { input }) });

@@ -25,7 +25,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { diffArgs, safeGit } from "../verify/git-safe.mjs";
+import { diffArgs, plainGitDir, safeGit } from "../verify/git-safe.mjs";
 import { treeOf } from "../verify/fingerprint.mjs";
 
 const MIN_MS = 25;
@@ -293,6 +293,9 @@ export function statusFiles(dir, o) {
  * → { commonDir, worktree } as the operating system spells them, or null when `dir` is not in a repository.
  */
 export function repoDirs(dir, o) {
+  // A plain repository needs no git process (git-safe's plainGitDir).
+  const quick = isDir(dir) ? plainGitDir(dir) : null;
+  if (quick) return { commonDir: quick.gitDir, worktree: quick.top };
   const out = git(dir, ["rev-parse", "--git-common-dir", "--show-toplevel"], o);
   const lines = out?.split("\n").map((l) => l.trim()).filter(Boolean);
   if (!lines || lines.length < 2) return null;
@@ -303,38 +306,52 @@ export function repoDirs(dir, o) {
   }
 }
 
-/** The branch a `status --branch` header names: "main", "main...origin/main [ahead 1]", "No commits yet on main"; null for a detached HEAD. */
-function branchOfHeader(h) {
-  let t = h.replace(/^## /, "");
-  const fresh = /^(?:No commits yet on|Initial commit on) (.+)$/.exec(t);
-  if (fresh) return fresh[1];
-  if (/^HEAD \(no branch\)/.test(t)) return null;
-  t = t.split("...")[0].replace(/ \[.*\]$/, "");
-  return t && !/[\0\r\n]/.test(t) ? t : null;
+/**
+ * One porcelain v2 record → {status, path} as v1 names it (the index letter, else the worktree letter; "?" untracked), or null.
+ *   1 XY sub mH mI mW hH hI path   2 XY sub mH mI mW hH hI Xscore path   u XY sub m1 m2 m3 mW h1 h2 h3 path   ? path
+ */
+function statusV2Row(rec) {
+  if (rec.startsWith("? ")) return rec.length > 2 ? { status: "?", path: rec.slice(2) } : null;
+  const fields = { 1: 8, 2: 9, u: 10 }[rec[0]];
+  if (!fields || rec[1] !== " ") return null;
+  const parts = rec.split(" ");
+  if (parts.length <= fields) return null;
+  const xy = parts[1];
+  if (!/^[A-Z.]{2}$/.test(xy)) return null;
+  const p = parts.slice(fields).join(" ");
+  return p ? { status: xy[0] !== "." ? xy[0] : xy[1], path: p } : null;
 }
 
 /**
  * One read-only look at the checkout for a handoff: HEAD, the branch, the files `git status` lists, and a fingerprint of the working tree
- * (HEAD, the status output without its tracking part, and the size, time and mode of every listed file). Two git calls; it writes nothing, so a hook may
+ * (HEAD, the status output without its tracking part, and the size, time and mode of every listed file). One git call; it writes nothing, so a hook may
  * call it. The fingerprint compares only with another snapshot of the same repository ("may have changed", never "passed"): it is not verify's
  * tree hash. → { head, branch, files: [{status, path}], hash } or null (git failed, no time, more than 2,000 files listed).
  */
 export function snapshot(dir, o) {
-  const head = git(dir, ["rev-parse", "--verify", "-q", "HEAD"], o)?.trim() || null;
-  const out = git(dir, ["status", "--porcelain=v1", "-z", "--branch", "--untracked-files=normal"], o);
+  // One git call: porcelain v2's `# branch.oid` header is HEAD (`(initial)` before the first commit), `# branch.head` the branch.
+  const out = git(dir, ["status", "--porcelain=v2", "-z", "--branch", "--untracked-files=normal"], o);
   if (out === null) return null;
   const recs = out.split("\0");
-  const header = recs[0]?.startsWith("## ") ? recs.shift() : null;
+  let oid = null;
+  let branchName = null;
   const files = [];
   for (let i = 0; i < recs.length; i++) {
     const rec = recs[i];
     if (!rec) continue;
-    const m = /^(.)(.) (.+)$/s.exec(rec);
-    if (!m) return null;
-    files.push({ status: m[1] === "?" ? "?" : m[1] !== " " ? m[1] : m[2], path: m[3] });
-    if (m[1] === "R" || m[1] === "C") i++;
+    if (rec.startsWith("# ")) {
+      const h = /^# branch\.(oid|head) (.+)$/s.exec(rec);
+      if (h?.[1] === "oid") oid = h[2];
+      else if (h?.[1] === "head") branchName = h[2] === "(detached)" || /[\0\r\n]/.test(h[2]) ? null : h[2];
+      continue;
+    }
+    const f = statusV2Row(rec);
+    if (!f) return null;
+    files.push(f);
+    if (rec.startsWith("2 ")) i++; // a rename or copy: the old name follows as its own record
     if (files.length > MAX_STAT_FILES) return null;
   }
+  const head = oid && /^[0-9a-f]{40,64}$/.test(oid) ? oid : null;
   let top;
   try {
     top = fs.realpathSync(dir);
@@ -352,5 +369,5 @@ export function snapshot(dir, o) {
     }
     h.update(`${f.status}\0${f.path}\0${st ? `${st.size}:${Math.trunc(st.mtimeMs)}:${st.mode}` : "gone"}\0`);
   }
-  return { head: head && /^[0-9a-f]{40,64}$/.test(head) ? head : null, branch: header ? branchOfHeader(header) : null, files, hash: h.digest("hex") };
+  return { head, branch: branchName, files, hash: h.digest("hex") };
 }
