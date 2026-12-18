@@ -22,7 +22,7 @@ test("step-table: every row has the documented shape, a core id and a unique nam
     for (const r of rows) {
       assert.deepEqual(Object.keys(r).sort(), ROW_KEYS, `${event}/${r.name}`);
       // core rows carry `core.<name>`; a pack's rows (packs/step-rows.mjs, or inline for the evolve pack) carry `<pack>.<name>`
-      assert.match(r.id, /^(core|handoff|evolve)\./);
+      assert.match(r.id, /^(core|handoff|evolve|plan)\./);
       assert.equal(r.id, `${r.id.split(".")[0]}.${r.name}`);
       assert.equal(typeof r.run, "function");
       assert.ok(r.hosts === null || Array.isArray(r.hosts));
@@ -85,9 +85,9 @@ test("step-table: rowsFor filters by host, plugin entry and tool, and an odd eve
   assert.deepEqual(rowsFor("tool.after", { tool: "CronCreate" }).map((r) => r.name), ["scheduled-hashes"]);
   assert.deepEqual(rowsFor("tool.after", { tool: "Bash" }).map((r) => r.name), ["verify-recorder"]);
   assert.deepEqual(rowsFor("tool.after", { tool: "Read" }), []);
-  assert.deepEqual(rowsFor("tool.before", { plugin: true, host: "claude" }).map((r) => r.name), ["rules-check", "work-mode-ask", "verify-guard"]);
-  assert.deepEqual(rowsFor("tool.before", { plugin: true, host: "other" }).map((r) => r.name), ["rules-check", "verify-guard"], "the plugin's PreToolUse entry is Claude's alone");
-  assert.deepEqual(rowsFor("tool.before", { plugin: false }).map((r) => r.name), ["rules-check", "verify-guard"], "ad's entry makes the ask inside its rules check");
+  assert.deepEqual(rowsFor("tool.before", { plugin: true, host: "claude" }).map((r) => r.name), ["rules-check", "work-mode-ask", "verify-guard", "plan-guard"]);
+  assert.deepEqual(rowsFor("tool.before", { plugin: true, host: "other" }).map((r) => r.name), ["rules-check", "verify-guard", "plan-guard"], "the plugin's PreToolUse entry is Claude's alone");
+  assert.deepEqual(rowsFor("tool.before", { plugin: false }).map((r) => r.name), ["rules-check", "verify-guard", "plan-guard"], "ad's entry makes the ask inside its rules check");
   for (const odd of ["constructor", "__proto__", "toString", "hasOwnProperty", "no.such.event", "skill.use"]) assert.deepEqual(rowsFor(odd), []);
 });
 
@@ -106,7 +106,7 @@ test("runRows: a row the plugin's copy leaves to ad's entry is skipped; selfSkip
 });
 
 test("stop-steps-order: verify's step first, then the wrap-up's, the handoff draft last; a block from the first beats the second", async () => {
-  assert.deepEqual(STEPS.map((s) => s.name), ["verify-stop", "wrapup-stop", "handoff-draft"]);
+  assert.deepEqual(STEPS.map((s) => s.name), ["verify-stop", "wrapup-stop", "plan-stop", "handoff-draft"]);
   const ran = [];
   const mk = (name, r) => ({ name, run: async () => (ran.push(name), r) });
   const out = await runStopSteps({ input: { session_id: "x" }, cwd: "/", env: {} }, [mk("a", { systemMessage: "line a" }), mk("b", { decision: "block", reason: "r", systemMessage: "line b" }), mk("c", { decision: "block", reason: "never" })]);

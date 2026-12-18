@@ -97,12 +97,19 @@ test("tool-before-plugin-parity: the plugin's copy never runs on ad's entry", as
   }
 });
 
-for (const m of ["part-by-part", "plan-only", "guided", "nonstop", "off"]) {
+for (const m of ["part-by-part", "guided", "nonstop", "off"]) {
   test(`tool-before-plugin-parity: mode ${m} leaves a write as it was (no ask from this row)`, async () => {
     const mine = await run(PLUGIN_ONLY, "w", WRITES[0][1], mode(m));
     assert.equal(mine.stdout, "{}");
   });
 }
+
+// PL3: plan-only's ask comes from the plan gate's row (plan-guard), not the read-only row: once per session, for product code with no approved plan.
+test("tool-before-plugin-parity: mode plan-only: the plan gate asks for the first product-code write (once per session: test/plan-stop-plan-only)", async () => {
+  const first = JSON.parse((await run(PLUGIN_ONLY, "w", WRITES[0][1], mode("plan-only"))).stdout);
+  assert.equal(first.hookSpecificOutput?.permissionDecision, "ask");
+  assert.match(first.hookSpecificOutput.permissionDecisionReason, /^plan-only: /);
+});
 
 test("tool-before-plugin-parity: no mode set, a write is not asked", async () => {
   assert.equal((await run(PLUGIN_ONLY, "w", WRITES[0][1])).stdout, "{}");

@@ -1668,6 +1668,20 @@
       ],
       "match": "New \\(plan pack, PL2.*",
       "reason": "packs-2 PL2: says the user's own Codex CLI host gets no reviewer agents and no plan-review skill"
+    },
+    {
+      "path": "test/plan-guard-codex.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL3: checks the plan gate on the user's own Codex CLI host (its apply_patch writes, its typed form, no ask there)"
+    },
+    {
+      "path": "test/plan-guard-plugin-only.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL3: checks the plan gate's rows run for both hosts, the user's own Codex CLI included"
     }
   ]
 }

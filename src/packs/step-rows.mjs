@@ -11,7 +11,13 @@ const row = (pack, name, o) => ({ id: `${pack}.${name}`, name, own: false, hosts
 /** event -> rows, appended after the core rows of that event. */
 export const PACK_ROWS = Object.freeze({
   // The handoff draft: last in the Stop table, runs even when an earlier row blocked, cannot block, needs 600 ms of the shared deadline.
-  stop: Object.freeze([row("handoff", "handoff-draft", { after: true, minLeftMs: 600, run: (ctx) => import("./handoff/steps.mjs").then((m) => m.stopDraft(ctx)) })]),
+  // The plan gate (PL3): plan-guard counts the session's product-code writes and nudges once, asks once in plan-only; plan-stop blocks once
+  // in plan-only and otherwise only records the line count. Both fail open. plan-stop needs 800 ms of the shared deadline.
+  "tool.before": Object.freeze([row("plan", "plan-guard", { run: (ctx) => import("./plan/gate.mjs").then((m) => m.planGuard(ctx)) })]),
+  stop: Object.freeze([
+    row("plan", "plan-stop", { minLeftMs: 800, run: (ctx) => import("./plan/gate.mjs").then((m) => m.planStop(ctx)) }),
+    row("handoff", "handoff-draft", { after: true, minLeftMs: 600, run: (ctx) => import("./handoff/steps.mjs").then((m) => m.stopDraft(ctx)) }),
+  ]),
   "pre.compact": Object.freeze([row("handoff", "handoff-draft-compact", { run: (ctx) => import("./handoff/steps.mjs").then((m) => m.compactDraft(ctx)) })]),
   "session.mark": Object.freeze([row("handoff", "handoff-end", { run: (ctx) => import("./handoff/steps.mjs").then((m) => m.endStamp(ctx)) })]),
 });
