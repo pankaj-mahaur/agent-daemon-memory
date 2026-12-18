@@ -9,3 +9,6 @@ test/fixtures/wrapup/** text eol=lf
 
 # Flows goldens (rendered presets, byte for byte): LF on every platform.
 test/golden/** text eol=lf
+
+# The shipped skills (front matter is read line by line, and the built packages copy the bytes): LF on every platform.
+skills/** text eol=lf

@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { PACK_SETTING_KEYS } from "../src/packs/settings.mjs";
 import { PACKS_USAGE, optOutCommand, packsMain, packsStatus, renderStatus } from "../src/packs/cli.mjs";
@@ -16,7 +17,7 @@ import { tempHomeEnv, cleanup, tmpDir } from "../testkit/verify-fixtures.mjs";
 
 after(cleanup);
 const hosts = await import("../scripts/build-host-packages.mjs");
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
  * A fresh home and ad root; env for in-process calls (a plain object: the command reads it, never process.env). The process's own HOME

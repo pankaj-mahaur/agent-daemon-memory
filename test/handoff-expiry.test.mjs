@@ -31,7 +31,7 @@ test("the session-start line is gone after 3 days, the record stays readable for
   const dir = newRepo();
   const { root } = newRoot();
   const now = Date.now();
-  const ctx = (projectKey) => ({ cwd: dir, env: {}, root, projectKey, now, deadline: now + 3000, source: "startup" });
+  const ctx = (projectKey) => ({ cwd: dir, env: process.env, root, projectKey, now, deadline: now + 3000, source: "startup" });
   const old = draftFor(dir, root, { projectKey: "prj_X", now: now - 31 * 24 * HOUR });
   assert.equal(namesFor(root, "prj_X", old.key).length, 1);
   // the next write sweeps the 31-day-old one

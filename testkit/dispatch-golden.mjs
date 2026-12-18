@@ -213,7 +213,8 @@ export async function buildTemplate(root) {
 const sha = (s) => crypto.createHash("sha1").update(s).digest("hex").slice(0, 10);
 const normalizer = (root) => {
   const esc = (p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const homeRe = new RegExp([...new Set([root, fs.realpathSync.native(root)])].map(esc).join("|"), "g");
+  // Without case: a folder used as a key is folded to lower case where the file system is (macOS), and the temp name is mixed case.
+  const homeRe = new RegExp([...new Set([root, fs.realpathSync.native(root)])].map(esc).join("|"), "gi");
   // The project slug the store keys a folder by is its path with the separators turned into dashes.
   const slugRe = new RegExp(`-?(?:${[...new Set([root, fs.realpathSync.native(root)])].map((p) => esc(p.replace(/[^A-Za-z0-9]/g, "-").replace(/^-/, ""))).join("|")})`, "gi");
   // The checkout the run came from: the own-entry state writes HOOK_PATH into the settings it makes. A golden must not know where the repo is.
@@ -226,6 +227,8 @@ const normalizer = (root) => {
       .replace(slugRe, "<ROOTSLUG>")
       .replace(/\b[0-9a-f]{32}\b/g, "<HEX32>")
       .replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?Z?/g, "<ISO>")
+      // The ISO week the weekly line was last decided for (memory_settings `weekly_line:<project>`): a golden must not expire on Monday.
+      .replace(/\b20\d\d-W\d\d\b/g, "<WEEK>")
       .replace(/(?<![0-9A-Za-z])[0-9A-HJKMNP-TV-Z]{26}(?![0-9A-Za-z])/g, "<ULID>")
       .replace(/\b[0-9a-f]{16}\b/g, "<HEX16>")
       .replace(/\b[0-9a-f]{64}\b/g, "<HEX64>")
