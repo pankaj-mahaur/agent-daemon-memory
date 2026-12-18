@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Security
+
+- **Self-protect: script files and paths built from parts.** A script the line runs (`bash x.sh`, `sh ./x.sh`, `./x.sh`, `source x.sh`, `. x.sh`, `python x.py`, `node x.mjs`, `perl x.pl`) is read when it is a small file (64 KB or less) and judged: a shell script's lines as the line's own commands, other code by the delete-beside-a-protected-folder rule. A script written earlier on the same line (`echo … > x.sh`, a heredoc into a file, `tee`) is judged by what was written. A path built from parts on the line (`D=.cl; rm -rf ~/${D}aude`, `printf -v p '%s' ~/.claude`, `p=$(echo ~/.cl)aude`) is judged with the known parts filled in. Both only deny: ordinary scripts and commands are not asked about.
+
 ## 3.5.0 (beta)
 
 The packs release on top of 3.4.1: the plan, handoff and project map packs, skill evolution (E1 to
