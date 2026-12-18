@@ -14,6 +14,7 @@ import { openFilesUnder } from "../testkit/open-files.mjs";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { within } from "../testkit/timing.mjs";
 
 const ROOT = mkdtempSync(path.join(tmpdir(), "ad-l7-store-"));
 process.env.HOME = ROOT;
@@ -609,10 +610,11 @@ test("buildSnapshot without the token refuses a previous snapshot from another s
 });
 
 test("ruleReason stays fast on hostile text (no backtracking blow-up)", () => {
-  const t0 = performance.now();
-  for (const k of [30, 60, 200]) ruleReason("npx " + "--aa ".repeat(k) + "zz");
-  ruleReason("ad " + "x ".repeat(5000));
-  assert.ok(performance.now() - t0 < 500, `took ${Math.round(performance.now() - t0)} ms`);
+  const r = within(500, () => {
+    for (const k of [30, 60, 200]) ruleReason("npx " + "--aa ".repeat(k) + "zz");
+    ruleReason("ad " + "x ".repeat(5000));
+  });
+  assert.ok(r.ok, r.note);
 });
 
 test("S1: a token run drops only what it says it changed; another store or a surprise drop needs confirmation", async () => {

@@ -5,6 +5,8 @@
 ### Security
 
 - **Self-protect: script files and paths built from parts.** A script the line runs (`bash x.sh`, `sh ./x.sh`, `./x.sh`, `source x.sh`, `. x.sh`, `python x.py`, `node x.mjs`, `perl x.pl`) is read when it is a small file (64 KB or less) and judged: a shell script's lines as the line's own commands, other code by the delete-beside-a-protected-folder rule. A script written earlier on the same line (`echo … > x.sh`, a heredoc into a file, `tee`) is judged by what was written. A path built from parts on the line (`D=.cl; rm -rf ~/${D}aude`, `printf -v p '%s' ~/.claude`, `p=$(echo ~/.cl)aude`) is judged with the known parts filled in. Both only deny: ordinary scripts and commands are not asked about.
+- Fix (tests): two flaky timing tests are reliable. The handoff "many planted files" case no longer depends on the 150 ms look-through budget of `latestFor` (now a `budgetMs` option, default unchanged), and the 1 MB scan test in the security dialog suite judges growth against the same shape at a quarter of the size. Other hard wall-clock limits under 500 ms now take the best of three runs scaled by the machine's load.
+- Plan gate follow-ups: where the host cannot ask, plan-only's line is shown once per session and an ignored one counts like the ask (tested); the gate's per-session record is now bound to the repo's HEAD (read from `.git`, no git process), so a moved base (branch switch, rebase) starts the nudge, ask and ignored-count over, while plain commits, no git or an unreadable HEAD change nothing.
 
 ## 3.5.0 (beta)
 

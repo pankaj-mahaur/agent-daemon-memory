@@ -26,3 +26,29 @@ test("plan-only on Codex: the first write is a nudge line, never a deny", async 
   assert.equal(x.call.out.hookSpecificOutput, undefined);
   assert.match(x.call.out.systemMessage, /^plan-only: /);
 });
+
+test("plan-only on Codex: the line is shown once per session, and an ignored one counts like the ask", async () => {
+  const c = F.fresh({ modes: ["plan-only"] });
+  const first = call(c, ["src/a.mjs"]);
+  await G.planGuard(first);
+  assert.match(first.call.out.systemMessage, /^plan-only: /);
+  const second = call(c, ["src/b.mjs"]);
+  await G.planGuard(second);
+  assert.equal(second.call.out, null, "once per session");
+  assert.equal(G.readGate(c.root, c.session).asked, true);
+  assert.equal(G.ignoredCount(c.root, c.project), 0);
+  await G.planStop(c.stop());
+  assert.equal(G.ignoredCount(c.root, c.project), 1, "an ignored line counts");
+  await G.planStop(c.stop());
+  assert.equal(G.ignoredCount(c.root, c.project), 1, "once");
+});
+
+test("plan-only on Codex: a plan written after the line turns the count into a reset", async () => {
+  const c = F.fresh({ modes: ["plan-only"] });
+  await G.planGuard(call(c, ["src/a.mjs"]));
+  await G.planStop(c.stop());
+  assert.equal(G.ignoredCount(c.root, c.project), 1);
+  c.plan(["src/*.mjs"]);
+  await G.planStop(c.stop());
+  assert.equal(G.ignoredCount(c.root, c.project), 0);
+});

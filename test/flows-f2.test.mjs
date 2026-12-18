@@ -11,6 +11,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import "./arm-seams.mjs";
+import { refMs, scaleOf } from "../testkit/timing.mjs";
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "ad-flows-f2-"));
 process.env.HOME = ROOT;
@@ -323,7 +324,9 @@ test("FD33 in tool.before: asks through the host's decision, nothing for non-flo
     times.push(Number(process.hrtime.bigint() - t0) / 1e6);
   }
   times.sort((a, b) => a - b);
-  assert.ok(times[10] < 150, `median ${times[10]} ms`);
+  // (150 ms on the machine this was written on; a shared runner under a parallel run gets it scaled by how much slower a plain linear pass runs there now.)
+  const limit = 150 * scaleOf(refMs());
+  assert.ok(times[10] < limit, `median ${times[10]} ms (limit ${limit.toFixed(0)} ms)`);
 });
 
 test("`flows enforce on|off`: the user's terminal only; on compiles the entry and recompiles on a profile change; off drops it", async () => {

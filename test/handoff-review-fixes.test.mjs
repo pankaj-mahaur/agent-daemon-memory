@@ -82,11 +82,25 @@ test("many planted files with plausible stamps (the bp7 shape) cannot hide the h
   const { root } = newRoot();
   const d = draftFor(dir, root, { projectKey: P, now: Date.now() - 3_600_000 });
   for (let i = 0; i < 250; i++) fs.writeFileSync(path.join(folder(root), `${d.key}-${newId(Date.now() + 5 * 60_000 - i)}.json`), "{}");
-  assert.equal(latestFor(root, P, d.key).rec.id, d.rec.id, "the genuine record is found behind 250 plants");
+  // (latestFor stops after 150 ms in production, so a slow machine under a parallel run could give up before the genuine record: the count bound is the
+  // thing under test here, so the clock bound is lifted. The clock bound has its own test below, with a budget that is spent at once.)
+  assert.equal(latestFor(root, P, d.key, { budgetMs: 600_000 }).rec.id, d.rec.id, "the genuine record is found behind 250 plants");
   fs.writeFileSync(path.join(dir, "z"), "z");
   const d2 = draftFor(dir, root, { projectKey: P });
   assert.equal(latestFor(root, P, d.key).rec.id, d2.rec.id);
   assert.equal(namesFor(root, P, d.key).length, 2, "the plants went with the write");
+});
+
+test("a read through a folder of plants stops when its time budget is spent: it gives back a refusal, not a hang, and the next write clears the plants", () => {
+  const dir = newRepo();
+  const { root } = newRoot();
+  const d = draftFor(dir, root, { projectKey: P, now: Date.now() - 3_600_000 });
+  for (let i = 0; i < 20; i++) fs.writeFileSync(path.join(folder(root), `${d.key}-${newId(Date.now() + 5 * 60_000 - i)}.json`), "{}");
+  // A budget below zero is spent before the second name is tried (no clock reading can pass it by), so the outcome does not depend on the machine's speed.
+  const spent = latestFor(root, P, d.key, { budgetMs: -1 });
+  assert.equal(spent.ok, false, "the genuine record is behind the plants and the budget ran out first");
+  assert.ok(spent.text, "the refusal carries its sentence");
+  assert.equal(latestFor(root, P, d.key, { budgetMs: 600_000 }).rec.id, d.rec.id, "with time to look, it is found");
 });
 
 test("session start only reads: a record for a deleted branch is still there after the line is built", async () => {
