@@ -15,7 +15,7 @@ test("the handoff-draft row is the last Stop row, `after`, with 600 ms needed", 
   assert.equal(rows.at(-1).after, true);
   assert.equal(rows.at(-1).minLeftMs, 600);
   assert.equal(rows.at(-1).id, "handoff.handoff-draft");
-  assert.deepEqual(PACK_ROWS.stop.map((r) => r.name), ["handoff-draft"]);
+  assert.deepEqual(PACK_ROWS.stop.map((r) => r.name), ["plan-stop", "handoff-draft"]);
 });
 
 test("an earlier row blocks (verify: a done claim over unverified code) and the draft is still written", () => {

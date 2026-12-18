@@ -15,12 +15,19 @@ import { fromPacks } from "./registry.mjs";
 
 const NAME = /^[a-z][a-z0-9-]{1,40}$/;
 
-/** Every pack skill: [{ pack, name, dir, router }]. */
+const HOSTS = Object.freeze(["claude", "codex"]);
+
+/** Every pack skill: [{ pack, name, dir, router, hosts }]. `hosts` (default both): a Claude-only skill (plan-review, which runs subagents) is not installed on Codex. */
 export const packSkills = () =>
   fromPacks("skills").map(({ pack, item }) => {
     if (!NAME.test(item.name) || !/^skills\/[a-z0-9-]+\/[a-z0-9-]+$/.test(item.dir)) throw new Error(`pack skill ${JSON.stringify(String(item.name)).slice(0, 40)}: bad name or folder`);
-    return { pack, name: item.name, dir: item.dir, router: item.router === true };
+    const hosts = item.hosts === undefined ? HOSTS : item.hosts;
+    if (!Array.isArray(hosts) || !hosts.length || hosts.some((h) => !HOSTS.includes(h))) throw new Error(`pack skill ${item.name}: hosts is a list of ${HOSTS.join(", ")}`);
+    return { pack, name: item.name, dir: item.dir, router: item.router === true, hosts: [...hosts] };
   });
+
+/** The pack skills one host gets. */
+export const packSkillsFor = (host) => packSkills().filter((s) => s.hosts.includes(host));
 
 /** The names of the model-invocable pack skills (the routers). */
 export const packRouters = () => packSkills().filter((s) => s.router).map((s) => s.name);

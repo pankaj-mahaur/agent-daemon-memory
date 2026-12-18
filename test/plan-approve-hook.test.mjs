@@ -235,7 +235,7 @@ test("neither plan tool can approve: no approve or bypass action, no property th
     for (const v of enums) assert.doesNotMatch(v, /approv|bypass|waive|skip|override/i, `${t.name} enum ${v}`);
     assert.ok(text.length > 0);
   }
-  assert.deepEqual(PLAN_TOOLS.find((t) => t.name === "plan_write").inputSchema.properties.action.enum, ["submit", "amend"]);
+  assert.deepEqual(PLAN_TOOLS.find((t) => t.name === "plan_write").inputSchema.properties.action.enum, ["submit", "amend", "review_record"]);
 });
 
 /* ------------------------------------------------------------------ */
@@ -314,7 +314,7 @@ test("end to end, Codex: a mismatch refusal leaves the current code out and poin
 });
 
 test("end to end: not a code, a code with extra words, or no code approves nothing", async () => {
-  for (const line of ["/agent-daemon-memory:plan approve", "/agent-daemon-memory:plan approve <h8> no-review", "/agent-daemon-memory:plan approve <h8> <h8>", "/agent-daemon-memory:plan approve now"]) {
+  for (const line of ["/agent-daemon-memory:plan approve", "/agent-daemon-memory:plan approve <h8> please", "/agent-daemon-memory:plan approve <h8> <h8>", "/agent-daemon-memory:plan approve now"]) {
     const r = await typed(line);
     assert.equal(r.state.state, "none", line);
     assert.match(r.json.systemMessage, /plan approve takes the plan's approve code, as one line/, line);

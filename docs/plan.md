@@ -101,14 +101,58 @@ the project's newest open plan.
 
 | What | Where |
 |---|---|
-| `/agent-daemon-memory:plan [submit \| status \| approve <code> \| snooze]` (typed; status and approve are answered by the hook) | Claude Code |
+| `/agent-daemon-memory:plan [submit \| status \| approve <code> [no-review] \| snooze]` (typed; status and approve are answered by the hook) | Claude Code |
 | `$agent-daemon-memory-plan ...` (typed) | Codex |
 | `plan-change`: the one skill the model may pick up on its own, for a big change | both |
 | `plan-write` and `plan-track`: typed only, read through the router | both |
 | `packs plan` in your own terminal: this project's plans, newest first (read-only) | both |
+| `plan-review`: typed only, two read-only reviewer agents (`plan-reviewer-tech`, `plan-reviewer-product`) | Claude Code |
+| `packs plan review` in your own terminal: the newest plan's review rounds and findings (read-only) | both |
 
 A plan costs about 1 turn and 1.5k tokens to write; approving costs none. Codex has the typed skills, the tools and the plan line at
 session start; it has no Stop gate, no reviewer agents and no automatic nudge ([packs](packs.md)).
+
+## Review (Claude Code)
+
+Before you approve, the agent can have the plan reviewed (the `plan-review` skill). Two subagents read the code, one
+technical and one product, with Read, Grep and Glob only, and each returns at most 8 findings as JSON (lens, severity, text).
+The agent fixes what is right, then records the round with `plan_write` action `review_record`. The answer gives the outcome:
+
+- `clean`: no critical or high finding is open; the plan is ready for your approval.
+- `revise`: one is open; the agent fixes it and reviews once more (round 2).
+- `escalated`: round 2 still has one; the agent stops and gives you the open findings to decide.
+
+A plan gets at most 2 rounds: a third is refused (the refusal names the typed `no-review` waiver, which is then the only way to approve in plan-only mode, for example after 2 rounds and an amend). Each round carries its own seal (purpose `plan-round`) bound to the plan and the
+hash of the version it reviewed, so amending the title, goal, files, checklist or acceptance leaves no round that matches; ticks,
+notes and risks do not. A round only says a review was recorded: it approves nothing. The findings are the reviewers' text and are
+shown as data, not instructions. A round costs about 2-3 turns and 20-40k tokens.
+
+**Plan-only mode.** When the session is in plan-only mode on Claude Code, `approve <code>` needs a recorded round of the plan as it
+is now. Without one the hook refuses and says so; you can then approve without a review by typing
+`/agent-daemon-memory:plan approve <code> no-review`. The waiver is recorded in the plan (`waiver`) and inside your sealed approval.
+A corrupt mode record counts as plan-only. Codex has no reviewer agents and no `plan-review` skill, so there the approval never
+needs a round.
+
+## The gate
+
+Three pieces, none of which warns by itself at Stop:
+
+- **The nudge** (`plan-guard`, a tool.before row on both install paths and on Codex's tool.before). It counts the distinct product-code
+  files this session writes (no git; docs, tests and generated files never count). At the first write that crosses a threshold (6 files,
+  a config or schema path, 2 packages, or 300 changed lines a Stop measured) with no approved plan it adds one line with the reason, like
+  `plan: 6 files so far; no reviewed plan: /agent-daemon-memory:plan; snooze with /agent-daemon-memory:plan snooze`, once per session.
+  With an approved plan, a write to a file outside its list gets one drift line instead. The line is for you (a hook's `systemMessage`).
+- **Plan-only's ask.** In plan-only mode the first product-code write with no approved plan is an `ask`, once per session, never a deny:
+  where the host cannot ask in the current permission mode (Codex, or a bypass mode) it is the nudge line instead.
+- **Plan-only's Stop** (`plan-stop`, after verification's Stop step, with 800 ms of the shared deadline): with a threshold crossed and no
+  approved plan it blocks once per session, never inside `stop_hook_active`. In every other mode it only records the changed-line count
+  (`git diff --numstat` against HEAD) for the next nudge, and prints nothing.
+
+`plan.gate` (sealed; [packs](packs.md)): `auto` (the default: nudges, and asks and blocks only in plan-only), `block` (asks and blocks
+once in any mode), `warn` (nudges only), `off` (none of the three). `warn` and `off` loosen it, so they ask for the dialog code;
+`AD_PLAN_GATE` may only tighten it. `/agent-daemon-memory:plan snooze` silences the nudges for the session. A session that was nudged (or, in plan-only, asked) and
+ended with no plan counts as one ignored nudge, and a later Stop of that session that finds a plan turns it into a reset; after 3 in a row `packs status` offers to turn the gate off (a session with a plan resets
+the count). Everything fails open: a corrupt record, no git, an error or a timeout lets the call or the Stop through.
 
 ## At session start
 

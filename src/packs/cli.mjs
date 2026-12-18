@@ -24,6 +24,7 @@ export const PACKS_USAGE = [
   "  off                      turn every pack off (your own terminal; asks for the code from a dialog)",
   "  config [<key>=<value>…]  set a switch; loosening one asks for the same code, tightening is free; no argument shows the values",
   "  plan [list]              this project's plans: hash, whether you approved it, progress (read-only; you approve by typing the line in your coding agent)",
+  "  plan review              the review rounds of this project's newest plan: findings and outcome (read-only)",
   "  handoff <command>        the handoff of this folder: list, show, save, pin, unpin, rm, config (packs handoff help)",
   "  map <command>            the project map: lint, check, index, init, accept, adopt (run `packs map` for the list)",
   "  skills stats [--days N] [<skill>]  how this project's skills are used (local usage log; read-only)",
@@ -158,7 +159,11 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
       return 2;
     }
     const s = await packsStatus({ env, home, cwd });
+    s.planGateIgnored = await planIgnored({ env, cwd });
     out(a.json ? JSON.stringify(s, null, 2) : renderStatus(s));
+    // (PL3) the plan nudge was ignored in 3 sessions in a row here: offer to turn the gate off (loosening asks for the dialog code)
+    const offer = a.json ? "" : (await import("./plan/gate.mjs")).ignoredOffer(s.planGateIgnored);
+    if (offer) out(offer);
     return 0;
   }
   if (cmd === "off") {
@@ -195,8 +200,9 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
     return setSwitches(sets, { env, gate, out, err });
   }
   if (cmd === "plan") {
+    if (rest.length === 1 && rest[0] === "review") return planReview({ env, cwd, out });
     if (rest.length && !(rest.length === 1 && rest[0] === "list")) {
-      err(`packs plan takes only list\n${PACKS_USAGE}`);
+      err(`packs plan takes list or review\n${PACKS_USAGE}`);
       return 2;
     }
     return planList({ env, cwd, out });
@@ -206,6 +212,52 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
   if (cmd === "skills") return (await import("./evolve/cli.mjs")).skillsMain(rest, { out, err, env, cwd });
   err(`packs: unknown command ${JSON.stringify(String(cmd).slice(0, 40))}\n${PACKS_USAGE}`);
   return 2;
+}
+
+/** The plan gate's ignored-nudge count for this folder's project (0 when there is none or it cannot be read). */
+async function planIgnored({ env, cwd }) {
+  try {
+    const [{ packProjectKey }, { ignoredCount }] = await Promise.all([import("./project-key.mjs"), import("./plan/gate.mjs")]);
+    const project = packProjectKey(cwd, { env });
+    return project ? ignoredCount(adRoot({ env }), project) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** `packs plan review`: the newest plan's review rounds, read-only. The findings are the reviewers' text: each line is cleaned and capped. */
+async function planReview({ env, cwd, out }) {
+  const [{ packProjectKey }, { listPlans }, { cleanLine, hashOf }, { MAX_ROUNDS, outcomeOf, reviewLine, reviewState, verifiedRounds }] = await Promise.all([
+    import("./project-key.mjs"),
+    import("./plan/store.mjs"),
+    import("./plan/model.mjs"),
+    import("./plan/review.mjs"),
+  ]);
+  const root = adRoot({ env });
+  const project = packProjectKey(cwd, { env });
+  const rec = project ? listPlans(root, project)[0] : null;
+  if (!rec) {
+    out("No plans recorded for this project.");
+    return 0;
+  }
+  const rs = reviewState(rec, { root, project });
+  out(`Plan ${rec.id}: "${cleanLine(rec.title).slice(0, 80)}"`);
+  if (!rs.count) {
+    out(`No review round yet (at most ${MAX_ROUNDS}). On Claude Code the agent reviews a plan with the plan-review skill.`);
+    return 0;
+  }
+  out(reviewLine(rs));
+  const ok = new Set(verifiedRounds(rec, { root, project }));
+  const hash = hashOf(rec);
+  for (const r of rec.rounds ?? []) {
+    if (!ok.has(r)) {
+      out(`Round ${Number(r?.n) || "?"}: does not verify (not counted).`);
+      continue;
+    }
+    out(`Round ${r.n} (${new Date(r.at).toISOString().slice(0, 16).replace("T", " ")}${r.planHash === hash ? "" : ", an earlier version of the plan"}): ${outcomeOf(r)}`);
+    for (const f of r.findings ?? []) out(`  - ${f.lens} ${f.sev}${f.resolved ? " (resolved)" : ""}: ${cleanLine(f.text).slice(0, 240)}`);
+  }
+  return 0;
 }
 
 /** `packs plan`: the project's plans, newest first (at most 10), read-only. A plan is the agent's text: each line is cleaned (render.mjs planSummary). */

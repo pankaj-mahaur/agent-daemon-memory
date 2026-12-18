@@ -86,7 +86,8 @@ function check(rec, cwd) {
   const lint = lintPlan(rec, { cwd });
   const errors = lint.findings.filter((f) => f.level === "error");
   if (errors.length) throw new PlanInvalid(errors.map((e) => e.text));
-  if (recordSize(rec) > LIMITS.record) refuse(`the plan is over ${LIMITS.record / 1024} KB: shorten it`);
+  // (the review rounds are the reviewers' record, capped on their own: they do not count against the plan's size)
+  if (recordSize({ ...rec, rounds: [] }) > LIMITS.record) refuse(`the plan is over ${LIMITS.record / 1024} KB: shorten it`);
   if (textsOf(rec).some((t) => holdsSecret(t))) refuse("the plan holds what looks like a secret (a key, token or password): remove it and submit again");
   return lint;
 }
