@@ -106,8 +106,24 @@ const TAIL_BYTES = 4 * 1024 * 1024;
  * one exists or the file was cut at the front }; null when the transcript can't be read or isn't that shape (the
  * check then goes by the tree alone).
  */
+// One Stop reads the transcript twice (the dispatcher's early gate, then the step): the second read of an unchanged file is the first's.
+let lastEdits = null; // { key, value }
 export function sessionEdits(file, cwd = null) {
   if (typeof file !== "string" || !file) return null;
+  let key = null;
+  try {
+    const st = fs.statSync(file);
+    key = `${file}\0${cwd ?? ""}\0${st.size}\0${st.mtimeMs}\0${st.ino}`;
+  } catch {
+    return null;
+  }
+  if (lastEdits?.key === key) return lastEdits.value;
+  const value = readSessionEdits(file, cwd);
+  lastEdits = { key, value };
+  return value;
+}
+
+function readSessionEdits(file, cwd) {
   let text;
   let cut = false;
   try {
@@ -207,13 +223,13 @@ export const DEADLINE_MS = 2500;
 const MIN_LEFT_MS = 150;
 const BIG_MS = 10 * 60 * 1000;
 
-export async function stopStep({ input, cwd, env = process.env, now = Date.now(), deadline: shared = Infinity, treeOf: memoTreeOf = null }) {
-  const t0 = Date.now(); // the real clock: `now` is the record's time and a test can fix it
-  // Its own 2.5 s, or what is left of the Stop's shared deadline (hooks/stop-steps.mjs), whichever ends first.
-  const own = t0 + DEADLINE_MS;
-  const deadline = Math.min(own, shared);
-  // When the shared deadline is what binds, "out of time" says nothing about the folder: a cut-short run is never remembered as too big.
-  const sharedBinds = shared < own;
+/**
+ * verify-stop's checks before any git, cheapest first: null when this Stop never fingerprints the folder, else what the step needs
+ * ({ sid, mode, state, edited }). The Stop hook's early fingerprint start (hooks/dispatch.mjs) calls it too, so the two cannot drift:
+ * a Stop that skips here runs no git (no read-tree, no add -A writing loose objects).
+ * `deadline`/`sharedBinds`/`t0` are stopStep's; the early start passes its own deadline with sharedBinds true.
+ */
+export async function shouldFingerprint(input, cwd, env = process.env, { now = Date.now(), deadline = Infinity, sharedBinds = false, t0 = Date.now() } = {}) {
   try {
     if (sharedBinds && deadline - t0 < MIN_LEFT_MS) return null; // too little left to fingerprint: skip cleanly
     if (input?.stop_hook_active === true) return null; // inside a block already: this turn's say was had
@@ -231,9 +247,25 @@ export async function stopStep({ input, cwd, env = process.env, now = Date.now()
     // slow once, a cold disk or a busy machine, is checked again).
     if (state.big && now - (state.bigAt ?? 0) < BIG_MS) return null;
     const seen = sessionEdits(input?.transcript_path, cwd);
-    const edited = seen?.files ?? null;
     // Only a session of reads alone is skipped: any Bash, MCP or unknown tool call, or no readable transcript, goes to the tree.
     if (seen && !seen.opaque && seen.files.size === 0) return null;
+    return { sid, mode, state, edited: seen?.files ?? null };
+  } catch {
+    return null;
+  }
+}
+
+export async function stopStep({ input, cwd, env = process.env, now = Date.now(), deadline: shared = Infinity, treeOf: memoTreeOf = null }) {
+  const t0 = Date.now(); // the real clock: `now` is the record's time and a test can fix it
+  // Its own 2.5 s, or what is left of the Stop's shared deadline (hooks/stop-steps.mjs), whichever ends first.
+  const own = t0 + DEADLINE_MS;
+  const deadline = Math.min(own, shared);
+  // When the shared deadline is what binds, "out of time" says nothing about the folder: a cut-short run is never remembered as too big.
+  const sharedBinds = shared < own;
+  try {
+    const gate = await shouldFingerprint(input, cwd, env, { now, deadline, sharedBinds, t0 });
+    if (!gate) return null;
+    const { sid, mode, state, edited } = gate;
     const { treeOf, changedPaths } = await import("./fingerprint.mjs");
     const tree = await (memoTreeOf ?? treeOf)(cwd, { env, deadline });
     if (!tree) {
