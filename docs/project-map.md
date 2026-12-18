@@ -59,13 +59,36 @@ the one you sealed. The seal is your own: made with your key, only on proof of y
 - `map_get`, `packs status` and `doctor` always say where the map stands (not accepted yet, changed since you accepted it, its record
   does not verify) and what to do. The session start does not repeat it.
 
+## When the map goes stale
+
+A section is **stale** when the files its anchors cover changed since the plugin last recorded the map (when you applied or accepted it, or ran
+`packs map index`). It is computed, with no model: the index keeps each section's anchored files as (path, blob id) pairs and a hash, and
+the check lists the tracked files now (`git ls-files -s`, through the same git-safe wrapper as every pack: nothing a repository's config can
+name runs) and compares.
+
+- **renamed** the path is gone and a tracked file holds the same content (found by blob id, so it needs no history); or git's own rename
+  detection from the recorded commit pairs it with a file that was also edited (`(and edited)`).
+- **deleted** the path is gone and nothing holds its content. **modified** the path has other content. **added** a tracked file now sits
+  under an anchor.
+- A squash, a rebase, an amend and a shallow clone are fine: the content decides, so a section whose files are unchanged stays fresh and one
+  whose files changed is stale. When the recorded commit is not an ancestor of HEAD (or is not in a shallow clone) the check says so in
+  its `history` (rewritten, unknown) and goes on. It never fails: no map, no verified index, git not answering or no time left is "not
+  checked".
+- **Where you see it.** `packs map check` lists the stale sections and what changed. The session-start line adds `may be stale: modules`
+  when HEAD has moved since the index was built and a section is stale (one more git call, inside the start's time limit; never the doc's
+  words). The end-of-session brief gets a "project map: stale sections" block of at most 1,500 characters: only the stale sections, with
+  paths JSON-quoted and a path with an unusual character left out. With no stale section there is no block.
+- **The fix.** The agent proposes a patch for the stale sections only, at most 3 map proposals in a wrap-up (inside the 3 proposals of
+  other kinds), as `doc-update` edits you review like any doc. Applying one (or accepting an edit) records the new state of the sections whose text changed, so they
+  read fresh again; a stale section nobody edited stays stale. `packs map index` is the full refresh that says "the map is current".
+
 ## Commands
 
 | | |
 |---|---|
 | typed `map` | `init` (the agent proposes a map), `check`, `adopt`, `accept` (the last two tell you the command to run in your terminal; the agent cannot do either) |
 | `packs map lint` | the whole lint: structure, caps, anchors, claim lines. Exit 1 when something blocks |
-| `packs map check` | trust, lint and index in a few lines. Read-only |
+| `packs map check` | trust, lint, index and drift (which sections are stale and what changed under them) in a few lines. Read-only |
 | `packs map index` | rebuild the index (derived: every section, its anchors' blob ids and hash). Safe any time |
 | `packs map accept` | accept this version (your terminal) |
 | `packs map adopt [--check]` | make an existing architecture doc the map (your terminal; `--check` is read-only) |
@@ -98,5 +121,5 @@ remove the map's records with the other packs' data.
   so such a process can read the key. The user's seal and the agent's key are separate, and an agent-signed record (the index) carries no
   authority: it says "the plugin recorded this", never "you accepted it".
 - Accepting a version means you looked at its text, not that it is right. The lint checks that anchors exist, not that the claims are true.
-- Whether the map is current is not checked yet: a section whose files changed is not flagged, and nothing proposes a patch for it. That
-  comes with the drift check.
+- The drift check sees the files git tracks, by content: a file edited but not yet staged or committed shows once it is staged or
+  committed. It says which files moved, not whether a claim about them is still true; that is the agent's patch, which you review.

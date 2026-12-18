@@ -90,7 +90,7 @@ export async function afterApply(ctx, result) {
   if (typeof ctx.sealMapAccepted !== "function") return { ok: true, text: note };
   const sealed = await ctx.sealMapAccepted({ root, project, rel: MAP_DOC, text });
   const { rebuildIndex } = await import("./map-index.mjs");
-  const idx = rebuildIndex({ cwd: ctx.cwd, root, project, text: lf(text) });
+  const idx = rebuildIndex({ cwd: ctx.cwd, root, project, text: lf(text), keepStale: true });
   const here = readMapDoc(ctx.cwd);
   const moved = !here.ok || here.sha !== sealed.sha ? " The file differs from what was applied (it changed since): it is not accepted, run `packs map accept`." : "";
   return { ok: true, text: `Project map accepted by you (${sealed.sha.slice(0, 8)}); ${idx.ok ? "index rebuilt." : `index not rebuilt (${idx.why}): run \`packs map index\`.`}${moved}` };
