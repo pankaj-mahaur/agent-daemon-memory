@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Plan gate follow-ups: where the host cannot ask, plan-only's line is shown once per session and an ignored one counts like the ask (tested); the gate's per-session record is now bound to the repo's HEAD (read from `.git`, no git process), so a moved base (branch switch, rebase) starts the nudge, ask and ignored-count over, while plain commits, no git or an unreadable HEAD change nothing.
+
 ## 3.5.0 (beta)
 
 The packs release on top of 3.4.1: the plan, handoff and project map packs, skill evolution (E1 to

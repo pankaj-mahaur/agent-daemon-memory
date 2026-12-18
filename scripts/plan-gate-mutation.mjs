@@ -25,6 +25,12 @@ export const MUTATIONS = Object.freeze([
   ["ignored counts once", "!hasPlan && gate.countedAs === null && (gate.nudged || gate.asked)", "!hasPlan && (gate.nudged || gate.asked)"],
   ["a later plan turns a count into a reset", "if (hasPlan && gate.countedAs !== \"reset\")", "if (hasPlan && gate.countedAs === null)"],
   ["an ignored ask counts", "(gate.nudged || gate.asked)", "(gate.nudged)"],
+  ["no base keeps the record", "if (!cur) return { gate: g, reset: false };", "if (!cur) return { gate: { ...g, nudged: false }, reset: true };"],
+  ["a changed base resets", "if (g.base === cur.key) return { gate: g, reset: false };", "if (g.base === cur.key || g.base) return { gate: g, reset: false };"],
+  ["the same base keeps the record", "if (g.base === cur.key) return { gate: g, reset: false };", "if (g.base === cur.key) return { gate: { ...g, nudged: false }, reset: true };"],
+  ["commits on top keep the record", "if (prevRef === cur.ref && onlyCommits(prevId))", "if (false && onlyCommits(prevId))"],
+  ["a changed ref resets", "if (prevRef === cur.ref && onlyCommits(prevId))", "if (onlyCommits(prevId))"],
+  ["a reset clears the counted move", "asked: false, blocked: false, lines: null, countedAs: null, base: cur.key }", "asked: false, blocked: false, lines: null, countedAs: g.countedAs, base: cur.key }"],
 ]);
 
 const P = (n) => Array.from({ length: n }, (_, i) => `src/f${i + 1}.mjs`);
@@ -52,6 +58,14 @@ export const CASES = Object.freeze({
   "nudge level no block": (m) => S(m, { level: "nudge" }).block === null,
   "ignored counted once": (m) => S(m, { level: "nudge", g: { ...G0, nudged: true, countedAs: "count" } }).ignored === null,
   "later plan resets": (m) => S(m, { level: "nudge", hasPlan: true, g: { ...G0, nudged: true, countedAs: "count" } }).ignored === "reset",
+  "base: no cur keeps": (m) => m.bindBase({ ...G0, nudged: true, base: null }, null).reset === false,
+  "base: same keeps": (m) => m.bindBase({ ...G0, nudged: true, base: `${"a".repeat(40)} refs/heads/m` }, { key: `${"a".repeat(40)} refs/heads/m`, ref: "refs/heads/m" }).gate.nudged === true,
+  "base: moved resets": (m) => {
+    const r = m.bindBase({ ...G0, nudged: true, asked: true, countedAs: "count", base: `${"a".repeat(40)} refs/heads/m` }, { key: `${"b".repeat(40)} refs/heads/m`, ref: "refs/heads/m" });
+    return r.reset === true && r.gate.nudged === false && r.gate.asked === false && r.gate.countedAs === null;
+  },
+  "base: commits on top keep": (m) => m.bindBase({ ...G0, nudged: true, base: `${"a".repeat(40)} refs/heads/m` }, { key: `${"b".repeat(40)} refs/heads/m`, ref: "refs/heads/m" }, () => true).gate.nudged === true,
+  "base: another ref resets": (m) => m.bindBase({ ...G0, nudged: true, base: `${"a".repeat(40)} refs/heads/m` }, { key: `${"a".repeat(40)} refs/heads/o`, ref: "refs/heads/o" }, () => true).reset === true,
   "ignored ask counts": (m) => S(m, { level: "nudge", g: { ...G0, asked: true } }).ignored === "count",
 });
 

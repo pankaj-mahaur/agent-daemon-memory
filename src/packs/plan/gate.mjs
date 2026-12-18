@@ -8,6 +8,9 @@
 //              for the next write-time nudge, and prints nothing.
 //   the ignored-nudge counter: a session that was nudged and ends with no plan counts one; 3 in a row and `packs status` offers to
 //              turn the gate off. A session with a plan resets it.
+// Bound to the base: the record keeps the HEAD it was made on (read from .git, no git process; head-base.mjs). When HEAD moves to a different
+// base (another branch, a rebase onto a new base, a reset) the record starts over (nudged, asked, blocked, counted, the paths): the new work
+// gets its own nudge. Plain commits on top do not move the base. No git, a linked worktree or an unreadable HEAD: no binding, as before.
 // plan.gate (sealed: loosening it asks for the dialog code, packs/settings-write.mjs): auto (default) | block | warn (never asks or blocks)
 // | off (none of the three). `plan snooze` (typed) silences the nudges for the session. Everything fails open: a corrupt record, no git,
 // an error or a timeout leaves the call or the Stop alone.
@@ -46,7 +49,7 @@ function writeState(root, dir, name, value) {
   }
 }
 
-/** This session's gate record: { paths, nudged, drift, asked, blocked, lines, countedAs }. A missing or corrupt one reads as fresh. */
+/** This session's gate record: { paths, nudged, drift, asked, blocked, lines, countedAs, base }. A missing or corrupt one reads as fresh. */
 export function readGate(root, session) {
   const v = validSession(session) ? readState(root, "gate", `${sha(session)}.json`) : null;
   return {
@@ -57,9 +60,11 @@ export function readGate(root, session) {
     blocked: v?.blocked === true,
     lines: Number.isFinite(v?.lines) ? v.lines : null,
     countedAs: v?.countedAs === "count" || v?.countedAs === "reset" ? v.countedAs : null,
+    base: typeof v?.base === "string" && /^[0-9a-f]{40,64}(?: \S+)?$/.test(v.base) ? v.base : null,
   };
 }
-export const writeGate = (root, session, g) => validSession(session) && writeState(root, "gate", `${sha(session)}.json`, g);
+// (no base, no key: a record made without git stays byte for byte what it was)
+export const writeGate = (root, session, { base, ...rest }) => validSession(session) && writeState(root, "gate", `${sha(session)}.json`, base ? { ...rest, base } : rest);
 
 /** The ignored-nudge count of a project. */
 export const ignoredCount = (root, project) => {
@@ -69,6 +74,20 @@ export const ignoredCount = (root, project) => {
 /** `packs status`'s offer after IGNORE_LIMIT ignored nudges in a row, else "". */
 export const ignoredOffer = (n) => (n >= IGNORE_LIMIT ? `plan: the plan nudge was ignored in the last ${n} sessions in this project. To stop it: packs config plan.gate=off (or plan.gate=warn).` : "");
 const setIgnored = (root, project, n) => project && writeState(root, "gate-ignored", `${sha(project)}.json`, { n });
+
+/**
+ * Bind the record to HEAD's base (pure). cur = headBase() or null; onlyCommits(prevId) says whether HEAD got there by plain commits.
+ * → { gate, reset }. No cur (no git, unreadable HEAD) or no stored base: nothing is reset. A changed ref or a changed commit that is not just
+ * commits on top: a fresh record on the new base.
+ */
+export function bindBase(g, cur, onlyCommits = () => false) {
+  if (!cur) return { gate: g, reset: false };
+  if (g.base === null) return { gate: { ...g, base: cur.key }, reset: false };
+  if (g.base === cur.key) return { gate: g, reset: false };
+  const [prevId, prevRef = null] = g.base.split(" ");
+  if (prevRef === cur.ref && onlyCommits(prevId)) return { gate: { ...g, base: cur.key }, reset: false };
+  return { gate: { paths: [], nudged: false, drift: false, asked: false, blocked: false, lines: null, countedAs: null, base: cur.key }, reset: true };
+}
 
 /** A repo-relative, forward-slash path for a written file, or null when it is outside the project. */
 export function relPath(p, cwd) {
@@ -129,6 +148,8 @@ export function decideWrite({ g, written, level, approved, snoozed, typedForm })
     }
     return { gate, out: null };
   }
+  // (`asked` is set when the line is made, whether the host shows it as an ask or, where it cannot ask (a host without asks, a bypass mode), as a line:
+  // either way it is shown once per session, and an ignored one counts in decideStop)
   if (level === "hard" && !gate.asked) {
     gate.asked = true;
     return { gate, out: { kind: "ask", line: `plan-only: this write changes product code and no plan is approved yet. Write the plan first (${typedForm} status), or allow this write.` } };
@@ -220,7 +241,11 @@ export async function planGuard(ctx) {
     const c = await context({ session, cwd, env: ctx.env ?? process.env, root: ctx.root ?? null, project: ctx.project ?? null });
     if (!c) return;
     const { isSnoozed } = await import("./session.mjs");
-    const r = decideWrite({ g: readGate(c.root, session), written, level: c.level, approved: c.approved, snoozed: isSnoozed(c.root, session), typedForm: await typedFormOf(call.host) });
+    // The record follows the repo's base: a moved HEAD starts it over. Files only, no git process.
+    const { headBase, commitsOnlySince } = await import("./head-base.mjs");
+    const cur = await headBase(cwd, { env: ctx.env ?? process.env });
+    const bound = bindBase(readGate(c.root, session), cur, (id) => commitsOnlySince(cur.gitDir, id));
+    const r = decideWrite({ g: bound.gate, written, level: c.level, approved: c.approved, snoozed: isSnoozed(c.root, session), typedForm: await typedFormOf(call.host) });
     // An unwritable state would repeat the ask or nudge on every write: say nothing when the record can't be kept.
     if (!writeGate(c.root, session, r.gate) || !r.out) return;
     const { noticeOnly, toolDecision } = await import("../../hooks/host-capabilities.mjs");
