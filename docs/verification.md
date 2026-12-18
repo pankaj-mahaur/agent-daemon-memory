@@ -210,7 +210,7 @@ the next session starts knowing it.
   lesson at all (it is never stored redacted).
 - **Never accepted by verify.** The note is saved through the same review-gated path as an
   agent's note: pending, shown as unreviewed in this project's searches, and active in
-  later sessions only after you accept it in your own terminal (`npx agent-daemon-memory@beta review`,
+  later sessions only after you accept it in your own terminal (`npx agent-daemon-memory review`,
   or the `ad` command's review). If a saved note ever comes back already active, verify removes it. At most
   three are offered per run, and the same one is not offered again for 30 days. Offering
   needs the memory store; without it verify runs as before and offers nothing.
@@ -288,7 +288,7 @@ node bin/verify.mjs report [--cwd <dir>] [--json]
 ```
 
 The Claude Code plugin ships it as `server/verify.mjs`; the npm package as
-`npx agent-daemon-memory@beta verify …`.
+`npx agent-daemon-memory verify …`.
 
 - `run`: plan the checks for this diff, run them, print the summary and write it to a file.
 - `plan`: the same plan, run nothing, write nothing.

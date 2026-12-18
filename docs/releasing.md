@@ -102,11 +102,10 @@ These need the owner's accounts. Nothing in the repository can do them.
    - On a clean machine (or a fresh user account): `npx agent-daemon-memory@beta install`,
      then `npx agent-daemon-memory@beta doctor`.
 
-**At launch (the first `latest` release):** the docs and README pin every
-command to `npx agent-daemon-memory@beta …`, because the untagged package name
-resolves to `latest`, an older version until launch. When `latest` moves to the
-launch version, drop the `@beta` tag from them again and change
-`test/docs-npx-pinned.test.mjs` to forbid `@beta` instead.
+**At launch (the first `latest` release):** done in 3.5.1. The docs and README use the plain
+`npx agent-daemon-memory …`, because the untagged package name resolves to `latest`, and
+`test/docs-npx-pinned.test.mjs` forbids a `@beta` pin there. A later beta soak (the steps above) tests
+`npx agent-daemon-memory@beta …` by hand; the docs stay on the plain name.
 
 ## Recovering a failed real run
 
@@ -272,7 +271,7 @@ the result of each leg into the release notes.
 19. **Promote to `latest`.** **[owner]** Only when steps 14 to 18 are green. `npm dist-tag add agent-daemon-memory@3.4.0 latest`
     (npm login with 2FA; the trusted publisher covers `npm publish` only), then edit the `memory-v3.4.0` GitHub
     release to a full release. Check `npm view agent-daemon-memory dist-tags`.
-20. **After promotion.** Drop `@beta` from the README and the docs and flip `test/docs-npx-pinned.test.mjs`
-    to forbid it (the "At launch" note above). Open the `## Unreleased` heading again in `CHANGELOG.md`.
+20. **After promotion.** The README and the docs already use the plain `npx agent-daemon-memory …` and
+    `test/docs-npx-pinned.test.mjs` forbids a `@beta` pin (the "At launch" note above). Open the `## Unreleased` heading again in `CHANGELOG.md`.
     If any soak step failed instead, fix forward in 3.4.1 on `beta` and repeat from step 4; never move `latest`
     to a version that did not pass.
