@@ -44,6 +44,12 @@ steering it, and where the limits are. The threat model behind it is in
 - **Feedback.** It changes how notes rank in the project that gave it, never in
   another.
 
+### Deletes of the hosts' config folders
+
+Self-protection denies a delete, move or link that can reach the hosts' config folders in the home folder (and the folders their config variables name), the home folder above them, or ad's state. That includes a glob that can match one (`~/.c*`, a character class, extglob, `**`), a path through a link (on disk, or made earlier on the same line, `ln -t`/`-st` included), `find -L` or `-exec rm {}/` in a folder holding such a link, `rsync --delete` into one, and code calling `rmtree` (or the like) on a named one. Deleting or moving `~/.config` itself, or the folder `XDG_CONFIG_HOME` names, asks.
+
+A delete whose target is only known at run time (a pipe into `xargs rm`, `while read`, an array, `$(…)`, a folder lost after `cd -` or `popd`) is denied when the line names a protected folder, when the folder holds a link to one, or when the target's fixed start is above one (`rm -rf ~/$d`). **Known limit:** otherwise it is allowed, so that everyday deletes don't ask. A target produced at run time with nothing protected visible on the line (for example `rm -rf $(cat list)` where the list names a host's config folder, or a link several folders deep found by `**`) is not caught.
+
 ### Threat model
 
 The review gate stops an agent from accepting notes, or pausing rules, through this
@@ -116,7 +122,13 @@ the key now in place (a swapped or missing key) read as absent, and `storeIntegr
 they never delete through a link (`memory/` and the store folder are walked first). A record is bound to
 its place (store, project, name) and to nothing else, so an older sealed copy put back in the same place
 still verifies: it says "this install wrote a record here", not how new it is. Anything that must not be
-replayed (the plan gate) carries a sealed counter of its own, planned for PL3; a plan approval needs none, because it is bound to the plan's id and hash.
+replayed needs more than this seal; a plan approval needs none, because it is bound to the plan's id and hash.
+
+**The plan gate** ([plan](plan.md#the-gate)) keeps its per-session counts (paths written, nudged, asked, blocked) and the ignored-nudge count in
+plain state files under `<ad root>/state/packs/gate*`, not sealed: any key the gate could use is one the agent's own processes can read, so a
+seal would not stop an agent that edits them. Self-protection does not cover these files either (`state/packs/` is not in its protected list), so an agent's shell can write or delete them; the worst it gets is a gate that stays quiet for that session. The gate is a nudge and, in plan-only mode, an advisory guard against a hostile agent: what it
+protects is the approval itself (the user seal above). Its switch, `plan.gate`, is sealed like the other pack switches, so an agent cannot
+loosen it to `warn` or `off`. Every gate path fails open: a corrupt record, no git, an error or no time left lets the call or the Stop through.
 
 **Plan approval** ([plan](plan.md)). An approval is a user-seal record (purpose `plan-approve`) inside the plan, and the one module that makes
 it is `packs/plan/approve-hook.mjs`, run by the prompt hook for the typed line `plan approve <code>`. It signs only when the prompt is

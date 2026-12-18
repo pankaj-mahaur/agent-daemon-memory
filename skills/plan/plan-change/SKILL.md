@@ -22,6 +22,8 @@ Call `plan_get`. A plan for this session (or an earlier one in this project) may
 
 No plan yet: read `../plan-write/SKILL.md`, then call `plan_write` (action submit). Tell the user the plan is written and that they can read it, with its approve code, by typing the plan `status` command (the prompt hook answers it for them alone: you never see the code, so never look for it, guess it or repeat any code). Then stop and wait for them. Do not start the work as if it were approved.
 
+On Claude Code, offer a review before the approval (`../plan-review/SKILL.md`: two read-only reviewers, at most 2 rounds). In plan-only mode it is needed: the approval then takes a review round of the plan as it is, or the user's typed `no-review` waiver.
+
 ## 4. Work, tracking
 
 Read `../plan-track/SKILL.md` and follow it: tick steps as they finish, amend when the plan changes, check the acceptance criteria at the end.

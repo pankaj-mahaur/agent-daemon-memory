@@ -13,7 +13,7 @@ import { dispatchHook } from "../src/api/hooks.mjs";
 import { stopStep } from "../src/verify/stop.mjs";
 import { fakeAdEnv } from "../testkit/fake-ad.mjs";
 
-const ROW_KEYS = ["id", "name", "own", "hosts", "matcher", "plugin", "selfSkip", "minLeftMs", "after", "run"].sort();
+const ROW_KEYS = ["id", "name", "own", "hosts", "matcher", "plugin", "selfSkip", "minLeftMs", "after", "prefetch", "run"].sort();
 
 test("step-table: every row has the documented shape, a core id and a unique name per event", () => {
   for (const [event, rows] of Object.entries(STEP_TABLE)) {
@@ -22,7 +22,7 @@ test("step-table: every row has the documented shape, a core id and a unique nam
     for (const r of rows) {
       assert.deepEqual(Object.keys(r).sort(), ROW_KEYS, `${event}/${r.name}`);
       // core rows carry `core.<name>`; a pack's rows (packs/step-rows.mjs, or inline for the evolve pack) carry `<pack>.<name>`
-      assert.match(r.id, /^(core|handoff|evolve)\./);
+      assert.match(r.id, /^(core|handoff|evolve|plan)\./);
       assert.equal(r.id, `${r.id.split(".")[0]}.${r.name}`);
       assert.equal(typeof r.run, "function");
       assert.ok(r.hosts === null || Array.isArray(r.hosts));
@@ -106,7 +106,7 @@ test("runRows: a row the plugin's copy leaves to ad's entry is skipped; selfSkip
 });
 
 test("stop-steps-order: verify's step first, then the wrap-up's, the handoff draft last; a block from the first beats the second", async () => {
-  assert.deepEqual(STEPS.map((s) => s.name), ["verify-stop", "wrapup-stop", "handoff-draft"]);
+  assert.deepEqual(STEPS.map((s) => s.name), ["verify-stop", "wrapup-stop", "plan-stop", "handoff-draft"]);
   const ran = [];
   const mk = (name, r) => ({ name, run: async () => (ran.push(name), r) });
   const out = await runStopSteps({ input: { session_id: "x" }, cwd: "/", env: {} }, [mk("a", { systemMessage: "line a" }), mk("b", { decision: "block", reason: "r", systemMessage: "line b" }), mk("c", { decision: "block", reason: "never" })]);

@@ -15,7 +15,7 @@ test("four packs, each exporting every field as a list; the plan (PL1), handoff 
   const filled = {
     plan: ["typed", "tools", "sessionLines", "skills"],
     handoff: ["tools", "kinds", "sessionLines"],
-    map: ["typed", "tools", "kinds", "sessionLines", "skills"],
+    map: ["typed", "tools", "kinds", "briefBlocks", "sessionLines", "skills"],
     evolve: ["steps", "tools", "kinds", "briefBlocks", "sessionLines", "skills"],
   };
   for (const p of PACKS) for (const f of PACK_FIELDS) if (!(filled[p.name] ?? []).includes(f)) assert.deepEqual(p[f], [], `${p.name}.${f}`);
@@ -23,7 +23,7 @@ test("four packs, each exporting every field as a list; the plan (PL1), handoff 
   assert.deepEqual(of("plan", "typed").map((x) => x.command), ["plan"]);
   assert.deepEqual(of("plan", "tools").map((x) => x.def.name), ["plan_get", "plan_write"]);
   assert.deepEqual(of("plan", "sessionLines").map((x) => x.slot), ["plan"]);
-  assert.deepEqual(of("plan", "skills").map((x) => x.name), ["plan-change", "plan-write", "plan-track"]);
+  assert.deepEqual(of("plan", "skills").map((x) => x.name), ["plan-change", "plan-write", "plan-track", "plan-review"]);
   assert.deepEqual(of("handoff", "tools").map((x) => x.def.name), ["handoff_get", "handoff_propose"]);
   assert.equal(of("handoff", "kinds").length, 1);
   assert.deepEqual(of("handoff", "sessionLines").map((x) => x.slot), ["handoff"]);
@@ -39,6 +39,7 @@ test("four packs, each exporting every field as a list; the plan (PL1), handoff 
   assert.deepEqual(of("evolve", "sessionLines").map((x) => x.slot), ["notice"]);
   assert.equal(of("evolve", "kinds").length, 5, "evolve adds five augment rows for the skill kinds: the evidence checks (E1L), the trigger gate (E2), the new-skill dedupe, budget and cap (E3), the web-source checks and the retire rules (E4)");
   assert.deepEqual(of("evolve", "briefBlocks").map((x) => x.name), ["evolve"]);
+  assert.deepEqual(of("map", "briefBlocks").map((x) => [x.name, x.max]), [["map", 1500]], "the map (M2) adds its stale-sections block");
   for (const f of ["typedHandlers", "stores"]) assert.deepEqual(fromPacks(f), []);
   assert.throws(() => fromPacks("nope"), /unknown field/);
   assert.equal(Object.isFrozen(PACKS), true);

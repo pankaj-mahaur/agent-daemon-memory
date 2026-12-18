@@ -19,7 +19,7 @@ import { codexHome } from "./setup-codex.mjs";
 import { openLedger2ForWrite, removalDecision, upsertItem, writeLedger2 } from "./ledger2.mjs";
 import { launcherFile } from "../memory/launch/dists.mjs";
 import { VERIFY_PACK_SKILLS, packSource, renderPackSkill } from "./verify-pack.mjs";
-import { packSkillSource, packSkills, readPackSkill } from "../packs/skills.mjs";
+import { packSkillSource, packSkills, packSkillsFor, readPackSkill } from "../packs/skills.mjs";
 import { PRODUCT } from "../product.mjs";
 
 export const SKILL_MARKER = ".ad-skill.json";
@@ -117,7 +117,8 @@ export function planCodexSkills(ctx) {
     ...COMMANDS.map((command) => ({ command, name: codexSkillName(command), render: () => renderCommandSkill("codex", command, { version: ctx.version, launcher, command: ctx.command }) })),
     ...(src ? VERIFY_PACK_SKILLS.map((pack) => ({ pack, name: pack, render: () => renderPackSkill(pack, { src, launcher }) })) : []),
     // The packs' own skills (packs/<pack>/index.mjs `skills`): the plan pack's router and typed skills. One that has no source here is left out.
-    ...packSkills().flatMap((skill) => {
+    // (a Claude-only one, plan-review, is left out: Codex has no subagents to run it)
+    ...packSkillsFor("codex").flatMap((skill) => {
       const from = packSkillSource(ctx.packageRoot, skill);
       return from ? [{ pack: skill.name, name: skill.name, render: () => renderPackRegistrySkill(skill, { src: from }) }] : [];
     }),

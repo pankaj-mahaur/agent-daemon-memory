@@ -24,7 +24,9 @@ import { PRODUCT } from "../../product.mjs";
 import { SEAL_PURPOSE, ensureSealKey, sealRecord } from "../../security/user-seal.mjs";
 import { packProjectKey } from "../project-key.mjs";
 import { packSetting } from "../settings.mjs";
-import { CODE_RE, approveCode, parsePlanCommand } from "./command.mjs";
+import { CODE_RE, WAIVER_WORD, approveRequest, parsePlanCommand } from "./command.mjs";
+import { reviewState } from "./review.mjs";
+import { readMode } from "../../work-mode-core.mjs";
 import { approvalState, planCode } from "./approval.mjs";
 import { agentAbove } from "./ancestry.mjs";
 import { cleanLine, formatCode, hashOf, progress } from "./model.mjs";
@@ -39,10 +41,12 @@ export const DUPLICATE_MS = 30_000;
 
 /**
  * Sign and store the approval of the session's current plan, when `prefix` is a prefix of its current hash.
- * → { ok: true, record, hash, already? } | { ok: false, why: "no-plan"|"mismatch"|"changed", current? }
+ * → { ok: true, record, hash, already? } | { ok: false, why: "no-plan"|"mismatch"|"changed"|"needs-review", current? }
  * The caller has already checked who is asking (typed, not an agent shell): this does the plan side.
+ * `needReview` (plan-only mode on Claude Code, PL2): the plan needs a verified review round of its CURRENT hash, unless `waiver` (the user
+ * typed `approve <code> no-review`), which is then recorded: in the sealed approval (`waived: true`) and as the record's `waiver`.
  */
-export function approvePlan({ root, project, session, prefix, now = Date.now() }) {
+export function approvePlan({ root, project, session, prefix, needReview = false, waiver = false, now = Date.now() }) {
   // (an empty or short prefix would match every code: the typed line takes 10 or more hex digits, and so does this)
   if (typeof prefix !== "string" || !CODE_RE.test(prefix)) return { ok: false, why: "mismatch", current: null };
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -55,12 +59,13 @@ export function approvePlan({ root, project, session, prefix, now = Date.now() }
     if (!code || !code.startsWith(prefix)) return { ok: false, why: "mismatch", current: formatCode(code) || null };
     const state = approvalState(rec, { root, project });
     if (state.state === "approved") return { ok: true, record: rec, hash, code, already: true, approvedAt: state.approval.at };
+    if (needReview && !waiver && reviewState(rec, { root, project }).matching.length === 0) return { ok: false, why: "needs-review", current: formatCode(code) };
     ensureSealKey(root);
-    const approval = sealRecord({ plan: rec.id, project, hash, session, by: "user", at: now }, SEAL_PURPOSE.planApprove, { root });
+    const approval = sealRecord({ plan: rec.id, project, hash, session, by: "user", at: now, ...(waiver ? { waived: true } : {}) }, SEAL_PURPOSE.planApprove, { root });
     // Look again right before writing: an amend that landed meanwhile changed the plan, and the approval is for what the user saw.
     const again = readPlan(root, project, rec.id);
     if (!again || again.updated !== rec.updated || hashOf(again) !== hash) continue;
-    const next = { ...again, approval, waiver: null, updated: now };
+    const next = { ...again, approval, waiver: waiver ? { by: "user", at: now } : null, updated: now };
     writePlan(root, project, next);
     writePlanPointer(root, session, { planId: rec.id, project }, now);
     return { ok: true, record: next, hash, code };
@@ -96,8 +101,12 @@ export async function typedPlan(ctx, { chain } = {}) {
     snoozeSession(root, session);
     return say("plan nudges are snoozed for this session.", "plan nudges are snoozed for this session (the user typed it).");
   }
-  const prefix = approveCode(cmd);
-  if (!prefix) return say(`plan approve takes the plan's approve code, as one line: ${typedForm(ctx.host)} approve <the code the plan shows, like abcde-12345>.`);
+  const req = approveRequest(cmd);
+  if (!req) return say(`plan approve takes the plan's approve code, as one line: ${typedForm(ctx.host)} approve <the code the plan shows, like abcde-12345> (add ${WAIVER_WORD} to approve without a review).`);
+  const prefix = req.code;
+  // Plan-only mode on Claude Code (PL2): the plan needs a review round of this version first, or the typed waiver. A corrupt mode record
+  // reads as plan-only (fail safe: the waiver is always there). Codex has no reviewers, so it never needs a round.
+  const needReview = ctx.host === "claude" && planOnly(session, root);
   // A warning, never a refusal: another agent process above this session may be driving this terminal (a pty an agent types into reads like you).
   // The chain check can be dodged (a detached multiplexer drops the outer agent from it) and can flag a real user whose multiplexer server was first
   // started inside an agent session, so it only adds a line to the user-only reply.
@@ -107,12 +116,13 @@ export async function typedPlan(ctx, { chain } = {}) {
   if (!project) return say("plan approve: this folder has no plan.", REFUSED);
   let r;
   try {
-    r = approvePlan({ root, project, session, prefix });
+    r = approvePlan({ root, project, session, prefix, needReview, waiver: req.waiver });
   } catch (e) {
     return say(`plan approve could not store the approval (${cleanLine(e?.message).slice(0, 100)}). Nothing was approved.`, REFUSED);
   }
   if (!r.ok) {
     if (r.why === "mismatch" && !r.current) return say("plan approve: that is not a plan code.", REFUSED);
+    if (r.why === "needs-review") return say(`plan approve: this session is in plan-only mode, and this version of the plan has no review round yet. Ask the agent to review it (the plan-review skill), or approve without a review: ${typedForm(ctx.host)} approve ${r.current} ${WAIVER_WORD}. Nothing was approved.`, REFUSED);
     if (r.why === "no-plan") return say("plan approve: this session has no open plan. Nothing was approved.", REFUSED);
     // (the current code is in the user-only message: the model is never told it)
     if (r.why === "mismatch") return say(`plan approve: that code is not this session's current plan${r.current ? (ctx.host === "codex" ? " (run `packs plan` to see the current code)" : ` (its code is ${r.current})`) : ""}. Nothing was approved. Plans change as they are amended: ${ctx.host === "codex" ? "run `packs plan` in your terminal" : "check the plan with the status command"} and type the current code.`, REFUSED);
@@ -126,7 +136,18 @@ export async function typedPlan(ctx, { chain } = {}) {
   // What was approved, in the user's own terminal line: the title and the counts, so a plan swapped after the user read it is visible.
   const title = cleanLine(r.record.title).slice(0, 60);
   const counts = `${progress(r.record).total} steps, ${(r.record.files ?? []).length} files, ${(r.record.acceptance ?? []).length} acceptance items`;
-  return say(`plan ${h} approved: "${title}" (${counts}). The approval holds until its title, goal, files, checklist or acceptance change.${warn}`, `The user approved the plan by typing the approve line (the plan's text and code are not repeated here). The approval is void if the plan's title, goal, files, checklist or acceptance are amended.`);
+  const waived = req.waiver ? " The review was waived (you typed no-review); that is recorded." : "";
+  return say(`plan ${h} approved: "${title}" (${counts}).${waived} The approval holds until its title, goal, files, checklist or acceptance change.${warn}`, `The user approved the plan by typing the approve line (the plan's text and code are not repeated here). The approval is void if the plan's title, goal, files, checklist or acceptance are amended.`);
+}
+
+/** Is this session in plan-only mode? A corrupt mode record counts as yes (fail safe); no record is no. */
+export function planOnly(session, root) {
+  try {
+    const m = readMode(session, { root });
+    return m.corrupt || m.modes.includes("plan-only");
+  } catch {
+    return true;
+  }
 }
 
 const typedForm = (host) => (host === "codex" ? `$${PRODUCT.package}-plan` : `/${PRODUCT.plugin}:plan`);

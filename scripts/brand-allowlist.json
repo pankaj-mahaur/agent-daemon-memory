@@ -351,6 +351,11 @@
       "reason": "the word lists self-protection acts on (L7 D12b): nested agents by name and their home variables (CLAUDE_CONFIG_DIR, CODEX_HOME)"
     },
     {
+      "path": "test/self-protect-glob-link.test.mjs",
+      "rules": ["A"],
+      "reason": "self-protection of the hosts' config folders against globs, links and run-time targets: the folder names are what the test deletes"
+    },
+    {
       "path": "test/self-protect-host-dirs.test.mjs",
       "rules": [
         "A"
@@ -1653,6 +1658,35 @@
       ],
       "match": "on Codex that is not verified",
       "reason": "packs-2 PL1: names the user's own Codex CLI host (a block reason is not verified to stay out of the model's context there); not ad's engine"
+    },
+    {
+      "path": "test/plan-codex-no-agents.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL2: checks the user's own Codex CLI install gets no reviewer agents and no plan-review skill (named by the plan's test list)"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "rules": [
+        "A"
+      ],
+      "match": "New \\(plan pack, PL2.*",
+      "reason": "packs-2 PL2: says the user's own Codex CLI host gets no reviewer agents and no plan-review skill"
+    },
+    {
+      "path": "test/plan-guard-codex.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL3: checks the plan gate on the user's own Codex CLI host (its apply_patch writes, its typed form, no ask there)"
+    },
+    {
+      "path": "test/plan-guard-plugin-only.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL3: checks the plan gate's rows run for both hosts, the user's own Codex CLI included"
     }
   ]
 }

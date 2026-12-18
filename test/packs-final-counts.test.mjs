@@ -28,7 +28,7 @@ test("6 new tools, and these are they", () => {
 test("one model-invocable router (the plan's); every other pack skill is typed only", () => {
   assert.deepEqual(packRouters(), ["plan-change"]);
   const typed = packSkills().filter((s) => !s.router).map((s) => `${s.pack}:${s.name}`).sort();
-  assert.deepEqual(typed, ["evolve:skill-evolve", "map:map-write", "plan:plan-track", "plan:plan-write"]);
+  assert.deepEqual(typed, ["evolve:skill-evolve", "map:map-write", "plan:plan-review", "plan:plan-track", "plan:plan-write"]);
 });
 
 test("the switches the packs add are the seven the docs list, and web research is one of them (a loosening)", () => {
