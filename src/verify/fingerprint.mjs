@@ -5,6 +5,8 @@
 // not a pass for round 2's edits.
 //
 //   treeOf(dir, {env})        the tree sha of dir's working tree, or null (not a git folder, a git error)
+//   startTreeOf(dir, {env, deadline})  start treeOf's git calls now, in the background (the Stop hook, before its modules load)
+//   takeStartedTree(dir, env)  the started fingerprint's promise for dir (once), or null; cancelStartedTrees() kills the rest
 //   treeOfRef(dir, ref, env)  the tree sha of a ref or sha in dir's repository, or null
 //
 // git runs with no shell and no fsmonitor; the index is a temporary file in the verify folder and never the
@@ -14,7 +16,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { verifyDir, writePrivate } from "./state.mjs";
-import { safeGit } from "./git-safe.mjs";
+import { safeGit, safeGitAsync } from "./git-safe.mjs";
 
 export const META_FOLDER = ".flows-meta";
 const SHA = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
@@ -179,29 +181,112 @@ export function readIndexEntries(file, oidLen) {
   return at === end ? out : null;
 }
 
+// treeOf's steps, shared by the sync and async forms so they cannot drift. A fresh index from HEAD carries no stat data and no
+// assume-unchanged or skip-worktree bits, so `add -A` hashes every file. Never seed it from the user's own index: those bits and its
+// stat data would let an edit hide from the fingerprint. (Nor an empty index without read-tree: a tracked file that matches
+// .gitignore would fall out of the tree, and an edit to it with it.)
+const TREE_STEPS = Object.freeze([Object.freeze(["read-tree", "HEAD"]), Object.freeze(["add", "-A", "--", ":/", `:(exclude,literal)${META_FOLDER}`]), Object.freeze(["write-tree"])]);
+const tempIndex = (dir, env, tag) => path.join(verifyDir(dir, { env }), `tree-${process.pid}-${Date.now()}${tag}.index`);
+function freshIndex(index) {
+  writePrivate(index, ""); // creates the folder, 0700
+  fs.rmSync(index, { force: true });
+}
+// write-tree's sha is the answer; its length says the hash (SHA-1 or SHA-256), so the index can be read without `git ls-files`. With a
+// symlink to follow, the synthetic entries go in and the tree is written again.
+function finishTree(dir, git, e, budget, index, sha) {
+  if (!SHA.test(sha)) return null;
+  if (addSymlinkTargets(dir, git, e, budget, readIndexEntries(index, sha.length / 2))) sha = runGit(git, ["write-tree"], e, budget);
+  return SHA.test(sha) ? sha : null;
+}
+// Best effort, never a throw: the index and the lock a git killed by its timeout (or by a cancel) leaves behind.
+function dropIndex(index) {
+  for (const f of [index, `${index}.lock`]) {
+    try {
+      fs.rmSync(f, { force: true });
+    } catch {
+      // a killed git may still hold it on Windows
+    }
+  }
+}
+
 export function treeOf(dir, { env = process.env, timeoutMs = 30000, deadline = Infinity } = {}) {
   const budget = { timeoutMs, deadline };
-  const index = path.join(verifyDir(dir, { env }), `tree-${process.pid}-${Date.now()}.index`);
+  let index = null;
   try {
-    writePrivate(index, ""); // creates the folder, 0700
-    fs.rmSync(index, { force: true });
+    index = tempIndex(dir, env, "");
+    freshIndex(index);
     const e = { GIT_INDEX_FILE: index };
     const git = safeGit(dir, env);
-    // A fresh index from HEAD carries no stat data and no assume-unchanged or skip-worktree bits, so `add -A` hashes every file.
-    // Never seed it from the user's own index: those bits and its stat data would let an edit hide from the fingerprint.
-    runGit(git, ["read-tree", "HEAD"], e, budget);
-    runGit(git, ["add", "-A", "--", ":/", `:(exclude,literal)${META_FOLDER}`], e, budget);
-    // write-tree first: its length says the hash (SHA-1 or SHA-256), so the index can be read without `git ls-files`. With no symlink to
-    // follow (the usual case) that tree is the answer; with one, the synthetic entries go in and the tree is written again.
-    let sha = runGit(git, ["write-tree"], e, budget);
-    if (!SHA.test(sha)) return null;
-    if (addSymlinkTargets(dir, git, e, budget, readIndexEntries(index, sha.length / 2))) sha = runGit(git, ["write-tree"], e, budget);
-    return SHA.test(sha) ? sha : null;
+    let sha = "";
+    for (const args of TREE_STEPS) sha = runGit(git, args, e, budget);
+    return finishTree(dir, git, e, budget, index, sha);
   } catch {
     return null;
   } finally {
-    fs.rmSync(index, { force: true });
+    if (index) dropIndex(index);
   }
+}
+
+// The Stop hook starts the fingerprint as soon as it has read its payload, so its git processes run while the hook's modules
+// load, not after them (Windows: about 3 x 60-90 ms per Stop). The steps are treeOf's own (TREE_STEPS, finishTree); only the
+// waiting is async. A start nobody takes is cancelled: its git is killed and its temporary index removed.
+// Keyed by the resolved folder: the dispatcher and verify-stop both pass the payload's cwd, and path.resolve evens out the spelling.
+const started = new Map(); // key -> { promise, cancel }
+const startKey = (dir, env) => `${path.resolve(dir)}\0${env?.HOME ?? ""}`;
+
+// `gate` (optional): a promise of whether the Stop fingerprints at all (verify/stop.mjs shouldFingerprint). Only `read-tree HEAD` runs
+// before it answers; it writes nothing but the temporary index. `add -A`, the call that writes objects, waits for a yes.
+export function startTreeOf(dir, { env = process.env, deadline = Infinity, timeoutMs = 30000, gate = null } = {}) {
+  const key = startKey(dir, env);
+  if (started.has(key)) return;
+  const track = { cancelled: false, current: null };
+  const left = () => Math.max(1, Math.min(timeoutMs, deadline - Date.now()));
+  const promise = (async () => {
+    let index = null;
+    try {
+      index = tempIndex(dir, env, "-a"); // inside the try: a verify folder that can't be made is a null, never a rejection
+      freshIndex(index);
+      const e = { GIT_INDEX_FILE: index };
+      const run = safeGitAsync(dir, env);
+      let sha = "";
+      for (const args of TREE_STEPS) {
+        if (args === TREE_STEPS[1] && gate && !(await Promise.resolve(gate).catch(() => false))) track.cancelled = true;
+        if (track.cancelled) return null;
+        track.current = run(args, { extra: e, timeout: left() });
+        sha = (await track.current).trim();
+      }
+      if (track.cancelled) return null;
+      return finishTree(dir, safeGit(dir, env), e, { timeoutMs, deadline }, index, sha);
+    } catch {
+      return null;
+    } finally {
+      if (index) dropIndex(index);
+    }
+  })().catch(() => null);
+  const cancel = () => {
+    track.cancelled = true;
+    try {
+      track.current?.cancel?.();
+    } catch {
+      // gone
+    }
+  };
+  started.set(key, { promise, cancel });
+}
+
+/** The fingerprint startTreeOf began for dir (handed out once), or null when none was started. */
+export function takeStartedTree(dir, env = process.env) {
+  const key = startKey(dir, env);
+  const s = started.get(key);
+  if (!s) return null;
+  started.delete(key);
+  return s.promise;
+}
+
+/** Cancel every started fingerprint nobody took: none may hold the hook process open or leave git writing after it exits. */
+export function cancelStartedTrees() {
+  for (const s of started.values()) s.cancel();
+  started.clear();
 }
 
 export function treeOfRef(dir, ref, { env = process.env } = {}) {
