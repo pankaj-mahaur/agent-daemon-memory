@@ -32,7 +32,10 @@ const memoTreeOf = () => {
   return async (cwd, opts) => {
     const key = `${cwd}\0${opts?.env?.HOME ?? ""}`;
     if (seen.has(key)) return seen.get(key);
-    const tree = (await import("../verify/fingerprint.mjs")).treeOf(cwd, opts);
+    const fp = await import("../verify/fingerprint.mjs");
+    // The dispatcher may have started this folder's fingerprint already (fingerprint.mjs startTreeOf): the same git calls, begun earlier.
+    const early = fp.takeStartedTree(cwd, opts?.env ?? process.env);
+    const tree = early ? await early : fp.treeOf(cwd, opts);
     // A null (git failed, or out of time under one step's deadline) is not kept: a later step with more time may get a tree.
     if (tree) seen.set(key, tree);
     return tree;

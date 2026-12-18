@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Faster Stop hook: the verify fingerprint's git calls now start as soon as the hook has read its payload, so they run while
+  the rest of the hook loads instead of after it. Same calls, same fresh index; a start the Stop never uses is cancelled. It goes through verify-stop's own gates
+  (`shouldFingerprint`), so a Stop with stopcheck off, a read-only or plan-only mode or a too-big folder runs no git.
 - Fix (tests): two flaky timing tests are reliable. The handoff "many planted files" case no longer depends on the 150 ms look-through budget of `latestFor` (now a `budgetMs` option, default unchanged), and the 1 MB scan test in the security dialog suite judges growth against the same shape at a quarter of the size. Other hard wall-clock limits under 500 ms now take the best of three runs scaled by the machine's load.
 - Plan gate follow-ups: where the host cannot ask, plan-only's line is shown once per session and an ignored one counts like the ask (tested); the gate's per-session record is now bound to the repo's HEAD (read from `.git`, no git process), so a moved base (branch switch, rebase) starts the nudge, ask and ignored-count over, while plain commits, no git or an unreadable HEAD change nothing.
 

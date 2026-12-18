@@ -12,9 +12,9 @@ import { makeWorld, writeTranscript, user, assistant, toolUse, SCRUB_ENV } from 
 import { dispatchHook } from "../src/api/hooks.mjs";
 import { readSession } from "../src/wrapup/state.mjs";
 import { STEPS, runStopSteps } from "../src/hooks/stop-steps.mjs";
-import { claimsDone, stopStep, STOP_REASON, STOP_STEP, WARN_LINE, editedCodeFiles, isCodePath, DEADLINE_MS } from "../src/verify/stop.mjs";
+import { claimsDone, shouldFingerprint, stopStep, STOP_REASON, STOP_STEP, WARN_LINE, editedCodeFiles, isCodePath, DEADLINE_MS } from "../src/verify/stop.mjs";
 import { isGeneratedPrompt } from "../src/hooks/generated-prompts.mjs";
-import { setRunState, verifyDir, writePrivate } from "../src/verify/state.mjs";
+import { STATE_FORMAT, setRunState, verifyDir, writePrivate } from "../src/verify/state.mjs";
 import { treeOf } from "../src/verify/fingerprint.mjs";
 import { setVerifySetting, stopcheckSetting } from "../src/verify/settings.mjs";
 import { userProof, writeSealedSettings } from "../testkit/sealed-settings.mjs";
@@ -478,4 +478,43 @@ test("the deadline is one budget: a fast fingerprint and a slow diff still end t
   const t1 = Date.now();
   assert.equal(await stopStep(ctx), null);
   assert.ok(Date.now() - t1 < 1000, "remembered as too big: the next Stop returns at once");
+});
+
+// The dispatcher starts the fingerprint early, but only through verify-stop's own gates (shouldFingerprint): a Stop that would not
+// fingerprint must run no git at all, so `add -A` writes no loose object for a new file.
+test("no early fingerprint (no git, no loose objects) when stopcheck is off, the mode is read-only or plan-only, or the folder is big", async () => {
+  const { createHash } = await import("node:crypto");
+  const looseFor = (text) => {
+    const sha = spawnSync("git", ["hash-object", "--stdin"], { cwd: P, input: text, encoding: "utf8", windowsHide: true }).stdout.trim();
+    return path.join(P, ".git", "objects", sha.slice(0, 2), sha.slice(2));
+  };
+  const cases = {
+    off: () => {
+      process.env.AD_VERIFY_STOPCHECK = "off";
+    },
+    "read-only": () => writeMode(sid, ["read-only"], "user", { root: world.root }),
+    "plan-only": () => writeMode(sid, ["plan-only"], "user", { root: world.root }),
+    big: () => {
+      const f = path.join(verifyDir(P), "stopcheck", `${createHash("sha256").update(`${sid}\0${path.resolve(P)}`).digest("hex").slice(0, 24)}.json`);
+      writePrivate(f, JSON.stringify({ format: STATE_FORMAT, big: true, bigAt: Date.now(), at: Date.now() }) + "\n");
+    },
+  };
+  for (const [name, arm] of Object.entries(cases)) {
+    sid = `${sid}-${name}`;
+    delete process.env.AD_VERIFY_STOPCHECK;
+    const input = { session_id: sid, cwd: P, hook_event_name: "Stop", last_assistant_message: DONE, transcript_path: transcript() };
+    assert.ok(await shouldFingerprint(input, P, process.env), `${name}: the gate is open before`);
+    arm();
+    assert.equal(await shouldFingerprint(input, P, process.env), null, `${name}: the gate is shut`);
+    const text = `export const fresh = "${name}-${Date.now()}";\n`;
+    const file = path.join(P, "src", `fresh-${name}.js`);
+    fs.writeFileSync(file, text);
+    try {
+      silent(await stop(input));
+      assert.equal(fs.existsSync(looseFor(text)), false, `${name}: no git add ran`);
+    } finally {
+      fs.rmSync(file, { force: true });
+      delete process.env.AD_VERIFY_STOPCHECK;
+    }
+  }
 });
