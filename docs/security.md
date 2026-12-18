@@ -44,6 +44,12 @@ steering it, and where the limits are. The threat model behind it is in
 - **Feedback.** It changes how notes rank in the project that gave it, never in
   another.
 
+### Deletes of the hosts' config folders
+
+Self-protection denies a delete, move or link that can reach the hosts' config folders in the home folder (and the folders their config variables name), the home folder above them, or ad's state. That includes a glob that can match one (`~/.c*`, a character class, extglob, `**`), a path through a link (on disk, or made earlier on the same line, `ln -t`/`-st` included), `find -L` or `-exec rm {}/` in a folder holding such a link, `rsync --delete` into one, and code calling `rmtree` (or the like) on a named one. Deleting or moving `~/.config` itself, or the folder `XDG_CONFIG_HOME` names, asks.
+
+A delete whose target is only known at run time (a pipe into `xargs rm`, `while read`, an array, `$(…)`, a folder lost after `cd -` or `popd`) is denied when the line names a protected folder, when the folder holds a link to one, or when the target's fixed start is above one (`rm -rf ~/$d`). **Known limit:** otherwise it is allowed, so that everyday deletes don't ask. A target produced at run time with nothing protected visible on the line (for example `rm -rf $(cat list)` where the list names a host's config folder, or a link several folders deep found by `**`) is not caught.
+
 ### Threat model
 
 The review gate stops an agent from accepting notes, or pausing rules, through this
