@@ -234,7 +234,7 @@ rest of this gate, it doesn't stop code that already runs as you and edits that 
 
 ## Starter safety policy (off by default)
 
-`npx agent-daemon-memory@beta safety on` (or `ad safety on`), in your own terminal,
+`npx agent-daemon-memory safety on` (or `ad safety on`), in your own terminal,
 asks before four kinds of catastrophic commands, in every project:
 
 - a recursive delete of your home folder, a drive or filesystem root, or the
@@ -497,7 +497,7 @@ git runs are kept out of its reach, and the main thread never trusts what the wo
 - **Duplicate keys.** The installer, and `flows allow`, refuse to edit a JSON or JSONC settings or mcp
   file in which an object holds the same key twice, and name the key: tools read such a file
   differently, so an edit could land on the copy the host ignores.
-- **Removing everything.** `npx agent-daemon-memory@beta uninstall --purge-data`
+- **Removing everything.** `npx agent-daemon-memory uninstall --purge-data`
   also removes the notes:
   - after you type `delete my memory`;
   - not while ad itself is installed, since ad uses the same notes, unless you

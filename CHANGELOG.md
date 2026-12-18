@@ -2,7 +2,20 @@
 
 ## Unreleased
 
-### Security
+## 3.5.1
+
+The first `latest` release: 3.5.0 (the packs release) plus the follow-ups since. Upgrade with
+`npx agent-daemon-memory install`. The highlights come first; the details follow under Details.
+
+### Highlights
+
+- Faster Stop on Windows: the verify fingerprint's git calls start as soon as the hook has read its payload, through verify-stop's own gates, so a Stop with stopcheck off or a read-only or plan-only mode runs no git.
+- Self-protect reads script files: a small script the line runs (`bash x.sh`, `node x.mjs`, `python x.py` and the like) is judged, as is one written earlier on the same line, and a path built from parts (`D=.cl; rm -rf ~/${D}aude`) is judged with the known parts filled in. Both only deny; ordinary scripts are not asked about.
+- Plan gate follow-ups: where the host cannot ask, plan-only's line is shown once per session and counts like the ask, and the gate's record follows the repo's base, so a branch switch or rebase starts the nudge over.
+- Deflaked tests: the timing tests no longer depend on a fixed wall-clock budget, so they stay reliable on a loaded machine.
+- Nightly seam fixes: the self-protect tests assemble the other host's folder name in the test and run Linux-only cases only on Linux (a macOS /tmp is a link).
+
+### Details
 
 - **Self-protect: script files and paths built from parts.** A script the line runs (`bash x.sh`, `sh ./x.sh`, `./x.sh`, `source x.sh`, `. x.sh`, `python x.py`, `node x.mjs`, `perl x.pl`) is read when it is a small file (64 KB or less) and judged: a shell script's lines as the line's own commands, other code by the delete-beside-a-protected-folder rule. A script written earlier on the same line (`echo … > x.sh`, a heredoc into a file, `tee`) is judged by what was written. A path built from parts on the line (`D=.cl; rm -rf ~/${D}aude`, `printf -v p '%s' ~/.claude`, `p=$(echo ~/.cl)aude`) is judged with the known parts filled in. Both only deny: ordinary scripts and commands are not asked about.
 - Faster Stop hook: the verify fingerprint's git calls now start as soon as the hook has read its payload, so they run while
