@@ -144,6 +144,13 @@ Three pieces, none of which warns by itself at Stop:
   With an approved plan, a write to a file outside its list gets one drift line instead. The line is for you (a hook's `systemMessage`).
 - **Plan-only's ask.** In plan-only mode the first product-code write with no approved plan is an `ask`, once per session, never a deny:
   where the host cannot ask in the current permission mode (Codex, or a bypass mode) it is the nudge line instead.
+  On Codex (which cannot ask) the line is shown once per session and counts exactly like the ask: if the session ends with no plan it is
+  one ignored nudge, and a plan written afterwards turns it into a reset.
+- **A new base starts the record over.** The gate's per-session record (nudged, asked, blocked, the counted move, the written paths) is
+  bound to the repo's HEAD, read from `.git/HEAD` and the ref file or `packed-refs` (no git process on the write path). When HEAD moves to
+  a different base in the session (a branch switch, a rebase, a reset), the record starts over, so the new work gets its own nudge. Plain
+  commits on top (the reflog shows only `commit`) do not move the base. With no git, a linked worktree or an unreadable HEAD nothing is
+  bound and nothing resets. The check runs on a write, not at Stop.
 - **Plan-only's Stop** (`plan-stop`, after verification's Stop step, with 800 ms of the shared deadline): with a threshold crossed and no
   approved plan it blocks once per session, never inside `stop_hook_active`. In every other mode it only records the changed-line count
   (`git diff --numstat` against HEAD) for the next nudge, and prints nothing.
