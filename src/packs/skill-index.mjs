@@ -130,29 +130,54 @@ function field(fm, key) {
   return v.replace(/^["']|["']$/g, "");
 }
 
-/** One skill file → { name, scope, ver?, tokens } (reads the head of the file only). */
-function entryOf(f) {
-  let head = "";
+/** The head of a skill file's text (at most HEAD_BYTES), or null when it cannot be read. */
+function readHead(file) {
   try {
-    const fd = fs.openSync(f.file, "r");
+    const fd = fs.openSync(file, "r");
     try {
       const buf = Buffer.alloc(HEAD_BYTES);
-      head = buf.toString("utf8", 0, fs.readSync(fd, buf, 0, HEAD_BYTES, 0));
+      return buf.toString("utf8", 0, fs.readSync(fd, buf, 0, HEAD_BYTES, 0));
     } finally {
       fs.closeSync(fd);
     }
   } catch {
     return null;
   }
-  const fm = frontMatter(head);
-  const name = field(fm, "name").trim() || f.name;
+}
+
+/** The trigger fields of a skill's text: { name, description, whenToUse, triggers, ver }. `fallbackName`: the folder, when the front matter has none. */
+export function metaOfText(text, fallbackName = "") {
+  const fm = frontMatter(text);
+  const name = field(fm, "name").trim() || fallbackName;
   const description = field(fm, "description");
   const whenToUse = field(fm, "when_to_use");
   const triggers = [...`${description} ${whenToUse}`.matchAll(/["“']([^"”']{3,60})["”']/g)].map((x) => x[1]);
-  const ver = field(fm, "version").trim();
-  const e = { name: name.slice(0, 64), scope: f.scope, tokens: skillTokens({ name, description, whenToUse, triggers }) };
-  if (/^[A-Za-z0-9._-]{1,16}$/.test(ver)) e.ver = ver;
+  return { name: name.slice(0, 64), description, whenToUse, triggers, ver: field(fm, "version").trim() };
+}
+
+/** One skill file → { name, scope, ver?, tokens } (reads the head of the file only). */
+function entryOf(f) {
+  const head = readHead(f.file);
+  if (head === null) return null;
+  const m = metaOfText(head, f.name);
+  const e = { name: m.name, scope: f.scope, tokens: skillTokens({ name: m.name, description: m.description, whenToUse: m.whenToUse, triggers: m.triggers }) };
+  if (/^[A-Za-z0-9._-]{1,16}$/.test(m.ver)) e.ver = m.ver;
   return e;
+}
+
+/**
+ * Every skill this project can see, with the fields the trigger scorer and the eval sets read (E2): [{ name, scope, file, description,
+ * whenToUse, triggers, tokens }]. The same folders and the same head-of-file reading as the index; a tool or CLI call, never a hook.
+ */
+export function skillMetas({ cwd, env = process.env } = {}) {
+  const out = [];
+  for (const f of listSkillFiles(skillRoots({ cwd, env }))) {
+    const head = readHead(f.file);
+    if (head === null) continue;
+    const m = metaOfText(head, f.name);
+    out.push({ name: m.name, scope: f.scope, file: f.file, description: m.description, whenToUse: m.whenToUse, triggers: m.triggers, tokens: skillTokens(m) });
+  }
+  return out;
 }
 
 /** Read the index: → { format, sig, built, skills } or null (absent, unreadable, a format this code does not know). Hook-safe. */
