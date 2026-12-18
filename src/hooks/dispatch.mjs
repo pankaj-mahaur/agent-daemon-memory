@@ -168,11 +168,15 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
   async function startStopTree(input) {
     try {
       const cwd = typeof input?.cwd === "string" && input.cwd ? input.cwd : null;
-      if (!cwd || !input?.session_id || input.stop_hook_active === true || input.agent_id || input.agent_type) return;
-      const [{ endsWithQuestion, DEADLINE_MS }, fp, { stopDeadline }] = await Promise.all([import("../verify/stop.mjs"), import("../verify/fingerprint.mjs"), import("./stop-steps.mjs")]);
-      if (endsWithQuestion(input.last_assistant_message)) return;
+      if (!cwd) return;
+      const [{ shouldFingerprint, DEADLINE_MS }, fp, { stopDeadline }] = await Promise.all([import("../verify/stop.mjs"), import("../verify/fingerprint.mjs"), import("./stop-steps.mjs")]);
+      const t0 = Date.now();
+      const deadline = Math.min(stopDeadline({ fromProcessStart: processStart }), t0 + DEADLINE_MS);
+      // verify-stop's own gates (stopcheck off, read-only or plan-only, a folder too big, a reads-only session, no time): a Stop that
+      // would not fingerprint runs no git here either.
+      if (!(await shouldFingerprint(input, cwd, process.env, { deadline, sharedBinds: true, t0 }))) return;
       startedTree = true;
-      fp.startTreeOf(cwd, { env: process.env, deadline: Math.min(stopDeadline({ fromProcessStart: processStart }), Date.now() + DEADLINE_MS) });
+      fp.startTreeOf(cwd, { env: process.env, deadline });
     } catch {
       // verify-stop fingerprints the folder itself
     }

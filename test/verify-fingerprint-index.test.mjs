@@ -222,3 +222,50 @@ test("startTreeOf: handed out once; a cancelled start leaves no temporary index"
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("startTreeOf and treeOf give the same tree with symlinks (one into an ignored folder) and an assume-unchanged file", async (t) => {
+  const dir = repo();
+  try {
+    fs.writeFileSync(path.join(dir, ".gitignore"), "out/\n");
+    fs.mkdirSync(path.join(dir, "out"));
+    fs.writeFileSync(path.join(dir, "out", "x.js"), "one");
+    try {
+      fs.symlinkSync("out", path.join(dir, "lo"));
+    } catch {
+      t.skip("no symlinks here");
+      return;
+    }
+    git(dir, ["add", "-A"]);
+    commit(dir);
+    git(dir, ["update-index", "--assume-unchanged", "a.js"]);
+    fs.writeFileSync(path.join(dir, "a.js"), "edited behind the flag");
+    const sync1 = treeOf(dir);
+    assert.match(sync1 ?? "", /^[0-9a-f]{40}$/);
+    assert.equal(await early(dir), sync1);
+    fs.writeFileSync(path.join(dir, "out", "x.js"), "two"); // only the link's target moves
+    const sync2 = treeOf(dir);
+    assert.notEqual(sync2, sync1, "the linked target outside the index moves it");
+    assert.equal(await early(dir), sync2);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("startTreeOf: a verify folder that can't be resolved is a null, never an unhandled rejection", async () => {
+  const dir = repo();
+  const seen = [];
+  const onRej = (e) => seen.push(e);
+  process.on("unhandledRejection", onRej);
+  try {
+    const env = new Proxy({ ...process.env }, { get: (o, k) => (k === "AD_ROOT" ? (() => { throw new Error("boom"); })() : o[k]) });
+    startTreeOf(dir, { env });
+    assert.equal(await takeStartedTree(dir, env), null);
+    startTreeOf(dir, { env });
+    cancelStartedTrees(); // nobody awaits this one
+    await new Promise((r) => setTimeout(r, 100));
+    assert.deepEqual(seen, []);
+  } finally {
+    process.off("unhandledRejection", onRej);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

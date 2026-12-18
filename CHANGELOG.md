@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Faster Stop hook: the verify fingerprint's git calls now start as soon as the hook has read its payload, so they run while
-  the rest of the hook loads instead of after it. Same calls, same fresh index; a start the Stop never uses is cancelled.
+  the rest of the hook loads instead of after it. Same calls, same fresh index; a start the Stop never uses is cancelled. It goes through verify-stop's own gates
+  (`shouldFingerprint`), so a Stop with stopcheck off, a read-only or plan-only mode or a too-big folder runs no git.
 
 ## 3.5.0 (beta)
 
