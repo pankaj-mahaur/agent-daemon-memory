@@ -16,7 +16,7 @@ import { parseFrontMatter, foldedPowers, frontMatterBlock, powerChanges } from "
 export { foldedPowers };
 
 /** Every text a proposal carries that reaches the user or a file. */
-export const texts = (p) => [p.title, p.why, p.body, p.text, p.input, p.expected, p.append, ...(p.edits ?? []).map((e) => e.new), ...(p.evidence ?? [])].filter(Boolean);
+export const texts = (p) => [p.title, p.why, p.body, p.text, p.input, p.expected, p.append, ...(p.edits ?? []).map((e) => e.new), ...(p.evidence ?? []), ...(p.sources ?? []).flatMap((s) => [s?.url, s?.facts])].filter(Boolean);
 
 /**
  * Characters that are written to a file but not shown (or shown differently) in a terminal or an editor: C0 and C1 control

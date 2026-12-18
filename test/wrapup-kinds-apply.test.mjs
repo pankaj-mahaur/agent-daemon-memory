@@ -4,6 +4,7 @@
 
 import "./arm-seams.mjs";
 import { test, after, beforeEach } from "node:test";
+import { dropAugmentsForTest } from "../src/wrapup/kinds.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -17,6 +18,9 @@ import { resolveRetire, archiveRoot, memoryTarget } from "../src/wrapup/places.m
 import { projectMemoryCandidates } from "../src/memory/project-dir.mjs";
 import { managedTexts } from "../src/wrapup/instr.mjs";
 import { wrapupDir } from "../src/wrapup/util.mjs";
+
+// (these tests are about the wrap-up engine's own mechanics for a retire; the evolve pack's rule for WHEN a retire may be proposed has its own tests, evolve-retire-votes)
+dropAugmentsForTest("evolve", "skill-retire");
 
 const world = makeWorld({ prefix: "ad-wrapup-kinds-apply-" });
 after(async () => {

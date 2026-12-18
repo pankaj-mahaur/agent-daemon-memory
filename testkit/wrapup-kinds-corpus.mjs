@@ -74,6 +74,8 @@ export async function snapshot(root) {
     fs.writeFileSync(path.join(proj, ".claude/skills/alpha/SKILL.md"), "---\nname: alpha\ndescription: Use when alpha things happen and betas appear\n---\n# Alpha\nbody text here\n");
     fs.writeFileSync(path.join(proj, "docs/guide.md"), "# Guide\n\nhello\n");
     fs.writeFileSync(path.join(proj, "CLAUDE.md"), "# rules\n\n- one rule\n");
+    // (a later part's pack policy on a kind is not an answer of the kind's own code: the evolve pack's retire rule is left out of this snapshot)
+    if (typeof kinds.dropAugmentsForTest === "function" && process.env.NODE_TEST_CONTEXT) kinds.dropAugmentsForTest("evolve", "skill-retire");
     const env = { ...process.env, HOME: tmp, USERPROFILE: tmp, CLAUDE_CONFIG_DIR: path.join(tmp, ".claude") };
     const OLD = ["tier", "family", "needs", "label", "appendOnly", "noSupersede", "refTarget"];
     const out = {

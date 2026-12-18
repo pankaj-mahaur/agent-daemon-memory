@@ -71,6 +71,8 @@ const TIER_ORDER = Object.freeze(["A", "B", "C", "-"]);
 const coreRows = new Map(Object.entries(CORE).map(([k, v]) => [k, v]));
 let KINDS_NOW = Object.freeze({});
 let AUGMENTS_NOW = Object.freeze([]);
+/** Test seam (node --test only): [{ pack, kind }] augment rows left out, for the life of one test file (dropAugmentsForTest). */
+const DROPPED = [];
 /** name → row, core kinds first, then each pack's, in the plan's pack order. Live: a test registration rebuilds it. */
 export let KINDS = KINDS_NOW;
 export let KIND_NAMES = Object.freeze([]);
@@ -158,6 +160,7 @@ function rebuild(extra = []) {
     if (!isAugment(item)) continue;
     checkAugmentRow(item, pack, rows);
     for (const n of item.augment) {
+      if (DROPPED.some((d) => d.pack === pack && d.kind === n)) continue;
       aug.push({ pack, kind: n, validate: item.validate, resolve: item.resolve, dedupe: item.dedupe, beforeApply: item.beforeApply, afterApply: item.afterApply });
     }
   }
@@ -223,6 +226,21 @@ export function registerKindsForTest(items, pack = "test") {
   };
 }
 const EXTRA = [];
+
+/**
+ * Test seam: leave one pack's augment rows on one kind out (node --test only), so a test of the wrap-up engine's own mechanics for that kind
+ * (what a retire does to the folder, say) is not also a test of the pack's policy about it, which has tests of its own. → the function that puts them back.
+ */
+export function dropAugmentsForTest(pack, kind) {
+  if (!process.env.NODE_TEST_CONTEXT) throw new Error("dropAugmentsForTest needs node --test");
+  const d = { pack, kind };
+  DROPPED.push(d);
+  rebuild(EXTRA);
+  return () => {
+    DROPPED.splice(DROPPED.indexOf(d), 1);
+    rebuild(EXTRA);
+  };
+}
 
 /** The kinds the model is told about, one schema line each, in registry order. */
 export const schemaLines = () => KIND_NAMES.map((k) => KINDS[k].schemaText).filter((t) => typeof t === "string");

@@ -46,3 +46,13 @@ test("the plugin's built server lists exactly the reviewed tools", async () => {
   const got = await toolsList({ server: path.join(built["claude-code"], "plugins", NAME, "server", "server.mjs") });
   assert.deepEqual(compareLists(got, GOLDEN), []);
 });
+
+test("the packs add exactly 6 tools (the final count, packs-2 E4), all in the list and all closed", async () => {
+  const { fromPacks } = await import("../src/packs/registry.mjs");
+  const packTools = fromPacks("tools").map(({ item }) => item.def.name).sort();
+  assert.equal(packTools.length, 6);
+  assert.deepEqual(packTools, ["handoff_get", "handoff_propose", "map_get", "plan_get", "plan_write", "skills_insights"]);
+  const listed = new Set(toolsFor("auto").map((t) => t.name));
+  for (const n of packTools) assert.ok(listed.has(n), `${n} is in the server's list`);
+  for (const t of toolsFor("auto").filter((x) => packTools.includes(x.name))) assert.equal(t.inputSchema.additionalProperties, false, `${t.name}: closed schema`);
+});

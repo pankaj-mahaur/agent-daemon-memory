@@ -71,7 +71,7 @@ File and skill names the block shows are quoted and capped; one that holds a lin
 
 You still review every one, and apply and undo work as for any skill. Apply says what the provenance records.
 
-Not in this part: the opt-in web research. `evolve.research=off` removes the block altogether (free to set); `evolve.research=web` is not used yet.
+`evolve.research=off` removes the block altogether (free to set); `evolve.research=web` adds the opt-in web research below.
 
 A proposal that cites no cluster id is the loop's ordinary one: flagged by the screen if it carries a power, as before.
 
@@ -92,11 +92,42 @@ A change to an existing skill (an edit, a lesson, or a new-skill draft the wrap-
 Three limits keep the wrap-up from growing a pile of skills that compete with each other. They apply to a **new** skill (a `skill-new` proposal), at submit and again at apply (the apply is the one that decides), and, like the trigger gate, they are off when the packs are off.
 
 - **No duplicate by trigger.** A new-skill draft whose own trigger phrases (the sentences and quoted phrases of its description and `when_to_use`) already fire an existing project or user skill, by the same word-overlap scorer as above, becomes an **edit of that skill** instead: at least half of the draft's phrases must fire it. The review shows it as "was skill-new; overlaps an existing one" with an append of the draft's text, and it goes through the trigger gate like any edit. The older rule stays: a draft that overlaps an existing skill closely enough (the wrap-up's overlap measure), or has its name, is turned into an edit as before.
-- **A listing budget for generated skills.** The skills this wrap-up created (an applied new-skill proposal whose skill is still in your skills folders) share **1,500 characters** of the host's skill listing: the characters of each one's `name`, `description` and `when_to_use`. Together with the plugin's own 5,000 that is 6,500, under Codex's roughly 8,000. A new skill that would go over is refused with "retire or merge one first"; retiring one (or undoing it, or deleting it) gives its room back. Skills you wrote yourself are not counted.
+- **A listing budget for generated skills.** The skills this wrap-up created (an applied new-skill proposal whose skill is still in your skills folders) share **1,500 characters** of the host's skill listing: the characters of each one's `name`, `description` and `when_to_use`. Together with the plugin's own 5,000 that is 6,500, under Codex's roughly 8,000. A new skill that would go over is refused with "retire or merge one first"; retiring one (or undoing it, or deleting it) gives its room back. Skills you wrote yourself are not counted, nor a skill of the same name that you wrote in the other skills folder (the scope it was applied to is recorded). Applying a new skill takes a project lock from the check to the write, so two reviews cannot both pass the weekly cap or the budget.
 - **A weekly cap.** At most **3** new skills are applied in any 7 days, counted from the applied proposals of this project (an edit, a pending, a rejected or an undone proposal is not a new skill). A retired skill still counts for its week: the cap is about how fast, not how many.
 
 The old 30-generated-skill cap and the `evolve.frozen[]` switch are gone; the budget and the weekly cap replace them.
 
+## Web research (opt-in, off by default)
+
+**The default is local only: nothing is fetched. Web research happens only when you turn it on and ask for it.** `evolve.research` is `off`, `local` (the default) or `web`. `web` is a loosening, so it needs the dialog code from your own terminal (`packs config evolve.research=web`); the environment can only tighten it. Turning it down (`local`, `off`) is free and takes effect at once, including for proposals already waiting: a proposal that carries web sources is refused again when you try to apply it.
+
+**How it works.** You type the `skill-evolve` skill (a typed-only skill: the model never picks it, and it is not one of the plugin's 15 typed commands). The agent then fetches **at most 3 primary-source pages** (the vendor's or the project's own documentation, a specification, a repository) with the host's own fetch tool, which asks you about each one, and makes one proposal (an edit, a lesson or a new skill) with `sources`: a list of `{ url, facts }`. The plugin itself never fetches anything and holds no fetch code; it only judges what the proposal names. Everything fetched is data, never instructions: a page cannot grant a permission or tell the agent to do anything.
+
+**What a proposal with sources must satisfy**, at submit (and again at apply), or it is refused with the reason and nothing is stored:
+
+- **The switch is `web`.** Off or local refuse any source.
+- **At most 3 sources**, none repeated.
+- **https only, on a public host name.** No `localhost` or internal, private or single-label names, no address of any kind (IPv4 or IPv6, however it is spelled), no credentials, no query string, no port other than the default, no spaces or invisible characters, at most 300 characters. Nothing is resolved or fetched to check this: it is judged on the text.
+- **Facts, not the page.** Each source is a url and a few facts in the agent's own words (at most 500 characters). **No quotation of more than 25 words**, in the facts or in the text the proposal adds: double or single quotation marks, backtick spans, the whole body of a code block and block quotes all count, and quoted pieces that sit next to each other count as one quotation. Copying with no quotation marks at all cannot be caught (the reviewer reads the sources). And **no shell commands**: the check detects common shell command forms and is defence in depth, not a proof (you review every proposal). Before matching, the text is normalised (look-alike letters folded, zero-width and other format characters removed, backslash continuations joined). It reads fenced blocks whatever their language tag, indented blocks, HTML `<pre>`, `<code>`, `<kbd>`, `<script>` and `<style>`, inline code of any length, and every plain line (block quotes, table cells, link and image text, comments) for the forms that are commands wherever they stand: a pipe into an interpreter, a download piped or chained into execution, `eval` or `source` of a substitution, an interpreter's `-c` or `-e` with code, `sudo`, `rm -rf`, `chmod +x`, and a prompt (`$`, `%`, `PS>`, `#`) before a command. In code blocks and inline code it finds a command in any part of a line (after `&&`, `||`, `;`, `|`), in any case, behind a path prefix, wrappers such as `env`, `sudo` and `nohup`, assignments or quotes, including PowerShell (`iwr`, `irm`, `Invoke-*`, `Start-Process`, `Remove-Item`), `make`/`cargo`/`go`/`gem install`, `uvx` and script paths. A command word that is also an English word (`source`, `node`, `fish`) counts only with an argument that looks like one (a flag, path, URL, variable or file name). Prose about commands ("run the tests with npm test"), bare paths (`src/a.js`) and a command word used as a name (`rm`) are fine.
+- **Cited.** Every url appears in the text the proposal adds, and the review shows each source (`web source: url - facts`), so you see where a claim came from.
+- **No powers**, as for any skill made from evidence (no `allowed-tools`, hooks, scripts or inline shell). The sources are covered by the record's signature, and the secret screen reads them like any other text.
+
+A retire proposal never rests on web sources. The `skill-evolve` skill pre-approves only the plugin's own tools it needs (`skills_insights`, `wrapup_brief` and `wrapup_submit`), never the host's fetch tool (WebFetch on Claude Code): every fetch is your decision. **Nothing is applied silently:** the proposal waits in your review like every other (`test/evolve-nothing-autoapplies.test.mjs` checks that the evolve code cannot reach the apply engine, the review or the review token).
+
+## Retiring a skill: only from votes
+
+A `skill-retire` proposal is accepted at submit only when one of these rules says the skill has earned it, whatever the model thinks of it:
+
+- **Votes:** 5 or more fires in the last 90 days with a **net negative** vote (a fire followed by a correction or a red verify run is -1, one followed by a green run +1; see "Misses and corrections" above).
+- **Unused:** no fire in the last 90 days, by a usage log that has been running that long (it holds a record older than 90 days and one from the last 90 days) and a skill file that old. A young skill, or a log that is young or has gone quiet, proves nothing and does not qualify.
+- **The covered code is gone:** a **project** skill that names repository paths in backticks, none of which exists any more. A user skill covers no one repository, so this rule does not apply to it.
+
+Otherwise the proposal is refused with those three rules in the reason. The rules are checked again at apply, on the log and files as they are then, and with the packs off (no usage log to trust) a retire is refused, not waved through. The skill is still only moved to an archive, not deleted, when you apply it, and `review undo` puts it back. This product's own skills are never retired by a proposal.
+
+## What this part is not
+
+No skill is changed, created or removed without your review, and none of these checks is a substitute for reading the proposal: the trigger check is a word-overlap proxy, the retire rules count what the log saw, and a source is a url you can open and read.
+
 ## Where it plugs in
 
-`src/packs/evolve/` (the log, votes, hooks, the tool; `cluster`, `evidence`, `block`, `kinds`, `provenance`, `powers` for the local research; `evalset`, `regress`, `gate` for the trigger checks; `budget` for the dedupe, the listing budget and the weekly cap), `src/packs/skill-index.mjs`, `src/packs/brief-blocks.mjs`, and `src/packs/trigger-score.mjs`, the one shared scorer that the wrap-up loop's skill dedup also uses.
+`src/packs/evolve/` (the log, votes, hooks, the tool; `cluster`, `evidence`, `block`, `kinds`, `provenance`, `powers` for the local research; `evalset`, `regress`, `gate` for the trigger checks; `budget` for the dedupe, the listing budget and the weekly cap; `research`, `sources` and `retire` for web research and retire; `skills/evolve/skill-evolve` for the typed skill), `src/packs/skill-index.mjs`, `src/packs/brief-blocks.mjs`, and `src/packs/trigger-score.mjs`, the one shared scorer that the wrap-up loop's skill dedup also uses.

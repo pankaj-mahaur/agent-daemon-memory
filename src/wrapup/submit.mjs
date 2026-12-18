@@ -68,6 +68,8 @@ function scrubFields(p) {
   if (p.text !== undefined) out.text = s(p.text, LIMITS.text);
   if (p.append !== undefined) out.append = s(p.append, MAX_BODY);
   if (p.edits) out.edits = p.edits.map((e) => ({ old: e.old, new: s(e.new, LIMITS.editText) }));
+  // (a source's url is left as it is: the secret screen above and below judges it whole; its facts are scrubbed like any text)
+  if (p.sources) out.sources = p.sources.map((x) => ({ url: x.url, facts: s(x.facts, LIMITS.sourceFacts) }));
   return { p: out, secrets: [...kinds], personal };
 }
 
@@ -130,7 +132,7 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   const survivors = [];
   let packsOff; // read once, only if a pack's kind turns up
   for (const item of raw.slice(0, LIMITS.hardProposals)) {
-    const v = validateProposal(item);
+    const v = validateProposal(item, { env });
     if (!v.ok) {
       skip(v.why, item?.title);
       continue;

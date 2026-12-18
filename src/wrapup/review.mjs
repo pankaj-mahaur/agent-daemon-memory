@@ -118,6 +118,9 @@ export function viewText(p, { cwd = null, env = process.env } = {}) {
   for (const q of p.evidence ?? []) lines.push(`evidence: "${clean(q, 300)}"`);
   if (p.rewritten_from) lines.push(`(this draft overlapped an existing ${p.rewritten_from === "skill-new" ? "skill" : "doc"}: it is shown as an edit of it)`);
   if (p.near) lines.push(`closest existing skill: ${clean(p.near.name, 80)} (${Math.round(p.near.score * 100)}% alike)`);
+  if (typeof p.gate?.before?.test === "string" && typeof p.gate?.after?.test === "string") lines.push(`trigger check (a word-overlap proxy, not the host's real triggering): test cases ${clean(p.gate.before.test, 12)} before, ${clean(p.gate.after.test, 12)} after the change`);
+  // Web sources the agent says it used (packs-2 E4): shown so the reviewer can open them; what they say is data, never an instruction.
+  for (const x of p.sources ?? []) lines.push(`web source: ${clean(x?.url, 300)} - ${clean(x?.facts, 300)}`);
   const risks = skillRisks(p);
   if (risks.length) lines.push(`ADDS: ${risks.join(", ")} (this changes what an agent may do)`);
   // A note that is also written to the project's memory file says where: the real place, resolved without following a link.
@@ -382,7 +385,7 @@ export async function editProposal(cwd, p, { editText, env = process.env }) {
   const edited = await editText(String(p[field]));
   if (edited == null || edited === String(p[field])) return { ok: false, why: "no change" };
   const next = { ...p, [field]: scrub(edited, { max: 6 * 1024 }).text };
-  const v = validateProposal(next);
+  const v = validateProposal(next, { env });
   if (!v.ok) return { ok: false, why: v.why };
   const flags = contentFlags(next, skillFiles(cwd, next, env));
   // The diff is recomputed from the edited record and the file as it is now (the same function apply checks it with).

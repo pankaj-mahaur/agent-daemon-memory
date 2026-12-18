@@ -169,15 +169,31 @@ const skillFile = (scope, name, cwd, env) => path.join(skillsDir(scope, cwd, env
 /** A project's skills folder must really be inside the project (a `.claude` link out would carry the write away). */
 const skillsInside = (scope, cwd, env) => scope !== "project" || inside(realOrResolved(cwd), realOrResolved(skillsDir("project", cwd, env)));
 
-/** Take the per-proposal lock; a lock older than a minute is stale. → release function or null. */
-function lock(cwd, id) {
+/**
+ * Take a lock; one whose file is older than a minute is stale and taken over. A lock held through a long apply (a slow disk, a big skill folder
+ * moved across file systems) is not stale: its file's time is refreshed every `beat` ms while it is held, so a second review cannot take it
+ * over from under the first. → release function or null.
+ */
+export function lock(cwd, id, { beat = 20_000 } = {}) {
   const f = lockFile(cwd, id);
   fs.mkdirSync(path.dirname(f), { recursive: true });
   for (let i = 0; i < 2; i++) {
     try {
       const fd = fs.openSync(f, "wx");
       fs.closeSync(fd);
-      return () => fs.rmSync(f, { force: true });
+      const timer = setInterval(() => {
+        try {
+          const t = new Date();
+          fs.utimesSync(f, t, t);
+        } catch {
+          // the lock file is gone: nothing to keep fresh
+        }
+      }, beat);
+      timer.unref?.();
+      return () => {
+        clearInterval(timer);
+        fs.rmSync(f, { force: true });
+      };
     } catch (e) {
       if (e.code !== "EEXIST") return null;
       try {
@@ -203,9 +219,20 @@ export async function applyProposal(cwd, id, { token, scope = null, env = proces
   must(token);
   const release = lock(cwd, id);
   if (!release) return { ok: false, why: "another review is applying it right now" };
+  // Applying a NEW skill checks the project's weekly cap and listing budget (a pack's beforeApply) and then writes: two reviews applying two
+  // different new skills at once could each pass the check. So a second lock, for the project, is held from the check to the status written.
+  let releaseSkills = null;
+  if (getProposal(cwd, id)?.kind === "skill-new") {
+    releaseSkills = lock(cwd, "new-skill");
+    if (!releaseSkills) {
+      release();
+      return { ok: false, why: "another review is adding a skill right now: try again in a moment" };
+    }
+  }
   try {
     return await applyLocked(cwd, id, { token, scope, env, now });
   } finally {
+    releaseSkills?.();
     release();
   }
 }
@@ -314,7 +341,7 @@ async function applyLocked(cwd, id, { token, scope, env, now }) {
   // The stored record is checked as if it came from outside. Its signature first: a record this
   // install's submit or review didn't write is refused, whatever it says.
   if (!verifyRecord(p, proposalScope(cwd))) return refuseRecord(p);
-  const v = validateProposal({ ...p, evidence: p.evidence });
+  const v = validateProposal({ ...p, evidence: p.evidence }, { env });
   if (!v.ok) return { ok: false, why: `the record is malformed (${v.why})` };
   const flags = contentFlags(p, skillFiles(cwd, p, env));
   if (flags.length) return { ok: false, why: `it screens as ${flags[0]}: reject it` };
@@ -348,7 +375,7 @@ async function applyLocked(cwd, id, { token, scope, env, now }) {
   }
   if (!r.ok) return r;
   recordUndo(cwd, p, r.ops, now);
-  updateProposal(cwd, id, { status: "applied", applied_at: now, updated_at: now, applied_to: r.ops.map((o) => o.display ?? o.path ?? `note #${o.id}`) });
+  updateProposal(cwd, id, { status: "applied", applied_at: now, updated_at: now, ...(p.kind === "skill-new" && (scope === "project" || scope === "user") ? { applied_scope: scope } : {}), applied_to: r.ops.map((o) => o.display ?? o.path ?? `note #${o.id}`) });
   if (p.session) recordAccepted(cwd, p.session);
   return { ok: true, text: r.text, ops: r.ops };
 }

@@ -22,9 +22,9 @@ export function writeUserSkill(world, name, description, body = "1. one\n2. two\
  * A proposal in the store at a status. `status: "applied"` with `daysAgo` makes it an applied one `daysAgo` days old; `skill: false`
  * leaves the skill folder out (a retired or deleted one).
  */
-export function storedNewSkill(world, name, { description = uniqueDescription(name), status = "applied", daysAgo = 1, kind = "skill-new", skill = true, now = Date.now() } = {}) {
+export function storedNewSkill(world, name, { description = uniqueDescription(name), status = "applied", daysAgo = 1, kind = "skill-new", skill = true, now = Date.now(), appliedScope = undefined } = {}) {
   const body = `---\nname: ${name}\ndescription: ${description}\n---\nSteps for ${name}.\n`;
   if (skill) writeUserSkill(world, name, description, `Steps for ${name}.\n`);
   const rec = addProposal(world.project, { kind, title: `new skill ${name}`, why: "", confidence: 0.6, evidence: [], target: name, scope: "user", body: kind === "skill-new" ? body : undefined, edits: kind === "skill-new" ? undefined : [], append: kind === "skill-new" ? undefined : "x" }, { now: now - daysAgo * DAY });
-  return updateProposal(world.project, rec.id, status === "pending" ? {} : { status, applied_at: now - daysAgo * DAY, updated_at: now - daysAgo * DAY });
+  return updateProposal(world.project, rec.id, status === "pending" ? {} : { status, applied_at: now - daysAgo * DAY, updated_at: now - daysAgo * DAY, ...(appliedScope ? { applied_scope: appliedScope } : {}) });
 }

@@ -97,3 +97,18 @@ test("apply checks again, on what is there now: a skill added to the budget afte
   assert.equal(r?.ok, false);
   assert.match(r.why, /retire or merge one first/);
 });
+
+test("a generated skill is matched on name and scope: a same-named skill the user wrote in the other folder is not counted", () => {
+  // the user skill folder holds "gen-a" (written by storedNewSkill), but the applied proposal says it was applied to the project
+  storedNewSkill(world, "gen-a", { description: desc(1400, "a"), appliedScope: "project" });
+  assert.deepEqual(generatedSkills({ cwd: P, env: process.env }), [], "applied to the project: the user-folder skill is somebody else's");
+  assert.equal(problem("gen-c", desc(900, "c")), null);
+});
+
+test("a skill applied to the user folder counts there; a record with no scope (made before it was recorded) matches either", () => {
+  storedNewSkill(world, "gen-a", { description: desc(700, "a"), appliedScope: "user" });
+  storedNewSkill(world, "gen-b", { description: desc(700, "b") });
+  const g = generatedSkills({ cwd: P, env: process.env });
+  assert.deepEqual(g.map((s) => [s.name, s.scope]).sort(), [["gen-a", "user"], ["gen-b", "user"]]);
+  assert.match(problem("gen-c", desc(300, "c")), /retire or merge one first/);
+});
