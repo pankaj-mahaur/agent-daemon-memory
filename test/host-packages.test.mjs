@@ -128,8 +128,8 @@ test("Claude Code: the command skills (typed only), the memory skill (model-invo
     else assert.match(fm, /^disable-model-invocation: true$/m, `${p}: reached through the router`);
     assert.match(fm, new RegExp(`^name: ${p}$`, "m"));
   }
-  // The plan pack's skills (packs/plan/index.mjs): the router is model-invocable, the other two are typed only.
-  const PLAN_PACK = ["plan-change", "plan-write", "plan-track"];
+  // The plan pack's skills (packs/plan/index.mjs): the router is model-invocable, the others are typed only (plan-review is Claude Code only).
+  const PLAN_PACK = ["plan-change", "plan-write", "plan-track", "plan-review"];
   for (const p of PLAN_PACK) {
     const fm = front(path.join(CC_PLUGIN, "skills", p, "SKILL.md"));
     if (p === "plan-change") assert.doesNotMatch(fm, /disable-model-invocation/, `${p}: the model picks it`);

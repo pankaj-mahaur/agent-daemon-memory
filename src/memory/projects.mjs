@@ -29,46 +29,18 @@ import crypto from "node:crypto";
 import { adRoot } from "../ad-root.mjs";
 import { acquireLock } from "../lock.mjs";
 import { ulid } from "../ids.mjs";
+import { PROJECT_ID_RE, canonicalDir, episodicSlug, findProject, liveDir, markerPath, readMarker, readRegistry, registryPath } from "./project-lookup.mjs";
 import { gitTracksAnyUnder } from "./git-tracked.mjs";
 
-export const PROJECT_ID_RE = /^prj_[0-9A-HJKMNP-TV-Z]{26}$/;
 export { ulid };
+// (the read-only lookup lives in project-lookup.mjs, which loads no lock: a hook that only looks a project up imports that)
+export { PROJECT_ID_RE, canonicalDir, episodicSlug, findProject, readRegistry, registryPath };
 export const newProjectId = (now) => `prj_${ulid(now)}`;
 
-/** The same slug episodic.projectSlug makes (kept here so this module has no DB import). */
-export const episodicSlug = (absPath) => path.normalize(absPath).replace(/[\\/:]/g, "-");
 /** The handoff folder's slug (ad init): lowercased, whitespace collapsed, trimmed. */
 export const handoffSlug = (absPath) => absPath.replace(/[\\/:\s]+/g, "-").toLowerCase().replace(/^-+|-+$/g, "");
 
-/** A folder's identity for "is this the same folder?": its real path, case-folded on Windows and macOS. */
-export function canonicalDir(p, { platform = process.platform } = {}) {
-  let out = path.resolve(p);
-  try {
-    out = fs.realpathSync.native(out);
-  } catch {
-    // gone: compare by the path as written
-  }
-  return platform === "win32" || platform === "darwin" ? out.toLowerCase() : out;
-}
 
-export const registryPath = ({ env = process.env } = {}) => path.join(adRoot({ env }), "projects.json");
-const EMPTY = () => ({ schemaVersion: 1, revision: 0, projects: [] });
-
-export function readRegistry(opts = {}) {
-  try {
-    const j = JSON.parse(fs.readFileSync(registryPath(opts), "utf8"));
-    if (j?.schemaVersion === 1 && Array.isArray(j.projects)) return j;
-    if (j?.schemaVersion > 1) {
-      const e = new Error("projects.json was written by a newer ad");
-      e.code = "REGISTRY_NEWER";
-      throw e;
-    }
-  } catch (e) {
-    if (e.code === "REGISTRY_NEWER") throw e;
-    // missing or unreadable: empty (a corrupt file is replaced on the next write; doctor reports it)
-  }
-  return EMPTY();
-}
 
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 function writeAtomicSync(file, text) {
@@ -156,15 +128,6 @@ function gitRemoteOf(dir) {
   }
 }
 
-const markerPath = (dir) => path.join(dir, ".agent-daemon", "project.json");
-function readMarker(dir) {
-  try {
-    const j = JSON.parse(fs.readFileSync(markerPath(dir), "utf8"));
-    return j?.schemaVersion === 1 && PROJECT_ID_RE.test(j.id) ? j.id : null;
-  } catch {
-    return null;
-  }
-}
 // Only where ad init made .agent-daemon/; kept out of git locally (.git/info/exclude).
 function writeMarker(dir, id, { owned = false } = {}) {
   if (!fs.existsSync(path.join(dir, ".agent-daemon"))) return;
@@ -189,31 +152,7 @@ function writeMarker(dir, id, { owned = false } = {}) {
   }
 }
 
-const liveDir = (p) => {
-  try {
-    return fs.statSync(p).isDirectory();
-  } catch {
-    return false;
-  }
-};
 
-/** Find the entry for a folder in a registry (no writes). → { entry, step } | null */
-export function findProject(registry, dir, { platform = process.platform, marker = readMarker(dir) } = {}) {
-  const canon = canonicalDir(dir, { platform });
-  const byId = marker ? registry.projects.find((p) => p.id === marker) : null;
-  if (byId) {
-    // The marker's folder moved here, or this is the folder it names: same project. A
-    // copied folder whose original still exists is a new project (step 4).
-    const others = byId.paths.filter((x) => canonicalDir(x.path, { platform }) !== canon);
-    if (byId.paths.some((x) => canonicalDir(x.path, { platform }) === canon) || !others.some((x) => liveDir(x.path))) return { entry: byId, step: 1 };
-  }
-  const byPath = registry.projects.find((p) => p.paths.some((x) => canonicalDir(x.path, { platform }) === canon));
-  if (byPath) return { entry: byPath, step: 2 };
-  const slug = episodicSlug(path.resolve(dir));
-  const bySlug = registry.projects.find((p) => p.aliases?.episodic?.includes(slug) && !p.paths.some((x) => liveDir(x.path) && canonicalDir(x.path, { platform }) !== canon));
-  if (bySlug) return { entry: bySlug, step: 3 };
-  return null;
-}
 
 /**
  * `ad init` ran in this folder: its .agent-daemon/ is the user's. The mark lives in ad's

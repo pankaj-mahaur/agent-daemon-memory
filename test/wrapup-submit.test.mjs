@@ -53,10 +53,10 @@ const feature = () => [user("rename parse to parseText in src/parser.js and upda
 const readmeEdit = (over = {}) => ({ kind: "doc-update", title: "README names the renamed function", why: "parse became parseText", evidence: ["rename parse to parseText in src/parser.js"], target: "README.md", edits: [{ old: "The parser lives in src/parser.js.", new: "The parser lives in src/parser.js (parseText)." }], ...over });
 const EV = "rename parse to parseText in src/parser.js";
 // One brief answers once: each send opens the session's brief again.
-const send = async (id, proposals) => {
+const send = async (id, proposals, env = process.env) => {
   const t = await briefTool({ cwd: P, session: sid });
   const open = /^brief_id: (\S+)/m.exec(t)?.[1] ?? id;
-  return submitTool({ cwd: P, args: { brief_id: open, proposals } });
+  return submitTool({ cwd: P, args: { brief_id: open, proposals }, env });
 };
 
 test("the brief: data labelled as data, capped, scrubbed, no raw tool output, typed turns and file facts", async () => {
@@ -210,7 +210,7 @@ test("dedup: a skill draft at 70% or more of an existing skill becomes an update
     draft("cut-release", desc, "release release release tag version changelog publish bump"),
     draft("tag-and-notes", "Use when the user asks to tag a release and bump the version for the deployment pipeline artifact", "release tag version pipeline artifact"),
     draft("unrelated-thing", "Use when debugging the colour palette of the design system tokens", "palette tokens colour contrast"),
-  ]);
+  ], { ...process.env, AD_PACKS_ENABLED: "off" }); // the 0.70 text-overlap rule alone: the evolve pack's trigger dedupe (E3) would also rewrite tag-and-notes, and has its own tests (dedupe-rewrite.test.mjs)
   // (at most 3 non-learning proposals per session: the same-name draft is sent in a second session)
   sid = `${sid}-b`;
   const second = await briefFor(feature());

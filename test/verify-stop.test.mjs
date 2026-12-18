@@ -286,7 +286,7 @@ test("the quiet path (a pure question) reads nothing and runs no git; the match 
   fs.writeFileSync(mark, "");
   const fresh = await stopStep({ ...base, input: { ...base.input, session_id: sid, last_assistant_message: DONE } });
   assert.equal(fresh, null);
-  assert.equal(fs.readFileSync(mark, "utf8").trim().split("\n").filter(Boolean).length, 4, "only the fingerprint's own calls (read-tree, add, ls-files, write-tree; the filter list was read before and its config is unchanged) ran: no diff");
+  assert.equal(fs.readFileSync(mark, "utf8").trim().split("\n").filter(Boolean).length, 3, "only the fingerprint's own calls (read-tree, add, write-tree; the temp index is read in JS since #118, not by ls-files; the filter list was read before and its config is unchanged) ran: no diff");
 });
 
 test("a block pending from another process (verify's own, outside the list): the wrap-up's Stop step waits and spends nothing", async () => {
