@@ -340,13 +340,15 @@ export function saveRecord(root, projectKey, key, rec, { now = Date.now() } = {}
   return { name, rec };
 }
 
+/** How long a read may look through a folder of junk names before it gives up (the count bound is 2000 files). A test passes its own `budgetMs`. */
+export const LATEST_BUDGET_MS = 150;
 /**
  * The latest record of a key: the newest one that verifies (its seal, its place and its name's id), with a name stamped no later than now. A file
  * that does not verify never hides a good one, so a planted name cannot shadow the real handoff. → { ok: true, rec, name } | { ok: false,
  * reason: "absent" } | { ok: false, reason, name, text } when records are there and none verifies (the newest one's refusal, with the sentence to
  * show). A read only: it never changes the store (sweep runs on a write).
  */
-export function latestFor(root, projectKey, key, { now = Date.now() } = {}) {
+export function latestFor(root, projectKey, key, { now = Date.now(), budgetMs = LATEST_BUDGET_MS } = {}) {
   const names = namesFor(root, projectKey, key).filter((n) => plausibleName(n, now));
   let refusal = null;
   const started = Date.now();
@@ -354,7 +356,7 @@ export function latestFor(root, projectKey, key, { now = Date.now() } = {}) {
     const r = readNamed(root, projectKey, names[i]);
     if (r.ok) return r;
     refusal ??= { ...r, text: refusalText(r.reason) };
-    if (names.length - i >= 2000 || Date.now() - started > 150) break; // bounded: a folder of junk cannot make a read slow (the next draft write clears it)
+    if (names.length - i >= 2000 || Date.now() - started > budgetMs) break; // bounded: a folder of junk cannot make a read slow (the next draft write clears it)
   }
   return refusal ?? { ok: false, reason: "absent" };
 }
