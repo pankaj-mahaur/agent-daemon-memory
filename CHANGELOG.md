@@ -2,6 +2,53 @@
 
 ## Unreleased
 
+## 3.5.0 (beta)
+
+The packs release on top of 3.4.1: the plan, handoff and project map packs, skill evolution (E1 to
+E4), a harder self-protect guard and a faster Stop hook on Windows. It goes to npm `beta` only;
+`latest` does not move. Upgrade from 3.4.1 with `npx agent-daemon-memory@beta install`. The
+highlights come first; the details follow under Details.
+
+### Highlights
+
+- New (plan pack): before a big change the agent writes a short plan (goal, files, checklist,
+  acceptance criteria, risks). You approve it with one typed line and a code only your own terminal
+  can send, and an edit to the plan voids the approval.
+- New (plan review, Claude Code only): two read-only reviewer agents check the written plan, at most
+  two rounds. In plan-only mode, approving needs a review round of the current version or a typed
+  waiver.
+- New (plan gate): a one-time nudge at the first large product-code write with no approved plan, a
+  drift line for a write outside the plan, and in plan-only mode a Stop step that blocks once per
+  session. `plan.gate` sets how strict it is, and turning it down asks for your code.
+- New (handoff pack): a new session shows one line about where the last session in this worktree and
+  branch stopped (branch, changed files, verify result, plan progress, drift from git). A facts-only
+  draft is written at the end of every session with no review or typed command; notes are added only
+  after you accept them.
+- New (project map pack): `docs/architecture.md` becomes a short guide for the agent, in up to five
+  sections that are each tied to the files they describe. It is written only by a wrap-up proposal
+  you review, and `packs map adopt` turns an existing architecture doc into one.
+- New (project map drift): the plugin notices when files a map section describes have changed and
+  names only those stale sections in the end-of-session brief.
+- New (skill evolution, E1): a small local log of which skills fire (hashes and skill names only,
+  never your prompts), and an end-of-session block of lessons the project keeps coming back to. Both
+  stay on your machine.
+- New (skill evolution, E2 and E3): a change to a skill is checked against trigger test cases
+  before it is applied and refused when it makes things worse. A near-duplicate new skill becomes an
+  edit of the existing one, and new skills are capped at 3 a week.
+- New (skill evolution, E4): web research for skill proposals exists but is off by default and
+  nothing is fetched unless you turn it on. A skill is retired only by usage rules, and nothing
+  applies without your review.
+- Security (self-protect, rounds 1 to 5): the guard now stops many more ways to delete or lock the
+  hosts' config folders (globs, links, run-time built targets, `git clean`, archive and `rsync`
+  removals, `chmod`, `chattr`, `setfacl`, functions and aliases). It only denies: everyday deletes
+  whose target is known only at run time stay allowed, with no new prompts.
+- Changed (Stop hook speed, Windows): a Stop starts far fewer git processes (4 instead of 7, with 3
+  in sequence), so it finishes sooner on Windows. Fingerprints are unchanged.
+- Changed (wrap-up load): at most 3 proposals of a kind other than learning are kept per session,
+  lowest risk first, and the review says what was dropped.
+
+### Details
+
 - Changed (tests): the Windows Stop hook latency budget is 500 ms (was 400; the in-suite allowance goes from 360 to 560 ms of work). A Stop still starts up to four git processes, at 50-80 ms each on Windows, and measured 375-521 ms of work after both speed-ups. Linux and macOS budgets are unchanged.
 - Fixed (plan gate, PL3): the gate on a write now looks the project up read-only (`memory/project-lookup.mjs`), so a write's tool.before no longer loads the project registry's writer and its lock; it finds the same project and never writes the registry. The nightly seam tests the packs-2 lanes could not run in an agent shell are green again (their expectations now count `plan-review` on its one host, `skill-evolve` on both hosts and the Stop fingerprint's three git calls; the retire probes use skills a retire rule allows; the 45-70% overlap fixture no longer trips the trigger dedupe).
 - Security (self-protect, round 5): `git --work-tree` / `GIT_WORK_TREE` and `:/` count for `git clean`; `bsdtar --remove-files`, `7z a -sdel` and `rsync --remove-sent-files` count as deletes; `chmod 000` / `a-rwx` on a protected folder itself, `chattr -R` or `+i`, `setfacl -R` and `install -d -m 000` on one (directly, through a link, or by a glob over links) are denied, as is `find -exec chmod` in a folder holding such a link; `$1`… also follow `shift`, `for x; do` and the calls of a simple function that deletes. Everyday uses stay allowed. Also: chmod modes are parsed (`0`, `00`, `u=,g=,o=` and other modes that leave the owner without read), `install` modes in every spelling (`-m0`, `-dm000`, `--mode=0`), and a function (any body) or alias the line defines with a delete or permission verb, called on a protected folder, is denied.
