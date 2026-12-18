@@ -159,7 +159,11 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
       return 2;
     }
     const s = await packsStatus({ env, home, cwd });
+    s.planGateIgnored = await planIgnored({ env, cwd });
     out(a.json ? JSON.stringify(s, null, 2) : renderStatus(s));
+    // (PL3) the plan nudge was ignored in 3 sessions in a row here: offer to turn the gate off (loosening asks for the dialog code)
+    const offer = a.json ? "" : (await import("./plan/gate.mjs")).ignoredOffer(s.planGateIgnored);
+    if (offer) out(offer);
     return 0;
   }
   if (cmd === "off") {
@@ -208,6 +212,17 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
   if (cmd === "skills") return (await import("./evolve/cli.mjs")).skillsMain(rest, { out, err, env, cwd });
   err(`packs: unknown command ${JSON.stringify(String(cmd).slice(0, 40))}\n${PACKS_USAGE}`);
   return 2;
+}
+
+/** The plan gate's ignored-nudge count for this folder's project (0 when there is none or it cannot be read). */
+async function planIgnored({ env, cwd }) {
+  try {
+    const [{ packProjectKey }, { ignoredCount }] = await Promise.all([import("./project-key.mjs"), import("./plan/gate.mjs")]);
+    const project = packProjectKey(cwd, { env });
+    return project ? ignoredCount(adRoot({ env }), project) : 0;
+  } catch {
+    return 0;
+  }
 }
 
 /** `packs plan review`: the newest plan's review rounds, read-only. The findings are the reviewers' text: each line is cleaned and capped. */
