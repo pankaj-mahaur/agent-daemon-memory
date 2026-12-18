@@ -24,7 +24,7 @@ const front = (text) => /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)[1];
 const get = (fm, k) => new RegExp(`^${k}:\\s*(.*)$`, "m").exec(fm)?.[1] ?? "";
 
 test("the plan pack registers one router and two typed skills, in folders that exist", () => {
-  assert.deepEqual(packSkills().filter((s) => s.pack === "plan").map((s) => [s.name, s.router]), [["plan-change", true], ["plan-write", false], ["plan-track", false]]);
+  assert.deepEqual(packSkills().filter((s) => s.pack === "plan").map((s) => [s.name, s.router]), [["plan-change", true], ["plan-write", false], ["plan-track", false], ["plan-review", false]]);
   assert.deepEqual(packRouters(), ["plan-change"]);
   for (const s of packSkills()) {
     const src = packSkillSource(REPO, s);
@@ -55,6 +55,7 @@ test("the skills say what the user does, not what the agent may do: no approve a
   assert.match(text["plan-change"], /Cost:/);
   assert.match(text["plan-write"], /Cost:/);
   assert.match(text["plan-track"], /Cost:/);
+  assert.match(text["plan-review"], /Cost:/);
 });
 
 test("the typed plan command renders for Claude Code (with its two tools allowed) and Codex (typed only, no tool list)", () => {

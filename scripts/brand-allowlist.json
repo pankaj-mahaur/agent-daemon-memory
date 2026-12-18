@@ -1653,6 +1653,21 @@
       ],
       "match": "on Codex that is not verified",
       "reason": "packs-2 PL1: names the user's own Codex CLI host (a block reason is not verified to stay out of the model's context there); not ad's engine"
+    },
+    {
+      "path": "test/plan-codex-no-agents.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL2: checks the user's own Codex CLI install gets no reviewer agents and no plan-review skill (named by the plan's test list)"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "rules": [
+        "A"
+      ],
+      "match": "New \\(plan pack, PL2.*",
+      "reason": "packs-2 PL2: says the user's own Codex CLI host gets no reviewer agents and no plan-review skill"
     }
   ]
 }
