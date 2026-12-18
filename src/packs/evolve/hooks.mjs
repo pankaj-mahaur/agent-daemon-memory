@@ -18,6 +18,7 @@ import { isHigh, promptScore, promptTokens } from "../trigger-score.mjs";
 import { INDEX_REL, readIndex, refreshIndex } from "../skill-index.mjs";
 import { appendUsage, bareName, logMode, safeSkillName, sha12, sha8 } from "./log.mjs";
 import { promptHash, readState, sweepState, writeState } from "./state.mjs";
+import { purgeSnippetCases } from "./evalpurge.mjs";
 import { redactSecrets } from "../../security/secret-patterns.mjs";
 
 /** A correction counts against a skill fired this many turns back or fewer. */
@@ -234,11 +235,11 @@ export async function refreshTail({ opts, env = process.env } = {}) {
     // The scratch goes whatever the mode: old files after two days, and every one when the log is off (nothing of it is kept then).
     const mode = logMode({ env });
     sweepState(root, { all: mode === "off" });
-    if (mode === "off") return null;
     const cwd = String(opts?.cwd ?? "");
-    if (!cwd) return null;
-    const projectKey = packProjectKey(cwd, { create: false, env });
-    if (!projectKey) return null;
+    const projectKey = cwd ? packProjectKey(cwd, { create: false, env }) : null;
+    // Real-prompt eval cases go with the opt-in: without `snippets` (off included) they are taken out of the stored sets (E2).
+    if (projectKey && mode !== "snippets") purgeSnippetCases({ root, projectKey });
+    if (mode === "off" || !projectKey) return null;
     refreshIndex({ root, projectKey, cwd, env });
   } catch {
     // session start never waits on it
