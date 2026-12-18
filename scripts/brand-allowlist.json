@@ -351,6 +351,13 @@
       "reason": "the word lists self-protection acts on (L7 D12b): nested agents by name and their home variables (CLAUDE_CONFIG_DIR, CODEX_HOME)"
     },
     {
+      "path": "test/self-protect-host-dirs.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "self-protection of the hosts' default folders when CLAUDE_CONFIG_DIR or CODEX_HOME names another one: the variables are what the test sets"
+    },
+    {
       "path": "test/l7-self-protect.test.mjs",
       "rules": [
         "A"
