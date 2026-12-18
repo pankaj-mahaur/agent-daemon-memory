@@ -90,6 +90,9 @@ A `doc-new` or `doc-update` for `docs/architecture.md` is the [project map](proj
   git does not answer, the proposal is refused (the anchors cannot be checked).
 - **At apply**, in your own review, the version you applied is sealed as accepted and the index is rebuilt; the line the review prints
   says so. An undo puts the old text back and the acceptance goes with it. Review shows a map proposal like any doc: a diff.
+- When files a map section covers have changed, the brief carries a "project map: stale sections" block (at most 1,500 characters, stale sections only,
+  computed from file contents; none when nothing anchored changed). The agent patches those sections with `doc-update` edits, at most 3 map proposals in
+  a session, inside the 3 proposals of other kinds. See [project-map.md](project-map.md#when-the-map-goes-stale).
 - Wrap-up still caps at 8 proposals per session, and a body proposal at 6 KB; a longer map arrives as updates. Adopting an existing doc
   (`packs map adopt`) stores the same kind of proposal itself and applies it with your token, so it shows up in review as applied and can
   be undone there.
