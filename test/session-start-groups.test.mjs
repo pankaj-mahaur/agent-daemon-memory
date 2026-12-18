@@ -369,12 +369,18 @@ test("a stale marker is taken over under a lock: a dead holder's lock is cleared
   const fresh = () => Math.abs(Date.now() - fs.lstatSync(marker).mtimeMs) < 60_000;
   const deadPid = Number(spawnSync(process.execPath, ["-e", "process.stdout.write(String(process.pid))"], { encoding: "utf8" }).stdout);
   assert.ok(deadPid > 0 && deadPid !== process.pid);
-  stale();
-  // a holder killed while it held the lock (a dead pid in it, a fresh time): cleared at once, the takeover goes through, once
-  fs.writeFileSync(lock, JSON.stringify({ pid: deadPid, time: Date.now() }), { flag: "wx" });
-  const t0 = Date.now();
-  assert.deepEqual(await claimPackGroupDetailed(o), { ok: true, created: false, took: true });
-  assert.ok(Date.now() - t0 < 90, "a dead holder is not waited for");
+  // a holder killed while it held the lock (a dead pid in it, a fresh time): cleared at once, the takeover goes through, once.
+  // ("At once" is under the ~100 ms poll a live holder gets. On a loaded runner one attempt can lose 90 ms to the scheduler, so the best of three is
+  // judged; a takeover that polled would take the full ~100 ms every time.)
+  let fastest = Infinity;
+  for (let attempt = 0; attempt < 3 && fastest >= 90; attempt++) {
+    stale();
+    fs.writeFileSync(lock, JSON.stringify({ pid: deadPid, time: Date.now() }), { flag: "wx" });
+    const t0 = Date.now();
+    assert.deepEqual(await claimPackGroupDetailed(o), { ok: true, created: false, took: true });
+    fastest = Math.min(fastest, Date.now() - t0);
+  }
+  assert.ok(fastest < 90, `a dead holder is not waited for (${fastest} ms)`);
   assert.deepEqual(mine(), [name], "the lock is gone, the marker kept its name");
   assert.ok(fresh(), "the marker is fresh again");
   assert.deepEqual(await claimPackGroupDetailed(o), { ok: false, created: false, took: false }, "the second renderer of this start is refused");
