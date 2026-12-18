@@ -169,15 +169,31 @@ const skillFile = (scope, name, cwd, env) => path.join(skillsDir(scope, cwd, env
 /** A project's skills folder must really be inside the project (a `.claude` link out would carry the write away). */
 const skillsInside = (scope, cwd, env) => scope !== "project" || inside(realOrResolved(cwd), realOrResolved(skillsDir("project", cwd, env)));
 
-/** Take the per-proposal lock; a lock older than a minute is stale. → release function or null. */
-function lock(cwd, id) {
+/**
+ * Take a lock; one whose file is older than a minute is stale and taken over. A lock held through a long apply (a slow disk, a big skill folder
+ * moved across file systems) is not stale: its file's time is refreshed every `beat` ms while it is held, so a second review cannot take it
+ * over from under the first. → release function or null.
+ */
+export function lock(cwd, id, { beat = 20_000 } = {}) {
   const f = lockFile(cwd, id);
   fs.mkdirSync(path.dirname(f), { recursive: true });
   for (let i = 0; i < 2; i++) {
     try {
       const fd = fs.openSync(f, "wx");
       fs.closeSync(fd);
-      return () => fs.rmSync(f, { force: true });
+      const timer = setInterval(() => {
+        try {
+          const t = new Date();
+          fs.utimesSync(f, t, t);
+        } catch {
+          // the lock file is gone: nothing to keep fresh
+        }
+      }, beat);
+      timer.unref?.();
+      return () => {
+        clearInterval(timer);
+        fs.rmSync(f, { force: true });
+      };
     } catch (e) {
       if (e.code !== "EEXIST") return null;
       try {

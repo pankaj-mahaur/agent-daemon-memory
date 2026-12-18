@@ -32,7 +32,8 @@ function quotedSpans(text) {
   const found = []; // [start, end, words]
   const add = (m, body) => found.push([m.index, m.index + m[0].length, wordCount(body)]);
   for (const m of t.matchAll(/["\u201c\u201e\u00ab]([^"\u201d\u201c\u00bb]{1,4000})["\u201d\u00bb]/g)) add(m, m[1]);
-  for (const m of t.matchAll(/(?<![\p{L}\p{N}])['\u2018\u201a]([^'\u2019\n]{1,4000})['\u2019](?![\p{L}\p{N}])/gu)) add(m, m[1]);
+  for (const m of t.matchAll(/(?<![\p{L}\p{N}])['\u2018\u201a]([^'\u2019]{1,4000})['\u2019](?![\p{L}\p{N}])/gu)) add(m, m[1]);
+  for (const m of t.matchAll(/<(pre|code|kbd)\b[^>]*>([\s\S]{0,4000}?)<\/\1\s*>/gi)) add(m, m[2].replace(/<[^>]*>/g, " "));
   for (const m of t.matchAll(/(`{1,2})(?!`)([^`\n]{1,4000}?)\1(?!`)/g)) add(m, m[2]);
   for (const m of t.matchAll(/(^|\n)[ \t]*(`{3,}|~{3,})[^\n]*\n([\s\S]*?)(?:\n[ \t]*\2[`~]*[ \t]*(?=\n|$)|$)/g)) add(m, m[3]);
   // a block quote: consecutive lines that start with ">"
@@ -77,16 +78,79 @@ export const longestQuote = (text) => quotedSpans(text).reduce((n, w) => Math.ma
 
 const SHELL_TAGS = /^(?:sh|bash|zsh|fish|shell|shellscript|console|terminal|powershell|pwsh|ps1|cmd|bat|batch|dos|sh-session|shell-session)$/i;
 
-const CMD = "(?:sudo|doas|curl|wget|npm|npx|pnpm|yarn|bun|deno|pip3?|pipx|brew|apt(?:-get)?|yum|dnf|apk|git|rm|mv|cp|chmod|chown|dd|mkfs|bash|sh|zsh|dash|fish|ksh|eval|exec|source|node|python3?|perl|ruby|php|lua|docker|podman|kubectl|ssh|scp|rsync|nc|ncat|powershell|pwsh|cmd|iex|Invoke-[A-Za-z]+|Start-Process)";
-/** A line that reads as a command: a prompt, a shebang, or a command word. */
-const COMMAND_LINE = new RegExp(`^\\s*(?:\\$|#!|${CMD}\\b)`);
-/** An inline span that reads as a command: a prompt, or a command word followed by something (a bare word in backticks is a name, not a command). */
-const COMMAND_SPAN = new RegExp(`^\\s*(?:\\$\\s*\\S|${CMD}\\s+\\S)`);
+// ---- shell ---------------------------------------------------------------------------------------------------------------------------------------
+// A command is looked for in EVERY segment of a line (after `&&`, `||`, `;`, `|`, `$(`, a backtick, a parenthesis), case-insensitively, behind
+// a path prefix (`/usr/bin/curl`) and behind the usual wrappers and variable assignments (`env X=1 sudo -u a curl ...`). A pipe into an
+// interpreter is shell wherever it stands. The same detector serves fenced blocks, indented blocks, HTML <pre>/<code>/<kbd> and inline spans; only
+// how much a segment must hold differs (a line in a block may be a bare command, an inline span needs an argument, so `rm` in a sentence is a name).
+
+const CMD_WORDS = new Set(("sudo doas curl wget npm npx pnpm yarn bun deno pip pip3 pipx brew apt apt-get yum dnf apk git rm mv cp chmod chown dd mkfs bash sh zsh dash fish ksh csh tcsh " +
+  "eval exec source node python python3 perl ruby php lua docker podman kubectl ssh scp rsync nc ncat netcat telnet powershell pwsh cmd iex iwr irm invoke-expression invoke-webrequest invoke-restmethod " +
+  "start-process remove-item set-executionpolicy new-object add-type start-bitstransfer certutil bitsadmin mshta rundll32 regsvr32 wscript cscript osascript").split(" "));
+const WRAPPERS = new Set("env sudo doas nohup exec command xargs time nice ionice timeout stdbuf setsid builtin watch strace chroot".split(" "));
+const INTERPRETERS = "(?:sh|bash|zsh|dash|ksh|csh|tcsh|fish|iex|invoke-expression|python3?|node|perl|ruby|php|powershell|pwsh|cmd)";
+/** `| sh`, `| sudo bash`, `| /usr/bin/python3 -`, `|iex`: anywhere in a line. */
+const PIPE_TO_INTERPRETER = new RegExp(`\\|\\s*(?:(?:sudo|env|doas)\\s+(?:-\\S+\\s+)*)?(?:[^\\s|]*[\\\\/])?${INTERPRETERS}(?![\\w-])`, "i");
+const SCRIPT_PATH = /^\.{1,2}[\\/](?:\S*[\\/])?(?:[^\s.\\/][^\s\\/]*\.(?:sh|bash|zsh|ps1|bat|cmd|py|rb|pl|php)|[^\s.\\/]+)$/i;
+
+/** The command a segment runs, or null: its first word after variable assignments, wrappers (and their flags) and a path prefix. → { cmd, args }. */
+function commandOf(segment) {
+  const tokens = segment.trim().split(/\s+/).filter(Boolean);
+  let i = 0;
+  let afterWrapper = false;
+  let privileged = false;
+  while (i < tokens.length) {
+    const t = tokens[i];
+    if (/^[A-Za-z_][\w]*=/.test(t)) i++;
+    else if (afterWrapper && (t.startsWith("-") || /^\d+[smhd]?$/.test(t))) i++;
+    else if (WRAPPERS.has(t.toLowerCase().replace(/^.*[\\/]/, ""))) {
+      afterWrapper = true;
+      if (/^(?:.*[\\/])?(?:sudo|doas)$/i.test(t)) privileged = true;
+      i++;
+    } else break;
+  }
+  const first = tokens[i];
+  if (!first) return null;
+  const base = first.toLowerCase().replace(/^.*[\\/]/, "").replace(/\.(?:exe|cmd|bat)$/, "");
+  // (a command behind a wrapper is an invocation by itself: `exec sh`, `sudo bash`)
+  const args = tokens.length - i - 1 + (afterWrapper ? 1 : 0);
+  if (CMD_WORDS.has(base) || /^invoke-[a-z]+$/.test(base)) return { cmd: base, args };
+  if (privileged) return { cmd: base, args }; // anything run as another user
+  if (SCRIPT_PATH.test(first)) return { cmd: first, args: args + 1 }; // running a script path is an invocation by itself
+  return null;
+}
+
+/** The segments of a line: split at command separators. */
+const segmentsOf = (line) => String(line).split(/&&|\|\||[;|&\n()`{}]|\$\(/);
 
 /**
- * Does a text hold shell? Any fenced block whose lines read as commands, WHATEVER its language tag (`text`, `txt`, `plaintext`, none ...),
- * and any fence tagged as a shell; an indented (4 spaces or a tab) code block whose lines read as commands; an inline span that starts with a
- * command word or a prompt; and the host's inline-shell forms (`!` and a command, a fence tagged `!`).
+ * Does one line run a command? `strict`: a line of a block (a bare command word counts); otherwise an inline span (a command word needs an
+ * argument, so the word `rm` in a sentence is a name, not a command). A prompt (`$ x`) and a shebang count either way.
+ */
+function lineRuns(line, { strict }) {
+  const t = String(line);
+  if (/^\s*(?:\$\s*\S|#!)/.test(t)) return true;
+  if (PIPE_TO_INTERPRETER.test(t)) return true;
+  for (const seg of segmentsOf(t)) {
+    const c = commandOf(seg);
+    if (c && (strict || c.args > 0)) return true;
+  }
+  return false;
+}
+
+/** The text inside <pre>, <code> and <kbd> elements, tags removed and entities decoded: [{ tag, body }]. */
+function htmlBlocks(text) {
+  const out = [];
+  const dec = (t) => t.replace(/<[^>]*>/g, "").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#0*39;|&apos;/gi, "'").replace(/&amp;/gi, "&").replace(/&#0*(\d{1,5});/g, (_, n) => String.fromCharCode(Number(n))).replace(/&#x([0-9a-f]{1,4});/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
+  for (const m of String(text ?? "").matchAll(/<(pre|code|kbd)\b[^>]*>([\s\S]{0,4000}?)<\/\1\s*>/gi)) out.push({ tag: m[1].toLowerCase(), body: dec(m[2]) });
+  return out;
+}
+
+/**
+ * Does a text hold shell? Any fenced block whose lines run commands, WHATEVER its language tag, and any fence tagged as a shell; an indented
+ * (4 spaces or a tab) block that runs commands; the content of HTML <pre> (as a fence) and <code>/<kbd> (as an inline span); an inline span that
+ * runs a command (a command word and an argument, in any segment, behind wrappers and a path, in any case) or pipes into an interpreter; and the
+ * host's inline-shell forms (`!` and a command, a fence tagged `!`).
  */
 export function holdsShell(text) {
   const t = String(text ?? "");
@@ -96,12 +160,15 @@ export function holdsShell(text) {
     const info = m[3].trim();
     const tag = info.split(/[\s{]/)[0].replace(/^[.!]/, "");
     if (info.startsWith("!") || SHELL_TAGS.test(tag)) return true;
-    if (m[4].split("\n").some((l) => COMMAND_LINE.test(l))) return true;
+    if (m[4].split("\n").some((l) => lineRuns(l, { strict: true }))) return true;
+  }
+  for (const { tag, body } of htmlBlocks(t)) {
+    if (tag === "pre" ? body.split("\n").some((l) => lineRuns(l, { strict: true })) : body.split("\n").some((l) => lineRuns(l, { strict: false }))) return true;
   }
   // (what is outside the fences) indented blocks and inline spans
   const outside = t.replace(fence, "\n");
-  if (outside.split("\n").some((l) => /^(?: {4}|\t)/.test(l) && COMMAND_LINE.test(l))) return true;
-  for (const m of outside.matchAll(/(`{1,2})(?!`)([^`\n]{1,300}?)\1(?!`)/g)) if (COMMAND_SPAN.test(m[2])) return true;
+  if (outside.split("\n").some((l) => /^(?: {4}|\t)/.test(l) && lineRuns(l, { strict: true }))) return true;
+  for (const m of outside.matchAll(/(`{1,2})(?!`)([^`\n]{1,300}?)\1(?!`)/g)) if (lineRuns(m[2], { strict: false })) return true;
   return false;
 }
 
