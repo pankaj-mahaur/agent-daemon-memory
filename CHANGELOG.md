@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix (tests): two flaky timing tests are reliable. The handoff "many planted files" case no longer depends on the 150 ms look-through budget of `latestFor` (now a `budgetMs` option, default unchanged), and the 1 MB scan test in the security dialog suite judges growth against the same shape at a quarter of the size. Other hard wall-clock limits under 500 ms now take the best of three runs scaled by the machine's load.
+
 ## 3.5.0 (beta)
 
 The packs release on top of 3.4.1: the plan, handoff and project map packs, skill evolution (E1 to

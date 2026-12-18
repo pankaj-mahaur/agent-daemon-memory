@@ -12,6 +12,7 @@ import { detect, trustReport, changedFiles, redGreen, runTimeBoxed, isTestFile, 
 import { BASE, CASES } from "./fixtures/verify/tamper-dev.mjs";
 import { DEV2 } from "./fixtures/verify/tamper-dev2.mjs";
 import { HOLDOUT } from "./fixtures/verify/tamper-holdout.mjs";
+import { within } from "../testkit/timing.mjs";
 
 const apply = (s, eds, name) => eds.reduce((a, [f, t]) => { assert.ok(a.includes(f), `fixture miss: ${name}`); return a.replace(f, t); }, s);
 function score(set) {
@@ -188,9 +189,10 @@ test("soft tier is info only: fewer strong matchers, an edited expected value", 
 
 test("detect stays fast: a 5000-line file in under 500 ms (CI headroom)", () => {
   const big = Array.from({ length: 400 }, (_, i) => BASE.js.replace("'parses numbers'", `'case ${i}'`)).join("\n");
-  const t0 = performance.now(); const r = detect(big, `${big}\nit.skip('x', () => {});`, "js"); const ms = performance.now() - t0;
+  let r;
+  const w = within(500, () => { r = detect(big, `${big}\nit.skip('x', () => {});`, "js"); });
   assert.ok(r.flags.some((f) => f.kind === "skip-added"));
-  assert.ok(ms < 500, `${ms} ms`);
+  assert.ok(w.ok, w.note);
 });
 
 test("languages, test paths and snapshot stores", () => {

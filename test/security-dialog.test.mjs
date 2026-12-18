@@ -10,6 +10,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { EventEmitter } from "node:events";
+import { refMs } from "../testkit/timing.mjs";
 
 const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad-secdlg-")));
 for (const k of ["AD_ROOT", "AD_MEMORY_DB", "CLAUDE_PROJECT_DIR", "AD_TOOL_SHELL", "AD_HOOK_HOST", "CLAUDE_CONFIG_DIR", "CODEX_HOME"]) delete process.env[k];
@@ -221,7 +222,7 @@ test("tool.before loads neither the ancestry probe, the dialog code nor the user
   }
 });
 
-test("an adversarial 1 MB line is scanned in under 200 ms and judged in a few seconds at most: no check scales superlinearly", async () => {
+test("an adversarial 1 MB line is scanned in about 200 ms (linear in its size, whatever the runner) and judged in a few seconds at most: no check scales superlinearly", async () => {
   const { selfProtect, oversizeScan } = await import("../src/hooks/self-protect.mjs");
   const { selfProtectTriggered } = await import("../src/hooks/tool-before.mjs");
   const c = fresh();
@@ -230,7 +231,7 @@ test("an adversarial 1 MB line is scanned in under 200 ms and judged in a few se
   const rep = (s, n) => s.repeat(Math.ceil(n / s.length)).slice(0, n);
   // The limits are for a machine as fast as the one this was written on; a slower one (a shared CI runner) gets them scaled by how much slower
   // a plain linear pass over a megabyte runs there (about 27 ms here).
-const refOnce = () => Math.min(...[0, 1, 2].map(() => { const t = performance.now(); const s = "ab c".repeat(262144); s.replace(/[b'"]/g, ""); /(?<![\w-])zzz(?![\w-])/i.test(s); return performance.now() - t; }));
+  const refOnce = refMs;
   // (Measured again for each shape: a parallel test run's load comes and goes.)
   // (A Windows runner is slower at regex passes over a megabyte than at the plain pass the reference is: this test is about growth, not the runner.)
   const slack = process.platform === "win32" ? 2.5 : 1;
@@ -248,11 +249,18 @@ const refOnce = () => Math.min(...[0, 1, 2].map(() => { const t = performance.no
     const command = `git push --force origin ${make(1024 * 1024)}`;
     const refBefore = refOnce();
     const scan = best(() => oversizeScan(command, false), 6); // (the minimum of six: a load burst that spans three runs is rare)
+    // The same shape at a quarter of the size, timed in the same second: a scan that is linear takes about four times as long at 1 MB, one that is
+    // quadratic sixteen times. (The plain reference pass below costs about the same on every runner, but a shape like backslash-newline makes half a million regex
+    // matches and a runner's allocator and GC can make that several times dearer than the reference says: 277 ms on a runner where the reference said 1x.)
+    const quarter = best(() => oversizeScan(`git push --force origin ${make(256 * 1024)}`, false), 6);
     // PowerShell has a test of its own (the call operator after a newline): a run of blank lines was quadratic in it
     const psScan = best(() => oversizeScan(command, true), 6);
     // (The limit comes from a reference taken right before and right after the timing: a load that comes and goes during it counts.)
     scale = Math.max(1, refBefore / 30, refOnce() / 30) * slack;
-    assert.ok(scan < 200 * scale, `${label}: the scan took ${scan.toFixed(0)} ms (limit ${(200 * scale).toFixed(0)})`);
+    // Linear growth passes whatever the runner's speed (4x the quarter-size time, with room for noise: 6x); a quadratic pass is 16x and at 1 MB far over the
+    // absolute limit too, which is what the old assertion was, and stays as the floor for the shapes cheap enough that a ratio of two small times is noise.
+    const limit = Math.max(200 * scale, 6 * quarter);
+    assert.ok(scan < limit, `${label}: the scan took ${scan.toFixed(0)} ms at 1 MB, ${quarter.toFixed(0)} ms at 256 KB (limit ${limit.toFixed(0)}: 200 ms x ${scale.toFixed(1)}, or 6x the quarter-size time)`);
     // The PowerShell scan is the plain scan plus a regex pass of its own, so it is judged against the plain scan of the same line timed in the same
     // second (a slow runner slows both), with a floor of 300 ms for the fixed cost: 205-220 ms on a shared ubuntu runner failed the old 200 ms.
     // A quadratic pass (the blank-line regex) takes seconds to minutes at 1 MB, far over either.
