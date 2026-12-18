@@ -59,3 +59,15 @@ test("no session id or a decision made before it: the guard does nothing", async
   await G.planGuard(y);
   assert.equal(y.call.out.hookSpecificOutput.permissionDecision, "deny");
 });
+
+test("an unwritable gate state: no ask, no nudge and no block (it would repeat every turn)", async () => {
+  const c = F.fresh({ modes: ["plan-only"] });
+  fs.mkdirSync(path.join(c.root, "state", "packs"), { recursive: true });
+  fs.writeFileSync(path.join(c.root, "state", "packs", "gate"), "a file where the folder goes");
+  for (let i = 1; i <= 7; i++) {
+    const x = c.write(`src/f${i}.mjs`);
+    await G.planGuard(x);
+    assert.equal(x.call.out, null, `write ${i}`);
+  }
+  assert.equal(await G.planStop(c.stop()), null);
+});

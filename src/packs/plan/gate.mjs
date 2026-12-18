@@ -46,7 +46,7 @@ function writeState(root, dir, name, value) {
   }
 }
 
-/** This session's gate record: { paths, nudged, drift, asked, blocked, lines, counted }. A missing or corrupt one reads as fresh. */
+/** This session's gate record: { paths, nudged, drift, asked, blocked, lines, countedAs }. A missing or corrupt one reads as fresh. */
 export function readGate(root, session) {
   const v = validSession(session) ? readState(root, "gate", `${sha(session)}.json`) : null;
   return {
@@ -56,7 +56,7 @@ export function readGate(root, session) {
     asked: v?.asked === true,
     blocked: v?.blocked === true,
     lines: Number.isFinite(v?.lines) ? v.lines : null,
-    counted: v?.counted === true,
+    countedAs: v?.countedAs === "count" || v?.countedAs === "reset" ? v.countedAs : null,
   };
 }
 export const writeGate = (root, session, g) => validSession(session) && writeState(root, "gate", `${sha(session)}.json`, g);
@@ -145,10 +145,15 @@ export function decideWrite({ g, written, level, approved, snoozed, typedForm })
 export function decideStop({ g, level, approved, hasPlan, lines, stopHookActive }) {
   const gate = { ...g };
   if (Number.isFinite(lines)) gate.lines = lines;
+  // The ignored-nudge counter: a session nudged or asked (plan-only's ask counts too) with no plan counts once; a later Stop of the same
+  // session that finds a plan turns that into a reset (the session did act on the nudge). `countedAs` keeps each session to one move.
   let ignored = null;
-  if (!gate.counted && (gate.nudged || hasPlan)) {
-    ignored = hasPlan ? "reset" : "count";
-    gate.counted = true;
+  if (hasPlan && gate.countedAs !== "reset") {
+    ignored = "reset";
+    gate.countedAs = "reset";
+  } else if (!hasPlan && gate.countedAs === null && (gate.nudged || gate.asked)) {
+    ignored = "count";
+    gate.countedAs = "count";
   }
   if (level !== "hard" || approved || stopHookActive || gate.blocked) return { gate, block: null, ignored };
   const why = crossing(gate.paths, gate.lines);
@@ -215,8 +220,8 @@ export async function planGuard(ctx) {
     if (!c) return;
     const { isSnoozed } = await import("./session.mjs");
     const r = decideWrite({ g: readGate(c.root, session), written, level: c.level, approved: c.approved, snoozed: isSnoozed(c.root, session), typedForm: await typedFormOf(call.host) });
-    writeGate(c.root, session, r.gate);
-    if (!r.out) return;
+    // An unwritable state would repeat the ask or nudge on every write: say nothing when the record can't be kept.
+    if (!writeGate(c.root, session, r.gate) || !r.out) return;
     const { noticeOnly, toolDecision } = await import("../../hooks/host-capabilities.mjs");
     if (r.out.kind === "ask") {
       const d = toolDecision("ask", { host: call.host, permissionMode: input?.permission_mode, reason: r.out.line, notice: null });
@@ -241,8 +246,11 @@ export async function planStop(ctx) {
     const c = await context({ session, cwd, env, root: ctx.root ?? null, project: ctx.project ?? null });
     if (!c) return null;
     let lines = null;
+    const g = readGate(c.root, session);
     const left = Number.isFinite(ctx.deadline) ? ctx.deadline - Date.now() : Infinity;
-    if (left >= STOP_MIN_LEFT_MS) {
+    // The line count matters only for a nudge still to come or a block still to make: skip the git spawn when neither can happen.
+    const settled = c.approved !== null || (g.nudged && (c.level !== "hard" || g.blocked));
+    if (!settled && left >= STOP_MIN_LEFT_MS) {
       try {
         const { numstat } = await import("../git-facts.mjs");
         const rows = numstat(cwd, { remainingMs: Math.min(600, left - 200), timeoutMs: 600, env });
@@ -251,9 +259,9 @@ export async function planStop(ctx) {
         lines = null;
       }
     }
-    const g = readGate(c.root, session);
     const r = decideStop({ g, level: c.level, approved: c.approved, hasPlan: c.record !== null, lines, stopHookActive: input.stop_hook_active === true });
-    writeGate(c.root, session, r.gate);
+    // An unwritable state would block on every Stop: no block (and no count) when the record can't be kept.
+    if (!writeGate(c.root, session, r.gate)) return null;
     if (r.ignored === "count") setIgnored(c.root, c.project, ignoredCount(c.root, c.project) + 1);
     if (r.ignored === "reset") setIgnored(c.root, c.project, 0);
     if (!r.block) return null;

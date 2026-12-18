@@ -22,11 +22,13 @@ export const MUTATIONS = Object.freeze([
   ["file threshold", "counted.length >= THRESHOLDS.files", "counted.length > THRESHOLDS.files"],
   ["exempt paths do not count", "const counted = paths.filter((p) => !isExempt(p));", "const counted = paths;"],
   ["warn never asks", 'if (setting === "warn") return "warn";', 'if (setting === "warn") return "hard";'],
-  ["ignored counts once", "if (!gate.counted && (gate.nudged || hasPlan))", "if (gate.nudged || hasPlan)"],
+  ["ignored counts once", "!hasPlan && gate.countedAs === null && (gate.nudged || gate.asked)", "!hasPlan && (gate.nudged || gate.asked)"],
+  ["a later plan turns a count into a reset", "if (hasPlan && gate.countedAs !== \"reset\")", "if (hasPlan && gate.countedAs === null)"],
+  ["an ignored ask counts", "(gate.nudged || gate.asked)", "(gate.nudged)"],
 ]);
 
 const P = (n) => Array.from({ length: n }, (_, i) => `src/f${i + 1}.mjs`);
-const G0 = { paths: [], nudged: false, drift: false, asked: false, blocked: false, lines: null, counted: false };
+const G0 = { paths: [], nudged: false, drift: false, asked: false, blocked: false, lines: null, countedAs: null };
 const W = (m, o) => m.decideWrite({ g: G0, written: ["src/a.mjs"], level: "nudge", approved: null, snoozed: false, typedForm: "/p", ...o });
 const S = (m, o) => m.decideStop({ g: { ...G0, paths: P(6) }, level: "hard", approved: null, hasPlan: false, lines: null, stopHookActive: false, ...o });
 
@@ -48,7 +50,9 @@ export const CASES = Object.freeze({
   "stop_hook_active": (m) => S(m, { stopHookActive: true }).block === null,
   "approved no block": (m) => S(m, { approved: { files: [] } }).block === null,
   "nudge level no block": (m) => S(m, { level: "nudge" }).block === null,
-  "ignored counted once": (m) => S(m, { level: "nudge", g: { ...G0, nudged: true, counted: true } }).ignored === null,
+  "ignored counted once": (m) => S(m, { level: "nudge", g: { ...G0, nudged: true, countedAs: "count" } }).ignored === null,
+  "later plan resets": (m) => S(m, { level: "nudge", hasPlan: true, g: { ...G0, nudged: true, countedAs: "count" } }).ignored === "reset",
+  "ignored ask counts": (m) => S(m, { level: "nudge", g: { ...G0, asked: true } }).ignored === "count",
 });
 
 export async function runMutations({ src = SRC } = {}) {

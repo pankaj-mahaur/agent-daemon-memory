@@ -24,7 +24,7 @@ test("inside stop_hook_active it never blocks (and a later Stop still may)", asy
 });
 
 test("decideStop: the pure rule", () => {
-  const g = { paths: ["a/1.mjs", "a/2.mjs", "a/3.mjs", "a/4.mjs", "a/5.mjs", "a/6.mjs"], nudged: false, drift: false, asked: false, blocked: false, lines: null, counted: false };
+  const g = { paths: ["a/1.mjs", "a/2.mjs", "a/3.mjs", "a/4.mjs", "a/5.mjs", "a/6.mjs"], nudged: false, drift: false, asked: false, blocked: false, lines: null, countedAs: null };
   assert.ok(G.decideStop({ g, level: "hard", approved: null, hasPlan: false, lines: null, stopHookActive: false }).block);
   assert.equal(G.decideStop({ g: { ...g, blocked: true }, level: "hard", approved: null, hasPlan: false, lines: null, stopHookActive: false }).block, null);
   assert.equal(G.decideStop({ g, level: "hard", approved: null, hasPlan: false, lines: null, stopHookActive: true }).block, null);

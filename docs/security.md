@@ -120,7 +120,7 @@ replayed needs more than this seal; a plan approval needs none, because it is bo
 
 **The plan gate** ([plan](plan.md#the-gate)) keeps its per-session counts (paths written, nudged, asked, blocked) and the ignored-nudge count in
 plain state files under `<ad root>/state/packs/gate*`, not sealed: any key the gate could use is one the agent's own processes can read, so a
-seal would not stop an agent that edits them. The gate is a nudge and, in plan-only mode, an advisory guard against a hostile agent: what it
+seal would not stop an agent that edits them. Self-protection does not cover these files either (`state/packs/` is not in its protected list), so an agent's shell can write or delete them; the worst it gets is a gate that stays quiet for that session. The gate is a nudge and, in plan-only mode, an advisory guard against a hostile agent: what it
 protects is the approval itself (the user seal above). Its switch, `plan.gate`, is sealed like the other pack switches, so an agent cannot
 loosen it to `warn` or `off`. Every gate path fails open: a corrupt record, no git, an error or no time left lets the call or the Stop through.
 

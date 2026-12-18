@@ -81,7 +81,7 @@ export function recordRound({ root, project, session, findings, now = Date.now()
     if (!cur) throw new PlanRefused("this session has no plan to review: submit one first");
     const old = cur.record;
     const rounds = Array.isArray(old.rounds) ? old.rounds : [];
-    if (rounds.length >= MAX_ROUNDS) throw new PlanRefused(`round ${rounds.length + 1} refused: a plan gets at most ${MAX_ROUNDS} review rounds. Stop and give the user the open findings to decide (escalated).`);
+    if (rounds.length >= MAX_ROUNDS) throw new PlanRefused(`round ${rounds.length + 1} refused: a plan gets at most ${MAX_ROUNDS} review rounds. Stop and give the user the open findings to decide (escalated). In plan-only mode the user can still approve with the typed waiver: plan approve <code> no-review.`);
     const round = sealAgent({ n: rounds.length + 1, planHash: hashOf(old), findings: clean, at: now }, AGENT_SEAL_PURPOSE.planRound, { root, bind: roundBind(project, old.id) });
     const rec = { ...old, rounds: [...rounds, round], updated: now };
     const again = readPlan(root, project, old.id);

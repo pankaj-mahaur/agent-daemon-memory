@@ -33,3 +33,17 @@ test("packs status offers to turn the gate off from 3 on", () => {
   assert.equal(G.ignoredOffer(2), "");
   assert.match(G.ignoredOffer(3), /plan nudge was ignored in the last 3 sessions.*plan\.gate=off/);
 });
+
+test("a session counted at its first Stop that later writes a plan turns into a reset; an ignored plan-only ask counts", async () => {
+  const c = F.fresh();
+  await nudgedSession(c, "a");
+  await nudgedSession(c, c.session);
+  assert.equal(G.ignoredCount(c.root, c.project), 2);
+  c.plan(["src/*.mjs"]);
+  await G.planStop(c.stop());
+  assert.equal(G.ignoredCount(c.root, c.project), 0);
+  await G.planStop(c.stop());
+  assert.equal(G.ignoredCount(c.root, c.project), 0, "one move per session");
+  const g = { paths: [], nudged: false, drift: false, asked: true, blocked: false, lines: null, countedAs: null };
+  assert.equal(G.decideStop({ g, level: "hard", approved: null, hasPlan: false, lines: null, stopHookActive: false }).ignored, "count");
+});

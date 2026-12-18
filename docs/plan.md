@@ -122,7 +122,7 @@ The agent fixes what is right, then records the round with `plan_write` action `
 - `revise`: one is open; the agent fixes it and reviews once more (round 2).
 - `escalated`: round 2 still has one; the agent stops and gives you the open findings to decide.
 
-A plan gets at most 2 rounds: a third is refused. Each round carries its own seal (purpose `plan-round`) bound to the plan and the
+A plan gets at most 2 rounds: a third is refused (the refusal names the typed `no-review` waiver, which is then the only way to approve in plan-only mode, for example after 2 rounds and an amend). Each round carries its own seal (purpose `plan-round`) bound to the plan and the
 hash of the version it reviewed, so amending the title, goal, files, checklist or acceptance leaves no round that matches; ticks,
 notes and risks do not. A round only says a review was recorded: it approves nothing. The findings are the reviewers' text and are
 shown as data, not instructions. A round costs about 2-3 turns and 20-40k tokens.
@@ -150,8 +150,8 @@ Three pieces, none of which warns by itself at Stop:
 
 `plan.gate` (sealed; [packs](packs.md)): `auto` (the default: nudges, and asks and blocks only in plan-only), `block` (asks and blocks
 once in any mode), `warn` (nudges only), `off` (none of the three). `warn` and `off` loosen it, so they ask for the dialog code;
-`AD_PLAN_GATE` may only tighten it. `/agent-daemon-memory:plan snooze` silences the nudges for the session. A session that was nudged and
-ended with no plan counts as one ignored nudge; after 3 in a row `packs status` offers to turn the gate off (a session with a plan resets
+`AD_PLAN_GATE` may only tighten it. `/agent-daemon-memory:plan snooze` silences the nudges for the session. A session that was nudged (or, in plan-only, asked) and
+ended with no plan counts as one ignored nudge, and a later Stop of that session that finds a plan turns it into a reset; after 3 in a row `packs status` offers to turn the gate off (a session with a plan resets
 the count). Everything fails open: a corrupt record, no git, an error or a timeout lets the call or the Stop through.
 
 ## At session start
