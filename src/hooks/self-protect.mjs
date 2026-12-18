@@ -1943,7 +1943,7 @@ function selfProtectOne(input, { host = "claude", platform = process.platform, h
     // tmux sessions this agent created in this session (D12b's exception; not on Windows).
     tmuxOwn: windows ? null : (argv) => isOwnTarget(argv, { line: text, env, uid, cwd: call.cwd, adRoot, sessionId: input?.session_id, ...(realpath ? { realpath } : {}) }),
     // D12c: what counts as ad's state here.
-    state: stateContext({ os: call.os, homeDir: home, adRoot, env, pathMod, callCwd: typeof call.cwd === "string" && pathMod.isAbsolute(call.cwd) ? call.cwd : null, ...(realpath ? { realpath } : {}), installDir: getContext().packageRoot }),
+    state: stateContext({ os: call.os, homeDir: home, adRoot, env, pathMod, callCwd: typeof call.cwd === "string" && pathMod.isAbsolute(call.cwd) ? call.cwd : null, callText: text, ...(realpath ? { realpath } : {}), installDir: getContext().packageRoot }),
   };
   if (readTool) {
     const strings = isMcpCall(input) ? mcpPathStrings(input) : [];
