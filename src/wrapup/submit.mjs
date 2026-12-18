@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import { contentFlags, texts } from "./screen.mjs";
 import { historyHashKey, keyedHash } from "../memory/proposal-tables.mjs";
-import { KINDS, bindKind, slotOf, augmentsFor, frozenCopy, countClass, tierRank } from "./kinds.mjs";
+import { KINDS, STAMP_KEYS, bindKind, slotOf, augmentsFor, frozenCopy, countClass, tierRank } from "./kinds.mjs";
 import { parseAnswer, validateProposal, LIMITS } from "./schema.mjs";
 import { scrub, holdsSecret, holdsAnySecret } from "./scrub.mjs";
 import { applyEdits, unifiedDiff, withinDiffCap } from "./diff.mjs";
@@ -392,6 +392,21 @@ function resolveDocEdit({ cwd, p }) {
 
 bindKind("resolve", RESOLVERS);
 
+/** The allowed stamp fields of a check's verdict, as plain JSON of at most 2 KB each; null when none. */
+function stampOf(stamp) {
+  const out = {};
+  for (const k of STAMP_KEYS) {
+    if (stamp[k] === undefined) continue;
+    try {
+      const text = JSON.stringify(stamp[k]);
+      if (text !== undefined && text.length <= 2000) out[k] = JSON.parse(text);
+    } catch {
+      // not plain data: dropped
+    }
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 /**
  * Check a proposal's target against the disk and fill in what apply needs: the base hash of
  * an existing file, the diff for the review, and the dedup rewrites (a skill-new at 70% or more or a
@@ -417,6 +432,9 @@ export function resolveTarget(args) {
       return { ok: false, why: "a check on this kind failed to run" };
     }
     if (verdict && verdict.ok === false) return { ok: false, why: String(verdict.why ?? "refused by a check on this kind").slice(0, 200) };
+    // One exception to "judge only": a check may add the named STAMP_KEYS fields (plain data, small), which the record's signature covers.
+    const stamped = verdict && verdict.ok === true && verdict.stamp && typeof verdict.stamp === "object" ? stampOf(verdict.stamp) : null;
+    if (stamped) r = { ...r, p: { ...r.p, ...stamped } };
   }
   return r;
 }

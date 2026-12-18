@@ -71,10 +71,22 @@ File and skill names the block shows are quoted and capped; one that holds a lin
 
 You still review every one, and apply and undo work as for any skill. Apply says what the provenance records.
 
-Not in this part: a trigger regression gate, a generated-skill listing budget, and the opt-in web research. `evolve.research=off` removes the block altogether (free to set); `evolve.research=web` is not used yet.
+Not in this part: a generated-skill listing budget and the opt-in web research. `evolve.research=off` removes the block altogether (free to set); `evolve.research=web` is not used yet.
 
 A proposal that cites no cluster id is the loop's ordinary one: flagged by the screen if it carries a power, as before.
 
+## Trigger checks: a regression gate on every change to a skill
+
+A change to an existing skill (an edit, a lesson, or a new-skill draft the wrap-up turns into an edit of a skill it overlaps) can make the skill fire for the wrong prompts, or stop firing for the right ones. So each such proposal is checked against a small **eval set** of prompts, **at submit and again at apply**.
+
+- **What a set is.** At most 30 cases a skill, each a short prompt the skill should fire for or should not, split 60/40 into train and test. By default the set is **synthetic**: the should-fire cases are phrases of the skill's own description and `when_to_use`, the should-not-fire cases are phrases of your other skills' descriptions. No prompt you typed is read. Only with `evolve.log=snippets` (the one opt-in that ever stored prompt text, see above) do snippets from the usage log also become cases; they are scrubbed first, one that held a secret, an e-mail address or a phone number is left out, and such a case is ignored the moment the opt-in is switched off.
+- **Where it lives.** `<ad root>/memory/skill-evals/<project>/<skill>.json`, sealed with the agent seal (a record of what the engine wrote, not an approval), in the packs' store list: forget, purge and `uninstall --purge-data` remove it and an export never carries it. Never in the repository.
+- **The rule.** A case passes when the skill fires for it exactly when the case says so. The change is **refused** when the test-split score falls, when a case that passed now fails (a flip, in either split), or when it makes the skill fire for another skill's should-fire prompts (it steals them). The refusal names the reason; nothing is stored.
+- **At submit** the report (counts, case ids and skill names, no prompt text) is stamped into the proposal, and the record's signature covers it. **At apply** the same check runs again on the skill file and the sets as they are then, before anything is written: a report that was forged or has gone stale (a skill was added since, the set was extended) changes nothing, and a check that cannot run refuses. A refused apply leaves the proposal waiting.
+- **Commands.** `packs skills seed <skill>` builds and stores a skill's set (`--replace` builds it again), `packs skills eval [<skill>]` scores the sets against the skills as they are (read-only). With no stored set the gate builds a synthetic one from the skill's own text each time.
+
+**Stated limit, plainly: this is a deterministic word-overlap proxy, not the host's real triggering.** It uses the same scorer as the usage log's miss detector. It can catch an edit that drops the words a skill is found by, or that borrows another skill's, and it cannot tell you the skill triggers well. A change to a skill's body alone does not move it. A new skill has nothing to compare with and is not gated. The seal on a set stops a forged or copied file, not a process that has your file rights (a set an agent with a shell wrote itself would be taken as it is): the gate guards against honest drift, and you still review every proposal. With the packs off (`packs.enabled=off`) the gate is off too.
+
 ## Where it plugs in
 
-`src/packs/evolve/` (the log, votes, hooks, the tool; `cluster`, `evidence`, `block`, `kinds`, `provenance`, `powers` for the local research), `src/packs/skill-index.mjs`, `src/packs/brief-blocks.mjs`, and `src/packs/trigger-score.mjs`, the one shared scorer that the wrap-up loop's skill dedup also uses.
+`src/packs/evolve/` (the log, votes, hooks, the tool; `cluster`, `evidence`, `block`, `kinds`, `provenance`, `powers` for the local research; `evalset`, `regress`, `gate` for the trigger checks), `src/packs/skill-index.mjs`, `src/packs/brief-blocks.mjs`, and `src/packs/trigger-score.mjs`, the one shared scorer that the wrap-up loop's skill dedup also uses.

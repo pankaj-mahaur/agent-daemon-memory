@@ -287,6 +287,23 @@ export async function runAfterApply(ctx, result) {
   return r;
 }
 
+/**
+ * A pack's last check before the write (augment rows, beforeApply): it gets a frozen copy of the proposal and may refuse ({ ok: false,
+ * why }); anything else it returns is ignored. A check that throws refuses too (a gate that cannot run does not wave a change through).
+ * → null, or { ok: false, why }.
+ */
+export async function runBeforeApply(ctx) {
+  for (const check of augmentsFor(ctx.p.kind, "beforeApply")) {
+    try {
+      const v = await check({ cwd: ctx.cwd, id: ctx.id, scope: ctx.scope, env: ctx.env, now: ctx.now, p: frozenCopy(ctx.p) });
+      if (v && v.ok === false) return { ok: false, why: String(v.why ?? "refused by a check on this kind").slice(0, 200) };
+    } catch {
+      return { ok: false, why: "a check on this kind could not run, so nothing was applied: try again" };
+    }
+  }
+  return null;
+}
+
 async function applyLocked(cwd, id, { token, scope, env, now }) {
   const p = getProposal(cwd, id);
   if (!p) return { ok: false, why: "no such proposal" };
@@ -317,6 +334,9 @@ async function applyLocked(cwd, id, { token, scope, env, now }) {
     }
   }
   const ctx = { cwd, id, p, scope, env, now };
+  // A pack's last check (the trigger gate for a skill change): on the files as they are now, before anything is written.
+  const blocked = await runBeforeApply(ctx);
+  if (blocked) return blocked;
   // The kind's own row does it (apply); a kind with none is not applied. A pack's augment rows add post-apply steps (they never refuse: the write is done).
   const run = slotOf(p.kind, "apply");
   let r = run ? await run(ctx, token) : { ok: false, why: "not applied in this version" };

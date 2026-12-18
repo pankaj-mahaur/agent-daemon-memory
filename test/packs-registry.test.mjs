@@ -36,7 +36,7 @@ test("four packs, each exporting every field as a list; the plan (PL1), handoff 
   assert.deepEqual(of("evolve", "steps"), ["skill-log", "skill-log-prompt", "skill-index-refresh"]);
   assert.deepEqual(of("evolve", "tools").map((x) => x.def.name), ["skills_insights"]);
   assert.deepEqual(of("evolve", "sessionLines").map((x) => x.slot), ["notice"]);
-  assert.equal(of("evolve", "kinds").length, 1, "evolve (E1L) adds the augment row for skill-new, skill-update and skill-lesson");
+  assert.equal(of("evolve", "kinds").length, 2, "evolve adds two augment rows for the skill kinds: the evidence checks (E1L) and the trigger gate (E2)");
   assert.deepEqual(of("evolve", "briefBlocks").map((x) => x.name), ["evolve"]);
   for (const f of ["typedHandlers", "stores"]) assert.deepEqual(fromPacks(f), []);
   assert.throws(() => fromPacks("nope"), /unknown field/);

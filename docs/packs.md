@@ -18,6 +18,8 @@ Run it as `npx -y agent-daemon-memory@<version> packs <command>` (or `/agent-dae
 | `packs plan [list]` | this project's plans, newest first: hash, whether you approved it, progress. Read-only; you approve by typing the line in your coding agent ([plan](plan.md)) |
 | `packs handoff list\|show\|save\|pin\|unpin\|rm\|config` | the handoff of the folder you are in: its records, the latest in full, a draft written now, a pin, removal, and the two handoff switches ([handoff](handoff.md)). |
 | `packs skills stats [--days N] [<skill>]` | how this project's skills are used, from the local usage log: fires, misses, corrections, verify pass rate, votes ([skill evolution](skill-evolution.md)). Read-only |
+| `packs skills seed <skill> [--replace]` | build and store the skill's trigger eval set (synthetic: from skill descriptions, no prompt text; [skill evolution](skill-evolution.md#trigger-checks-a-regression-gate-on-every-change-to-a-skill)) |
+| `packs skills eval [<skill>]` | score the eval sets against the skills as they are (read-only) |
 
 | Switch | Default | Turns off with |
 |---|---|---|

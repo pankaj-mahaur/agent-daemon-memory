@@ -1,4 +1,4 @@
-// The evolve pack's registrations (plugin-packs-2 plan, 3.2): the skill usage log and index (E1) and the local research evidence (E1L).
+// The evolve pack's registrations (plugin-packs-2 plan, 3.2): the skill usage log and index (E1), the local research evidence (E1L) and the trigger regression gate (E2, in `kinds`: gate.mjs).
 // The shared files read only these fields, so a lane edits this file and its own new files, not the shared ones.
 //   steps, typedHandlers, typed, tools   hook steps, typed commands and MCP tools
 //   kinds                                wrap-up kind rows and augment rows (src/wrapup/kinds.mjs)

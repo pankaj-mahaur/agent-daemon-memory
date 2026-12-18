@@ -27,6 +27,8 @@ export const PACKS_USAGE = [
   "  handoff <command>        the handoff of this folder: list, show, save, pin, unpin, rm, config (packs handoff help)",
   "  map <command>            the project map: lint, check, index, init, accept, adopt (run `packs map` for the list)",
   "  skills stats [--days N] [<skill>]  how this project's skills are used (local usage log; read-only)",
+  "  skills seed <skill> [--replace]    build the skill's trigger eval set (synthetic; kept outside the repo)",
+  "  skills eval [<skill>]              score the eval set against the skill's description (read-only)",
 ].join("\n");
 
 /** The command that turns one switch off, as a user types it in their own terminal. */
