@@ -24,7 +24,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { resolveCommand, resolvedArgv, execFileSyncNoShell } from "../safe-spawn.mjs";
+import { resolveCommand, resolvedArgv, execFileSyncNoShell, spawnResolved } from "../safe-spawn.mjs";
 
 const NULL_DEVICE = process.platform === "win32" ? "NUL" : "/dev/null";
 export const GIT_ENV_DROP = ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_NAMESPACE", "GIT_CEILING_DIRECTORIES"];
@@ -195,12 +195,159 @@ export function safeGitInvocation(resolved, dir, env = process.env, { extra = {}
  * A git runner for one folder.
  * @param {{ drop?: string[] }} [o]
  */
+/**
+ * The repository above `dir` without a git process, for the common case only. → { gitDir, top } (real paths), or null whenever git's own
+ * discovery could answer differently, and the caller then asks git:
+ *   - the nearest `.git` is not a plain folder with a HEAD file, or it is a linked worktree (`commondir`);
+ *   - a folder on the way is named `.git`, or looks like a bare repository itself (HEAD and objects/);
+ *   - its config sets `core.worktree` or `core.bare = true` (a substring test that can only over-ask);
+ *   - (not Windows) `.git` is owned by another user: git's safe.directory check would refuse it;
+ *   - the walk crosses a filesystem boundary and GIT_DISCOVERY_ACROSS_FILESYSTEM is not set: git stops there.
+ * safeGit drops GIT_DIR, GIT_WORK_TREE and GIT_CEILING_DIRECTORIES, so in the remaining case git's discovery is this same walk.
+ * A git process costs 50-80 ms on Windows, and a Stop runs on every turn.
+ */
+export function plainGitDir(dir, { env = process.env, uid = typeof process.getuid === "function" ? process.getuid() : null } = {}) {
+  if (typeof dir !== "string" || !dir || dir.includes("\0")) return null;
+  let d;
+  let dev;
+  try {
+    d = fs.realpathSync.native(path.resolve(dir));
+    dev = fs.statSync(d).dev;
+  } catch {
+    return null;
+  }
+  const across = /^(1|true|yes|on)$/i.test(String(env.GIT_DISCOVERY_ACROSS_FILESYSTEM ?? ""));
+  const isFile = (f) => {
+    try {
+      return fs.statSync(f).isFile();
+    } catch {
+      return false;
+    }
+  };
+  for (let i = 0; i < 256; i++) {
+    if (path.basename(d).toLowerCase() === ".git") return null;
+    let here;
+    try {
+      here = fs.statSync(d);
+    } catch {
+      return null;
+    }
+    if (!across && here.dev !== dev) return null;
+    // A bare repository is a folder git discovers as one: HEAD and objects/ right here.
+    if (isFile(path.join(d, "HEAD")) && fs.existsSync(path.join(d, "objects"))) return null;
+    const dot = path.join(d, ".git");
+    let st = null;
+    try {
+      st = fs.lstatSync(dot);
+    } catch {
+      // none here: look further up
+    }
+    if (st) {
+      if (!st.isDirectory()) return null;
+      if (process.platform !== "win32" && uid !== null && st.uid !== uid) return null;
+      try {
+        if (!isFile(path.join(dot, "HEAD")) || fs.existsSync(path.join(dot, "commondir"))) return null;
+        const config = fs.readFileSync(path.join(dot, "config"), "utf8");
+        if (/^\s*worktree\s*=/im.test(config) || /^\s*bare\s*=\s*(true|yes|on|1)\s*$/im.test(config)) return null;
+        return { gitDir: fs.realpathSync.native(dot), top: d };
+      } catch {
+        return null;
+      }
+    }
+    const up = path.dirname(d);
+    if (up === d) return null;
+    d = up;
+  }
+  return null;
+}
+
+// git's resolved path, per PATH and PATHEXT (git-safe drops neither): on Windows the lookup stats every PATH folder times every PATHEXT,
+// and a Stop makes several runners. A hit is checked to still be a file; a miss is never kept.
+const resolvedGit = new Map();
+function resolveGitFor(env) {
+  const get = (name) => env[Object.keys(env).find((k) => k.toUpperCase() === name) ?? name] ?? "";
+  const key = `${get("PATH")}\0${get("PATHEXT")}`;
+  const hit = resolvedGit.get(key);
+  if (hit) {
+    try {
+      if (process.platform !== "win32" || fs.statSync(hit.file).isFile()) return hit;
+    } catch {
+      // gone: look again
+    }
+    resolvedGit.delete(key);
+  }
+  const r = resolveCommand("git", { env });
+  if (r.cmd) {
+    if (resolvedGit.size > 8) resolvedGit.clear();
+    resolvedGit.set(key, r);
+  }
+  return r;
+}
+
 export function safeGit(dir, env = process.env, { drop = GIT_ENV_DROP } = {}) {
   let resolved = null;
+  // One plain copy of the caller's environment, taken now: spreading process.env (a host object) on every call is slow, most of all on
+  // Windows. So a change to process.env after this runner is made is not seen by it; make a new runner (they are cheap) to pick one up.
+  if (env === process.env) env = { ...process.env };
   return (args, { timeout = 30000, maxBuffer = 16 * 1024 * 1024, stdio, extra = {}, input } = {}) => {
-    resolved ??= resolveCommand("git", { env: safeGitEnv(env, { extra, drop }) });
+    resolved ??= resolveGitFor(safeGitEnv(env, { extra, drop }));
     const inv = safeGitInvocation(resolved, dir, env, { extra, drop, timeout });
     const [cmd, argv] = resolvedArgv(resolved, [...inv.args, ...args]);
     return execFileSyncNoShell(cmd, argv, { cwd: dir, encoding: "utf8", maxBuffer, stdio: stdio ?? [input === undefined ? "ignore" : "pipe", "pipe", "ignore"], timeout, env: inv.env, ...(input === undefined ? {} : { input }) });
+  };
+}
+
+/**
+ * safeGit's async twin, for a call that should overlap other work (the Stop's handoff status runs while the fingerprint does): the same
+ * resolution, `-c` guards and environment, no shell. → Promise of stdout; rejects on a non-zero exit, a timeout (the child is killed) or
+ * output over maxBuffer. The promise has `cancel()`: kill the child and reject. Never use it for a call that writes.
+ */
+export function safeGitAsync(dir, env = process.env, { drop = GIT_ENV_DROP } = {}) {
+  if (env === process.env) env = { ...process.env }; // see safeGit
+  return (args, { timeout = 30000, maxBuffer = 16 * 1024 * 1024, extra = {} } = {}) => {
+    let cancel = () => {};
+    const promise = new Promise((resolve, reject) => {
+      let child;
+      try {
+        const resolved = resolveGitFor(safeGitEnv(env, { extra, drop }));
+        const inv = safeGitInvocation(resolved, dir, env, { extra, drop, timeout });
+        child = spawnResolved(resolved, [...inv.args, ...args], { cwd: dir, env: inv.env, stdio: ["ignore", "pipe", "ignore"] });
+      } catch (e) {
+        reject(e);
+        return;
+      }
+      const chunks = [];
+      let size = 0;
+      let done = false;
+      const end = (err, out) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (err) {
+          try {
+            child.kill();
+          } catch {
+            // gone
+          }
+          reject(err);
+        } else resolve(out);
+      };
+      const timer = setTimeout(() => end(new Error("git: timed out")), Math.max(1, timeout));
+      child.stdout.on("data", (c) => {
+        size += c.length;
+        if (size > maxBuffer) end(new Error("git: output too large"));
+        else chunks.push(c);
+      });
+      child.on("error", (e) => end(e));
+      child.on("close", (code) => end(code === 0 ? null : new Error(`git exited ${code}`), Buffer.concat(chunks).toString("utf8")));
+      // Nobody wants the answer any more: kill the child and let go of its pipe and timer, so it cannot hold the process open.
+      cancel = () => {
+        child.stdout.destroy();
+        child.unref();
+        end(new Error("git: cancelled"));
+      };
+    });
+    promise.cancel = () => cancel();
+    return promise;
   };
 }

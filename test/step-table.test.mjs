@@ -13,7 +13,7 @@ import { dispatchHook } from "../src/api/hooks.mjs";
 import { stopStep } from "../src/verify/stop.mjs";
 import { fakeAdEnv } from "../testkit/fake-ad.mjs";
 
-const ROW_KEYS = ["id", "name", "own", "hosts", "matcher", "plugin", "selfSkip", "minLeftMs", "after", "run"].sort();
+const ROW_KEYS = ["id", "name", "own", "hosts", "matcher", "plugin", "selfSkip", "minLeftMs", "after", "prefetch", "run"].sort();
 
 test("step-table: every row has the documented shape, a core id and a unique name per event", () => {
   for (const [event, rows] of Object.entries(STEP_TABLE)) {

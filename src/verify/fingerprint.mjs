@@ -72,17 +72,19 @@ function targetDigest(abs) {
  * synthetic entry under .verify-symlink-targets/ whose blob is the target's content digest. A tree with no such
  * link has no extra entry, so its fingerprint is the plain git tree (what flows' snapshots compare against).
  */
-function addSymlinkTargets(dir, git, e, budget) {
-  const listing = runGit(git, ["ls-files", "-s", "-z"], e, budget).split("\0").filter(Boolean);
+function addSymlinkTargets(dir, git, e, budget, listing) {
+  listing ??= runGit(git, ["ls-files", "-s", "-z"], e, budget)
+    .split("\0")
+    .map((rec) => /^(\d+) [0-9a-f]+ \d\t([\s\S]*)$/.exec(rec))
+    .filter(Boolean)
+    .map((m) => [m[1], m[2]]);
   const held = new Set();
   const links = [];
-  for (const rec of listing) {
-    const m = /^(\d+) [0-9a-f]+ \d\t([\s\S]*)$/.exec(rec);
-    if (!m) continue;
-    held.add(m[2]);
-    if (m[1] === "120000") links.push(m[2]);
+  for (const [mode, name] of listing) {
+    held.add(name);
+    if (mode === "120000") links.push(name);
   }
-  if (!links.length) return;
+  if (!links.length) return false; // nothing added: the tree already written stands
   const top = fs.realpathSync(runGit(git, ["rev-parse", "--show-toplevel"], e, budget) || dir);
   const heldDirs = new Set();
   for (const f of held) for (let d = path.posix.dirname(f); d && d !== "."; d = path.posix.dirname(d)) heldDirs.add(d);
@@ -102,10 +104,79 @@ function addSymlinkTargets(dir, git, e, budget) {
     entries.push([rel, targetDigest(target) ?? "unreadable"]);
   }
   if (links.length > MAX_LINKS) entries.push(["(more)", `${links.length}`]);
+  let added = 0;
   for (const [rel, digest] of entries) {
     const blob = git(["hash-object", "-w", "--no-filters", "--stdin"], { extra: e, timeout: 30000, input: `${rel}\0${digest}\n` }).trim();
     runGit(git, ["update-index", "--add", "--cacheinfo", `100644,${blob},${LINKS_FOLDER}/${sha256(rel).slice(0, 24)}`], e, budget);
+    added++;
   }
+  // The contract: true exactly when the index was changed here, so the caller must write the tree again.
+  return added > 0;
+}
+
+/**
+ * The entries of a git index file as [[mode, path]], read in JS (index versions 2, 3 and 4), or null for anything this reader does not know
+ * (a split index, an unknown version, a short or odd file): the caller then asks `git ls-files`. Saves one git process per fingerprint, which
+ * is 50-80 ms on Windows. `oidLen` is the object id's length in bytes (20 for SHA-1, 32 for SHA-256).
+ */
+export function readIndexEntries(file, oidLen) {
+  let b;
+  try {
+    b = fs.readFileSync(file);
+  } catch {
+    return null;
+  }
+  if (b.length < 12 + oidLen || b.toString("latin1", 0, 4) !== "DIRC") return null;
+  const version = b.readUInt32BE(4);
+  if (version < 2 || version > 4) return null;
+  const count = b.readUInt32BE(8);
+  const end = b.length - oidLen;
+  const out = [];
+  let at = 12;
+  let prev = Buffer.alloc(0);
+  for (let n = 0; n < count; n++) {
+    const fixed = 40 + oidLen + 2;
+    if (at + fixed > end) return null;
+    const mode = b.readUInt32BE(at + 24);
+    const flags = b.readUInt16BE(at + 40 + oidLen);
+    let p = at + fixed;
+    if (flags & 0x4000) {
+      if (version < 3) return null;
+      p += 2;
+    }
+    let name;
+    if (version === 4) {
+      // The name is the previous one less its last `strip` bytes, then the bytes up to a NUL (no padding).
+      let c = b[p++];
+      let strip = c & 127;
+      while (c & 128) {
+        if (p >= end) return null;
+        c = b[p++];
+        strip = ((strip + 1) << 7) | (c & 127);
+      }
+      const z = b.indexOf(0, p);
+      if (z < 0 || z >= end || strip > prev.length) return null;
+      name = Buffer.concat([prev.subarray(0, prev.length - strip), b.subarray(p, z)]);
+      at = z + 1;
+    } else {
+      const z = b.indexOf(0, p);
+      if (z < 0 || z >= end) return null;
+      name = b.subarray(p, z);
+      // The entry is padded with 1 to 8 NULs to a multiple of 8 bytes.
+      at += Math.ceil((z - at + 1) / 8) * 8;
+    }
+    prev = name;
+    // A sparse index holds whole folders as one entry (mode 040000): the listing would not name the files in them.
+    if (mode === 0o40000) return null;
+    out.push([mode.toString(8).padStart(6, "0"), name.toString("utf8")]);
+  }
+  // Extensions: a split index ("link") keeps entries in another file, a sparse one ("sdir") folds folders: either way this listing is short.
+  while (at + 8 <= end) {
+    const sig = b.toString("latin1", at, at + 4);
+    if (sig === "link" || sig === "sdir") return null;
+    at += 8 + b.readUInt32BE(at + 4);
+  }
+  return at === end ? out : null;
 }
 
 export function treeOf(dir, { env = process.env, timeoutMs = 30000, deadline = Infinity } = {}) {
@@ -116,10 +187,15 @@ export function treeOf(dir, { env = process.env, timeoutMs = 30000, deadline = I
     fs.rmSync(index, { force: true });
     const e = { GIT_INDEX_FILE: index };
     const git = safeGit(dir, env);
+    // A fresh index from HEAD carries no stat data and no assume-unchanged or skip-worktree bits, so `add -A` hashes every file.
+    // Never seed it from the user's own index: those bits and its stat data would let an edit hide from the fingerprint.
     runGit(git, ["read-tree", "HEAD"], e, budget);
     runGit(git, ["add", "-A", "--", ":/", `:(exclude,literal)${META_FOLDER}`], e, budget);
-    addSymlinkTargets(dir, git, e, budget);
-    const sha = runGit(git, ["write-tree"], e, budget);
+    // write-tree first: its length says the hash (SHA-1 or SHA-256), so the index can be read without `git ls-files`. With no symlink to
+    // follow (the usual case) that tree is the answer; with one, the synthetic entries go in and the tree is written again.
+    let sha = runGit(git, ["write-tree"], e, budget);
+    if (!SHA.test(sha)) return null;
+    if (addSymlinkTargets(dir, git, e, budget, readIndexEntries(index, sha.length / 2))) sha = runGit(git, ["write-tree"], e, budget);
     return SHA.test(sha) ? sha : null;
   } catch {
     return null;
