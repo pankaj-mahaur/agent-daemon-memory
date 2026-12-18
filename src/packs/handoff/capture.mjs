@@ -7,7 +7,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { nameStatus, remoteHost, repoDirs, snapshot } from "../git-facts.mjs";
+import { nameStatus, remoteHost, repoDirs, snapshotAsync } from "../git-facts.mjs";
 
 const VERDICT = { pass: "green", fail: "red" };
 const MAX_EVIDENCE_BYTES = 256 * 1024;
@@ -66,7 +66,7 @@ export async function captureFacts({ cwd, session = null, env = process.env, dea
   const end = Number.isFinite(deadline) ? deadline - 150 : Date.now() + 1500; // (150 ms is the write and the exit)
   const opts = () => ({ deadline: Date.now() + Math.max(0, (end - Date.now()) / 2), env });
   const dirs = repoDirs(cwd, opts());
-  const snap = dirs ? snapshot(cwd, opts()) : null;
+  const snap = dirs ? await snapshotAsync(cwd, opts()) : null;
   if (!dirs || !snap) return null;
   const v = await verifyFacts(cwd, session, env, { deadline: end });
   let changedFiles = [];
