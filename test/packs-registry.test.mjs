@@ -23,7 +23,7 @@ test("four packs, each exporting every field as a list; the plan (PL1), handoff 
   assert.deepEqual(of("plan", "typed").map((x) => x.command), ["plan"]);
   assert.deepEqual(of("plan", "tools").map((x) => x.def.name), ["plan_get", "plan_write"]);
   assert.deepEqual(of("plan", "sessionLines").map((x) => x.slot), ["plan"]);
-  assert.deepEqual(of("plan", "skills").map((x) => x.name), ["plan-change", "plan-write", "plan-track"]);
+  assert.deepEqual(of("plan", "skills").map((x) => x.name), ["plan-change", "plan-write", "plan-track", "plan-review"]);
   assert.deepEqual(of("handoff", "tools").map((x) => x.def.name), ["handoff_get", "handoff_propose"]);
   assert.equal(of("handoff", "kinds").length, 1);
   assert.deepEqual(of("handoff", "sessionLines").map((x) => x.slot), ["handoff"]);

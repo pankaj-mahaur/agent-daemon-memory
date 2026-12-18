@@ -245,13 +245,13 @@ Annotations: read-only, idempotent, local only.
 
 ### `plan_write` — Write the plan
 
-Before a big change (6 or more files, 300 or more lines, a config or schema change, or 2 or more packages), write the plan: submit makes it, amend changes it. title, goal, files, checklist and acceptance are what the user approves: changing any of them voids an approval already given; done, reopen, note and risks do not. The user approves by typing a line only they can send: there is no approve action here and none that bypasses it. Needs the host's session id (refused without one). No secrets in a plan.
+Before a big change (6 or more files, 300 or more lines, a config or schema change, or 2 or more packages), write the plan: submit makes it, amend changes it. title, goal, files, checklist and acceptance are what the user approves: changing any of them voids an approval already given; done, reopen, note and risks do not. The user approves by typing a line only they can send: there is no approve action here and none that bypasses it. Needs the host's session id (refused without one). No secrets in a plan. review_record (Claude Code, the plan-review skill) records one review round's findings for the plan as it is now: at most 2 rounds per plan; it approves nothing.
 
 Annotations: writes, not idempotent, local only.
 
 | Argument | Type | Required | Meaning |
 |---|---|---|---|
-| `action` | `submit` / `amend` | yes | submit a new plan, or amend this session's |
+| `action` | `submit` / `amend` / `review_record` | yes | submit a new plan, amend this session's, or record a review round of it |
 | `title` | string (≤ 120 chars) | no | short name of the change |
 | `goal` | string (≤ 300 chars) | no | what the change achieves and why |
 | `files` | object[] | no | every file the plan creates (new) or edits (edit) |
@@ -261,6 +261,7 @@ Annotations: writes, not idempotent, local only.
 | `done` | integer[] | no | amend: checklist numbers (1-based) to tick |
 | `reopen` | integer[] | no | amend: checklist numbers to untick |
 | `note` | string (≤ 200 chars) | no | amend: a note to add (not part of what the user approves) |
+| `findings` | object[] | no | review_record: the reviewers' findings (empty when they found nothing); at most 8 per lens |
 
 ### `handoff_get` — Last session's handoff
 

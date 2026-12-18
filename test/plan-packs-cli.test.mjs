@@ -63,7 +63,7 @@ test("plans are listed newest first with hash, state, progress, files, steps, ac
 test("`packs plan` takes only list, and the usage names it", async () => {
   const r = await run(["plan", "approve", "abcde-12345"]);
   assert.equal(r.code, 2);
-  assert.match(r.err, /packs plan takes only list/);
+  assert.match(r.err, /packs plan takes list or review/);
   assert.match((await run(["help"])).out, /plan \[list\]/);
 });
 
