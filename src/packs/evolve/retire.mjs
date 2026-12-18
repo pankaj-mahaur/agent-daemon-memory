@@ -14,6 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { adRoot } from "../../ad-root.mjs";
 import { evidenceDir } from "../../verify/evidence.mjs";
+import { skillsDir } from "../../wrapup/skills.mjs";
 import { packProjectKey } from "../project-key.mjs";
 import { packSetting } from "../settings.mjs";
 import { bareName, readUsage } from "./log.mjs";
@@ -99,14 +100,32 @@ export function retireVerdict({ cwd, env = process.env, name, scope, file, now =
   return { ok: false, why: `no retire rule applies to ${String(name).slice(0, 40)}: it takes ${RETIRE_MIN_FIRES} or more fires with a net negative vote in ${RETIRE_DAYS} days, no fires in ${RETIRE_DAYS} days, or the code it covers gone` };
 }
 
-function resolve(ctx, r) {
-  const p = r?.p ?? ctx.p;
-  if (p.kind !== "skill-retire") return null;
-  if (packSetting("packs.enabled", { env: ctx.env ?? process.env }) === "off") return null;
-  const hit = ctx.inv?.find((x) => x.name === p.target && (!p.scope || x.scope === p.scope)) ?? ctx.inv?.find((x) => x.name === p.target);
-  if (!hit?.file) return null; // (the kind's own resolver already refused a skill that is not there)
-  const v = retireVerdict({ cwd: ctx.cwd, env: ctx.env ?? process.env, name: p.target, scope: hit.scope, file: hit.file, now: Date.now() });
+/**
+ * The judgement for one proposal. With the packs off there is no usage log to read (nothing is recorded, nothing can be trusted), so no vote
+ * rule can be shown to hold and a retire is refused; it is not waved through because the switch moved.
+ */
+function judge({ cwd, env, p, hit }) {
+  if (packSetting("packs.enabled", { env }) === "off") return refuse("the packs are off, so the retire rules cannot be checked: turn packs on, or retire the skill by hand");
+  const v = retireVerdict({ cwd, env, name: p.target, scope: hit.scope, file: hit.file, now: Date.now() });
   return v.ok ? null : refuse(v.why);
 }
 
-export const retireKind = Object.freeze({ augment: Object.freeze(["skill-retire"]), resolve });
+function resolve(ctx, r) {
+  const p = r?.p ?? ctx.p;
+  if (p.kind !== "skill-retire") return null;
+  const hit = ctx.inv?.find((x) => x.name === p.target && (!p.scope || x.scope === p.scope)) ?? ctx.inv?.find((x) => x.name === p.target);
+  if (!hit?.file) return null; // (the kind's own resolver already refused a skill that is not there)
+  return judge({ cwd: ctx.cwd, env: ctx.env ?? process.env, p, hit });
+}
+
+/** At apply: the rules again, on the log and the files as they are now (a skill that fired since, or a path that came back, no longer qualifies). */
+function beforeApply(ctx) {
+  const p = ctx.p;
+  if (p.kind !== "skill-retire") return null;
+  if (p.scope !== "project" && p.scope !== "user") return refuse("a retire proposal names no skill folder");
+  const file = path.join(skillsDir(p.scope, ctx.cwd, ctx.env ?? process.env), String(p.target), "SKILL.md");
+  if (!fs.existsSync(file)) return null; // (the apply itself reports a skill that is gone)
+  return judge({ cwd: ctx.cwd, env: ctx.env ?? process.env, p, hit: { scope: p.scope, file } });
+}
+
+export const retireKind = Object.freeze({ augment: Object.freeze(["skill-retire"]), resolve, beforeApply });

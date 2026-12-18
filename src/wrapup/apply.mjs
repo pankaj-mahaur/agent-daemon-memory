@@ -203,9 +203,20 @@ export async function applyProposal(cwd, id, { token, scope = null, env = proces
   must(token);
   const release = lock(cwd, id);
   if (!release) return { ok: false, why: "another review is applying it right now" };
+  // Applying a NEW skill checks the project's weekly cap and listing budget (a pack's beforeApply) and then writes: two reviews applying two
+  // different new skills at once could each pass the check. So a second lock, for the project, is held from the check to the status written.
+  let releaseSkills = null;
+  if (getProposal(cwd, id)?.kind === "skill-new") {
+    releaseSkills = lock(cwd, "new-skill");
+    if (!releaseSkills) {
+      release();
+      return { ok: false, why: "another review is adding a skill right now: try again in a moment" };
+    }
+  }
   try {
     return await applyLocked(cwd, id, { token, scope, env, now });
   } finally {
+    releaseSkills?.();
     release();
   }
 }
@@ -314,7 +325,7 @@ async function applyLocked(cwd, id, { token, scope, env, now }) {
   // The stored record is checked as if it came from outside. Its signature first: a record this
   // install's submit or review didn't write is refused, whatever it says.
   if (!verifyRecord(p, proposalScope(cwd))) return refuseRecord(p);
-  const v = validateProposal({ ...p, evidence: p.evidence });
+  const v = validateProposal({ ...p, evidence: p.evidence }, { env });
   if (!v.ok) return { ok: false, why: `the record is malformed (${v.why})` };
   const flags = contentFlags(p, skillFiles(cwd, p, env));
   if (flags.length) return { ok: false, why: `it screens as ${flags[0]}: reject it` };
@@ -348,7 +359,7 @@ async function applyLocked(cwd, id, { token, scope, env, now }) {
   }
   if (!r.ok) return r;
   recordUndo(cwd, p, r.ops, now);
-  updateProposal(cwd, id, { status: "applied", applied_at: now, updated_at: now, applied_to: r.ops.map((o) => o.display ?? o.path ?? `note #${o.id}`) });
+  updateProposal(cwd, id, { status: "applied", applied_at: now, updated_at: now, ...(p.kind === "skill-new" && (scope === "project" || scope === "user") ? { applied_scope: scope } : {}), applied_to: r.ops.map((o) => o.display ?? o.path ?? `note #${o.id}`) });
   if (p.session) recordAccepted(cwd, p.session);
   return { ok: true, text: r.text, ops: r.ops };
 }

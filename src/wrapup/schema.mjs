@@ -91,16 +91,17 @@ export function parseAnswer(raw) {
 /**
  * Validate one proposal's shape. → { ok:true, p } (a cleaned copy) or { ok:false, why }.
  * Paths and file contents are checked later, against the disk (submit.mjs).
- * The kind's own row can take over after the common fields (validate); a pack's augment rows then add checks.
+ * The kind's own row can take over after the common fields (validate); a pack's augment rows then add checks (each gets a frozen copy of the
+ * proposal and `{ env }`, the caller's environment: a check that reads a setting reads it from there).
  */
-export function validateProposal(raw) {
+export function validateProposal(raw, { env = process.env } = {}) {
   const v = validateCore(raw);
   if (!v.ok) return v;
   // An augment judges a frozen copy and may only refuse; a check that throws refuses too.
   for (const check of augmentsFor(v.p.kind, "validate")) {
     let r;
     try {
-      r = check(frozenCopy(v.p));
+      r = check(frozenCopy(v.p), { env });
     } catch {
       return { ok: false, why: "a check on this kind failed to run" };
     }

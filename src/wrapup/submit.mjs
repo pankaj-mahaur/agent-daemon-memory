@@ -132,7 +132,7 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   const survivors = [];
   let packsOff; // read once, only if a pack's kind turns up
   for (const item of raw.slice(0, LIMITS.hardProposals)) {
-    const v = validateProposal(item);
+    const v = validateProposal(item, { env });
     if (!v.ok) {
       skip(v.why, item?.title);
       continue;

@@ -21,42 +21,87 @@ export const MAX_URL_CHARS = 300;
 /** The words of a quotation: whitespace-separated runs. */
 const wordCount = (t) => String(t ?? "").trim().split(/\s+/).filter(Boolean).length;
 
-/** Quoted spans ("...", curly quotes, and markdown block quotes), longest first. */
+/**
+ * What counts as a quotation: text in double quotes (straight, curly, low-9, guillemets), in single quotes (not an apostrophe inside a word), in
+ * backticks (an inline span), a fenced code block's whole body, and a markdown block quote. Quoted spans that sit next to each other (only
+ * spaces and punctuation between them) are ONE quotation: cutting a long passage into short quoted pieces does not get it past the limit.
+ * Copying with no quotation marks at all cannot be caught here (it is stated in the docs).
+ */
 function quotedSpans(text) {
   const t = String(text ?? "");
-  const spans = [];
-  for (const m of t.matchAll(/["\u201c\u201e\u00ab]([^"\u201d\u201c\u00bb]{1,4000})["\u201d\u00bb]/g)) spans.push(m[1]);
+  const found = []; // [start, end, words]
+  const add = (m, body) => found.push([m.index, m.index + m[0].length, wordCount(body)]);
+  for (const m of t.matchAll(/["\u201c\u201e\u00ab]([^"\u201d\u201c\u00bb]{1,4000})["\u201d\u00bb]/g)) add(m, m[1]);
+  for (const m of t.matchAll(/(?<![\p{L}\p{N}])['\u2018\u201a]([^'\u2019\n]{1,4000})['\u2019](?![\p{L}\p{N}])/gu)) add(m, m[1]);
+  for (const m of t.matchAll(/(`{1,2})(?!`)([^`\n]{1,4000}?)\1(?!`)/g)) add(m, m[2]);
+  for (const m of t.matchAll(/(^|\n)[ \t]*(`{3,}|~{3,})[^\n]*\n([\s\S]*?)(?:\n[ \t]*\2[`~]*[ \t]*(?=\n|$)|$)/g)) add(m, m[3]);
   // a block quote: consecutive lines that start with ">"
   let run = [];
+  let offset = 0;
+  let at = 0;
+  const flush = () => {
+    if (run.length) found.push([at, offset, wordCount(run.join(" "))]);
+    run = [];
+  };
   for (const line of t.split(/\r?\n/)) {
     const q = /^\s*>\s?(.*)$/.exec(line);
-    if (q) run.push(q[1]);
-    else if (run.length) {
-      spans.push(run.join(" "));
-      run = [];
+    if (q) {
+      if (!run.length) at = offset;
+      run.push(q[1]);
+    } else flush();
+    offset += line.length + 1;
+  }
+  flush();
+  found.sort((x, y) => x[0] - y[0] || y[1] - x[1]);
+  // adjacent spans are one quotation
+  const spans = [];
+  let cur = null;
+  for (const [start, end, words] of found) {
+    if (cur && start < cur.end) {
+      cur.words = Math.max(cur.words, words); // one inside another: the larger counts
+      cur.end = Math.max(cur.end, end);
+    } else if (cur && /^[\s,;:.\u2026\u2013\u2014-]{0,12}$/.test(t.slice(cur.end, start))) {
+      cur.words += words;
+      cur.end = end;
+    } else {
+      if (cur) spans.push(cur.words);
+      cur = { end, words };
     }
   }
-  if (run.length) spans.push(run.join(" "));
+  if (cur) spans.push(cur.words);
   return spans;
 }
 
-/** → the word count of the longest quoted span in a text (0 when there is none). */
-export const longestQuote = (text) => quotedSpans(text).reduce((n, s) => Math.max(n, wordCount(s)), 0);
+/** → the word count of the longest quotation in a text (0 when there is none). */
+export const longestQuote = (text) => quotedSpans(text).reduce((n, w) => Math.max(n, w), 0);
 
 const SHELL_TAGS = /^(?:sh|bash|zsh|fish|shell|shellscript|console|terminal|powershell|pwsh|ps1|cmd|bat|batch|dos|sh-session|shell-session)$/i;
-const COMMAND_LINE = /^\s*(?:\$|#!|sudo\b|curl\b|wget\b|npm\b|npx\b|pnpm\b|yarn\b|pip3?\b|brew\b|apt(?:-get)?\b|git\b|rm\b|chmod\b|chown\b|bash\b|sh\b|node\b|python3?\b|docker\b|kubectl\b|ssh\b|scp\b|powershell\b|Invoke-)/;
 
-/** Does a text hold a fenced block of shell, or a fence with no language whose lines look like commands? Also an inline shell command (!`...`). */
+const CMD = "(?:sudo|doas|curl|wget|npm|npx|pnpm|yarn|bun|deno|pip3?|pipx|brew|apt(?:-get)?|yum|dnf|apk|git|rm|mv|cp|chmod|chown|dd|mkfs|bash|sh|zsh|dash|fish|ksh|eval|exec|source|node|python3?|perl|ruby|php|lua|docker|podman|kubectl|ssh|scp|rsync|nc|ncat|powershell|pwsh|cmd|iex|Invoke-[A-Za-z]+|Start-Process)";
+/** A line that reads as a command: a prompt, a shebang, or a command word. */
+const COMMAND_LINE = new RegExp(`^\\s*(?:\\$|#!|${CMD}\\b)`);
+/** An inline span that reads as a command: a prompt, or a command word followed by something (a bare word in backticks is a name, not a command). */
+const COMMAND_SPAN = new RegExp(`^\\s*(?:\\$\\s*\\S|${CMD}\\s+\\S)`);
+
+/**
+ * Does a text hold shell? Any fenced block whose lines read as commands, WHATEVER its language tag (`text`, `txt`, `plaintext`, none ...),
+ * and any fence tagged as a shell; an indented (4 spaces or a tab) code block whose lines read as commands; an inline span that starts with a
+ * command word or a prompt; and the host's inline-shell forms (`!` and a command, a fence tagged `!`).
+ */
 export function holdsShell(text) {
   const t = String(text ?? "");
   if (/!\s?`{1,2}[^`\n]+`{1,2}/.test(t)) return true;
   const fence = /(^|\n)[ \t]*(`{3,}|~{3,})[ \t]*([^\n`]*)\n([\s\S]*?)(?:\n[ \t]*\2[`~]*[ \t]*(?=\n|$)|$)/g;
   for (const m of t.matchAll(fence)) {
-    const tag = m[3].trim().split(/[\s{]/)[0].replace(/^[.!]/, "");
-    if (m[3].trim().startsWith("!")) return true;
-    if (SHELL_TAGS.test(tag)) return true;
-    if (!tag && m[4].split("\n").some((l) => COMMAND_LINE.test(l))) return true;
+    const info = m[3].trim();
+    const tag = info.split(/[\s{]/)[0].replace(/^[.!]/, "");
+    if (info.startsWith("!") || SHELL_TAGS.test(tag)) return true;
+    if (m[4].split("\n").some((l) => COMMAND_LINE.test(l))) return true;
   }
+  // (what is outside the fences) indented blocks and inline spans
+  const outside = t.replace(fence, "\n");
+  if (outside.split("\n").some((l) => /^(?: {4}|\t)/.test(l) && COMMAND_LINE.test(l))) return true;
+  for (const m of outside.matchAll(/(`{1,2})(?!`)([^`\n]{1,300}?)\1(?!`)/g)) if (COMMAND_SPAN.test(m[2])) return true;
   return false;
 }
 

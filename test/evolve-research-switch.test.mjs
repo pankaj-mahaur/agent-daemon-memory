@@ -50,6 +50,12 @@ test("the env can only tighten: AD_EVOLVE_RESEARCH=web changes nothing, =off tur
   assert.equal(researchMode({ env: { ...process.env, AD_EVOLVE_RESEARCH: "off" } }), "off");
 });
 
+test("the caller's env is the one the check reads (a validate gets { env }), not the process's", () => {
+  const off = { ...process.env, AD_EVOLVE_RESEARCH: "off" };
+  assert.match(validateProposal(proposal(), { env: off }).why, /web research is off/);
+  assert.match(validateProposal(proposal()).why, /not on \(evolve\.research=local\)/, "the process's own env says local");
+});
+
 test("by default a proposal that carries sources is refused, with the way to turn it on", () => {
   const r = validateProposal(proposal());
   assert.equal(r.ok, false);

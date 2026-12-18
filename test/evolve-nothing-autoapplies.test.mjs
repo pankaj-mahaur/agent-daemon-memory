@@ -1,7 +1,7 @@
 // packs-2 E4 / plan 5.3: nothing the evolve pack does applies a change. It can refuse a proposal, stamp a report into one, show the reviewer a line;
 // it cannot write a skill, retire one, or accept one. Applying is the user's own review command (the review token), and the evolve code reaches
 // neither the apply engine, the review, the token service, nor the submit path (it reads the proposal store, E1L's lesson items, and may not add to it or change it: see the names test). And the only evolve files that write anything write to the
-// ad root (the log, its scratch state, the evidence, the notice, the sealed eval sets), never to a skill folder or the repository.
+// ad root (the log, its scratch state, the evidence, the notice, the sealed eval sets and their purge), never to a skill folder or the repository.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -53,7 +53,7 @@ test("no evolve module names an apply, undo, reject, store or token operation", 
 test("the evolve files that write are the ones that write to the ad root, and the list is closed: a new writer is a conscious change", () => {
   const WRITE = /\b(?:writeFileSync|appendFileSync|renameSync|rmSync|unlinkSync|copyFileSync|mkdirSync|writeSync|writeTextInside|writeRecord|writeJson|symlinkSync|truncateSync)\b/;
   const writers = fs.readdirSync(EVOLVE).filter((n) => n.endsWith(".mjs") && WRITE.test(strip(fs.readFileSync(path.join(EVOLVE, n), "utf8")))).sort();
-  assert.deepEqual(writers, ["evalset.mjs", "evidence-store.mjs", "log.mjs", "notice.mjs", "state.mjs"]);
+  assert.deepEqual(writers, ["evalpurge.mjs", "evalset.mjs", "evidence-store.mjs", "log.mjs", "notice.mjs", "state.mjs"]);
   // none of them takes a skill folder or the repository as a place to write: their targets are built from the ad root
   for (const n of writers) {
     const text = strip(fs.readFileSync(path.join(EVOLVE, n), "utf8"));

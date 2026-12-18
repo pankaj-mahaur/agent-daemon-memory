@@ -27,9 +27,9 @@ export function researchMode({ env = process.env } = {}) {
   }
 }
 
-function validate(p) {
+function validate(p, { env = process.env } = {}) {
   if (!Array.isArray(p.sources) || p.sources.length === 0) return null;
-  const why = sourcesProblem({ sources: p.sources, mode: researchMode(), added: addedText(p), kind: p.kind });
+  const why = sourcesProblem({ sources: p.sources, mode: researchMode({ env }), added: addedText(p), kind: p.kind });
   if (why) return refuse(why);
   const bad = powerProblem(p);
   return bad ? refuse(bad) : null;

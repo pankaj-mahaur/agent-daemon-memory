@@ -385,7 +385,7 @@ export async function editProposal(cwd, p, { editText, env = process.env }) {
   const edited = await editText(String(p[field]));
   if (edited == null || edited === String(p[field])) return { ok: false, why: "no change" };
   const next = { ...p, [field]: scrub(edited, { max: 6 * 1024 }).text };
-  const v = validateProposal(next);
+  const v = validateProposal(next, { env });
   if (!v.ok) return { ok: false, why: v.why };
   const flags = contentFlags(next, skillFiles(cwd, next, env));
   // The diff is recomputed from the edited record and the file as it is now (the same function apply checks it with).

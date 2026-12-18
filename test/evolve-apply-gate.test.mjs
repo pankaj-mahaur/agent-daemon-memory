@@ -205,3 +205,13 @@ test("the gate row names the three skill kinds and is registered after the evide
   assert.equal(typeof gateKind.beforeApply, "function");
   assert.ok(skillMetas({ cwd: P }).length >= 3);
 });
+
+test("applying a new skill takes a project lock from the check to the status written (two reviews cannot both pass the cap or the budget)", () => {
+  const src = fs.readFileSync(new URL("../src/wrapup/apply.mjs", import.meta.url), "utf8");
+  const body = src.slice(src.indexOf("export async function applyProposal"), src.indexOf("/** Why a record whose signature"));
+  assert.match(body, /getProposal\(cwd, id\)\?\.kind === "skill-new"/);
+  assert.match(body, /lock\(cwd, "new-skill"\)/);
+  assert.ok(body.indexOf('lock(cwd, "new-skill")') < body.indexOf("await applyLocked("), "taken before the check and the write");
+  assert.match(body, /finally \{\s*releaseSkills\?\.\(\);\s*release\(\);/, "released after, always");
+  assert.match(src, /applied_scope: scope/, "the scope a new skill was applied to is recorded");
+});

@@ -385,7 +385,7 @@ that cites an evidence cluster and carries `allowed-tools`, hooks, scripts or in
 
 **Web research for skills** is opt-in (`evolve.research=web`, a loosening: the dialog code) and off by default. The plugin has no fetch code: when
 you type the `skill-evolve` skill the agent fetches at most 3 pages with the host's own tool, which asks you about each one (the skill
-pre-approves no tool), and proposes with `sources`. What the plugin does is judge those sources, as text, at submit and again at apply:
+pre-approves only the plugin's own `skills_insights`, `wrapup_brief` and `wrapup_submit`, never the fetch tool), and proposes with `sources`. What the plugin does is judge those sources, as text, at submit and again at apply:
 https only, a public host name (no localhost, internal or single-label name, no address of any kind, no credentials, no query string, no
 odd port), facts in the agent's own words, **no quotation over 25 words, no shell** (a fenced block, an untagged block of commands, an
 inline command), every url cited in what the proposal adds, no powers, and the secret screen reads the sources like any text. Fetched text is

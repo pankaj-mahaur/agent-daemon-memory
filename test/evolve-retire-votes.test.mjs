@@ -9,6 +9,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { makeWorld, submitVia } from "../testkit/wrapup-fixtures.mjs";
+import { writeSealedPackSettings } from "../testkit/sealed-settings.mjs";
+import { runBeforeApply } from "../src/wrapup/apply.mjs";
 import { adRoot } from "../src/ad-root.mjs";
 import { packProjectKey } from "../src/packs/project-key.mjs";
 import { appendUsage, sha12 } from "../src/packs/evolve/log.mjs";
@@ -167,4 +169,46 @@ test("the pack's rule is the evolve pack's: a retire reaches the rule only throu
   const src = fs.readFileSync(new URL("../src/packs/evolve/retire.mjs", import.meta.url), "utf8");
   assert.match(src, /augment: Object\.freeze\(\["skill-retire"\]\)/);
   assert.doesNotMatch(src.replace(/\/\/.*$/gm, ""), /rmSync|renameSync|unlinkSync|writeFileSync|applyProposal/);
+});
+
+const applyCtx = (p) => ({ cwd: P, id: p.id, p, scope: p.scope, env: process.env, now });
+
+test("the rules are checked again at apply: a skill that fired since, or a path that came back, no longer qualifies", async () => {
+  writeSkill("revived", { scope: "project", body: "Edit `src/old-parser.js` carefully.\n" });
+  const r = await submitVia(world, [retire("revived")]);
+  assert.equal(r.records.length, 1, r.line);
+  const rec = r.records[0];
+  assert.equal(await runBeforeApply(applyCtx(rec)), null, "still earned");
+  fs.writeFileSync(path.join(P, "src", "old-parser.js"), "export {};\n");
+  const back = await runBeforeApply(applyCtx(rec));
+  assert.equal(back?.ok, false);
+  assert.match(back.why, /no retire rule applies to revived/);
+  fs.rmSync(path.join(P, "src", "old-parser.js"));
+  assert.equal(await runBeforeApply(applyCtx(rec)), null, "gone again");
+});
+
+test("apply: a votes retire stops qualifying when the net vote is no longer negative; a kind other than retire is not judged", async () => {
+  writeSkill("noisy");
+  fires("noisy", 5, 5);
+  const r = await submitVia(world, [retire("noisy")]);
+  assert.equal(r.records.length, 1, r.line);
+  assert.equal(await runBeforeApply(applyCtx(r.records[0])), null);
+  fs.rmSync(path.join(adRoot(), "memory", "skill-usage"), { recursive: true, force: true });
+  assert.equal((await runBeforeApply(applyCtx(r.records[0])))?.ok, false, "the log it rested on is gone");
+  assert.equal(await runBeforeApply({ ...applyCtx(r.records[0]), p: { kind: "doc-update", target: "README.md", edits: [], append: "x" } }), null);
+});
+
+const ownRoot = adRoot() === world.root;
+const SEALED = { skip: !ownRoot && !process.env.AD_SKL_FORCE_SEALED && "AD_ROOT is ignored here (agent shell): the matrix runs this" };
+
+test("with the packs off a retire is refused at submit and at apply: no usage log can be trusted, so no rule holds", SEALED, async (t) => {
+  writeSkill("noisy");
+  fires("noisy", 5, 5);
+  const r = await submitVia(world, [retire("noisy")]);
+  assert.equal(r.records.length, 1, r.line);
+  writeSealedPackSettings(world.root, { "packs.enabled": "off" });
+  t.after(() => { for (const rel of [["memory", "pack-settings.json"], ["hooks", "pack-settings-epoch.json"]]) fs.rmSync(path.join(world.root, ...rel), { force: true }); });
+  const at = await runBeforeApply(applyCtx(r.records[0]));
+  assert.equal(at?.ok, false);
+  assert.match(at.why, /the packs are off, so the retire rules cannot be checked/);
 });

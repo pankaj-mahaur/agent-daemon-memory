@@ -62,3 +62,31 @@ test("a stored report that was altered breaks the record's signature: apply refu
   assert.doesNotMatch(r.why ?? "", /Trigger check/);
   assert.equal(listProposals(P, { status: "applied" }).length, 0);
 });
+
+test("a second review adding a new skill at the same time is refused while the first holds the project lock; an edit is not held up by it", async () => {
+  const lockFile = path.join(wrapupDir(P), "locks", "new-skill.lock");
+  fs.mkdirSync(path.dirname(lockFile), { recursive: true });
+  fs.writeFileSync(lockFile, "");
+  try {
+    const fresh = { kind: "skill-new", title: "new skill lighthouse", evidence: ev, target: "lighthouse", body: "---\nname: lighthouse\ndescription: Use when pinning the zebra crossing timetable for the lighthouse\n---\nSteps.\n" };
+    const n = await submitVia(world, [fresh]);
+    assert.equal(n.records.length, 1, n.line);
+    const r = await applyProposal(P, n.records[0].id, { token: await realToken(), scope: "user" });
+    assert.equal(r.ok, false);
+    assert.match(r.why, /another review is adding a skill right now/);
+    const e = await submitVia(world, [edit("1. one", "1. one (check twice)")]);
+    assert.equal((await applyProposal(P, e.records[0].id, { token: await realToken(), scope: "user" })).ok, true, "an edit takes no project lock");
+  } finally {
+    fs.rmSync(lockFile, { force: true });
+  }
+});
+
+test("a new skill applied to a scope records it, and the lock is gone afterwards", async () => {
+  const fresh = { kind: "skill-new", title: "new skill harbour", evidence: ev, target: "harbour", body: "---\nname: harbour\ndescription: Use when charting the harbour lamp schedule for the night ferry\n---\nSteps.\n" };
+  const n = await submitVia(world, [fresh]);
+  assert.equal(n.records.length, 1, n.line);
+  const r = await applyProposal(P, n.records[0].id, { token: await realToken(), scope: "user" });
+  assert.equal(r.ok, true, r.why);
+  assert.equal(getProposal(P, n.records[0].id).applied_scope, "user");
+  assert.equal(fs.existsSync(path.join(wrapupDir(P), "locks", "new-skill.lock")), false);
+});

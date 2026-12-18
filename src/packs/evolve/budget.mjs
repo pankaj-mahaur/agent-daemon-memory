@@ -54,14 +54,18 @@ const appliedNew = (cwd) => stored(cwd).filter((p) => p?.kind === "skill-new" &&
 /** How many new skills were applied in the 7 days before `now`. */
 export const newThisWeek = (cwd, now = Date.now()) => appliedNew(cwd).filter((p) => now - (Number(p.applied_at) || 0) < WEEK_MS && (Number(p.applied_at) || 0) <= now + DAY_MS).length;
 
-/** The generated skills still on disk, with their listing size: [{ name, chars }]. A retired, undone or deleted one is not there. */
+/**
+ * The generated skills still on disk, with their listing size: [{ name, scope, chars }]. A retired, undone or deleted one is not there. A skill
+ * counts when an applied new-skill proposal made it IN THAT SCOPE (the apply records `applied_scope`); a record from before that (no scope
+ * recorded) matches the name in either scope. A skill of the same name that the user wrote in the other scope is not counted.
+ */
 export function generatedSkills({ cwd, env }) {
-  const names = new Set(appliedNew(cwd).map((p) => p.target));
+  const made = appliedNew(cwd).map((p) => ({ name: p.target, scope: p.applied_scope === "project" || p.applied_scope === "user" ? p.applied_scope : null }));
   const out = [];
   const seen = new Set();
   for (const s of inventory(cwd, { env })) {
-    if (!names.has(s.name) || seen.has(s.name)) continue;
-    seen.add(s.name);
+    if (!made.some((m) => m.name === s.name && (!m.scope || m.scope === s.scope)) || seen.has(`${s.scope}\0${s.name}`)) continue;
+    seen.add(`${s.scope}\0${s.name}`);
     let head = "";
     try {
       const fd = fs.openSync(s.file, "r");
@@ -74,7 +78,7 @@ export function generatedSkills({ cwd, env }) {
     } catch {
       continue;
     }
-    out.push({ name: s.name, chars: listingChars(head, s.name) });
+    out.push({ name: s.name, scope: s.scope, chars: listingChars(head, s.name) });
   }
   return out;
 }
