@@ -15,7 +15,7 @@ test("four packs, each exporting every field as a list; the plan (PL1), handoff 
   const filled = {
     plan: ["typed", "tools", "sessionLines", "skills"],
     handoff: ["tools", "kinds", "sessionLines"],
-    map: ["typed", "tools", "kinds", "sessionLines", "skills"],
+    map: ["typed", "tools", "kinds", "briefBlocks", "sessionLines", "skills"],
     evolve: ["steps", "tools", "kinds", "briefBlocks", "sessionLines"],
   };
   for (const p of PACKS) for (const f of PACK_FIELDS) if (!(filled[p.name] ?? []).includes(f)) assert.deepEqual(p[f], [], `${p.name}.${f}`);
@@ -38,6 +38,7 @@ test("four packs, each exporting every field as a list; the plan (PL1), handoff 
   assert.deepEqual(of("evolve", "sessionLines").map((x) => x.slot), ["notice"]);
   assert.equal(of("evolve", "kinds").length, 1, "evolve (E1L) adds the augment row for skill-new, skill-update and skill-lesson");
   assert.deepEqual(of("evolve", "briefBlocks").map((x) => x.name), ["evolve"]);
+  assert.deepEqual(of("map", "briefBlocks").map((x) => [x.name, x.max]), [["map", 1500]], "the map (M2) adds its stale-sections block");
   for (const f of ["typedHandlers", "stores"]) assert.deepEqual(fromPacks(f), []);
   assert.throws(() => fromPacks("nope"), /unknown field/);
   assert.equal(Object.isFrozen(PACKS), true);

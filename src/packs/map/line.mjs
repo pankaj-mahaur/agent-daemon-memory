@@ -1,6 +1,7 @@
 // The map's session-start line (plugin-packs-2 plan 3.5, decision D11): one registry `sessionLines` hook, slot "map".
 //
-//   accepted map   `map: 5 sections (modules, entry-points, ...), accepted 3d ago; map_get`   numbers and the fixed section ids only
+//   accepted map   `map: 5 sections (modules, entry-points, ...), accepted 3d ago; map_get`   numbers and the fixed section ids only; when the files a
+//                  section's anchors cover changed since the index was built (drift.mjs), `; may be stale: modules, flows` before `map_get`
 //   no map yet     one hint per repo, once: `no project map yet: /agent-daemon-memory:map init writes one`   (the commit marker keeps it to once)
 //   anything else  nothing. A map the user has not accepted, or that changed since, is not injected: it is repo text. Its state is in
 //                  `packs status`, doctor and `map_get`, where the user is told to run `packs map accept`; it is not repeated at every start.
@@ -18,6 +19,9 @@ import { mapInvocation } from "./names.mjs";
 import { findAdoptable, readMapDoc } from "./doc.mjs";
 import { SECTION_IDS, parseMap } from "./sections.mjs";
 import { mapTrust } from "./trust.mjs";
+import { checkDrift, staleIds } from "./drift.mjs";
+
+const LINE_FULL_MAX = 190; // the group clips a full line at 200 (session-group.mjs LINE_MAX)
 
 const HINT_DIR = ["state", "packs", "map-hint"];
 
@@ -84,7 +88,11 @@ export async function mapSessionLine(ctx) {
     const ids = [...new Set(parsed.sections.map((s) => s.id).filter((id) => SECTION_IDS.includes(id)))];
     if (!ids.length) return null;
     const when = trust.acceptedAt ? ago(trust.acceptedAt, now) : null;
-    return { full: `map: ${ids.length} section${ids.length === 1 ? "" : "s"} (${ids.join(", ")})${when ? `, accepted ${when}` : ""}; map_get`, short: `map: ${ids.length} section${ids.length === 1 ? "" : "s"}; map_get` };
+    // "may be stale": only a computed fact (blob ids), and only when HEAD moved since the index was built (one more git call, inside the group's deadline)
+    const stale = staleIds(checkDrift({ cwd: ctx.cwd, env, root, project, doc, ...(Number.isFinite(ctx.deadline) ? { deadline: ctx.deadline } : { remainingMs: 700 }), skipIfSameHead: true }));
+    const staleFull = stale.length ? `; may be stale: ${stale.join(", ")}` : "";
+    const full = `map: ${ids.length} section${ids.length === 1 ? "" : "s"} (${ids.join(", ")})${when ? `, accepted ${when}` : ""}${staleFull}; map_get`;
+    return { full: full.length <= LINE_FULL_MAX ? full : `map: ${ids.length} section${ids.length === 1 ? "" : "s"}${when ? `, accepted ${when}` : ""}${stale.length ? `; ${stale.length} may be stale` : ""}; map_get`, short: `map: ${ids.length} section${ids.length === 1 ? "" : "s"}${stale.length ? "; may be stale" : ""}; map_get` };
   }
   // No map: the hint, once per repo, and only when the doc is simply not there (a link or an oversize file is not "no map yet").
   if (!doc.ok && doc.reason !== "absent") return null;

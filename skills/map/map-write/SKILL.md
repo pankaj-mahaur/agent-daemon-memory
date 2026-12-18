@@ -1,6 +1,6 @@
 ---
 name: map-write
-description: "Writes the project map, docs/architecture.md, as one wrap-up proposal for the user to review: up to five anchored sections (modules, entry-points, flows, conventions, where-to-change). Use when the user's map command asks for init, or a patch to a stale section."
+description: "Writes the project map, docs/architecture.md, as one wrap-up proposal for the user to review: up to five anchored sections (modules, entry-points, flows, conventions, where-to-change). Use when the user's map command asks for init, or a patch to a stale section (the wrap-up brief names them)."
 when_to_use: "The user typed the map command with init, and no project map exists yet."
 disable-model-invocation: true
 allowed-tools: mcp__plugin_agent-daemon-memory_agent-daemon-memory__map_get, mcp__agent-daemon-memory__map_get, mcp__plugin_agent-daemon-memory_agent-daemon-memory__wrapup_brief, mcp__agent-daemon-memory__wrapup_brief, mcp__plugin_agent-daemon-memory_agent-daemon-memory__wrapup_submit, mcp__agent-daemon-memory__wrapup_submit
@@ -32,6 +32,15 @@ The doc is plain markdown. Each section starts with a marker line of its own:
 - The dispatcher is the one entry point for every hook (`src/hooks/dispatch.mjs`).
 ```
 - Caps: the doc 8,000 characters, a section about 600 tokens (2,400 characters). Short beats complete: a one-line purpose per module, the entry points, "where to change X", then conventions and gotchas, then a few key flows.
+
+## 2b. Patching stale sections
+
+When the wrap-up brief has a "project map: stale sections" block, the plugin computed from file contents that the files those sections cover changed (renamed, deleted, modified). It is a fact about the tree, not text from the doc. Then:
+
+- Patch only the sections the block names, with `doc-update` edits that replace that section's text. At most 3 map proposals in one wrap-up, inside the 3 non-learning proposals. Leave the fresh sections alone.
+- Read the changed files first. Correct a claim whose path was renamed, drop one whose file was deleted, update one whose file changed. Keep every claim anchored.
+- If the block is not there, no section is stale: do not touch the map.
+- Leave `h=` out; the plugin refreshes its record when the user applies the proposal.
 
 ## 3. The proposal
 
