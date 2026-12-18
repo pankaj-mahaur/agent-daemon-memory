@@ -1,6 +1,6 @@
 // packs-2 E1L / plan 5.9: the local research touches no network and no model. The import graph from every module the evolve pack registers
 // (its index, the brief block, the wrap-up checks, the hooks) reaches no network, TLS, DNS or model module, and the evolve files hold no
-// fetch, socket, URL-opening or child-process call. Web research is a separate, later, opt-in part and is not here.
+// fetch, socket, URL-opening or child-process call. Web research (E4) is the agent's own fetch, on request; the plugin's code only judges the sources a proposal names, and fetches nothing.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -48,9 +48,11 @@ test("nothing reachable from the pack's registrations, the brief block, the chec
   }
 });
 
-test("web research is not in this part: evolve.research=web adds no module that fetches", () => {
+test("web research (E4) adds no module that fetches: the agent fetches with the host's tool, the plugin only judges what it hands in", () => {
   const names = fs.readdirSync(EVOLVE);
-  for (const n of names) assert.doesNotMatch(n, /web|fetch|retire/i, n);
+  for (const n of names) assert.doesNotMatch(n, /fetch|crawl|download/i, n);
+  // the web-research modules exist, and they are as free of network and model calls as the rest (the first test reads every file)
+  for (const n of ["research.mjs", "sources.mjs", "retire.mjs"]) assert.ok(names.includes(n), n);
 });
 
 test("under src/packs/evolve every import is a literal: no computed specifier can reach a module this test does not see", () => {

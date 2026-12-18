@@ -80,6 +80,10 @@ test(`the plugin ships at most ${MAX_TYPED_COMMANDS} typed commands, all explici
   assert.equal(commands.length, COMMANDS.length, "every command is a skill folder in the plugin");
   assert.ok(commands.every((s) => s.typed), "a typed command is never model-invocable");
   assert.ok(commands.length <= MAX_TYPED_COMMANDS, `${commands.length} typed commands (max ${MAX_TYPED_COMMANDS}): ${commands.map((s) => s.dir).join(", ")}`);
+  // the final count (packs-2 E4): every slot is spent, so a 16th command has to retire one first; web research is a typed-only skill, not a command
+  assert.equal(commands.length, MAX_TYPED_COMMANDS, "15 of 15, no spare");
+  assert.ok(!commands.some((s) => s.dir === "skill-evolve"));
+  assert.ok(skills.find((s) => s.dir === "skill-evolve")?.typed, "skill-evolve ships, and the model never picks it");
 });
 
 test(`generated skills share ${GENERATED_BUDGET} more characters of listing, and the two budgets together stay under the tighter host's ${TIGHT_LISTING}`, () => {

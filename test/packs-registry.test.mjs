@@ -7,7 +7,7 @@ import { PACKS, PACK_FIELDS, fromPacks } from "../src/packs/registry.mjs";
 import { KIND_NAMES, registerKindsForTest } from "../src/wrapup/kinds.mjs";
 import { FLOW_TOOL_NAMES, PACK_TOOLS, PACK_TOOL_ROWS, TOOLS, RECORD_TOOLS, WRAPUP_TOOLS, acceptPackTools } from "../src/mcp/tools.mjs";
 
-test("four packs, each exporting every field as a list; the plan (PL1), handoff (H1) and map (M1) and evolve (E1, E1L) packs fill some", () => {
+test("four packs, each exporting every field as a list; the plan (PL1), handoff (H1) and map (M1) and evolve (E1 to E4) packs fill some", () => {
   assert.deepEqual(PACKS.map((p) => p.name), ["plan", "handoff", "map", "evolve"]);
   assert.deepEqual([...PACK_FIELDS], ["steps", "typedHandlers", "typed", "tools", "kinds", "briefBlocks", "sessionLines", "skills", "stores"]);
   for (const p of PACKS) for (const f of PACK_FIELDS) assert.ok(Array.isArray(p[f]), `${p.name}.${f}`);
@@ -16,7 +16,7 @@ test("four packs, each exporting every field as a list; the plan (PL1), handoff 
     plan: ["typed", "tools", "sessionLines", "skills"],
     handoff: ["tools", "kinds", "sessionLines"],
     map: ["typed", "tools", "kinds", "sessionLines", "skills"],
-    evolve: ["steps", "tools", "kinds", "briefBlocks", "sessionLines"],
+    evolve: ["steps", "tools", "kinds", "briefBlocks", "sessionLines", "skills"],
   };
   for (const p of PACKS) for (const f of PACK_FIELDS) if (!(filled[p.name] ?? []).includes(f)) assert.deepEqual(p[f], [], `${p.name}.${f}`);
   const of = (pack, f) => fromPacks(f).filter((x) => x.pack === pack).map((x) => x.item);
@@ -31,12 +31,13 @@ test("four packs, each exporting every field as a list; the plan (PL1), handoff 
   assert.deepEqual(of("map", "tools").map((x) => x.def.name), ["map_get"]);
   assert.deepEqual(of("map", "sessionLines").map((x) => x.slot), ["map"]);
   assert.deepEqual(of("map", "skills").map((x) => x.name), ["map-write"]);
+  assert.deepEqual(of("evolve", "skills").map((x) => x.name), ["skill-evolve"]);
   assert.deepEqual(of("map", "kinds").map((x) => x.augment), [["doc-new", "doc-update"]]);
   // (the evolve pack's registrations are also named in test/skill-log-install.test.mjs)
   assert.deepEqual(of("evolve", "steps"), ["skill-log", "skill-log-prompt", "skill-index-refresh"]);
   assert.deepEqual(of("evolve", "tools").map((x) => x.def.name), ["skills_insights"]);
   assert.deepEqual(of("evolve", "sessionLines").map((x) => x.slot), ["notice"]);
-  assert.equal(of("evolve", "kinds").length, 3, "evolve adds three augment rows for the skill kinds: the evidence checks (E1L), the trigger gate (E2), the new-skill dedupe, budget and cap (E3)");
+  assert.equal(of("evolve", "kinds").length, 5, "evolve adds five augment rows for the skill kinds: the evidence checks (E1L), the trigger gate (E2), the new-skill dedupe, budget and cap (E3), the web-source checks and the retire rules (E4)");
   assert.deepEqual(of("evolve", "briefBlocks").map((x) => x.name), ["evolve"]);
   for (const f of ["typedHandlers", "stores"]) assert.deepEqual(fromPacks(f), []);
   assert.throws(() => fromPacks("nope"), /unknown field/);

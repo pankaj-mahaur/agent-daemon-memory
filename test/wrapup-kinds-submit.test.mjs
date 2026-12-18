@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { makeWorld, submitVia, writeTranscript, user, assistant, hoBody } from "../testkit/wrapup-fixtures.mjs";
 import { validateProposal, RULE_TARGETS, ruleProblem, SCHEMA_TEXT } from "../src/wrapup/schema.mjs";
-import { KINDS, KIND_NAMES, NOT_BUILT, batchable, tierOf, textOnly, kindsOfWord } from "../src/wrapup/kinds.mjs";
+import { KINDS, KIND_NAMES, NOT_BUILT, batchable, tierOf, textOnly, kindsOfWord, dropAugmentsForTest } from "../src/wrapup/kinds.mjs";
 import { insertRule, managedSpans, managedTexts, planRule, removeRule, ruleFiles, ruleLine, openContext, RULES_HEADING } from "../src/wrapup/instr.mjs";
 import { contentFlags, markHidden, hasHidden } from "../src/wrapup/screen.mjs";
 import { readExact } from "../src/wrapup/util.mjs";
@@ -20,6 +20,9 @@ import { proposalScope } from "../src/wrapup/store.mjs";
 import { briefTool } from "../src/wrapup/tools.mjs";
 import { updateSession } from "../src/wrapup/state.mjs";
 import { PRODUCT } from "../src/product.mjs";
+
+// (these tests are about the wrap-up engine's own mechanics for a retire; the evolve pack's rule for WHEN a retire may be proposed has its own tests, evolve-retire-votes)
+dropAugmentsForTest("evolve", "skill-retire");
 
 const world = makeWorld({ prefix: "ad-wrapup-kinds-" });
 after(() => world.cleanup());

@@ -52,7 +52,7 @@ never captured as something you said.
 | `memory-stale` | A note the session contradicted is marked stale: not served in sessions any more (a note a rule is built on is left alone). | A |
 | `backlog-item` | One line in the backlog file **you chose** for this project (`config wrapup backlog <path>`). No chosen file, no backlog items. | A |
 | `eval-case` | A data file `evals/<name>.draft.json` (input, expected), in an `evals/` folder that exists already. Never code. | B |
-| `skill-retire` | The skill's folder moves to an archive under the ad root. Not deleted; `review undo` moves it back (across file systems the copy is checked before the original is set aside in one rename, so it is never half deleted). | C |
+| `skill-retire` | The skill's folder moves to an archive under the ad root. Not deleted; `review undo` moves it back (across file systems the copy is checked before the original is set aside in one rename, so it is never half deleted). Only when a vote rule says so: 5 or more fires in 90 days with a net negative vote, no fires in 90 days, or the covered code gone ([skill evolution](skill-evolution.md)); otherwise refused at submit. | C |
 | `rule-suggest` | One rule line in `CLAUDE.md` and/or `AGENTS.md`, outside ad's managed blocks. | C |
 | `setup-hint` | Text for you to act on by hand (a repeated prompt, a missing ignore entry). **Never applied**; reject it to clear it. | none |
 
@@ -72,6 +72,16 @@ touch, the verify results of those sessions and the closest existing skill. It i
 briefs and verify results only; nothing is fetched. The screen flags `allowed-tools`, hooks and inline shell in any skill proposal (judged on the file a change would leave); one made from a
 cluster is refused at submit for those and for scripts, and also names the cluster id, carries provenance and a `version` in its front matter, and is limited to 2 a
 session; the checks refuse anything else at submit. See [skill evolution](skill-evolution.md). `evolve.research=off` removes the block.
+
+**Web sources (opt-in, off by default).** A skill proposal may carry `sources` (a url and facts each, at most 3) only when you have turned on
+`evolve.research=web` and typed the `skill-evolve` skill; otherwise it is refused. The sources are checked at submit and again at apply
+(https, a public host, no quotation over 25 words, no shell, every url cited), signed with the record, and shown in the review as
+`web source: url - facts`. Nothing is applied for you. See [skill evolution](skill-evolution.md).
+
+**Trigger checks and limits for skills.** A change to an existing skill is checked against an eval set (at submit and at apply) and refused
+if it would make the skill stop firing for its own prompts or fire for another skill's; a new skill whose trigger phrases already fire an
+existing skill becomes an edit of it; the skills the wrap-up creates share 1,500 characters of the skill listing, and at most 3 new skills are
+applied in any 7 days. The review shows the trigger check's result. See [skill evolution](skill-evolution.md).
 
 A draft skill that overlaps an existing one with a similarity of 0.70 or more is rewritten into an update of that
 skill (0.45 to 0.70 stays new, with the closest match named). A new doc that repeats an existing doc's

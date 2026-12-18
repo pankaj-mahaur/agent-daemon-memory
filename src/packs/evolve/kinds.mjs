@@ -22,6 +22,8 @@ import { citedIds, newSkillProblem, provenanceNote, updateProblem } from "./prov
 import { powerProblem, resultProblem } from "./powers.mjs";
 import { gateKind } from "./gate.mjs";
 import { budgetKind } from "./budget.mjs";
+import { researchKind } from "./research.mjs";
+import { retireKind } from "./retire.mjs";
 
 /** At most this many evolve-origin proposals count for one session (inside the wrap-up's non-learning cap of 3), whatever their status. */
 export const MAX_EVOLVE_PER_SESSION = 2;
@@ -116,6 +118,6 @@ function afterApply(ctx) {
   return c ? { ok: true, text: provenanceNote(c, c.id) } : null;
 }
 
-// The second row is the trigger regression gate (gate.mjs, E2), the third the new-skill dedupe, listing budget and weekly cap (budget.mjs, E3): they run
-// after the evidence checks above (pack row order).
-export const kinds = Object.freeze([Object.freeze({ augment: Object.freeze([...SKILL_KINDS]), validate, resolve, afterApply }), gateKind, budgetKind]);
+// The second row is the trigger regression gate (gate.mjs, E2), the third the new-skill dedupe, listing budget and weekly cap (budget.mjs, E3), the
+// fourth the web-source checks (research.mjs, E4), the fifth the retire rules (retire.mjs, E4): they run after the evidence checks above (pack row order).
+export const kinds = Object.freeze([Object.freeze({ augment: Object.freeze([...SKILL_KINDS]), validate, resolve, afterApply }), gateKind, budgetKind, researchKind, retireKind]);

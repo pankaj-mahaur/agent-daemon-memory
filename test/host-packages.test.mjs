@@ -143,7 +143,15 @@ test("Claude Code: the command skills (typed only), the memory skill (model-invo
     assert.match(fm, /^disable-model-invocation: true$/m, `${p}: typed only`);
     assert.match(fm, new RegExp(`^name: ${p}$`, "m"));
   }
-  assert.deepEqual(fs.readdirSync(path.join(CC_PLUGIN, "skills")).sort(), [NAME, "forget", "recall", "remember", "report", "restore", "mode", "wrap-up", "verify-report", "verify-run", "verify-plan", "verify-trust", "packs", "handoff", "plan", "map", ...PLAN_PACK, ...MAP_PACK, ...PACK].sort(), "forget and restore since L5; mode since 3.3.0; packs since the packs foundation; the verify commands, the router and the pack entry skills with the verification pack");
+  // The evolve pack's skill: typed only (web research on request, E4).
+  const EVOLVE_PACK = ["skill-evolve"];
+  for (const p of EVOLVE_PACK) {
+    const fm = front(path.join(CC_PLUGIN, "skills", p, "SKILL.md"));
+    assert.match(fm, /^disable-model-invocation: true$/m, `${p}: typed only`);
+    assert.match(fm, new RegExp(`^name: ${p}$`, "m"));
+    assert.doesNotMatch(fm, /WebFetch/, `${p}: the host asks about each fetch; the skill pre-approves none`);
+  }
+  assert.deepEqual(fs.readdirSync(path.join(CC_PLUGIN, "skills")).sort(), [NAME, "forget", "recall", "remember", "report", "restore", "mode", "wrap-up", "verify-report", "verify-run", "verify-plan", "verify-trust", "packs", "handoff", "plan", "map", ...PLAN_PACK, ...MAP_PACK, ...EVOLVE_PACK, ...PACK].sort(), "forget and restore since L5; mode since 3.3.0; packs since the packs foundation; the verify commands, the router and the pack entry skills with the verification pack");
   // The plugin directory refuses a plugin without a README (40+ words) and a licence; it warns without author and icon.
   const readme = fs.readFileSync(path.join(CC_PLUGIN, "README.md"), "utf8");
   assert.ok(readme.split(/\s+/).filter(Boolean).length >= 40);

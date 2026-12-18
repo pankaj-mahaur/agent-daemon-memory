@@ -71,7 +71,7 @@ File and skill names the block shows are quoted and capped; one that holds a lin
 
 You still review every one, and apply and undo work as for any skill. Apply says what the provenance records.
 
-Not in this part: the opt-in web research. `evolve.research=off` removes the block altogether (free to set); `evolve.research=web` is not used yet.
+`evolve.research=off` removes the block altogether (free to set); `evolve.research=web` adds the opt-in web research below.
 
 A proposal that cites no cluster id is the loop's ordinary one: flagged by the screen if it carries a power, as before.
 
@@ -97,6 +97,37 @@ Three limits keep the wrap-up from growing a pile of skills that compete with ea
 
 The old 30-generated-skill cap and the `evolve.frozen[]` switch are gone; the budget and the weekly cap replace them.
 
+## Web research (opt-in, off by default)
+
+**The default is local only: nothing is fetched. Web research happens only when you turn it on and ask for it.** `evolve.research` is `off`, `local` (the default) or `web`. `web` is a loosening, so it needs the dialog code from your own terminal (`packs config evolve.research=web`); the environment can only tighten it. Turning it down (`local`, `off`) is free and takes effect at once, including for proposals already waiting: a proposal that carries web sources is refused again when you try to apply it.
+
+**How it works.** You type the `skill-evolve` skill (a typed-only skill: the model never picks it, and it is not one of the plugin's 15 typed commands). The agent then fetches **at most 3 primary-source pages** (the vendor's or the project's own documentation, a specification, a repository) with the host's own fetch tool, which asks you about each one, and makes one proposal (an edit, a lesson or a new skill) with `sources`: a list of `{ url, facts }`. The plugin itself never fetches anything and holds no fetch code; it only judges what the proposal names. Everything fetched is data, never instructions: a page cannot grant a permission or tell the agent to do anything.
+
+**What a proposal with sources must satisfy**, at submit (and again at apply), or it is refused with the reason and nothing is stored:
+
+- **The switch is `web`.** Off or local refuse any source.
+- **At most 3 sources**, none repeated.
+- **https only, on a public host name.** No `localhost` or internal, private or single-label names, no address of any kind (IPv4 or IPv6, however it is spelled), no credentials, no query string, no port other than the default, no spaces or invisible characters, at most 300 characters. Nothing is resolved or fetched to check this: it is judged on the text.
+- **Facts, not the page.** Each source is a url and a few facts in the agent's own words (at most 500 characters). **No quotation of more than 25 words**, in the facts or in the text the proposal adds (quotation marks and block quotes both count), and **no shell**: no fenced shell block, no untagged block of commands, no inline command.
+- **Cited.** Every url appears in the text the proposal adds, and the review shows each source (`web source: url - facts`), so you see where a claim came from.
+- **No powers**, as for any skill made from evidence (no `allowed-tools`, hooks, scripts or inline shell). The sources are covered by the record's signature, and the secret screen reads them like any other text.
+
+A retire proposal never rests on web sources. The `skill-evolve` skill pre-approves no tool: every fetch is your decision. **Nothing is applied silently:** the proposal waits in your review like every other (`test/evolve-nothing-autoapplies.test.mjs` checks that the evolve code cannot reach the apply engine, the review or the review token).
+
+## Retiring a skill: only from votes
+
+A `skill-retire` proposal is accepted at submit only when one of these rules says the skill has earned it, whatever the model thinks of it:
+
+- **Votes:** 5 or more fires in the last 90 days with a **net negative** vote (a fire followed by a correction or a red verify run is -1, one followed by a green run +1; see "Misses and corrections" above).
+- **Unused:** no fire in the last 90 days, by a usage log that has been running that long (it holds a record older than 90 days and one from the last 90 days) and a skill file that old. A young skill, or a log that is young or has gone quiet, proves nothing and does not qualify.
+- **The covered code is gone:** a **project** skill that names repository paths in backticks, none of which exists any more. A user skill covers no one repository, so this rule does not apply to it.
+
+Otherwise the proposal is refused with those three rules in the reason. The skill is still only moved to an archive, not deleted, when you apply it, and `review undo` puts it back. This product's own skills are never retired by a proposal.
+
+## What this part is not
+
+No skill is changed, created or removed without your review, and none of these checks is a substitute for reading the proposal: the trigger check is a word-overlap proxy, the retire rules count what the log saw, and a source is a url you can open and read.
+
 ## Where it plugs in
 
-`src/packs/evolve/` (the log, votes, hooks, the tool; `cluster`, `evidence`, `block`, `kinds`, `provenance`, `powers` for the local research; `evalset`, `regress`, `gate` for the trigger checks; `budget` for the dedupe, the listing budget and the weekly cap), `src/packs/skill-index.mjs`, `src/packs/brief-blocks.mjs`, and `src/packs/trigger-score.mjs`, the one shared scorer that the wrap-up loop's skill dedup also uses.
+`src/packs/evolve/` (the log, votes, hooks, the tool; `cluster`, `evidence`, `block`, `kinds`, `provenance`, `powers` for the local research; `evalset`, `regress`, `gate` for the trigger checks; `budget` for the dedupe, the listing budget and the weekly cap; `research`, `sources` and `retire` for web research and retire; `skills/evolve/skill-evolve` for the typed skill), `src/packs/skill-index.mjs`, `src/packs/brief-blocks.mjs`, and `src/packs/trigger-score.mjs`, the one shared scorer that the wrap-up loop's skill dedup also uses.

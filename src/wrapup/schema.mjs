@@ -7,7 +7,7 @@ import { KINDS, NOT_BUILT, KIND_NAMES, SKILL_NAME, bindKind, schemaLines, augmen
 import { MAX_BODY, MAX_NONLEARNING_PER_SESSION, MAX_PER_SESSION } from "./util.mjs";
 import { HIDDEN_CHARS } from "./screen.mjs";
 
-export const LIMITS = Object.freeze({ title: 120, why: 400, evidence: 4, quote: 300, edits: 8, editText: 2000, append: 2000, text: 300, target: 200, hardProposals: 12, evalText: 1500 });
+export const LIMITS = Object.freeze({ title: 120, why: 400, evidence: 4, quote: 300, edits: 8, editText: 2000, append: 2000, text: 300, target: 200, hardProposals: 12, evalText: 1500, sources: 8, sourceUrl: 300, sourceFacts: 600 });
 export const MEMORY_TYPES = Object.freeze(["decision", "constraint", "convention", "pattern"]);
 export const RULE_TARGETS = Object.freeze(["CLAUDE.md", "AGENTS.md", "both"]);
 /** A rule is one plain line: no line break, no HTML comment (a managed block is made of those), no heading. */
@@ -44,6 +44,24 @@ export const SCHEMA_TEXT = schemaText();
 
 const isStr = (v) => typeof v === "string";
 const clean = (s) => String(s).replace(/\u0000/g, "");
+
+/**
+ * A skill proposal's web sources (packs-2 E4): a list of { url, facts } and nothing else (extra keys are dropped). Here only the shape and the
+ * sizes are checked; whether web research is allowed at all, and the URL, quote and shell rules, are the research pack's checks (a `validate`
+ * augment). → { ok: true, list } or { ok: false, why }.
+ */
+function cleanSources(raw) {
+  if (!Array.isArray(raw)) return { ok: false, why: "sources is a list of { url, facts }" };
+  if (raw.length > LIMITS.sources) return { ok: false, why: `more than ${LIMITS.sources} sources` };
+  const list = [];
+  for (const s of raw) {
+    if (!s || typeof s !== "object" || Array.isArray(s) || !isStr(s.url) || !isStr(s.facts)) return { ok: false, why: "a source is { url, facts }, both text" };
+    if (s.url.length > LIMITS.sourceUrl) return { ok: false, why: `a source url is over ${LIMITS.sourceUrl} characters` };
+    if (s.facts.length > LIMITS.sourceFacts) return { ok: false, why: `a source's facts are over ${LIMITS.sourceFacts} characters` };
+    list.push({ url: clean(s.url).trim(), facts: clean(s.facts).trim() });
+  }
+  return { ok: true, list };
+}
 
 /**
  * Parse the model's answer: the JSON object, even wrapped in prose or a code fence.
@@ -123,6 +141,12 @@ function validateCore(raw) {
   p.confidence = Number.isFinite(conf) ? Math.min(1, Math.max(0, conf)) : 0.5;
   p.evidence = (Array.isArray(raw.evidence) ? raw.evidence : []).filter(isStr).map((q) => clean(q).trim().slice(0, LIMITS.quote)).filter(Boolean).slice(0, LIMITS.evidence);
   const row = KINDS[kind];
+  // Web sources ride on a skill proposal only (the research pack judges them); any other kind has no use for them and they are dropped.
+  if (row.family === "skill" && raw.sources !== undefined) {
+    const src = cleanSources(raw.sources);
+    if (!src.ok) return src;
+    if (src.list.length) p.sources = src.list;
+  }
   if (typeof row.validate === "function") return row.validate(raw, p, { LIMITS, clean, isStr });
   const needs = row.needs;
   if (needs === "text" || needs === "rule" || needs === "ref") {
