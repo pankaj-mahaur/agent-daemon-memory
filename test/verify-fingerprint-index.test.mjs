@@ -6,7 +6,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { readIndexEntries, treeOf } from "../src/verify/fingerprint.mjs";
+import { cancelStartedTrees, readIndexEntries, startTreeOf, takeStartedTree, treeOf } from "../src/verify/fingerprint.mjs";
+import { verifyDir } from "../src/verify/state.mjs";
 import { plainGitDir } from "../src/verify/git-safe.mjs";
 import { cancelPrefetches, prefetchSnapshot, snapshot, snapshotAsync } from "../src/packs/git-facts.mjs";
 
@@ -169,6 +170,54 @@ test("a prefetched status gives the same snapshot as a sync one; a failed prefet
     assert.deepEqual(await snapshotAsync(dir, { remainingMs: 5000 }), sync);
     prefetchSnapshot(path.join(dir, "missing"), { remainingMs: 5000 });
     assert.equal(await snapshotAsync(path.join(dir, "missing"), { remainingMs: 5000 }), null);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// The Stop hook starts the fingerprint early (startTreeOf): the same git calls, only async. It must give treeOf's tree, keep the
+// fresh-index guarantee (an edit behind assume-unchanged or skip-worktree still moves it) and leave nothing behind when cancelled.
+const early = async (dir) => {
+  startTreeOf(dir);
+  return takeStartedTree(dir);
+};
+
+for (const flag of ["--assume-unchanged", "--skip-worktree"]) {
+  test(`startTreeOf gives treeOf's tree, and ${flag} cannot hide an edit from it`, async () => {
+    const dir = repo();
+    try {
+      git(dir, ["add", "-A"]);
+      commit(dir);
+      fs.writeFileSync(path.join(dir, "new.js"), "untracked");
+      assert.equal(await early(dir), treeOf(dir));
+      git(dir, ["update-index", flag, "a.js"]);
+      const before = await early(dir);
+      fs.writeFileSync(path.join(dir, "a.js"), "edited behind the flag");
+      const after = await early(dir);
+      assert.match(before ?? "", /^[0-9a-f]{40}$/);
+      assert.notEqual(after, before, "the edit moves the fingerprint");
+      assert.equal(after, treeOf(dir));
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+}
+
+test("startTreeOf: handed out once; a cancelled start leaves no temporary index", async () => {
+  const dir = repo();
+  try {
+    startTreeOf(dir);
+    const p = takeStartedTree(dir);
+    assert.ok(p);
+    assert.equal(takeStartedTree(dir), null, "once");
+    await p;
+    startTreeOf(dir);
+    cancelStartedTrees();
+    assert.equal(takeStartedTree(dir), null);
+    await new Promise((r) => setTimeout(r, 300));
+    const left = fs.readdirSync(verifyDir(dir)).filter((f) => f.startsWith("tree-"));
+    assert.deepEqual(left, []);
+    assert.equal(await early(path.join(dir, "no-such-folder")), null, "a failure is a null");
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

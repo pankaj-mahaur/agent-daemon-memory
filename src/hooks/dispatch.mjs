@@ -125,6 +125,7 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
       }
     }
     const input = (await io()).parseJson(over ? text.slice(0, 1024 * 1024) : text);
+    if (event === "stop") await startStopTree(input);
     const { hostOf } = await import("./host-capabilities.mjs");
     const host = hostOf(input, { flag: hostFlag });
     ctx.input = input;
@@ -160,6 +161,23 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
     return 0;
   }
 
+  // The Stop's tree fingerprint, started before the rest of the hook loads so its git calls overlap that work (verify/stop.mjs
+  // takes it through the per-Stop memo). Only when verify-stop's cheapest gates let it through; anything the Stop never took is
+  // cancelled in the finally below.
+  let startedTree = false;
+  async function startStopTree(input) {
+    try {
+      const cwd = typeof input?.cwd === "string" && input.cwd ? input.cwd : null;
+      if (!cwd || !input?.session_id || input.stop_hook_active === true || input.agent_id || input.agent_type) return;
+      const [{ endsWithQuestion, DEADLINE_MS }, fp, { stopDeadline }] = await Promise.all([import("../verify/stop.mjs"), import("../verify/fingerprint.mjs"), import("./stop-steps.mjs")]);
+      if (endsWithQuestion(input.last_assistant_message)) return;
+      startedTree = true;
+      fp.startTreeOf(cwd, { env: process.env, deadline: Math.min(stopDeadline({ fromProcessStart: processStart }), Date.now() + DEADLINE_MS) });
+    } catch {
+      // verify-stop fingerprints the folder itself
+    }
+  }
+
   try {
     await main();
   } catch (err) {
@@ -167,6 +185,13 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
     chunks.push("{}");
   } finally {
     if (slow) clearTimeout(slow);
+    if (startedTree) {
+      try {
+        (await import("../verify/fingerprint.mjs")).cancelStartedTrees();
+      } catch {
+        // nothing started
+      }
+    }
     for (const [k, v] of saved) {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;

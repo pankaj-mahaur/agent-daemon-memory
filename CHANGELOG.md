@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Faster Stop hook: the verify fingerprint's git calls now start as soon as the hook has read its payload, so they run while
+  the rest of the hook loads instead of after it. Same calls, same fresh index; a start the Stop never uses is cancelled.
+
 ## 3.5.0 (beta)
 
 The packs release on top of 3.4.1: the plan, handoff and project map packs, skill evolution (E1 to

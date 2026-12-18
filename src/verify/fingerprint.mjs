@@ -5,6 +5,8 @@
 // not a pass for round 2's edits.
 //
 //   treeOf(dir, {env})        the tree sha of dir's working tree, or null (not a git folder, a git error)
+//   startTreeOf(dir, {env, deadline})  start treeOf's git calls now, in the background (the Stop hook, before its modules load)
+//   takeStartedTree(dir, env)  the started fingerprint's promise for dir (once), or null; cancelStartedTrees() kills the rest
 //   treeOfRef(dir, ref, env)  the tree sha of a ref or sha in dir's repository, or null
 //
 // git runs with no shell and no fsmonitor; the index is a temporary file in the verify folder and never the
@@ -14,7 +16,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { verifyDir, writePrivate } from "./state.mjs";
-import { safeGit } from "./git-safe.mjs";
+import { safeGit, safeGitAsync } from "./git-safe.mjs";
 
 export const META_FOLDER = ".flows-meta";
 const SHA = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
@@ -202,6 +204,77 @@ export function treeOf(dir, { env = process.env, timeoutMs = 30000, deadline = I
   } finally {
     fs.rmSync(index, { force: true });
   }
+}
+
+// The Stop hook starts the fingerprint as soon as it has read its payload, so its three git processes run while the
+// hook's modules load and the cheap Stop checks run, not after them (Windows: about 3 x 60-90 ms per Stop). The
+// calls, their order, the fresh index (read-tree HEAD, never the user's index) and the guards are treeOf's own; only
+// the waiting is async. A start nobody takes is cancelled: its git is killed and its temporary index removed.
+const started = new Map(); // key -> { promise, cancel }
+const startKey = (dir, env) => `${dir}\0${env?.HOME ?? ""}`;
+
+export function startTreeOf(dir, { env = process.env, deadline = Infinity, timeoutMs = 30000 } = {}) {
+  const key = startKey(dir, env);
+  if (started.has(key)) return;
+  const track = { cancelled: false, current: null };
+  const left = () => Math.max(1, Math.min(timeoutMs, deadline - Date.now()));
+  const promise = (async () => {
+    const index = path.join(verifyDir(dir, { env }), `tree-${process.pid}-${Date.now()}-a.index`);
+    try {
+      writePrivate(index, ""); // creates the folder, 0700
+      fs.rmSync(index, { force: true });
+      const e = { GIT_INDEX_FILE: index };
+      const run = safeGitAsync(dir, env);
+      const step = async (args) => {
+        if (track.cancelled) throw new Error("cancelled");
+        track.current = run(args, { extra: e, timeout: left() });
+        return (await track.current).trim();
+      };
+      // The same fresh index as treeOf: never seeded from the user's index (assume-unchanged, skip-worktree and stat data could hide an edit).
+      await step(["read-tree", "HEAD"]);
+      await step(["add", "-A", "--", ":/", `:(exclude,literal)${META_FOLDER}`]);
+      let sha = await step(["write-tree"]);
+      if (track.cancelled || !SHA.test(sha)) return null;
+      const git = safeGit(dir, env);
+      const budget = { timeoutMs, deadline };
+      if (addSymlinkTargets(dir, git, e, budget, readIndexEntries(index, sha.length / 2))) sha = runGit(git, ["write-tree"], e, budget);
+      return SHA.test(sha) ? sha : null;
+    } catch {
+      return null;
+    } finally {
+      // Best effort: a killed git may still hold the file on Windows. Never a throw here, nobody may be waiting on this promise.
+      try {
+        fs.rmSync(index, { force: true });
+        if (track.cancelled) fs.rmSync(`${index}.lock`, { force: true });
+      } catch {
+        // left for the next sweep
+      }
+    }
+  })();
+  const cancel = () => {
+    track.cancelled = true;
+    try {
+      track.current?.cancel?.();
+    } catch {
+      // gone
+    }
+  };
+  started.set(key, { promise, cancel });
+}
+
+/** The fingerprint startTreeOf began for dir (handed out once), or null when none was started. */
+export function takeStartedTree(dir, env = process.env) {
+  const key = startKey(dir, env);
+  const s = started.get(key);
+  if (!s) return null;
+  started.delete(key);
+  return s.promise;
+}
+
+/** Cancel every started fingerprint nobody took: none may hold the hook process open or leave git writing after it exits. */
+export function cancelStartedTrees() {
+  for (const s of started.values()) s.cancel();
+  started.clear();
 }
 
 export function treeOfRef(dir, ref, { env = process.env } = {}) {
