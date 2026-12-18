@@ -71,7 +71,7 @@ File and skill names the block shows are quoted and capped; one that holds a lin
 
 You still review every one, and apply and undo work as for any skill. Apply says what the provenance records.
 
-Not in this part: a generated-skill listing budget and the opt-in web research. `evolve.research=off` removes the block altogether (free to set); `evolve.research=web` is not used yet.
+Not in this part: the opt-in web research. `evolve.research=off` removes the block altogether (free to set); `evolve.research=web` is not used yet.
 
 A proposal that cites no cluster id is the loop's ordinary one: flagged by the screen if it carries a power, as before.
 
@@ -87,6 +87,16 @@ A change to an existing skill (an edit, a lesson, or a new-skill draft the wrap-
 
 **Stated limit, plainly: this is a deterministic word-overlap proxy, not the host's real triggering.** It uses the same scorer as the usage log's miss detector. It can catch an edit that drops the words a skill is found by, or that borrows another skill's, and it cannot tell you the skill triggers well. A change to a skill's body alone does not move it. A new skill has nothing to compare with and is not gated. The seal on a set stops a forged or copied file, not a process that has your file rights (a set an agent with a shell wrote itself would be taken as it is): the gate guards against honest drift, and you still review every proposal. With the packs off (`packs.enabled=off`) the gate is off too.
 
+## New skills: no duplicates, a listing budget, a weekly cap
+
+Three limits keep the wrap-up from growing a pile of skills that compete with each other. They apply to a **new** skill (a `skill-new` proposal), at submit and again at apply (the apply is the one that decides), and, like the trigger gate, they are off when the packs are off.
+
+- **No duplicate by trigger.** A new-skill draft whose own trigger phrases (the sentences and quoted phrases of its description and `when_to_use`) already fire an existing project or user skill, by the same word-overlap scorer as above, becomes an **edit of that skill** instead: at least half of the draft's phrases must fire it. The review shows it as "was skill-new; overlaps an existing one" with an append of the draft's text, and it goes through the trigger gate like any edit. The older rule stays: a draft that overlaps an existing skill closely enough (the wrap-up's overlap measure), or has its name, is turned into an edit as before.
+- **A listing budget for generated skills.** The skills this wrap-up created (an applied new-skill proposal whose skill is still in your skills folders) share **1,500 characters** of the host's skill listing: the characters of each one's `name`, `description` and `when_to_use`. Together with the plugin's own 5,000 that is 6,500, under Codex's roughly 8,000. A new skill that would go over is refused with "retire or merge one first"; retiring one (or undoing it, or deleting it) gives its room back. Skills you wrote yourself are not counted.
+- **A weekly cap.** At most **3** new skills are applied in any 7 days, counted from the applied proposals of this project (an edit, a pending, a rejected or an undone proposal is not a new skill). A retired skill still counts for its week: the cap is about how fast, not how many.
+
+The old 30-generated-skill cap and the `evolve.frozen[]` switch are gone; the budget and the weekly cap replace them.
+
 ## Where it plugs in
 
-`src/packs/evolve/` (the log, votes, hooks, the tool; `cluster`, `evidence`, `block`, `kinds`, `provenance`, `powers` for the local research; `evalset`, `regress`, `gate` for the trigger checks), `src/packs/skill-index.mjs`, `src/packs/brief-blocks.mjs`, and `src/packs/trigger-score.mjs`, the one shared scorer that the wrap-up loop's skill dedup also uses.
+`src/packs/evolve/` (the log, votes, hooks, the tool; `cluster`, `evidence`, `block`, `kinds`, `provenance`, `powers` for the local research; `evalset`, `regress`, `gate` for the trigger checks; `budget` for the dedupe, the listing budget and the weekly cap), `src/packs/skill-index.mjs`, `src/packs/brief-blocks.mjs`, and `src/packs/trigger-score.mjs`, the one shared scorer that the wrap-up loop's skill dedup also uses.

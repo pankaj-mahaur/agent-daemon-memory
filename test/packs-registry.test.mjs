@@ -36,7 +36,7 @@ test("four packs, each exporting every field as a list; the plan (PL1), handoff 
   assert.deepEqual(of("evolve", "steps"), ["skill-log", "skill-log-prompt", "skill-index-refresh"]);
   assert.deepEqual(of("evolve", "tools").map((x) => x.def.name), ["skills_insights"]);
   assert.deepEqual(of("evolve", "sessionLines").map((x) => x.slot), ["notice"]);
-  assert.equal(of("evolve", "kinds").length, 2, "evolve adds two augment rows for the skill kinds: the evidence checks (E1L) and the trigger gate (E2)");
+  assert.equal(of("evolve", "kinds").length, 3, "evolve adds three augment rows for the skill kinds: the evidence checks (E1L), the trigger gate (E2), the new-skill dedupe, budget and cap (E3)");
   assert.deepEqual(of("evolve", "briefBlocks").map((x) => x.name), ["evolve"]);
   for (const f of ["typedHandlers", "stores"]) assert.deepEqual(fromPacks(f), []);
   assert.throws(() => fromPacks("nope"), /unknown field/);
@@ -89,6 +89,8 @@ test("an augment row is held to the same strictness as a kind row", () => {
     [{ augment: ["doc-new"], resolve: f, surprise: 1 }, /unknown field surprise/],
     [{ augment: ["doc-new"], resolve: f, name: "x" }, /unknown field name/],
     [{ augment: ["doc-new"], afterApply: {} }, /afterApply has the wrong type/],
+    [{ augment: ["doc-new"], beforeApply: "x" }, /beforeApply has the wrong type/],
+    [{ augment: ["doc-new"], dedupe: 1 }, /dedupe has the wrong type/],
     [{ augment: [], validate: f }, /one to sixteen/],
     [{ augment: Array(17).fill("doc-new"), validate: f }, /one to sixteen/],
     [{ augment: [7], validate: f }, /unknown kind/],

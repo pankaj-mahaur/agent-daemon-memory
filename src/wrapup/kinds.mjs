@@ -34,7 +34,7 @@ import { fromPacks } from "../packs/registry.mjs";
 // "target": what a rejection and a repeat are keyed by), writesMemory (the review shows the memory file path).
 // The core kinds' slot functions are bound by the module that owns the code (bindKind), so this file stays
 // a leaf. A pack adds rows through its own src/packs/<pack>/index.mjs `kinds`: a row defines a new kind, an
-// `{augment:[names], validate?, resolve?, beforeApply?, afterApply?}` row adds checks (beforeApply: a last check at apply, before the write) or a post-apply step to existing ones.
+// `{augment:[names], validate?, resolve?, dedupe?, beforeApply?, afterApply?}` row adds checks (beforeApply: a last check at apply, before the write; dedupe: a new-skill draft the check says repeats an existing skill, which the resolver then turns into an edit of it) or a post-apply step to existing ones.
 
 const CORE = {
   "skill-new": { tier: "C", family: "skill", needs: "body", label: "new skill", steers: true, keyBy: "new" },
@@ -89,8 +89,8 @@ function checkPackRow(row, pack, taken) {
 }
 
 const isAugment = (item) => !!item && Array.isArray(item.augment);
-const AUGMENT_KEYS = new Set(["augment", "validate", "resolve", "beforeApply", "afterApply"]);
-const AUGMENT_PHASES = Object.freeze(["validate", "resolve", "beforeApply", "afterApply"]);
+const AUGMENT_KEYS = new Set(["augment", "validate", "resolve", "dedupe", "beforeApply", "afterApply"]);
+const AUGMENT_PHASES = Object.freeze(["validate", "resolve", "dedupe", "beforeApply", "afterApply"]);
 /** The only fields a resolve augment may add to a proposal (`{ ok: true, stamp: { gate } }`): data the record's signature then covers. */
 export const STAMP_KEYS = Object.freeze(["gate"]);
 
@@ -103,7 +103,7 @@ function checkAugmentRow(item, pack, rows) {
     if (typeof n !== "string" || !rows.has(n)) throw new Error(`${where}: augments an unknown kind ${JSON.stringify(n)}`);
   }
   for (const ph of AUGMENT_PHASES) if (item[ph] !== undefined && typeof item[ph] !== "function") throw new Error(`${where}: ${ph} has the wrong type`);
-  if (!AUGMENT_PHASES.some((ph) => typeof item[ph] === "function")) throw new Error(`${where}: it has no function (validate, resolve, beforeApply or afterApply)`);
+  if (!AUGMENT_PHASES.some((ph) => typeof item[ph] === "function")) throw new Error(`${where}: it has no function (validate, resolve, dedupe, beforeApply or afterApply)`);
 }
 
 /** A deep-frozen copy: what an augment is handed, so it can read a proposal and never change the one the loop keeps. */
@@ -153,7 +153,7 @@ function rebuild(extra = []) {
     if (!isAugment(item)) continue;
     checkAugmentRow(item, pack, rows);
     for (const n of item.augment) {
-      aug.push({ pack, kind: n, validate: item.validate, resolve: item.resolve, beforeApply: item.beforeApply, afterApply: item.afterApply });
+      aug.push({ pack, kind: n, validate: item.validate, resolve: item.resolve, dedupe: item.dedupe, beforeApply: item.beforeApply, afterApply: item.afterApply });
     }
   }
   // No prototype: a kind name is looked up as an own key only ("toString" is not a kind).
@@ -193,7 +193,7 @@ export const digestGroup = (kind) => KINDS[kind]?.pack ?? GROUP[KINDS[kind]?.fam
 
 /** The row's function (or table) for a slot; undefined when the kind has none. */
 export const slotOf = (kind, slot) => KINDS[kind]?.[slot];
-/** The augment rows' functions for one phase ("validate" | "resolve" | "beforeApply" | "afterApply") on one kind, in pack order. */
+/** The augment rows' functions for one phase ("validate" | "resolve" | "dedupe" | "beforeApply" | "afterApply") on one kind, in pack order. */
 export const augmentsFor = (kind, phase) => AUGMENTS_NOW.filter((a) => a.kind === kind && typeof a[phase] === "function").map((a) => a[phase]);
 
 /**
