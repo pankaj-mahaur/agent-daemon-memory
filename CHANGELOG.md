@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Security
+
+- **Self-protect: script files and paths built from parts.** A script the line runs (`bash x.sh`, `sh ./x.sh`, `./x.sh`, `source x.sh`, `. x.sh`, `python x.py`, `node x.mjs`, `perl x.pl`) is read when it is a small file (64 KB or less) and judged: a shell script's lines as the line's own commands, other code by the delete-beside-a-protected-folder rule. A script written earlier on the same line (`echo … > x.sh`, a heredoc into a file, `tee`) is judged by what was written. A path built from parts on the line (`D=.cl; rm -rf ~/${D}aude`, `printf -v p '%s' ~/.claude`, `p=$(echo ~/.cl)aude`) is judged with the known parts filled in. Both only deny: ordinary scripts and commands are not asked about.
 - Faster Stop hook: the verify fingerprint's git calls now start as soon as the hook has read its payload, so they run while
   the rest of the hook loads instead of after it. Same calls, same fresh index; a start the Stop never uses is cancelled. It goes through verify-stop's own gates
   (`shouldFingerprint`), so a Stop with stopcheck off, a read-only or plan-only mode or a too-big folder runs no git.
