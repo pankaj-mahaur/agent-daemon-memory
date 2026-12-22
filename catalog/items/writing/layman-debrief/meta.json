@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "id": "layman-debrief",
+  "kind": "workflow",
+  "title": "Layman debrief",
+  "summary": "Four plain lines about the work just done. Use when you want the simple version.",
+  "description": "A short plain-language digest of what was just done, four lines you can read in ten seconds: what it was, what changed, how to check, what is left for you. Typed only.",
+  "use_when": [
+    "you want the simple version of work just done"
+  ],
+  "not_for": [
+    {
+      "text": "a message to someone else",
+      "use": "stakeholder-message"
+    },
+    {
+      "text": "where the whole task stands",
+      "use": "progress-check"
+    }
+  ],
+  "category": "writing",
+  "sub": "messages-and-status",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "communicate"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [],
+  "delivery": "typed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "1b8c3818"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

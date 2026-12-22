@@ -41,7 +41,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { closure, copyRuntimeFile, HOOK_ENTRIES } from "./build-memory-package.mjs";
+import { closure, copyRuntimeFile, HOOK_ENTRIES, writeCatalogData } from "./build-memory-package.mjs";
 import { PRODUCT, pinnedCommand } from "../src/product.mjs";
 import { renderAll } from "./render-copy.mjs";
 import { renderSkill } from "../src/hosts/skill-formats.mjs";
@@ -404,6 +404,7 @@ function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code",
   writeVerifyPackReferences(plugin);
   writePackSkills(plugin);
   writeAgents(plugin);
+  writeCatalogData(plugin);
   fs.writeFileSync(path.join(plugin, "README.md"), pluginReadme(version, hookForm));
   fs.writeFileSync(path.join(plugin, ".claude-plugin", "icon.png"), iconPng());
   fs.writeFileSync(

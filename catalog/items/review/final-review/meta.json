@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "id": "final-review",
+  "kind": "skill",
+  "title": "Final review",
+  "summary": "Senior sign-off on a task's diff with one verdict. Use when work is ready to commit or merge.",
+  "description": "Use before commit, merge or deploy: senior sign-off on the task's diff in any stack. Review first, fix only blockers and should-fixes, label the evidence, give one verdict.",
+  "use_when": [
+    "a diff is about to be committed, merged or deployed"
+  ],
+  "not_for": [
+    {
+      "text": "closing a findings list that already exists",
+      "use": "audit-sweep"
+    }
+  ],
+  "category": "review",
+  "sub": "sign-off",
+  "also": [
+    "ship"
+  ],
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "review"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [
+    "git",
+    "shell"
+  ],
+  "delivery": "listed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "f06dd6b9"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

@@ -43,7 +43,7 @@ git push -u origin <branch>
 
 ## Done means
 
-A reader of the docs would describe the system the way the code now behaves.
+A reader of the docs would describe the system the way the code now behaves. Hand any lesson worth keeping to wrap-up.
 
 ## Failure modes
 

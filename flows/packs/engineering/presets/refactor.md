@@ -38,4 +38,4 @@ Target: $ARGUMENTS
 
 ## Done means
 
-The suite and the real paths behave exactly as before, the target shape from phase 3 exists, and the side list of bugs found is handed over.
+The suite and the real paths behave exactly as before, the target shape from phase 3 exists, and the side list of bugs found is handed over. Hand any lesson worth keeping to wrap-up.

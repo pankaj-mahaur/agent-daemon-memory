@@ -1,0 +1,655 @@
+{
+  "schema": 1,
+  "shelves": [
+    {
+      "id": "think-and-plan",
+      "n": 1,
+      "title": "Think and plan",
+      "blurb": "Find out, specify, decide.",
+      "categories": [
+        "discover"
+      ]
+    },
+    {
+      "id": "make",
+      "n": 2,
+      "title": "Make",
+      "blurb": "Build the product and what goes into it.",
+      "categories": [
+        "build",
+        "backend",
+        "ai-apps",
+        "frontend",
+        "design",
+        "media",
+        "video"
+      ]
+    },
+    {
+      "id": "prove-and-protect",
+      "n": 3,
+      "title": "Prove and protect",
+      "blurb": "Find faults, test, review and secure.",
+      "categories": [
+        "debug",
+        "test",
+        "review",
+        "security"
+      ]
+    },
+    {
+      "id": "deliver-and-run",
+      "n": 4,
+      "title": "Deliver and run",
+      "blurb": "Ship it and keep it running.",
+      "categories": [
+        "ship",
+        "workspace"
+      ]
+    },
+    {
+      "id": "communicate-and-grow",
+      "n": 5,
+      "title": "Communicate and grow",
+      "blurb": "Tell people and reach them.",
+      "categories": [
+        "marketing",
+        "writing"
+      ]
+    },
+    {
+      "id": "agents-and-memory",
+      "n": 6,
+      "title": "Agents and memory",
+      "blurb": "Run agents well and keep what was learned.",
+      "categories": [
+        "agent-craft",
+        "conduct",
+        "record",
+        "learn",
+        "adapt"
+      ]
+    }
+  ],
+  "categories": {
+    "discover": {
+      "shelf": "think-and-plan",
+      "title": "Discover",
+      "blurb": "Research, orienting in a repo, specifying, deciding, backlog work.",
+      "subs": {
+        "research": {
+          "title": "Research",
+          "blurb": "Recon, wide sweeps, competitor study, search-first habits, tool guides for finding things."
+        },
+        "orient": {
+          "title": "Orient",
+          "blurb": "Start a project, adopt a repo, agent and scope briefs."
+        },
+        "specify": {
+          "title": "Specify",
+          "blurb": "Grill an idea, write a PRD, split into issues, plan files and step briefs."
+        },
+        "decide": {
+          "title": "Decide",
+          "blurb": "Option matrices, councils, premortems, decision tables, prioritisation methods."
+        },
+        "backlog": {
+          "title": "Backlog",
+          "blurb": "Backlog grooming, issue triage, now-next-later, out-of-scope log."
+        }
+      }
+    },
+    "build": {
+      "shelf": "make",
+      "title": "Build",
+      "blurb": "Implementing, part-by-part delivery, patterns, refactors, cross-platform work.",
+      "subs": {
+        "implementation": {
+          "title": "Implementation",
+          "blurb": "Implement a feature end to end, incremental delivery, safe scripted edits."
+        },
+        "part-delivery": {
+          "title": "Part delivery",
+          "blurb": "Build in parts: part brief, part checks, fresh-eyes review, definition of done, seed pitfall learnings."
+        },
+        "patterns": {
+          "title": "Patterns",
+          "blurb": "Error handling, ports and adapters, contracts, schema-driven content."
+        },
+        "refactor-and-migrate": {
+          "title": "Refactor and migrate",
+          "blurb": "Refactor, strangler migration, upgrade train, tidy deltas."
+        },
+        "cross-platform": {
+          "title": "Cross-platform",
+          "blurb": "Portability checklists, multi-platform parity."
+        }
+      }
+    },
+    "backend": {
+      "shelf": "make",
+      "title": "Backend",
+      "blurb": "Data, services, stack cards, data and ML hygiene.",
+      "subs": {
+        "data": {
+          "title": "Data",
+          "blurb": "Data model design, schema change, backfill, backup and restore, caching."
+        },
+        "services": {
+          "title": "Services",
+          "blurb": "API design, webhooks, background jobs, rate limits, notifications."
+        },
+        "stack-cards": {
+          "title": "Stack cards",
+          "blurb": "One-page cards for a runtime or framework (Python, Node, Django, Postgres)."
+        },
+        "data-ml": {
+          "title": "Data and ML",
+          "blurb": "Training hygiene and data-science habits (growth area)."
+        }
+      }
+    },
+    "ai-apps": {
+      "shelf": "make",
+      "title": "AI apps",
+      "blurb": "RAG, LLM features, tool servers, realtime voice apps.",
+      "subs": {
+        "rag-and-llm": {
+          "title": "RAG and LLM",
+          "blurb": "RAG pipeline, grounded answers, retrieval diagnosis, LLM cost plan."
+        },
+        "mcp-and-tools": {
+          "title": "MCP and tools",
+          "blurb": "Build a tool server, tool contracts for LLM apps."
+        },
+        "voice-and-realtime": {
+          "title": "Voice and realtime",
+          "blurb": "Pitfalls of realtime voice agents."
+        }
+      }
+    },
+    "frontend": {
+      "shelf": "make",
+      "title": "Frontend",
+      "blurb": "UI engineering and quality, design-to-code, accessibility, performance.",
+      "subs": {
+        "ui-engineering": {
+          "title": "UI engineering",
+          "blurb": "Build screens and components, stack notes, chat UI conventions."
+        },
+        "ui-quality": {
+          "title": "UI quality",
+          "blurb": "UI states, forms, anti-generic checks, responsive fit, section parity."
+        },
+        "design-to-code": {
+          "title": "Design to code",
+          "blurb": "Design file to page, pixel fidelity, asset export, extraction traps."
+        },
+        "accessibility": {
+          "title": "Accessibility",
+          "blurb": "Scan, fix, verify for WCAG 2.2 AA, reduced-motion audit, regression traps."
+        },
+        "performance": {
+          "title": "Performance",
+          "blurb": "Web performance baseline and pass, animation cost, responsive images."
+        }
+      }
+    },
+    "design": {
+      "shelf": "make",
+      "title": "Design",
+      "blurb": "Design systems, brand, decks and documents, design review, visual reference data.",
+      "subs": {
+        "design-system": {
+          "title": "Design system",
+          "blurb": "Tokens, components, design contract, multi-theme."
+        },
+        "brand-and-identity": {
+          "title": "Brand and identity",
+          "blurb": "Brand kit, logo direction, identity deliverables, brand guidelines."
+        },
+        "documents-and-decks": {
+          "title": "Documents and decks",
+          "blurb": "Slide decks, portfolio pieces, infographics, HTML decks."
+        },
+        "design-review": {
+          "title": "Design review",
+          "blurb": "Design critic, critique rubric, drift review."
+        },
+        "visual-reference": {
+          "title": "Visual reference",
+          "blurb": "Font pairings, chart picker, layout recipes, visual style tables."
+        }
+      }
+    },
+    "media": {
+      "shelf": "make",
+      "title": "Media",
+      "blurb": "Still images, audio, AI generation craft, asset handling, synthetic-media safety.",
+      "subs": {
+        "image": {
+          "title": "Image",
+          "blurb": "Image prompting and editing craft, product shots, image campaigns."
+        },
+        "audio": {
+          "title": "Audio",
+          "blurb": "Voiceover, music for video, audio cleanup, voice settings, loudness check."
+        },
+        "ai-generation": {
+          "title": "AI generation",
+          "blurb": "Model notes, negative prompts, hosted-media API pattern, prompt drift check."
+        },
+        "media-production": {
+          "title": "Media production",
+          "blurb": "Making and planning workflows: demo recording, footage edit, proof script, concept pitch, parallel scene build, screen-recording polish, explainer-from-document chain, wizard."
+        },
+        "media-delivery": {
+          "title": "Media delivery",
+          "blurb": "Release and upload packs, platform specs, channel router, localize-and-release chain."
+        },
+        "media-assets": {
+          "title": "Media assets",
+          "blurb": "Asset ledger, generation log, brand rules file, toolkit and recipe references, QA reviewer."
+        },
+        "media-safety": {
+          "title": "Media safety",
+          "blurb": "Disclosure and consent gate, no faked proof, claim-proof checker, proof templates, trustworthy text in frame."
+        }
+      }
+    },
+    "video": {
+      "shelf": "make",
+      "title": "Video",
+      "blurb": "Video pipelines, video craft, captions and audio for video, programmatic video, delivery.",
+      "subs": {
+        "video-pipelines": {
+          "title": "Video pipelines",
+          "blurb": "Long-form, short-form, explainer, UGC-style ad, idea to published clip."
+        },
+        "video-craft": {
+          "title": "Video craft",
+          "blurb": "Video design spec, video prompt director, camera and motion vocabulary."
+        },
+        "captions-and-audio": {
+          "title": "Captions and audio",
+          "blurb": "Caption pass, audio mix for video."
+        },
+        "programmatic-video": {
+          "title": "Programmatic video",
+          "blurb": "Frame-driven rendering, deterministic render contract, code-based video rules."
+        },
+        "post-and-delivery": {
+          "title": "Post and delivery",
+          "blurb": "Render QA, thumbnails, localization."
+        }
+      }
+    },
+    "debug": {
+      "shelf": "prove-and-protect",
+      "title": "Debug",
+      "blurb": "Triage, diagnosis, bug-class gotchas.",
+      "subs": {
+        "triage": {
+          "title": "Triage",
+          "blurb": "Fixed-order triage, blank-screen and build-failure triage, bug report and bug spec."
+        },
+        "diagnoses": {
+          "title": "Diagnoses",
+          "blurb": "Diagnosis loops for intermittent failures, performance regressions, bisecting."
+        },
+        "gotchas": {
+          "title": "Gotchas",
+          "blurb": "Bug-class catalog, symptom catalog, log-reading guide, background-job traps."
+        }
+      }
+    },
+    "test": {
+      "shelf": "prove-and-protect",
+      "title": "Test",
+      "blurb": "Test-first, suites, stack kits, verification, traps, real-user checks, flakes.",
+      "subs": {
+        "tdd-and-suites": {
+          "title": "TDD and suites",
+          "blurb": "Test-first loop, test harden, backfill, test plan and policy."
+        },
+        "stack-test-kits": {
+          "title": "Stack test kits",
+          "blurb": "Testing kits per stack: Python, JS/TS, Django, mobile, API, end-to-end."
+        },
+        "verification": {
+          "title": "Verification",
+          "blurb": "Evidence labels, verification rules, proof by change type, scorecards."
+        },
+        "traps": {
+          "title": "Traps",
+          "blurb": "Trap tables: vacuous tests, CI and pipelines, data and migrations, UI and media."
+        },
+        "browser-and-real-user": {
+          "title": "Browser and real user",
+          "blurb": "Browser QA pass, click-path audit, exploratory QA, before/after visual check."
+        },
+        "ci-and-flakes": {
+          "title": "CI and flakes",
+          "blurb": "Flake hunt, test isolation, CI test-failure patterns, CI pipeline audit."
+        }
+      }
+    },
+    "review": {
+      "shelf": "prove-and-protect",
+      "title": "Review",
+      "blurb": "Sign-off, review lenses, audits, audit ledgers.",
+      "subs": {
+        "sign-off": {
+          "title": "Sign off",
+          "blurb": "Final review, deep review, PR review craft."
+        },
+        "lenses": {
+          "title": "Lenses",
+          "blurb": "Reviewer roles and lens cards (correctness, test gap, product, privacy)."
+        },
+        "audits": {
+          "title": "Audits",
+          "blurb": "Audit sweep, estate audit, readiness audit, dependency, performance and dead-code audits."
+        },
+        "review-ledgers": {
+          "title": "Review ledgers",
+          "blurb": "Audit progress, review registry, claims check."
+        }
+      }
+    },
+    "security": {
+      "shelf": "prove-and-protect",
+      "title": "Security",
+      "blurb": "App security, secrets and incidents, threat work, platform security, compliance, gated reverse engineering.",
+      "subs": {
+        "appsec": {
+          "title": "Appsec",
+          "blurb": "Security audit, web app security patterns, appsec checklists, dependency hygiene."
+        },
+        "secrets-and-incidents": {
+          "title": "Secrets and incidents",
+          "blurb": "Secrets handling, secret-leak response, compromise response, disclosure playbook."
+        },
+        "threat-and-testing": {
+          "title": "Threat and testing",
+          "blurb": "Lite threat model, authorisation test matrix, mock audit."
+        },
+        "platform-security": {
+          "title": "Platform security",
+          "blurb": "Mobile, cloud, LLM-app, crypto and web3 checklists."
+        },
+        "compliance-frameworks": {
+          "title": "Compliance frameworks",
+          "blurb": "Compliance readiness, framework maps, audit prep, policy templates, not-advice block."
+        },
+        "reverse-engineering": {
+          "title": "Reverse engineering",
+          "blurb": "Gated: authorised-use gate, artifact investigation, static analysis of apps."
+        }
+      }
+    },
+    "ship": {
+      "shelf": "deliver-and-run",
+      "title": "Ship",
+      "blurb": "Git and worktrees, release, CI/CD, deploy, servers, incidents and watch.",
+      "subs": {
+        "git-and-worktrees": {
+          "title": "Git and worktrees",
+          "blurb": "Branch policy, commit shape, merge safely, accident recovery, worktree lifecycle."
+        },
+        "release": {
+          "title": "Release",
+          "blurb": "Release cut, rollback, public-release sanitising, pre-push sync."
+        },
+        "ci-cd": {
+          "title": "CI/CD",
+          "blurb": "CI bootstrap, pipeline starter, git hooks starter (printed, never installed)."
+        },
+        "deploy": {
+          "title": "Deploy",
+          "blurb": "Deploy safely, rollout strategy, feature-flag rollout, env parity."
+        },
+        "servers-and-infra": {
+          "title": "Servers and infra",
+          "blurb": "Server change, DNS and TLS change, provisioning, backups, edge and CDN gotchas."
+        },
+        "incident-and-watch": {
+          "title": "Incident and watch",
+          "blurb": "Post-deploy watch, incident postmortem, spend guard."
+        }
+      }
+    },
+    "workspace": {
+      "shelf": "deliver-and-run",
+      "title": "Workspace",
+      "blurb": "The user's shell, OS and dev machine.",
+      "subs": {
+        "shell-and-os": {
+          "title": "Shell and OS",
+          "blurb": "Safe commands per OS, line endings, shell gotchas."
+        },
+        "dev-environment": {
+          "title": "Dev environment",
+          "blurb": "Dev machine checklist, process and port hygiene, environment health."
+        },
+        "local-services": {
+          "title": "Local services",
+          "blurb": "Detached runs, tunnel supervision, disk and log checks."
+        }
+      }
+    },
+    "marketing": {
+      "shelf": "communicate-and-grow",
+      "title": "Marketing",
+      "blurb": "Positioning and launch, SEO, content and social, paid and outbound, lifecycle, conversion, listings.",
+      "subs": {
+        "positioning-and-launch": {
+          "title": "Positioning and launch",
+          "blurb": "Positioning card, launch plan, launch checklist, press kit."
+        },
+        "seo-and-search": {
+          "title": "SEO and search",
+          "blurb": "SEO audit, keyword map, technical SEO, schema markup, local SEO, AI-search optimisation."
+        },
+        "content-and-social": {
+          "title": "Content and social",
+          "blurb": "Content plan, content calendar, social week, newsletter, crosspost."
+        },
+        "paid-and-outbound": {
+          "title": "Paid and outbound",
+          "blurb": "Ad campaign, ad copy templates, cold outreach, outreach frameworks."
+        },
+        "lifecycle-and-retention": {
+          "title": "Lifecycle and retention",
+          "blurb": "Email lifecycle, churn save flow, referral and community, review generation."
+        },
+        "conversion-and-analytics": {
+          "title": "Conversion and analytics",
+          "blurb": "CRO audit, funnel diagnosis, experiments, attribution audit, tracking plan."
+        },
+        "listings-and-stores": {
+          "title": "Listings and stores",
+          "blurb": "App-store optimisation, directory submissions, store specs."
+        }
+      }
+    },
+    "writing": {
+      "shelf": "communicate-and-grow",
+      "title": "Writing",
+      "blurb": "Long-form and reports, voice and style, dictated input, messages, editing, education.",
+      "subs": {
+        "long-form-and-reports": {
+          "title": "Long form and reports",
+          "blurb": "Article pipeline, report build, case study brief, content brief."
+        },
+        "voice-and-style": {
+          "title": "Voice and style",
+          "blurb": "Voice profile, draft in voice, plain-language rewrite, banned phrases."
+        },
+        "dictated-input": {
+          "title": "Dictated input",
+          "blurb": "Restate and edit dictated text, mishear dictionary."
+        },
+        "messages-and-status": {
+          "title": "Messages and status",
+          "blurb": "Stakeholder message, progress check, layman debrief, message shapes."
+        },
+        "editing-and-checks": {
+          "title": "Editing and checks",
+          "blurb": "Edit sweeps, slop check, claims review, publish checklist, localization pass, site-content operations (content edit, collection entry, gated publish)."
+        },
+        "education": {
+          "title": "Education",
+          "blurb": "Curriculum build, learning items (growth area)."
+        }
+      }
+    },
+    "agent-craft": {
+      "shelf": "agents-and-memory",
+      "title": "Agent craft",
+      "blurb": "Delegation, parallel work, loops, roles and lenses, context and cost, evals, tools and prompts, parameter sets.",
+      "subs": {
+        "delegation": {
+          "title": "Delegation",
+          "blurb": "Delegation brief, fanout rules, wave dispatch, delegated-output check."
+        },
+        "parallel-work": {
+          "title": "Parallel work",
+          "blurb": "Lanes, lane board, team roster, parallel builder rules."
+        },
+        "loops": {
+          "title": "Loops",
+          "blurb": "Bounded loop, nudge loop, plan loop, review until dry, loop state, unattended-run checklist."
+        },
+        "roles-and-lenses": {
+          "title": "Roles and lenses",
+          "blurb": "Generic role cards (interviewer, fact-checker, arbiter, scribe)."
+        },
+        "context-and-cost": {
+          "title": "Context and cost",
+          "blurb": "Context budget audit, model-tier routing, specialist routing."
+        },
+        "evals": {
+          "title": "Evals",
+          "blurb": "Eval first, eval spec, skill compliance probe, wiring smoke probe."
+        },
+        "tools-and-prompts": {
+          "title": "Tools and prompts",
+          "blurb": "Agent tool design, prompt sharpening, answer depth, tool selection."
+        },
+        "parameters": {
+          "title": "Parameters",
+          "blurb": "Parameter sets for runs: size, stop, gate, panel, profile (one reference per family)."
+        }
+      }
+    },
+    "conduct": {
+      "shelf": "agents-and-memory",
+      "title": "Conduct",
+      "blurb": "Standing agreements, guardrails, work modes, conduct tooling.",
+      "subs": {
+        "agreements": {
+          "title": "Agreements",
+          "blurb": "Ask versus act, done means observed, communication contract, scope rules."
+        },
+        "guardrails": {
+          "title": "Guardrails",
+          "blurb": "Fences, git write gates, safe apply patch, read-only fence, subagent safety."
+        },
+        "modes": {
+          "title": "Modes",
+          "blurb": "Work modes guide, guided-mode playbook, autonomy contract."
+        },
+        "conduct-tools": {
+          "title": "Conduct tools",
+          "blurb": "Conduct doctor, enforcement ladder, conduct eval cases, starter learnings."
+        }
+      }
+    },
+    "record": {
+      "shelf": "agents-and-memory",
+      "title": "Record",
+      "blurb": "Session open and close, docs, decisions and logs, onboarding.",
+      "subs": {
+        "sessions": {
+          "title": "Sessions",
+          "blurb": "Open (bearings), close (log a session), compact carry, handoff, long-run continuity."
+        },
+        "docs": {
+          "title": "Docs",
+          "blurb": "Docs update, doc map, docs audit, docs bootstrap, write doc."
+        },
+        "decisions-and-logs": {
+          "title": "Decisions and logs",
+          "blurb": "Decision record, ADR template, deferral ledger, findings ledger."
+        },
+        "onboarding": {
+          "title": "Onboarding",
+          "blurb": "Onboard to a repo, code tour, onboarding guide, repo recon checklist."
+        }
+      }
+    },
+    "learn": {
+      "shelf": "agents-and-memory",
+      "title": "Learn",
+      "blurb": "Skill health, skill authoring, lesson routing, memory upkeep, session study, workflow analysis, catalog curation.",
+      "subs": {
+        "skill-health": {
+          "title": "Skill health",
+          "blurb": "Skill doctor, skill repair, skill stocktake, skill evals, defect checklist."
+        },
+        "skill-authoring": {
+          "title": "Skill authoring",
+          "blurb": "Skill author, skill writing guide, trigger writing rules, proposal review checklist."
+        },
+        "lesson-routing": {
+          "title": "Lesson routing",
+          "blurb": "Route a lesson, enforce it, distill rules, human-gated memory changes."
+        },
+        "memory-upkeep": {
+          "title": "Memory upkeep",
+          "blurb": "Consolidate memory, retest lessons, memory edit and forget semantics."
+        },
+        "session-study": {
+          "title": "Session study",
+          "blurb": "Study sessions: schema, baselines, fixtures, consent notice, metrics."
+        },
+        "workflow-analysis": {
+          "title": "Workflow analysis",
+          "blurb": "Workflow forensics, workflow interview, workflow shapes atlas."
+        },
+        "catalog-curation": {
+          "title": "Catalog curation",
+          "blurb": "Review a catalog update, source adoption rubric, third-party intake."
+        }
+      }
+    },
+    "adapt": {
+      "shelf": "agents-and-memory",
+      "title": "Adapt",
+      "blurb": "Fit the catalog to a project: study, find needs and gaps, build add-ons, maintain, connect.",
+      "subs": {
+        "study": {
+          "title": "Study",
+          "blurb": "Read-only study of a project: stack, field, commands, anchors; profile card."
+        },
+        "find": {
+          "title": "Find",
+          "blurb": "Needs interview, gap finding, gap register, question bank, field intake."
+        },
+        "build": {
+          "title": "Build",
+          "blurb": "Craft add-ons on catalog items, project skills, wire docs and instruction files."
+        },
+        "maintain": {
+          "title": "Maintain",
+          "blurb": "Refresh against catalog changes, tune-up, environment health, adapt ledger, quality gate for generated artifacts (rubric, critic)."
+        },
+        "connect": {
+          "title": "Connect",
+          "blurb": "The adapt front door, onboarding chain, recipe wiring, hostile-repo posture."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "id": "preview-share",
+  "kind": "skill",
+  "title": "Preview and share",
+  "summary": "Run a build and prepare a link that really opens. Use when work must be seen running.",
+  "description": "Use when work must be seen running: start or reuse a local server, confirm it really serves the page, and prepare a shareable preview, printing the share step for the user to run.",
+  "use_when": [
+    "work must be seen running by you or someone else"
+  ],
+  "not_for": [
+    {
+      "text": "a deploy to production",
+      "use": "ship-it"
+    }
+  ],
+  "category": "ship",
+  "sub": "deploy",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "ship",
+      "verify"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [
+    "shell",
+    "browser"
+  ],
+  "delivery": "listed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "f6d36945"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

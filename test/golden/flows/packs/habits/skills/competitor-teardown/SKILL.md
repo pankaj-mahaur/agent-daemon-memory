@@ -50,7 +50,7 @@ Targets: three established video tools, surface: the prompt-to-render flow. Stea
 
 ## Done means
 
-The plan can be written from the three-one-one output, each point marked SEEN or INFERRED.
+The plan can be written from the three-one-one output, each point marked SEEN or INFERRED. Hand any lesson worth keeping to wrap-up.
 
 ## Failure modes
 

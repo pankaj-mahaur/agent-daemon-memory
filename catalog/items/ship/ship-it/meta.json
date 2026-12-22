@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "id": "ship-it",
+  "kind": "preset",
+  "title": "Ship it",
+  "summary": "Take finished work live with a yes per action and proof. Use when work must reach production. Not for a plain commit and push, use commit-ship.",
+  "description": "Take finished work to a branch, a PR or production: pre-flight, a per-action yes, the project's own deploy path, and a live check that proves the new build answers. Prints the push command; never pushes. Typed only.",
+  "use_when": [
+    "finished work must go to a branch, a pull request or production"
+  ],
+  "not_for": [
+    {
+      "text": "a commit and push with no release steps",
+      "use": "commit-ship"
+    }
+  ],
+  "category": "ship",
+  "sub": "release",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "ship"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [
+    "git",
+    "shell"
+  ],
+  "siblings": [
+    {
+      "id": "commit-ship",
+      "note": "use for a commit and push with no release steps"
+    }
+  ],
+  "delivery": "typed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "16d7391b"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

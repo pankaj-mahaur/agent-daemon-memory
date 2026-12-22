@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "id": "bearings",
+  "kind": "preset",
+  "title": "Bearings",
+  "summary": "Recap where the work stands and name the next step. Use when a session starts or resumes.",
+  "description": "Get your bearings in a session: a short recap at the start, a where-are-we table in the middle, a clean close at the end. Reads the tree and the notes, starts nothing. Typed only.",
+  "use_when": [
+    "a session starts or resumes after a gap",
+    "you want a where-are-we table in the middle of a session"
+  ],
+  "not_for": [
+    {
+      "text": "a counted progress report",
+      "use": "progress-check"
+    },
+    {
+      "text": "closing the work",
+      "use": "wrap-up"
+    }
+  ],
+  "category": "record",
+  "sub": "sessions",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "define"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [
+    "git"
+  ],
+  "delivery": "typed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "6879d866"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

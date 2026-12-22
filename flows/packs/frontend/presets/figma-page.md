@@ -52,4 +52,4 @@ Design ambiguity, missing assets, and before any commit.
 
 ## Done means
 
-It matches the frames at all three widths, you have seen it, the build passes, and a shareable artefact exists.
+It matches the frames at all three widths, you have seen it, the build passes, and a shareable artefact exists. Hand any lesson worth keeping to wrap-up.

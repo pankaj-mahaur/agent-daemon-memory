@@ -59,6 +59,14 @@ jobs:
           node scripts/check-flows-imports.mjs
           node scripts/check-flows-pack.mjs
 
+      # The catalog's shrink-only and append-only checks compare with the commit this change starts from.
+      - name: Catalog check
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE"
+          node scripts/check-catalog.mjs --base "$BASE"
+
       - name: Package build
         run: npm run build
 
@@ -187,6 +195,11 @@ jobs:
         run: |
           node scripts/check-flows-imports.mjs
           node scripts/check-flows-pack.mjs
+
+      # The catalog's freshness moves with the clock, so only the nightly run asks for it.
+      - name: Catalog freshness
+        if: matrix.shard == '1/2'
+        run: node scripts/check-catalog.mjs --nightly
 
   # Flows run mechanics (flows plan O21): tools/spikes/flows/s-run.sh runs the snapshot / verify / apply /
   # undo git sequences on throwaway fixture repos (HOME and git's global config point into its scratch

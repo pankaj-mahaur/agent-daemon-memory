@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "id": "research",
+  "kind": "preset",
+  "title": "Research",
+  "summary": "Verify facts from real sources and recommend one option. Use when a question needs sources.",
+  "description": "Answer a question that needs real sources (which tool, which vendor, how others did it, is this claim true) with verified facts and one clear recommendation. Typed only.",
+  "use_when": [
+    "a choice of tool, vendor or approach needs real sources",
+    "a claim has to be checked"
+  ],
+  "not_for": [
+    {
+      "text": "a question about this codebase only",
+      "use": "recon"
+    }
+  ],
+  "category": "discover",
+  "sub": "research",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "define"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [
+    "web"
+  ],
+  "delivery": "typed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "c31a04be"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

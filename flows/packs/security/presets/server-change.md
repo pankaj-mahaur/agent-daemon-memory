@@ -47,4 +47,4 @@ Start read-only (the work mode below). Leave it only when you say go.
 
 ## Done means
 
-The change is verified from outside against the baseline, the backup is named, the rollback is written down, and the runbook exists.
+The change is verified from outside against the baseline, the backup is named, the rollback is written down, and the runbook exists. Hand any lesson worth keeping to wrap-up.

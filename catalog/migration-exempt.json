@@ -1,0 +1,287 @@
+{
+  "schema": 1,
+  "items": {
+    "adopt-repo": {
+      "tier": "curated",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "audit-sweep": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "backlog-grooming": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "bake-off": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "bearings": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "commit-ship": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "competitor-teardown": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "docs-update": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "figma-page": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "final-review": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "git-accident-recovery": {
+      "tier": "core",
+      "rules": [
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "git-etiquette": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "incident": {
+      "tier": "curated",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "layman-debrief": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "long-run-continuity": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "nudge-loop": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "preview-share": {
+      "tier": "core",
+      "rules": [
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "progress-check": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "recon": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "refactor": {
+      "tier": "curated",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "research": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "safe-scripted-edits": {
+      "tier": "curated",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "security-advisory-triage": {
+      "tier": "core",
+      "rules": [
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "server-change": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "server-ops-safety": {
+      "tier": "core",
+      "rules": [
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "session-docs-sync": {
+      "tier": "curated",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "ship-it": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "spend-guard": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "spike": {
+      "tier": "curated",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "stakeholder-message": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "tidy": {
+      "tier": "curated",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "ui-build": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "web-app-security-patterns": {
+      "tier": "core",
+      "rules": [
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "windows-safe-commands": {
+      "tier": "core",
+      "rules": [
+        "CK-42",
+        "CK-45",
+        "CK-88"
+      ]
+    },
+    "worktree-lifecycle": {
+      "tier": "core",
+      "rules": [
+        "CK-42",
+        "CK-88"
+      ]
+    },
+    "wrap-up": {
+      "tier": "core",
+      "rules": [
+        "CK-41",
+        "CK-42",
+        "CK-88"
+      ]
+    }
+  }
+}

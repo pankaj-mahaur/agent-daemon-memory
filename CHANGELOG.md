@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Catalog groundwork (in development, nothing reads it yet): `catalog/` holds the 36 content pack items with a build and a check, and the npm package and the Claude Code plugin carry the built data under `catalog/`. See [docs/catalog.md](docs/catalog.md).
+- The personal-content lint also reads `catalog/` and `.jsonl`, `.tsv` and `.txt` files, finds a private term inside a hyphen, underscore, camelCase or otherwise joined name, and keeps the `catalog-` prefix for the catalog's own skills.
+- The preview packs' 25 typed recipes now end by handing lessons to wrap-up.
+- Fix: the work-mode section of the preview packs' presets showed a template expression where the five work modes belong.
+
 ## 3.5.1
 
 The first `latest` release: 3.5.0 (the packs release) plus the follow-ups since. Upgrade with

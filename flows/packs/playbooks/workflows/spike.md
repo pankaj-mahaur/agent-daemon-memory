@@ -29,7 +29,7 @@ Time-box each spike (default 30 minutes). At the limit, report what was learned 
 
 ## Done means
 
-The plan's unknown is replaced by a recorded result, or by "this does not work, so the plan changes like this".
+The plan's unknown is replaced by a recorded result, or by "this does not work, so the plan changes like this". Hand any lesson worth keeping to wrap-up.
 
 ## Failure modes
 

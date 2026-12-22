@@ -29,22 +29,31 @@ test("flows sources, goldens and eval corpora hold no Hinglish, other-script tex
   assert.deepEqual(hits, []);
 });
 
-test("the owner's name appears in no flows source or golden (only a licence or author line outside them)", () => {
-  const files = [...walk("flows"), ...walk("test/golden/flows"), ...walk("bench/flows-evals")];
+test("the owner's name appears in no flows or catalog source or golden (only a licence or author line outside them)", () => {
+  const files = [...walk("flows"), ...walk("test/golden/flows"), ...walk("bench/flows-evals"), ...walk("catalog")];
   const hits = files.filter((f) => /\bpankaj\b|\bmahaur\b/i.test(fs.readFileSync(path.join(ROOT, f), "utf8")));
   assert.deepEqual(hits, []);
 });
 
-test("shipped flows text names no private plan section, decision id or coordinator note", () => {
+test("shipped flows and catalog text names no private plan section, decision id or coordinator note", () => {
   const code = (d) => walkAny(d);
   const files = [
-    ...code("src/flows"), ...code("src/skill-copy"), ...code("flows"), ...code("test/golden/flows"), ...code("bench/flows-evals"),
+    ...code("src/flows"), ...code("src/skill-copy"), ...code("flows"), ...code("catalog"), ...code("src/catalog"), ...code("test/golden/flows"), ...code("bench/flows-evals"),
     ...fs.readdirSync(path.join(ROOT, "src/memory")).filter((f) => /^flow-/.test(f)).map((f) => `src/memory/${f}`),
     "src/hooks/flows-verdict.mjs", "src/hooks/flows-skill-hints.mjs", "src/mcp/flow-tools.mjs", "scripts/build-host-packages.mjs", "scripts/build-flows-packs.mjs", "scripts/release-flows-check.mjs", "CHANGELOG.md", "docs/releasing.md",
   ];
   const PRIVATE = /plugin-skills-workflows|\b12 v16|\bv1[56]\.\d\b|\bFD\d{1,2}\b|\bM-D\d+\b|\bS-(?:FB|WF|PLUGIN|RUN|TAG|VX|MOCK|CAPTURE|SUBHOOK|TIER|INJECT)\b|[Cc]oordinator|\b\d\d §|§\s?\d|\(owner,? \d|owner decision/;
   const hits = [];
-  for (const f of files) fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").forEach((line, i) => PRIVATE.test(line) && hits.push(`${f}:${i + 1} ${line.trim().slice(0, 100)}`));
+  const scan = (list, re) => {
+    for (const f of list) fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").forEach((line, i) => re.test(line) && hits.push(`${f}:${i + 1} ${line.trim().slice(0, 100)}`));
+  };
+  scan(files, PRIVATE);
+  // The catalog's code also names no decision, part, milestone or wave id of its plan.
+  const catalogCode = [
+    ...code("src/catalog"), "scripts/check-catalog.mjs", "scripts/catalog-migrate-v1.mjs", "scripts/check-flows-personal.mjs", "testkit/catalog-tree.mjs",
+    ...fs.readdirSync(path.join(ROOT, "test")).filter((f) => /^catalog-.*\.test\.mjs$/.test(f)).map((f) => `test/${f}`),
+  ];
+  scan(catalogCode, /\b(?:D\d{1,2}|P\d{1,2}|M\d|W\d)\b|\b[Tt]he card (?:lets|says)\b|\bplan \d/);
   assert.deepEqual(hits, []);
 });
 

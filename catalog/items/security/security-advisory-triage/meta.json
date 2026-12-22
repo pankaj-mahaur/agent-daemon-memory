@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "id": "security-advisory-triage",
+  "kind": "skill",
+  "title": "Security advisory triage",
+  "summary": "Decide with evidence whether an advisory affects you. Use when an advisory or alert arrives.",
+  "description": "Use when an advisory, CVE, dependency alert or breach report arrives: decide per system, with evidence, whether you are affected, then plan the patch by exposure.",
+  "use_when": [
+    "an advisory, CVE, dependency alert or breach report arrives"
+  ],
+  "not_for": [
+    {
+      "text": "reviewing your own auth or form code",
+      "use": "web-app-security-patterns"
+    }
+  ],
+  "category": "security",
+  "sub": "appsec",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "operate"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [],
+  "delivery": "listed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "3b128534"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

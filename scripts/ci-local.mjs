@@ -78,8 +78,18 @@ export const STATIC_STEPS = [
   { name: "flows personal", args: ["scripts/check-flows-personal.mjs"] },
   { name: "flows imports", args: ["scripts/check-flows-imports.mjs"] },
   { name: "flows packs", args: ["scripts/check-flows-pack.mjs"] },
+  { name: "catalog", args: ["scripts/check-catalog.mjs"] },
   { name: "build", args: ["scripts/build-memory-package.mjs"] },
 ];
+
+/**
+ * --owner makes the private deny list required. That is asked of your own terminal (never of GitHub)
+ * when the catalog changed, or when there is no base to tell what changed.
+ */
+export function catalogArgs(changed) {
+  const touched = !changed || changed.some((f) => /^(catalog|evals\/catalog)\//.test(f));
+  return ["scripts/check-catalog.mjs", ...(touched ? ["--owner"] : [])];
+}
 
 export function parseArgs(argv) {
   const o = { quick: false, files: [], help: false, allowRealHome: false };
@@ -267,7 +277,7 @@ async function main() {
   }
 
   if (!partial) {
-    for (const s of STATIC_STEPS) results.push(run(s.name, s.args));
+    for (const s of STATIC_STEPS) results.push(run(s.name, s.name === "catalog" ? catalogArgs(changedFiles()) : s.args));
     if (hasClaude()) results.push(run("validate built trees", ["scripts/validate-built-trees.mjs"]));
     else console.log("\n== validate built trees: skipped (no claude CLI on PATH)");
   }

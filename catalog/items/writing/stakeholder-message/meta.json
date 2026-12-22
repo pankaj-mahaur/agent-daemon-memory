@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "id": "stakeholder-message",
+  "kind": "workflow",
+  "title": "Stakeholder message",
+  "summary": "A short plain message for someone else, ready to paste. Use when you need text to send.",
+  "description": "Text for someone else (a client, a lead, a colleague): a short plain message ready to paste, built from what the session already knows. You send it yourself. Typed only.",
+  "use_when": [
+    "you need text for a client, a lead or a colleague and will send it yourself"
+  ],
+  "not_for": [
+    {
+      "text": "a digest for yourself",
+      "use": "layman-debrief"
+    }
+  ],
+  "category": "writing",
+  "sub": "messages-and-status",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "communicate"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [],
+  "delivery": "typed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "ced42a3e"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

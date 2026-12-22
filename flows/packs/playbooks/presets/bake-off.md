@@ -39,7 +39,7 @@ Nothing is committed, pushed or deployed by this recipe.
 
 ## Done means
 
-The winner is the default everywhere it needs to be, the comparison table is saved, the losers are gone, and nothing is still costing money.
+The winner is the default everywhere it needs to be, the comparison table is saved, the losers are gone, and nothing is still costing money. Hand any lesson worth keeping to wrap-up.
 
 ## Failure modes
 

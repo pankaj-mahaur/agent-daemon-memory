@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "id": "backlog-grooming",
+  "kind": "workflow",
+  "title": "Backlog grooming",
+  "summary": "Add future work as rows and reconcile with what shipped. Use when listing work, not building it.",
+  "description": "While you are listing future work, not building it: add means append a row to the backlog, never plan or implement. Reconcile the list with what shipped on request. Typed only.",
+  "use_when": [
+    "you are listing or sorting future work and not building it",
+    "the list has to be reconciled with what shipped"
+  ],
+  "not_for": [
+    {
+      "text": "building or planning one of the items now",
+      "use": null
+    }
+  ],
+  "category": "discover",
+  "sub": "backlog",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "plan"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [],
+  "delivery": "typed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "85421451"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

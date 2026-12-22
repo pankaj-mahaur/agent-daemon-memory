@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "id": "progress-check",
+  "kind": "workflow",
+  "title": "Progress check",
+  "summary": "A short factual progress report from the files. Use when you ask where things stand.",
+  "description": "A short factual progress report read from the files and the tree: done, in progress, left, and what is blocked on you. A number, not a story. Typed only.",
+  "use_when": [
+    "you ask where things stand, what is left or whether it is done"
+  ],
+  "not_for": [
+    {
+      "text": "a plain-words digest of what changed",
+      "use": "layman-debrief"
+    }
+  ],
+  "category": "writing",
+  "sub": "messages-and-status",
+  "also": [
+    "record"
+  ],
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "communicate"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [],
+  "delivery": "typed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "91c378bb"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

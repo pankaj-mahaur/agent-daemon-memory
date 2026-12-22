@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "id": "spike",
+  "kind": "workflow",
+  "title": "Spike",
+  "summary": "Prove one unknown with throwaway code. Use when a plan depends on something not yet seen.",
+  "description": "Prove one unknown with throwaway code before the plan depends on it: one question, a scratch folder, the smallest thing that answers it, the result recorded. Typed only.",
+  "use_when": [
+    "a plan depends on one thing that has not been seen working"
+  ],
+  "not_for": [
+    {
+      "text": "a question the documents answer",
+      "use": "research"
+    },
+    {
+      "text": "comparing several working variants",
+      "use": "bake-off"
+    }
+  ],
+  "category": "build",
+  "sub": "refactor-and-migrate",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "define",
+      "build"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [
+    "shell"
+  ],
+  "delivery": "typed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "6a42094b"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

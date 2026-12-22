@@ -1,18 +1,19 @@
 #!/usr/bin/env node
-// Personal-content lint for the flows sources (plan 12, M-D10): nothing personal ships.
+// Personal-content lint for the flows and catalog sources: nothing personal ships.
 //
 //   node scripts/check-flows-personal.mjs [--root <dir>] [--json]
 //   npm run check:flows-personal
 //
-// Scans every .md, .json and .js file under flows/ (or --root) for:
+// Scans every text file (SCANNED) under flows/, catalog/ and evals/catalog/ (or --root) for:
 //   1. generic personal patterns: machine and home paths, drive letters, personal metadata
 //      fields (`author:`, `origin:` in a front matter block, an `author` key in JSON),
 //      third-person wording about a person ("he says", "his voice", "the owner"), text in
 //      another script, a Hinglish trigger phrase, a real address or login, an email;
 //   2. reserved names: an item may not take the name of a host built-in command, a memory
-//      verb or a memory typed command, so a bare /<name> never goes somewhere else;
+//      verb or a memory typed command, so a bare /<name> never goes somewhere else, nor the
+//      `catalog-` prefix, which belongs to the catalog's own plugin skills;
 //   3. private terms, from an untracked file named by AD_PRIVATE_DENYLIST (one term per line,
-//      `#` comments). Unset: the generic checks only. Set but unreadable: an error, never a
+//      `#` comments). A term also hits inside a hyphen, underscore or camelCase joined name. Unset: the generic checks only. Set but unreadable: an error, never a
 //      silent "clean". The terms are never listed in this repository: the list itself would
 //      leak them.
 //
@@ -21,11 +22,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { RESERVED, RESERVED_HOST, RESERVED_MEMORY, RESERVED_PREFIX } from "../src/catalog/build/reserved.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(HERE, "..");
 export const FLOWS_DIR = path.join(REPO_ROOT, "flows");
-export const SCANNED = Object.freeze([".md", ".json", ".js"]);
+/** What is read without --root. A folder that does not exist yet holds nothing. */
+export const SCAN_ROOTS = Object.freeze([FLOWS_DIR, path.join(REPO_ROOT, "catalog"), path.join(REPO_ROOT, "evals", "catalog")]);
+export const SCANNED = Object.freeze([".md", ".json", ".js", ".jsonl", ".tsv", ".txt"]);
+/** Folders that are not read, as [path ending, why]. */
+export const EXCLUDED = Object.freeze([["catalog/licenses", "third-party licence texts are kept word for word and name their own authors"]]);
 
 /** Generic personal patterns: [rule, regex, why]. No private names here (see the file header). */
 export const GENERIC_RULES = Object.freeze([
@@ -41,26 +47,10 @@ export const GENERIC_RULES = Object.freeze([
   ["email", /[\w.+-]+@(?!example\.)[\w-]+\.[a-z]{2,}/i, "an email address"],
 ]);
 
-/** Front matter lines that carry personal metadata. */
-const FRONT_FIELD = /^(?:author|origin|owner|created[_-]?by)\s*:/i;
+/** Front matter lines that carry personal metadata, also nested under `metadata:` with its prefixes. */
+const FRONT_FIELD = /^\s*(?:(?:catalog|evolve)[-_])?(?:author|origin|owner|created[_-]?by)\s*:/i;
 
-/**
- * Names no flows item may take: a bare `/<name>` would go to the host or to the memory plugin.
- * Host built-ins and bundled skills (the plan's list first), then the memory plugin's own names.
- */
-export const RESERVED_HOST = Object.freeze([
-  "loop", "review", "plan", "debug", "status", "verify", "ship", "init", "goal", "compact", "context", "clear", "memory",
-  "run", "batch", "simplify", "code-review", "schedule", "security-review", "steward", "update-config", "keybindings-help",
-  "claude-api", "workflow-authoring", "plugin-authoring", "fewer-permission-prompts",
-  "help", "model", "config", "cost", "usage", "resume", "rewind", "login", "logout", "doctor", "export", "mcp", "permissions",
-  "hooks", "agents", "skills", "plugin", "plugins", "bug", "vim", "theme", "add-dir", "release-notes", "pr-comments",
-  "output-style", "todos", "recap", "session", "sessions", "fast", "effort", "login", "terminal-setup", "statusline",
-]);
-export const RESERVED_MEMORY = Object.freeze([
-  "remember", "recall", "report", "forget", "restore", "mode", "verify-run", "verify-report", "verify-plan", "verify-trust", "verify-change",
-  "install", "setup", "accept", "repair", "uninstall", "learnings", "rules", "safety", "view", "mistakes",
-]);
-export const RESERVED = Object.freeze([...new Set([...RESERVED_HOST, ...RESERVED_MEMORY])].sort());
+export { RESERVED, RESERVED_HOST, RESERVED_MEMORY };
 /**
  * Names the flows plugin's own core items may keep, because they are only ever typed under the
  * plugin's own prefix (`/flow:plan`), never bare (11-LIBRARY-MAP 2.9). New library items get no such pass.
@@ -68,6 +58,28 @@ export const RESERVED = Object.freeze([...new Set([...RESERVED_HOST, ...RESERVED
 export const NAMESPACED_OK = Object.freeze(["plan"]);
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The words of a camel case name apart, so that it does not hide a term. */
+const loose = (s) => s.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z])([A-Z][a-z])/g, "$1 $2");
+// Only letters and digits make a word longer: a term beside "-" or "_" is still that term.
+const word = (term) => new RegExp(`(?<![A-Za-z0-9])${esc(term)}(?![A-Za-z0-9])`, "i");
+/** What may stand between the words of one name, or nothing at all. */
+const JOINS = "[\\s._/-]*";
+
+function privateRule(term) {
+  const written = word(term);
+  const parts = loose(term).split(/[\s._/-]+/).filter(Boolean);
+  const whole = parts.join("");
+  // Short words glued together are everyday words ("go to", "goto"), so the glued forms need 6 characters.
+  // A shorter name still hits with a separator between its words.
+  const long = whole.length >= 6;
+  const between = long ? JOINS : JOINS.replace(/\*$/, "+");
+  const spelled = parts.length > 1 ? new RegExp(`(?<![A-Za-z0-9])${parts.map(esc).join(between)}(?:e?s)?(?![A-Za-z0-9])`, "i") : word(loose(term));
+  // The other way round: the term is one word and the text splits it with "-", "_", "." or "/".
+  const glued = long ? word(whole) : null;
+  const hit = (line) => written.test(line) || spelled.test(line) || spelled.test(loose(line)) || !!glued?.test(line.replace(/(?<=[A-Za-z0-9])[-_./](?=[A-Za-z0-9])/g, ""));
+  return ["private-term", hit, "a private term from the local denylist"];
+}
 
 /** The private terms from the file named by AD_PRIVATE_DENYLIST. Unset: []. Set but unreadable: throws. */
 export function loadPrivateDenylist(file = process.env.AD_PRIVATE_DENYLIST) {
@@ -78,14 +90,14 @@ export function loadPrivateDenylist(file = process.env.AD_PRIVATE_DENYLIST) {
 /** Findings for one file's text: [{ file, line, rule, message, text }]. */
 export function scanText(file, text, privateTerms = []) {
   const out = [];
-  const rules = [...GENERIC_RULES, ...privateTerms.map((t) => [`private-term`, new RegExp(`(?<![\\w-])${esc(t)}(?![\\w-])`, "i"), "a private term from the local denylist"])];
+  const rules = [...GENERIC_RULES.map(([rule, re, message]) => [rule, (line) => re.test(line), message]), ...privateTerms.map(privateRule)];
   const lines = String(text).replace(/\r\n/g, "\n").split("\n");
   let inFront = file.endsWith(".md") && lines[0] === "---";
   lines.forEach((line, i) => {
     if (inFront && i > 0 && line === "---") inFront = false;
     else if (inFront && i > 0 && FRONT_FIELD.test(line)) out.push({ file, line: i + 1, rule: "personal-field", message: "a personal metadata field in front matter (provenance lives in pack.json)", text: line.trim().slice(0, 120) });
-    if (file.endsWith(".json") && /"author"\s*:/.test(line)) out.push({ file, line: i + 1, rule: "personal-field", message: "an author field", text: line.trim().slice(0, 120) });
-    for (const [rule, re, message] of rules) if (re.test(line)) out.push({ file, line: i + 1, rule, message, text: line.trim().slice(0, 120) });
+    if (/\.jsonl?$/.test(file) && /"author"\s*:/.test(line)) out.push({ file, line: i + 1, rule: "personal-field", message: "an author field", text: line.trim().slice(0, 120) });
+    for (const [rule, hits, message] of rules) if (hits(line)) out.push({ file, line: i + 1, rule, message, text: line.trim().slice(0, 120) });
   });
   return out;
 }
@@ -96,8 +108,9 @@ export function listFiles(root) {
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
       const p = path.join(dir, e.name);
-      if (e.isDirectory()) walk(p);
-      else if (SCANNED.includes(path.extname(e.name))) out.push(p);
+      if (e.isDirectory()) {
+        if (!EXCLUDED.some(([end]) => p.split(path.sep).join("/").endsWith(`/${end}`))) walk(p);
+      } else if (SCANNED.includes(path.extname(e.name))) out.push(p);
     }
   };
   if (fs.existsSync(root)) walk(root);
@@ -132,6 +145,7 @@ export function reservedNameHits(root) {
   for (const { file, name, core } of itemNames(root)) {
     if (core && NAMESPACED_OK.includes(name)) continue;
     if (RESERVED.includes(name)) out.push({ file, rule: "reserved-name", message: `${name} is a host built-in or a memory name: a bare /${name} would go there`, text: name });
+    if (name.startsWith(RESERVED_PREFIX)) out.push({ file, rule: "reserved-name", message: `${RESERVED_PREFIX}* is kept for the catalog's own plugin skills`, text: name });
   }
   return out;
 }
@@ -146,12 +160,16 @@ export function scanTree(root, { privateTerms = [] } = {}) {
 
 function main(argv) {
   const rootAt = argv.indexOf("--root");
-  const root = rootAt >= 0 ? path.resolve(argv[rootAt + 1]) : FLOWS_DIR;
+  const roots = rootAt >= 0 ? [path.resolve(argv[rootAt + 1])] : SCAN_ROOTS;
   const terms = loadPrivateDenylist();
-  const findings = scanTree(root, { privateTerms: terms });
-  if (argv.includes("--json")) console.log(JSON.stringify({ root, privateTerms: terms.length, findings }, null, 2));
+  // With several roots a finding says which one it is in.
+  const findings = roots.flatMap((root) => {
+    const at = roots.length > 1 ? `${path.relative(REPO_ROOT, root).split(path.sep).join("/")}/` : "";
+    return scanTree(root, { privateTerms: terms }).map((f) => ({ ...f, file: at + f.file }));
+  });
+  if (argv.includes("--json")) console.log(JSON.stringify({ roots, privateTerms: terms.length, findings }, null, 2));
   else {
-    console.log(`flows personal-content lint: ${listFiles(root).length} files; ${terms.length ? `${terms.length} private terms` : "generic patterns only (AD_PRIVATE_DENYLIST unset)"}`);
+    console.log(`personal-content lint: ${roots.reduce((n, root) => n + listFiles(root).length, 0)} files; ${terms.length ? `${terms.length} private terms` : "generic patterns only (AD_PRIVATE_DENYLIST unset)"}`);
     for (const f of findings) console.log(`  ${f.file}${f.line ? `:${f.line}` : ""} [${f.rule}] ${f.message}${f.text ? `: ${f.text}` : ""}`);
     console.log(findings.length ? `${findings.length} finding(s)` : "clean");
   }
@@ -162,7 +180,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (e) {
-    console.error(`flows personal-content lint: ${e.message}`);
+    console.error(`personal-content lint: ${e.message}`);
     process.exitCode = 2;
   }
 }

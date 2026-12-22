@@ -42,7 +42,7 @@ Guardrails block dangerous commands. This says what the good path looks like. It
 
 ## Done means
 
-The sync line is true and, if deployed, the live check passed. Otherwise the report says plainly which step did not happen.
+The sync line is true and, if deployed, the live check passed. Otherwise the report says plainly which step did not happen. Hand any lesson worth keeping to wrap-up.
 
 ## Failure modes
 

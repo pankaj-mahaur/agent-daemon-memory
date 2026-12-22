@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "id": "spend-guard",
+  "kind": "workflow",
+  "title": "Spend guard",
+  "summary": "Estimate, get a yes, start small and stop the meter. Use when anything is billed per run.",
+  "description": "Before and after anything billed per run or per hour (rented machines, paid APIs, rendering, cloud instances, agent budgets): estimate, get your yes, start small, stop the meter. Typed only.",
+  "use_when": [
+    "something is billed per run or per hour: rented machines, paid APIs, rendering, agent budgets"
+  ],
+  "not_for": [
+    {
+      "text": "work that costs nothing per run",
+      "use": null
+    }
+  ],
+  "category": "ship",
+  "sub": "incident-and-watch",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "operate"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [],
+  "delivery": "typed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "e28f9bca"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

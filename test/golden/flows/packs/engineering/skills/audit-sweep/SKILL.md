@@ -10,8 +10,7 @@ disable-model-invocation: true
 
 This recipe's default work mode: part-by-part. One concern per part; commit-each only as the user's own yes.
 
-Call the `memory_mode` tool (get) once, before anything else. Act only on a mode the user set: its answer says "set by you". A mode it says is "from your prompt" was only noticed in a prompt: it is a suggestion, offer it in one line and do not act on it. A mode it says was "set by the agent" counts only if it holds you back more (${TIGHTENING.join(
-)}); anything else from the tool is a suggestion too. If the tool is missing, run on the default above and say so.
+Call the `memory_mode` tool (get) once, before anything else. Act only on a mode the user set: its answer says "set by you". A mode it says is "from your prompt" was only noticed in a prompt: it is a suggestion, offer it in one line and do not act on it. A mode it says was "set by the agent" counts only if it holds you back more (plan-only, read-only, guided, part-by-part, step-through); anything else from the tool is a suggestion too. If the tool is missing, run on the default above and say so.
 
 The stricter mode wins (strictest first: read-only > guided > plan-only > step-through > part-by-part, loop and parallel (equal) > nonstop; commit-each and ship hold nothing back). The default never loosens a mode the user set, and a mode the user set never loosens the default.
 
@@ -70,4 +69,4 @@ Do not optimise a path whose contract or permissions are still wrong, and do not
 
 ## Done means
 
-Every row is fixed, deferred or declined with a reason, the progress file says so, and the final check passed.
+Every row is fixed, deferred or declined with a reason, the progress file says so, and the final check passed. Hand any lesson worth keeping to wrap-up.

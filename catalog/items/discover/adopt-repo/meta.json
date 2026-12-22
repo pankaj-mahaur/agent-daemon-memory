@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "id": "adopt-repo",
+  "kind": "preset",
+  "title": "Adopt repo",
+  "summary": "Evaluate an outside repository and take only what fits. Use when handed a repo, plugin or pack.",
+  "description": "Evaluate an outside repository, plugin or skill pack against your stack, then bring in only what fits: pinned, read first, tested and credited. Typed only.",
+  "use_when": [
+    "you are given an outside repository, plugin or skill pack and asked what can be used",
+    "a third-party collection should be brought into your own setup"
+  ],
+  "not_for": [
+    {
+      "text": "a plain dependency install",
+      "use": null
+    },
+    {
+      "text": "a study of competing products",
+      "use": "competitor-teardown"
+    }
+  ],
+  "category": "discover",
+  "sub": "orient",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "define"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [],
+  "delivery": "typed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "bdef6935"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

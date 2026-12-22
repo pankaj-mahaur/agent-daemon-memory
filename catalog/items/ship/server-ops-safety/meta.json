@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "id": "server-ops-safety",
+  "kind": "skill",
+  "title": "Server ops safety",
+  "summary": "Failure modes of hands-on server work and the safe way. Use when about to touch a live server.",
+  "description": "Use for hands-on work on a Linux server over SSH: process managers, systemd, nginx, env files, permissions, manual deploys, killing processes, limits. Failure modes and the safe way.",
+  "use_when": [
+    "hands-on work on a Linux server: process managers, web server, env files, permissions, limits"
+  ],
+  "not_for": [
+    {
+      "text": "a planned change that needs an audit, a backup and a runbook",
+      "use": "server-change"
+    }
+  ],
+  "category": "ship",
+  "sub": "servers-and-infra",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "operate"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [
+    "shell"
+  ],
+  "delivery": "listed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "c488c117"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

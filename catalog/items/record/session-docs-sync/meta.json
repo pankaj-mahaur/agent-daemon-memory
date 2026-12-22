@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "id": "session-docs-sync",
+  "kind": "skill",
+  "title": "Session docs sync",
+  "summary": "Route a session's outcomes and lessons into the docs. Use when a multi-step session ends.",
+  "description": "Use at the end of a multi-step session: re-read all of it, route outcomes, decisions and lessons to the right docs, update in place, and check the numbers agree.",
+  "use_when": [
+    "a multi-step session ends and its outcomes and lessons belong in documents"
+  ],
+  "not_for": [
+    {
+      "text": "one verified change that made documents stale",
+      "use": "docs-update"
+    }
+  ],
+  "category": "record",
+  "sub": "docs",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "communicate"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [
+    "git"
+  ],
+  "delivery": "listed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "2c56ac7c"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

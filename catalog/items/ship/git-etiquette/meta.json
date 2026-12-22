@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "id": "git-etiquette",
+  "kind": "skill",
+  "title": "Git etiquette",
+  "summary": "The good path for commits, branches and pushes. Use when committing, branching or pushing.",
+  "description": "Use around any commit, branch or push: look first, message-only by default, commit and push only on a go, stage by name, print a sync line.",
+  "use_when": [
+    "you commit, branch or push in a repository"
+  ],
+  "not_for": [
+    {
+      "text": "undoing a mistake",
+      "use": "git-accident-recovery"
+    },
+    {
+      "text": "worktree housekeeping",
+      "use": "worktree-lifecycle"
+    }
+  ],
+  "category": "ship",
+  "sub": "git-and-worktrees",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "ship"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [
+    "git"
+  ],
+  "delivery": "listed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "68f1ce32"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

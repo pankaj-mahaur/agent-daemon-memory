@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "id": "commit-ship",
+  "kind": "workflow",
+  "title": "Commit and ship",
+  "summary": "Commit, then push and deploy on a yes per action. Use when finished work must go live. Not for a release with a pre-flight, use ship-it.",
+  "description": "Commit cleanly, then push and deploy only on a per-action yes from you, and prove the live result. The good path that git guardrails do not describe. Typed only.",
+  "use_when": [
+    "finished work must be committed cleanly and then pushed or deployed"
+  ],
+  "not_for": [
+    {
+      "text": "a release that needs a pre-flight and a live check of the new build",
+      "use": "ship-it"
+    },
+    {
+      "text": "a commit or branch question on its own",
+      "use": "git-etiquette"
+    }
+  ],
+  "category": "ship",
+  "sub": "release",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "ship"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [
+    "git",
+    "shell"
+  ],
+  "siblings": [
+    {
+      "id": "ship-it",
+      "note": "use when the release needs a pre-flight and a live check of the new build"
+    }
+  ],
+  "delivery": "typed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "f8d8d42d"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

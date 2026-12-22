@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "id": "refactor",
+  "kind": "preset",
+  "title": "Refactor",
+  "summary": "Change structure without changing behaviour, in green steps. Use when code needs reshaping.",
+  "description": "Change a codebase's structure without changing its behaviour: pin the behaviour with checks, move in small green steps, prove nothing changed. Typed only.",
+  "use_when": [
+    "a codebase's structure has to change while its behaviour stays the same"
+  ],
+  "not_for": [
+    {
+      "text": "a behaviour change: build it as its own feature or fix",
+      "use": null
+    },
+    {
+      "text": "cleaning up leftovers and caches",
+      "use": "tidy"
+    }
+  ],
+  "category": "build",
+  "sub": "refactor-and-migrate",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "build"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [],
+  "delivery": "typed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "c5cd6a53"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

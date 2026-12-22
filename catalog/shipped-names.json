@@ -1,0 +1,393 @@
+{
+  "schema": 1,
+  "names": {
+    "accept": [
+      "memory-reserved"
+    ],
+    "add-dir": [
+      "host-reserved"
+    ],
+    "agent-daemon-memory": [
+      "plugin-skill"
+    ],
+    "agents": [
+      "host-reserved"
+    ],
+    "apply": [
+      "flow-command"
+    ],
+    "batch": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "bug": [
+      "host-reserved"
+    ],
+    "build": [
+      "flow-command"
+    ],
+    "claude-api": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "clear": [
+      "host-reserved"
+    ],
+    "code-review": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "compact": [
+      "host-reserved"
+    ],
+    "config": [
+      "host-reserved"
+    ],
+    "context": [
+      "host-reserved"
+    ],
+    "cost": [
+      "host-reserved"
+    ],
+    "critique": [
+      "flow-command"
+    ],
+    "debug": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "doctor": [
+      "host-reserved"
+    ],
+    "effort": [
+      "host-reserved"
+    ],
+    "evolve": [
+      "flow-command"
+    ],
+    "export": [
+      "host-reserved"
+    ],
+    "fast": [
+      "host-reserved"
+    ],
+    "fewer-permission-prompts": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "fix": [
+      "flow-command"
+    ],
+    "forget": [
+      "memory-reserved",
+      "plugin-skill",
+      "typed-command"
+    ],
+    "goal": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "handoff": [
+      "plugin-skill",
+      "typed-command"
+    ],
+    "help": [
+      "host-reserved"
+    ],
+    "hooks": [
+      "host-reserved"
+    ],
+    "init": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "install": [
+      "memory-reserved"
+    ],
+    "iterate": [
+      "flow-command"
+    ],
+    "keybindings-help": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "learnings": [
+      "memory-reserved"
+    ],
+    "login": [
+      "host-reserved"
+    ],
+    "logout": [
+      "host-reserved"
+    ],
+    "loop": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "map": [
+      "plugin-skill",
+      "typed-command"
+    ],
+    "map-write": [
+      "pack-skill",
+      "plugin-skill",
+      "typed-command"
+    ],
+    "mcp": [
+      "host-reserved"
+    ],
+    "memory": [
+      "host-reserved"
+    ],
+    "mistakes": [
+      "memory-reserved"
+    ],
+    "mode": [
+      "memory-reserved",
+      "plugin-skill",
+      "typed-command"
+    ],
+    "model": [
+      "host-reserved"
+    ],
+    "next": [
+      "flow-command"
+    ],
+    "output-style": [
+      "host-reserved"
+    ],
+    "packs": [
+      "plugin-skill",
+      "typed-command"
+    ],
+    "parallel": [
+      "flow-command"
+    ],
+    "permissions": [
+      "host-reserved"
+    ],
+    "plan": [
+      "flow-command",
+      "host-reserved",
+      "plugin-skill",
+      "typed-command"
+    ],
+    "plan-change": [
+      "pack-skill",
+      "plugin-skill"
+    ],
+    "plan-review": [
+      "pack-skill",
+      "plugin-skill",
+      "typed-command"
+    ],
+    "plan-track": [
+      "pack-skill",
+      "plugin-skill",
+      "typed-command"
+    ],
+    "plan-write": [
+      "pack-skill",
+      "plugin-skill",
+      "typed-command"
+    ],
+    "plugin": [
+      "host-reserved"
+    ],
+    "plugin-authoring": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "plugins": [
+      "host-reserved"
+    ],
+    "pr-comments": [
+      "host-reserved"
+    ],
+    "project": [
+      "flow-command"
+    ],
+    "prove": [
+      "flow-command"
+    ],
+    "recall": [
+      "memory-reserved",
+      "plugin-skill",
+      "typed-command"
+    ],
+    "recap": [
+      "host-reserved"
+    ],
+    "release-notes": [
+      "host-reserved"
+    ],
+    "remember": [
+      "memory-reserved",
+      "plugin-skill",
+      "typed-command"
+    ],
+    "repair": [
+      "memory-reserved"
+    ],
+    "report": [
+      "memory-reserved",
+      "plugin-skill",
+      "typed-command"
+    ],
+    "restore": [
+      "memory-reserved",
+      "plugin-skill",
+      "typed-command"
+    ],
+    "resume": [
+      "host-reserved"
+    ],
+    "retro": [
+      "flow-command"
+    ],
+    "review": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "rewind": [
+      "host-reserved"
+    ],
+    "rules": [
+      "memory-reserved"
+    ],
+    "run": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "safety": [
+      "memory-reserved"
+    ],
+    "schedule": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "security-review": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "session": [
+      "host-reserved"
+    ],
+    "sessions": [
+      "host-reserved"
+    ],
+    "setup": [
+      "memory-reserved"
+    ],
+    "ship": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "simplify": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "skill-evolve": [
+      "pack-skill",
+      "plugin-skill",
+      "typed-command"
+    ],
+    "skills": [
+      "host-reserved"
+    ],
+    "status": [
+      "host-reserved"
+    ],
+    "statusline": [
+      "host-reserved"
+    ],
+    "steward": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "terminal-setup": [
+      "host-reserved"
+    ],
+    "theme": [
+      "host-reserved"
+    ],
+    "todos": [
+      "host-reserved"
+    ],
+    "undo": [
+      "flow-command"
+    ],
+    "uninstall": [
+      "memory-reserved"
+    ],
+    "update-config": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "usage": [
+      "host-reserved"
+    ],
+    "verify": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "verify-change": [
+      "memory-reserved",
+      "plugin-skill"
+    ],
+    "verify-plan": [
+      "memory-reserved",
+      "plugin-skill",
+      "typed-command"
+    ],
+    "verify-quality": [
+      "plugin-skill",
+      "typed-command"
+    ],
+    "verify-report": [
+      "memory-reserved",
+      "plugin-skill",
+      "typed-command"
+    ],
+    "verify-run": [
+      "memory-reserved",
+      "plugin-skill",
+      "typed-command"
+    ],
+    "verify-security": [
+      "plugin-skill",
+      "typed-command"
+    ],
+    "verify-ship": [
+      "plugin-skill",
+      "typed-command"
+    ],
+    "verify-tests": [
+      "plugin-skill",
+      "typed-command"
+    ],
+    "verify-trust": [
+      "memory-reserved",
+      "plugin-skill",
+      "typed-command"
+    ],
+    "verify-ui": [
+      "plugin-skill",
+      "typed-command"
+    ],
+    "view": [
+      "memory-reserved"
+    ],
+    "vim": [
+      "host-reserved"
+    ],
+    "workflow-authoring": [
+      "host-bundled",
+      "host-reserved"
+    ],
+    "wrap-up": [
+      "plugin-skill",
+      "typed-command"
+    ]
+  }
+}

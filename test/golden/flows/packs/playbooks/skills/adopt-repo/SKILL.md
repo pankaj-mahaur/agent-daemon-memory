@@ -45,7 +45,7 @@ Set a new remote and the right account identity, swap the backend, sweep **all**
 
 ## Done means
 
-You chose from a fit table, what came in is pinned, working and credited, and what was skipped is recorded with the reason.
+You chose from a fit table, what came in is pinned, working and credited, and what was skipped is recorded with the reason. Hand any lesson worth keeping to wrap-up.
 
 ## Failure modes
 

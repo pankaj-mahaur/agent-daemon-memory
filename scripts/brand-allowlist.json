@@ -1687,6 +1687,13 @@
         "A"
       ],
       "reason": "packs-2 PL3: checks the plan gate's rows run for both hosts, the user's own Codex CLI included"
+    },
+    {
+      "path": "src/catalog/runtime/hosts.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the catalog's host table: it maps an item's needs and skill folders to each host, and it is the only catalog file that may name one"
     }
   ]
 }

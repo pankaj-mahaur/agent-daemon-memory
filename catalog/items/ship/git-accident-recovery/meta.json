@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "id": "git-accident-recovery",
+  "kind": "skill",
+  "title": "Git accident recovery",
+  "summary": "Undo a git mistake from a rescue point, mildest way first. Use when git went wrong.",
+  "description": "Use when git went wrong: a wrong or misplaced commit, an accidental pull, merge or push, a tracked file that should be ignored, a leaked secret. Rescue point first, then the mildest undo.",
+  "use_when": [
+    "a wrong commit, branch, merge or push has to be undone",
+    "a secret was committed"
+  ],
+  "not_for": [
+    {
+      "text": "ordinary committing and pushing",
+      "use": "git-etiquette"
+    }
+  ],
+  "category": "ship",
+  "sub": "git-and-worktrees",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "operate"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [
+    "git",
+    "shell"
+  ],
+  "delivery": "listed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "cae83a3b"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

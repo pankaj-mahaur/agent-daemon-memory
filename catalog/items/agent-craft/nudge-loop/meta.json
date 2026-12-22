@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "id": "nudge-loop",
+  "kind": "workflow",
+  "title": "Nudge loop",
+  "summary": "Fix one screenshot note at a time and check it. Use when you steer visual work by rounds.",
+  "description": "The screenshot loop for visual work: you send an image and one line, it fixes exactly that, checks it at the width the screenshot shows, and waits for your next nudge. Typed only.",
+  "use_when": [
+    "visual work is steered by a screenshot and one line, round after round"
+  ],
+  "not_for": [
+    {
+      "text": "a first build of a page or component",
+      "use": "ui-build"
+    }
+  ],
+  "category": "agent-craft",
+  "sub": "loops",
+  "also": [
+    "frontend"
+  ],
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "build"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": [
+      "loop"
+    ]
+  },
+  "params": [],
+  "needs": [
+    "browser"
+  ],
+  "delivery": "typed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "ea4383e9"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "id": "recon",
+  "kind": "workflow",
+  "title": "Recon",
+  "summary": "Find where a change goes and what to reuse. Use when about to change code you have not read.",
+  "description": "Learn the current state of the code and the repo before proposing or changing anything: where the change goes, what to reuse, and the baseline. Typed only.",
+  "use_when": [
+    "you are about to change code you have not just read",
+    "you need a map of one area before proposing"
+  ],
+  "not_for": [
+    {
+      "text": "a question that needs outside sources",
+      "use": "research"
+    }
+  ],
+  "category": "discover",
+  "sub": "research",
+  "also": [
+    "record"
+  ],
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "define"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [],
+  "delivery": "typed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "ce159139"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

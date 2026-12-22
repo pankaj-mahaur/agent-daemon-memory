@@ -43,7 +43,7 @@ Read-only: this writes no code and changes no files unless you ask for the resul
 
 ## Done means
 
-You have a recommendation you can act on, the evidence behind it, a list of what is unverified, and the result is filed only if you asked.
+You have a recommendation you can act on, the evidence behind it, a list of what is unverified, and the result is filed only if you asked. Hand any lesson worth keeping to wrap-up.
 
 ## Failure modes
 

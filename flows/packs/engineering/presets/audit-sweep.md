@@ -54,4 +54,4 @@ Do not optimise a path whose contract or permissions are still wrong, and do not
 
 ## Done means
 
-Every row is fixed, deferred or declined with a reason, the progress file says so, and the final check passed.
+Every row is fixed, deferred or declined with a reason, the progress file says so, and the final check passed. Hand any lesson worth keeping to wrap-up.

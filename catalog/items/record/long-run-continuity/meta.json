@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "id": "long-run-continuity",
+  "kind": "workflow",
+  "title": "Long-run continuity",
+  "summary": "Keep a state file so a long run resumes exactly. Use when work spans days or a limit pause.",
+  "description": "For work that spans days, a compaction, a usage-limit pause or a hand-over: keep a small state file so the run resumes exactly where it stopped. Typed only.",
+  "use_when": [
+    "work spans days, a compaction, a usage-limit pause or a hand-over"
+  ],
+  "not_for": [
+    {
+      "text": "closing finished work",
+      "use": "wrap-up"
+    }
+  ],
+  "category": "record",
+  "sub": "sessions",
+  "also": [
+    "agent-craft"
+  ],
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "operate"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": [
+      "loop"
+    ]
+  },
+  "params": [],
+  "needs": [
+    "git"
+  ],
+  "delivery": "typed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "9002a881"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

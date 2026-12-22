@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import { PRODUCT } from "../src/product.mjs";
 import { VERIFY_PACK_SKILLS } from "../src/memory-install/verify-pack.mjs";
 import { packSkillSource, packSkills, readPackSkill } from "../src/packs/skills.mjs";
+import { buildCatalog } from "../src/catalog/build/build.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = RUNTIME;
@@ -169,6 +170,21 @@ export function writeVerifyPack(dist, { src = path.join(REPO, "skills", "verify"
   return written;
 }
 
+/**
+ * The catalog's shipped data under <dir>/catalog/: the npm dist and the Claude Code plugin get
+ * the same bytes from the same build. → the files written (dir-relative).
+ */
+export function writeCatalogData(dir, { src = path.join(REPO, "catalog") } = {}) {
+  const written = [];
+  for (const [name, bytes] of buildCatalog(src).files) {
+    const dest = path.join(dir, "catalog", name);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, bytes);
+    written.push(`catalog/${name}`);
+  }
+  return written;
+}
+
 export function build({ out = TEMPLATE } = {}) {
   const c = closure();
   if (c.problems.length) throw new Error(`memory package closure:\n  ${c.problems.join("\n  ")}`);
@@ -182,7 +198,7 @@ export function build({ out = TEMPLATE } = {}) {
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     copyRuntimeFile(rel, dest);
   }
-  const pack = [...writeVerifyPack(dist), ...writePackSkillsData(dist)];
+  const pack = [...writeVerifyPack(dist), ...writePackSkillsData(dist), ...writeCatalogData(dist)];
   fs.writeFileSync(path.join(dist, "cli.mjs"), BIN);
   fs.writeFileSync(path.join(dist, "package.json"), JSON.stringify({ name: tpl.name, version: tpl.version, type: "module", private: true }, null, 2) + "\n");
   if (path.resolve(out) !== TEMPLATE) {

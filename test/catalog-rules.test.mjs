@@ -1,0 +1,277 @@
+// Every catalog rule against its bad fixture and its good twin, the legacy-36 waivers, the cost line,
+// the owner's deny list and the timing of a full check. The fixtures are in fixtures/catalog/.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { test } from "node:test";
+import { checkCatalog, FORGE_ONLY, LEGACY_36, PARTIAL, RULES, STUBS } from "../src/catalog/build/lint.mjs";
+import { buildCatalog } from "../src/catalog/build/build.mjs";
+import { loadCatalog } from "../src/catalog/build/load.mjs";
+import { renderSkillMd } from "../src/catalog/build/render.mjs";
+import { costLine } from "../src/catalog/build/recipe.mjs";
+import { scanText } from "../scripts/check-flows-personal.mjs";
+import { makeBundle, REPO_ROOT, syntheticItems, tempDir, writeCatalog, writeFiles } from "../testkit/catalog-tree.mjs";
+import { base, CHECK, item, itemMdOf, MORE, ROWS, SWEEP } from "./fixtures/catalog/bad.mjs";
+
+const VERSION = "3.5.1";
+const OPTIONS = { scanText, today: "2026-12-22", version: VERSION };
+
+/** Writes the items under their map key, so a fixture can make meta.id disagree with the folder. */
+function write(dir, t) {
+  writeCatalog(dir, { bundles: t.bundles, renames: t.renames ?? {}, files: t.files });
+  for (const [id, it] of Object.entries(t.items)) {
+    const { meta, refs, trigger } = it;
+    const md = itemMdOf(it);
+    const at = `items/${meta.category}/${id}`;
+    const out = { [`${at}/item.md`]: md, ...(trigger ? { [`${at}/evals/trigger.json`]: trigger } : {}) };
+    if (!t.files[`${at}/meta.json`]) out[`${at}/meta.json`] = meta;
+    for (const [name, text] of Object.entries(refs)) out[`${at}/references/${name}.md`] = text;
+    writeFiles(dir, out);
+  }
+}
+
+/** The generated files, as build-catalog would leave them; a tree that does not build keeps none. */
+function commit(dir) {
+  try {
+    const built = buildCatalog(dir, { version: VERSION });
+    for (const [name, bytes] of built.committed) fs.writeFileSync(path.join(dir, name), bytes);
+    return built.lock;
+  } catch {
+    return null;
+  }
+}
+
+function run(t, rule, row, bad, extra = {}) {
+  const root = tempDir(t);
+  const dir = path.join(root, "catalog");
+  const spec = base();
+  row.setup?.(spec);
+  let released;
+  if (spec.released) {
+    const before = path.join(root, "before");
+    write(before, spec);
+    released = buildCatalog(before, { version: VERSION }).lock;
+  }
+  if (bad) row.bad(spec);
+  if (released) spec.files["released.lock.json"] = released;
+  write(dir, spec);
+  const lock = commit(dir);
+  if (spec.stale) fs.appendFileSync(path.join(dir, spec.stale), "edited by hand\n");
+  if (spec.attest) writeFiles(dir, { "generated/attestation.json": { treeSha: spec.attest === true ? lock.tree_sha : spec.attest } });
+  const options = { ...OPTIONS, ...spec.options, ...extra };
+  if (spec.canary) {
+    const it = loadCatalog(dir).items.find((i) => i.id === CHECK);
+    const golden = spec.canary === true ? renderSkillMd(it, { host: "claude-code", sha: lock.items[CHECK].sha }) : spec.canary;
+    options.canaries = [{ id: CHECK, host: "claude-code", golden }];
+  }
+  return checkCatalog(dir, options);
+}
+// A rule's test counts what the rule said, not what the failed build said for it (`unbuilt`).
+const of = (result, rule) => result.findings.filter((f) => f.rule === rule && !f.unbuilt);
+const show = (findings) => findings.map((f) => `${f.rule} ${f.id}: ${f.message}`).join("\n");
+
+test("the table covers every rule, and every defined id is a rule or forge only", () => {
+  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => `CK-${String(a + i).padStart(2, "0")}`);
+  const defined = [[1, 6], [10, 13], [20, 25], [31, 37], [40, 55], [60, 68], [70, 78], [80, 108], [110, 121]].flatMap(([a, b]) => range(a, b));
+  assert.equal(defined.length, 98);
+  assert.deepEqual([...Object.keys(RULES), ...FORGE_ONLY].sort(), [...defined].sort());
+  assert.deepEqual(ROWS.map((r) => r.rule).sort(), Object.keys(RULES).sort());
+  assert.ok(STUBS.every((r) => r in RULES));
+});
+
+test("the clean tree has no finding at all", (t) => {
+  const result = run(t, null, {}, false);
+  assert.equal(show(result.findings), "");
+});
+
+for (const row of ROWS) {
+  test(`${row.rule}: the bad fixture fails with its own id and the twin does not`, (t) => {
+    const good = run(t, row.rule, row, false);
+    assert.equal(show(of(good, row.rule)), "", "the good twin");
+    const bad = run(t, row.rule, row, true);
+    assert.ok(of(bad, row.rule).length, `no ${row.rule} finding; got:\n${show(bad.findings)}`);
+    assert.ok(of(bad, row.rule).every((f) => !f.message.startsWith("the check itself failed")), show(of(bad, row.rule)));
+  });
+}
+
+for (const row of MORE) {
+  test(`${row.rule} ${row.name}: fails, and the twin does not`, (t) => {
+    const good = run(t, row.rule, row, false);
+    const fails = (result) => of(result, row.rule).filter((f) => f.severity === "fail");
+    assert.equal(show(fails(good)), "", "the good twin");
+    const bad = run(t, row.rule, row, true);
+    assert.ok(fails(bad).length, `no failing ${row.rule} finding; got:\n${show(bad.findings)}`);
+    assert.ok(of(bad, row.rule).every((f) => !f.message.startsWith("the check itself failed")), show(of(bad, row.rule)));
+  });
+}
+
+test("a tree that does not build never passes", (t) => {
+  const meta = `items/debug/${CHECK}/meta.json`;
+  for (const [file, text, rule, id] of [
+    [meta, "null\n", "CK-20", CHECK],
+    [meta, "0\n", "CK-20", CHECK],
+    [meta, "[]\n", "CK-20", CHECK],
+    ["bundles/orchard-set.json", "null\n", "CK-20", "orchard-set"],
+    // No rule looks at the shelves: only the build trips over them.
+    ["taxonomy.json", { categories: { debug: { title: "Debug", subs: { triage: "Invented." } } } }, "build", "catalog"],
+  ]) {
+    const result = run(t, null, { setup: (s) => (s.files[file] = text) }, false);
+    const failed = result.findings.filter((f) => f.severity === "fail");
+    assert.ok(failed.some((f) => f.rule === rule && f.id === id), `${file} ${JSON.stringify(text)}:\n${show(failed)}`);
+  }
+});
+
+// The full mutation run is by hand; this keeps its anchors from rotting unseen.
+test("every anchor of the mutation script is found once", () => {
+  const r = spawnSync(process.execPath, [path.join(REPO_ROOT, "scripts", "catalog-rules-mutation.mjs"), "--check"], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+});
+
+test("a rule with a part not yet built is named as partial", () => {
+  for (const rule of ["CK-41", "CK-68", "CK-80", "CK-82", "CK-87", "CK-94"]) assert.ok(PARTIAL[rule], rule);
+  assert.ok(Object.keys(PARTIAL).every((r) => r in RULES && !STUBS.includes(r)));
+});
+
+test("check-catalog names the ratchets it cannot run without the base commit", () => {
+  const run = (...args) => spawnSync(process.execPath, [path.join(REPO_ROOT, "scripts", "check-catalog.mjs"), ...args], { encoding: "utf8" });
+  const lost = run("--base", "refs/heads/no-such-branch");
+  assert.equal(lost.status, 0, lost.stdout + lost.stderr);
+  assert.match(lost.stdout, /not run here: .*legacy-36 shrink-only .*renames\.json append-only /);
+  assert.match(lost.stdout, /partial, missing: CK-41 \(/);
+  assert.doesNotMatch(run("--base", "HEAD").stdout, /shrink-only/);
+});
+
+test("a rule that cannot run is listed as skipped", (t) => {
+  const { skipped } = run(t, null, {}, false);
+  for (const rule of [...FORGE_ONLY, "CK-61", "CK-87", "CK-95", "CK-96"]) assert.ok(skipped[rule], rule);
+});
+
+test("a rule that throws fails the check instead of passing it", (t) => {
+  const result = run(t, null, {}, false, { rules: { "CK-01": () => { throw new Error("boom"); } } });
+  assert.match(show(of(result, "CK-01")), /the check itself failed: boom/);
+});
+
+test("the check refuses to run without the personal lint scanner", (t) => {
+  assert.throws(() => checkCatalog(tempDir(t), {}), /scanText/);
+});
+
+// The legacy-36 profile: a migrated item keeps its shipped text, under listed waivers only.
+const PACK_ITEM = "tidy";
+const legacy = (rows, { description = "This skill tidies crates." } = {}) => ({
+  setup: (s) => {
+    s.items[PACK_ITEM] = item(PACK_ITEM, { description, summary: "Sorts the invented crates. Use when crates are mixed up." });
+    s.files["migration-exempt.json"] = { schema: 1, items: rows };
+  },
+});
+const waive = (rules) => ({ tier: "curated", rules });
+
+test("legacy-36: a listed rule becomes a waived warning that is not counted", (t) => {
+  const result = run(t, null, legacy({ [PACK_ITEM]: waive(["CK-41"]) }), false);
+  assert.equal(result.failed, 0, show(result.findings));
+  assert.ok(of(result, "CK-41").every((f) => f.waived && f.severity === "warn"));
+  assert.ok(result.waived > 0);
+  assert.equal(result.warnings, 0);
+});
+
+test("legacy-36: without its row the same item fails", (t) => {
+  const result = run(t, null, legacy({}), false);
+  assert.ok(of(result, "CK-41").some((f) => f.severity === "fail"));
+});
+
+test("legacy-36: a row for another item, an absent item or another rule fails", (t) => {
+  for (const [rows, say] of [
+    [{ [CHECK]: waive(["CK-41"]) }, /only the migrated pack items/],
+    [{ bearings: waive(["CK-41"]) }, /not in the tree/],
+    [{ [PACK_ITEM]: waive(["CK-11"]) }, /CK-11 may not be waived/],
+    [{ [PACK_ITEM]: waive(["CK-60"]) }, /CK-60 may not be waived/],
+    [{ [PACK_ITEM]: waive(["CK-90"]) }, /CK-90 may not be waived/],
+    [{ [PACK_ITEM]: { tier: "curated", rules: [] } }, /a row is/],
+  ]) {
+    const result = run(t, null, legacy(rows), false);
+    assert.match(show(of(result, "legacy-36")), say);
+  }
+});
+
+test("legacy-36: the file only shrinks", (t) => {
+  const rows = { [PACK_ITEM]: waive(["CK-41", "CK-42"]) };
+  const grown = run(t, null, legacy(rows), false, { baseExempt: { schema: 1, items: { [PACK_ITEM]: waive(["CK-42"]) } } });
+  assert.match(show(of(grown, "legacy-36")), /CK-41 is a new waiver/);
+  assert.ok(of(grown, "CK-41").some((f) => f.severity === "fail"), "the new row waives nothing");
+  const shrunk = run(t, null, legacy(rows), false, { baseExempt: { schema: 1, items: { [PACK_ITEM]: waive(["CK-41", "CK-42", "CK-49"]) } } });
+  assert.equal(show(of(shrunk, "legacy-36")), "");
+});
+
+test("legacy-36: CK-90 is waived for the one pair that shares a source", (t) => {
+  const same = "Use when the written notes of a session drifted from the crate ledger and counts.";
+  const pair = {
+    setup: (s) => {
+      for (const id of ["docs-update", "session-docs-sync"]) s.items[id] = item(id, { description: same });
+      s.files["migration-exempt.json"] = { schema: 1, items: { "session-docs-sync": waive(["CK-90"]) } };
+    },
+  };
+  const result = run(t, null, pair, false);
+  assert.ok(of(result, "CK-90").length && of(result, "CK-90").every((f) => f.waived), show(result.findings));
+  assert.equal(LEGACY_36.length, 36);
+  assert.equal(new Set(LEGACY_36).size, 36);
+});
+
+test("renames.json is append-only against the main branch", (t) => {
+  const result = run(t, null, {}, false, { baseRenames: { "old-name": { to: CHECK, since: "3.5.1", reason: "renamed" } } });
+  assert.match(show(of(result, "CK-89")), /append-only/);
+});
+
+test("a removed id is never used again", (t) => {
+  const released = { schema: 1, catalog_version: "3.5.0", items: {}, bundles: {} };
+  const result = run(t, null, { setup: (s) => Object.assign(s.files, { "shipped-ids.lock": `${CHECK}\n`, "released.lock.json": released }) }, false);
+  assert.match(show(of(result, "CK-13")), /removed id is never reused/);
+});
+
+test("a shipped name counts as a bundle member", (t) => {
+  const result = run(t, null, { setup: (s) => s.bundles.push(makeBundle("orchard-set", [CHECK, "verify-change", SWEEP])) }, false);
+  assert.equal(show(of(result, "CK-94")), "");
+});
+
+test("the cost line equals the worked examples of the recipe chapter", () => {
+  assert.equal(costLine("1 scout + 2 x (2 reviewers + 2 validators + 1 reviser + 1 evaluator)"), 13);
+  assert.equal(costLine("4 finders + 4 validators + 1 implementer + 1 tester + 1 evaluator"), 11);
+  assert.equal(costLine("rounds by three"), null);
+  assert.equal(costLine("2 + + 3"), null);
+});
+
+test("check-catalog --owner refuses without the deny list and runs with one", (t) => {
+  const dir = path.join(tempDir(t), "catalog");
+  write(dir, base());
+  commit(dir);
+  const check = (file) => {
+    const env = { ...process.env };
+    delete env.AD_PRIVATE_DENYLIST;
+    if (file) env.AD_PRIVATE_DENYLIST = file;
+    // The version of the generated files differs from the package here, so only CK-61 is asserted on.
+    return spawnSync(process.execPath, [path.join(REPO_ROOT, "scripts", "check-catalog.mjs"), "--owner", "--root", dir], { env, encoding: "utf8" });
+  };
+  const missing = check();
+  assert.equal(missing.status, 1);
+  assert.match(missing.stdout, /FAIL CK-61 AD_PRIVATE_DENYLIST: the private deny list is required/);
+  const list = path.join(tempDir(t), "deny.txt");
+  fs.writeFileSync(list, "# invented\nquince lantern\n");
+  const present = check(list);
+  assert.doesNotMatch(present.stdout, /CK-61/);
+  assert.match(present.stdout, /1 private terms/);
+  const unreadable = check(path.join(dir, "no-such-list.txt"));
+  assert.equal(unreadable.status, 1);
+  assert.match(unreadable.stderr, /no-such-list/);
+});
+
+test("800 synthetic items are checked in 20 seconds or less", (t) => {
+  const items = syntheticItems(800);
+  const bundles = Array.from({ length: 30 }, (_, n) => makeBundle(`set-${String(n).padStart(2, "0")}`, items.slice(n * 8, n * 8 + 12).map((i) => i.meta.id)));
+  const dir = writeCatalog(tempDir(t), { items, bundles });
+  const start = performance.now();
+  // With a deny list, as in the owner's terminal, which is the slowest run.
+  const result = checkCatalog(dir, { ...OPTIONS, owner: true, denyTerms: ["quince lantern", "marrow gate", "tin orchard"] });
+  const ms = performance.now() - start;
+  t.diagnostic(`800 items checked in ${Math.round(ms)} ms, ${result.failed} failed findings`);
+  assert.ok(!("CK-84" in result.skipped), "the tree must build, or the timing leaves the build out");
+  assert.ok(ms <= 20000, `${Math.round(ms)} ms`);
+});

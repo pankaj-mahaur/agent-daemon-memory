@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "id": "bake-off",
+  "kind": "preset",
+  "title": "Bake-off",
+  "summary": "Compare variants on real data and lock the winner. Use when only the output can settle a choice.",
+  "description": "Run several variants on real data, compare them side by side, let you pick, then lock the winner as the default and clean up the losers. Typed only.",
+  "use_when": [
+    "the right choice can only be seen in real output, such as a model, voice, prompt or setting"
+  ],
+  "not_for": [
+    {
+      "text": "a choice that documents can settle",
+      "use": "research"
+    },
+    {
+      "text": "proving that one unknown works at all",
+      "use": "spike"
+    }
+  ],
+  "category": "agent-craft",
+  "sub": "evals",
+  "also": [
+    "discover"
+  ],
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "verify"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [],
+  "delivery": "typed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "a9c46e04"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

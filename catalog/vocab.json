@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "stack": ["any", "web", "html", "css", "tailwind", "tailwind-v4", "react", "nextjs", "astro", "gsap", "browser", "react-native", "ios", "android", "expo", "typescript", "javascript", "node", "python", "php", "go", "bash", "powershell", "markdown", "json", "django", "drf", "zod", "prisma", "rest", "mcp", "i18n", "postgres", "mariadb", "sqlite", "redis", "playwright", "pytest", "git", "github", "gh-cli", "github-actions", "docker", "npm", "pnpm", "pm2", "ssh", "cli", "windows", "ffmpeg", "remotion"],
+  "field": ["software", "web", "mobile", "data-ml", "ai-apps", "ecommerce", "marketing", "sales", "media", "design", "writing", "research", "education", "compliance", "privacy", "legal-finance", "wellness", "ops"],
+  "phase": ["define", "plan", "build", "verify", "review", "ship", "operate", "learn", "communicate"],
+  "form": ["mode", "overlay", "router", "guard", "checklist", "dataset", "lens", "params", "part", "snippet", "ledger", "loop", "panel", "fan-out", "journey"],
+  "needs": ["subagents", "worktrees", "shell", "git", "web", "browser", "mcp", "hooks"],
+  "gate": ["authorised-use", "not-advice", "consent-disclosure"]
+}

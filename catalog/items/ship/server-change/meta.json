@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "id": "server-change",
+  "kind": "preset",
+  "title": "Server change",
+  "summary": "Plan one deliberate change on a live server and verify it. Use when changing a live server.",
+  "description": "Change something on a live server on purpose without breaking it: audit first, name the risks, back up, change one thing, verify every neighbour, write the runbook. Typed only.",
+  "use_when": [
+    "a live server has to be changed on purpose"
+  ],
+  "not_for": [
+    {
+      "text": "production already broken for users",
+      "use": "incident"
+    },
+    {
+      "text": "the safe way to run single commands on a server",
+      "use": "server-ops-safety"
+    }
+  ],
+  "category": "ship",
+  "sub": "servers-and-infra",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "operate"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [
+    "shell"
+  ],
+  "delivery": "typed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "90256b8f"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

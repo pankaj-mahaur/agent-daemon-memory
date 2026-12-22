@@ -1,0 +1,188 @@
+{
+  "schema": 1,
+  "catalog_version": "3.5.1",
+  "tree_sha": "c23fe59aea180e7c986460b5a60e88c693ae4845a02a2c6e8bb562b2415f31f3",
+  "items": {
+    "adopt-repo": {
+      "version": 1,
+      "sha": "acf55143727b173686d6096c0852c933f33d7b094180a9508a586b39a7c19bb2",
+      "size": 3155
+    },
+    "audit-sweep": {
+      "version": 1,
+      "sha": "29fd94fc99ac0ab66ac4ab48c3fb502ed2f18b49bf77c1f4bc2a1cf4df4f4f12",
+      "size": 4910
+    },
+    "backlog-grooming": {
+      "version": 1,
+      "sha": "60a54bd7896807479819c1d3bc5325efb562265fbd57c70750344f5e3c0561a6",
+      "size": 2587
+    },
+    "bake-off": {
+      "version": 1,
+      "sha": "1ddf41f1ceb412dddc37a3d7528c918a936b98c26e6f32b2fae120d28e2f63da",
+      "size": 2560
+    },
+    "bearings": {
+      "version": 1,
+      "sha": "c3c41d6b9a4b72798ac4e5dd0471a0d16390f4a519a4d6af04a53eb1b4ac54aa",
+      "size": 2745
+    },
+    "commit-ship": {
+      "version": 1,
+      "sha": "31e71ad3e44b53082b3b3a0e9d571f9aed3037ca584544bb6eee1278d16b2240",
+      "size": 2340
+    },
+    "competitor-teardown": {
+      "version": 1,
+      "sha": "572e69b2a93ae5048f7ed3e214a029547cb8e846d1358e87ab33fd9773cf6214",
+      "size": 3031
+    },
+    "docs-update": {
+      "version": 1,
+      "sha": "5e3c2f765a3425bbca03f0c005db4851d6c92ef91ac4114324b8fc6f3918f739",
+      "size": 2549
+    },
+    "figma-page": {
+      "version": 1,
+      "sha": "300f577cdd1c9ed5b147f6a45557857bc9b85e897c7cddd7ac897149f79fcd35",
+      "size": 5688
+    },
+    "final-review": {
+      "version": 1,
+      "sha": "e4f39fcd8aff686737ca082576695a673aa6943eb552696ac861d653be4c7aaf",
+      "size": 7845
+    },
+    "git-accident-recovery": {
+      "version": 1,
+      "sha": "f687281b4a6af227803124494298600c8fca4b39eb23b4fea73e1b1515574a64",
+      "size": 3455
+    },
+    "git-etiquette": {
+      "version": 1,
+      "sha": "637021832ea10389b7ac805b050fef56e2e7c071d5f6434b447f96a9d0dc27fc",
+      "size": 3855
+    },
+    "incident": {
+      "version": 1,
+      "sha": "6664b7953339d1cbde26ff6e367e58c3dfabfacc60f77f895608583f8d619d77",
+      "size": 2689
+    },
+    "layman-debrief": {
+      "version": 1,
+      "sha": "3ddda74d88c8ea869a706836f2acd3081fb49da37f97878456a7f22224ac15c3",
+      "size": 2423
+    },
+    "long-run-continuity": {
+      "version": 1,
+      "sha": "fecbb17219b76f7f6b68a26c26960616f5873611aef30878ffa942842c9506e8",
+      "size": 3552
+    },
+    "nudge-loop": {
+      "version": 1,
+      "sha": "e9a2fdc25af8353f4fa9d7ea303514247e302c539fe04d4894ae49ebda1203f6",
+      "size": 2186
+    },
+    "preview-share": {
+      "version": 1,
+      "sha": "66db57fbeffe4ab2812e54f8832f0b0f11e73d9163e8a7cbda9dd0567ce17b96",
+      "size": 2953
+    },
+    "progress-check": {
+      "version": 1,
+      "sha": "5639629fd3b943319a4b37ffacc5b43bb827b1ef0e5c7e3e6ae9b095cb51900f",
+      "size": 2713
+    },
+    "recon": {
+      "version": 1,
+      "sha": "a58c7dccc279fb730e5d9de47e2c66e84a76e6eab11880069a49108b09e435de",
+      "size": 1979
+    },
+    "refactor": {
+      "version": 1,
+      "sha": "3d06595c070700f4dd1370172a15ff3036166d6060ff84f40f3cc9639d28f6e6",
+      "size": 3716
+    },
+    "research": {
+      "version": 1,
+      "sha": "f830fda0cb9d32ced9e4248bfb45f824622dad60dccd686eecf68f35662f9498",
+      "size": 2755
+    },
+    "safe-scripted-edits": {
+      "version": 1,
+      "sha": "a144a0063f5202a96bcb2899ca06f4be4487b1f098cf05d71c0b7e71d4f9bced",
+      "size": 4440
+    },
+    "security-advisory-triage": {
+      "version": 1,
+      "sha": "c3131ff16b07f0317783de2033683b868f69f0956b6df7b90eabcce0fd526bb9",
+      "size": 3698
+    },
+    "server-change": {
+      "version": 1,
+      "sha": "61224b7ddf61573ea7cdc7d6c1650e4cb1ee2476967d5bb13360c1dcd9097cba",
+      "size": 4720
+    },
+    "server-ops-safety": {
+      "version": 1,
+      "sha": "0fad0c62d900dfa5d939f990c338c619c2d304b27061622838477faff6eaf977",
+      "size": 4883
+    },
+    "session-docs-sync": {
+      "version": 1,
+      "sha": "a44db35bbfe918c24138f71c716f98461848bc4321ceb9fd0a976a09adec2ca5",
+      "size": 2941
+    },
+    "ship-it": {
+      "version": 1,
+      "sha": "5950a62dd7699f6b5d3640ae8617ba8b09e213c13e080caeb5f8856bb13539bd",
+      "size": 5657
+    },
+    "spend-guard": {
+      "version": 1,
+      "sha": "15623cbcbe7dec0550c67aa2ad5bf1be806ac2939ae8415f6732ddf22e89bb00",
+      "size": 3038
+    },
+    "spike": {
+      "version": 1,
+      "sha": "e0ffde0b6750758d1a413696e565c8bdaed256725b4f74e2eaa9de28ffaf3e2a",
+      "size": 1410
+    },
+    "stakeholder-message": {
+      "version": 1,
+      "sha": "82a9a62224d12f4990cf4f0f0e6af7da0df420d1d5e602850dd613d5171b520c",
+      "size": 2693
+    },
+    "tidy": {
+      "version": 1,
+      "sha": "43e96f75438e1e7438c76f28c5f1cde81619b0161b4ecf5cb22798d03256f23c",
+      "size": 4133
+    },
+    "ui-build": {
+      "version": 1,
+      "sha": "77e466976b9f8598d0b8054dea77805f477e5a60b4c43d9816784c590b1ba8b9",
+      "size": 4084
+    },
+    "web-app-security-patterns": {
+      "version": 1,
+      "sha": "60a139ec39cd20c6b869f230f103a7d3dffd3dfb3202af030db01c83cdc138e1",
+      "size": 4623
+    },
+    "windows-safe-commands": {
+      "version": 1,
+      "sha": "622a631aebc0ecdcebb2fd7b0d32310f10fb57f400f1871ad3a4ac4dfd1d4e41",
+      "size": 4522
+    },
+    "worktree-lifecycle": {
+      "version": 1,
+      "sha": "a662ec390ee81cf9f578f4e1bff061f99db1be52d1c923996b8d412d3c59e626",
+      "size": 3278
+    },
+    "wrap-up": {
+      "version": 1,
+      "sha": "7423433f87edbfe2ca4391035632c5a171c53b1c82caafafb96e6c48e5d3fb5f",
+      "size": 2397
+    }
+  },
+  "bundles": {}
+}

@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "id": "windows-safe-commands",
+  "kind": "skill",
+  "title": "Windows-safe commands",
+  "summary": "Commands that run on Windows as written, and Git Bash traps. Use when working on Windows.",
+  "description": "Use when a command is handed to a Windows user or run on a Windows machine, or a PowerShell error follows a bash-style command: one-line PowerShell-safe commands and the Git Bash traps.",
+  "use_when": [
+    "a command is handed to a Windows user or run on a Windows machine",
+    "a PowerShell error follows a bash-style command"
+  ],
+  "not_for": [
+    {
+      "text": "commands for Linux servers",
+      "use": "server-ops-safety"
+    }
+  ],
+  "category": "workspace",
+  "sub": "shell-and-os",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "build"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [
+    "shell"
+  ],
+  "delivery": "listed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "f9677a8a"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

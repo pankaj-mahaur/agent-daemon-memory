@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { parseArgs, filterByPattern, pickQuick, classify, isolatedEnv, diffMeta, OTHER_HOST_VAR, OTHER_HOST_DIR } from "../scripts/ci-local.mjs";
+import { parseArgs, filterByPattern, pickQuick, catalogArgs, classify, isolatedEnv, diffMeta, OTHER_HOST_VAR, OTHER_HOST_DIR } from "../scripts/ci-local.mjs";
 
 const ALL = ["test/memory-scope.test.mjs", "test/flows-run.test.mjs", "test/flows-verify.test.mjs", "test/startup.test.mjs"];
 
@@ -56,4 +56,13 @@ test("real-home sandbox: without bwrap a full run is refused unless allowed; sco
     assert.equal(d.mode, "temp-home");
     assert.match(d.note, /NOT shielded/);
   }
+});
+
+test("ci-local: the private deny list is required only when the catalog changed", () => {
+  const owner = (changed) => catalogArgs(changed).includes("--owner");
+  assert.equal(owner(["src/memory/scope.mjs", "docs/catalog.md", "test/catalog-lock.test.mjs"]), false);
+  assert.equal(owner(["catalog/items/debug/x/item.md"]), true);
+  assert.equal(owner(["evals/catalog/thresholds.json"]), true);
+  // No base to compare with: require it.
+  assert.equal(owner(null), true);
 });

@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "id": "ui-build",
+  "kind": "preset",
+  "title": "UI build",
+  "summary": "Build a page to a chosen direction and check it in a browser. Use when people will look at it.",
+  "description": "Build a page or component to a chosen design direction, check it in a real browser at phone and desktop width, run an accessibility pass, then iterate on your corrections. Typed only.",
+  "use_when": [
+    "the main deliverable is something people look at, such as a page, a component or a redesign"
+  ],
+  "not_for": [
+    {
+      "text": "design frames to match section by section",
+      "use": "figma-page"
+    },
+    {
+      "text": "one-line fixes from screenshots",
+      "use": "nudge-loop"
+    }
+  ],
+  "category": "frontend",
+  "sub": "ui-engineering",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [
+    "browser"
+  ],
+  "delivery": "typed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "bbfd6790"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

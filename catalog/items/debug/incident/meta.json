@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "id": "incident",
+  "kind": "preset",
+  "title": "Incident",
+  "summary": "Stabilise production, keep evidence, then fix the cause. Use when users are affected now.",
+  "description": "Production is broken for users now: stabilise first, keep evidence, fix the cause, prove it from outside, then write down what happened so it cannot repeat quietly. Typed only.",
+  "use_when": [
+    "production is broken for users now"
+  ],
+  "not_for": [
+    {
+      "text": "a planned change on a live server",
+      "use": "server-change"
+    }
+  ],
+  "category": "debug",
+  "sub": "triage",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "operate"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [
+    "shell"
+  ],
+  "delivery": "typed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "57c1a939"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}

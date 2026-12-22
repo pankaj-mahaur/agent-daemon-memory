@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "id": "worktree-lifecycle",
+  "kind": "skill",
+  "title": "Worktree lifecycle",
+  "summary": "Create, update and safely remove git worktrees. Use when doing worktree housekeeping.",
+  "description": "Use for worktree and branch housekeeping: create a worktree for a task, bring in new main, clean up after a merged PR, or audit which worktrees exist. Create, keep current, remove safely.",
+  "use_when": [
+    "a worktree has to be created, brought up to date, audited or removed"
+  ],
+  "not_for": [
+    {
+      "text": "commit and push habits",
+      "use": "git-etiquette"
+    },
+    {
+      "text": "undoing a git mistake",
+      "use": "git-accident-recovery"
+    }
+  ],
+  "category": "ship",
+  "sub": "git-and-worktrees",
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1,
+  "since": "3.5.1",
+  "checked": "2026-12-22",
+  "tags": {
+    "phase": [
+      "build"
+    ],
+    "stack": [
+      "any"
+    ],
+    "field": [
+      "software"
+    ],
+    "scope": "generic",
+    "form": []
+  },
+  "params": [],
+  "needs": [
+    "git",
+    "shell",
+    "worktrees"
+  ],
+  "delivery": "listed",
+  "provenance": {
+    "origin": "own",
+    "written": "fresh",
+    "license": "MIT",
+    "lineage": [
+      "1a476dae"
+    ],
+    "note": "The project's own writing, moved in from the flows packs."
+  },
+  "changes": [
+    {
+      "v": 1,
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged."
+    }
+  ],
+  "eval": {
+    "trigger": "evals/trigger.json",
+    "cases": 0,
+    "last": null,
+    "tier_reached": 0
+  }
+}
