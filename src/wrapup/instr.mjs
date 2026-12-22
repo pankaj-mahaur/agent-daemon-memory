@@ -1,4 +1,4 @@
-// rule-suggest (13 §4 row 9): one rule line added to the project's CLAUDE.md and/or AGENTS.md,
+// rule-suggest (13 §4 row 9): one rule line added to the project's CLAUDE.md and/or AGENTS.md (and rule-retire, which takes such a line out),
 // OUTSIDE every marked block (the `agent-daemon:start|end` block ad init writes, the
 // `agent-daemon:learnings:start|end` mirror and the project setup block; one scanner,
 // memory/managed-blocks.mjs). Pure text work plus a read-only look at the two
@@ -8,10 +8,12 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { inside, readExact, realOrResolved, sha256Bytes } from "./util.mjs";
+import { inside, readExact, readJson, realOrResolved, sha256Bytes } from "./util.mjs";
 import { unifiedDiff } from "./diff.mjs";
 import { excluded } from "./config.mjs";
 import { managedSpans } from "../memory/managed-blocks.mjs";
+import { listProposals, undoFile } from "./store.mjs";
+import { verifyJson } from "./sign.mjs";
 
 export const INSTRUCTION_FILES = Object.freeze(["CLAUDE.md", "AGENTS.md"]);
 export const RULES_HEADING = "## Rules from sessions (accepted in review)";
@@ -193,4 +195,37 @@ export function planRule(cwd, p) {
   const parts = changed.map((i) => unifiedDiff(i.before, i.next, { path: i.name }));
   const diff = { text: parts.map((d) => d.text).join(""), lines: parts.reduce((n, d) => n + d.lines, 0), tooLarge: parts.some((d) => d.tooLarge) };
   return { ok: true, items, diff, allSame: changed.length === 0 };
+}
+
+/** The rule lines accepted rule-suggests wrote here, as each signed undo record says: Set of `<file name>\0<line>`. */
+function linesTheLoopWrote(cwd) {
+  const out = new Set();
+  for (const p of listProposals(cwd, { status: "applied", kinds: ["rule-suggest"] })) {
+    const rec = readJson(undoFile(cwd, p.id));
+    if (!rec || rec.kind !== "rule-suggest" || !Array.isArray(rec.ops) || !verifyJson({ id: rec.id, kind: rec.kind, ops: rec.ops }, rec.sig)) continue;
+    for (const op of rec.ops) if (typeof op.rule === "string") out.add(`${path.basename(op.path)}\0${op.rule}`);
+  }
+  return out;
+}
+
+/**
+ * What retiring a rule would do to each file now. Only a line the loop wrote, found exactly once outside every managed
+ * block: a line written by hand is its writer's to remove. `both` takes it from whichever of the two files hold it.
+ * → { ok:true, items:[{name, abs, before, next, diff}], diff:{text, lines, tooLarge} } or { ok:false, why }
+ */
+export function planRetire(cwd, p) {
+  const found = ruleFiles(cwd, p.target);
+  if (!found.ok) return found;
+  const line = ruleLine(p.text);
+  const wrote = linesTheLoopWrote(cwd);
+  const ours = found.files.filter((f) => wrote.has(`${f.name}\0${line}`));
+  if (!ours.length) return { ok: false, why: "that is not a line the loop added here: a line written by hand is removed by hand" };
+  const items = [];
+  for (const f of ours) {
+    const next = removeRule(f.text, line);
+    if (next !== null) items.push({ name: f.name, abs: f.abs, before: f.text, next });
+  }
+  if (!items.length) return { ok: false, why: "that line isn't there exactly once outside a managed block" };
+  const parts = items.map((i) => unifiedDiff(i.before, i.next, { path: i.name }));
+  return { ok: true, items, diff: { text: parts.map((d) => d.text).join(""), lines: parts.reduce((n, d) => n + d.lines, 0), tooLarge: parts.some((d) => d.tooLarge) } };
 }

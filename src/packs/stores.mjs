@@ -1,7 +1,7 @@
 // Every place the packs keep data, in one list, so export, purge, forget and the uninstall report all iterate the same thing.
 // A new store is added here (and to store.mjs); a test enumerates the folders a full run creates and fails on one not listed.
 //
-//   <root>/memory/<store>/<projectKey>/...   the stores (records or hook-written logs)
+//   <root>/memory/<store>/<projectKey>/...   the stores (records, hook-written logs or folders of copies)
 //   <root>/memory/pack-agent.key             the agent-seal key (never exported)
 //   <root>/memory/pack-settings.json         the user's sealed switches
 //   <root>/hooks/pack-settings-epoch.json    the sealed counter the settings carry
@@ -17,15 +17,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import { forgetState } from "./evolve/state.mjs";
-import { LOG_STORES, RECORD_STORES, StoreRefusal, listProjects, listRecords, readRecordChecked, walkInside } from "./store.mjs";
+import { DIR_STORES, LOG_STORES, RECORD_STORES, StoreRefusal, listProjects, listRecords, readRecordChecked, walkInside } from "./store.mjs";
 import { readAgentKey, AGENT_KEY_FILE } from "../security/agent-seal.mjs";
 
 /** The pack each store belongs to (the list below is built from store.mjs's names, so a store cannot be left out of it). */
-const PACK_OF = Object.freeze({ plans: "plan", handoffs: "handoff", map: "map", "skill-evals": "evolve", "skill-usage": "evolve" });
+const PACK_OF = Object.freeze({ plans: "plan", handoffs: "handoff", map: "map", "skill-evals": "evolve", "skill-usage": "evolve", "catalog-usage": "catalog", "catalog-base": "catalog", "catalog-pending": "catalog", "catalog-outbox": "catalog" });
 
-/** @type {ReadonlyArray<Readonly<{id: string, pack: string, kind: "records"|"log", rel: string}>>} */
+/** @type {ReadonlyArray<Readonly<{id: string, pack: string, kind: "records"|"log"|"dir", rel: string}>>} */
 export const PACK_STORES = Object.freeze(
-  [...Object.keys(RECORD_STORES).map((id) => ({ id, kind: "records" })), ...LOG_STORES.map((id) => ({ id, kind: "log" }))].map((s) =>
+  [...Object.keys(RECORD_STORES).map((id) => ({ id, kind: "records" })), ...LOG_STORES.map((id) => ({ id, kind: "log" })), ...DIR_STORES.map((id) => ({ id, kind: "dir" }))].map((s) =>
     Object.freeze({ ...s, pack: PACK_OF[s.id] ?? "unknown", rel: `memory/${s.id}` })
   )
 );
@@ -207,6 +207,20 @@ export function forgetProject(root, projectKey, { rm } = {}) {
     if (removeTree(path.join(idx.dir, `${projectKey}.json`), rm, why)) removed.push("skill-index");
     else (failed.push("skill-index"), (reasons["skill-index"] = why.code ?? "error"));
   }
+  // The catalog's cached facts about this project and the user's profile for it (state/packs/catalog/<key>[.profile].json).
+  const facts = guarded(root, ["state", "packs", "catalog"]);
+  const names = [`${projectKey}.json`, `${projectKey}.profile.json`];
+  if (facts.refused) {
+    if (names.some((n) => hasEntry(path.join(root, "state", "packs", "catalog"), n))) (failed.push("catalog-facts"), (reasons["catalog-facts"] = "a link on the path"));
+  } else if (facts.dir) {
+    for (const name of names.filter((n) => hasEntry(facts.dir, n))) {
+      const why = {};
+      const gone = removeTree(path.join(facts.dir, name), rm, why);
+      const list = gone ? removed : failed;
+      if (!list.includes("catalog-facts")) list.push("catalog-facts");
+      if (!gone) reasons["catalog-facts"] = why.code ?? "error";
+    }
+  }
   // The usage log's per-session scratch that belongs to this project (turn counter, prompt hashes).
   if (forgetState(root, projectKey) > 0) removed.push("skill-log-scratch");
   return { removed, failed, reasons };
@@ -317,6 +331,8 @@ export function purgeAll(root, { key = true, settings = false, rm, beforeKeyDele
   // The usage log's per-session scratch (prompt hashes, a snippet) goes with any purge, the key or not: it is data about prompts.
   const scratch = guarded(root, ["state", "packs"]);
   if (scratch.dir) removeTree(path.join(scratch.dir, "skill-log"), rm);
+  // So does what the catalog cached about the user's projects.
+  if (scratch.dir) removeTree(path.join(scratch.dir, "catalog"), rm);
   // The packs' transient state (the session-start markers): gone with the rest.
   if (key) {
     const st = guarded(root, ["state"]);

@@ -64,7 +64,7 @@ test("the kind table: tiers, families, words; guard-rule and skill-merge are ref
   for (const k of ["handoff", "learning", "test-gap", "doc-new", "doc-update", "memory-stale", "recurring-mistake", "backlog-item", "eval-case"]) assert.equal(batchable(k), true, k);
   assert.equal(textOnly("setup-hint"), true);
   assert.equal(textOnly("handoff"), false);
-  for (const [word, want] of [["retire", ["skill-retire"]], ["rules", ["rule-suggest"]], ["hints", ["setup-hint"]], ["backlog", ["backlog-item"]], ["evals", ["eval-case"]], ["stale", ["memory-stale"]], ["mistakes", ["recurring-mistake"]], ["memory", ["memory-file", "memory-stale"]]]) assert.deepEqual(kindsOfWord(word), want, word);
+  for (const [word, want] of [["retire", ["skill-retire"]], ["rules", ["rule-suggest", "rule-retire"]], ["hints", ["setup-hint"]], ["backlog", ["backlog-item"]], ["evals", ["eval-case"]], ["stale", ["memory-stale"]], ["mistakes", ["recurring-mistake"]], ["memory", ["memory-file", "memory-stale"]]]) assert.deepEqual(kindsOfWord(word), want, word);
   assert.ok(kindsOfWord("skills").includes("skill-retire"));
   assert.ok(kindsOfWord("notes").includes("recurring-mistake"));
   for (const k of KIND_NAMES) assert.match(SCHEMA_TEXT, new RegExp(`\\b${k}\\b`), `the brief's schema names ${k}`);

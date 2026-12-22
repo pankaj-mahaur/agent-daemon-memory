@@ -29,12 +29,17 @@ import { hexOfLength, newKey, readOrCreate } from "../security/read-or-create.mj
 export const SIGNED = Object.freeze(["id", "kind", "title", "target", "scope", "body", "text", "type", "edits", "append", "base_sha256", "diff", "session", "created", "evidence"]);
 
 /**
+ * A pack's fields that apply acts on or the review shows (catalog-adopt: the item, and the plan the user saw).
+ */
+const PACK_SIGNED = ["item", "version", "as", "to_host", "plan", "writes", "about", "stops", "item_tier", "licence", "hint"];
+
+/**
  * Fields phase 2 added (and `gate`, the trigger check's report a pack stamps into a skill change at submit, and `sources`, the web sources of a skill proposal). A record signed before them has none of them: they join the signed text only when
  * the record has them, so an earlier pending proposal still verifies.
  */
 // (`gate` is a display record: apply recomputes the trigger check from the files, so a record that never had one, or one rewritten without it, only loses the line the
 // review shows, never the check.)
-export const SIGNED_MORE = Object.freeze(["input", "expected", "count", "note_text", "gate", "sources"]);
+export const SIGNED_MORE = Object.freeze(["input", "expected", "count", "note_text", "gate", "sources", ...PACK_SIGNED]);
 
 const keyFile = () => path.join(adRoot(), "memory", "wrapup.key");
 

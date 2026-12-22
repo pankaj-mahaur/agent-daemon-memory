@@ -122,6 +122,8 @@ export const MUTANTS = [
   ["CK-42", T, "cards.length < 2 ||", "cards.length < 1 ||"],
   ["CK-42", T, "|| cards.length > 3", "|| cards.length > 4"],
   ["CK-43", T, "if (refs > 60000)", "if (refs > 61000)"],
+  ["CK-48", T, "note.length > IMPORT_LIMITS.chars", "note.length > 9000"],
+  ["CK-48", T, 'else if (screenPrompt(note, { userWords: false }).flags.length || screenLearning({ text: note, evidence_quote: "", tags: [] }).verdict !== "clean")', "else if (false)"],
   ["CK-55", T, "if (count > 3)", "if (count > 4)"],
   ["CK-63", T, "|\\\\.(?=\\\\S)", ""],
   ["CK-63", T, "|(?<![\\\\w-])(?:${INSTRUCTION_FILES})\\\\b", ""],

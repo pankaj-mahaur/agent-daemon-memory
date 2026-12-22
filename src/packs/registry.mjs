@@ -21,3 +21,6 @@ export function fromPacks(field) {
   if (!PACK_FIELDS.includes(field)) throw new Error(`packs registry: unknown field ${field}`);
   return PACKS.flatMap((p) => (Array.isArray(p[field]) ? p[field] : []).map((item) => ({ pack: p.name, item })));
 }
+
+/** A function a pack offers by name (the catalog's draftOverlap and templateOf), each pack's in order. */
+export const hooksOf = (name) => PACKS.flatMap((p) => (typeof p[name] === "function" ? [p[name]] : []));

@@ -16,12 +16,13 @@ import { KINDS, STAMPS, bindKind, slotOf, augmentsFor, augmentEntriesFor, frozen
 import { parseAnswer, validateProposal, LIMITS } from "./schema.mjs";
 import { scrub, holdsSecret, holdsAnySecret } from "./scrub.mjs";
 import { applyEdits, unifiedDiff, withinDiffCap } from "./diff.mjs";
-import { closestSkill, inventory, parseSkill, NEAR_AT } from "./skills.mjs";
+import { closestSkill, inventory, parseSkill, NEAR_AT, classifyOverlap } from "./skills.mjs";
+import { hooksOf } from "../packs/registry.mjs";
 import { matchingDoc, resolveDocTarget } from "./docs.mjs";
 import { skillFiles } from "./targets.mjs";
-import { addProposal, proposalSignature, duplicateOfPending, flaggedPendingCount, isRejected, supersedeOlder, unflaggedPendingCount } from "./store.mjs";
+import { addProposal, proposalSignature, duplicateOfPending, flaggedPendingCount, isRejected, listProposals, supersedeOlder, unflaggedPendingCount } from "./store.mjs";
 import { readConfig, kindEnabled, excluded, effectiveMode, backlogFor } from "./config.mjs";
-import { openContext, planRule } from "./instr.mjs";
+import { openContext, planRetire, planRule } from "./instr.mjs";
 import { backlogLine, evalText, memoryTarget, resolveBacklog, resolveEval, resolveRetire, retireDiff } from "./places.mjs";
 import { notesById } from "./notes.mjs";
 import { planMemoryAppend } from "../digest/proposals.mjs";
@@ -118,7 +119,8 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   const otherSaved = () => saved.filter((r) => countClass(r.kind) === "other").length;
   const overCapReason = `over the ${MAX_NONLEARNING_PER_SESSION} non-learning proposals per session (learnings and recurring mistakes do not count; the lowest-risk are kept, and the order breaks ties within a tier)`;
   const overflow = [];
-  const noteOverflow = (p) => overflow.push({ title: String(p?.title ?? "").replace(/\s+/g, " ").slice(0, 120), kind: String(p?.kind ?? "").slice(0, 40) });
+  const leftOut = []; // the same proposals whole, for a kind's own overflowHint
+  const noteOverflow = (p) => (leftOut.push(p), overflow.push({ title: String(p?.title ?? "").replace(/\s+/g, " ").slice(0, 120), kind: String(p?.kind ?? "").slice(0, 40) }));
 
   const inv = inventory(cwd, { env });
   // The notes a proposal names (a recurring mistake, a stale note) are looked up once, in this project's own store.
@@ -177,11 +179,13 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
     // What steers future agents (a skill, a rule, a memory line) must rest on what the user typed.
     if (needsEvidence && KINDS[p.kind].steers && p.evidence_from && p.evidence_from !== "your typed turns") flags.push("not all its evidence is from your own typed turns (it steers future agents)");
 
-    const resolved = resolveTarget({ cwd, p, inv, env, cfg, notes, batch: survivors.map((x) => x.p) }); // (`batch`: the earlier survivors of this submit, for a pack's per-session cap)
+    const resolved = resolveTarget({ cwd, p, inv, env, cfg, notes, host, batch: survivors.map((x) => x.p) }); // (`batch`: the earlier survivors of this submit, for a pack's per-session cap)
     if (!resolved.ok) {
       skip(resolved.why, p.title);
       continue;
     }
+    // A draft turned into a kind that asks for no quotes (an adoption) is judged on what it now holds, not on the draft.
+    if (resolved.p.kind !== p.kind && KINDS[resolved.p.kind]?.evidence === false) flags.splice(0, flags.length, ...contentFlags(resolved.p));
     p = resolved.p;
     // A change to an existing skill is judged on the file it would leave too (a power no single edit shows): its flags join the proposal's.
     for (const f of contentFlags(p, skillFiles(cwd, p, env))) if (!flags.includes(f)) flags.push(f);
@@ -254,10 +258,15 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   const why = {};
   for (const s of skipped) why[s.why] = (why[s.why] ?? 0) + 1;
   const flagged = saved.filter((r) => r.flagged).length;
+  // What a kind says about its own left-out or turned proposals (the terminal command for them).
+  const hints = [
+    ...[...new Set(leftOut.map((p) => p.kind))].flatMap((k) => KINDS[k]?.overflowHint?.(leftOut.filter((p) => p.kind === k)) ?? []),
+    ...saved.flatMap((r) => (r.hint ? [r.hint] : [])),
+  ];
   const line = saved.length
     ? `wrapup_submit: saved ${saved.length} for the user's review (${parts.join(", ")})${flagged ? `, ${flagged} flagged` : ""}${skipped.length ? `; dropped ${skipped.length}: ${Object.entries(why).map(([k, n]) => `${k}${n > 1 ? ` x${n}` : ""}`).join("; ")}` : ""}. Nothing was applied.`
     : `wrapup_submit: nothing stored${skipped.length ? ` (${Object.entries(why).map(([k, n]) => `${k}${n > 1 ? ` x${n}` : ""}`).join("; ")})` : ""}.`;
-  return { ok: true, saved, skipped, line, session };
+  return { ok: true, saved, skipped, line: [line, ...hints].join(" "), session };
 
   function fail(why) {
     return { ok: false, saved: [], skipped: [], line: `wrapup_submit: ${why}.` };
@@ -277,6 +286,12 @@ const RESOLVERS = {
     const plan = planRule(cwd, p);
     if (!plan.ok) return { ok: false, why: plan.why };
     if (plan.allSame) return { ok: false, why: "that rule is already there" };
+    if (!withinDiffCap(plan.diff)) return { ok: false, why: "the change is over 200 lines" };
+    return { ok: true, p: { ...p, base_sha256: null } };
+  },
+  "rule-retire": ({ p, cwd }) => {
+    const plan = planRetire(cwd, p);
+    if (!plan.ok) return { ok: false, why: plan.why };
     if (!withinDiffCap(plan.diff)) return { ok: false, why: "the change is over 200 lines" };
     return { ok: true, p: { ...p, base_sha256: null } };
   },
@@ -307,7 +322,8 @@ const RESOLVERS = {
     if (!withinDiffCap(diff)) return { ok: false, why: "the case is over 200 lines" };
     return { ok: true, p: { ...p, base_sha256: null, diff: diff.text } };
   },
-  "skill-new": ({ p, inv, cwd, env }) => {
+  "skill-new": (ctx) => {
+    const { p, inv, cwd, env } = ctx;
     const sk = parseSkill(p.body);
     if (!sk.hasFrontMatter || sk.name !== p.target) return { ok: false, why: "a new skill's front matter must name it (name: <target>)" };
     if (!sk.description || sk.description.length > 1024) return { ok: false, why: "a new skill needs a description of at most 1024 characters" };
@@ -328,9 +344,15 @@ const RESOLVERS = {
       const { body: _drop, ...rest } = p;
       return { ok: true, p: { ...rest, kind: "skill-update", target: hit.name, scope: hit.scope, edits: [], append, base_sha256: sha256(text), rewritten_from: "skill-new", overlap: same ? 1 : near && near.verdict === "update" ? Math.round(near.score * 100) / 100 : Math.round(byTrigger.fired / byTrigger.of * 100) / 100, ...(byTrigger ? { dedupe_by: "trigger" } : {}), diff: diff.text } };
     }
+    // No installed skill takes it. A reviewed catalog item that says the same may: adopt that rather than keep a copy of it.
+    const offer = closestOffered({ name: sk.name, description: sk.description, body: sk.body }, { env });
+    const verdict = offer ? classifyOverlap(offer.score) : "new";
+    const turned = verdict === "update" ? adoptInstead(ctx, offer) : null;
+    if (turned) return turned;
     const diff = unifiedDiff(null, p.body, { path: `${p.target}/SKILL.md` });
     if (!withinDiffCap(diff)) return { ok: false, why: "the draft is over 200 lines" };
-    return { ok: true, p: { ...p, base_sha256: null, ...(near && near.score >= NEAR_AT ? { near: { name: near.skill.name, score: Math.round(near.score * 100) / 100 } } : {}), diff: diff.text } };
+    const note = verdict === "new" ? {} : { catalog_near: { id: offer.id, score: Math.round(offer.score * 100) / 100 } };
+    return { ok: true, p: { ...p, base_sha256: null, ...(near && near.score >= NEAR_AT ? { near: { name: near.skill.name, score: Math.round(near.score * 100) / 100 } } : {}), ...note, diff: diff.text } };
   },
   "skill-update": resolveSkillEdit,
   "skill-lesson": resolveSkillEdit,
@@ -356,6 +378,40 @@ const RESOLVERS = {
   },
   "doc-update": resolveDocEdit,
 };
+
+/**
+ * The closest item a pack offers for a draft that no installed skill takes: { id, version, score, kind, hint }, or null.
+ * The catalog pack answers from its data, in bounded time; a check that throws says nothing.
+ */
+function closestOffered(draft, { env = process.env } = {}) {
+  for (const run of hooksOf("draftOverlap")) {
+    try {
+      const hit = run(draft, { env });
+      if (hit && typeof hit.id === "string" && typeof hit.score === "number") return hit;
+    } catch {
+      // the draft stays as it is
+    }
+  }
+  return null;
+}
+
+/**
+ * A new-skill draft as a proposal to adopt the item it repeats: the item, the draft's name and reason, and nothing else
+ * of the draft. null when that kind is off, or the item can't be adopted here: the draft then stays a new skill.
+ */
+function adoptInstead(ctx, offer) {
+  const { p, env, cfg } = ctx;
+  if (!KINDS[offer.kind] || !kindEnabled(offer.kind, cfg)) return null;
+  const v = validateProposal({ kind: offer.kind, title: `Adopt ${offer.id} from the catalog`, why: p.why.slice(0, 240).trim(), confidence: p.confidence, id: offer.id, version: offer.version, scope: p.scope ?? "project", as: p.target, evidence: [] }, { env });
+  if (!v.ok) return null;
+  const r = slotOf(offer.kind, "resolve")({ ...ctx, p: v.p });
+  if (!r.ok) return null;
+  // Said no to, or already waiting: the user's own draft must not be dropped along with it.
+  const key = proposalKey(r.p);
+  const waiting = [...(ctx.batch ?? []), ...listProposals(ctx.cwd, { status: "pending" })];
+  if (isRejected(ctx.cwd, key) || waiting.some((x) => proposalKey(x) === key)) return null;
+  return { ok: true, p: { ...r.p, adopted_from: p.kind, overlap: Math.round(offer.score * 100) / 100, ...(offer.hint ? { hint: offer.hint } : {}) } };
+}
 
 function resolveNamedNote({ p, notes }) {
   const kind = p.kind;
@@ -447,7 +503,9 @@ export function resolveTarget(args) {
   let r = own ? own(ctx) : { ok: true, p: { ...p, base_sha256: null } };
   // A pack's augment rows only judge: each gets a frozen copy and may refuse ({ok:false, why}). Anything else it returns, a changed
   // proposal included, is dropped, so a pack cannot move the target, the kind or the screened text after the checks above ran.
-  for (const { pack, fn: aug } of augmentEntriesFor(p.kind, "resolve")) {
+  // (A draft turned into another family's kind is judged by that kind's checks, not the draft's.)
+  const judged = r.ok && KINDS[r.p.kind]?.family !== KINDS[p.kind].family ? r.p.kind : p.kind;
+  for (const { pack, fn: aug } of augmentEntriesFor(judged, "resolve")) {
     if (!r.ok) break;
     let verdict;
     try {

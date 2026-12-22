@@ -30,17 +30,17 @@ test("both builds ship the pack skills with the release stamped in and no channe
     const text = fs.readFileSync(file, "utf8");
     assert.ok(!text.includes(VERSION_STAMP), file);
     assert.doesNotMatch(text, /agent-daemon-memory@(beta|latest|next)\b/, file);
-    if (/catalog-(guide|find)[\\/]SKILL\.md$/.test(file)) {
+    if (/catalog-(guide|find|install)[\\/]SKILL\.md$/.test(file)) {
       stamped++;
       assert.ok(text.includes(`npx -y agent-daemon-memory@${VERSION} catalog `), file);
       // A plugin-only user has no engine path to type: skill text never names one.
       assert.doesNotMatch(text, /CLAUDE_PLUGIN_ROOT|server\/catalog\.mjs|bin\/catalog\.mjs/, file);
     }
   }
-  assert.equal(stamped, 4);
+  assert.equal(stamped, 6);
 });
 
-test("the router fits its listing and the typed skill says so", () => {
+test("the router fits its listing and the typed skills say so", () => {
   const [guide, find] = ["catalog-guide", "catalog-find"].map((name) => {
     const skill = packSkills().find((s) => s.name === name);
     const text = fs.readFileSync(path.join(REPO_ROOT, skill.dir, "SKILL.md"), "utf8");
@@ -54,6 +54,11 @@ test("the router fits its listing and the typed skill says so", () => {
     assert.ok(text.split("\n").length <= 70);
     assert.equal(find.front["allowed-tools"], undefined);
   }
+  const install = packSkills().find((s) => s.name === "catalog-install");
+  const typed = parseFrontmatter(fs.readFileSync(path.join(REPO_ROOT, install.dir, "SKILL.md"), "utf8")).fields;
+  assert.equal(install.router, false);
+  assert.equal(String(typed["disable-model-invocation"]), "true");
+  assert.equal(typed["allowed-tools"], undefined);
 });
 
 test("the package's command answers from the built package, and imports nothing from the build code", (t) => {

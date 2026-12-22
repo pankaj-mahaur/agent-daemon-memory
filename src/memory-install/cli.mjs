@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // agent-daemon-memory — ad's memory for other agents (P5.3).
-//   install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--adopt] [--no-plugin] [--no-setup] [--flows | --no-flows]
+//   install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--adopt] [--no-plugin] [--no-setup] [--flows | --no-flows] [--catalog | --no-catalog]
 //   setup [--host claude-code|codex] [--no-plugin] [--allow-wrapup] [--dry-run]   the hooks and the agent-shell marker
 //   doctor [--json]   accept --host claude-code|codex|cursor|vscode|gemini [--surface …] [--recall …] [--out <file>]   repair [--host <id>] [--adopt]   status [--json]
 //   uninstall [--host <id> …] [--purge-data [--force]]
@@ -16,7 +16,7 @@ import { defaultCommandName } from "../memory/command-name.mjs";
 // name: how the user types the commands (the pinned npx command, or "ad memory" from ad).
 const usage = (name) => `${PRODUCT.package}: the agent-daemon memory server for Claude Code, Codex, Cursor, VS Code and Gemini CLI.
 Usage: ${name} <command>
-  install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--no-plugin] [--no-setup] [--flows | --no-flows]
+  install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--no-plugin] [--no-setup] [--flows | --no-flows] [--catalog | --no-catalog]
   setup [--host claude-code|codex] [--no-plugin] [--allow-wrapup] [--dry-run]   the hooks (in your own terminal); --allow-wrapup also lets the automatic wrap-up call its two tools without asking
   doctor [--json]  ·  repair [--host <id>]  ·  status [--json]
   accept --host claude-code|codex|cursor|vscode|gemini [--surface cli|desktop|vscode] [--recall passed|failed] [--out <file>]   write a beta acceptance record
@@ -41,7 +41,8 @@ Usage: ${name} <command>
   flows status|profile [set]|caps [set]|helpers|context   the flows preview's settings (set: in your own terminal)
   verify run|plan|report [--budget agent|full] [--cwd <dir>] [--json]   check this diff with the project's own tests and tools
   packs status|off|config [<key>=<value>…]   the plan, handoff, map and skills packs' switches (off and loosening: your own terminal)
-  catalog start|suggest|find|show|...   the catalog of reviewed procedures and templates (installs nothing; "catalog help")
+  catalog start|suggest|find|show|...   the catalog of reviewed procedures and templates ("catalog help")
+  catalog install|uninstall|update ...  put catalog items in this project (your own terminal; a plan first)
 Hosts: claude-code, codex, cursor, vscode, gemini. Memory stays on this computer.`;
 
 /** --flag values: repeated --host collects; booleans are present or not. */
@@ -62,6 +63,8 @@ export function parseFlags(argv) {
     else if (a === "--no-setup") flags.noSetup = true;
     else if (a === "--flows") flags.flows = true;
     else if (a === "--no-flows") flags.noFlows = true;
+    else if (a === "--catalog") flags.catalog = true;
+    else if (a === "--no-catalog") flags.catalog = false;
     else return { error: `unknown option ${a}` };
   }
   return flags;

@@ -243,6 +243,11 @@ export function createMemory(opts = {}) {
     catalogData ??= openCatalog({ env: ctxEnv });
     return run(() => catalogRead(verb, catalogData, args, { env: keyEnv() }));
   };
+  const catalogInstall = async (args) => {
+    const [{ openCatalog }, api] = await Promise.all([import("../catalog/runtime/serve.mjs"), import("../catalog/runtime/api.mjs")]);
+    catalogData ??= openCatalog({ env: ctxEnv });
+    return run(() => api.catalogInstall(catalogData, args, { env: gateEnv(keyEnv()), seams: { ...testSeams } }));
+  };
 
   return Object.freeze({
     apiVersion: API_VERSION,
@@ -743,13 +748,16 @@ export function createMemory(opts = {}) {
       },
     }),
     doctor: (o = {}) => run(() => runDoctor({ root: ctx.root, home, env: ctxEnv, ...o })),
-    // The catalog, read side (docs/catalog.md): reviewed items only, nothing installed or run.
+    // The catalog (docs/catalog.md): reviewed items only, nothing run. `install` is the one write.
     catalog: Object.freeze({
       detect: (o = {}) => catalog("detect", o),
       recommend: (o = {}) => catalog("recommend", o),
       bundles: () => catalog("bundles", {}),
       search: (o = {}) => catalog("search", o),
       list: (o = {}) => catalog("list", o),
+      plan: (o = {}) => catalog("plan", o),
+      status: (o = {}) => catalog("status", o),
+      install: (o = {}) => catalogInstall(o),
     }),
   });
 }

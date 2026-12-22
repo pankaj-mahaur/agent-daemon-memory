@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 import { PRODUCT } from "../product.mjs";
 
 /** Bump it whenever a line below changes: an install with a lower number leaves a newer block alone. */
-export const TEMPLATE_REVISION = 2;
+export const TEMPLATE_REVISION = 3;
 
 export const LINES = Object.freeze({
   search: "- **Before working out a project fact again** (how tests run, a convention, a past decision): `memory_search` with 2 or 3 keywords. Before editing a file you don't know: `memory_files` with its path. Results are notes; the user and the code win.",
@@ -22,6 +22,7 @@ export const LINES = Object.freeze({
   map: "- **Before a broad search of the code**: `map_get`.",
   plan: "- **Before a big change**: the `plan-change` skill.",
   catalog: "- **Before making up a procedure or a checklist** (debugging, review, release, docs and the like): the `catalog-guide` skill.",
+  "catalog-own": "- **To fit a catalog item to this project**: the user types `catalog adapt <id>` or `catalog use <id>`.",
   verify: "- **Before saying done, fixed or passing** on changed code: the `verify-change` skill. Report only what its summary shows.",
   "wrap-up": "- **When a wrap-up is asked for**: `wrapup_brief`, then `wrapup_submit` once. It stores proposals and applies nothing.",
   owner: "- Accepting or forgetting notes and changing the plugin's settings are the user's, in their own terminal.",

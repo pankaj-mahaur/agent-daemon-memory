@@ -41,6 +41,16 @@ test("a new skill needs version, the cluster, the counts and a date, exactly as 
   assert.match(newSkillProblem("no front matter at all", C), /version/);
 });
 
+test("an edit of a skill that already has metadata merges into it: one version key and one metadata block", () => {
+  const base = '---\nname: x\ndescription: "d"\nversion: 4\nmetadata:\n  catalog-id: x\n  catalog-version: 4\n---\n\nbody\n';
+  const lines = "  evolve-cluster: ev-1a2b3c4d\n  evolve-items: 3\n  evolve-sessions: 3\n  evolve-date: 2026-12-10\n";
+  const merged = base.replace("version: 4\n", "version: 5\n").replace("  catalog-version: 4\n", `  catalog-version: 4\n${lines}`);
+  assert.equal(updateProblem(base, merged, C), null);
+  assert.match(updateProblem(base, base.replace("\n---\n\nbody", `\nversion: 5\nmetadata:\n${lines}---\n\nbody`), C), /one `version` and one `metadata`/);
+  assert.match(updateProblem(base, merged.replace("\n---\n\nbody", "\nmetadata:\n  other: 1\n---\n\nbody"), C), /one `version` and one `metadata`/);
+  assert.match(newSkillProblem(body().replace("metadata:", "metadata:\n  a: 1\nmetadata:"), C), /one `version` and one `metadata`/);
+});
+
 test("a change to a skill is judged on the front matter of the file it leaves: version up, the cluster, the counts, a date", () => {
   const file = (o = {}) => `---\nname: x\ndescription: d\n${o.version === null ? "" : `version: ${o.version ?? 2}\n`}metadata:\n  evolve-cluster: ${o.cluster ?? C.id}\n  evolve-items: ${o.items ?? 3}\n  evolve-sessions: ${o.sessions ?? 3}\n${o.date === null ? "" : `  evolve-date: ${o.date ?? "2026-12-10"}\n`}---\n\n${o.body ?? "body"}\n`;
   const base = "---\nname: x\ndescription: d\nversion: 1\n---\n\nbody\n";

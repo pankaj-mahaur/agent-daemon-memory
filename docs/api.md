@@ -198,8 +198,9 @@ is an object the review service issued in this process; any other value is refus
   }` when nothing was raised, else the switch's result).
   `launcherPath()`, `hookCommand(event, { host })`, `guardStatus()`
 - `doctor(opts)`
-- `catalog`: the [item catalog](catalog.md), read side. Only reviewed items are answered,
-  nothing is installed or run, each answer is the caller's own copy, and every function is async.
+- `catalog`: the [item catalog](catalog.md). Only reviewed items are answered, nothing is run, each
+  answer is the caller's own copy, and every function is async. Only `install` writes into a project
+  or an account.
   - `detect({ cwd })`: `{ stack: [{ tag, score, evidence }], field: [{ tag, score,
     confirmed }], monorepo, host }`, with the user's profile applied. No process is started.
   - `recommend({ cwd })`: `{ schema: 1, catalogVersion, treeSha, facts, bundles: [{ id,
@@ -214,8 +215,19 @@ is an object the review service issued in this process; any other value is refus
   - `list({ category, include })`: the item rows (`id`, `kind`, `title`, `summary`,
     `category`, `sub`, `tier`, `status`, `version`, `delivery`, `tags`, `siblings`).
 
-  `detect` and `recommend` need `cwd`. For a project ad already knows they keep the facts as
-  a cache under `root`; nothing is written into the project. Data missing or damaged rejects
+  - `plan({ cwd, ids, bundle, scope, host, as, listed, withOptional, allowExperimental })`:
+    `{ schema: 1, scope, host, actions: [{ id, as, kind, version, form, listed, files }], skips,
+    manual, optional, refusals, listed, lines }`, what an install would write. Writes nothing.
+  - `status({ cwd })`: `{ installs: [{ id, as, kind, scope, host, version, latest, state, status,
+    pinned, listed, path, pending, to, edited }] }`; a copy made by
+    `catalog adapt` also has `adapted` (`<id>@<version>`).
+  - `install(same as plan)`: [installs](catalog.md#install-update-and-uninstall) and returns
+    `{ installed, skips, manual }`. It passes the same gate as the command: only the user's own
+    terminal, else it rejects with code `CATALOG_REFUSED` and the command to type, and nothing
+    changes. A refused plan rejects the same way.
+
+  `detect`, `recommend`, `plan`, `status` and `install` need `cwd`. For a project ad already knows
+  `detect` and `recommend` keep the facts as a cache under `root`; reads write nothing into the project. Data missing or damaged rejects
   with a `CatalogDataError`, a query too long with a `SearchInputError`.
 
 Without a SQLite driver the list readers (`store.sessions.list`, `learnings.list`,
@@ -314,7 +326,8 @@ no side effects), `HOST_IDS`, `hostId(name)`. ad's prompt-submit capture
 
 ### What changed from v2
 
-- v3 adds `catalog` (read functions) to `createMemory()`. Nothing was removed or renamed.
+- v3 adds `catalog` (read functions and the gated `install`) to `createMemory()`. Nothing was removed or
+  renamed.
 
 ### What changed from v1
 

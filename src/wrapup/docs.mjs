@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DOC_EXT, DOC_FOLDERS, ROOT_DOCS, refusedPath } from "./kinds.mjs";
+import { hooksOf } from "../packs/registry.mjs";
 import { realOrResolved, inside } from "./util.mjs";
 
 const SKIP = new Set(["node_modules", ".git", ".agent-daemon", ".claude", "dist", "build", "vendor"]);
@@ -135,4 +136,40 @@ export function resolveDocTarget(cwd, target, { create = false } = {}) {
   if (st.isSymbolicLink() || !st.isFile()) return { ok: false, why: "not a regular file" };
   if (!inside(root, realOrResolved(abs))) return { ok: false, why: "outside the project" };
   return { ok: true, rel, abs };
+}
+
+/** The `##` headings of a document; one inside a code fence is not a heading. */
+function sectionHeadings(text) {
+  const out = [];
+  let fence = null;
+  for (const line of String(text).split(/\r?\n/)) {
+    const mark = /^\s{0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    if (mark && !fence) fence = mark;
+    else if (mark && mark[0] === fence[0] && mark.length >= fence.length && !line.trim().slice(mark.length)) fence = null;
+    else if (!fence) {
+      const h = /^##[ \t]+(.*?)[ \t#]*$/.exec(line);
+      if (h) out.push(h[1]);
+    }
+  }
+  return out;
+}
+
+/** A template heading as a test of a document's: a `{slot}` or `<slot>` in it stands for any words. */
+const headingLike = (wanted) => new RegExp(`^${wanted.split(/\{[^}]*\}|<[^>]*>/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".+")}$`, "i");
+
+/**
+ * A new doc that names a template keeps every `##` heading of it (nothing is filled in or rendered).
+ * → { ok:true }, { ok:false, why }, or null when no pack has templates to ask.
+ */
+export function checkTemplate(body, id, { env = process.env } = {}) {
+  if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(id)) return { ok: false, why: "that is not a template id (lower-case letters, digits, hyphens)" };
+  for (const ask of hooksOf("templateOf")) {
+    const t = ask(id, { env });
+    if (!t) continue;
+    if (!t.ok) return { ok: false, why: t.why };
+    const have = sectionHeadings(body);
+    const missing = sectionHeadings(t.body).filter((w) => !have.some((h) => headingLike(w).test(h)));
+    return missing.length ? { ok: false, why: `the document lacks headings of template ${id}: ${missing.map((w) => `## ${w}`).join(", ")}`.slice(0, 200) } : { ok: true };
+  }
+  return null;
 }

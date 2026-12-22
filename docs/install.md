@@ -83,6 +83,23 @@ Gemini CLI disconnects local servers in folders you haven't trusted: trust the p
 
 One route per host for Claude Code: with the memory plugin enabled, install leaves Claude Code alone; before it is enabled, install adds no server there either and prints the `/plugin` lines, since the plugin brings the server and the hooks. It adds its own entry only with `--no-plugin`, `--no-setup`, `--capture tools` or `--capture hooks`, or when `ad init`'s hooks already capture. `install --host claude-code --no-plugin` is the other route: the server plus the hooks in your `settings.json`, no plugin. Plugins (Claude Code's marketplace, Agent Plugins for VS Code and others) are the other way in: [Memory as host plugins](hosts.md).
 
+## The catalog's tools (optional)
+
+`install --catalog` adds `--packs catalog` to the memory server's entry in each host, so from the next
+start the server lists the [catalog](catalog.md)'s read-only MCP tools:
+
+```sh
+npx agent-daemon-memory install --catalog
+```
+
+- Run `install` or `repair` again and the flag stays. Another `--packs` value you added is kept.
+- `install --no-catalog` takes only `catalog` out. `uninstall` removes ad's entry, flag included. If
+  you added a `--packs` value by hand and have not run `install` since, Codex, Cursor, VS Code and
+  Gemini keep your entry and lose only `catalog`; Claude Code's entry is removed whole.
+- A flag you removed by hand shows in `doctor` (`entry.catalog`), and `repair` puts it back.
+- With the Claude Code plugin the installer adds no entry. Run
+  `npx agent-daemon-memory packs config catalog.serve=on` in your own terminal instead (the packs on).
+
 ## Setup: the hooks (Claude Code, Codex)
 
 ```sh

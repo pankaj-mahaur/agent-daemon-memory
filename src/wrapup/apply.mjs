@@ -35,7 +35,7 @@ import path from "node:path";
 import { isReviewToken } from "../memory/review-service.mjs";
 import { projectDataDir } from "../memory/project-dir.mjs";
 import { KINDS, SKILL_NAME, refusedPath, bindKind, slotOf, augmentsFor, frozenCopy } from "./kinds.mjs";
-import { INSTRUCTION_FILES, openContext, planRule, removeRule, ruleLine } from "./instr.mjs";
+import { INSTRUCTION_FILES, insertRule, openContext, planRetire, planRule, removeRule, ruleLine } from "./instr.mjs";
 import { archiveRoot, backlogLine, evalText, memoryTarget, resolveBacklog, resolveEval, resolveRetire, skillTree } from "./places.mjs";
 import { notesById } from "./notes.mjs";
 import { planMemoryAppend } from "../digest/proposals.mjs";
@@ -44,7 +44,7 @@ import { validateProposal } from "./schema.mjs";
 import { applyEdits, withinDiffCap } from "./diff.mjs";
 import { parseSkill, skillsDir, userSkillsDir } from "./skills.mjs";
 import { resolveDocTarget } from "./docs.mjs";
-import { getProposal, updateProposal, recordRejected, proposalScope } from "./store.mjs";
+import { getProposal, updateProposal, recordRejected, proposalScope, undoFile } from "./store.mjs";
 import { recordAccepted } from "./state.mjs";
 import { contentFlags } from "./screen.mjs";
 import { verifyRecord, isLegacyRecord, signJson, verifyJson } from "./sign.mjs";
@@ -64,7 +64,6 @@ function must(token) {
   if (!isReviewToken(token)) throw new Refused("wrap-up apply: this needs a review token (the review command, in your own terminal)");
 }
 
-const undoFile = (cwd, id) => path.join(sub(cwd, "undo"), `${String(id).replace(/[^A-Za-z0-9._-]/g, "_")}.json`);
 const lockFile = (cwd, id) => path.join(sub(cwd, "locks"), `${String(id).replace(/[^A-Za-z0-9._-]/g, "_")}.lock`);
 // Text only when the file is valid UTF-8 that writes back byte for byte; null when it is missing or not (see lossy()).
 const readText = (f) => readExact(f).text ?? null;
@@ -267,6 +266,7 @@ bindKind("apply", {
   learning: (ctx, token) => applyLearning(ctx, token),
   "skill-retire": (ctx) => applySkillRetire(ctx),
   "rule-suggest": (ctx) => applyRule(ctx),
+  "rule-retire": (ctx) => applyRetireRule(ctx),
   "memory-file": (ctx) => applyMemoryFile(ctx),
   "recurring-mistake": (ctx, token) => applyRecurring(ctx, token),
   "memory-stale": (ctx, token) => applyStale(ctx, token),
@@ -280,6 +280,15 @@ bindKind("apply", {
 // ourLine(cur, op) (the text with only this proposal's own line taken out, when the file changed since) and write (how a file is put back).
 bindKind("undo", {
   "rule-suggest": { strictSig: true, allowRefused: (rel) => INSTRUCTION_FILES.includes(rel), ourLine: (cur, op) => (typeof op.rule === "string" ? removeRule(cur, op.rule) : null) },
+  "rule-retire": {
+    strictSig: true,
+    allowRefused: (rel) => INSTRUCTION_FILES.includes(rel),
+    // The file moved on: the retired line goes back under its heading, unless it is there again already.
+    ourLine: (cur, op) => {
+      const r = typeof op.retired === "string" ? insertRule(cur, op.retired) : null;
+      return r?.ok && !r.same ? r.text : null;
+    },
+  },
   "memory-file": {
     strictSig: true,
     extraRoot: (cwd, real, env) => {
@@ -443,9 +452,16 @@ function applyRule({ cwd, p }) {
   if (plan.allSame) return { ok: true, text: "That rule is already there.", ops: [{ type: "none", display: "rule (already there)" }] };
   if (!withinDiffCap(plan.diff)) return { ok: false, why: "the change is over 200 lines" };
   const changed = plan.items.filter((i) => !i.same);
+  const failed = writeAll(cwd, changed);
+  if (failed) return failed;
+  return { ok: true, text: `Added the rule to ${changed.map((i) => i.name).join(" and ")} (left uncommitted).`, ops: changed.map((it) => ({ type: "modify", path: it.abs, before: it.before, after: sha256(it.next), display: it.name, rule: ruleLine(p.text) })) };
+}
+
+/** Write each file's next text, all or none. → null, or the refusal. */
+function writeAll(cwd, items) {
   const done = [];
   try {
-    for (const it of changed) {
+    for (const it of items) {
       writeInside(cwd, it.abs, it.next, { expectSha: sha256(it.before) });
       done.push(it);
     }
@@ -460,7 +476,15 @@ function applyRule({ cwd, p }) {
     }
     return refuseWith(e);
   }
-  return { ok: true, text: `Added the rule to ${changed.map((i) => i.name).join(" and ")} (left uncommitted).`, ops: changed.map((it) => ({ type: "modify", path: it.abs, before: it.before, after: sha256(it.next), display: it.name, rule: ruleLine(p.text) })) };
+  return null;
+}
+
+function applyRetireRule({ cwd, p }) {
+  const plan = planRetire(cwd, p);
+  if (!plan.ok) return { ok: false, why: plan.why, outdated: true };
+  const failed = writeAll(cwd, plan.items);
+  if (failed) return failed;
+  return { ok: true, text: `Removed the rule from ${plan.items.map((i) => i.name).join(" and ")} (left uncommitted).`, ops: plan.items.map((it) => ({ type: "modify", path: it.abs, before: it.before, after: sha256(it.next), display: it.name, retired: ruleLine(p.text) })) };
 }
 
 // memory file, backlog, eval ----------------------------------------------------------------

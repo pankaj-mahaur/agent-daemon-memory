@@ -566,6 +566,8 @@ const HOOK_VERBS = new Set(["hook", "session-start", "user-prompt-extract", "que
 const LEARNINGS_TOKEN = new Set(["edit", "forget", "export", "import"]);
 // F1j: `flows allow --write|--remove` writes the user's settings (`status --allow` is a flag, so stays a read).
 const FLOWS_WRITES = new Set(["set", "setup", "uninstall", "bind", "allow"]);
+// The catalog verbs that put files into a project or a user's skill folders.
+const CATALOG_WRITES = new Set(["install", "uninstall", "update", "pin", "unpin", "adapt", "use"]);
 const READS = new Set(["report", "doctor", "status", "serve", "help", "--help", "-h", "--version", "-v", "-V"]);
 const AD_VALUE_OPTIONS = new Set(["--cwd", "--profile", "--home", "--root", "--host", "--project", "--model"]);
 const SUB_VALUE_OPTIONS = new Set(["--days", "--project", "--limit", "--format", "--since", "--cwd", "--host", "--id", "--learning", "--table"]);
@@ -605,7 +607,7 @@ export function verbClass(kind, args, { ps = false } = {}) {
   if (ps && /['"+]/.test(verb)) return { cls: "nonliteral", verb };
   const only = (...shape) => rest.length === shape.length && shape.every((s, k) => rest[k] === s);
   const words = positionals(rest);
-  if (words.some((w) => isExpansion(w, ps) || (lower(verb) === "protect" && /[*?[{]/.test(w))) && ["memory", "learning", "learnings", "rules", "config", "safety", "protect", "verify", "consolidate", "flows", "skills"].includes(lower(verb))) return { cls: "nonliteral", verb: lower(verb) };
+  if (words.some((w) => isExpansion(w, ps) || (lower(verb) === "protect" && /[*?[{]/.test(w))) && ["memory", "learning", "learnings", "rules", "config", "safety", "protect", "verify", "consolidate", "flows", "skills", "catalog"].includes(lower(verb))) return { cls: "nonliteral", verb: lower(verb) };
   const v = lower(verb);
   // report --purge removes what the history import found: the review token's (L8; it refuses itself too).
   if (v === "report" && rest.some((x) => /^--purge(=|$)/i.test(x))) return { cls: "token", verb: "report --purge" };
@@ -672,6 +674,9 @@ export function verbClass(kind, args, { ps = false } = {}) {
       // `flows enforce on|off` (wires the Workflow|Agent matcher) and `flows second-opinion on|off` write the config.
       if (["enforce", "second-opinion"].includes(lower(words[0] ?? ""))) return { cls: words.slice(1).some((w) => ["on", "off"].includes(lower(w))) ? "token" : "read", verb: v };
       return { cls: words.some((w) => FLOWS_WRITES.has(lower(w))) ? "token" : "read", verb: v };
+    case "catalog":
+      // Only the verb after `catalog` counts: `catalog find "update"` is a read. So is `use --print`.
+      return { cls: CATALOG_WRITES.has(lower(words[0] ?? "")) && !(lower(words[0]) === "use" && rest.some((w) => lower(w) === "--print")) ? "token" : "read", verb: v };
     case "skills":
       // F3's index: scan writes it.
       return { cls: words.some((w) => lower(w) === "scan") ? "token" : "read", verb: v };
@@ -1167,7 +1172,7 @@ const OVERSIZE_BUDGET_MS = 400;
 // MENTION (ad's entry point and one of its verbs) with every repeat bounded, for a text of any length.
 const OVERSIZE_VERB = new RegExp(`(?<![\\w$-])(?:${ENTRY_RE})(?:@[^\\s@]{0,64})?(?:\\.\\w{1,4})?\\s+(?:-\\S{1,64}\\s+){0,3}(?:${VERB_RE})(?![\\w-])`, "i");
 // What a command past 64 KB can name that stops it: ad's own state and the switches (a path, not a bare word).
-const OVERSIZE_DENY = /\.agent-daemon|agent-~|agent-\{|AD_ROOT|AD_TOOL_SHELL|AD_MEMORY_DB|CLAUDE_ENV_FILE|session-env|disableAllHooks|wrapup\.key|pack-agent\.key|self-protect-off|ad-roots\.json|(?<![\w-])(?:run|hook)\.mjs(?![\w-])|\.claude[\\/]+settings(?:\.local)?\.json|\.codex[\\/]|hooks\.json/i;
+const OVERSIZE_DENY = /\.agent-daemon|agent-~|agent-\{|AD_ROOT|AD_TOOL_SHELL|AD_MEMORY_DB|CLAUDE_ENV_FILE|session-env|disableAllHooks|wrapup\.key|pack-agent\.key|self-protect-off|ad-roots\.json|\.ad-catalog\.json|\.catalog-staging|(?<![\w-])(?:run|hook)\.mjs(?![\w-])|\.claude[\\/]+settings(?:\.local)?\.json|\.codex[\\/]|hooks\.json/i;
 // The first word of a command (after a separator, `(`, `$(` or `NAME=value`) when it is built at run time: an expansion, a substitution, a brace, a glob, a group.
 const COMMAND_START = /(?:^|[;&|\n({]|\$\()[^\S\n]*(?:[A-Za-z_]\w*=\S*[ \t]+)*([^\s;&|()<>]*)/g;
 const BUILT = /[$`{*?[]/;

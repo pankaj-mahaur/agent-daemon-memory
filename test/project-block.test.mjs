@@ -38,7 +38,7 @@ test("changing a template line needs a new revision", () => {
   // A new fingerprint means the lines changed: bump TEMPLATE_REVISION, add the old wording to PAST_LINES,
   // then record the new value here.
   const fingerprint = createHash("sha256").update(renderBlock(ALL).split("\n").slice(1).join("\n")).digest("hex").slice(0, 12);
-  assert.deepEqual([TEMPLATE_REVISION, fingerprint], [2, "08ce2743ceb4"]);
+  assert.deepEqual([TEMPLATE_REVISION, fingerprint], [3, "30fcc8627aa2"]);
 });
 
 test("render then read gives current; line endings and a formatter's blank lines don't matter", () => {

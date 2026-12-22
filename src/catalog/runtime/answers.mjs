@@ -7,6 +7,8 @@ import { listed, lookup, relatedOf, SERVED, servedData } from "./serve.mjs";
 import { applyProfile, readFacts, readProfile } from "./profile.mjs";
 import { detect } from "./detect.mjs";
 import { rankBundles, recommend } from "./recommend.mjs";
+import { installContext, installState, listInstalls } from "./installed.mjs";
+import { logUse } from "./usage.mjs";
 
 export const CAPS = Object.freeze({ search: 6000, card: 420, list: 4000 });
 const TIERS = ["core", "curated", "experimental"];
@@ -63,10 +65,13 @@ function cardText(c, n) {
 }
 
 /** `opts` are search()'s; `cwd` lets the project's cached facts lift. */
-export function searchAnswer(index, opts, { cwd, env = process.env, say = TOOL_WORDS } = {}) {
+export function searchAnswer(index, opts, { cwd, env = process.env, say = TOOL_WORDS, now } = {}) {
   const facts = cachedFacts(cwd, { env, dataDir: index.dir });
   const found = search(index, { ...opts, facts });
   const asked = line(opts.query, 80);
+  if (found.status !== "more-words") {
+    logUse(index, { e: found.status === "no-match" ? "empty" : "search", n: found.cards?.length ?? 0, ids: found.cards?.map((c) => c.id) }, { cwd, env, now });
+  }
   if (found.status === "more-words") return `catalog: give me more words: "${asked}" has none to search for.`;
   if (found.status === "no-match") return `catalog: no confident match for "${asked}". Try other words or a wider filter, or ${say.wider}.`;
   const stack = opts.stack?.length ? opts.stack : (facts.stack ?? []);
@@ -81,10 +86,13 @@ export function searchAnswer(index, opts, { cwd, env = process.env, say = TOOL_W
 }
 
 /** One part of one served item. An item that is not served is an error, so a caller never takes the refusal for its text. */
-export function getAnswer(index, { id, part = "body", page = 1 }, { say = TOOL_WORDS } = {}) {
+export function getAnswer(index, { id, part = "body", page = 1 }, { say = TOOL_WORDS, cwd, env = process.env, now } = {}) {
   const found = lookup(index, id);
   if (found.refused) throw new Error(found.refused);
-  return renderCatalogItem({ ...found, related: relatedOf(index, id) }, { part, page, say });
+  const answer = renderCatalogItem({ ...found, related: relatedOf(index, id) }, { part, page, say });
+  // A load is the whole text, counted once: not its card, not its later pages.
+  if (part === "body" && page === 1) logUse(index, { e: "get", id }, { cwd, env, now });
+  return answer;
 }
 
 const byShelf = (a, b) => (a.status === "accepted" ? 0 : 1) - (b.status === "accepted" ? 0 : 1) || TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier) || (`${a.sub} ${a.id}` < `${b.sub} ${b.id}` ? -1 : 1);
@@ -152,7 +160,7 @@ export function suggestAnswer(index, { cwd, env = process.env, say = TOOL_WORDS 
   ]);
   const tail = [
     "Nothing was installed. The user types an install command in their own terminal; never run it for them.",
-    `This version cannot install yet: the command says so and changes nothing. Read an item with ${say.get("<id>")}.`,
+    `\`catalog plan --bundle <id>\` shows what an install would write, and writes nothing. Read an item with ${say.get("<id>")}.`,
   ];
   return within(head, rows, tail, CAPS.list);
 }
@@ -182,7 +190,11 @@ export function listAnswer(index, { what, of, limit = 40 }, { cwd, env = process
   }
   if (what === "tags") return answer("tags", tagLines(index, include));
   if (what === "bundles") return answer("bundles", servedBundles(index).map((b) => bundleRow(index, b)));
-  if (what === "installed") return "catalog installed\nThis version installs nothing from the catalog, so nothing is tracked as installed.";
+  if (what === "installed") {
+    if (!cwd) return "catalog installed\nThe server is not bound to a project folder.";
+    const ctx = installContext({ index, cwd, env });
+    return answer("installed", listInstalls(ctx).map((i) => `${i.as} | ${i.id} | ${i.kind} | ${i.scope} | ${i.host} | v${i.version} | ${installState(ctx, i).state}`));
+  }
   if (what === "project") {
     if (!cwd) return "catalog project\nThe server is not bound to a project folder.";
     return answer("project", projectLines(index, cwd, { env }));

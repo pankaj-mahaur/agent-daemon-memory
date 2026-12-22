@@ -61,14 +61,14 @@ test("find, show, browse, list and start print their answers and exit 0", async 
   assert.match((await run(t, ["browse", "--bundles"], { data })).out, /^lamp-kit \| .* members: lamp-wick, glass-cloud$/m);
 
   assert.match((await run(t, ["list", "tags"], { data })).out, /^catalog tags\nstack: any \(\d+\)/);
-  assert.match((await run(t, ["list", "installed"], { data })).out, /nothing is tracked as installed/);
+  assert.match((await run(t, ["list", "installed"], { data })).out, /^catalog installed\n\(nothing to show\)$/);
   assert.match((await run(t, ["list", "related", "lamp-wick"], { data })).out, /bundles: lamp-kit/);
 
   const started = await run(t, ["start"], { data });
   assert.equal(started.code, 0, started.err);
   assert.match(started.out, /This project:\n  stack: nothing detected/);
   assert.match(started.out, /Shelves:/);
-  assert.doesNotMatch(started.out, /catalog install/, "there is no install verb to name yet");
+  assert.match(started.out, /`catalog plan <id>` shows what it would write; `catalog install <id>` is typed by you, in your own terminal\./);
 });
 
 test("the read verbs write nothing, in the project or in the home", async (t) => {
@@ -94,7 +94,8 @@ test("exit codes: 1 not done, 2 usage or not offered, 3 data missing or damaged"
   for (const argv of [[], ["nope"], ["install", "lamp-wick"], ["find"], ["find", "lamp", "--bogus", "x"], ["find", "lamp", "--limit", "0"], ["find", "lamp", "--kind"], ["show"], ["browse", "no-such-category"], ["list", "everything"], ["list", "related"]]) {
     assert.equal((await run(t, argv, { data })).code, 2, argv.join(" "));
   }
-  assert.match((await run(t, ["install", "lamp-wick"], { data })).err, /not in this version yet\. Nothing was changed/);
+  // The agent's shell (above) is never the user's terminal: it gets the command to type.
+  assert.match((await run(t, ["install", "lamp-wick"], { data })).err, /your own terminal: run `npx .* catalog install lamp-wick` there\. Nothing changed\./);
 
   const missing = await run(t, ["find", "lamp"]);
   assert.equal(missing.code, 3);

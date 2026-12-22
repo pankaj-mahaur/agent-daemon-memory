@@ -82,7 +82,7 @@ test("suggest shows at most 3 reviewed bundles with why and the command to type,
   for (const id of ids) assert.ok(got.out.includes(`  install: ${INSTALL} ${id}\n`), id);
   assert.doesNotMatch(got.out, /lamp-draft|lamp-new/, "nothing unreviewed is shown");
   assert.match(got.out, /Nothing was installed/);
-  assert.match(got.out, /cannot install yet/);
+  assert.match(got.out, /`catalog plan --bundle <id>` shows what an install would write, and writes nothing\./);
   assert.match(got.out, /catalog show <id> --part body/);
   assert.equal(fs.existsSync(w.root), false);
   assert.deepEqual(fs.readdirSync(w.cwd), ["package.json"]);

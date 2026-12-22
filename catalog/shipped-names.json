@@ -32,6 +32,9 @@
     "catalog-guide": [
       "pack-skill"
     ],
+    "catalog-install": [
+      "pack-skill"
+    ],
     "claude-api": [
       "host-bundled",
       "host-reserved"

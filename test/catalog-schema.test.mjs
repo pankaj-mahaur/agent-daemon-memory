@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { KINDS, validateBundle, validateMeta, validateRenames } from "../src/catalog/build/schema.mjs";
 import { RESERVED, RESERVED_HOST, RESERVED_MEMORY } from "../src/catalog/build/reserved.mjs";
-import { HOSTS, NEEDS, commandForm, needSupport, skillRoots } from "../src/catalog/runtime/hosts.mjs";
+import { HOSTS, NEEDS, commandForm, installRoot, needSupport, skillRoots } from "../src/catalog/runtime/hosts.mjs";
 import * as personal from "../scripts/check-flows-personal.mjs";
 import { CATALOG_DIR, makeBundle, makeMeta } from "../testkit/catalog-tree.mjs";
 
@@ -178,4 +178,26 @@ test("the host table answers every need for every host, and says where skills go
   const project = path.join(path.sep, "work", "orchard");
   assert.deepEqual(skillRoots("claude-code", { scope: "project", projectDir: project }), [path.join(project, ".claude", "skills")]);
   assert.deepEqual(skillRoots("claude-code", { scope: "user", home, env: {} }), [path.join(home, ".claude", "skills")]);
+});
+
+test("each live host has one folder an install writes to, per kind and scope", () => {
+  const home = path.join(path.sep, "home", "someone");
+  const project = path.join(path.sep, "work", "orchard");
+  const moved = path.join(path.sep, "accounts", "two");
+  const [first, second] = Object.keys(HOSTS).filter((id) => HOSTS[id].live);
+  const root = (id, kind, scope, env = {}) => installRoot(id, { kind, scope, home, projectDir: project, env });
+  assert.equal(root(first, "skill", "project"), path.join(project, ".claude", "skills"));
+  assert.equal(root(first, "skill", "user"), path.join(home, ".claude", "skills"));
+  assert.equal(root(first, "skill", "user", { CLAUDE_CONFIG_DIR: moved }), path.join(moved, "skills"), "an account's own config folder");
+  assert.equal(root(first, "agent", "project"), path.join(project, ".claude", "agents"));
+  assert.equal(root(first, "agent", "user"), path.join(home, ".claude", "agents"));
+  // The second host reads project skills from the shared folder, and user skills from its own config folder.
+  const own = path.join(home, `.${second}`);
+  assert.equal(root(second, "skill", "project"), path.join(project, ".agents", "skills"));
+  assert.equal(root(second, "skill", "user"), path.join(own, "skills"));
+  assert.equal(root(second, "skill", "user", { [`${second.toUpperCase()}_HOME`]: moved }), path.join(moved, "skills"));
+  assert.equal(root(second, "agent", "user"), path.join(own, "agents"));
+  assert.equal(root(second, "agent", "project"), null, "project agents load only in a trusted project");
+  for (const id of Object.keys(HOSTS).filter((i) => !HOSTS[i].live)) assert.equal(root(id, "skill", "project"), null, id);
+  assert.throws(() => root(first, "rule", "project"), /rule/);
 });

@@ -1,16 +1,19 @@
-// `catalog start | detect | suggest | profile | find | show | browse | list`. Nothing installs or runs
-// anything, so they run anywhere, an agent's shell and a pipe included. What may be written: the fact
-// cache, the user's profile, and the team copy when asked. Exit codes: 0 done, 1 not done, 2 usage,
-// 3 the data is missing or damaged.
+// `catalog start | detect | suggest | profile | find | show | browse | list` install and run nothing,
+// so they run anywhere, an agent's shell and a pipe included. What they may write: the fact cache, the
+// user's profile, the team copy when asked, and the usage log's ids. The verbs that need the install
+// records, and every one that changes a file, live in verbs.mjs. Exit codes: 0 done,
+// 1 not done, 2 usage or refused, 3 the data is missing or damaged.
 import { PRODUCT, command } from "../../product.mjs";
 import { CatalogDataError } from "./index.mjs";
 import { SearchInputError } from "./search.mjs";
 import { openCatalog } from "./serve.mjs";
+import { PathRefused } from "./safe-fs.mjs";
+import { INSTALL_VERBS, VERB_USAGE, VerbUsageError, verbMain } from "./verbs.mjs";
 import { UnknownTagError, readProfile, saveProjectProfile, setProfile } from "./profile.mjs";
 import { bundleRow, categoryRows, getAnswer, itemRow, listAnswer, projectFacts, projectLines, searchAnswer, servedBundles, shelfLines, suggestAnswer } from "./answers.mjs";
 
 export const USAGE = [
-  "usage: catalog <command>   (nothing is installed or run)",
+  "usage: catalog <command>   (nothing is ever run)",
   "  start                      what this project looks like, the bundles that fit, the shelves",
   "  detect                     this project's stack and field, and the files that say so",
   "  suggest                    the 3 bundles that fit, why, and the install command to type",
@@ -21,6 +24,7 @@ export const USAGE = [
   "  show <id> [--part body|meta|related|list|ref:<name>] [--page n]",
   "  browse [<category>]        the shelves, or one category's items; browse --bundles for the bundles",
   "  list [categories|tags|bundles|project|installed|related] [<category or id>]",
+  ...VERB_USAGE,
 ].join("\n");
 
 /** Words for a person at a terminal. */
@@ -31,9 +35,6 @@ const SAY = Object.freeze({
   wider: "catalog browse",
   part: (id, part, page) => `catalog show ${id} --part ${part} --page ${page}`,
 });
-
-/** Verbs that change files: named, so the answer is not "unknown". */
-const NOT_YET = ["install", "uninstall", "update", "adapt", "use", "pin", "unpin"];
 
 /** flag -> [option, repeatable] */
 const FLAGS = {
@@ -99,6 +100,7 @@ function start(index, ctx) {
     ...(shelves.length ? ["Shelves:", ...shelves.map((l) => `  ${l}`)] : ["No item is ready to show yet."]),
     "",
     `Next: catalog find "<words>", catalog browse <category>, catalog show <id>  (${command("catalog <command>")})`,
+    "To install: `catalog plan <id>` shows what it would write; `catalog install <id>` is typed by you, in your own terminal.",
   ].join("\n");
 }
 
@@ -146,25 +148,23 @@ function browse(index, words, { bundles }) {
 }
 
 /** -> the exit code. `dirs` and `version` are for tests; by default this copy's own data and version. */
-export async function catalogMain(argv, { out = (l) => console.log(l), err = (l) => console.error(l), env = process.env, cwd = process.cwd(), dirs, version } = {}) {
+export async function catalogMain(argv, { out = (l) => console.log(l), err = (l) => console.error(l), env = process.env, cwd = process.cwd(), dirs, version, seams } = {}) {
   const [verb, ...rest] = argv;
   if (!verb || verb === "help" || verb === "--help" || verb === "-h") {
     out(USAGE);
     return verb ? 0 : 2;
   }
-  if (NOT_YET.includes(verb)) {
-    err(`catalog ${verb} is not in this version yet. Nothing was changed. \`catalog show <id> --part body\` prints an item's text.`);
-    return 2;
-  }
-  if (!Object.hasOwn(FLAGS, verb)) {
+  if (!Object.hasOwn(FLAGS, verb) && !INSTALL_VERBS.includes(verb)) {
     err(`unknown command ${verb.slice(0, 40)}\n${USAGE}`);
     return 2;
   }
   const ctx = { cwd, env, say: SAY };
+  const open = () => openCatalog({ env, ...(dirs ? { dirs } : {}), ...(version ? { version } : {}) });
   try {
+    if (INSTALL_VERBS.includes(verb)) return await verbMain(verb, rest, { index: open(), out, err, env, cwd, seams });
     const { words, opts } = parse(verb, rest);
     if (["detect", "suggest"].includes(verb) && words.length) throw new UsageError(`${verb} takes no words`);
-    const index = openCatalog({ env, ...(dirs ? { dirs } : {}), ...(version ? { version } : {}) });
+    const index = open();
     if (verb === "find") out(find(index, words, opts, ctx));
     else if (verb === "browse") out(browse(index, words, opts));
     else if (verb === "start") out(start(index, ctx));
@@ -187,7 +187,11 @@ export async function catalogMain(argv, { out = (l) => console.log(l), err = (l)
       err(e.message);
       return 3;
     }
-    if (e instanceof UsageError || e instanceof SearchInputError || e instanceof UnknownTagError) {
+    if (e instanceof PathRefused) {
+      err(`${e.message}. Nothing more was changed.`);
+      return 2;
+    }
+    if (e instanceof UsageError || e instanceof VerbUsageError || e instanceof SearchInputError || e instanceof UnknownTagError) {
       err(`${e.message}\n${USAGE}`);
       return 2;
     }

@@ -49,7 +49,7 @@ function clusterText(c, date, { examples }) {
   out.push(`  ${verifyLine(c.verify)}`);
   const name = c.closest ? safeName(c.closest.name) : null;
   out.push(name ? `  closest skill: ${name} (${Number(c.closest.score) | 0}%, ${one(c.closest.verdict, 12)}); hint: ${one(hintText(c.hint, name), NAME_MAX * 2)}` : `  closest skill: none; hint: ${one(hintText(c.hint, null), NAME_MAX * 2)}`);
-  out.push(`  if you propose a skill from it, put ${c.id} in the title and, for a new skill or an edit, carry in the front matter: ${provenanceLines({ cluster: c, version: 1, date }).map((l) => l.trim()).join(" / ")} (an edit raises version by one)`);
+  out.push(`  if you propose a skill from it, put ${c.id} in the title and, for a new skill or an edit, carry in the front matter: ${provenanceLines({ cluster: c, version: 1, date }).map((l) => l.trim()).join(" / ")} (for an edit: merge the evolve- lines into its metadata, keep one version key, above the file's)`);
   return out.join("\n");
 }
 

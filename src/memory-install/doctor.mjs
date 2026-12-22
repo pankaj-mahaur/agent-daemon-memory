@@ -8,11 +8,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { availableDrivers } from "../memory/driver.mjs";
-import { HOSTS, SERVER_NAME, claudeHasAdHooks, claudePluginEnabled, hostById } from "./hosts.mjs";
+import { HOSTS, SERVER_NAME, claudeHasAdHooks, claudePluginEnabled, hostById, packsIn, packsOf } from "./hosts.mjs";
+import { catalogChecks } from "./doctor-catalog.mjs";
 import { readLedger } from "./ledger.mjs";
 import { inspect } from "./fsx.mjs";
 import { jsonEntry } from "./edit-json.mjs";
-import { claudeGet } from "./claude-cli.mjs";
+import { claudeGet, claudeShownArgs } from "./claude-cli.mjs";
 import { currentDist, makeContext } from "./install.mjs";
 import { codexTrust } from "./setup.mjs";
 import { PRODUCT, command as pinned } from "../product.mjs";
@@ -165,6 +166,8 @@ export async function doctor(opts = {}) {
     const host = hostById(id);
     if (!host) continue;
     const entry = rec.entry;
+    // The --packs the host's entry has now (null: not read).
+    let packs = null;
     if (rec.driver === "file") {
       const t = inspect(rec.file);
       if (!t.exists) {
@@ -188,12 +191,16 @@ export async function doctor(opts = {}) {
         current = j.entry;
       }
       add("entry", current !== undefined, current === undefined ? "ad's entry is missing: run repair" : "present", id);
+      if (current !== undefined) packs = packsOf(current);
     } else {
       const resolved = ctx.resolve("claude");
       const got = resolved ? await claudeGet(resolved, entry?.args?.[1], ctx.claudeOpts) : { present: false, out: "claude isn't on PATH" };
       add("entry", got.present, got.present ? "claude mcp get shows it" : "claude mcp get doesn't show it: run repair", id);
+      const shown = got.present ? claudeShownArgs(got.out) : null;
+      packs = shown && packsIn(shown);
     }
     if (!entry) continue;
+    for (const c of catalogChecks(entry, packs)) add(c.code, c.ok, c.note, id);
     add("node.path", fs.existsSync(entry.command), fs.existsSync(entry.command) ? entry.command : `${entry.command} doesn't exist (Node moved?): run repair`, id);
     const file = entry.args.find((a) => /\.(m?js)$/.test(a));
     add("command.exists", Boolean(file && fs.existsSync(file)), file ? ctx.display(file) : "no script in the entry", id);

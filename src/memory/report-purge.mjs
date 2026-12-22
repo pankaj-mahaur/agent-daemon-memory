@@ -29,7 +29,7 @@ export async function purgeCommand(handle, { keys, out, token, ask, now, root })
     out(`Nothing removed: purging needs your own terminal (${t.refused}).`);
     return 2;
   }
-  const yes = String(await askLine("Remove what the history import found in this project (its sentences and the notes from it still waiting for review), and the plan, handoff, map and skill records the packs kept for it? Accepted notes stay. (y/N) ")).trim().toLowerCase();
+  const yes = String(await askLine("Remove what the history import found in this project (its sentences and the notes from it still waiting for review), and the plan, handoff, map and skill records the packs kept for it, and the catalog's copies of this project's installed items? Accepted notes stay. (y/N) ")).trim().toLowerCase();
   if (yes !== "y" && yes !== "yes") {
     out("Nothing removed.");
     return 1;

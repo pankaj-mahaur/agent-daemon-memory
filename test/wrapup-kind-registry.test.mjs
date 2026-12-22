@@ -33,6 +33,9 @@ const OLD = {
   "backlog-item": ["A", "backlog", "text", "backlog item"],
   "eval-case": ["B", "eval", "eval", "eval case"],
   "setup-hint": ["-", "hint", "text", "setup hint"],
+  // Added since: the core retire of a rule, then the catalog pack's kind (its own validate, so no `needs`).
+  "rule-retire": ["C", "rule", "text", "rule retire"],
+  "catalog-adopt": ["C", "catalog", undefined, "adopt a catalog item"],
 };
 const sorted = (a) => [...a].sort();
 
@@ -43,14 +46,14 @@ test("the kinds are the same set, in the same order, with the same data", () => 
   for (const [k, [tier, family, needs, label]] of Object.entries(OLD)) assert.deepEqual({ tier: KINDS[k].tier, family: KINDS[k].family, needs: KINDS[k].needs, label: KINDS[k].label }, { tier, family, needs, label }, k);
   // The flags the old code read from lists of kind names.
   const flagged = (flag) => sorted(KIND_NAMES.filter((k) => KINDS[k][flag]));
-  assert.deepEqual(flagged("appendOnly"), ["backlog-item", "rule-suggest"]);
-  assert.deepEqual(flagged("noSupersede"), ["backlog-item", "memory-file", "rule-suggest", "setup-hint"]);
+  assert.deepEqual(flagged("appendOnly"), ["backlog-item", "rule-retire", "rule-suggest"]);
+  assert.deepEqual(flagged("noSupersede"), ["backlog-item", "memory-file", "rule-retire", "rule-suggest", "setup-hint"]);
   assert.deepEqual(flagged("refTarget"), ["memory-stale", "recurring-mistake"]);
-  assert.deepEqual(sorted(KIND_NAMES.filter((k) => KINDS[k].evidence === false)), ["handoff", "setup-hint", "test-gap"]);
-  assert.deepEqual(flagged("steers"), ["memory-file", "rule-suggest", "skill-lesson", "skill-new", "skill-retire", "skill-update"]);
+  assert.deepEqual(sorted(KIND_NAMES.filter((k) => KINDS[k].evidence === false)), ["catalog-adopt", "handoff", "setup-hint", "test-gap"]);
+  assert.deepEqual(flagged("steers"), ["memory-file", "rule-retire", "rule-suggest", "skill-lesson", "skill-new", "skill-retire", "skill-update"]);
   assert.deepEqual(flagged("writesMemory"), ["learning", "memory-file", "recurring-mistake"]);
   assert.deepEqual(sorted(KIND_NAMES.filter((k) => KINDS[k].keyBy === "new")), ["doc-new", "skill-new"]);
-  assert.deepEqual(sorted(KIND_NAMES.filter((k) => KINDS[k].keyBy === "target")), ["eval-case", "memory-stale", "recurring-mistake", "skill-retire"]);
+  assert.deepEqual(sorted(KIND_NAMES.filter((k) => KINDS[k].keyBy === "target")), ["catalog-adopt", "eval-case", "memory-stale", "recurring-mistake", "skill-retire"]);
   assert.deepEqual(KIND_NAMES.map((k) => [tierOf(k), batchable(k), textOnly(k)]), Object.values(OLD).map(([t]) => [t, t === "A" || t === "B", t === "-"]));
 });
 
@@ -73,12 +76,12 @@ test("the schema text the model sees is byte-identical, and is assembled from th
 test("every core kind has an apply function, and the kinds that carry their own logic have the slots the old switches had", () => {
   for (const k of KIND_NAMES) assert.equal(typeof slotOf(k, "apply"), "function", `${k} apply`);
   const has = (slot) => sorted(KIND_NAMES.filter((k) => slotOf(k, slot) !== undefined));
-  assert.deepEqual(has("resolve"), sorted(["skill-retire", "rule-suggest", "memory-file", "recurring-mistake", "memory-stale", "backlog-item", "eval-case", "skill-new", "skill-update", "skill-lesson", "doc-new", "doc-update"]));
-  assert.deepEqual(has("validate"), ["handoff"]);
+  assert.deepEqual(has("resolve"), sorted(["skill-retire", "rule-suggest", "rule-retire", "catalog-adopt", "memory-file", "recurring-mistake", "memory-stale", "backlog-item", "eval-case", "skill-new", "skill-update", "skill-lesson", "doc-new", "doc-update"]));
+  assert.deepEqual(has("validate"), ["catalog-adopt", "handoff", "rule-retire"]);
   assert.deepEqual(has("normalize"), sorted(["learning", "memory-file", "backlog-item"]));
   assert.deepEqual(has("screen"), sorted(["skill-new", "skill-update", "skill-lesson", "skill-retire"]));
-  assert.deepEqual(has("render"), sorted(["handoff", "skill-retire", "rule-suggest", "memory-file", "recurring-mistake", "memory-stale"]));
-  assert.deepEqual(has("undo"), ["backlog-item", "handoff", "memory-file", "rule-suggest"]);
+  assert.deepEqual(has("render"), sorted(["handoff", "catalog-adopt", "skill-retire", "rule-suggest", "rule-retire", "memory-file", "recurring-mistake", "memory-stale"]));
+  assert.deepEqual(has("undo"), ["backlog-item", "catalog-adopt", "handoff", "memory-file", "rule-retire", "rule-suggest"]);
   assert.equal(slotOf("rule-suggest", "undo").strictSig, true);
   assert.equal(slotOf("memory-file", "undo").strictSig, true);
   assert.equal(slotOf("backlog-item", "undo").strictSig, undefined);

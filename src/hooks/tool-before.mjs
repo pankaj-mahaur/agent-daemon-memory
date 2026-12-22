@@ -411,7 +411,7 @@ export const mcpPathStrings = (input) => {
 };
 /** Is this an MCP tool call (not ad's own server, whose writes go through the review gate)? */
 export const isMcpCall = (input) => /^mcp__/i.test(String(input?.tool_name ?? "")) && !String(input.tool_name).includes(PRODUCT.package);
-const MCP_STATE = /\.agent-d|agent-~|agent-\{|\{[^\s{}]*agent-/i;
+const MCP_STATE = /\.agent-d|agent-~|agent-\{|\{[^\s{}]*agent-|\.ad-catalog\.json|\.catalog-staging/i;
 const TRIGGER_GATE = 4 * 1024;
 export const selfProtectTriggered = (input) => {
   // A command past 4 KB runs the check without the trigger regexes: they are linear for a command of ordinary length but not for a

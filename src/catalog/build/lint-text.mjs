@@ -3,7 +3,10 @@
 import { lintMarkdown } from "../../flows/lint.mjs";
 import { findSecrets } from "../../security/secret-patterns.mjs";
 import { parseFrontmatter, validateSkill } from "../../skill-copy/skill-lint.mjs";
+import { screenLearning } from "../../digest/sanitize.mjs";
+import { screenPrompt } from "../../memory/prompt-screen.mjs";
 import { HOSTS, NEEDS } from "../runtime/hosts.mjs";
+import { IMPORT_LIMITS, notesOf } from "../runtime/learnings.mjs";
 import { renderSkillMd } from "./render.mjs";
 import { itemSha } from "./lock.mjs";
 import { ID_RE, PARAMS, SKILL_LIKE } from "./schema.mjs";
@@ -217,6 +220,11 @@ export const TEXT_RULES = {
       const header = "When|Symptom|Cause|Fix|Not when";
       if (all.length !== 1 || all[0].header.join("|") !== header) add(`a learning holds one table with the columns ${header.replace(/\|/g, ", ")}`);
       else if (all[0].rows > 40) add(`${all[0].rows} rows (at most 40)`);
+      // Each row becomes a note of a learnings file: it must pass what the import asks of it.
+      for (const [i, note] of notesOf(item.body).entries()) {
+        if (note.length > IMPORT_LIMITS.chars) add(`note ${i + 1} is longer than ${IMPORT_LIMITS.chars} characters, so the whole file would be refused on import`);
+        else if (screenPrompt(note, { userWords: false }).flags.length || screenLearning({ text: note, evidence_quote: "", tags: [] }).verdict !== "clean") add(`note ${i + 1} would be held back on import (reads like an instruction or holds a secret): write it in the past tense`);
+      }
     }
     if (kind === "reference") {
       let run = 0;

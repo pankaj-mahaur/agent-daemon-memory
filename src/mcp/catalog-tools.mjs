@@ -67,7 +67,7 @@ export async function callCatalogTool(name, args, { cwd = null, env = process.en
   // Read once per process: a plugin update starts a new one.
   const index = dirs ? openCatalog({ env, dirs, version }) : (opened ??= openCatalog({ env }));
   if (name === "catalog_search") return answers.searchAnswer(index, args, { cwd, env });
-  if (name === "catalog_get") return answers.getAnswer(index, args);
+  if (name === "catalog_get") return answers.getAnswer(index, args, { cwd, env });
   if (name === "catalog_suggest") return answers.suggestAnswer(index, { cwd, env });
   return answers.listAnswer(index, args, { cwd, env });
 }

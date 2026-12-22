@@ -8,7 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { LOG_STORES, RECORD_STORES, listProjects, listRecords, readRecord, readRecordChecked, writeRecord } from "../src/packs/store.mjs";
+import { DIR_STORES, LOG_STORES, RECORD_STORES, listProjects, listRecords, readRecord, readRecordChecked, writeRecord } from "../src/packs/store.mjs";
 import { PACK_EPOCH_REL, PACK_KEY_REL, PACK_SETTINGS_REL, PACK_STORES, exportExcluded, forgetProject, purgeAll, recordsRemain, storeDirs, storeIntegrity, uninstallLeftovers } from "../src/packs/stores.mjs";
 import { agentKeyPath, readAgentKey } from "../src/security/agent-seal.mjs";
 
@@ -30,12 +30,16 @@ function putSettings(root) {
 const A = "prj_aaa";
 const B = "prj_bbb";
 
-/** A full run of the stores: every record store gets a record for two projects, every log store a month file. */
+/** A full run of the stores: every record store gets a record for two projects, every log store a month file, every dir store a file. */
 function fullRun(root) {
   for (const store of Object.keys(RECORD_STORES)) for (const p of [A, B]) writeRecord(root, store, p, "r1", { store, p });
   for (const store of LOG_STORES) for (const p of [A, B]) {
     fs.mkdirSync(path.join(root, "memory", store, p), { recursive: true });
     fs.writeFileSync(path.join(root, "memory", store, p, "2026-12.jsonl"), '{"t":1}\n');
+  }
+  for (const store of DIR_STORES) for (const p of [A, B]) {
+    fs.mkdirSync(path.join(root, "memory", store, p), { recursive: true });
+    fs.writeFileSync(path.join(root, "memory", store, p, "SKILL.md"), "mine\n");
   }
 }
 
@@ -48,7 +52,7 @@ test("every folder a full run creates under memory/ is in the list, and every li
   assert.deepEqual(fs.readdirSync(path.join(root, "memory")).filter((f) => !listed.includes(f)), ["pack-agent.key"]);
   assert.equal(new Set(listed).size, listed.length);
   for (const s of PACK_STORES) assert.notEqual(s.pack, "unknown", `${s.id} has no pack`);
-  assert.deepEqual([...new Set(PACK_STORES.map((s) => s.pack))].sort(), ["evolve", "handoff", "map", "plan"]);
+  assert.deepEqual([...new Set(PACK_STORES.map((s) => s.pack))].sort(), ["catalog", "evolve", "handoff", "map", "plan"]);
   assert.deepEqual(storeDirs(root).map((s) => s.dir), PACK_STORES.map((s) => path.join(root, "memory", s.id)));
   assert.ok(Object.isFrozen(PACK_STORES));
 });

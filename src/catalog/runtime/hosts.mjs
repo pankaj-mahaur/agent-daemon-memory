@@ -3,7 +3,7 @@
 // keeps skills. The values for the two live hosts were checked against the hosts themselves; every
 // other host is "built, acceptance pending", so nothing is claimed for it.
 import path from "node:path";
-import { codexHomeDir } from "../../env/host-dirs.mjs";
+import { claudeConfigDir, codexHomeDir } from "../../env/host-dirs.mjs";
 
 export const NEEDS = Object.freeze(["subagents", "worktrees", "shell", "git", "web", "browser", "mcp", "hooks"]);
 /** "probe": depends on the machine or a connected tool, so say what to check and claim nothing. */
@@ -57,7 +57,22 @@ export function skillRoots(id, { scope = "user", home, projectDir, env = process
   if (!host(id).live) return [];
   if (scope === "project") return [path.join(projectDir, id === "codex" ? ".agents" : ".claude", "skills")];
   if (id === "codex") return [path.join(codexHomeDir({ env, home }), "skills"), path.join(home, ".agents", "skills")];
-  return [path.join(home, ".claude", "skills")];
+  return [path.join(claudeConfigDir({ env, home }), "skills")];
+}
+
+/**
+ * The one folder an install writes a `kind` ("skill", also workflows and presets, or "agent") into;
+ * null for a host that is not live, or a place it does not offer. `projectDir` is the repository
+ * root. The second host's user skills go to its own config folder, not to the shared user folder:
+ * other hosts read that one too and would list an item twice beside their own copy, and the config
+ * folder follows the account. The host calls it deprecated and still reads it.
+ */
+export function installRoot(id, { kind = "skill", scope = "project", home, projectDir, env = process.env } = {}) {
+  if (kind !== "skill" && kind !== "agent") throw new Error(`unknown install kind ${kind}`);
+  if (!host(id).live) return null;
+  if (kind === "skill") return skillRoots(id, { scope, home, projectDir, env })[0];
+  if (id === "codex") return scope === "user" ? path.join(codexHomeDir({ env, home }), "agents") : null; // (project agents need trust)
+  return path.join(scope === "project" ? path.join(projectDir, ".claude") : claudeConfigDir({ env, home }), "agents");
 }
 
 /** Files beside a rendered skill that only one host reads: the second host's "typed only". */
@@ -77,4 +92,24 @@ export function frontMatterExtras(id, meta) {
   if (meta.delivery !== "listed") out.push("disable-model-invocation: true");
   if (meta.paths?.length) out.push(`paths: ${JSON.stringify(meta.paths)}`);
   return out;
+}
+
+/** Whether this host loads agents from the project; the second one needs the project trusted first. */
+export const projectAgents = (id) => host(id) !== HOSTS.codex;
+
+/** Whether an agent file of this host can limit the tools it uses. */
+export const limitsTools = (id) => host(id) !== HOSTS.codex;
+
+/**
+ * An agent's one file as this host reads it. `body` has its links resolved and ends with one newline,
+ * `stamp` says which catalog version it is. The second host drops an agent with a key it does not
+ * know and takes no tool list, so the list is said in the instructions.
+ */
+export function agentFile(id, { as, description, tools, model, body, stamp, comment }) {
+  if (!limitsTools(id)) {
+    const limit = tools ? `This host does not limit tools for an agent: use only ${tools}.\n\n` : "";
+    return { path: `${as}.toml`, text: `# ${comment}\nname = ${JSON.stringify(as)}\ndescription = ${JSON.stringify(description)}\ndeveloper_instructions = ${JSON.stringify(limit + body)}\n` };
+  }
+  const head = ["---", `name: ${as}`, `description: ${JSON.stringify(description)}`, ...(tools ? [`tools: ${tools}`] : []), ...(model ? [`model: ${model}`] : []), "---", ""];
+  return { path: `${as}.md`, text: `${head.join("\n")}${body}\n${stamp}\n` };
 }

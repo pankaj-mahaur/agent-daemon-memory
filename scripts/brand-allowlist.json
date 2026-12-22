@@ -477,6 +477,13 @@
       "reason": "it forbids the package from importing the engine adapter and the engine package; the names are the rule"
     },
     {
+      "path": "test/catalog-installer-packs.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "installer tests: a fake Codex home (the Codex host's config.toml) gets the --packs argument, not ad's engine"
+    },
+    {
       "path": "test/memory-install*.test.mjs",
       "rules": [
         "A"
@@ -1694,6 +1701,21 @@
         "A"
       ],
       "reason": "renders catalog and pack skills for the user's own Codex host too, to check the typed-only flag and policy file there; not ad's engine"
+    },
+    {
+      "path": "test/catalog-install-matrix.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "installs into the user's own Codex folders (skills, agent files); not ad's engine"
+    },
+    {
+      "path": "test/catalog-api-contract.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "match": "host: \"codex\"|--host codex",
+      "reason": "a host app may ask for an install into the user's own Codex folders; not ad's engine"
     },
     {
       "path": "src/catalog/runtime/hosts.mjs",

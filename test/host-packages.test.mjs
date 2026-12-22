@@ -151,8 +151,8 @@ test("Claude Code: the command skills (typed only), the memory skill (model-invo
     assert.match(fm, new RegExp(`^name: ${p}$`, "m"));
     assert.doesNotMatch(fm, /WebFetch/, `${p}: the host asks about each fetch; the skill pre-approves only the plugin's own tools`);
   }
-  // The catalog pack's skills: the router is model-invocable, the browse skill typed only.
-  const CATALOG_PACK = ["catalog-guide", "catalog-find"];
+  // The catalog pack's skills: the router is model-invocable, the browse and install skills typed only.
+  const CATALOG_PACK = ["catalog-guide", "catalog-find", "catalog-install"];
   for (const p of CATALOG_PACK) {
     const fm = front(path.join(CC_PLUGIN, "skills", p, "SKILL.md"));
     if (p === "catalog-guide") assert.doesNotMatch(fm, /disable-model-invocation/, `${p}: the model picks it`);

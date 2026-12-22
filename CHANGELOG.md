@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+- **Install catalog items, from your own terminal.** `catalog plan` shows what would be written and
+  `catalog install|uninstall|update|pin|unpin` write it: each prints its plan first, has `--dry-run`, and
+  refuses an agent's shell or a pipe with the command for you to type. An update never overwrites a file
+  you changed. `catalog status|verify|doctor` read what is installed, the wrap-up brief names installs
+  that drifted, and the typed `catalog-install` skill plans with you. No install writes a hook, a
+  setting, a script or a tool grant ([catalog](docs/catalog.md#install-update-and-uninstall)).
+- **Make a catalog item yours.** `catalog adapt <id>` writes your own copy of a skill for one project,
+  from the shipped text or your draft, and no update writes over it. `catalog use <id>` prints a
+  template or rule, or creates it as a new file under `docs/`. Both write only from your own terminal
+  ([catalog](docs/catalog.md#your-own-copies-templates-and-rules)).
+- **See what gets used.** A local log keeps shipped item ids and counts, never your words or paths, and
+  `catalog stats` shows items never used and searches with no confident match. `evolve.log=off` turns it
+  off ([catalog](docs/catalog.md#usage-log)).
+- Seed lessons of a catalog `learning` item become one note per table row in a file for
+  `learnings import`, waiting for your review.
+- The project setup block has one more line, for `catalog adapt` and `catalog use`.
+- **Wrap-up can offer a catalog item.** A new-skill draft that repeats a reviewed item becomes a
+  `catalog-adopt` proposal (a closer draft is only told the item's name), a new doc may name a `template` whose
+  headings it keeps, and `rule-retire` takes out a rule line the loop added. Each waits for your review
+  ([session end](docs/session-end.md#a-catalog-item-instead-of-a-new-skill)).
+- `install --catalog` writes `--packs catalog` into the memory server's entry (every host with an
+  installer entry), `--no-catalog` takes it out, a re-install keeps it, and `doctor` names a flag that
+  was removed by hand ([install](docs/install.md#the-catalogs-tools-optional)).
 - **Set up a project with one sentence.** With the Claude Code plugin, tell your agent "set up the
   agent-daemon-memory plugin": it shows a short block and adds it to the project's `CLAUDE.md`, saying
   when to search memory, plan, verify and wrap up, for the features you have. The same sentence updates
@@ -13,8 +36,8 @@
   setup section ships in the Claude Code plugin only.
 - A rule accepted from a wrap-up is now placed before a marked block that follows its section, not after
   it. `stripManaged` also strips the setup block.
-- Catalog, read side (nothing in it is reviewed yet, so it lists and finds nothing): `catalog/` holds the 36 content pack items with a build and a check, and the npm package and the host plugin trees carry the built data. New: `catalog start|find|show|browse|list` (read-only), `catalog detect|suggest|profile` (what your project is built with, the bundles that fit and the command you would type; nothing is installed), four read-only MCP tools that are off unless you set `packs config catalog.serve=on` (or start the server with `--packs catalog`), the `catalog-guide` skill the agent may pick and the typed `catalog-find`, and a line for it in the project block. The default tool list is unchanged. See [docs/catalog.md](docs/catalog.md).
-- API version 3: `createMemory().catalog` has the read functions `detect`, `recommend`, `bundles`, `search` and `list` ([docs/api.md](docs/api.md)).
+- Catalog, read side (nothing in it is reviewed yet, so it lists and finds nothing): `catalog/` holds the 36 content pack items with a build and a check, and the npm package and the host plugin trees carry the built data. New: `catalog start|find|show|browse|list` (read-only), `catalog detect|suggest|profile` (what your project is built with, the bundles that fit and the command you would type), four read-only MCP tools that are off unless you set `packs config catalog.serve=on` (or start the server with `--packs catalog`), the `catalog-guide` skill the agent may pick and the typed `catalog-find`, and a line for it in the project block. The default tool list is unchanged. See [docs/catalog.md](docs/catalog.md).
+- API version 3: `createMemory().catalog` has the read functions `detect`, `recommend`, `bundles`, `search`, `list`, `plan` and `status`, and `install`, which only your own terminal passes ([docs/api.md](docs/api.md)).
 - The personal-content lint also reads `catalog/` and `.jsonl`, `.tsv` and `.txt` files, finds a private term inside a hyphen, underscore, camelCase or otherwise joined name, and keeps the `catalog-` prefix for the catalog's own skills.
 - The preview packs' 25 typed recipes now end by handing lessons to wrap-up.
 - Fix: the work-mode section of the preview packs' presets showed a template expression where the five work modes belong.

@@ -9,7 +9,7 @@ argument-hint: "[what you are looking for]"
 
 The user started this to look around. Show, let them choose, and change nothing.
 
-Below, `catalog` in a command means `npx -y agent-daemon-memory@__RELEASE_VERSION__ catalog`. Its `start`, `find`, `show`, `browse` and `list` commands only read.
+Below, `catalog` in a command means `npx -y agent-daemon-memory@__RELEASE_VERSION__ catalog`. Its `start`, `find`, `show`, `browse`, `list` and `plan` commands only read.
 
 ## 1. Where they are
 
@@ -32,4 +32,4 @@ For the one they pick: `catalog_get` with `part=meta`, or `catalog show <id>`. R
 ## 4. Hand off
 
 - To use it now: read it (`part=body`) and follow it under the user's instructions and the project's rules.
-- To install it: give them the command to type, and do not run it: `npx -y agent-daemon-memory@__RELEASE_VERSION__ catalog install <id>`. A release that cannot install yet says so and changes nothing: offer the item's text instead.
+- To install it: `catalog plan <id>` shows what would be written. Then give them the command to type in their own terminal, and do not run it: `npx -y agent-daemon-memory@__RELEASE_VERSION__ catalog install <id>`.

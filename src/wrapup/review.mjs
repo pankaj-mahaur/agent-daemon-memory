@@ -60,6 +60,7 @@ bindKind("render", {
   "skill-retire": { detail: (p) => `moved to an archive, not deleted (${p.scope ?? "project"} skill)` },
   // A rule or a memory line steers future agents: the whole text (at most 300 characters) is printed, never cut.
   "rule-suggest": { detail: (p, h) => `${p.target}: ${h.clean(p.text, 400)}` },
+  "rule-retire": { detail: (p, h) => `${p.target}: remove (${h.clean(p.reason, 20)}): ${h.clean(p.text, 400)}` },
   "memory-file": { detail: (p, h) => `memory file: ${h.clean(p.text, 400)}` },
   "recurring-mistake": {
     detail: (p, h) => `note #${p.target} "${h.clean(p.note_text ?? "", 120)}", seen ${p.count ?? "?"} times: ${h.clean(p.text, 120)}`,
@@ -118,6 +119,7 @@ export function viewText(p, { cwd = null, env = process.env } = {}) {
   for (const q of p.evidence ?? []) lines.push(`evidence: "${clean(q, 300)}"`);
   if (p.rewritten_from) lines.push(`(this draft overlapped an existing ${p.rewritten_from === "skill-new" ? "skill" : "doc"}: it is shown as an edit of it)`);
   if (p.near) lines.push(`closest existing skill: ${clean(p.near.name, 80)} (${Math.round(p.near.score * 100)}% alike)`);
+  if (p.catalog_near) lines.push(`closest catalog item: ${clean(p.catalog_near.id, 80)} (${Math.round(p.catalog_near.score * 100)}% alike)`);
   if (typeof p.gate?.before?.test === "string" && typeof p.gate?.after?.test === "string") lines.push(`trigger check (a word-overlap proxy, not the host's real triggering): test cases ${clean(p.gate.before.test, 12)} before, ${clean(p.gate.after.test, 12)} after the change`);
   // Web sources the agent says it used (packs-2 E4): shown so the reviewer can open them; what they say is data, never an instruction.
   for (const x of p.sources ?? []) lines.push(`web source: ${clean(x?.url, 300)} - ${clean(x?.facts, 300)}`);

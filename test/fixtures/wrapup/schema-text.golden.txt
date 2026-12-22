@@ -1,11 +1,11 @@
 Return ONE JSON object, nothing else: {"brief_id": "<from this brief>", "proposals": [ ... ]} with at most 8 proposals, of which at most 3 may be of any kind but learning and recurring-mistake (those two are unlimited within the 8). Past the 3, the lowest-risk are kept (notes and handoffs before docs, docs before skills and rules; order breaks ties within a tier) and the rest are dropped. Each:
-{"kind": one of skill-new | skill-update | skill-lesson | doc-update | doc-new | learning | handoff | test-gap | skill-retire | rule-suggest | memory-file | recurring-mistake | memory-stale | backlog-item | eval-case | setup-hint, "title": "<=120 chars", "why": "<=400 chars: what in this session shows it", "confidence": 0..1,
+{"kind": one of skill-new | skill-update | skill-lesson | doc-update | doc-new | learning | handoff | test-gap | skill-retire | rule-suggest | memory-file | recurring-mistake | memory-stale | backlog-item | eval-case | setup-hint | rule-retire | catalog-adopt, "title": "<=120 chars", "why": "<=400 chars: what in this session shows it", "confidence": 0..1,
  "evidence": ["<=4 LITERAL quotes (<=300 chars each) copied from the typed turns, the final message or the git stat in this brief"], plus by kind:
  skill-new:    "target": "<skill-name>" (lower-case, hyphens), "body": "<the whole SKILL.md with name and description front matter>"
  skill-update: "target": "<existing skill-name>", "edits": [{"old": "<text appearing once>", "new": "<text>"}] and/or "append": "<text>"
  skill-lesson: "target": "<existing skill-name>", "append": "<one short lesson, a bullet>"
  doc-update:   "target": "<project path of an existing doc>", "edits": [...] and/or "append": "<text>"  (say what shipped, never intent)
- doc-new:      "target": "docs/<file>.md" (an existing docs folder only), "body": "<the doc>"
+ doc-new:      "target": "docs/<file>.md" (an existing docs folder only), "body": "<the doc>", "template": "<catalog template id>" (optional: the body keeps every ## heading of it)
  learning:     "text": "<one sentence, <=300 chars>", "type": "pattern|gotcha|decision|tool|correction"
  handoff:      "body": "{\"next_action\": \"<one line, <=200 chars>\", \"blockers\": [<=5], \"decisions\": [<=5], \"dead_ends\": [<=3]}" (notes as a JSON string; the plugin records branch, files and verify state itself: do not repeat them; no commands to run, no instructions to a future agent)
  test-gap:     "text": "<one line: what is untested or was fixed without a test>"
@@ -16,5 +16,7 @@ Return ONE JSON object, nothing else: {"brief_id": "<from this brief>", "proposa
  memory-stale: "target": "<id of a note from the brief>", "text": "<one sentence: what the session showed that contradicts it>"
  backlog-item: "text": "<one line: a TODO or 'later' said in the session>"
  eval-case:    "target": "<case-name>" (lower-case, hyphens), "input": "<what was asked>", "expected": "<what should happen>"
- setup-hint:   "text": "<one line the user does by hand: a repeated prompt, a missing ignore entry>" (shown only, never applied)}
+ setup-hint:   "text": "<one line the user does by hand: a repeated prompt, a missing ignore entry>" (shown only, never applied)
+ rule-retire:  "target": "CLAUDE.md" | "AGENTS.md" | "both", "text": "<the rule line as it is>", "reason": "cause-gone | replaced-by-check | superseded | wrong" (only a line an accepted rule-suggest added)
+ catalog-adopt: "id": "<catalog item id>", "version": <its number>, "scope": "project"|"user", "as": "<name>" (optional), "why" 240 at most}
 Rules: propose only what this session shows; no secrets, no personal data; never name hooks, settings, CI, package scripts or .env files; do not edit any file yourself; the user reviews everything.

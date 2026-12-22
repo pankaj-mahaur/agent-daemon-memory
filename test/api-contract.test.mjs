@@ -32,8 +32,8 @@ const shape = (o, p = "") =>
 // assign and consolidate CLI verbs and runCli's ctx.commandName and ctx.out, no new name or arity; V6 adds
 // the list readers, proposals, review.remember, launcherServes and closeHooks, additive; V7 adds
 // review.held/heldCount, projects.migrateReport/migrate, recall.brief, install.ledger and runCli's
-// ctx.appId, ctx.memory and ctx.cwd, additive). API_VERSION 3: createMemory adds `catalog`, read
-// functions only (the keys of its answers are pinned in catalog-api-contract.test.mjs). A change here is a change to the public contract: bump API_VERSION with it.
+// ctx.appId, ctx.memory and ctx.cwd, additive). API_VERSION 3: createMemory adds `catalog`: read
+// functions and one `install` that only the user's own terminal passes (the keys of its answers are pinned in catalog-api-contract.test.mjs). A change here is a change to the public contract: bump API_VERSION with it.
 const SNAPSHOT = {
   version: 3,
   index: { API_VERSION: "number", createMemory: 0 },
@@ -61,7 +61,7 @@ const SNAPSHOT = {
     "portability.exportStore": 0, "portability.importStore": 0, "portability.inspect": 1,
     "install.entries": 0, "install.adoptLegacy": 0, "install.launcherPath": 0, "install.hookCommand": 1, "install.guardStatus": 0,
     doctor: 0,
-    "catalog.detect": 0, "catalog.recommend": 0, "catalog.bundles": 0, "catalog.search": 0, "catalog.list": 0,
+    "catalog.detect": 0, "catalog.recommend": 0, "catalog.bundles": 0, "catalog.search": 0, "catalog.list": 0, "catalog.plan": 0, "catalog.status": 0, "catalog.install": 0,
   },
 };
 

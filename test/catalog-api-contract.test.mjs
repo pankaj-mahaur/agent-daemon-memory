@@ -13,7 +13,7 @@ const RULES = { schema: 1, rules: [{ tag: "nextjs", axis: "stack", any: [["dep",
 
 const SURFACE = {
   apiVersion: 3,
-  catalog: { detect: 0, recommend: 0, bundles: 0, search: 0, list: 0 },
+  catalog: { detect: 0, recommend: 0, bundles: 0, search: 0, list: 0, plan: 0, status: 0, install: 0 },
   detect: ["field", "host", "monorepo", "stack"],
   recommend: ["bundles", "catalogVersion", "facts", "items", "listingCost", "schema", "treeSha"],
   recommendBundle: ["id", "members", "reason", "score"],
@@ -23,6 +23,8 @@ const SURFACE = {
   search: ["cards", "facets", "status", "total"],
   card: ["category", "cost", "id", "kind", "not_for", "score", "siblings", "size", "stack", "status", "sub", "summary", "tier", "title", "version"],
   row: ["category", "delivery", "id", "kind", "siblings", "status", "sub", "summary", "tags", "tier", "title", "version"],
+  plan: ["actions", "host", "lines", "listed", "manual", "optional", "refusals", "schema", "scope", "skips"],
+  planAction: ["as", "files", "form", "id", "kind", "listed", "version"],
 };
 
 const keys = (o) => Object.keys(o).sort();
@@ -46,7 +48,7 @@ function world(t) {
   return { memory, home, root, cwd };
 }
 
-test("the surface is one member with five read functions and no new export", async (t) => {
+test("the surface is one member with seven read functions and one gated write, and no new export", async (t) => {
   const { memory } = world(t);
   assert.equal(API_VERSION, SURFACE.apiVersion);
   assert.deepEqual(Object.fromEntries(Object.entries(memory.catalog).map(([name, fn]) => [name, fn.length])), SURFACE.catalog);
@@ -94,6 +96,21 @@ test("every answer keeps its keys, holds reviewed items only, and nothing is wri
 
   assert.deepEqual(fs.readdirSync(cwd), ["package.json"]);
   assert.equal(fs.existsSync(root), false, "reading a project nothing knows yet leaves no state");
+});
+
+test("plan and status read; install is refused without the user's own terminal", async (t) => {
+  const { memory, root, cwd } = world(t);
+  const plan = await memory.catalog.plan({ cwd, ids: ["lamp-wick"] });
+  assert.deepEqual(keys(plan), SURFACE.plan);
+  assert.deepEqual(keys(plan.actions[0]), SURFACE.planAction);
+  assert.deepEqual(plan.actions[0].files, ["lamp-wick/SKILL.md"]);
+  assert.deepEqual(await memory.catalog.status({ cwd }), { installs: [] });
+  await assert.rejects(memory.catalog.install({ cwd, ids: ["lamp-wick"], listed: false, host: "codex" }), (e) => e.code === "CATALOG_REFUSED" && /your own terminal[\s\S]*catalog install lamp-wick --host codex[\s\S]*Nothing changed\.$/.test(e.message));
+  await assert.rejects(memory.catalog.install({ cwd, ids: ["lamp-draft"] }), { code: "CATALOG_REFUSED" });
+  await assert.rejects(memory.catalog.install({ ids: ["lamp-wick"] }), /needs cwd/);
+  await assert.rejects(memory.catalog.plan({ cwd, ids: "lamp-wick" }), TypeError);
+  assert.deepEqual(fs.readdirSync(cwd), ["package.json"]);
+  assert.equal(fs.existsSync(root), false);
 });
 
 test("an answer is the caller's own copy", async (t) => {

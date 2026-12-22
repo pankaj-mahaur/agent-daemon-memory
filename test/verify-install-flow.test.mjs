@@ -26,7 +26,7 @@ const COMMANDS = ["remember", "recall", "report", "forget", "restore", "mode", "
 const PLAN_PACK = ["plan-change", "plan-write", "plan-track"];
 const MAP_PACK = ["map-write"];
 const EVOLVE_PACK = ["skill-evolve"];
-const CATALOG_PACK = ["catalog-guide", "catalog-find"];
+const CATALOG_PACK = ["catalog-guide", "catalog-find", "catalog-install"];
 
 function home(answer = "") {
   const h = fs.mkdtempSync(path.join(os.tmpdir(), "ad-vp-flow-"));

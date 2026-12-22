@@ -58,7 +58,7 @@ test("the built plugin's server/packs.mjs plans and applies the project block wi
   const run = (...args) => spawnSync(process.execPath, [packs, ...args], { cwd: project, env, encoding: "utf8", windowsHide: true });
   const plan = run("project-setup");
   assert.equal(plan.status, 0, plan.stderr);
-  assert.match(plan.stdout, /^lines: +search, correct, handoff, plan, catalog, verify, wrap-up, owner$/m);
+  assert.match(plan.stdout, /^lines: +search, correct, handoff, plan, catalog, catalog-own, verify, wrap-up, owner$/m);
   const apply = /^apply: +node "(.+)" (project-apply --expect [0-9a-f]{12})$/m.exec(plan.stdout);
   assert.ok(apply, plan.stdout);
   assert.equal(fs.realpathSync(apply[1]), fs.realpathSync(packs));
