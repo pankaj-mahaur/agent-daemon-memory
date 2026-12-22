@@ -1,0 +1,16 @@
+{
+  "about": "a page animated with GSAP",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"gsap\":\"1.0.0\"}}\n",
+    "index.html": "\n",
+    "src/scroll.js": "\n"
+  },
+  "expect": {
+    "stack": ["gsap","html","javascript","node","web"],
+    "field": ["software","web"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "about": "a model SDK alone",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"openai\":\"1.0.0\",\"ai\":\"1.0.0\"}}\n",
+    "index.js": "\n"
+  },
+  "expect": {
+    "stack": ["javascript","node"],
+    "field": ["software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

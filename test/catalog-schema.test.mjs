@@ -55,7 +55,7 @@ test("the data files parse and hold the counted vocabulary and taxonomy", () => 
   assert.deepEqual(vocab.needs, [...NEEDS]);
   for (const list of [vocab.stack, vocab.field, vocab.phase, vocab.form]) assert.equal(new Set(list).size, list.length);
   assert.deepEqual(read("renames.json"), {});
-  assert.deepEqual(read("detect-rules.json"), { schema: 1, rules: [] });
+  assert.equal(read("detect-rules.json").schema, 1); // its rows are checked in catalog-detect.test.mjs
   assert.deepEqual(read("synonyms.json"), { schema: 1, pairs: [] });
 });
 

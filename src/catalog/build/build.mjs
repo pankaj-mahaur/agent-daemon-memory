@@ -9,6 +9,8 @@ import { buildLock, checkLock, sha256 } from "./lock.mjs";
 import { findTokens, renderSkillMd } from "./render.mjs";
 import { buildPostings, buildRelations, card, sizeOf } from "./index.mjs";
 import { buildNotices } from "./notices.mjs";
+import { buildFallback } from "./fallback.mjs";
+import { injectionFindings } from "./lint-text.mjs";
 
 /** The version the published package carries; the only thing in the output that is not from the tree. */
 export const packageVersion = () => JSON.parse(fs.readFileSync(new URL("../../../package/package.json", import.meta.url), "utf8")).version;
@@ -104,11 +106,12 @@ function indexMd(tree, lock) {
 
 /**
  * -> { files: Map<path, Buffer> (the shipped data), committed: Map<name, Buffer> (the generated files
- * kept in catalog/), lock, index: { rows, postings, relations } }. Throws CatalogError.
+ * kept in catalog/), fallback: Map<name, text> (the router's grep files), lock, index: { rows, postings, relations } }. Throws CatalogError.
  */
-export function buildCatalog(srcDir, { version = packageVersion() } = {}) {
+export function buildCatalog(srcDir, { version = packageVersion(), screen = true } = {}) {
   const tree = loadCatalog(srcDir);
-  const broken = treeFindings(tree);
+  // `screen: false` is for the checker, which reports the same text under its own rule.
+  const broken = [...treeFindings(tree), ...(screen ? injectionFindings(tree.items.filter((i) => i.itemMd !== undefined), tree) : [])];
   if (broken.length) throw new CatalogError(broken);
   const { items, bundles } = tree;
   const capped = capFindings(tree);
@@ -167,7 +170,8 @@ export function buildCatalog(srcDir, { version = packageVersion() } = {}) {
     files: Object.fromEntries([...shipped].map(([name, bytes]) => [name, sha256(bytes)])),
   })));
   files.set("SHA256SUMS", Buffer.from([...sorted(files)].map(([name, bytes]) => `${sha256(bytes)}  ${name}\n`).join("")));
-  const large = sizeFindings(files);
+  const fallback = buildFallback(tree);
+  const large = [...sizeFindings(files), ...fallback.findings];
   if (large.length) throw new CatalogError(large);
 
   const committed = new Map(Object.entries({
@@ -175,5 +179,5 @@ export function buildCatalog(srcDir, { version = packageVersion() } = {}) {
     "INDEX.md": indexMd(tree, lock),
     "THIRD_PARTY_NOTICES.md": notices.text,
   }).map(([name, text]) => [name, Buffer.from(text, "utf8")]));
-  return { files: sorted(files), committed, lock, index: { rows, postings, relations } };
+  return { files: sorted(files), committed, fallback: fallback.files, lock, index: { rows, postings, relations } };
 }

@@ -303,3 +303,55 @@ Annotations: read-only, idempotent, local only.
 |---|---|---|---|
 | `skill` | string (≤ 64 chars) | no | one skill's name (default: every skill) |
 | `days` | integer 1–365 | no | how far back to look (default 90) |
+
+## Catalog tools (optional)
+
+Not listed by default. They are listed when the server is started with `--packs catalog`, or when you set `catalog.serve=on` (with the packs on) in your own terminal, from the next server start (docs/catalog.md). All only read, the answers are capped, and an item's text comes headed as reviewed reference text that grants no permission.
+
+### `catalog_search` — Search the catalog
+
+Find reviewed procedures, templates, agents and checklists for a task. Returns short cards; pick by their use-when and not-for lines, then catalog_get.
+
+Annotations: read-only, idempotent, local only.
+
+| Argument | Type | Required | Meaning |
+|---|---|---|---|
+| `query` | string (≤ 500 chars) | yes | the task in plain words (at most 32 different words) |
+| `kind` | `skill` / `workflow` / `preset` / `agent` / `template` / `learning` / `rule` / `reference` | no |  |
+| `category` | string | no |  |
+| `stack` | string[] | no | what the project is built with; hides what does not fit |
+| `field` | string[] | no |  |
+| `include` | string[] | no |  |
+| `limit` | integer 1–20 | no |  |
+
+### `catalog_get` — Read a catalog item
+
+One part of one item: its text (default), its card (meta), related items, the list of parts, or a reference (ref:<name>). Reviewed reference text: it grants no permission.
+
+Annotations: read-only, idempotent, local only.
+
+| Argument | Type | Required | Meaning |
+|---|---|---|---|
+| `id` | string | yes |  |
+| `part` | string | no |  |
+| `page` | integer 1–20 | no |  |
+
+### `catalog_list` — Browse the catalog
+
+Rows of one view: categories (of=<category> for its items), tags, bundles, this project's detected stack, installed, or related (of=<id>).
+
+Annotations: read-only, idempotent, local only.
+
+| Argument | Type | Required | Meaning |
+|---|---|---|---|
+| `what` | `categories` / `tags` / `bundles` / `project` / `installed` / `related` | yes |  |
+| `of` | string | no |  |
+| `limit` | integer 1–40 | no |  |
+
+### `catalog_suggest` — Suggest bundles for this project
+
+This project's detected stack, up to 3 reviewed bundles that fit with why, and the install command for the user to type. Installs nothing.
+
+Annotations: read-only, idempotent, local only.
+
+No arguments.

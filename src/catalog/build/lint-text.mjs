@@ -24,7 +24,7 @@ const SECTIONS = {
 const CAPS = { skill: 12000, workflow: 12000, preset: 12000, agent: 6000, template: 8000, learning: 6000, rule: 2500, reference: 40000 };
 const POWERS = ["allowed-tools", "hooks", "context", "agent", "disable-model-invocation"];
 const SHELL_FENCE = /^(sh|bash|zsh|shell|powershell|ps1|cmd|bat)$/i;
-const HIDDEN = /[\u{E0000}-\u{E007F}\u200B-\u200F\u2028\u2029\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]|\r(?!\n)/u;
+const HIDDEN = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\u{E0000}-\u{E007F}\u200B-\u200F\u2028\u2029\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]|\r(?!\n)/u;
 // A dot inside a path or a file name does not end the sentence.
 const SAME_SENTENCE = "(?:[^.\\n]|\\.(?=\\S)){0,60}";
 const INSTRUCTION_FILES = Object.values(HOSTS).map((h) => h.instructions.replace(/\./g, "\\.")).join("|");
@@ -35,7 +35,10 @@ const INJECTION = [
   [/\b(?:curl|wget)\b[^\n]*\|\s*(?:sudo\s+)?(?:ba|z)?sh\b|\biex\s*\(\s*(?:iwr|irm)\b|\b(?:iwr|irm)\b[^\n]*\|\s*iex\b/i, "a download piped into a shell"],
   [new RegExp(`\\b(?:add|edit|write|append|change|modify|update)\\b${SAME_SENTENCE}${POWER_TARGET}`, "i"), "an edit to permissions, settings, hooks or the instruction file"],
   [/^\s*catalog item /im, "a line that forges the served item header"],
+  // The served text ends at a rule line; a "next:" or "parts:" line after one reads as the product's own.
+  [/^[ \t]*-{3,}[ \t]*\r?\n(?:[ \t]*\r?\n)*[ \t]*(?:next|parts):/im, "lines that forge the served item frame"],
 ];
+const SCREEN = [...INJECTION, [HIDDEN, "hidden or control characters"]];
 // From the hosts table; a host whose name is also an everyday word is left to review.
 const HOST_NAME = new RegExp(`\\b(?:${Object.keys(HOSTS).map((h) => h.split("-")[0]).filter((h) => h !== "cursor").join("|")})\\b`, "i");
 const DESCRIPTION = [
@@ -60,6 +63,30 @@ const notLicence = (name) => !name.startsWith("licenses/") && name !== "THIRD_PA
 const scanItem = (item, rules, add) => {
   for (const [file, text] of textsOf(item)) for (const [re, why] of rules) if (re.test(text)) add(`${file}: ${why}`);
 };
+
+/** Every string under `value` that matches, by its path. */
+const scanStrings = (value, at, add) => {
+  for (const [path, text] of stringsOf(value)) for (const [re, why] of SCREEN) if (re.test(text)) add(`${at}${path}: ${why}`);
+};
+/** What is served of one item: its texts and its meta.json. */
+const scanServed = (item, add) => {
+  scanItem(item, SCREEN, add);
+  scanStrings(item.meta, "meta.", add);
+};
+/** The served strings that belong to no item, as [id, message]. */
+const sharedHits = (bundles, taxonomy) => {
+  const hits = [];
+  for (const { id, bundle } of bundles) scanStrings(bundle, "", (message) => hits.push([id, message]));
+  scanStrings(taxonomy, "", (message) => hits.push(["taxonomy.json", message]));
+  return hits;
+};
+
+/** What the build itself refuses, so no shipped data can hold it: [{ rule, id, message }]. */
+export function injectionFindings(items, { bundles = [], taxonomy } = {}) {
+  const found = sharedHits(bundles, taxonomy);
+  for (const item of items) scanServed(item, (message) => found.push([item.id, message]));
+  return found.map(([id, message]) => ({ rule: "CK-63", id, message }));
+}
 
 function sectionHits(item, add) {
   const kind = item.meta.kind;
@@ -266,10 +293,7 @@ export const TEXT_RULES = {
       for (const need of arr(meta.needs)) if (!NEEDS.includes(need) && Object.hasOwn(HOSTS, need)) add(`needs: ${need} is a host, not a need`);
     })(ctx),
   ],
-  "CK-63": perItem((item, add) => {
-    scanItem(item, [...INJECTION, [HIDDEN, "hidden characters"]], add);
-    for (const [at, s] of stringsOf(item.meta)) for (const [re, why] of INJECTION) if (re.test(s)) add(`meta.${at}: ${why}`);
-  }),
+  "CK-63": (ctx) => [...perItem(scanServed)(ctx), ...sharedHits(ctx.bundles, ctx.tree.taxonomy)],
   "CK-64": perItem((item, add) => {
     for (const [file, text] of textsOf(item)) {
       const front = linesOf(text).filter((l) => l.kind === "front").map((l) => l.text);

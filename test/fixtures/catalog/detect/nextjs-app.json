@@ -1,0 +1,18 @@
+{
+  "about": "one Next.js app in TypeScript",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"next\":\"1.0.0\",\"react\":\"1.0.0\",\"react-dom\":\"1.0.0\"},\"devDependencies\":{\"typescript\":\"1.0.0\"}}\n",
+    "next.config.mjs": "export default {};\n",
+    "tsconfig.json": "{}\n",
+    "app/page.tsx": "\n",
+    "app/layout.tsx": "\n"
+  },
+  "expect": {
+    "stack": ["nextjs","node","react","typescript","web"],
+    "field": ["software","web"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline","frontend"]
+  }
+}

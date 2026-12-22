@@ -1,0 +1,15 @@
+{
+  "about": "Django REST framework, declared the Poetry way",
+  "files": {
+    "pyproject.toml": "[tool.poetry]\nname = \"basket-api\"\n\n[tool.poetry.dependencies]\npython = \"^3.11\"\ndjangorestframework = \"^3\"\n",
+    "api/views.py": "\n"
+  },
+  "expect": {
+    "stack": ["django","drf","python","rest","web"],
+    "field": ["software","web"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline","backend"]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "about": "shell scripts with a bin folder",
+  "files": {
+    "install.sh": "\n",
+    "bin/run.sh": "\n",
+    "lib/util.sh": "\n"
+  },
+  "expect": {
+    "stack": ["bash","cli"],
+    "field": ["software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

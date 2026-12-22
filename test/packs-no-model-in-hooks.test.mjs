@@ -31,7 +31,7 @@ test("no pack module calls a model or the network", () => {
 
 test("the group reads the registry's sessionLines: the plan, handoff and map packs have a line, and the evolve pack its notice", () => {
   assert.ok(PACK_FIELDS.includes("sessionLines"));
-  assert.deepEqual(PACKS.map((p) => p.name), ["plan", "handoff", "map", "evolve"]);
+  assert.deepEqual(PACKS.map((p) => p.name), ["plan", "handoff", "map", "evolve", "catalog"]);
   assert.deepEqual(fromPacks("sessionLines").map((x) => x.pack), ["plan", "handoff", "map", "evolve"]);
   // The handoff line has a cheap `has`: with no handoff store a session start costs the packs nothing (no settings read, no git).
   assert.equal(typeof fromPacks("sessionLines").find((x) => x.pack === "handoff").item.has, "function");

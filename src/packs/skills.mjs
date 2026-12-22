@@ -37,6 +37,13 @@ export function packSkillSource(pkg, skill) {
   return [path.join(pkg, "pack-skills", skill.name), path.join(pkg, skill.dir)].find((d) => fs.existsSync(path.join(d, "SKILL.md"))) ?? null;
 }
 
+/**
+ * A pack skill that has the user type a command names the exact release: the source keeps a placeholder, and whatever
+ * copies the skill to where it is read puts the version in. → the text.
+ */
+export const VERSION_STAMP = "__RELEASE_VERSION__";
+export const stampVersion = (text, version) => (version ? text.replaceAll(VERSION_STAMP, version) : text);
+
 /** SKILL.md, then references/*.md → [{ path (relative), text }]. */
 export function readPackSkill(dir) {
   const files = [{ path: "SKILL.md", text: fs.readFileSync(path.join(dir, "SKILL.md"), "utf8") }];

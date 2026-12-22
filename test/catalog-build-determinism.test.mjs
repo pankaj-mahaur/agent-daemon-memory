@@ -221,7 +221,10 @@ test("the npm dist and both plugin copies carry the same catalog bytes", (t) => 
   assert.equal(plugins.length, 2);
   const built = buildCatalog(CATALOG_DIR).files;
   assert.ok(built.has("SHA256SUMS") && built.has("shards/ship.jsonl"));
-  for (const dir of [path.join(pkg, "dist"), ...plugins]) assert.deepEqual(catalogProblems(dir, built), [], dir);
+  for (const dir of plugins) assert.deepEqual(catalogProblems(dir, built), [], dir);
+  // The npm package alone also carries the shared project trees, in catalog/contract/.
+  const extra = catalogProblems(path.join(pkg, "dist"), built);
+  assert.deepEqual(extra.filter((line) => !line.startsWith("catalog/contract/")), [], "npm dist");
   fs.appendFileSync(path.join(plugins[0], "catalog", "rows.jsonl"), " ");
   fs.writeFileSync(path.join(plugins[0], "catalog", "extra.json"), "{}\n");
   assert.deepEqual(catalogProblems(plugins[0], built), ["catalog/extra.json differs from the build", "catalog/rows.jsonl differs from the build"]);

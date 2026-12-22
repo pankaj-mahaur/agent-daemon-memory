@@ -13,4 +13,4 @@ Pick the preset that fits, in one or two lines, and the command to type:
 - a plan only: `$flow-plan <task>`
 - prove a change works (hands over to the memory plugin's `verify-change`): `$flow-prove`
 
-The lifecycle: define, plan, build, verify, review, ship. Name the step the user is at and the one after it. Start nothing yourself: the user types the preset.
+The lifecycle: define, plan, build, verify, review, ship. Name the step the user is at and the one after it. Start nothing yourself: the user types the preset. More: ask `catalog-guide`.

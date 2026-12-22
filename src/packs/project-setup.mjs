@@ -229,6 +229,7 @@ function detect(dir, { env, home, host }) {
     handoff: () => (!packs ? "packs are off" : view["handoff.draft"] === "off" && view["handoff.inject"] === "off" ? "handoff is off" : null),
     map: () => (!packs ? "packs are off" : mapStatus({ cwd: dir, env, root: adRoot({ env }) }).state === "accepted" ? null : "no accepted project map"),
     plan: () => (!packs ? "packs are off" : view["plan.gate"] === "off" ? "the plan gate is off" : skill("plan-change")),
+    catalog: () => (!packs ? "packs are off" : skill("catalog-guide")),
     verify: () => skill("verify-change"),
     "wrap-up": () => (effectiveMode({ env }) === "off" ? "wrap-up is off" : null),
   };

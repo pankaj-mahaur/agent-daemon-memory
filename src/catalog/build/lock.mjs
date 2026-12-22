@@ -2,17 +2,10 @@
 // release (released.lock.json) must carry.
 import crypto from "node:crypto";
 import { canonicalSha256 } from "../../memory-install/ledger2.mjs";
-import { normalise } from "./load.mjs";
+import { itemSha } from "../runtime/item.mjs";
 
+export { itemSha };
 export const sha256 = (data) => crypto.createHash("sha256").update(data).digest("hex");
-
-/** Keys that change without the item changing for its reader. */
-const VOLATILE = ["version", "changes", "checked", "eval", "since"];
-
-export function itemSha({ meta, itemMd, refs = {} }) {
-  const kept = Object.fromEntries(Object.entries(meta).filter(([k]) => !VOLATILE.includes(k)));
-  return canonicalSha256({ meta: kept, item_md: normalise(itemMd), refs: Object.fromEntries(Object.entries(refs).map(([k, v]) => [k, normalise(v)])) });
-}
 
 export const treeSha = (items) => sha256(Object.keys(items).sort().map((id) => `${id}:${items[id].sha}\n`).join(""));
 

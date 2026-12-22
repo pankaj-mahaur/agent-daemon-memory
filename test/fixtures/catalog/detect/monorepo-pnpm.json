@@ -1,0 +1,19 @@
+{
+  "about": "pnpm workspaces: excludes holds inside the mobile app only",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\"}\n",
+    "pnpm-workspace.yaml": "packages:\n  - 'apps/*'\n  # shared code\n  - packages/ui\n",
+    "apps/mobile/package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"expo\":\"1.0.0\",\"react-native\":\"1.0.0\"}}\n",
+    "apps/site/package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"astro\":\"1.0.0\"}}\n",
+    "packages/ui/package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"react\":\"1.0.0\"}}\n",
+    "packages/ui/src/button.tsx": "\n"
+  },
+  "expect": {
+    "stack": ["android","astro","expo","ios","node","pnpm","react","react-native","typescript","web"],
+    "field": ["mobile","software","web"],
+    "unconfirmed": [],
+    "monorepo": true,
+    "host": [],
+    "bundles": ["core-discipline","frontend"]
+  }
+}

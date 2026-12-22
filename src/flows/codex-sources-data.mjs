@@ -274,7 +274,7 @@ export default Object.freeze({
      "description": "Use only when the user explicitly asks which workflow or preset fits a task (build, iterate, critique, parallel), or what step comes next in define, plan, build, verify, review, ship.",
      "invocation": "model"
     },
-    "body": "# /{{f}}:next\n\nPick the preset that fits, in one or two lines, and the command to type:\n\n- one change, plan first: `/{{f}}:build <task>`\n- loop until the checks pass: `/{{f}}:iterate <task>`\n- a second opinion on a diff, branch or PR: `/{{f}}:critique`\n- independent parts in parallel: `/{{f}}:parallel <task>`\n- a plan only: `/{{f}}:plan <task>`\n- prove a change works (hands over to the memory plugin's `verify-change`): `/{{f}}:prove`\n\nThe lifecycle: define, plan, build, verify, review, ship. Name the step the user is at and the one after it. Start nothing yourself: the user types the preset.\n"
+    "body": "# /{{f}}:next\n\nPick the preset that fits, in one or two lines, and the command to type:\n\n- one change, plan first: `/{{f}}:build <task>`\n- loop until the checks pass: `/{{f}}:iterate <task>`\n- a second opinion on a diff, branch or PR: `/{{f}}:critique`\n- independent parts in parallel: `/{{f}}:parallel <task>`\n- a plan only: `/{{f}}:plan <task>`\n- prove a change works (hands over to the memory plugin's `verify-change`): `/{{f}}:prove`\n\nThe lifecycle: define, plan, build, verify, review, ship. Name the step the user is at and the one after it. Start nothing yourself: the user types the preset. More: ask `catalog-guide`.\n"
    },
    {
     "file": "blocks/plan.md",

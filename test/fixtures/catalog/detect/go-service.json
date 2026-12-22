@@ -1,0 +1,16 @@
+{
+  "about": "a Go module",
+  "files": {
+    "go.mod": "module demo\n",
+    "main.go": "\n",
+    "internal/store.go": "\n"
+  },
+  "expect": {
+    "stack": ["go"],
+    "field": ["software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

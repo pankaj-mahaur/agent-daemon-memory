@@ -198,6 +198,25 @@ is an object the review service issued in this process; any other value is refus
   }` when nothing was raised, else the switch's result).
   `launcherPath()`, `hookCommand(event, { host })`, `guardStatus()`
 - `doctor(opts)`
+- `catalog`: the [item catalog](catalog.md), read side. Only reviewed items are answered,
+  nothing is installed or run, each answer is the caller's own copy, and every function is async.
+  - `detect({ cwd })`: `{ stack: [{ tag, score, evidence }], field: [{ tag, score,
+    confirmed }], monorepo, host }`, with the user's profile applied. No process is started.
+  - `recommend({ cwd })`: `{ schema: 1, catalogVersion, treeSha, facts, bundles: [{ id,
+    score, reason, members: [{ id, kind, delivery, why, optional }] }], items: [{ id,
+    category, kind, delivery, reason }], listingCost }`; at most 3 bundles and 12 items. A
+    member that is only added on demand also has `on_demand: true`.
+  - `bundles()`: the reviewed bundles as written (`id`, `title`, `summary`, `form`, `fit`,
+    `detect`, `members`, `budget`, `tier`, `status`, `version`, `schema`).
+  - `search({ query, kind, category, stack, field, include, limit, cwd })`: `{ status,
+    total, cards, facets }`, as [`catalog find`](catalog.md#search) ranks. `cwd` lets facts
+    already detected there lift.
+  - `list({ category, include })`: the item rows (`id`, `kind`, `title`, `summary`,
+    `category`, `sub`, `tier`, `status`, `version`, `delivery`, `tags`, `siblings`).
+
+  `detect` and `recommend` need `cwd`. For a project ad already knows they keep the facts as
+  a cache under `root`; nothing is written into the project. Data missing or damaged rejects
+  with a `CatalogDataError`, a query too long with a `SearchInputError`.
 
 Without a SQLite driver the list readers (`store.sessions.list`, `learnings.list`,
 `skills.failures`, `proposals.list`) return `[]`, `proposals.record` returns null and
@@ -289,8 +308,13 @@ no side effects), `HOST_IDS`, `hostId(name)`. ad's prompt-submit capture
 
 ## Versioning
 
-`API_VERSION` is 2. Any change to an exported name or arity bumps it;
+`API_VERSION` is 3. Any change to an exported name or arity bumps it;
 `test/api-contract.test.mjs` holds the snapshot and fails until both change together.
+`test/catalog-api-contract.test.mjs` also pins the keys of `catalog`'s answers.
+
+### What changed from v2
+
+- v3 adds `catalog` (read functions) to `createMemory()`. Nothing was removed or renamed.
 
 ### What changed from v1
 

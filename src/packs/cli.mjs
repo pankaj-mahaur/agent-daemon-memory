@@ -311,5 +311,6 @@ async function setSwitches(sets, { env, gate, out, err }) {
     out(`${k}=${x.value}${x.value === sets.find(([key]) => key === k)[1] ? "" : ` (the ${x.source} says ${x.value}: that is tighter, so it stays)`}`);
   }
   if (sets.some(([k, v]) => k === "packs.enabled" && v === "off")) out("Every pack is off. Turn them back on with: packs config packs.enabled=on");
+  if (sets.some(([k]) => k === "catalog.serve")) out("The server reads this when it starts: reconnect it or start a new session.");
   return 0;
 }

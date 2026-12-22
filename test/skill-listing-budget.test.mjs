@@ -49,8 +49,8 @@ test("the verification router is named verify-change and the pack lists it first
   assert.ok(!VERIFY_PACK_SKILLS.includes("verify"), "the old router name is gone");
 });
 
-test("only the memory skill, the verify router, next and the plan router are model-invocable; the technique and the plan's typed skills are not", () => {
-  assert.deepEqual(packRouters(), ["plan-change"]);
+test("only the memory skill, the verify router, next and the plan and catalog routers are model-invocable; the technique and the packs' typed skills are not", () => {
+  assert.deepEqual(packRouters(), ["plan-change", "catalog-guide"]);
   assert.deepEqual(listed.map((s) => s.dir).sort(), [NAME, ROUTER, "next", ...packRouters()].sort());
   for (const t of packSkills().filter((s) => !s.router)) assert.ok(skills.find((x) => x.dir === t.name)?.typed, `${t.name}: disable-model-invocation: true`);
   for (const t of VERIFY_PACK_SKILLS.filter((s) => s !== ROUTER)) {
@@ -64,6 +64,12 @@ test(`the model-invocable skill listing stays within ${LISTING_BUDGET} character
   const total = listed.reduce((n, s) => n + s.size, 0);
   assert.ok(total <= LISTING_BUDGET, `the listing is ${total} characters (budget ${LISTING_BUDGET}): ${listed.map((s) => `${s.dir} ${s.size}`).join(", ")}`);
   for (const s of listed) assert.ok(s.size <= 1536, `${s.dir}: one entry over Claude Code's 1,536-character cap`);
+});
+
+test("five names are listed, and the catalog router keeps its entry to 450 characters", () => {
+  assert.equal(listed.length, 5, listed.map((s) => s.dir).join(", "));
+  const guide = skills.find((s) => s.dir === "catalog-guide");
+  assert.ok(guide.size <= 450, `catalog-guide: ${guide.size} characters`);
 });
 
 test(`each pack router takes at most ${PACK_ROUTER_BUDGET} characters of the listing`, () => {

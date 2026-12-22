@@ -1,0 +1,17 @@
+{
+  "about": "a token set",
+  "files": {
+    "README.md": "Our design system and typography rules.\n",
+    "tokens/color.json": "\n",
+    "tokens/space.json": "\n",
+    "tokens/type.json": "\n"
+  },
+  "expect": {
+    "stack": ["json"],
+    "field": ["design"],
+    "unconfirmed": ["design"],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

@@ -50,7 +50,7 @@ import { readLedger } from "../memory-install/ledger.mjs";
 import { readLedger2 } from "../memory-install/ledger2.mjs";
 import { PRODUCT } from "../product.mjs";
 
-export const API_VERSION = 2;
+export const API_VERSION = 3;
 
 // learnings.list statuses any host may ask for; quarantined, hidden and the rest are ad's only.
 const OPEN_STATUSES = Object.freeze(["active", "pending", "provisional", "forget-requested"]);
@@ -234,6 +234,14 @@ export function createMemory(opts = {}) {
     if (!o.cwd) throw new Error("a cwd, or global: true, is required");
     if (["project", "global", "any"].includes(o.scope)) out.scope = o.scope;
     return { ...out, projectKeys: await projects.keysOf(o.cwd) };
+  };
+
+  // The item catalog's data, opened on the first read and kept for this memory.
+  let catalogData = null;
+  const catalog = async (verb, args) => {
+    const [{ openCatalog }, { catalogRead }] = await Promise.all([import("../catalog/runtime/serve.mjs"), import("../catalog/runtime/api.mjs")]);
+    catalogData ??= openCatalog({ env: ctxEnv });
+    return run(() => catalogRead(verb, catalogData, args, { env: keyEnv() }));
   };
 
   return Object.freeze({
@@ -735,5 +743,13 @@ export function createMemory(opts = {}) {
       },
     }),
     doctor: (o = {}) => run(() => runDoctor({ root: ctx.root, home, env: ctxEnv, ...o })),
+    // The catalog, read side (docs/catalog.md): reviewed items only, nothing installed or run.
+    catalog: Object.freeze({
+      detect: (o = {}) => catalog("detect", o),
+      recommend: (o = {}) => catalog("recommend", o),
+      bundles: () => catalog("bundles", {}),
+      search: (o = {}) => catalog("search", o),
+      list: (o = {}) => catalog("list", o),
+    }),
   });
 }

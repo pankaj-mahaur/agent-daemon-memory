@@ -1,0 +1,19 @@
+{
+  "about": "JavaScript, Python and Go side by side",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"react\":\"1.0.0\",\"react-dom\":\"1.0.0\"}}\n",
+    "requirements.txt": "flask\n",
+    "go.mod": "module demo\n",
+    "main.go": "\n",
+    "view.jsx": "\n",
+    "api.py": "\n"
+  },
+  "expect": {
+    "stack": ["go","javascript","node","python","react","rest","web"],
+    "field": ["software","web"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline","backend","frontend"]
+  }
+}

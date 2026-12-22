@@ -1,0 +1,15 @@
+{
+  "about": "notebooks and data libraries",
+  "files": {
+    "requirements.txt": "pandas\nscikit-learn\n",
+    "notebooks/explore.ipynb": "\n"
+  },
+  "expect": {
+    "stack": ["python"],
+    "field": ["data-ml","software"],
+    "unconfirmed": ["data-ml"],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

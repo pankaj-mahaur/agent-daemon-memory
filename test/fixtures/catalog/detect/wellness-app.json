@@ -1,0 +1,16 @@
+{
+  "about": "a sleep tracker in React Native",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"react-native\":\"1.0.0\",\"react-native-health\":\"1.0.0\"}}\n",
+    "README.md": "A sleep and fitness tracker.\n",
+    "index.js": "\n"
+  },
+  "expect": {
+    "stack": ["android","ios","javascript","node","react","react-native"],
+    "field": ["mobile","software","wellness"],
+    "unconfirmed": ["wellness"],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

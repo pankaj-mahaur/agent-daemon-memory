@@ -1,0 +1,16 @@
+{
+  "about": "Playwright tests",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"devDependencies\":{\"@playwright/test\":\"1.0.0\"}}\n",
+    "playwright.config.ts": "export default {};\n",
+    "tests/home.spec.ts": "\n"
+  },
+  "expect": {
+    "stack": ["browser","node","playwright","typescript"],
+    "field": ["software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

@@ -46,7 +46,7 @@ import { PRODUCT, pinnedCommand } from "../src/product.mjs";
 import { renderAll } from "./render-copy.mjs";
 import { renderSkill } from "../src/hosts/skill-formats.mjs";
 import { COMMANDS, invocation, renderCommandSkill } from "../src/memory-install/command-skills.mjs";
-import { packSkillSource, packSkills, readPackSkill } from "../src/packs/skills.mjs";
+import { packSkillSource, packSkills, readPackSkill, stampVersion } from "../src/packs/skills.mjs";
 import { EXEC_FORM_MIN_VERSION } from "../src/hooks/routes.mjs";
 import { iconPng } from "./plugin-icon.mjs";
 import { loadSources } from "../src/flows/sources.mjs";
@@ -63,7 +63,7 @@ export const TARGETS = ["claude-code", "product-repo", "agent-plugin", "cursor",
 // installer module: a plugin can't install the parsers they need.
 // bin/verify.mjs: the verify engine, run by the verify commands as server/verify.mjs.
 // bin/packs.mjs: the packs' status and switches, run by the packs command as server/packs.mjs.
-export const SERVER_ENTRIES = ["src/mcp/memory-server.mjs", ...HOOK_ENTRIES, "src/memory/report.mjs", "bin/verify.mjs", "bin/packs.mjs"];
+export const SERVER_ENTRIES = ["src/mcp/memory-server.mjs", ...HOOK_ENTRIES, "src/memory/report.mjs", "bin/verify.mjs", "bin/packs.mjs", "bin/catalog.mjs"];
 const SKILL = path.join(REPO, "skills", "daemon", PRODUCT.skill, "SKILL.md");
 const DESCRIPTION = "Local memory for coding agents: lessons and corrections from past sessions in this project, recalled when they matter. Nothing leaves your computer.";
 const AUTHOR = { name: "Agent Daemon", url: "https://github.com/pankaj-mahaur/Agent-Daemon" };
@@ -96,6 +96,11 @@ const PACKS_MAIN = `// ${PRODUCT.package}'s packs command for host plugins (buil
 import "./bin/packs.mjs";
 `;
 
+// The catalog's commands, offline, on the data the plugin carries beside server/.
+const CATALOG_MAIN = `// ${PRODUCT.package}'s catalog command for host plugins (built by scripts/build-host-packages.mjs).
+import "./bin/catalog.mjs";
+`;
+
 export const packageVersion = () => JSON.parse(fs.readFileSync(path.join(REPO, "package", "package.json"), "utf8")).version;
 
 const writeJson = (file, value) => {
@@ -103,7 +108,7 @@ const writeJson = (file, value) => {
   fs.writeFileSync(file, JSON.stringify(value, null, 2) + "\n");
 };
 
-/** The server bundle: closure files under server/, plus server.mjs, hook.mjs, report.mjs, package.json. */
+/** The server bundle: closure files under server/, plus its entry files (server.mjs and the rest) and package.json. */
 export function writeServer(dir, version) {
   const c = closure(SERVER_ENTRIES);
   const bare = c.bare.filter((b) => b !== "better-sqlite3");
@@ -118,8 +123,9 @@ export function writeServer(dir, version) {
   fs.writeFileSync(path.join(dir, "report.mjs"), REPORT_MAIN);
   fs.writeFileSync(path.join(dir, "verify.mjs"), VERIFY_MAIN);
   fs.writeFileSync(path.join(dir, "packs.mjs"), PACKS_MAIN);
+  fs.writeFileSync(path.join(dir, "catalog.mjs"), CATALOG_MAIN);
   writeJson(path.join(dir, "package.json"), { name: PRODUCT.package, version, type: "module", private: true });
-  return c.files.length + 6;
+  return c.files.length + 7;
 }
 
 // The parts of the memory skill that only Claude Code gets (project setup): its `packs.mjs` path and
@@ -195,13 +201,14 @@ export function writeVerifyPackSkills(pluginDir, { src = VERIFY_PACK_SRC, skills
  */
 export function writePackSkills(pluginDir, { root = REPO } = {}) {
   const written = [];
+  const { version } = JSON.parse(fs.readFileSync(path.join(REPO, "package", "package.json"), "utf8"));
   for (const skill of packSkills()) {
     const src = packSkillSource(root, skill);
     if (!src) throw new Error(`pack skill ${skill.name}: no ${skill.dir}/SKILL.md`);
     for (const f of readPackSkill(src)) {
       const dest = path.join(pluginDir, "skills", skill.name, f.path);
       fs.mkdirSync(path.dirname(dest), { recursive: true });
-      fs.writeFileSync(dest, f.text);
+      fs.writeFileSync(dest, stampVersion(f.text, version));
       written.push(`skills/${skill.name}/${f.path}`);
     }
   }
@@ -223,6 +230,9 @@ export function writeAgents(pluginDir, { src = AGENTS_SRC } = {}) {
 function writeCommon(pluginDir, version, { claude = false } = {}) {
   writeSkill(pluginDir, { claude });
   writeServer(path.join(pluginDir, "server"), version);
+  // The server lists the catalog's tools on every host, so every tree carries the data. The Claude
+  // Code plugin keeps it beside server/ (buildClaudeCode); the others keep it where server/ looks.
+  if (!claude) writeCatalogData(path.join(pluginDir, "server"));
   fs.copyFileSync(path.join(REPO, "LICENSE"), path.join(pluginDir, "LICENSE"));
 }
 

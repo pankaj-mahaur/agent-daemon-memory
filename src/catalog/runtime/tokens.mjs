@@ -2,7 +2,11 @@
 // the two always agree. Not the overlap tokenizer of src/packs/trigger-score.mjs: that one drops
 // words under 3 letters and "use", "when" and "not", which search needs.
 
-const STOP = new Set("the and for with that this from your you are was were have has had but all any can then them they into than its our their there here been being does doing did will would should could also just such each other some more most very only own".split(" "));
+// The second list is how a question is put, not what it asks for.
+const STOP = new Set([
+  ..."the and for with that this from your you are was were have has had but all any can then them they into than its our their there here been being does doing did will would should could also just such each other some more most very only own".split(" "),
+  ..."how why what which please help want need get".split(" "),
+]);
 /** Short words that carry meaning; the vocabulary adds its own. */
 const SHORT = ["ui", "ux", "ci", "cd", "go", "qa", "ai", "db", "js", "3d", "pr", "os", "ml"];
 

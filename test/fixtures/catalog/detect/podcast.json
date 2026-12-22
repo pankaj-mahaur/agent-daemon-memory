@@ -1,0 +1,16 @@
+{
+  "about": "video and audio work",
+  "files": {
+    "README.md": "Video and audio for the podcast, with subtitles.\n",
+    "clips/one.srt": "\n",
+    "clips/two.srt": "\n"
+  },
+  "expect": {
+    "stack": [],
+    "field": ["media"],
+    "unconfirmed": ["media"],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

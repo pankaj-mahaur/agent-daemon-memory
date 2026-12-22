@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "backend",
+  "title": "Backend",
+  "summary": "Running a service: behaviour-preserving changes, incidents, server changes and security advisories.",
+  "form": [],
+  "fit": { "stack": ["rest", "django", "drf", "postgres", "prisma", "node", "python"], "field": [] },
+  "detect": { "weights": { "rest": 0.6, "django": 0.6, "postgres": 0.3, "prisma": 0.3, "node": 0.1, "python": 0.1 }, "min": 0.6 },
+  "members": [
+    { "id": "refactor", "why": "change structure without changing behaviour" },
+    { "id": "incident", "why": "handle a live failure in order" },
+    { "id": "server-change", "why": "change a running server with a way back" },
+    { "id": "security-advisory-triage", "why": "decide what an advisory means here" },
+    { "id": "server-ops-safety", "why": "work on a live host without surprises" }
+  ],
+  "budget": { "listed_chars": 400 },
+  "tier": "curated",
+  "status": "proposed",
+  "version": 1
+}

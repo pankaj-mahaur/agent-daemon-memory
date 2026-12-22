@@ -1,0 +1,16 @@
+{
+  "about": "an Expo app: React, but no web interface",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"expo\":\"1.0.0\",\"react\":\"1.0.0\",\"react-native\":\"1.0.0\"}}\n",
+    "app.json": "{}\n",
+    "app/index.tsx": "\n"
+  },
+  "expect": {
+    "stack": ["android","expo","ios","node","react","react-native","typescript"],
+    "field": ["mobile","software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

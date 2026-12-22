@@ -1,0 +1,17 @@
+{
+  "about": "a Django project with templates",
+  "files": {
+    "manage.py": "\n",
+    "requirements.txt": "# pinned\n-r extra.txt\nDjango>=4\npsycopg2_binary==2.9\n",
+    "shop/models.py": "\n",
+    "templates/index.html": "\n"
+  },
+  "expect": {
+    "stack": ["django","html","postgres","python","web"],
+    "field": ["software","web"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline","backend"]
+  }
+}

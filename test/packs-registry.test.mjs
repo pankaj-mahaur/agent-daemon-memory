@@ -7,8 +7,8 @@ import { PACKS, PACK_FIELDS, fromPacks } from "../src/packs/registry.mjs";
 import { KIND_NAMES, registerKindsForTest } from "../src/wrapup/kinds.mjs";
 import { FLOW_TOOL_NAMES, PACK_TOOLS, PACK_TOOL_ROWS, TOOLS, RECORD_TOOLS, WRAPUP_TOOLS, acceptPackTools } from "../src/mcp/tools.mjs";
 
-test("four packs, each exporting every field as a list; the plan (PL1), handoff (H1) and map (M1) and evolve (E1 to E4) packs fill some", () => {
-  assert.deepEqual(PACKS.map((p) => p.name), ["plan", "handoff", "map", "evolve"]);
+test("five packs, each exporting every field as a list; the plan (PL1), handoff (H1) and map (M1) and evolve (E1 to E4) packs fill some, and the catalog pack has its skills", () => {
+  assert.deepEqual(PACKS.map((p) => p.name), ["plan", "handoff", "map", "evolve", "catalog"]);
   assert.deepEqual([...PACK_FIELDS], ["steps", "typedHandlers", "typed", "tools", "kinds", "briefBlocks", "sessionLines", "skills", "stores"]);
   for (const p of PACKS) for (const f of PACK_FIELDS) assert.ok(Array.isArray(p[f]), `${p.name}.${f}`);
   // one line per pack, so a pack's part adds its own line and none of the others'
@@ -17,6 +17,7 @@ test("four packs, each exporting every field as a list; the plan (PL1), handoff 
     handoff: ["tools", "kinds", "sessionLines"],
     map: ["typed", "tools", "kinds", "briefBlocks", "sessionLines", "skills"],
     evolve: ["steps", "tools", "kinds", "briefBlocks", "sessionLines", "skills"],
+    catalog: ["skills"],
   };
   for (const p of PACKS) for (const f of PACK_FIELDS) if (!(filled[p.name] ?? []).includes(f)) assert.deepEqual(p[f], [], `${p.name}.${f}`);
   const of = (pack, f) => fromPacks(f).filter((x) => x.pack === pack).map((x) => x.item);

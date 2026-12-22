@@ -3,8 +3,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseFrontmatter } from "../../flows/sources.mjs";
+import { normalise } from "../runtime/item.mjs";
 
-export const normalise = (text) => String(text).replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+export { normalise };
 
 /** Every file under `dir`, as sorted "a/b.md" paths with their bytes. A link is never followed. */
 function readTree(dir, findings) {

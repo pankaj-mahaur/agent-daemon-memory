@@ -47,7 +47,7 @@ test("defaults: packs on, plan gate auto, handoff and map on, log on, research l
     "handoff.inject": "on",
     "map.inject": "on",
     "evolve.log": "on",
-    "evolve.research": "local",
+    "evolve.research": "local", "catalog.serve": "off",
   });
   assert.equal(packSettingsFileNote(c), null);
   assert.equal(fs.existsSync(c.file), false);

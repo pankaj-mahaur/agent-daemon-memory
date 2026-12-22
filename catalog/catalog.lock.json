@@ -184,5 +184,21 @@
       "size": 2397
     }
   },
-  "bundles": {}
+  "bundles": {
+    "backend": {
+      "version": 1,
+      "sha": "2a2e98c37bacd63cc30c5e3104af40d7fd2186f8c2182459d7f0b9829502b2d5",
+      "size": 790
+    },
+    "core-discipline": {
+      "version": 1,
+      "sha": "7c529b40d887af3052e4ea8a223bead8a83b392b007e332f9ec88d164bc8a0f9",
+      "size": 959
+    },
+    "frontend": {
+      "version": 1,
+      "sha": "90d1b68b54a7b9660a22f9e1ca39bc080f704183dff2987554ac4e3094a44eeb",
+      "size": 673
+    }
+  }
 }

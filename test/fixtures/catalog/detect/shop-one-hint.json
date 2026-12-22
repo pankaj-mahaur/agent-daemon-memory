@@ -1,0 +1,15 @@
+{
+  "about": "a payment library alone",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"stripe\":\"1.0.0\"}}\n",
+    "pay.js": "\n"
+  },
+  "expect": {
+    "stack": ["javascript","node"],
+    "field": ["software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

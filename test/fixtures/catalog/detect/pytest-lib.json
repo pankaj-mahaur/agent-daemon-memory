@@ -1,0 +1,16 @@
+{
+  "about": "a Python library with tests",
+  "files": {
+    "pyproject.toml": "[project]\nname = \"crate\"\ndependencies = []\n\n[project.optional-dependencies]\ndev = [\"pytest>=8\"]\n",
+    "crate/__init__.py": "\n",
+    "tests/test_crate.py": "\n"
+  },
+  "expect": {
+    "stack": ["pytest","python"],
+    "field": ["software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

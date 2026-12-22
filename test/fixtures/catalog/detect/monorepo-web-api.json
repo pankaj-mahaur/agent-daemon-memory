@@ -1,0 +1,18 @@
+{
+  "about": "npm workspaces: a web app and an API",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"workspaces\":[\"apps/*\"]}\n",
+    "apps/web/package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"next\":\"1.0.0\",\"react\":\"1.0.0\",\"react-dom\":\"1.0.0\"}}\n",
+    "apps/web/app/page.tsx": "\n",
+    "apps/api/package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"express\":\"1.0.0\",\"pg\":\"1.0.0\"}}\n",
+    "apps/api/src/server.js": "\n"
+  },
+  "expect": {
+    "stack": ["javascript","nextjs","node","postgres","react","rest","typescript","web"],
+    "field": ["software","web"],
+    "unconfirmed": [],
+    "monorepo": true,
+    "host": [],
+    "bundles": ["core-discipline","frontend","backend"]
+  }
+}

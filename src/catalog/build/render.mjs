@@ -1,43 +1,8 @@
-// The installed form of a skill, workflow or preset, and the link tokens in item text. Pure.
-import { commandForm, frontMatterExtras } from "../runtime/hosts.mjs";
+// The installed form of a skill, workflow or preset. Pure.
+import { commandForm, frontMatterExtras, skillPolicyFiles } from "../runtime/hosts.mjs";
+import { resolveTokens } from "../runtime/links.mjs";
 
-const TOKEN = /<<(item|shipped):([a-z0-9-]+)>>/g;
-
-/** Runs `onText` over each line that is not inside a code fence; fenced lines are left alone. */
-function outsideFences(text, onText) {
-  let fence = null;
-  return String(text).split("\n").map((line) => {
-    const mark = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
-    if (fence) {
-      if (mark && mark[0] === fence[0] && mark.length >= fence.length && line.trim() === mark) fence = null;
-      return line;
-    }
-    if (mark) {
-      fence = mark;
-      return line;
-    }
-    return onText(line);
-  }).join("\n");
-}
-
-/** The link tokens of an item's text, as [{ kind: "item" | "shipped", name }]. */
-export function findTokens(text) {
-  const out = [];
-  outsideFences(text, (line) => {
-    for (const [, kind, name] of line.matchAll(TOKEN)) out.push({ kind, name });
-    return line;
-  });
-  return out;
-}
-
-/** `resolve.item(id)` and `resolve.shipped(name)` give the text for a token; no text is an error. */
-export function resolveTokens(text, resolve) {
-  return outsideFences(text, (line) => line.replace(TOKEN, (token, kind, name) => {
-    const to = resolve[kind]?.(name);
-    if (!to) throw new Error(`${token} does not resolve`);
-    return to;
-  }));
-}
+export { findTokens, resolveTokens } from "../runtime/links.mjs";
 
 /**
  * The SKILL.md a host gets: the same bytes everywhere except the host's own front-matter lines.
@@ -64,3 +29,6 @@ export function renderSkillMd(item, { host, sha, refForItem = (id) => `catalog_g
   // The same tidying as the pack renderer, so a migrated item keeps its body byte for byte.
   return (head + body).replace(/\n{3,}/g, "\n\n").replace(/\s+$/, "") + "\n";
 }
+
+/** Everything a skill folder holds for a host: SKILL.md and the host's own policy file, if it needs one. */
+export const renderSkillFiles = (item, options) => [{ path: "SKILL.md", text: renderSkillMd(item, options) }, ...skillPolicyFiles(options.host, item.meta)];

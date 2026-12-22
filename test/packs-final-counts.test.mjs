@@ -25,14 +25,14 @@ test("6 new tools, and these are they", () => {
   }
 });
 
-test("one model-invocable router (the plan's); every other pack skill is typed only", () => {
-  assert.deepEqual(packRouters(), ["plan-change"]);
+test("two model-invocable routers (the plan's and the catalog's); every other pack skill is typed only", () => {
+  assert.deepEqual(packRouters(), ["plan-change", "catalog-guide"]);
   const typed = packSkills().filter((s) => !s.router).map((s) => `${s.pack}:${s.name}`).sort();
-  assert.deepEqual(typed, ["evolve:skill-evolve", "map:map-write", "plan:plan-review", "plan:plan-track", "plan:plan-write"]);
+  assert.deepEqual(typed, ["catalog:catalog-find", "evolve:skill-evolve", "map:map-write", "plan:plan-review", "plan:plan-track", "plan:plan-write"]);
 });
 
-test("the switches the packs add are the seven the docs list, and web research is one of them (a loosening)", () => {
-  assert.deepEqual([...PACK_SETTING_KEYS].sort(), ["evolve.log", "evolve.research", "handoff.draft", "handoff.inject", "map.inject", "packs.enabled", "plan.gate"]);
+test("the switches the packs add are the eight the docs list, and web research is one of them (a loosening)", () => {
+  assert.deepEqual([...PACK_SETTING_KEYS].sort(), ["catalog.serve", "evolve.log", "evolve.research", "handoff.draft", "handoff.inject", "map.inject", "packs.enabled", "plan.gate"]);
 });
 
 test("the evolve pack's registrations are the final ones: three hook steps, the one tool, the one brief block, five augment rows, one typed skill", () => {

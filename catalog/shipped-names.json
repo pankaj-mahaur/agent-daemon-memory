@@ -26,6 +26,12 @@
     "build": [
       "flow-command"
     ],
+    "catalog-find": [
+      "pack-skill"
+    ],
+    "catalog-guide": [
+      "pack-skill"
+    ],
     "claude-api": [
       "host-bundled",
       "host-reserved"

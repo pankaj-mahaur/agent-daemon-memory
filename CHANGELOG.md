@@ -13,7 +13,8 @@
   setup section ships in the Claude Code plugin only.
 - A rule accepted from a wrap-up is now placed before a marked block that follows its section, not after
   it. `stripManaged` also strips the setup block.
-- Catalog groundwork (in development, nothing reads it yet): `catalog/` holds the 36 content pack items with a build and a check, and the npm package and the Claude Code plugin carry the built data under `catalog/`. See [docs/catalog.md](docs/catalog.md).
+- Catalog, read side (nothing in it is reviewed yet, so it lists and finds nothing): `catalog/` holds the 36 content pack items with a build and a check, and the npm package and the host plugin trees carry the built data. New: `catalog start|find|show|browse|list` (read-only), `catalog detect|suggest|profile` (what your project is built with, the bundles that fit and the command you would type; nothing is installed), four read-only MCP tools that are off unless you set `packs config catalog.serve=on` (or start the server with `--packs catalog`), the `catalog-guide` skill the agent may pick and the typed `catalog-find`, and a line for it in the project block. The default tool list is unchanged. See [docs/catalog.md](docs/catalog.md).
+- API version 3: `createMemory().catalog` has the read functions `detect`, `recommend`, `bundles`, `search` and `list` ([docs/api.md](docs/api.md)).
 - The personal-content lint also reads `catalog/` and `.jsonl`, `.tsv` and `.txt` files, finds a private term inside a hyphen, underscore, camelCase or otherwise joined name, and keeps the `catalog-` prefix for the catalog's own skills.
 - The preview packs' 25 typed recipes now end by handing lessons to wrap-up.
 - Fix: the work-mode section of the preview packs' presets showed a template expression where the five work modes belong.

@@ -32,6 +32,7 @@ Run it as `npx -y agent-daemon-memory@<version> packs <command>` (or `/agent-dae
 | `map.inject` | on (one line at session start) | `packs config map.inject=off` |
 | `evolve.log` | on (hashes, skill names and outcome codes only; `snippets` adds prompt text) | `packs config evolve.log=off` |
 | `evolve.research` | local (repo files and results only; `web` adds cited web research) | `packs config evolve.research=off` |
+| `catalog.serve` | off (`on` lists the catalog's four read-only tools from the next server start, [catalog.md](catalog.md)) | `packs config catalog.serve=off` |
 
 The settings are one file, sealed with your own key (`<ad root>/memory/pack-settings.json`). A file that was copied from another
 install, edited by hand or never sealed can only say the default or tighter: its looser values read as the default, and `packs status`

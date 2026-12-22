@@ -60,6 +60,12 @@ export function skillRoots(id, { scope = "user", home, projectDir, env = process
   return [path.join(home, ".claude", "skills")];
 }
 
+/** Files beside a rendered skill that only one host reads: the second host's "typed only". */
+export function skillPolicyFiles(id, meta) {
+  host(id);
+  return id === "codex" && meta.delivery !== "listed" ? [{ path: "agents/openai.yaml", text: "policy:\n  allow_implicit_invocation: false\n" }] : [];
+}
+
 /**
  * Front-matter lines only one host reads. The rest of a rendered skill is the same bytes everywhere;
  * the second host gets the same "typed only" effect from a policy file beside the skill.

@@ -219,7 +219,7 @@
       "rules": [
         "A"
       ],
-      "match": "\"codex/(auto|hooks|off|tools)\"",
+      "match": "\"codex/(auto|hooks|off|tools)(\\+catalog)?\"",
       "reason": "tools/list hashes per host id (L3 D24); codex is the id of the user's own Codex host"
     },
     {
@@ -1687,6 +1687,13 @@
         "A"
       ],
       "reason": "packs-2 PL3: checks the plan gate's rows run for both hosts, the user's own Codex CLI included"
+    },
+    {
+      "path": "test/catalog-render.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "renders catalog and pack skills for the user's own Codex host too, to check the typed-only flag and policy file there; not ad's engine"
     },
     {
       "path": "src/catalog/runtime/hosts.mjs",

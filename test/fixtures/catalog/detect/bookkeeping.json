@@ -1,0 +1,15 @@
+{
+  "about": "invoices and contracts",
+  "files": {
+    "README.md": "Invoices, tax and contract drafts for the year.\n",
+    "data/january.csv": "\n"
+  },
+  "expect": {
+    "stack": [],
+    "field": ["legal-finance"],
+    "unconfirmed": ["legal-finance"],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

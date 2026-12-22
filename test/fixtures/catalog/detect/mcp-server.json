@@ -1,0 +1,15 @@
+{
+  "about": "an MCP server: one AI hint is not an AI app",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"@modelcontextprotocol/sdk\":\"1.0.0\"}}\n",
+    "src/server.mjs": "\n"
+  },
+  "expect": {
+    "stack": ["javascript","mcp","node"],
+    "field": ["software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

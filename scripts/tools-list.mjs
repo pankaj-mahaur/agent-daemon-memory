@@ -21,15 +21,17 @@ const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 // The hosts a release ships to ("ad" is ad's own harness, not a product host).
 export const LIST_HOSTS = Object.freeze(HOST_IDS.filter((h) => h !== "ad"));
 export const LIST_CAPTURES = CAPTURE_MODES;
+// The optional catalog tools, on the hosts whose servers are pinned with them: `<host>/<capture>+catalog`.
+export const CATALOG_LEGS = Object.freeze(LIST_HOSTS.slice(0, 2).flatMap((host) => ["auto", "hooks"].map((capture) => ({ host, capture }))));
 
 const sortKeys = (v) => (Array.isArray(v) ? v.map(sortKeys) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortKeys(v[k])])) : v);
 /** The hash of one tools/list answer: its tools, keys sorted, order kept. */
 export const toolsHash = (tools) => crypto.createHash("sha256").update(JSON.stringify(sortKeys(tools))).digest("hex");
 
 /** Start the server once, ask tools/list (legacy initialize), → the tools array. */
-export function listTools(server, { host, capture, env }) {
+export function listTools(server, { host, capture, env, args = [] }) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [server, "serve", "--host", host, "--capture", capture], { env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+    const child = spawn(process.execPath, [server, "serve", "--host", host, "--capture", capture, ...args], { env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
     let buf = "";
     let err = "";
     const timer = setTimeout(() => {
@@ -71,14 +73,15 @@ export function listTools(server, { host, capture, env }) {
   });
 }
 
-/** → { schemaVersion: 1, hashes: { "<host>/<capture>": sha256 } } (keys sorted) */
+/** → { schemaVersion: 1, hashes: { "<host>/<capture>[+catalog]": sha256 } } (keys sorted) */
 export async function toolsList({ server = path.join(RUNTIME, "src", "mcp", "memory-server.mjs") } = {}) {
   // A throwaway home: the server opens a store wherever AD_ROOT points.
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "ad-tools-list-"));
   const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, HOME: home, USERPROFILE: home, AD_ROOT: path.join(home, ".agent-daemon") };
   try {
     const pairs = LIST_HOSTS.flatMap((host) => LIST_CAPTURES.map((capture) => ({ host, capture })));
-    const hashes = await Promise.all(pairs.map(async (p) => [`${p.host}/${p.capture}`, toolsHash(await listTools(server, { ...p, env }))]));
+    const legs = [...pairs, ...CATALOG_LEGS.map((p) => ({ ...p, suffix: "+catalog", args: ["--packs", "catalog"] }))];
+    const hashes = await Promise.all(legs.map(async ({ suffix = "", ...p }) => [`${p.host}/${p.capture}${suffix}`, toolsHash(await listTools(server, { ...p, env }))]));
     return { schemaVersion: 1, hashes: Object.fromEntries(hashes.sort(([a], [b]) => (a < b ? -1 : 1))) };
   } finally {
     fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 });

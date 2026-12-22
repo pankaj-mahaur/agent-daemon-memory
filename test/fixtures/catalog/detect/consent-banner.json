@@ -1,0 +1,16 @@
+{
+  "about": "a consent banner",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"vanilla-cookieconsent\":\"1.0.0\"}}\n",
+    "README.md": "Privacy: a consent banner.\n",
+    "banner.js": "\n"
+  },
+  "expect": {
+    "stack": ["javascript","node"],
+    "field": ["privacy","software"],
+    "unconfirmed": ["privacy"],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

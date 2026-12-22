@@ -1,0 +1,16 @@
+{
+  "about": "PowerShell tooling",
+  "files": {
+    "README.md": "Tools for Windows machines.\n",
+    "scripts/build.ps1": "\n",
+    "scripts/clean.ps1": "\n"
+  },
+  "expect": {
+    "stack": ["powershell","windows"],
+    "field": ["software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

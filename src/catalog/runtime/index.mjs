@@ -1,0 +1,101 @@
+// The shipped catalog data as search reads it: found by version, checked against the hashes in
+// catalog.json, never fetched.
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { catalogTokens, shortWords } from "./tokens.mjs";
+
+export class CatalogDataError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "CatalogDataError";
+  }
+}
+
+const damaged = (dir, name) => new CatalogDataError(`catalog data is damaged: ${path.join(dir, name)}; run catalog doctor`);
+
+function manifestOf(dir) {
+  try {
+    const manifest = JSON.parse(fs.readFileSync(path.join(dir, "catalog.json"), "utf8"));
+    return manifest?.schema === 1 && manifest.files ? manifest : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The first folder of `dirs` that holds data of `version`. Another version is skipped, not read: its
+ * postings and shards must never meet newer code.
+ */
+export function findCatalogDir(dirs, { version }) {
+  const seen = [];
+  for (const dir of dirs.filter(Boolean)) {
+    const manifest = manifestOf(dir);
+    if (manifest?.catalogVersion === version) return dir;
+    seen.push(`${dir} (${manifest ? `version ${manifest.catalogVersion}` : "no catalog"})`);
+  }
+  throw new CatalogDataError(`no catalog data of version ${version}; looked in ${seen.join(", ") || "no folder"}. Reinstall the package or the plugin.`);
+}
+
+/** word -> the other words of its synonym pairs. Only a one-word side is expanded. */
+function synonymMap(pairs, short) {
+  const map = new Map();
+  for (const pair of Array.isArray(pairs) ? pairs : []) {
+    if (!Array.isArray(pair) || pair.length !== 2) continue;
+    const [a, b] = pair.map((side) => catalogTokens(side, short));
+    for (const [from, to] of [[a, b], [b, a]]) {
+      if (from.length !== 1) continue;
+      const have = map.get(from[0]) ?? [];
+      map.set(from[0], [...new Set([...have, ...to])].filter((w) => w !== from[0]));
+    }
+  }
+  return map;
+}
+
+/** Loads rows, postings, relations and the query words. A shard is read and checked on first use. */
+export function loadIndex(dir, { version } = {}) {
+  const manifest = manifestOf(dir);
+  if (!manifest) throw damaged(dir, "catalog.json");
+  if (version && manifest.catalogVersion !== version) throw new CatalogDataError(`catalog data in ${dir} is version ${manifest.catalogVersion}, not ${version}`);
+
+  const read = (name) => {
+    let bytes;
+    try {
+      bytes = fs.readFileSync(path.join(dir, name));
+    } catch {
+      throw damaged(dir, name);
+    }
+    if (crypto.createHash("sha256").update(bytes).digest("hex") !== manifest.files[name]) throw damaged(dir, name);
+    return bytes.toString("utf8");
+  };
+  const json = (name) => JSON.parse(read(name));
+  const lines = (name) => read(name).split("\n").filter(Boolean).map((line) => JSON.parse(line));
+
+  const rows = lines("rows.jsonl");
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const short = shortWords(json("vocab.json"));
+  const shards = new Map();
+
+  return {
+    dir,
+    version: manifest.catalogVersion,
+    /** The hash of the source tree this was built from. */
+    builtFrom: manifest.builtFrom,
+    /** One more data file, read and checked like the rest. */
+    data: json,
+    rows,
+    byId,
+    postings: json("postings.json"),
+    relations: json("relations.json").items,
+    short,
+    synonyms: synonymMap(json("synonyms.json").pairs, short),
+    /** { id, meta, body, refs } of one item, or null. */
+    item(id) {
+      const row = byId.get(id);
+      if (!row) return null;
+      const name = `shards/${row.category}.jsonl`;
+      if (!shards.has(name)) shards.set(name, new Map(lines(name).map((record) => [record.id, record])));
+      return shards.get(name).get(id) ?? null;
+    },
+  };
+}

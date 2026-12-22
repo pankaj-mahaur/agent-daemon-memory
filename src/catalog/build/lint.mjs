@@ -100,7 +100,7 @@ const jsonOf = (files, name) => {
 
 function build(srcDir, version) {
   try {
-    return { ...buildCatalog(srcDir, { version }), findings: [] };
+    return { ...buildCatalog(srcDir, { version, screen: false }), findings: [] };
   } catch (e) {
     return { findings: e instanceof CatalogError ? e.findings : [{ rule: "build", id: "catalog", message: e.message }] };
   }

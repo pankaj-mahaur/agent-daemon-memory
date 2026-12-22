@@ -1,0 +1,15 @@
+{
+  "about": "a FastAPI service",
+  "files": {
+    "pyproject.toml": "[project]\nname = \"basket-api\"\ndependencies = [\n  \"uvicorn[standard]>=0.1\",\n  \"fastapi>=0.1\",\n]\n",
+    "app/main.py": "\n"
+  },
+  "expect": {
+    "stack": ["python","rest"],
+    "field": ["software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline","backend"]
+  }
+}

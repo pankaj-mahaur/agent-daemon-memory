@@ -1,0 +1,16 @@
+{
+  "about": "two distinct hints make the AI field, unconfirmed",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"openai\":\"1.0.0\"}}\n",
+    "README.md": "A small LLM chat for the orchard.\n",
+    "src/chat.ts": "\n"
+  },
+  "expect": {
+    "stack": ["node","typescript"],
+    "field": ["ai-apps","software"],
+    "unconfirmed": ["ai-apps"],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

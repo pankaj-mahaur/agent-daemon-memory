@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Builds the catalog from catalog/.
-//   node scripts/build-catalog.mjs              rewrite the generated files kept in catalog/
+//   node scripts/build-catalog.mjs              rewrite the generated files kept in catalog/ and the
+//                                               router's grep files
 //   node scripts/build-catalog.mjs --check      exit 1 if any of them is out of date
 //   node scripts/build-catalog.mjs --out <dir>  write the shipped data into an empty folder
 import fs from "node:fs";
@@ -14,6 +15,7 @@ import { PRODUCT } from "../src/product.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CATALOG = path.join(ROOT, "catalog");
+const ROUTER = "skills/catalog/catalog-guide/references";
 
 const folders = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
 const typed = (dir, name) => /^disable-model-invocation: true\r?$/m.test(fs.readFileSync(path.join(ROOT, dir, name, "SKILL.md"), "utf8"));
@@ -45,17 +47,27 @@ function main(argv) {
   if (flag !== undefined && flag !== "--check") throw new Error(`unknown argument ${flag}; use --check or --out <dir>`);
   const check = flag === "--check";
   const stale = [];
-  const put = (name, bytes) => {
-    const file = path.join(CATALOG, name);
+  const put = (name, bytes, dir = "catalog") => {
+    const file = path.join(ROOT, dir, name);
     const have = fs.existsSync(file) ? fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n") : null;
     if (have === bytes.toString()) return;
-    if (check) stale.push(name);
-    else fs.writeFileSync(file, bytes);
+    if (check) return stale.push(`${dir}/${name}`);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, bytes);
   };
   // First: the build reads it.
   put("shipped-names.json", shippedNamesJson());
-  for (const [name, bytes] of buildCatalog(CATALOG).committed) put(name, bytes);
-  if (stale.length) console.error(`out of date in catalog/: ${stale.join(", ")}. Run node scripts/build-catalog.mjs`);
+  const built = buildCatalog(CATALOG);
+  for (const [name, bytes] of built.committed) put(name, bytes);
+  for (const [name, text] of built.fallback) put(name, text, ROUTER);
+  // The folder holds generated files only: the file of an emptied category goes.
+  const router = path.join(ROOT, ROUTER);
+  for (const name of fs.existsSync(router) ? fs.readdirSync(router) : []) {
+    if (built.fallback.has(name)) continue;
+    if (check) stale.push(`${ROUTER}/${name}`);
+    else fs.rmSync(path.join(router, name));
+  }
+  if (stale.length) console.error(`out of date: ${stale.join(", ")}. Run node scripts/build-catalog.mjs`);
   return stale.length ? 1 : 0;
 }
 

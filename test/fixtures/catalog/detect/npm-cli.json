@@ -1,0 +1,17 @@
+{
+  "about": "a command line tool",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"commander\":\"1.0.0\"}}\n",
+    "package-lock.json": "{}\n",
+    "bin/tool.js": "\n",
+    "lib/run.js": "\n"
+  },
+  "expect": {
+    "stack": ["cli","javascript","node","npm"],
+    "field": ["software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

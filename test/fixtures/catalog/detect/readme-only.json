@@ -1,0 +1,14 @@
+{
+  "about": "a greeting",
+  "files": {
+    "README.md": "Hello.\n"
+  },
+  "expect": {
+    "stack": [],
+    "field": [],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

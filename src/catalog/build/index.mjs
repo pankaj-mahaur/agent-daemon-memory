@@ -20,6 +20,7 @@ export const sizeOf = (item) => ({
 /** The index card: what a search result shows. `sha` is the item's full lock hash. */
 export function card(item, sha) {
   const m = item.meta;
+  const notFor = m.not_for?.[0];
   return {
     id: m.id,
     kind: m.kind,
@@ -39,6 +40,7 @@ export function card(item, sha) {
     gate: m.gate ?? [],
     siblings: (m.siblings ?? []).map((s) => s.id),
     parent: m.parent ?? null,
+    ...(notFor ? { not_for: notFor.use ? `${notFor.text} -> ${notFor.use}` : notFor.text } : {}),
     origin: m.provenance.origin,
     license: m.provenance.license,
     checked: m.checked,

@@ -1,15 +1,17 @@
-// The four packs, in the order the plan lists them. The only place that imports them: shared code asks
+// The five packs, in the order the plan lists them. The only place that imports them: shared code asks
 // the registry for a field and never names a pack.
 import * as plan from "./plan/index.mjs";
 import * as handoff from "./handoff/index.mjs";
 import * as map from "./map/index.mjs";
 import * as evolve from "./evolve/index.mjs";
+import * as catalog from "./catalog/index.mjs";
 
 export const PACKS = Object.freeze([
   Object.freeze({ name: "plan", ...plan }),
   Object.freeze({ name: "handoff", ...handoff }),
   Object.freeze({ name: "map", ...map }),
   Object.freeze({ name: "evolve", ...evolve }),
+  Object.freeze({ name: "catalog", ...catalog }),
 ]);
 
 export const PACK_FIELDS = Object.freeze(["steps", "typedHandlers", "typed", "tools", "kinds", "briefBlocks", "sessionLines", "skills", "stores"]);

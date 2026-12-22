@@ -1,0 +1,16 @@
+{
+  "about": "compliance documents",
+  "files": {
+    "README.md": "GDPR compliance policies and audit trail.\n",
+    "SECURITY.md": "\n",
+    "policies/retention.md": "\n"
+  },
+  "expect": {
+    "stack": ["markdown"],
+    "field": ["compliance"],
+    "unconfirmed": ["compliance"],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

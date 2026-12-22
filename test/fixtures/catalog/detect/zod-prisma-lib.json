@@ -1,0 +1,16 @@
+{
+  "about": "schemas and a Prisma client",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"zod\":\"1.0.0\",\"@prisma/client\":\"1.0.0\"},\"devDependencies\":{\"prisma\":\"1.0.0\",\"typescript\":\"1.0.0\"}}\n",
+    "prisma/schema.prisma": "\n",
+    "src/index.ts": "\n"
+  },
+  "expect": {
+    "stack": ["node","prisma","typescript","zod"],
+    "field": ["software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "about": "two hints from the instructions alone stay under the line",
+  "files": {
+    "AGENTS.md": "Deployment runbook for the infrastructure.\n"
+  },
+  "expect": {
+    "stack": [],
+    "field": [],
+    "unconfirmed": [],
+    "monorepo": false,
+    "bundles": ["core-discipline"]
+  }
+}
