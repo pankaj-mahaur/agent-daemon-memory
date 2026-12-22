@@ -24,6 +24,7 @@ import { findOnPath, resolveCommand } from "../safe-spawn.mjs";
 import { HOSTS, SERVER_NAME, claudePluginEnabled, codexHasAdHooks, deadLegacyHooks, hostById } from "./hosts.mjs";
 import { backup, inspect, sha256, writeChecked } from "./fsx.mjs";
 import { readLedger, writeLedger } from "./ledger.mjs";
+import { projectBlockStatus } from "../packs/project-setup.mjs";
 import { dropItem, mergeV1, openLedger2ForWrite, readLedger2, uninstallReport, writeLedger2 } from "./ledger2.mjs";
 import { MANIFEST, cmpVersion, distsFile, launchDir, launcherFile, readDists, readGuard, registerDist, setHostDisabled, unregisterDist, writeGuard } from "../memory/launch/dists.mjs";
 import { copyIntact, expectedTree, manifestSha, sameTree, treeHashes, writeManifest } from "./guard-copy.mjs";
@@ -773,6 +774,19 @@ async function applyCli(ctx, p) {
 /* uninstall                                                           */
 /* ------------------------------------------------------------------ */
 
+/** Uninstall leaves a project's setup block alone (it is the user's file): say where one is. No list of projects is kept. */
+export function projectBlockNote(ctx, cwd) {
+  try {
+    for (const host of ["claude-code", "codex"]) {
+      const s = projectBlockStatus({ cwd, env: ctx.env, home: ctx.home, host });
+      if (s?.file && ["current", "outdated", "edited", "newer"].includes(s.state)) return `${s.file} in this folder still holds the ${PRODUCT.package} setup block: delete the lines between its two markers.`;
+    }
+  } catch {
+    // the general line below
+  }
+  return `Projects you set up keep a block between the ${PRODUCT.package} markers in CLAUDE.md or AGENTS.md: delete it there.`;
+}
+
 export async function uninstall(opts = {}) {
   const ctx = opts.ctx ?? makeContext(opts);
   let code;
@@ -970,6 +984,7 @@ async function uninstallLocked(ctx, opts) {
   const kept = items.filter((i) => outcome.get(i.id)?.action === "kept").map((item) => ({ item, why: outcome.get(item.id).why, how: outcome.get(item.id).how }));
   for (const line of uninstallReport({ removed: removedItems, kept, left: leftOnDisk(ctx, launcherRefs) }, { display: ctx.display })) out(line);
   if (held.length) out(`Run ${ctx.command("uninstall")} again in your own terminal to remove what the review gate kept.`);
+  out(projectBlockNote(ctx, opts.cwd ?? workDir()));
   if (!fails && !purgeFailed && !held.length && !retries.length) return 0;
   return removed > 0 || directResults.some((r) => r.action === "removed") ? 2 : 1;
 }

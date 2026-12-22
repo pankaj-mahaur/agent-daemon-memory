@@ -21,6 +21,10 @@ it runs `setup`, which adds the memory hooks to Codex (trust them once with
 hooks itself. Without a terminal (a script, a pipe) it adds the server only and
 prints the `setup` command to finish with.
 
+Then, in a project, tell your agent: *set up the agent-daemon-memory plugin* (Claude Code plugin). It adds
+a short block to the project's `CLAUDE.md` that says when to search memory, plan, verify and wrap up
+([details](https://github.com/pankaj-mahaur/agent-daemon-memory/blob/main/docs/install.md#set-up-a-project)).
+
 | Command | What it does |
 |---|---|
 | `install [--host <id>] [--yes] [--dry-run] [--capture auto\|hooks\|tools] [--no-plugin] [--no-setup]` | add the server to the hosts it finds (backup first), then run `setup` |

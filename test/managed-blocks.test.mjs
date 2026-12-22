@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { stripManaged, hasManaged } from "../src/memory/managed-blocks.mjs";
+import { renderBlock } from "../src/packs/project-block.mjs";
 
 const INIT = ["<!-- agent-daemon:start -->", "## agent-daemon", "- AD-ONLY-INIT read AD-INSTRUCTIONS.md first", "<!-- agent-daemon:end -->"];
 const MIRROR = ["<!-- agent-daemon:learnings:start -->", "## Recent learnings (agent-daemon, 2026-10-01)", "- **correction**: AD-ONLY-MIRROR use the pnpm store", "<!-- agent-daemon:learnings:end -->"];
@@ -65,4 +66,21 @@ test("text without markers is unchanged; other ad comments are left to the parse
   assert.equal(stripManaged(text), text);
   assert.equal(stripManaged(""), "");
   assert.equal(stripManaged(undefined), "");
+});
+
+const SETUP = renderBlock(["search", "owner"]).split("\n");
+
+test("the project setup block is skipped like ad's blocks, and ad's block beside it still is", () => {
+  const text = ["- user rule one", ...SETUP, "- user rule two", ...INIT, "- user rule three", ""].join("\n");
+  const out = stripManaged(text);
+  assert.ok(!has(out, "memory_search") && !has(out, "AD-ONLY") && !hasManaged(out), out);
+  for (const r of ["user rule one", "user rule two", "user rule three"]) assert.ok(has(out, r), r);
+  assert.equal(stripManaged(`- keep\r\n${SETUP.join("\r\n")}\r\n- also\r\n`), "- keep\r\n\r\n- also\r\n");
+});
+
+test("the setup block's markers count only at the start of a line; an unclosed one runs to the end", () => {
+  const quoted = `Our setup sits between \`${SETUP[0]}\` and its end.\n- keep me\n`;
+  assert.equal(stripManaged(quoted), quoted);
+  const cut = ["- user rule one", SETUP[0], "- AD-ONLY-TAIL"].join("\n");
+  assert.equal(stripManaged(cut), "- user rule one\n");
 });

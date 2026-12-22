@@ -156,6 +156,65 @@ own exit code (for scripts and CI). In Git Bash (mintty) node sees no terminal: 
 PowerShell or Windows Terminal. `install`, `setup`, `repair` and `uninstall` all
 refuse to run from the agent's own shell.
 
+## Set up a project
+
+With the Claude Code plugin, tell your agent, in the project: **set up the agent-daemon-memory plugin**.
+It shows a short block and, when you agree, adds it to the project's `CLAUDE.md`. The block says when to
+search memory, take corrections, hand off, plan, verify and wrap up, and it holds only lines for features
+this computer has. It takes effect in the next session.
+
+```markdown
+<!-- agent-daemon-memory:start v1 <8 hex> -->
+
+## Memory and checks (agent-daemon-memory)
+
+Each line applies only when the tool or skill it names is available in this session; otherwise skip it.
+
+- **Before working out a project fact again** (...): `memory_search` with 2 or 3 keywords. ...
+- ...
+
+<!-- agent-daemon-memory:end -->
+```
+
+| To | Say |
+|---|---|
+| update it (after an upgrade, or a new feature) | "update the agent-daemon-memory setup" |
+| set it up only for yourself (`CLAUDE.local.md`) | "set it up only for me" |
+| take it out | "remove the plugin from this project's CLAUDE.md" (the plugin stays installed) |
+
+If the sentence doesn't load the skill, type `/agent-daemon-memory:agent-daemon-memory set up this project`.
+
+- **This is not `setup`.** `setup` adds hooks and you run it in your own terminal; this writes a few
+  lines into one project file.
+- **`CLAUDE.md` is usually committed.** Teammates without the plugin can ignore the block: it says so
+  itself. Lines a teammate has and you don't are kept when you update; "rebuild the block" drops them.
+- **Only the block changes.** Text outside its two markers, line endings and a byte order mark stay as
+  they are. A block you edited or added lines to is replaced or removed only if you say so, and a block
+  written by a newer plugin is not updated.
+- **Your own setup stays yours.** It never writes into your Claude Code or Codex folder, where the
+  instructions would apply to every project.
+- **`AGENTS.md`.** Claude Code stops reading `AGENTS.md` by itself once a `CLAUDE.md` or
+  `CLAUDE.local.md` exists. When the command creates the first one, its first line is `@AGENTS.md`, so
+  your rules still load. An `AGENTS.md` in a subfolder needs its own `CLAUDE.md` that names it, if you
+  start sessions there.
+
+The agent does this with two commands, which you can also run yourself from the project folder:
+
+```bash
+npx -y agent-daemon-memory@<version> packs project-setup            # reads only: the file, its state, the block and the next line
+npx -y agent-daemon-memory@<version> packs project-apply --expect <hash>   # printed by the first one
+```
+
+Options of both: `--host claude-code|codex|other`, `--file <name>` (`CLAUDE.md`, `.claude/CLAUDE.md`,
+`CLAUDE.local.md`, `AGENTS.md`; with `--host codex` also `AGENTS.override.md`), `--here` (this folder,
+not the repository's top), `--fresh`, `--remove`, `--replace` (overwrite a block edited by hand). The
+write refuses when the file or what is installed changed since the plan, and in a read-only or plan-only
+work mode.
+
+- **Codex** has no plain-sentence trigger yet: ask it to run `packs project-setup --host codex` and follow
+  what it prints. The target is `AGENTS.md`, or `AGENTS.override.md` when there is one.
+- **Other hosts:** `--host other` prints the block to paste.
+
 ## What it never does
 
 - Change anything in a host's config but its own entry. JSON keeps your
@@ -170,6 +229,8 @@ refuse to run from the agent's own shell.
 - Write through a linked config (dotfile managers) without asking you, even
   with `--yes`.
 - Touch your memory data on uninstall, unless you ask (`--purge-data`, typed).
+- Remove a project's [setup block](#set-up-a-project) on uninstall: it is in your file. Uninstall says
+  where one is; delete the lines between its markers.
 
 Before the first change to a file it keeps the original under
 `~/.agent-daemon/memory/backups/<host>/`, and records what it did in
