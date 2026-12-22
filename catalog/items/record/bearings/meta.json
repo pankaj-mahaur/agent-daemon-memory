@@ -7,7 +7,8 @@
   "description": "Get your bearings in a session: a short recap at the start, a where-are-we table in the middle, a clean close at the end. Reads the tree and the notes, starts nothing. Typed only.",
   "use_when": [
     "a session starts or resumes after a gap",
-    "you want a where-are-we table in the middle of a session"
+    "you want a where-are-we table in the middle of a session",
+    "you are picking work up again and need an accurate picture of its current state before going on"
   ],
   "not_for": [
     {
@@ -19,6 +20,7 @@
       "use": "wrap-up"
     }
   ],
+  "keywords": ["where were we", "resume", "catch up", "recap", "orient", "session start", "lost track", "back after a break", "where are we", "remind me", "overview table"],
   "category": "record",
   "sub": "sessions",
   "tier": "curated",
@@ -62,7 +64,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

@@ -1,0 +1,2089 @@
+{
+  "schema": 1,
+  "items": {
+    "adopt-repo": "2ac86fc977ff",
+    "audit-sweep": "56ede8e8473b",
+    "backlog-grooming": "70129264fd94",
+    "bake-off": "f573a0d54356",
+    "bearings": "b55430faa887",
+    "commit-ship": "ba6546056dda",
+    "competitor-teardown": "3a6e5add6569",
+    "docs-update": "b117eff6515e",
+    "figma-page": "753ac09b9ece",
+    "final-review": "76f870e64e41",
+    "git-accident-recovery": "7ad50082ede0",
+    "git-etiquette": "4318396c7102",
+    "incident": "c1cdc1d2964f",
+    "layman-debrief": "8ee085fefabf",
+    "long-run-continuity": "0ac32caa8959",
+    "nudge-loop": "378a0206e056",
+    "preview-share": "83b42d5d5630",
+    "progress-check": "56b63b1ed9bd",
+    "recon": "8c8249c985f2",
+    "refactor": "a28f19220807",
+    "research": "5f2ee66d7e54",
+    "safe-scripted-edits": "f1e7a8cc3d81",
+    "security-advisory-triage": "5d208200d0c6",
+    "server-change": "1646399194cd",
+    "server-ops-safety": "5017bb563d13",
+    "session-docs-sync": "41362080a424",
+    "ship-it": "bf6348b7b500",
+    "spend-guard": "cc63551941a9",
+    "spike": "b676206d8bb6",
+    "stakeholder-message": "d9c243e6db4f",
+    "tidy": "788c962c568b",
+    "ui-build": "f7ab00c50a4c",
+    "web-app-security-patterns": "cb7cdc7d24fe",
+    "windows-safe-commands": "92603339ef57",
+    "worktree-lifecycle": "0bd429286bd7",
+    "wrap-up": "e2f7d106a29e"
+  },
+  "ranks": {
+    "adopt-repo/f1": {
+      "gold": "adopt-repo",
+      "rank": 1
+    },
+    "adopt-repo/f4": {
+      "gold": "adopt-repo",
+      "rank": 1
+    },
+    "adopt-repo/f3": {
+      "gold": "adopt-repo",
+      "rank": null
+    },
+    "adopt-repo/f5": {
+      "gold": "adopt-repo",
+      "rank": 3
+    },
+    "adopt-repo/f6": {
+      "gold": "adopt-repo",
+      "rank": 3
+    },
+    "adopt-repo/f7": {
+      "gold": "adopt-repo",
+      "rank": 2
+    },
+    "adopt-repo/f8": {
+      "gold": "adopt-repo",
+      "rank": null
+    },
+    "adopt-repo/f2": {
+      "gold": "adopt-repo",
+      "rank": 1
+    },
+    "adopt-repo/f9": {
+      "gold": "adopt-repo",
+      "rank": 1
+    },
+    "adopt-repo/f10": {
+      "gold": "adopt-repo",
+      "rank": 1
+    },
+    "audit-sweep/f1": {
+      "gold": "audit-sweep",
+      "rank": 1
+    },
+    "audit-sweep/f4": {
+      "gold": "audit-sweep",
+      "rank": 3
+    },
+    "audit-sweep/f3": {
+      "gold": "audit-sweep",
+      "rank": null
+    },
+    "audit-sweep/f5": {
+      "gold": "audit-sweep",
+      "rank": 1
+    },
+    "audit-sweep/f6": {
+      "gold": "audit-sweep",
+      "rank": null
+    },
+    "audit-sweep/f7": {
+      "gold": "audit-sweep",
+      "rank": 1
+    },
+    "audit-sweep/f8": {
+      "gold": "audit-sweep",
+      "rank": 1
+    },
+    "audit-sweep/f2": {
+      "gold": "audit-sweep",
+      "rank": 1
+    },
+    "audit-sweep/f9": {
+      "gold": "audit-sweep",
+      "rank": 1
+    },
+    "audit-sweep/f10": {
+      "gold": "audit-sweep",
+      "rank": 2
+    },
+    "backlog-grooming/f1": {
+      "gold": "backlog-grooming",
+      "rank": 1
+    },
+    "backlog-grooming/f4": {
+      "gold": "backlog-grooming",
+      "rank": 1
+    },
+    "backlog-grooming/f3": {
+      "gold": "backlog-grooming",
+      "rank": 14
+    },
+    "backlog-grooming/f5": {
+      "gold": "backlog-grooming",
+      "rank": null
+    },
+    "backlog-grooming/f6": {
+      "gold": "backlog-grooming",
+      "rank": 1
+    },
+    "backlog-grooming/f7": {
+      "gold": "backlog-grooming",
+      "rank": 1
+    },
+    "backlog-grooming/f8": {
+      "gold": "backlog-grooming",
+      "rank": 11
+    },
+    "backlog-grooming/f2": {
+      "gold": "backlog-grooming",
+      "rank": null
+    },
+    "backlog-grooming/f9": {
+      "gold": "backlog-grooming",
+      "rank": 1
+    },
+    "backlog-grooming/f10": {
+      "gold": "backlog-grooming",
+      "rank": 1
+    },
+    "bake-off/f1": {
+      "gold": "bake-off",
+      "rank": null
+    },
+    "bake-off/f4": {
+      "gold": "bake-off",
+      "rank": 1
+    },
+    "bake-off/f3": {
+      "gold": "bake-off",
+      "rank": 1
+    },
+    "bake-off/f5": {
+      "gold": "bake-off",
+      "rank": 1
+    },
+    "bake-off/f6": {
+      "gold": "bake-off",
+      "rank": 1
+    },
+    "bake-off/f7": {
+      "gold": "bake-off",
+      "rank": null
+    },
+    "bake-off/f8": {
+      "gold": "bake-off",
+      "rank": 1
+    },
+    "bake-off/f2": {
+      "gold": "bake-off",
+      "rank": 1
+    },
+    "bake-off/f9": {
+      "gold": "bake-off",
+      "rank": 1
+    },
+    "bake-off/f10": {
+      "gold": "bake-off",
+      "rank": null
+    },
+    "bearings/f1": {
+      "gold": "bearings",
+      "rank": 1
+    },
+    "bearings/f4": {
+      "gold": "bearings",
+      "rank": 7
+    },
+    "bearings/f3": {
+      "gold": "bearings",
+      "rank": 1
+    },
+    "bearings/f5": {
+      "gold": "bearings",
+      "rank": null
+    },
+    "bearings/f6": {
+      "gold": "bearings",
+      "rank": 6
+    },
+    "bearings/f7": {
+      "gold": "bearings",
+      "rank": 8
+    },
+    "bearings/f8": {
+      "gold": "bearings",
+      "rank": 1
+    },
+    "bearings/f2": {
+      "gold": "bearings",
+      "rank": 1
+    },
+    "bearings/f9": {
+      "gold": "bearings",
+      "rank": 1
+    },
+    "bearings/f10": {
+      "gold": "bearings",
+      "rank": null
+    },
+    "commit-ship/f1": {
+      "gold": "commit-ship",
+      "rank": 2
+    },
+    "commit-ship/f4": {
+      "gold": "commit-ship",
+      "rank": 1
+    },
+    "commit-ship/f3": {
+      "gold": "commit-ship",
+      "rank": 4
+    },
+    "commit-ship/f5": {
+      "gold": "commit-ship",
+      "rank": 2
+    },
+    "commit-ship/f6": {
+      "gold": "commit-ship",
+      "rank": 8
+    },
+    "commit-ship/f7": {
+      "gold": "commit-ship",
+      "rank": 1
+    },
+    "commit-ship/f8": {
+      "gold": "commit-ship",
+      "rank": 13
+    },
+    "commit-ship/f2": {
+      "gold": "commit-ship",
+      "rank": 1
+    },
+    "commit-ship/f9": {
+      "gold": "commit-ship",
+      "rank": 1
+    },
+    "commit-ship/f10": {
+      "gold": "commit-ship",
+      "rank": 2
+    },
+    "competitor-teardown/f1": {
+      "gold": "competitor-teardown",
+      "rank": null
+    },
+    "competitor-teardown/f4": {
+      "gold": "competitor-teardown",
+      "rank": 1
+    },
+    "competitor-teardown/f3": {
+      "gold": "competitor-teardown",
+      "rank": 1
+    },
+    "competitor-teardown/f5": {
+      "gold": "competitor-teardown",
+      "rank": 1
+    },
+    "competitor-teardown/f6": {
+      "gold": "competitor-teardown",
+      "rank": 1
+    },
+    "competitor-teardown/f7": {
+      "gold": "competitor-teardown",
+      "rank": 1
+    },
+    "competitor-teardown/f8": {
+      "gold": "competitor-teardown",
+      "rank": 1
+    },
+    "competitor-teardown/f2": {
+      "gold": "competitor-teardown",
+      "rank": null
+    },
+    "competitor-teardown/f9": {
+      "gold": "competitor-teardown",
+      "rank": 1
+    },
+    "competitor-teardown/f10": {
+      "gold": "competitor-teardown",
+      "rank": 1
+    },
+    "docs-update/f1": {
+      "gold": "docs-update",
+      "rank": 1
+    },
+    "docs-update/f4": {
+      "gold": "docs-update",
+      "rank": 1
+    },
+    "docs-update/f3": {
+      "gold": "docs-update",
+      "rank": 3
+    },
+    "docs-update/f5": {
+      "gold": "docs-update",
+      "rank": 1
+    },
+    "docs-update/f6": {
+      "gold": "docs-update",
+      "rank": 5
+    },
+    "docs-update/f7": {
+      "gold": "docs-update",
+      "rank": 13
+    },
+    "docs-update/f8": {
+      "gold": "docs-update",
+      "rank": 1
+    },
+    "docs-update/f2": {
+      "gold": "docs-update",
+      "rank": 1
+    },
+    "docs-update/f9": {
+      "gold": "docs-update",
+      "rank": 1
+    },
+    "docs-update/f10": {
+      "gold": "docs-update",
+      "rank": null
+    },
+    "figma-page/f1": {
+      "gold": "figma-page",
+      "rank": 1
+    },
+    "figma-page/f4": {
+      "gold": "figma-page",
+      "rank": null
+    },
+    "figma-page/f3": {
+      "gold": "figma-page",
+      "rank": 1
+    },
+    "figma-page/f5": {
+      "gold": "figma-page",
+      "rank": 1
+    },
+    "figma-page/f6": {
+      "gold": "figma-page",
+      "rank": 1
+    },
+    "figma-page/f7": {
+      "gold": "figma-page",
+      "rank": 1
+    },
+    "figma-page/f8": {
+      "gold": "figma-page",
+      "rank": 2
+    },
+    "figma-page/f2": {
+      "gold": "figma-page",
+      "rank": 1
+    },
+    "figma-page/f9": {
+      "gold": "figma-page",
+      "rank": 1
+    },
+    "figma-page/f10": {
+      "gold": "figma-page",
+      "rank": 1
+    },
+    "final-review/f1": {
+      "gold": "final-review",
+      "rank": 1
+    },
+    "final-review/f4": {
+      "gold": "final-review",
+      "rank": 1
+    },
+    "final-review/f3": {
+      "gold": "final-review",
+      "rank": 1
+    },
+    "final-review/f5": {
+      "gold": "final-review",
+      "rank": 1
+    },
+    "final-review/f6": {
+      "gold": "final-review",
+      "rank": 2
+    },
+    "final-review/f7": {
+      "gold": "final-review",
+      "rank": 3
+    },
+    "final-review/f8": {
+      "gold": "final-review",
+      "rank": null
+    },
+    "final-review/f2": {
+      "gold": "final-review",
+      "rank": 1
+    },
+    "final-review/f9": {
+      "gold": "final-review",
+      "rank": 1
+    },
+    "final-review/f10": {
+      "gold": "final-review",
+      "rank": 1
+    },
+    "git-accident-recovery/f1": {
+      "gold": "git-accident-recovery",
+      "rank": 1
+    },
+    "git-accident-recovery/f4": {
+      "gold": "git-accident-recovery",
+      "rank": 1
+    },
+    "git-accident-recovery/f3": {
+      "gold": "git-accident-recovery",
+      "rank": 9
+    },
+    "git-accident-recovery/f5": {
+      "gold": "git-accident-recovery",
+      "rank": 1
+    },
+    "git-accident-recovery/f6": {
+      "gold": "git-accident-recovery",
+      "rank": 1
+    },
+    "git-accident-recovery/f7": {
+      "gold": "git-accident-recovery",
+      "rank": 1
+    },
+    "git-accident-recovery/f8": {
+      "gold": "git-accident-recovery",
+      "rank": 1
+    },
+    "git-accident-recovery/f2": {
+      "gold": "git-accident-recovery",
+      "rank": 2
+    },
+    "git-accident-recovery/f9": {
+      "gold": "git-accident-recovery",
+      "rank": 1
+    },
+    "git-accident-recovery/f10": {
+      "gold": "git-accident-recovery",
+      "rank": 1
+    },
+    "git-etiquette/f1": {
+      "gold": "git-etiquette",
+      "rank": 1
+    },
+    "git-etiquette/f4": {
+      "gold": "git-etiquette",
+      "rank": 3
+    },
+    "git-etiquette/f3": {
+      "gold": "git-etiquette",
+      "rank": 6
+    },
+    "git-etiquette/f5": {
+      "gold": "git-etiquette",
+      "rank": 3
+    },
+    "git-etiquette/f6": {
+      "gold": "git-etiquette",
+      "rank": 1
+    },
+    "git-etiquette/f7": {
+      "gold": "git-etiquette",
+      "rank": 9
+    },
+    "git-etiquette/f8": {
+      "gold": "git-etiquette",
+      "rank": 1
+    },
+    "git-etiquette/f2": {
+      "gold": "git-etiquette",
+      "rank": null
+    },
+    "git-etiquette/f9": {
+      "gold": "git-etiquette",
+      "rank": 1
+    },
+    "git-etiquette/f10": {
+      "gold": "git-etiquette",
+      "rank": 1
+    },
+    "incident/f1": {
+      "gold": "incident",
+      "rank": 1
+    },
+    "incident/f4": {
+      "gold": "incident",
+      "rank": 2
+    },
+    "incident/f3": {
+      "gold": "incident",
+      "rank": 1
+    },
+    "incident/f5": {
+      "gold": "incident",
+      "rank": null
+    },
+    "incident/f6": {
+      "gold": "incident",
+      "rank": null
+    },
+    "incident/f7": {
+      "gold": "incident",
+      "rank": 1
+    },
+    "incident/f8": {
+      "gold": "incident",
+      "rank": 2
+    },
+    "incident/f2": {
+      "gold": "incident",
+      "rank": 3
+    },
+    "incident/f9": {
+      "gold": "incident",
+      "rank": 1
+    },
+    "incident/f10": {
+      "gold": "incident",
+      "rank": 1
+    },
+    "layman-debrief/f1": {
+      "gold": "layman-debrief",
+      "rank": null
+    },
+    "layman-debrief/f4": {
+      "gold": "layman-debrief",
+      "rank": 1
+    },
+    "layman-debrief/f3": {
+      "gold": "layman-debrief",
+      "rank": 11
+    },
+    "layman-debrief/f5": {
+      "gold": "layman-debrief",
+      "rank": 1
+    },
+    "layman-debrief/f6": {
+      "gold": "layman-debrief",
+      "rank": null
+    },
+    "layman-debrief/f7": {
+      "gold": "layman-debrief",
+      "rank": 1
+    },
+    "layman-debrief/f8": {
+      "gold": "layman-debrief",
+      "rank": 4
+    },
+    "layman-debrief/f2": {
+      "gold": "layman-debrief",
+      "rank": null
+    },
+    "layman-debrief/f9": {
+      "gold": "layman-debrief",
+      "rank": 1
+    },
+    "layman-debrief/f10": {
+      "gold": "layman-debrief",
+      "rank": 1
+    },
+    "long-run-continuity/f1": {
+      "gold": "long-run-continuity",
+      "rank": 5
+    },
+    "long-run-continuity/f4": {
+      "gold": "long-run-continuity",
+      "rank": 1
+    },
+    "long-run-continuity/f3": {
+      "gold": "long-run-continuity",
+      "rank": 1
+    },
+    "long-run-continuity/f5": {
+      "gold": "long-run-continuity",
+      "rank": 1
+    },
+    "long-run-continuity/f6": {
+      "gold": "long-run-continuity",
+      "rank": 11
+    },
+    "long-run-continuity/f7": {
+      "gold": "long-run-continuity",
+      "rank": 3
+    },
+    "long-run-continuity/f8": {
+      "gold": "long-run-continuity",
+      "rank": 1
+    },
+    "long-run-continuity/f2": {
+      "gold": "long-run-continuity",
+      "rank": 4
+    },
+    "long-run-continuity/f9": {
+      "gold": "long-run-continuity",
+      "rank": 3
+    },
+    "long-run-continuity/f10": {
+      "gold": "long-run-continuity",
+      "rank": 1
+    },
+    "nudge-loop/f1": {
+      "gold": "nudge-loop",
+      "rank": 1
+    },
+    "nudge-loop/f4": {
+      "gold": "nudge-loop",
+      "rank": 1
+    },
+    "nudge-loop/f3": {
+      "gold": "nudge-loop",
+      "rank": null
+    },
+    "nudge-loop/f5": {
+      "gold": "nudge-loop",
+      "rank": 1
+    },
+    "nudge-loop/f6": {
+      "gold": "nudge-loop",
+      "rank": 1
+    },
+    "nudge-loop/f7": {
+      "gold": "nudge-loop",
+      "rank": 1
+    },
+    "nudge-loop/f8": {
+      "gold": "nudge-loop",
+      "rank": 1
+    },
+    "nudge-loop/f2": {
+      "gold": "nudge-loop",
+      "rank": null
+    },
+    "nudge-loop/f9": {
+      "gold": "nudge-loop",
+      "rank": 2
+    },
+    "nudge-loop/f10": {
+      "gold": "nudge-loop",
+      "rank": 1
+    },
+    "preview-share/f1": {
+      "gold": "preview-share",
+      "rank": 1
+    },
+    "preview-share/f4": {
+      "gold": "preview-share",
+      "rank": 1
+    },
+    "preview-share/f3": {
+      "gold": "preview-share",
+      "rank": 1
+    },
+    "preview-share/f5": {
+      "gold": "preview-share",
+      "rank": 13
+    },
+    "preview-share/f6": {
+      "gold": "preview-share",
+      "rank": 1
+    },
+    "preview-share/f7": {
+      "gold": "preview-share",
+      "rank": 1
+    },
+    "preview-share/f8": {
+      "gold": "preview-share",
+      "rank": 1
+    },
+    "preview-share/f2": {
+      "gold": "preview-share",
+      "rank": null
+    },
+    "preview-share/f9": {
+      "gold": "preview-share",
+      "rank": 1
+    },
+    "preview-share/f10": {
+      "gold": "preview-share",
+      "rank": 1
+    },
+    "progress-check/f1": {
+      "gold": "progress-check",
+      "rank": 1
+    },
+    "progress-check/f4": {
+      "gold": "progress-check",
+      "rank": 1
+    },
+    "progress-check/f3": {
+      "gold": "progress-check",
+      "rank": 2
+    },
+    "progress-check/f5": {
+      "gold": "progress-check",
+      "rank": 1
+    },
+    "progress-check/f6": {
+      "gold": "progress-check",
+      "rank": null
+    },
+    "progress-check/f7": {
+      "gold": "progress-check",
+      "rank": 2
+    },
+    "progress-check/f8": {
+      "gold": "progress-check",
+      "rank": 2
+    },
+    "progress-check/f2": {
+      "gold": "progress-check",
+      "rank": 2
+    },
+    "progress-check/f9": {
+      "gold": "progress-check",
+      "rank": null
+    },
+    "progress-check/f10": {
+      "gold": "progress-check",
+      "rank": null
+    },
+    "recon/f1": {
+      "gold": "recon",
+      "rank": 1
+    },
+    "recon/f4": {
+      "gold": "recon",
+      "rank": 3
+    },
+    "recon/f3": {
+      "gold": "recon",
+      "rank": 1
+    },
+    "recon/f5": {
+      "gold": "recon",
+      "rank": 1
+    },
+    "recon/f6": {
+      "gold": "recon",
+      "rank": 13
+    },
+    "recon/f7": {
+      "gold": "recon",
+      "rank": null
+    },
+    "recon/f8": {
+      "gold": "recon",
+      "rank": null
+    },
+    "recon/f2": {
+      "gold": "recon",
+      "rank": 2
+    },
+    "recon/f9": {
+      "gold": "recon",
+      "rank": 2
+    },
+    "recon/f10": {
+      "gold": "recon",
+      "rank": null
+    },
+    "refactor/f1": {
+      "gold": "refactor",
+      "rank": 2
+    },
+    "refactor/f4": {
+      "gold": "refactor",
+      "rank": 1
+    },
+    "refactor/f3": {
+      "gold": "refactor",
+      "rank": null
+    },
+    "refactor/f5": {
+      "gold": "refactor",
+      "rank": 1
+    },
+    "refactor/f6": {
+      "gold": "refactor",
+      "rank": 1
+    },
+    "refactor/f7": {
+      "gold": "refactor",
+      "rank": 1
+    },
+    "refactor/f8": {
+      "gold": "refactor",
+      "rank": 1
+    },
+    "refactor/f2": {
+      "gold": "refactor",
+      "rank": null
+    },
+    "refactor/f9": {
+      "gold": "refactor",
+      "rank": 1
+    },
+    "refactor/f10": {
+      "gold": "refactor",
+      "rank": 1
+    },
+    "research/f1": {
+      "gold": "research",
+      "rank": 1
+    },
+    "research/f4": {
+      "gold": "research",
+      "rank": 1
+    },
+    "research/f3": {
+      "gold": "research",
+      "rank": 3
+    },
+    "research/f5": {
+      "gold": "research",
+      "rank": null
+    },
+    "research/f6": {
+      "gold": "research",
+      "rank": null
+    },
+    "research/f7": {
+      "gold": "research",
+      "rank": 3
+    },
+    "research/f8": {
+      "gold": "research",
+      "rank": 1
+    },
+    "research/f2": {
+      "gold": "research",
+      "rank": null
+    },
+    "research/f9": {
+      "gold": "research",
+      "rank": 1
+    },
+    "research/f10": {
+      "gold": "research",
+      "rank": null
+    },
+    "safe-scripted-edits/f1": {
+      "gold": "safe-scripted-edits",
+      "rank": 9
+    },
+    "safe-scripted-edits/f4": {
+      "gold": "safe-scripted-edits",
+      "rank": 1
+    },
+    "safe-scripted-edits/f3": {
+      "gold": "safe-scripted-edits",
+      "rank": 1
+    },
+    "safe-scripted-edits/f5": {
+      "gold": "safe-scripted-edits",
+      "rank": 4
+    },
+    "safe-scripted-edits/f6": {
+      "gold": "safe-scripted-edits",
+      "rank": 1
+    },
+    "safe-scripted-edits/f7": {
+      "gold": "safe-scripted-edits",
+      "rank": 1
+    },
+    "safe-scripted-edits/f8": {
+      "gold": "safe-scripted-edits",
+      "rank": 2
+    },
+    "safe-scripted-edits/f2": {
+      "gold": "safe-scripted-edits",
+      "rank": 1
+    },
+    "safe-scripted-edits/f9": {
+      "gold": "safe-scripted-edits",
+      "rank": 1
+    },
+    "safe-scripted-edits/f10": {
+      "gold": "safe-scripted-edits",
+      "rank": 1
+    },
+    "security-advisory-triage/f1": {
+      "gold": "security-advisory-triage",
+      "rank": null
+    },
+    "security-advisory-triage/f4": {
+      "gold": "security-advisory-triage",
+      "rank": 1
+    },
+    "security-advisory-triage/f3": {
+      "gold": "security-advisory-triage",
+      "rank": null
+    },
+    "security-advisory-triage/f5": {
+      "gold": "security-advisory-triage",
+      "rank": 1
+    },
+    "security-advisory-triage/f6": {
+      "gold": "security-advisory-triage",
+      "rank": 1
+    },
+    "security-advisory-triage/f7": {
+      "gold": "security-advisory-triage",
+      "rank": 1
+    },
+    "security-advisory-triage/f8": {
+      "gold": "security-advisory-triage",
+      "rank": 1
+    },
+    "security-advisory-triage/f2": {
+      "gold": "security-advisory-triage",
+      "rank": 1
+    },
+    "security-advisory-triage/f9": {
+      "gold": "security-advisory-triage",
+      "rank": 1
+    },
+    "security-advisory-triage/f10": {
+      "gold": "security-advisory-triage",
+      "rank": null
+    },
+    "server-change/f1": {
+      "gold": "server-change",
+      "rank": 1
+    },
+    "server-change/f4": {
+      "gold": "server-change",
+      "rank": 1
+    },
+    "server-change/f3": {
+      "gold": "server-change",
+      "rank": 1
+    },
+    "server-change/f5": {
+      "gold": "server-change",
+      "rank": 2
+    },
+    "server-change/f6": {
+      "gold": "server-change",
+      "rank": 4
+    },
+    "server-change/f7": {
+      "gold": "server-change",
+      "rank": 1
+    },
+    "server-change/f8": {
+      "gold": "server-change",
+      "rank": null
+    },
+    "server-change/f2": {
+      "gold": "server-change",
+      "rank": 2
+    },
+    "server-change/f9": {
+      "gold": "server-change",
+      "rank": 1
+    },
+    "server-change/f10": {
+      "gold": "server-change",
+      "rank": 1
+    },
+    "server-ops-safety/f1": {
+      "gold": "server-ops-safety",
+      "rank": 1
+    },
+    "server-ops-safety/f4": {
+      "gold": "server-ops-safety",
+      "rank": 2
+    },
+    "server-ops-safety/f3": {
+      "gold": "server-ops-safety",
+      "rank": 3
+    },
+    "server-ops-safety/f5": {
+      "gold": "server-ops-safety",
+      "rank": 1
+    },
+    "server-ops-safety/f6": {
+      "gold": "server-ops-safety",
+      "rank": 11
+    },
+    "server-ops-safety/f7": {
+      "gold": "server-ops-safety",
+      "rank": 1
+    },
+    "server-ops-safety/f8": {
+      "gold": "server-ops-safety",
+      "rank": 2
+    },
+    "server-ops-safety/f2": {
+      "gold": "server-ops-safety",
+      "rank": 1
+    },
+    "server-ops-safety/f9": {
+      "gold": "server-ops-safety",
+      "rank": 1
+    },
+    "server-ops-safety/f10": {
+      "gold": "server-ops-safety",
+      "rank": 1
+    },
+    "session-docs-sync/f1": {
+      "gold": "session-docs-sync",
+      "rank": 1
+    },
+    "session-docs-sync/f4": {
+      "gold": "session-docs-sync",
+      "rank": 1
+    },
+    "session-docs-sync/f3": {
+      "gold": "session-docs-sync",
+      "rank": 1
+    },
+    "session-docs-sync/f5": {
+      "gold": "session-docs-sync",
+      "rank": 3
+    },
+    "session-docs-sync/f6": {
+      "gold": "session-docs-sync",
+      "rank": null
+    },
+    "session-docs-sync/f7": {
+      "gold": "session-docs-sync",
+      "rank": 1
+    },
+    "session-docs-sync/f8": {
+      "gold": "session-docs-sync",
+      "rank": 1
+    },
+    "session-docs-sync/f2": {
+      "gold": "session-docs-sync",
+      "rank": 5
+    },
+    "session-docs-sync/f9": {
+      "gold": "session-docs-sync",
+      "rank": 1
+    },
+    "session-docs-sync/f10": {
+      "gold": "session-docs-sync",
+      "rank": 2
+    },
+    "ship-it/f1": {
+      "gold": "ship-it",
+      "rank": 1
+    },
+    "ship-it/f4": {
+      "gold": "ship-it",
+      "rank": 2
+    },
+    "ship-it/f3": {
+      "gold": "ship-it",
+      "rank": 6
+    },
+    "ship-it/f5": {
+      "gold": "ship-it",
+      "rank": 3
+    },
+    "ship-it/f6": {
+      "gold": "ship-it",
+      "rank": 2
+    },
+    "ship-it/f7": {
+      "gold": "ship-it",
+      "rank": 1
+    },
+    "ship-it/f8": {
+      "gold": "ship-it",
+      "rank": 16
+    },
+    "ship-it/f2": {
+      "gold": "ship-it",
+      "rank": 1
+    },
+    "ship-it/f9": {
+      "gold": "ship-it",
+      "rank": 1
+    },
+    "ship-it/f10": {
+      "gold": "ship-it",
+      "rank": 1
+    },
+    "spend-guard/f1": {
+      "gold": "spend-guard",
+      "rank": 1
+    },
+    "spend-guard/f4": {
+      "gold": "spend-guard",
+      "rank": 1
+    },
+    "spend-guard/f3": {
+      "gold": "spend-guard",
+      "rank": 1
+    },
+    "spend-guard/f5": {
+      "gold": "spend-guard",
+      "rank": 10
+    },
+    "spend-guard/f6": {
+      "gold": "spend-guard",
+      "rank": 2
+    },
+    "spend-guard/f7": {
+      "gold": "spend-guard",
+      "rank": 1
+    },
+    "spend-guard/f8": {
+      "gold": "spend-guard",
+      "rank": 1
+    },
+    "spend-guard/f2": {
+      "gold": "spend-guard",
+      "rank": 1
+    },
+    "spend-guard/f9": {
+      "gold": "spend-guard",
+      "rank": 1
+    },
+    "spend-guard/f10": {
+      "gold": "spend-guard",
+      "rank": 1
+    },
+    "spike/f1": {
+      "gold": "spike",
+      "rank": 16
+    },
+    "spike/f4": {
+      "gold": "spike",
+      "rank": null
+    },
+    "spike/f3": {
+      "gold": "spike",
+      "rank": 3
+    },
+    "spike/f5": {
+      "gold": "spike",
+      "rank": 2
+    },
+    "spike/f6": {
+      "gold": "spike",
+      "rank": null
+    },
+    "spike/f7": {
+      "gold": "spike",
+      "rank": 8
+    },
+    "spike/f8": {
+      "gold": "spike",
+      "rank": 1
+    },
+    "spike/f2": {
+      "gold": "spike",
+      "rank": 1
+    },
+    "spike/f9": {
+      "gold": "spike",
+      "rank": 1
+    },
+    "spike/f10": {
+      "gold": "spike",
+      "rank": null
+    },
+    "stakeholder-message/f1": {
+      "gold": "stakeholder-message",
+      "rank": 1
+    },
+    "stakeholder-message/f4": {
+      "gold": "stakeholder-message",
+      "rank": 1
+    },
+    "stakeholder-message/f3": {
+      "gold": "stakeholder-message",
+      "rank": 1
+    },
+    "stakeholder-message/f5": {
+      "gold": "stakeholder-message",
+      "rank": 1
+    },
+    "stakeholder-message/f6": {
+      "gold": "stakeholder-message",
+      "rank": null
+    },
+    "stakeholder-message/f7": {
+      "gold": "stakeholder-message",
+      "rank": 1
+    },
+    "stakeholder-message/f8": {
+      "gold": "stakeholder-message",
+      "rank": 1
+    },
+    "stakeholder-message/f2": {
+      "gold": "stakeholder-message",
+      "rank": 1
+    },
+    "stakeholder-message/f9": {
+      "gold": "stakeholder-message",
+      "rank": 1
+    },
+    "stakeholder-message/f10": {
+      "gold": "stakeholder-message",
+      "rank": 3
+    },
+    "tidy/f1": {
+      "gold": "tidy",
+      "rank": 2
+    },
+    "tidy/f4": {
+      "gold": "tidy",
+      "rank": 7
+    },
+    "tidy/f3": {
+      "gold": "tidy",
+      "rank": null
+    },
+    "tidy/f5": {
+      "gold": "tidy",
+      "rank": 1
+    },
+    "tidy/f6": {
+      "gold": "tidy",
+      "rank": 1
+    },
+    "tidy/f7": {
+      "gold": "tidy",
+      "rank": 8
+    },
+    "tidy/f8": {
+      "gold": "tidy",
+      "rank": 3
+    },
+    "tidy/f2": {
+      "gold": "tidy",
+      "rank": 6
+    },
+    "tidy/f9": {
+      "gold": "tidy",
+      "rank": 1
+    },
+    "tidy/f10": {
+      "gold": "tidy",
+      "rank": 1
+    },
+    "ui-build/f1": {
+      "gold": "ui-build",
+      "rank": null
+    },
+    "ui-build/f4": {
+      "gold": "ui-build",
+      "rank": 1
+    },
+    "ui-build/f3": {
+      "gold": "ui-build",
+      "rank": null
+    },
+    "ui-build/f5": {
+      "gold": "ui-build",
+      "rank": null
+    },
+    "ui-build/f6": {
+      "gold": "ui-build",
+      "rank": null
+    },
+    "ui-build/f7": {
+      "gold": "ui-build",
+      "rank": 1
+    },
+    "ui-build/f8": {
+      "gold": "ui-build",
+      "rank": 8
+    },
+    "ui-build/f2": {
+      "gold": "ui-build",
+      "rank": 1
+    },
+    "ui-build/f9": {
+      "gold": "ui-build",
+      "rank": 1
+    },
+    "ui-build/f10": {
+      "gold": "ui-build",
+      "rank": 1
+    },
+    "web-app-security-patterns/f1": {
+      "gold": "web-app-security-patterns",
+      "rank": 1
+    },
+    "web-app-security-patterns/f4": {
+      "gold": "web-app-security-patterns",
+      "rank": 1
+    },
+    "web-app-security-patterns/f3": {
+      "gold": "web-app-security-patterns",
+      "rank": 1
+    },
+    "web-app-security-patterns/f5": {
+      "gold": "web-app-security-patterns",
+      "rank": 1
+    },
+    "web-app-security-patterns/f6": {
+      "gold": "web-app-security-patterns",
+      "rank": 5
+    },
+    "web-app-security-patterns/f7": {
+      "gold": "web-app-security-patterns",
+      "rank": 13
+    },
+    "web-app-security-patterns/f8": {
+      "gold": "web-app-security-patterns",
+      "rank": 1
+    },
+    "web-app-security-patterns/f2": {
+      "gold": "web-app-security-patterns",
+      "rank": null
+    },
+    "web-app-security-patterns/f9": {
+      "gold": "web-app-security-patterns",
+      "rank": 1
+    },
+    "web-app-security-patterns/f10": {
+      "gold": "web-app-security-patterns",
+      "rank": 2
+    },
+    "windows-safe-commands/f1": {
+      "gold": "windows-safe-commands",
+      "rank": 1
+    },
+    "windows-safe-commands/f4": {
+      "gold": "windows-safe-commands",
+      "rank": 2
+    },
+    "windows-safe-commands/f3": {
+      "gold": "windows-safe-commands",
+      "rank": 1
+    },
+    "windows-safe-commands/f5": {
+      "gold": "windows-safe-commands",
+      "rank": 2
+    },
+    "windows-safe-commands/f6": {
+      "gold": "windows-safe-commands",
+      "rank": 7
+    },
+    "windows-safe-commands/f7": {
+      "gold": "windows-safe-commands",
+      "rank": 1
+    },
+    "windows-safe-commands/f8": {
+      "gold": "windows-safe-commands",
+      "rank": 1
+    },
+    "windows-safe-commands/f2": {
+      "gold": "windows-safe-commands",
+      "rank": 1
+    },
+    "windows-safe-commands/f9": {
+      "gold": "windows-safe-commands",
+      "rank": 1
+    },
+    "windows-safe-commands/f10": {
+      "gold": "windows-safe-commands",
+      "rank": 1
+    },
+    "worktree-lifecycle/f1": {
+      "gold": "worktree-lifecycle",
+      "rank": 1
+    },
+    "worktree-lifecycle/f4": {
+      "gold": "worktree-lifecycle",
+      "rank": 1
+    },
+    "worktree-lifecycle/f3": {
+      "gold": "worktree-lifecycle",
+      "rank": 1
+    },
+    "worktree-lifecycle/f5": {
+      "gold": "worktree-lifecycle",
+      "rank": 1
+    },
+    "worktree-lifecycle/f6": {
+      "gold": "worktree-lifecycle",
+      "rank": 1
+    },
+    "worktree-lifecycle/f7": {
+      "gold": "worktree-lifecycle",
+      "rank": 1
+    },
+    "worktree-lifecycle/f8": {
+      "gold": "worktree-lifecycle",
+      "rank": 1
+    },
+    "worktree-lifecycle/f2": {
+      "gold": "worktree-lifecycle",
+      "rank": 1
+    },
+    "worktree-lifecycle/f9": {
+      "gold": "worktree-lifecycle",
+      "rank": null
+    },
+    "worktree-lifecycle/f10": {
+      "gold": "worktree-lifecycle",
+      "rank": null
+    },
+    "wrap-up/f1": {
+      "gold": "wrap-up",
+      "rank": 1
+    },
+    "wrap-up/f4": {
+      "gold": "wrap-up",
+      "rank": 1
+    },
+    "wrap-up/f3": {
+      "gold": "wrap-up",
+      "rank": 3
+    },
+    "wrap-up/f5": {
+      "gold": "wrap-up",
+      "rank": 15
+    },
+    "wrap-up/f6": {
+      "gold": "wrap-up",
+      "rank": 4
+    },
+    "wrap-up/f7": {
+      "gold": "wrap-up",
+      "rank": 15
+    },
+    "wrap-up/f8": {
+      "gold": "wrap-up",
+      "rank": 1
+    },
+    "wrap-up/f2": {
+      "gold": "wrap-up",
+      "rank": 3
+    },
+    "wrap-up/f9": {
+      "gold": "wrap-up",
+      "rank": 1
+    },
+    "wrap-up/f10": {
+      "gold": "wrap-up",
+      "rank": 1
+    },
+    "q3001": {
+      "gold": "bake-off",
+      "rank": 1
+    },
+    "q3004": {
+      "gold": "bake-off",
+      "rank": 1
+    },
+    "q3005": {
+      "gold": "bake-off",
+      "rank": 1
+    },
+    "q3007": {
+      "gold": "bake-off",
+      "rank": 1
+    },
+    "q3010": {
+      "gold": "bake-off",
+      "rank": null
+    },
+    "q3011": {
+      "gold": "nudge-loop",
+      "rank": 1
+    },
+    "q3012": {
+      "gold": "nudge-loop",
+      "rank": 2
+    },
+    "q3013": {
+      "gold": "nudge-loop",
+      "rank": 2
+    },
+    "q3014": {
+      "gold": "nudge-loop",
+      "rank": 3
+    },
+    "q3015": {
+      "gold": "nudge-loop",
+      "rank": 2
+    },
+    "q3016": {
+      "gold": "nudge-loop",
+      "rank": 1
+    },
+    "q3019": {
+      "gold": "nudge-loop",
+      "rank": 1
+    },
+    "q3021": {
+      "gold": "refactor",
+      "rank": 1
+    },
+    "q3023": {
+      "gold": "refactor",
+      "rank": 1
+    },
+    "q3025": {
+      "gold": "refactor",
+      "rank": 1
+    },
+    "q3026": {
+      "gold": "refactor",
+      "rank": null
+    },
+    "q3027": {
+      "gold": "refactor",
+      "rank": null
+    },
+    "q3029": {
+      "gold": "refactor",
+      "rank": 1
+    },
+    "q3030": {
+      "gold": "refactor",
+      "rank": 3
+    },
+    "q3033": {
+      "gold": "safe-scripted-edits",
+      "rank": 1
+    },
+    "q3054": {
+      "gold": "tidy",
+      "rank": 1
+    },
+    "q3061": {
+      "gold": "incident",
+      "rank": 1
+    },
+    "q3064": {
+      "gold": "incident",
+      "rank": 1
+    },
+    "q3067": {
+      "gold": "incident",
+      "rank": 1
+    },
+    "q3068": {
+      "gold": "incident",
+      "rank": 1
+    },
+    "q3072": {
+      "gold": "adopt-repo",
+      "rank": 1
+    },
+    "q3075": {
+      "gold": "adopt-repo",
+      "rank": 1
+    },
+    "q3079": {
+      "gold": "adopt-repo",
+      "rank": 1
+    },
+    "q3080": {
+      "gold": "adopt-repo",
+      "rank": 3
+    },
+    "q3081": {
+      "gold": "backlog-grooming",
+      "rank": 1
+    },
+    "q3083": {
+      "gold": "backlog-grooming",
+      "rank": 1
+    },
+    "q3084": {
+      "gold": "backlog-grooming",
+      "rank": 2
+    },
+    "q3088": {
+      "gold": "backlog-grooming",
+      "rank": 3
+    },
+    "q3091": {
+      "gold": "competitor-teardown",
+      "rank": 1
+    },
+    "q3093": {
+      "gold": "competitor-teardown",
+      "rank": 1
+    },
+    "q3094": {
+      "gold": "competitor-teardown",
+      "rank": 1
+    },
+    "q3096": {
+      "gold": "competitor-teardown",
+      "rank": 2
+    },
+    "q3102": {
+      "gold": "recon",
+      "rank": 1
+    },
+    "q3105": {
+      "gold": "recon",
+      "rank": 1
+    },
+    "q3107": {
+      "gold": "recon",
+      "rank": 1
+    },
+    "q3108": {
+      "gold": "recon",
+      "rank": 1
+    },
+    "q3110": {
+      "gold": "recon",
+      "rank": 6
+    },
+    "q3111": {
+      "gold": "research",
+      "rank": 1
+    },
+    "q3113": {
+      "gold": "research",
+      "rank": 1
+    },
+    "q3114": {
+      "gold": "research",
+      "rank": 1
+    },
+    "q3115": {
+      "gold": "research",
+      "rank": 1
+    },
+    "q3117": {
+      "gold": "research",
+      "rank": 8
+    },
+    "q3118": {
+      "gold": "research",
+      "rank": 1
+    },
+    "q3119": {
+      "gold": "research",
+      "rank": 1
+    },
+    "q3123": {
+      "gold": "figma-page",
+      "rank": 1
+    },
+    "q3125": {
+      "gold": "figma-page",
+      "rank": 1
+    },
+    "q3129": {
+      "gold": "figma-page",
+      "rank": 2
+    },
+    "q3130": {
+      "gold": "figma-page",
+      "rank": 1
+    },
+    "q3131": {
+      "gold": "ui-build",
+      "rank": 1
+    },
+    "q3134": {
+      "gold": "ui-build",
+      "rank": 1
+    },
+    "q3137": {
+      "gold": "ui-build",
+      "rank": 1
+    },
+    "q3145": {
+      "gold": "bearings",
+      "rank": 1
+    },
+    "q3147": {
+      "gold": "bearings",
+      "rank": 1
+    },
+    "q3155": {
+      "gold": "docs-update",
+      "rank": 3
+    },
+    "q3156": {
+      "gold": "docs-update",
+      "rank": 3
+    },
+    "q3164": {
+      "gold": "long-run-continuity",
+      "rank": 1
+    },
+    "q3166": {
+      "gold": "long-run-continuity",
+      "rank": 3
+    },
+    "q3169": {
+      "gold": "long-run-continuity",
+      "rank": 1
+    },
+    "q3170": {
+      "gold": "long-run-continuity",
+      "rank": 1
+    },
+    "q3172": {
+      "gold": "session-docs-sync",
+      "rank": 1
+    },
+    "q3174": {
+      "gold": "session-docs-sync",
+      "rank": 1
+    },
+    "q3176": {
+      "gold": "session-docs-sync",
+      "rank": 2
+    },
+    "q3180": {
+      "gold": "session-docs-sync",
+      "rank": 1
+    },
+    "q3181": {
+      "gold": "wrap-up",
+      "rank": 1
+    },
+    "q3183": {
+      "gold": "wrap-up",
+      "rank": 1
+    },
+    "q3188": {
+      "gold": "wrap-up",
+      "rank": 1
+    },
+    "q3195": {
+      "gold": "audit-sweep",
+      "rank": 2
+    },
+    "q3200": {
+      "gold": "audit-sweep",
+      "rank": null
+    },
+    "q3201": {
+      "gold": "final-review",
+      "rank": 11
+    },
+    "q3204": {
+      "gold": "final-review",
+      "rank": 1
+    },
+    "q3208": {
+      "gold": "final-review",
+      "rank": 2
+    },
+    "q3210": {
+      "gold": "final-review",
+      "rank": 5
+    },
+    "q3212": {
+      "gold": "security-advisory-triage",
+      "rank": 1
+    },
+    "q3214": {
+      "gold": "security-advisory-triage",
+      "rank": 1
+    },
+    "q3215": {
+      "gold": "security-advisory-triage",
+      "rank": 1
+    },
+    "q3220": {
+      "gold": "security-advisory-triage",
+      "rank": null
+    },
+    "q3224": {
+      "gold": "web-app-security-patterns",
+      "rank": 1
+    },
+    "q3225": {
+      "gold": "web-app-security-patterns",
+      "rank": 1
+    },
+    "q3228": {
+      "gold": "web-app-security-patterns",
+      "rank": 1
+    },
+    "q3230": {
+      "gold": "web-app-security-patterns",
+      "rank": 1
+    },
+    "q3237": {
+      "gold": "commit-ship",
+      "rank": 3
+    },
+    "q3238": {
+      "gold": "commit-ship",
+      "rank": 3
+    },
+    "q3239": {
+      "gold": "commit-ship",
+      "rank": 1
+    },
+    "q3243": {
+      "gold": "git-accident-recovery",
+      "rank": null
+    },
+    "q3244": {
+      "gold": "git-accident-recovery",
+      "rank": 1
+    },
+    "q3246": {
+      "gold": "git-accident-recovery",
+      "rank": 1
+    },
+    "q3250": {
+      "gold": "git-accident-recovery",
+      "rank": 2
+    },
+    "q3254": {
+      "gold": "git-etiquette",
+      "rank": 1
+    },
+    "q3256": {
+      "gold": "git-etiquette",
+      "rank": 1
+    },
+    "q3257": {
+      "gold": "git-etiquette",
+      "rank": 1
+    },
+    "q3259": {
+      "gold": "git-etiquette",
+      "rank": 1
+    },
+    "q3263": {
+      "gold": "preview-share",
+      "rank": 1
+    },
+    "q3268": {
+      "gold": "preview-share",
+      "rank": 1
+    },
+    "q3271": {
+      "gold": "server-change",
+      "rank": 2
+    },
+    "q3274": {
+      "gold": "server-change",
+      "rank": 1
+    },
+    "q3276": {
+      "gold": "server-change",
+      "rank": 1
+    },
+    "q3278": {
+      "gold": "server-change",
+      "rank": 1
+    },
+    "q3281": {
+      "gold": "server-ops-safety",
+      "rank": 1
+    },
+    "q3283": {
+      "gold": "server-ops-safety",
+      "rank": 1
+    },
+    "q3284": {
+      "gold": "server-ops-safety",
+      "rank": 1
+    },
+    "q3285": {
+      "gold": "server-ops-safety",
+      "rank": 2
+    },
+    "q3289": {
+      "gold": "server-ops-safety",
+      "rank": 1
+    },
+    "q3291": {
+      "gold": "ship-it",
+      "rank": 1
+    },
+    "q3292": {
+      "gold": "ship-it",
+      "rank": 1
+    },
+    "q3293": {
+      "gold": "ship-it",
+      "rank": 1
+    },
+    "q3296": {
+      "gold": "ship-it",
+      "rank": 1
+    },
+    "q3301": {
+      "gold": "spend-guard",
+      "rank": 1
+    },
+    "q3303": {
+      "gold": "spend-guard",
+      "rank": 1
+    },
+    "q3304": {
+      "gold": "spend-guard",
+      "rank": 2
+    },
+    "q3306": {
+      "gold": "spend-guard",
+      "rank": 1
+    },
+    "q3307": {
+      "gold": "spend-guard",
+      "rank": null
+    },
+    "q3308": {
+      "gold": "spend-guard",
+      "rank": 1
+    },
+    "q3310": {
+      "gold": "spend-guard",
+      "rank": 1
+    },
+    "q3311": {
+      "gold": "worktree-lifecycle",
+      "rank": 1
+    },
+    "q3313": {
+      "gold": "worktree-lifecycle",
+      "rank": 1
+    },
+    "q3314": {
+      "gold": "worktree-lifecycle",
+      "rank": 1
+    },
+    "q3315": {
+      "gold": "worktree-lifecycle",
+      "rank": 1
+    },
+    "q3317": {
+      "gold": "worktree-lifecycle",
+      "rank": 1
+    },
+    "q3320": {
+      "gold": "worktree-lifecycle",
+      "rank": 1
+    },
+    "q3321": {
+      "gold": "windows-safe-commands",
+      "rank": 1
+    },
+    "q3322": {
+      "gold": "windows-safe-commands",
+      "rank": 1
+    },
+    "q3325": {
+      "gold": "windows-safe-commands",
+      "rank": 1
+    },
+    "q3326": {
+      "gold": "windows-safe-commands",
+      "rank": 1
+    },
+    "q3328": {
+      "gold": "windows-safe-commands",
+      "rank": 1
+    },
+    "q3329": {
+      "gold": "windows-safe-commands",
+      "rank": 1
+    },
+    "q3332": {
+      "gold": "layman-debrief",
+      "rank": 1
+    },
+    "q3333": {
+      "gold": "layman-debrief",
+      "rank": 1
+    },
+    "q3335": {
+      "gold": "layman-debrief",
+      "rank": 1
+    },
+    "q3336": {
+      "gold": "layman-debrief",
+      "rank": 10
+    },
+    "q3340": {
+      "gold": "layman-debrief",
+      "rank": 1
+    },
+    "q3350": {
+      "gold": "progress-check",
+      "rank": null
+    },
+    "q3353": {
+      "gold": "stakeholder-message",
+      "rank": 1
+    },
+    "q3356": {
+      "gold": "stakeholder-message",
+      "rank": 1
+    },
+    "q3357": {
+      "gold": "stakeholder-message",
+      "rank": 1
+    },
+    "q3359": {
+      "gold": "stakeholder-message",
+      "rank": 1
+    },
+    "q3438": {
+      "gold": "spike",
+      "rank": null
+    },
+    "q3440": {
+      "gold": "spike",
+      "rank": null
+    }
+  },
+  "descriptions": {
+    "adopt-repo": "Evaluate an outside repository, plugin or skill pack against your stack, then bring in only what fits: pinned, read first, tested and credited. Typed only.",
+    "audit-sweep": "Work through an existing list of findings (audit, review, lint or dependency backlog) chunk by chunk: highest severity first, one concern per commit, a progress file that survives sessions. Typed only.",
+    "backlog-grooming": "While you are listing future work, not building it: add means append a row to the backlog, never plan or implement. Reconcile the list with what shipped on request. Typed only.",
+    "bake-off": "Run several variants on real data, compare them side by side, let you pick, then lock the winner as the default and clean up the losers. Typed only.",
+    "bearings": "Get your bearings in a session: a short recap at the start, a where-are-we table in the middle, a clean close at the end. Reads the tree and the notes, starts nothing. Typed only.",
+    "commit-ship": "Commit cleanly, then push and deploy only on a per-action yes from you, and prove the live result. The good path that git guardrails do not describe. Typed only.",
+    "competitor-teardown": "A structured study of reference products before you build what others already ship: steal three, reject one, find one gap, and feed the result into the plan. Typed only.",
+    "docs-update": "Bring the project's own documents back in line with what actually shipped: only the ones the change made stale, edited in place, describing what exists. Typed only.",
+    "figma-page": "Build a page to match a Figma design exactly, section by section, checked in a browser at desktop, tablet and mobile before you look, with a stop for your approval after each section. Typed only.",
+    "final-review": "Use before commit, merge or deploy: senior sign-off on the task's diff in any stack. Review first, fix only blockers and should-fixes, label the evidence, give one verdict.",
+    "git-accident-recovery": "Use when git went wrong: a wrong or misplaced commit, an accidental pull, merge or push, a tracked file that should be ignored, a leaked secret. Rescue point first, then the mildest undo.",
+    "git-etiquette": "Use around any commit, branch or push: look first, message-only by default, commit and push only on a go, stage by name, print a sync line.",
+    "incident": "Production is broken for users now: stabilise first, keep evidence, fix the cause, prove it from outside, then write down what happened so it cannot repeat quietly. Typed only.",
+    "layman-debrief": "A short plain-language digest of what was just done, four lines you can read in ten seconds: what it was, what changed, how to check, what is left for you. Typed only.",
+    "long-run-continuity": "For work that spans days, a compaction, a usage-limit pause or a hand-over: keep a small state file so the run resumes exactly where it stopped. Typed only.",
+    "nudge-loop": "The screenshot loop for visual work: you send an image and one line, it fixes exactly that, checks it at the width the screenshot shows, and waits for your next nudge. Typed only.",
+    "preview-share": "Use when work must be seen running: start or reuse a local server, confirm it really serves the page, and prepare a shareable preview, printing the share step for the user to run.",
+    "progress-check": "A short factual progress report read from the files and the tree: done, in progress, left, and what is blocked on you. A number, not a story. Typed only.",
+    "recon": "Learn the current state of the code and the repo before proposing or changing anything: where the change goes, what to reuse, and the baseline. Typed only.",
+    "refactor": "Change a codebase's structure without changing its behaviour: pin the behaviour with checks, move in small green steps, prove nothing changed. Typed only.",
+    "research": "Answer a question that needs real sources (which tool, which vendor, how others did it, is this claim true) with verified facts and one clear recommendation. Typed only.",
+    "safe-scripted-edits": "Use before changing files by script (bulk replace, codemod), before restoring a file from git, and when resolving a merge conflict: snapshot first, dry run, atomic write, assert, read the diff.",
+    "security-advisory-triage": "Use when an advisory, CVE, dependency alert or breach report arrives: decide per system, with evidence, whether you are affected, then plan the patch by exposure.",
+    "server-change": "Change something on a live server on purpose without breaking it: audit first, name the risks, back up, change one thing, verify every neighbour, write the runbook. Typed only.",
+    "server-ops-safety": "Use for hands-on work on a Linux server over SSH: process managers, systemd, nginx, env files, permissions, manual deploys, killing processes, limits. Failure modes and the safe way.",
+    "session-docs-sync": "Use at the end of a multi-step session: re-read all of it, route outcomes, decisions and lessons to the right docs, update in place, and check the numbers agree.",
+    "ship-it": "Take finished work to a branch, a PR or production: pre-flight, a per-action yes, the project's own deploy path, and a live check that proves the new build answers. Prints the push command; never pushes. Typed only.",
+    "spend-guard": "Before and after anything billed per run or per hour (rented machines, paid APIs, rendering, cloud instances, agent budgets): estimate, get your yes, start small, stop the meter. Typed only.",
+    "spike": "Prove one unknown with throwaway code before the plan depends on it: one question, a scratch folder, the smallest thing that answers it, the result recorded. Typed only.",
+    "stakeholder-message": "Text for someone else (a client, a lead, a colleague): a short plain message ready to paste, built from what the session already knows. You send it yourself. Typed only.",
+    "tidy": "Clean up a machine, workspace or repo (worktrees, branches, caches, leftovers): audit first, list with sizes split into safe and unsure, delete only what you approve, report space freed. Typed only.",
+    "ui-build": "Build a page or component to a chosen design direction, check it in a real browser at phone and desktop width, run an accessibility pass, then iterate on your corrections. Typed only.",
+    "web-app-security-patterns": "Use when building or reviewing auth, sessions, public forms, rate limits, admin actions, callbacks or paid API calls in a web app: language-neutral patterns for mistakes that pass review.",
+    "windows-safe-commands": "Use when a command is handed to a Windows user or run on a Windows machine, or a PowerShell error follows a bash-style command: one-line PowerShell-safe commands and the Git Bash traps.",
+    "worktree-lifecycle": "Use for worktree and branch housekeeping: create a worktree for a task, bring in new main, clean up after a merged PR, or audit which worktrees exist. Create, keep current, remove safely.",
+    "wrap-up": "Close a piece of work properly: docs updated to what shipped, lessons proposed, a commit on your cue, a short recap and a handoff so tomorrow starts cold. Typed only."
+  }
+}

@@ -7,7 +7,8 @@
   "description": "Evaluate an outside repository, plugin or skill pack against your stack, then bring in only what fits: pinned, read first, tested and credited. Typed only.",
   "use_when": [
     "you are given an outside repository, plugin or skill pack and asked what can be used",
-    "a third-party collection should be brought into your own setup"
+    "a third-party collection should be brought into your own setup",
+    "you have to decide what to vendor, borrow or leave behind from other people's work"
   ],
   "not_for": [
     {
@@ -19,6 +20,7 @@
       "use": "competitor-teardown"
     }
   ],
+  "keywords": ["github repository", "external project", "third party", "open source", "skill pack", "plugin", "evaluate", "worth taking", "borrow", "outside repo", "import parts"],
   "category": "discover",
   "sub": "orient",
   "tier": "curated",
@@ -60,7 +62,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

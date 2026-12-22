@@ -118,7 +118,9 @@ A skill edit (`skill-update`, `skill-lesson`) on an installed catalog copy marks
   the packs off the field is ignored.
 - `rule-retire` names the rule line, its file (`CLAUDE.md`, `AGENTS.md` or `both`) and a reason: `cause-gone`,
   `replaced-by-check`, `superseded` or `wrong`. It only removes a line that a signed undo record shows the loop added, found exactly
-  once outside ad's blocks: a line you wrote is yours to remove. Undo puts it back.
+  once outside ad's blocks: a line you wrote is yours to remove. Undo puts it back. When a skill of this project or of yours says
+  that line, or names the `docs/rules/` file it points to, the proposal is flagged with the skill's name and is not applied
+  as it stands: change the skill first, or remove the line yourself.
 
 ### The project map
 

@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "adopt-repo",
+  "cases": [
+    {"id":"f1","q":"what in this GitHub project is worth copying into our codebase","expect":"find","style":"direct"},
+    {"id":"n1","q":"compare how rival products price their service","expect":"not","competitor":"competitor-teardown","style":"near-miss"},
+    {"id":"f4","q":"take selected pieces from an external collection with attribution","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"somebody recommended a repo full of agent commands, sift it","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"find the best charting library using real sources","expect":"not","competitor":"research","style":"near-miss"},
+    {"id":"n3","q":"study the signup journey of three competing apps","expect":"not","competitor":"competitor-teardown","style":"near-miss"},
+    {"id":"f5","q":"decide whether to vendor this library or just learn from it","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"apply a codemod to our source tree","expect":"not","competitor":"safe-scripted-edits","style":"near-miss"},
+    {"id":"f6","q":"the README promises a lot but I have no idea which parts hold up","expect":"find","style":"symptom"},
+    {"id":"n4","q":"explore our own repository before changing the build","expect":"not","competitor":"recon","style":"near-miss"},
+    {"id":"f7","q":"hundreds of files arrived from outside and we want a shortlist","expect":"find","style":"symptom"},
+    {"id":"n7","q":"an alert says a package we already use is vulnerable","expect":"not","competitor":"security-advisory-triage","style":"near-miss"},
+    {"id":"f8","q":"benefit from other people's work without inheriting the mess","expect":"find","style":"goal"},
+    {"id":"f2","q":"review a community plugin before we install it","expect":"find","style":"direct"},
+    {"id":"n6","q":"is this framework still maintained","expect":"not","competitor":"research","style":"near-miss"},
+    {"id":"n9","q":"delete cloned repositories we no longer need","expect":"not","competitor":"tidy","style":"near-miss"},
+    {"id":"f9","q":"evaluate outside repo","expect":"find","style":"terse"},
+    {"id":"n10","q":"try the library once to see if it can parse our files","expect":"not","competitor":"spike","style":"near-miss"},
+    {"id":"f10","q":"i cloned some guys skills repo, wat shud we take from it","expect":"find","style":"dictated"},
+    {"id":"n8","q":"review the pull request from my teammate","expect":"not","competitor":"final-review","style":"near-miss"}
+  ]
+}

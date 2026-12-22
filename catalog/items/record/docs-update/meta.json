@@ -6,7 +6,8 @@
   "summary": "Fix every doc that a change made stale, in place. Use when a change is verified.",
   "description": "Bring the project's own documents back in line with what actually shipped: only the ones the change made stale, edited in place, describing what exists. Typed only.",
   "use_when": [
-    "a change is done and verified and the project's documents may be behind it"
+    "a change is done and verified and the project's documents may be behind it",
+    "an endpoint, default, setting or command changed and the written reference still says the old thing"
   ],
   "not_for": [
     {
@@ -18,6 +19,7 @@
       "use": "wrap-up"
     }
   ],
+  "keywords": ["readme", "documentation", "changelog", "out of date docs", "stale guide", "markdown", "setup instructions", "update the docs", "written instructions", "md files"],
   "category": "record",
   "sub": "docs",
   "also": [
@@ -67,7 +69,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

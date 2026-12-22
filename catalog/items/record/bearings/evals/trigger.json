@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "bearings",
+  "cases": [
+    {"id":"f1","q":"picking this up again after the holidays, summarise the state","expect":"find","style":"direct"},
+    {"id":"n1","q":"count how many of the twelve endpoints are finished","expect":"not","competitor":"progress-check","style":"near-miss"},
+    {"id":"f4","q":"what was the plan when we stopped last time","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"show a table of done, open and blocked before we proceed","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"is the export feature done","expect":"not","competitor":"progress-check","style":"near-miss"},
+    {"id":"n3","q":"that is it for tonight, close the work","expect":"not","competitor":"wrap-up","style":"near-miss"},
+    {"id":"f5","q":"refresh my memory on this repository's current situation","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"store the current state for a later resume","expect":"not","competitor":"long-run-continuity","style":"near-miss"},
+    {"id":"f6","q":"too many side quests today and I cannot remember the main one","expect":"find","style":"symptom"},
+    {"id":"n4","q":"map the code of the reporting module","expect":"not","competitor":"recon","style":"near-miss"},
+    {"id":"f7","q":"I returned from a meeting and the screen means nothing to me","expect":"find","style":"symptom"},
+    {"id":"n7","q":"write my standup note for the team","expect":"not","competitor":"stakeholder-message","style":"near-miss"},
+    {"id":"f8","q":"start from an accurate picture rather than assumptions","expect":"find","style":"goal"},
+    {"id":"f2","q":"opening a new session, orient me","expect":"find","style":"direct"},
+    {"id":"n6","q":"say what you changed in everyday words","expect":"not","competitor":"layman-debrief","style":"near-miss"},
+    {"id":"n9","q":"final routine for the day please","expect":"not","competitor":"wrap-up","style":"near-miss"},
+    {"id":"f9","q":"session start recap","expect":"find","style":"terse"},
+    {"id":"n10","q":"make the changelog match the last commit","expect":"not","competitor":"docs-update","style":"near-miss"},
+    {"id":"f10","q":"hey good mornin, remind me wat we r working on","expect":"find","style":"dictated"},
+    {"id":"n8","q":"sort the future ideas list","expect":"not","competitor":"backlog-grooming","style":"near-miss"}
+  ]
+}

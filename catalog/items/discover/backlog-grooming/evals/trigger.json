@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "backlog-grooming",
+  "cases": [
+    {"id":"f1","q":"note down these feature requests for a later quarter","expect":"find","style":"direct"},
+    {"id":"n1","q":"how much of the current task is still pending","expect":"not","competitor":"progress-check","style":"near-miss"},
+    {"id":"f4","q":"I am dumping thoughts, organise them as future tasks and nothing more","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"go through the list of planned work and tick off what already landed","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"update the guide after the change we shipped","expect":"not","competitor":"docs-update","style":"near-miss"},
+    {"id":"n3","q":"read the code for this feature before planning it","expect":"not","competitor":"recon","style":"near-miss"},
+    {"id":"f5","q":"merge duplicate entries on the to-do board","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"look at what rivals offer before we build reports","expect":"not","competitor":"competitor-teardown","style":"near-miss"},
+    {"id":"f6","q":"the roadmap file has not matched reality for two months","expect":"find","style":"symptom"},
+    {"id":"n4","q":"finish the day and summarise what happened","expect":"not","competitor":"wrap-up","style":"near-miss"},
+    {"id":"f7","q":"ideas keep getting lost in chat instead of landing on the list","expect":"find","style":"symptom"},
+    {"id":"n7","q":"is the migration finished","expect":"not","competitor":"progress-check","style":"near-miss"},
+    {"id":"f8","q":"keep a trustworthy queue of upcoming work","expect":"find","style":"goal"},
+    {"id":"f2","q":"rank the pending ideas by value and effort","expect":"find","style":"direct"},
+    {"id":"n6","q":"work down the findings list and fix each one now","expect":"not","competitor":"audit-sweep","style":"near-miss"},
+    {"id":"n9","q":"which of these roadmap tools is best","expect":"not","competitor":"research","style":"near-miss"},
+    {"id":"f9","q":"sort pending tasks","expect":"find","style":"terse"},
+    {"id":"n10","q":"email the client the list of upcoming features","expect":"not","competitor":"stakeholder-message","style":"near-miss"},
+    {"id":"f10","q":"add this to list for later dont start it","expect":"find","style":"dictated"},
+    {"id":"n8","q":"save state so tomorrow's session can carry on","expect":"not","competitor":"long-run-continuity","style":"near-miss"}
+  ]
+}

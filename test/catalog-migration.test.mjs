@@ -51,21 +51,48 @@ test("the 7 mode presets carry the work-mode section as plain text, equal to pac
 /** The lineage map the committed items imply; the real one is private. */
 const lineageMap = () => ({ schema: 1, items: Object.fromEntries(legacy.map((i) => [i.id, catalog.get(i.id).meta.provenance.lineage])) });
 
-/** A copy of catalog/ without the items and the waiver file. */
+/** The lock files a release commits. The migration is from before any release. */
+const RELEASE_FILES = ["released.lock.json", "shipped-ids.lock"];
+
+/** A copy of catalog/ without the items, the waiver file and the release's lock files. */
 function emptied(t) {
   const dir = path.join(tempDir(t), "catalog");
-  fs.cpSync(CATALOG_DIR, dir, { recursive: true, filter: (from) => !["items", "migration-exempt.json"].includes(path.relative(CATALOG_DIR, from)) });
+  fs.cpSync(CATALOG_DIR, dir, { recursive: true, filter: (from) => !["items", "migration-exempt.json", ...RELEASE_FILES].includes(path.relative(CATALOG_DIR, from)) });
   return dir;
 }
 
-test("running the migration again gives the committed items and waivers, byte for byte", (t) => {
+test("running the migration again gives the committed items and waivers, apart from what search was tuned with", (t) => {
   const dir = emptied(t);
   const lineage = path.join(tempDir(t), "lineage.json");
   fs.writeFileSync(lineage, JSON.stringify(lineageMap()));
   migrate({ catalog: dir, lineage });
   const files = (root) => fs.readdirSync(root, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => path.relative(root, path.join(e.parentPath, e.name))).sort();
-  assert.deepEqual(files(dir), files(CATALOG_DIR));
-  for (const file of files(dir)) assert.equal(fs.readFileSync(path.join(dir, file), "utf8"), fs.readFileSync(path.join(CATALOG_DIR, file), "utf8").replace(/\r\n/g, "\n"), file);
+  // The migration writes no trigger sets, and the lock and the index follow the items' metadata.
+  const committed = files(CATALOG_DIR).filter((f) => !f.split(path.sep).includes("evals") && !RELEASE_FILES.includes(f));
+  assert.deepEqual(files(dir), committed);
+  const text = (root, file) => fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n");
+  for (const file of committed) {
+    if (["catalog.lock.json", "INDEX.md"].includes(file)) continue;
+    if (file === "migration-exempt.json") {
+      // It only shrinks: the trigger sets written since the move ended the need to waive their absence.
+      const rows = Object.entries(JSON.parse(text(dir, file)).items)
+        .map(([id, row]) => [id, { ...row, rules: row.rules.filter((r) => r !== "CK-88") }])
+        .filter(([, row]) => row.rules.length);
+      assert.deepEqual(JSON.parse(text(CATALOG_DIR, file)), { schema: 1, items: Object.fromEntries(rows) });
+      continue;
+    }
+    if (path.basename(file) !== "meta.json") {
+      assert.equal(text(dir, file), text(CATALOG_DIR, file), file);
+      continue;
+    }
+    const [moved, now] = [dir, CATALOG_DIR].map((root) => JSON.parse(text(root, file)));
+    // Keywords, further use_when lines and the case count came after the move, and a review later sets
+    // the status and its date; the rest is unchanged.
+    assert.deepEqual(now.use_when.slice(0, moved.use_when.length), moved.use_when, file);
+    const { keywords, ...kept } = now;
+    const { reviewed_on, ...provenance } = now.provenance;
+    assert.deepEqual({ ...kept, status: moved.status, provenance, use_when: moved.use_when, eval: { ...now.eval, cases: moved.eval.cases } }, moved, file);
+  }
 });
 
 test("an item with no lineage ids stops the migration before anything is written", (t) => {

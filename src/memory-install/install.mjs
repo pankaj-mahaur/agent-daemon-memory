@@ -1029,7 +1029,7 @@ const LEFT = [
   ["locks", "lock files"],
   ["projects.json", "the list of projects memory has seen"],
   [path.join("memory", "ledger.json"), "the record of what ad wrote (a later install reads it)"],
-  [path.join("memory", "ledger-catalog.json"), "the record of the installed catalog items (the items stay where they are)"],
+  [path.join("memory", "ledger-catalog.json"), "the record of the installed catalog items (the items stay where they are; uninstall --purge-data removes the record)"],
   [path.join("memory", "install-ledger.json"), "the older install record"],
   [path.join("memory", "switch.json"), "the rules check's on/off record"],
 ];
@@ -1150,7 +1150,7 @@ async function purgeData(ctx, adOwned, opts) {
     out("Memory data kept: ad itself uses the same memory. Uninstall ad first, or add --force.");
     return 1;
   }
-  const answer = String(await ctx.ask(`This deletes every memory note and everything verification kept (summaries, evidence, settings), and the plan, handoff, map and skill records the packs kept (with their key and settings) and the catalog's copies of installed items, in ${ctx.display(ctx.root)}. Type "${PURGE_WORD}" to confirm: `)).trim();
+  const answer = String(await ctx.ask(`This deletes every memory note and everything verification kept (summaries, evidence, settings), and the plan, handoff, map and skill records the packs kept (with their key and settings) and the catalog's copies of installed items with its record of them, in ${ctx.display(ctx.root)}. Type "${PURGE_WORD}" to confirm: `)).trim();
   if (answer !== PURGE_WORD) {
     out("Not confirmed: memory data kept.");
     return 1;

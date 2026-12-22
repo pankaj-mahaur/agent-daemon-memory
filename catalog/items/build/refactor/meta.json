@@ -18,6 +18,7 @@
       "use": "tidy"
     }
   ],
+  "keywords": ["restructure", "reorganise modules", "clean up code", "split large module", "same behaviour", "messy code", "duplicated logic", "untangle coupling", "circular imports", "rename and regroup", "design makes sense", "control flow"],
   "category": "build",
   "sub": "refactor-and-migrate",
   "tier": "curated",
@@ -59,7 +60,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

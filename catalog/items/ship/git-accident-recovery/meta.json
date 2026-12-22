@@ -7,7 +7,8 @@
   "description": "Use when git went wrong: a wrong or misplaced commit, an accidental pull, merge or push, a tracked file that should be ignored, a leaked secret. Rescue point first, then the mildest undo.",
   "use_when": [
     "a wrong commit, branch, merge or push has to be undone",
-    "a secret was committed"
+    "a secret was committed",
+    "version control has gone wrong and work or history has to be recovered safely"
   ],
   "not_for": [
     {
@@ -15,6 +16,7 @@
       "use": "git-etiquette"
     }
   ],
+  "keywords": ["undo", "revert", "reset", "wrong branch", "lost commits", "leaked secret", "force push", "recover", "git history"],
   "category": "ship",
   "sub": "git-and-worktrees",
   "tier": "curated",
@@ -59,7 +61,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

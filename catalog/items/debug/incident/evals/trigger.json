@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "incident",
+  "cases": [
+    {"id":"f1","q":"the API has been down for ten minutes and alerts are firing","expect":"find","style":"direct"},
+    {"id":"n1","q":"schedule an upgrade of the database version on the live host","expect":"not","competitor":"server-change","style":"near-miss"},
+    {"id":"f4","q":"since the last release users cannot complete payment","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"restore production now, investigate later","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"we want to rotate the production TLS certificate next week","expect":"not","competitor":"server-change","style":"near-miss"},
+    {"id":"n3","q":"add a swap file to the server as planned maintenance","expect":"not","competitor":"server-change","style":"near-miss"},
+    {"id":"f5","q":"our hosted app is throwing errors for everybody","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"check this hotfix diff before it merges","expect":"not","competitor":"final-review","style":"near-miss"},
+    {"id":"f6","q":"the status page is red and support inbox is flooding","expect":"find","style":"symptom"},
+    {"id":"n4","q":"how do I restart the process manager without surprises","expect":"not","competitor":"server-ops-safety","style":"near-miss"},
+    {"id":"f7","q":"response times exploded and people are being logged out right now","expect":"find","style":"symptom"},
+    {"id":"n7","q":"fix the findings from last month's audit","expect":"not","competitor":"audit-sweep","style":"near-miss"},
+    {"id":"f8","q":"stop the bleeding and bring the system back","expect":"find","style":"goal"},
+    {"id":"f2","q":"customers report blank pages on the live site this very moment","expect":"find","style":"direct"},
+    {"id":"n6","q":"a dependency advisory was published, does it apply to us","expect":"not","competitor":"security-advisory-triage","style":"near-miss"},
+    {"id":"n9","q":"see whether the failover approach could work at all","expect":"not","competitor":"spike","style":"near-miss"},
+    {"id":"f9","q":"production emergency","expect":"find","style":"terse"},
+    {"id":"n10","q":"write the postmortem note to send the client","expect":"not","competitor":"stakeholder-message","style":"near-miss"},
+    {"id":"f10","q":"evrything is broken on live, users complaning, help fast","expect":"find","style":"dictated"},
+    {"id":"n8","q":"the error handling code is messy and should be reorganised","expect":"not","competitor":"refactor","style":"near-miss"}
+  ]
+}

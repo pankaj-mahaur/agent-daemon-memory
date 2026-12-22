@@ -6,7 +6,8 @@
   "summary": "Plan one deliberate change on a live server and verify it. Use when changing a live server.",
   "description": "Change something on a live server on purpose without breaking it: audit first, name the risks, back up, change one thing, verify every neighbour, write the runbook. Typed only.",
   "use_when": [
-    "a live server has to be changed on purpose"
+    "a live server has to be changed on purpose",
+    "a production service's settings or size have to be modified in a controlled way"
   ],
   "not_for": [
     {
@@ -18,6 +19,7 @@
       "use": "server-ops-safety"
     }
   ],
+  "keywords": ["production server", "planned maintenance", "rollback plan", "runbook", "upgrade", "migrate host", "config change", "live server", "backup first", "maintenance window", "production settings"],
   "category": "ship",
   "sub": "servers-and-infra",
   "tier": "curated",
@@ -61,7 +63,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

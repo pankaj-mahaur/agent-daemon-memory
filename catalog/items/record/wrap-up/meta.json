@@ -18,6 +18,7 @@
       "use": "bearings"
     }
   ],
+  "keywords": ["done for today", "closing", "end of day", "sign off", "finish", "loose ends", "shut down", "tie up", "wrapping up", "evening", "stop for the day"],
   "category": "record",
   "sub": "sessions",
   "also": [
@@ -64,7 +65,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+For 3.6.0, a beta with no promises: the item catalog. It needs 3.6.0 or later. No item is reviewed yet,
+so it lists, finds and installs nothing until review.
+
 - **Install catalog items, from your own terminal.** `catalog plan` shows what would be written and
   `catalog install|uninstall|update|pin|unpin` write it: each prints its plan first, has `--dry-run`, and
   refuses an agent's shell or a pipe with the command for you to type. An update never overwrites a file
@@ -20,7 +23,8 @@
 - The project setup block has one more line, for `catalog adapt` and `catalog use`.
 - **Wrap-up can offer a catalog item.** A new-skill draft that repeats a reviewed item becomes a
   `catalog-adopt` proposal (a closer draft is only told the item's name), a new doc may name a `template` whose
-  headings it keeps, and `rule-retire` takes out a rule line the loop added. Each waits for your review
+  headings it keeps, and `rule-retire` takes out a rule line the loop added (flagged when one of your skills depends on
+  it). Each waits for your review
   ([session end](docs/session-end.md#a-catalog-item-instead-of-a-new-skill)).
 - `install --catalog` writes `--packs catalog` into the memory server's entry (every host with an
   installer entry), `--no-catalog` takes it out, a re-install keeps it, and `doctor` names a flag that
@@ -41,6 +45,20 @@
 - The personal-content lint also reads `catalog/` and `.jsonl`, `.tsv` and `.txt` files, finds a private term inside a hyphen, underscore, camelCase or otherwise joined name, and keeps the `catalog-` prefix for the catalog's own skills.
 - The preview packs' 25 typed recipes now end by handing lessons to wrap-up.
 - Fix: the work-mode section of the preview packs' presets showed a template expression where the five work modes belong.
+- Catalog quality checks: trigger sets for every item, a steal check, a check that a changed description
+  keeps the words of its item's requests, and a query bank with fixed gates
+  (`scripts/catalog-eval.mjs`, a step of `ci:local` and of the nightly run), a collision check, canary
+  renders, size caps, third-party notices with a [credits page](docs/catalog-credits.md), and a release
+  check that refuses unreviewed, unattested or unmeasured content
+  ([catalog](docs/catalog.md#search-quality)).
+- Catalog items added (36, the content pack items, same ids): agent-craft: bake-off, nudge-loop;
+  build: refactor, safe-scripted-edits, spike, tidy; debug: incident; discover: adopt-repo,
+  backlog-grooming, competitor-teardown, recon, research; frontend: figma-page, ui-build; record:
+  bearings, docs-update, long-run-continuity, session-docs-sync, wrap-up; review: audit-sweep,
+  final-review; security: security-advisory-triage, web-app-security-patterns; ship: commit-ship,
+  git-accident-recovery, git-etiquette, preview-share, server-change, server-ops-safety, ship-it,
+  spend-guard, worktree-lifecycle; workspace: windows-safe-commands; writing: layman-debrief,
+  progress-check, stakeholder-message.
 
 ## 3.5.1
 

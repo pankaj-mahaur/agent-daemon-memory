@@ -14,6 +14,7 @@
       "use": "server-change"
     }
   ],
+  "keywords": ["ssh", "vps", "linux commands", "pm2", "nginx", "file permissions", "env file", "systemd", "restart service"],
   "category": "ship",
   "sub": "servers-and-infra",
   "tier": "curated",
@@ -57,7 +58,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

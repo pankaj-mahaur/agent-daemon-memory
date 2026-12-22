@@ -6,7 +6,9 @@
   "summary": "Decide with evidence whether an advisory affects you. Use when an advisory or alert arrives.",
   "description": "Use when an advisory, CVE, dependency alert or breach report arrives: decide per system, with evidence, whether you are affected, then plan the patch by exposure.",
   "use_when": [
-    "an advisory, CVE, dependency alert or breach report arrives"
+    "an advisory, CVE, dependency alert or breach report arrives",
+    "a tool or pipeline reports a flaw and you need to know whether the risk is real",
+    "a vulnerability notice or exploit is announced and you must assess whether your libraries and servers are exposed"
   ],
   "not_for": [
     {
@@ -14,6 +16,7 @@
       "use": "web-app-security-patterns"
     }
   ],
+  "keywords": ["cve", "vulnerability", "dependabot", "security alert", "does this affect us", "exploit", "advisory", "audit flags severity", "transitive package", "scanner finding", "patch affected version"],
   "category": "security",
   "sub": "appsec",
   "tier": "curated",
@@ -55,7 +58,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

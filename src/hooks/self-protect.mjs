@@ -846,6 +846,8 @@ function judgeScript(script, rest, ctx, cwd, cwdKnown) {
   const parent = fold(ctx.pathMod.basename(ctx.pathMod.dirname(abs)));
   if (INTERNAL_FILES.has(base) || (base === "hook.mjs" && parent === "bin")) return { kind: "internal" };
   if (base === "run.mjs" && parent === "launch") return ["hook", "job"].includes(rest[0]) ? { kind: "internal" } : { kind: "pkg", args: rest };
+  // The catalog command's own script (the package's bin/, a plugin's server/): the same verbs as `catalog`.
+  if (base === "catalog.mjs" && (parent === "bin" || parent === "server")) return { kind: "pkg", args: ["catalog", ...rest] };
   if (cliFiles().includes(base)) return { kind: parent === "memory-install" || parent !== "src" ? "pkg" : "ad", args: rest };
   // A script inside a registered checkout (a host app's runtime): that app's own CLI.
   const inClone = (ctx.clones?.() ?? []).some((f) => {

@@ -180,10 +180,13 @@ again from `main`'s new tip.
   2FA: the trusted publisher covers `npm publish` only), then
   `npm deprecate agent-daemon-memory@<bad> "use <previous>"`. Fix forward with a
   new version.
-- **Marketplace.** Revert the plugin tree commit on `main`:
-  `git revert <sha of "chore(marketplace): the Claude Code plugin tree of <bad>">`
+- **Marketplace.** Revert the plugin tree commit on `main`, but not the two lock files it
+  carries: they record what is already on npm, and a later release check reads them.
+  `git revert --no-commit <sha of "chore(marketplace): the Claude Code plugin tree of <bad>">`,
+  then `git checkout HEAD -- catalog/released.lock.json catalog/shipped-ids.lock`, then commit
   and push (or merge it as a pull request). If the fallback pull request was not
-  merged yet, close it and delete `release/memory-v<bad>`.
+  merged yet, bring its two lock files to `main` in a pull request of their own, then close it
+  and delete `release/memory-v<bad>`.
 - **GitHub release.** `gh release delete memory-v<bad> --cleanup-tag`, or edit it
   to say it was withdrawn.
 - **Mirrors.** Revert the `agent-daemon-memory <bad>` commit in each mirror

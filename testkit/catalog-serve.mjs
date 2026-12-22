@@ -44,16 +44,22 @@ export function builtData(t, items, { version, out, ...tree } = {}) {
   return writeData(out ?? tempDir(t), buildCatalog(src, { version }).files);
 }
 
-/** The repo's catalog with these items and bundles marked accepted, built. -> the data folder. */
+/**
+ * The repo's catalog with these items and bundles marked accepted and every other one proposed, built
+ * without a release's lock files: the same answers whatever has been reviewed or released. -> the data folder.
+ */
 export function acceptedCopy(t, { ids, bundles = [], version, out }) {
   const src = tempDir(t);
   fs.cpSync(CATALOG_DIR, src, { recursive: true });
+  for (const name of ["released.lock.json", "shipped-ids.lock"]) fs.rmSync(path.join(src, name), { force: true });
   const edit = (file, change) => fs.writeFileSync(file, `${JSON.stringify(change(JSON.parse(fs.readFileSync(file, "utf8"))), null, 2)}\n`);
   for (const category of fs.readdirSync(path.join(src, "items"))) {
     for (const id of fs.readdirSync(path.join(src, "items", category))) {
-      if (ids.includes(id)) edit(path.join(src, "items", category, id, "meta.json"), (m) => ({ ...m, status: "accepted", since: version }));
+      edit(path.join(src, "items", category, id, "meta.json"), (m) => (ids.includes(id) ? { ...m, status: "accepted", since: version } : { ...m, status: "proposed" }));
     }
   }
-  for (const id of bundles) edit(path.join(src, "bundles", `${id}.json`), (b) => ({ ...b, status: "accepted" }));
+  for (const name of fs.readdirSync(path.join(src, "bundles"))) {
+    edit(path.join(src, "bundles", name), (b) => ({ ...b, status: bundles.includes(b.id) ? "accepted" : "proposed" }));
+  }
   return writeData(out ?? tempDir(t), buildCatalog(src, { version }).files);
 }

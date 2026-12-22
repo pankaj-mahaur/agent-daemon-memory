@@ -123,12 +123,15 @@ export const META_RULES = {
     return hits;
   },
 
-  "CK-80": perItem(({ id, meta }, add, ctx) => {
-    if (!STATUSES.includes(meta.status)) add(`status ${meta.status} is not one of ${STATUSES.join(", ")}`);
-    if (meta.status !== "proposed") return;
-    if (Object.hasOwn(obj(ctx.tree.released?.items), id)) add("a released item cannot go back to proposed");
-    if (ctx.options.release) add("a release build holds no proposed item");
-  }),
+  "CK-80": (ctx) => [
+    ...perItem(({ id, meta }, add) => {
+      if (!STATUSES.includes(meta.status)) add(`status ${meta.status} is not one of ${STATUSES.join(", ")}`);
+      if (meta.status !== "proposed") return;
+      if (Object.hasOwn(obj(ctx.tree.released?.items), id)) add("a released item cannot go back to proposed");
+      if (ctx.options.release) add("a release build holds no proposed item");
+    })(ctx),
+    ...(ctx.options.release ? ctx.bundles.filter((b) => b.bundle.status === "proposed").map((b) => [b.id, "a release build holds no proposed bundle"]) : []),
+  ],
   "CK-81": perItem(({ id, meta }, add, ctx) => {
     if (!meta.replaced_by) return;
     const seen = new Set([id]);

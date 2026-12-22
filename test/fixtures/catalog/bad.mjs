@@ -71,6 +71,7 @@ export function base() {
         kind: "workflow",
         summary: summary("Loop of passes over several crates", "several crates disagree"),
         description: "Use when several crates disagree with one ledger. Loops over them until the totals match.",
+        use_when: ["several crates disagree with one ledger", "totals still differ after one pass"],
       }, { body: recipeBody() }),
       [SCOUT]: item(SCOUT, {
         kind: "agent",
@@ -397,3 +398,16 @@ export const MORE = [
   more("CK-105", "no isolation row", (t) => recipe(t, { isolation: undefined }), () => {}),
   more("CK-105", "a write tool in a read-only recipe", (t) => recipe(t, READS, { Stops: "Use `Write` on the crate list." }), (t) => recipe(t, READS)),
 ];
+
+MORE.push(
+  more("CK-80", "a proposed bundle at release", (t) => (t.bundles.at(-1).status = "proposed"), (t) => {
+    release(t);
+    set(t);
+  }),
+  more("CK-95", "a proposed bundle does not ship", (t) => (t.bundles.at(-1).status = "proposed"), (t) => {
+    release(t);
+    set(t);
+    t.attest = true;
+  }),
+  more("CK-92", "a gate set back below an earlier one", (t) => (t.options.thresholds.hit_at_1.history = [{ gate: 0.7 }, { gate: 0.75 }]), (t) => (t.options.thresholds = { hit_at_1: { gate: 0.7 } })),
+);

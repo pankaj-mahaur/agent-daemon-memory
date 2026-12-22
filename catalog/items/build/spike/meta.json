@@ -6,7 +6,8 @@
   "summary": "Prove one unknown with throwaway code. Use when a plan depends on something not yet seen.",
   "description": "Prove one unknown with throwaway code before the plan depends on it: one question, a scratch folder, the smallest thing that answers it, the result recorded. Typed only.",
   "use_when": [
-    "a plan depends on one thing that has not been seen working"
+    "a plan depends on one thing that has not been seen working",
+    "only running a small disposable prototype will show whether something is possible"
   ],
   "not_for": [
     {
@@ -18,6 +19,7 @@
       "use": "bake-off"
     }
   ],
+  "keywords": ["experiment", "prototype", "throwaway", "proof of concept", "feasibility", "de-risk", "unknown", "does it work", "quick test", "doubt", "nobody has tried", "prove it works"],
   "category": "build",
   "sub": "refactor-and-migrate",
   "tier": "curated",
@@ -62,7 +64,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

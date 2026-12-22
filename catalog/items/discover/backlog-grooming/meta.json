@@ -15,6 +15,7 @@
       "use": null
     }
   ],
+  "keywords": ["backlog", "roadmap", "future work", "todo list", "prioritise", "ideas", "later", "pending features"],
   "category": "discover",
   "sub": "backlog",
   "tier": "curated",
@@ -56,7 +57,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

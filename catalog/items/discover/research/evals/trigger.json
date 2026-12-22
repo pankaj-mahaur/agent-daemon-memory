@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "research",
+  "cases": [
+    {"id":"f1","q":"gather trustworthy sources on data residency rules and advise","expect":"find","style":"direct"},
+    {"id":"n1","q":"how does our own code send emails today","expect":"not","competitor":"recon","style":"near-miss"},
+    {"id":"f4","q":"choose a charting approach based on current documentation","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"someone claimed this format is faster, is that backed up anywhere","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"find the function that computes totals in this project","expect":"not","competitor":"recon","style":"near-miss"},
+    {"id":"n3","q":"listen to each voice and choose the winner","expect":"not","competitor":"bake-off","style":"near-miss"},
+    {"id":"f5","q":"compare managed database offerings and name one","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"generate from both models and compare the images","expect":"not","competitor":"bake-off","style":"near-miss"},
+    {"id":"f6","q":"forum answers contradict each other about the maximum payload","expect":"find","style":"symptom"},
+    {"id":"n4","q":"actually run the call to see whether the header is accepted","expect":"not","competitor":"spike","style":"near-miss"},
+    {"id":"f7","q":"we keep deciding on tooling from memory and getting burned","expect":"find","style":"symptom"},
+    {"id":"n7","q":"tour the competing product and list its screens","expect":"not","competitor":"competitor-teardown","style":"near-miss"},
+    {"id":"f8","q":"make an informed choice rather than a guess","expect":"find","style":"goal"},
+    {"id":"f2","q":"which authentication provider suits a small team, with citations","expect":"find","style":"direct"},
+    {"id":"n6","q":"go through this repository and pick what to import","expect":"not","competitor":"adopt-repo","style":"near-miss"},
+    {"id":"n9","q":"decide whether this new CVE applies to our app","expect":"not","competitor":"security-advisory-triage","style":"near-miss"},
+    {"id":"f9","q":"verify this claim","expect":"find","style":"terse"},
+    {"id":"n10","q":"double check my changes before commit","expect":"not","competitor":"final-review","style":"near-miss"},
+    {"id":"f10","q":"search properly n tell me the best option for sending emails","expect":"find","style":"dictated"},
+    {"id":"n8","q":"what is the status of the report I asked for","expect":"not","competitor":"progress-check","style":"near-miss"}
+  ]
+}

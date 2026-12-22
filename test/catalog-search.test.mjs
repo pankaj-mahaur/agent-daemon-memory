@@ -271,7 +271,8 @@ test("a lifted card that covers little of the query does not empty the answer", 
     ["full match first", 0, "plain-ring"],
     ["one word first", 80, "barrel-paint"],
   ]) {
-    const ring = item("plain-ring", { body: `# ring\n\n${"Plain words about other things here. ".repeat(padding)}Barrel hoop leak.` });
+    // One word of the match stands in its use_when: body prose alone weighs too little to lead.
+    const ring = item("plain-ring", { use_when: ["hoop"], body: `# ring\n\n${"Plain words about other things here. ".repeat(padding)}Barrel hoop leak.` });
     const index = open(t, [ring, paint, ...others()]);
     for (const opts of [{}, { facts: lift.facts }, { installed: lift.installed }, lift]) {
       const answer = search(index, { ...q, ...opts });

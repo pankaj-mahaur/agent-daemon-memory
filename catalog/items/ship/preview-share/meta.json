@@ -6,7 +6,8 @@
   "summary": "Run a build and prepare a link that really opens. Use when work must be seen running.",
   "description": "Use when work must be seen running: start or reuse a local server, confirm it really serves the page, and prepare a shareable preview, printing the share step for the user to run.",
   "use_when": [
-    "work must be seen running by you or someone else"
+    "work must be seen running by you or someone else",
+    "someone should try the real thing and give feedback before it is released"
   ],
   "not_for": [
     {
@@ -14,6 +15,7 @@
       "use": "ship-it"
     }
   ],
+  "keywords": ["localhost", "dev server", "tunnel", "share link", "live demo", "run it locally", "url", "see it running", "try it", "browser", "local build", "client look"],
   "category": "ship",
   "sub": "deploy",
   "tier": "curated",
@@ -59,7 +61,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds the catalog from catalog/.
-//   node scripts/build-catalog.mjs              rewrite the generated files kept in catalog/ and the
-//                                               router's grep files
+//   node scripts/build-catalog.mjs              rewrite the generated files kept in catalog/, the
+//                                               router's grep files and docs/catalog-credits.md
 //   node scripts/build-catalog.mjs --check      exit 1 if any of them is out of date
 //   node scripts/build-catalog.mjs --out <dir>  write the shipped data into an empty folder
 import fs from "node:fs";
@@ -60,6 +60,7 @@ function main(argv) {
   const built = buildCatalog(CATALOG);
   for (const [name, bytes] of built.committed) put(name, bytes);
   for (const [name, text] of built.fallback) put(name, text, ROUTER);
+  put("catalog-credits.md", built.credits, "docs");
   // The folder holds generated files only: the file of an emptied category goes.
   const router = path.join(ROOT, ROUTER);
   for (const name of fs.existsSync(router) ? fs.readdirSync(router) : []) {

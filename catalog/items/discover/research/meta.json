@@ -7,7 +7,8 @@
   "description": "Answer a question that needs real sources (which tool, which vendor, how others did it, is this claim true) with verified facts and one clear recommendation. Typed only.",
   "use_when": [
     "a choice of tool, vendor or approach needs real sources",
-    "a claim has to be checked"
+    "a claim has to be checked",
+    "you want an informed recommendation instead of a guess"
   ],
   "not_for": [
     {
@@ -15,6 +16,7 @@
       "use": "recon"
     }
   ],
+  "keywords": ["sources", "citations", "documentation", "verify claim", "fact check", "compare vendors", "recommend", "which library", "evidence", "real sources", "is it true", "which provider"],
   "category": "discover",
   "sub": "research",
   "tier": "curated",
@@ -58,7 +60,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

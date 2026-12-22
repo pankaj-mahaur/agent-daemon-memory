@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "hit_at_1": { "floor": 0.7, "target": 0.8, "gate": 0.7, "history": [{ "gate": 0.7 }] },
+  "recall_at_5": { "floor": 0.9, "target": 0.93, "gate": 0.9, "history": [{ "gate": 0.9 }] },
+  "harmful_sibling_rate": { "floor": 0.15, "target": 0.08, "gate": 0.15, "history": [{ "gate": 0.15 }] },
+  "no_answer_precision": { "floor": 0.85, "target": 0.9, "gate": 0.85, "history": [{ "gate": 0.85 }] }
+}

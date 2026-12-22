@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "refactor",
+  "cases": [
+    {"id":"f1","q":"extract the duplicated validation into one helper and keep every test passing","expect":"find","style":"direct"},
+    {"id":"n1","q":"delete old build folders and stale branches","expect":"not","competitor":"tidy","style":"near-miss"},
+    {"id":"f4","q":"untangle circular imports without introducing new features","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"the internals need rework although the public behaviour is fine","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"run a sed command across the repo to update a header","expect":"not","competitor":"safe-scripted-edits","style":"near-miss"},
+    {"id":"n3","q":"clear caches that are filling my drive","expect":"not","competitor":"tidy","style":"near-miss"},
+    {"id":"f5","q":"rename and regroup modules so the design makes sense again","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"review the pending changes for bugs","expect":"not","competitor":"final-review","style":"near-miss"},
+    {"id":"f6","q":"adding anything means touching eight files because it is all coupled","expect":"find","style":"symptom"},
+    {"id":"n4","q":"give the account page a fresh visual design","expect":"not","competitor":"ui-build","style":"near-miss"},
+    {"id":"f7","q":"nobody understands the control flow in this handler any more","expect":"find","style":"symptom"},
+    {"id":"n7","q":"find where the discount calculation lives before we touch it","expect":"not","competitor":"recon","style":"near-miss"},
+    {"id":"f8","q":"leave the code healthier and functionally the same","expect":"find","style":"goal"},
+    {"id":"f2","q":"migrate this class hierarchy to plain functions with identical outputs","expect":"find","style":"direct"},
+    {"id":"n6","q":"restore one file from git without losing my edits","expect":"not","competitor":"safe-scripted-edits","style":"near-miss"},
+    {"id":"n9","q":"check whether a rewrite in another language is even possible","expect":"not","competitor":"spike","style":"near-miss"},
+    {"id":"f9","q":"split large module","expect":"find","style":"terse"},
+    {"id":"n10","q":"the checkout is broken in production right now","expect":"not","competitor":"incident","style":"near-miss"},
+    {"id":"f10","q":"clean this code up pls but same output as befor","expect":"find","style":"dictated"},
+    {"id":"n8","q":"close each item in the lint report","expect":"not","competitor":"audit-sweep","style":"near-miss"}
+  ]
+}

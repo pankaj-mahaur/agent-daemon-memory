@@ -6,7 +6,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { catalogWorld, adopt } from "../testkit/catalog-wrapup.mjs";
-import { submitVia } from "../testkit/wrapup-fixtures.mjs";
+import { submitVia, writeTranscript, user, assistant, toolUse, SCRUB_ENV } from "../testkit/wrapup-fixtures.mjs";
+import { dispatchHook } from "../src/api/hooks.mjs";
+import { readSession } from "../src/wrapup/state.mjs";
+import { listProposals } from "../src/wrapup/store.mjs";
+import { briefTool, submitTool } from "../src/wrapup/tools.mjs";
 import { KINDS, slotOf } from "../src/wrapup/kinds.mjs";
 import { SCHEMA_TEXT, validateProposal } from "../src/wrapup/schema.mjs";
 import { detail } from "../src/wrapup/review.mjs";
@@ -235,6 +239,42 @@ test("a terminal install leaves the session's wrap-up state alone, and the insta
   assert.equal(fs.existsSync(path.join(world.root, "memory", "wrapup")), before);
   const text = fs.readFileSync(new URL("../skills/catalog/catalog-install/SKILL.md", import.meta.url), "utf8");
   assert.doesNotMatch(text, /wrapup_brief|wrapup_submit/);
+  assert.match(text, /read-only mode/);
+});
+
+test("a whole session with a terminal install, a plan and a proposed adoption still ends with one normal wrap-up", async () => {
+  for (const k of SCRUB_ENV) delete process.env[k];
+  const sid = "adopt-session";
+  const transcript_path = writeTranscript(world, sid, [user("rename parse to parseText in src/parser.js and update the docs"), assistant([toolUse("Edit", { file_path: path.join(P, "src/parser.js") }, "e1"), { type: "text", text: "done" }])]);
+  const run = async (event, hook_event_name, extra = {}) => (await dispatchHook(event, { session_id: sid, cwd: P, transcript_path, hook_event_name, ...extra }, { host: "claude-code" })).output;
+  const prompt = (text) => run("prompt.submit", "UserPromptSubmit", { prompt: text });
+  const stop = (extra) => run("stop", "Stop", extra);
+
+  await prompt("rename parse to parseText in src/parser.js and update the docs");
+  // Mid-session: the user installs a template in their terminal, and the install skill's plan runs.
+  assert.equal((await applyInstall(ctx(), { ids: ["harvest-note"] })).done, true);
+  const lines = [];
+  assert.equal(await verbMain("plan", ["crate-count"], { index: openCatalog(), out: (l) => lines.push(l), err: (l) => lines.push(l), env: process.env, cwd: P }), 0, lines.join("\n"));
+  assert.deepEqual(await stop(), {}, "neither is an end of session");
+
+  await prompt("thanks, bye");
+  const block = await stop();
+  assert.equal(block.decision, "block", "the normal wrap-up still runs");
+  const brief = await briefTool({ cwd: P, session: sid });
+  const brief_id = /^brief_id: (\S+)/m.exec(brief)?.[1];
+  assert.ok(brief_id, brief);
+  const line = await submitTool({ cwd: P, args: { brief_id, proposals: [adopt()] } });
+  assert.deepEqual(listProposals(P).map((p) => [p.kind, p.flagged, p.status]), [["catalog-adopt", false, "pending"]], line);
+
+  const after = await stop({ stop_hook_active: true });
+  assert.equal(after.decision, undefined);
+  assert.match(after.systemMessage ?? "", /^wrap-up: 1 proposal saved/);
+  assert.equal(readSession(P, sid).status, "done");
+  await prompt("ok really, bye");
+  assert.equal((await stop()).decision, undefined, "once a session");
+  assert.equal(listProposals(P).length, 1);
+  assert.equal(fs.existsSync(SKILL), false, "proposing installs nothing");
+  fs.rmSync(path.join(P, "docs", "templates"), { recursive: true, force: true });
 });
 
 test("a record altered after submit no longer verifies, field by field", async () => {

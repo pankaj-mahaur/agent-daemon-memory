@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "tidy",
+  "cases": [
+    {"id":"f1","q":"prune everything left over from last month's experiments","expect":"find","style":"direct"},
+    {"id":"n1","q":"simplify the structure of the parser code","expect":"not","competitor":"refactor","style":"near-miss"},
+    {"id":"f4","q":"inventory the junk first, delete second, only with my yes","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"the laptop is cluttered with cloned repos and dead containers","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"bulk replace a deprecated call across the source","expect":"not","competitor":"safe-scripted-edits","style":"near-miss"},
+    {"id":"n3","q":"move these classes into a cleaner package layout","expect":"not","competitor":"refactor","style":"near-miss"},
+    {"id":"f5","q":"reclaim space taken by old artifacts","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"I deleted a branch by mistake and want it back","expect":"not","competitor":"git-accident-recovery","style":"near-miss"},
+    {"id":"f6","q":"every build leaves temp files behind and they are piling up","expect":"find","style":"symptom"},
+    {"id":"n4","q":"create a worktree for reviewing the pull request","expect":"not","competitor":"worktree-lifecycle","style":"near-miss"},
+    {"id":"f7","q":"branch list is so long that finding the live one is painful","expect":"find","style":"symptom"},
+    {"id":"n7","q":"resize the production volume with a rollback plan","expect":"not","competitor":"server-change","style":"near-miss"},
+    {"id":"f8","q":"leave nothing stale behind after the project","expect":"find","style":"goal"},
+    {"id":"f2","q":"which of these directories can safely go, ask before removing","expect":"find","style":"direct"},
+    {"id":"n6","q":"close out today's work","expect":"not","competitor":"wrap-up","style":"near-miss"},
+    {"id":"n9","q":"work through the list of unused dependency warnings","expect":"not","competitor":"audit-sweep","style":"near-miss"},
+    {"id":"f9","q":"clean leftovers","expect":"find","style":"terse"},
+    {"id":"n10","q":"how do we name branches here","expect":"not","competitor":"git-etiquette","style":"near-miss"},
+    {"id":"f10","q":"delet the old junk from this folder but ask me first ok","expect":"find","style":"dictated"},
+    {"id":"n8","q":"remove the outdated section from the guide","expect":"not","competitor":"docs-update","style":"near-miss"}
+  ]
+}

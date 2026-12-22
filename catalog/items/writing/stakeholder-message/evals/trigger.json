@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "stakeholder-message",
+  "cases": [
+    {"id":"f1","q":"write a polite note to the customer about the new deadline","expect":"find","style":"direct"},
+    {"id":"n1","q":"explain to me what you changed","expect":"not","competitor":"layman-debrief","style":"near-miss"},
+    {"id":"f4","q":"prepare text telling the client the feature is ready for review","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"compose a chat reply to a colleague about the bug","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"give me the simple version of that","expect":"not","competitor":"layman-debrief","style":"near-miss"},
+    {"id":"n3","q":"tell me what is still open","expect":"not","competitor":"progress-check","style":"near-miss"},
+    {"id":"f5","q":"a short announcement for the other team","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"write the session outcomes into our documents","expect":"not","competitor":"session-docs-sync","style":"near-miss"},
+    {"id":"f6","q":"I keep rewriting this email to my manager and it still sounds defensive","expect":"find","style":"symptom"},
+    {"id":"n4","q":"add the release note to the changelog file","expect":"not","competitor":"docs-update","style":"near-miss"},
+    {"id":"f7","q":"the customer is upset and I do not know what to say back","expect":"find","style":"symptom"},
+    {"id":"n7","q":"end the session properly","expect":"not","competitor":"wrap-up","style":"near-miss"},
+    {"id":"f8","q":"communicate clearly to someone who was not in the session","expect":"find","style":"goal"},
+    {"id":"f2","q":"draft the status mail my lead expects, I will send it","expect":"find","style":"direct"},
+    {"id":"n6","q":"add the client's requests to the future list","expect":"not","competitor":"backlog-grooming","style":"near-miss"},
+    {"id":"n9","q":"how do other companies word their outage notices","expect":"not","competitor":"competitor-teardown","style":"near-miss"},
+    {"id":"f9","q":"message for client","expect":"find","style":"terse"},
+    {"id":"n10","q":"write the commit and push","expect":"not","competitor":"commit-ship","style":"near-miss"},
+    {"id":"f10","q":"wat shud i reply to senior about delay, write it","expect":"find","style":"dictated"},
+    {"id":"n8","q":"remind me what the client asked last week","expect":"not","competitor":"bearings","style":"near-miss"}
+  ]
+}

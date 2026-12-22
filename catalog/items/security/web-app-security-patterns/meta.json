@@ -6,7 +6,8 @@
   "summary": "Web app mistakes that pass review, and the safe pattern. Use when building auth or forms.",
   "description": "Use when building or reviewing auth, sessions, public forms, rate limits, admin actions, callbacks or paid API calls in a web app: language-neutral patterns for mistakes that pass review.",
   "use_when": [
-    "auth, sessions, public forms, rate limits, admin actions, callbacks or paid API calls are built or reviewed"
+    "auth, sessions, public forms, rate limits, admin actions, callbacks or paid API calls are built or reviewed",
+    "users must not reach other users' data or privileged operations"
   ],
   "not_for": [
     {
@@ -14,6 +15,7 @@
       "use": "security-advisory-triage"
     }
   ],
+  "keywords": ["login", "authentication", "rate limit", "session", "signup form", "spam bots", "abuse", "oauth", "password reset", "access control"],
   "category": "security",
   "sub": "appsec",
   "tier": "curated",
@@ -56,7 +58,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

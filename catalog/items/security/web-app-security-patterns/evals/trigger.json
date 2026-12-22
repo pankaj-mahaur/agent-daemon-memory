@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "web-app-security-patterns",
+  "cases": [
+    {"id":"f1","q":"what should a signup flow defend against","expect":"find","style":"direct"},
+    {"id":"n1","q":"does this published CVE affect our release","expect":"not","competitor":"security-advisory-triage","style":"near-miss"},
+    {"id":"f4","q":"the feedback form is open to anyone, stop abuse","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"design safe password storage and session expiry","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"a dependency alert arrived this morning","expect":"not","competitor":"security-advisory-triage","style":"near-miss"},
+    {"id":"n3","q":"a vendor breach report needs an answer","expect":"not","competitor":"security-advisory-triage","style":"near-miss"},
+    {"id":"f5","q":"make privileged operations impossible for ordinary accounts","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"fix the items already listed by the penetration test","expect":"not","competitor":"audit-sweep","style":"near-miss"},
+    {"id":"f6","q":"one visitor can loop our AI endpoint and drain the balance","expect":"find","style":"symptom"},
+    {"id":"n4","q":"general review of the diff before commit","expect":"not","competitor":"final-review","style":"near-miss"},
+    {"id":"f7","q":"users can change the id in the URL and see other people's records","expect":"find","style":"symptom"},
+    {"id":"n7","q":"keep the monthly API bill for our batch job under a limit","expect":"not","competitor":"spend-guard","style":"near-miss"},
+    {"id":"f8","q":"do not let public features become an attack surface","expect":"find","style":"goal"},
+    {"id":"f2","q":"harden the webhook receiver so forged calls are rejected","expect":"find","style":"direct"},
+    {"id":"n6","q":"set permissions for the env file on the server","expect":"not","competitor":"server-ops-safety","style":"near-miss"},
+    {"id":"n9","q":"remove a committed password from history","expect":"not","competitor":"git-accident-recovery","style":"near-miss"},
+    {"id":"f9","q":"login security","expect":"find","style":"terse"},
+    {"id":"n10","q":"authentication is failing for all users in production","expect":"not","competitor":"incident","style":"near-miss"},
+    {"id":"f10","q":"building otp verify api how to stop brute force","expect":"find","style":"dictated"},
+    {"id":"n8","q":"make the login screen look modern","expect":"not","competitor":"ui-build","style":"near-miss"}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "bake-off",
+  "cases": [
+    {"id":"f1","q":"which of these four synthetic voices should we ship, play me each","expect":"find","style":"direct"},
+    {"id":"n1","q":"read the pricing pages and tell me which vendor is cheaper","expect":"not","competitor":"research","style":"near-miss"},
+    {"id":"f4","q":"pick between background music tracks by listening to each in the video","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"we will only know the best temperature value once we see the replies side by side","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"which of these two libraries do the docs recommend","expect":"not","competitor":"research","style":"near-miss"},
+    {"id":"n3","q":"does the webhook even fire when the payload is large, try it once","expect":"not","competitor":"spike","style":"near-miss"},
+    {"id":"f5","q":"try every candidate render preset and judge the actual files","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"the headline is too close to the image in this screenshot","expect":"not","competitor":"nudge-loop","style":"near-miss"},
+    {"id":"f6","q":"the sample outputs disagree with what the spec sheets promised for these engines","expect":"find","style":"symptom"},
+    {"id":"n4","q":"one quick trial to see whether this codec decodes at all","expect":"not","competitor":"spike","style":"near-miss"},
+    {"id":"f7","q":"arguing about which prompt is better has gone on all day without proof","expect":"find","style":"symptom"},
+    {"id":"n7","q":"design a comparison table component for the plans page","expect":"not","competitor":"ui-build","style":"near-miss"},
+    {"id":"f8","q":"settle the choice with evidence you can see and hear","expect":"find","style":"goal"},
+    {"id":"f2","q":"run two language models on identical inputs and compare what comes back","expect":"find","style":"direct"},
+    {"id":"n6","q":"which licence does each of these projects use","expect":"not","competitor":"research","style":"near-miss"},
+    {"id":"n9","q":"compare my branch against main and point out bugs","expect":"not","competitor":"final-review","style":"near-miss"},
+    {"id":"f9","q":"compare candidate outputs","expect":"find","style":"terse"},
+    {"id":"n10","q":"how do competing apps present their subscription tiers","expect":"not","competitor":"competitor-teardown","style":"near-miss"},
+    {"id":"f10","q":"plz generate from both modles so i can see wich one is good","expect":"find","style":"dictated"},
+    {"id":"n8","q":"prove the camera permission works on a real phone","expect":"not","competitor":"spike","style":"near-miss"}
+  ]
+}

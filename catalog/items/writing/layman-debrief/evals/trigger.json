@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "layman-debrief",
+  "cases": [
+    {"id":"f1","q":"put that in simpler language for me","expect":"find","style":"direct"},
+    {"id":"n1","q":"write that simply so I can send it to the client","expect":"not","competitor":"stakeholder-message","style":"near-miss"},
+    {"id":"f4","q":"I need a short plain account of the work","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"give the gist of the fix without code terms","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"draft a plain message for my colleague","expect":"not","competitor":"stakeholder-message","style":"near-miss"},
+    {"id":"n3","q":"how much is left in the task","expect":"not","competitor":"progress-check","style":"near-miss"},
+    {"id":"f5","q":"translate the technical report into ordinary words","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"I just got back, where are we","expect":"not","competitor":"bearings","style":"near-miss"},
+    {"id":"f6","q":"your answer had acronyms everywhere and I am lost","expect":"find","style":"symptom"},
+    {"id":"n4","q":"is everything finished now","expect":"not","competitor":"progress-check","style":"near-miss"},
+    {"id":"f7","q":"I approved it without really understanding what changed","expect":"find","style":"symptom"},
+    {"id":"n7","q":"an email to the customer about the fix","expect":"not","competitor":"stakeholder-message","style":"near-miss"},
+    {"id":"f8","q":"make sure I actually grasp the result","expect":"find","style":"goal"},
+    {"id":"f2","q":"what did you do, as you would tell a friend outside tech","expect":"find","style":"direct"},
+    {"id":"n6","q":"simplify the wording in the README","expect":"not","competitor":"docs-update","style":"near-miss"},
+    {"id":"n9","q":"finish up for the day","expect":"not","competitor":"wrap-up","style":"near-miss"},
+    {"id":"f9","q":"plain english please","expect":"find","style":"terse"},
+    {"id":"n10","q":"explain how this protocol works with sources","expect":"not","competitor":"research","style":"near-miss"},
+    {"id":"f10","q":"didnt get it, explane like normal person what happend","expect":"find","style":"dictated"},
+    {"id":"n8","q":"check whether the change is correct","expect":"not","competitor":"final-review","style":"near-miss"}
+  ]
+}

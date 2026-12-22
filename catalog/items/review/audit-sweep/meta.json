@@ -6,7 +6,8 @@
   "summary": "Close a findings list chunk by chunk with a progress file. Use when you have findings to fix.",
   "description": "Work through an existing list of findings (audit, review, lint or dependency backlog) chunk by chunk: highest severity first, one concern per commit, a progress file that survives sessions. Typed only.",
   "use_when": [
-    "an audit, review, lint run or dependency backlog left a list of findings to close"
+    "an audit, review, lint run or dependency backlog left a list of findings to close",
+    "a report of test results or violations has to be closed out item by item"
   ],
   "not_for": [
     {
@@ -18,6 +19,7 @@
       "use": "security-advisory-triage"
     }
   ],
+  "keywords": ["findings", "review comments", "lint warnings", "fix all", "issue list", "report items", "work through", "backlog of problems", "close findings", "each entry", "violations"],
   "category": "review",
   "sub": "audits",
   "tier": "curated",
@@ -60,7 +62,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

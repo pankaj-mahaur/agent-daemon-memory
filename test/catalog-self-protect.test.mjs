@@ -21,10 +21,10 @@ fs.mkdirSync(path.join(root, "memory"), { recursive: true });
 fs.mkdirSync(skill, { recursive: true });
 
 /** The check as the hook runs it: the fast path first (file tools always reach it), then self-protection. */
-function decide(tool_name, tool_input, { cwd = proj } = {}) {
+function decide(tool_name, tool_input, { cwd = proj, folders = [] } = {}) {
   const payload = { session_id: "s", cwd, tool_name, tool_input };
   if (!/^(?:write|edit|apply_patch)$/i.test(tool_name) && !selfProtectTriggered(payload)) return "allow";
-  return selfProtect(payload, { host: "claude", platform: "linux", home, root, folders: [], env: {} })?.decision ?? "allow";
+  return selfProtect(payload, { host: "claude", platform: "linux", home, root, folders, env: {} })?.decision ?? "allow";
 }
 const bash = (command, o) => decide("Bash", { command }, o);
 function each(commands, want, o) {
@@ -93,4 +93,17 @@ test("the verbs that write are the user's own; the verbs that read stay open", (
     each(writes.map((w) => `${cli} catalog ${w}`), "deny");
     each(["find crate counting", "plan orchard-check", "status --drift", "verify", "doctor", "show orchard-check --part body", "find install", "use crate-rule --print", "stats", "find adapt"].map((w) => `${cli} catalog ${w}`), "allow");
   }
+});
+
+test("the catalog's script, run by its own path, is judged as the catalog command", () => {
+  const install = path.join(home, ".claude", "plugins", "cache", "m", "agent-daemon-memory", "9.9.9");
+  const pkg = path.join(home, "node_modules", "agent-daemon-memory");
+  const o = { folders: [install, pkg] };
+  const scripts = [path.join(install, "server", "catalog.mjs"), path.join(pkg, "bin", "catalog.mjs")];
+  for (const script of scripts) {
+    each([`node ${script} install orchard-check --yes`, `node "${script}" uninstall orchard-check`, `script -qc "node ${script} install orchard-check --yes" /dev/null`], "deny", o);
+    each([`node ${script} find drifting weights`, `node ${script} browse`], "allow", o);
+  }
+  // Somebody's own file of that name is not the product's.
+  each([`node ${path.join(proj, "bin", "catalog.mjs")} install orchard-check`], "allow", o);
 });

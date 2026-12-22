@@ -89,10 +89,12 @@ export function lookup(index, id) {
 export function relatedOf(index, id) {
   const r = Object.hasOwn(index.relations, id) ? index.relations[id] : {};
   const served = (ids = []) => ids.filter((x) => SERVED.includes(index.byId.get(x)?.status));
+  // Only a reviewed bundle is named, as in the bundle list.
+  const sets = new Set(r.bundles?.length ? index.data("bundles.json").bundles.filter((b) => b.status === "accepted").map((b) => b.id) : []);
   return {
     siblings: served(r.siblings),
     links: Object.fromEntries(Object.entries(r.links ?? {}).map(([k, v]) => [k, served(v)]).filter(([, v]) => v.length)),
-    bundles: r.bundles ?? [],
+    bundles: (r.bundles ?? []).filter((x) => sets.has(x)),
     parent: served(r.parent ? [r.parent] : [])[0] ?? null,
     children: served(r.children),
   };

@@ -106,7 +106,8 @@ function indexMd(tree, lock) {
 
 /**
  * -> { files: Map<path, Buffer> (the shipped data), committed: Map<name, Buffer> (the generated files
- * kept in catalog/), fallback: Map<name, text> (the router's grep files), lock, index: { rows, postings, relations } }. Throws CatalogError.
+ * kept in catalog/), fallback: Map<name, text> (the router's grep files), credits (the public page kept in docs/),
+ * lock, index: { rows, postings, relations } }. Throws CatalogError.
  */
 export function buildCatalog(srcDir, { version = packageVersion(), screen = true } = {}) {
   const tree = loadCatalog(srcDir);
@@ -121,7 +122,8 @@ export function buildCatalog(srcDir, { version = packageVersion(), screen = true
     const s = sizeOf(i);
     return [i.id, s.body + s.refs];
   }));
-  const lock = buildLock({ items, bundles, sizes, version });
+  const { taxonomy, vocab, synonyms, detectRules, renames, shippedNames, licenses } = tree;
+  const lock = buildLock({ items, bundles, sizes, version, data: { taxonomy, vocab, synonyms, detectRules, renames, shippedNames, licenses } });
   const notices = buildNotices(items, tree.licenses);
   const stale = [
     ...checkLock(lock, tree.released, { renames: tree.renames, since: Object.fromEntries(items.map((i) => [i.id, i.meta.since])) }),
@@ -179,5 +181,5 @@ export function buildCatalog(srcDir, { version = packageVersion(), screen = true
     "INDEX.md": indexMd(tree, lock),
     "THIRD_PARTY_NOTICES.md": notices.text,
   }).map(([name, text]) => [name, Buffer.from(text, "utf8")]));
-  return { files: sorted(files), committed, fallback: fallback.files, lock, index: { rows, postings, relations } };
+  return { files: sorted(files), committed, fallback: fallback.files, credits: notices.credits, lock, index: { rows, postings, relations } };
 }

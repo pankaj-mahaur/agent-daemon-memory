@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "recon",
+  "cases": [
+    {"id":"f1","q":"open up the billing module and understand it before editing","expect":"find","style":"direct"},
+    {"id":"n1","q":"find out from vendor docs how their token refresh works","expect":"not","competitor":"research","style":"near-miss"},
+    {"id":"f4","q":"which parts of the code would this new field touch","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"locate the existing helpers so we do not write a second copy","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"which date library is best in general","expect":"not","competitor":"research","style":"near-miss"},
+    {"id":"n3","q":"how do similar products structure their navigation","expect":"not","competitor":"competitor-teardown","style":"near-miss"},
+    {"id":"f5","q":"I inherited this service and need to see its shape before a fix","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"now restructure the module we looked at","expect":"not","competitor":"refactor","style":"near-miss"},
+    {"id":"f6","q":"guessing at the function signature broke the build, look first this time","expect":"find","style":"symptom"},
+    {"id":"n4","q":"review the edits I just made","expect":"not","competitor":"final-review","style":"near-miss"},
+    {"id":"f7","q":"nobody remembers where the webhook handler lives","expect":"find","style":"symptom"},
+    {"id":"n7","q":"where do we stand on the task","expect":"not","competitor":"progress-check","style":"near-miss"},
+    {"id":"f8","q":"know the ground before changing it","expect":"find","style":"goal"},
+    {"id":"f2","q":"give me a map of this directory before you suggest anything","expect":"find","style":"direct"},
+    {"id":"n6","q":"assess this external repository for useful ideas","expect":"not","competitor":"adopt-repo","style":"near-miss"},
+    {"id":"n9","q":"write a scratch script to see if the parser handles this input","expect":"not","competitor":"spike","style":"near-miss"},
+    {"id":"f9","q":"survey this code","expect":"find","style":"terse"},
+    {"id":"n10","q":"the architecture page is out of date after the change","expect":"not","competitor":"docs-update","style":"near-miss"},
+    {"id":"f10","q":"first chek how login is wired in repo then suggest","expect":"find","style":"dictated"},
+    {"id":"n8","q":"I just returned, remind me what we were doing","expect":"not","competitor":"bearings","style":"near-miss"}
+  ]
+}

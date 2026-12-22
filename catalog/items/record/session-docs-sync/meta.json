@@ -14,6 +14,7 @@
       "use": "docs-update"
     }
   ],
+  "keywords": ["end of session", "lessons learned", "outcomes", "learnings", "record decisions", "findings from chat", "this long session", "file into documents", "session knowledge", "solved before", "after mixed work", "related notes"],
   "category": "record",
   "sub": "docs",
   "tier": "curated",
@@ -57,7 +58,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

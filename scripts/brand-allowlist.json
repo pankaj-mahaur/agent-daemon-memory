@@ -1043,6 +1043,13 @@
       "reason": "flows F1e goldens: the Codex rendering of the presets"
     },
     {
+      "path": "test/golden/catalog/*.codex.md",
+      "rules": [
+        "A"
+      ],
+      "reason": "catalog render goldens: a file per host, named by the host id of the user's own Codex CLI, not ad's engine"
+    },
+    {
       "path": "flows/parts/codex/",
       "rules": [
         "A"

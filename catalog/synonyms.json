@@ -1,4 +1,8 @@
 {
   "schema": 1,
-  "pairs": []
+  "pairs": [
+    ["db", "database"],
+    ["prod", "production"],
+    ["broken", "failing"]
+  ]
 }

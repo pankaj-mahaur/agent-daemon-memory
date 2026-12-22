@@ -32,6 +32,7 @@ export const LIMITS = Object.freeze({
   items: 800,
   sourceBytes: 8 * KB * KB,
   totalBytes: 8 * KB * KB,
+  growthBytes: 3 * KB * KB,
   files: Object.freeze({
     "catalog.json": 4 * KB,
     "rows.jsonl": 600 * KB,

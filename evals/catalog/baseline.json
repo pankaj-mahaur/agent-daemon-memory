@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "date": "2026-12-22",
+  "passed": false,
+  "lock_hash": "942886382bd0f78bc19bdc54a62d281590ca68088f00efe0d00bb85a06513af0",
+  "bank_sha": "0f9bf332ec57aed205d2ce43aef7d3f65d71f9214ecca9c6b07ab54203fd3155",
+  "thresholds_sha": "e85cb45277f3e7de69e9dbda7808dd8f4e0aa05ee9625e7d24ed3ab11b8999d7",
+  "search_sha": "ddf52476c70d262a8417ead8047d4e44e6f117fe1a746a76b72387998af84b3b",
+  "items": 36,
+  "read_as_accepted": 36,
+  "triggers": {
+    "items": 36,
+    "test_cases": 288,
+    "test_passed": 222,
+    "failing": [
+      "git-etiquette",
+      "layman-debrief",
+      "research",
+      "security-advisory-triage",
+      "server-change",
+      "ui-build",
+      "worktree-lifecycle"
+    ]
+  },
+  "metrics": {
+    "dev": {
+      "rows": 261,
+      "single": 221,
+      "hit_at_1": 0.733,
+      "recall_at_3": 0.8778,
+      "recall_at_5": 0.9186,
+      "recall_at_10": 0.9321,
+      "mrr": 0.8127,
+      "harmful_sibling_rate": 0.064,
+      "clean_hit_at_1": 0.5339,
+      "wrong_first": 0.2081,
+      "miss_empty": 0.0588,
+      "no_answer_precision": 0.95,
+      "multi_intent_at_5": 0.85,
+      "category_hit_at_1": {
+        "agent-craft": 1,
+        "build": 0.9375,
+        "debug": 0.8333,
+        "discover": 0.6538,
+        "frontend": 0.6923,
+        "record": 0.6286,
+        "review": 0.7143,
+        "security": 0.6667,
+        "ship": 0.7451,
+        "workspace": 0.5,
+        "writing": 0.65
+      },
+      "kind_hit_at_1": {
+        "preset": 0.7375,
+        "skill": 0.7121,
+        "workflow": 0.7467
+      }
+    },
+    "frozen": {
+      "rows": 179,
+      "single": 142,
+      "hit_at_1": 0.7394,
+      "recall_at_3": 0.8944,
+      "recall_at_5": 0.9014,
+      "recall_at_10": 0.9225,
+      "mrr": 0.8105,
+      "harmful_sibling_rate": 0.0769,
+      "clean_hit_at_1": 0.6127,
+      "wrong_first": 0.2042,
+      "miss_empty": 0.0563,
+      "no_answer_precision": 0.88,
+      "multi_intent_at_5": 0.75,
+      "category_hit_at_1": {
+        "agent-craft": 0.5833,
+        "build": 0.5455,
+        "debug": 1,
+        "discover": 0.75,
+        "frontend": 0.8571,
+        "record": 0.7333,
+        "review": 0.1667,
+        "security": 0.875,
+        "ship": 0.7949,
+        "workspace": 1,
+        "writing": 0.8
+      },
+      "kind_hit_at_1": {
+        "preset": 0.8,
+        "skill": 0.8182,
+        "workflow": 0.6042
+      }
+    },
+    "all": {
+      "rows": 440,
+      "single": 363,
+      "hit_at_1": 0.7355,
+      "recall_at_3": 0.8843,
+      "recall_at_5": 0.9118,
+      "recall_at_10": 0.9284,
+      "mrr": 0.8119,
+      "harmful_sibling_rate": 0.0691,
+      "clean_hit_at_1": 0.5647,
+      "wrong_first": 0.2066,
+      "miss_empty": 0.0579,
+      "no_answer_precision": 0.9111,
+      "multi_intent_at_5": 0.8125,
+      "category_hit_at_1": {
+        "agent-craft": 0.75,
+        "build": 0.8372,
+        "debug": 0.9,
+        "discover": 0.7,
+        "frontend": 0.75,
+        "record": 0.66,
+        "review": 0.55,
+        "security": 0.75,
+        "ship": 0.7667,
+        "workspace": 0.8,
+        "writing": 0.7
+      },
+      "kind_hit_at_1": {
+        "preset": 0.7615,
+        "skill": 0.7545,
+        "workflow": 0.6911
+      }
+    }
+  }
+}

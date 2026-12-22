@@ -14,6 +14,7 @@
       "use": "layman-debrief"
     }
   ],
+  "keywords": ["client message", "email draft", "reply", "boss update", "colleague", "customer note", "what to say", "announcement"],
   "category": "writing",
   "sub": "messages-and-status",
   "tier": "curated",
@@ -55,7 +56,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

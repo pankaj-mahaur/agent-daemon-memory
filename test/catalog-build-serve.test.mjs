@@ -70,7 +70,10 @@ test("the package's command answers from the built package, and imports nothing 
   assert.ok(!fs.existsSync(path.join(dist, "src", "catalog", "build")), "the runtime never imports the build side");
   const home = tempDir(t);
   const run = (args) => execFileSync(process.execPath, args, { cwd: home, env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home }, encoding: "utf8" });
-  // Nothing in the repo is reviewed yet: the shipped data answers, and offers nothing.
+  // The shipped data answers as it is; with nothing reviewed it offers nothing.
+  assert.ok(run([path.join(dist, "bin", "catalog.mjs"), "browse"]).trim());
+  fs.rmSync(path.join(dist, "catalog"), { recursive: true, force: true });
+  acceptedCopy(t, { ids: [], version: VERSION, out: path.join(dist, "catalog") });
   assert.match(run([path.join(dist, "bin", "catalog.mjs"), "find", "edit", "files", "by", "script"]), /no confident match/);
   assert.match(run([path.join(dist, "cli.mjs"), "catalog", "browse"]), /No item is ready to show yet\./);
 });
@@ -95,9 +98,12 @@ test("the other hosts' plugin trees answer from their own data too", (t) => {
   buildPlugin({ out, targets: ["agent-plugin", "cursor", "gemini"] });
   const home = tempDir(t);
   for (const tree of [["agent-plugin", NAME], ["cursor", NAME], ["gemini"]]) {
-    const command = path.join(out, ...tree, "server", "catalog.mjs");
-    const got = execFileSync(process.execPath, [command, "browse"], { cwd: home, env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home }, encoding: "utf8" });
-    assert.match(got, /No item is ready to show yet\./, tree[0]);
+    const server = path.join(out, ...tree, "server");
+    const browse = () => execFileSync(process.execPath, [path.join(server, "catalog.mjs"), "browse"], { cwd: home, env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home }, encoding: "utf8" });
+    assert.ok(browse().trim(), tree[0]);
+    fs.rmSync(path.join(server, "catalog"), { recursive: true, force: true });
+    acceptedCopy(t, { ids: [], version: VERSION, out: path.join(server, "catalog") });
+    assert.match(browse(), /No item is ready to show yet\./, tree[0]);
   }
 });
 

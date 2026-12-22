@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "progress-check",
+  "cases": [
+    {"id":"f1","q":"give me a count of completed and open items","expect":"find","style":"direct"},
+    {"id":"n1","q":"explain the finished work in plain words","expect":"not","competitor":"layman-debrief","style":"near-miss"},
+    {"id":"f4","q":"report the current state of the work with evidence","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"what else is outstanding before we can call it finished","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"what did those changes mean, simply","expect":"not","competitor":"layman-debrief","style":"near-miss"},
+    {"id":"n3","q":"starting a new session, orient me on the project","expect":"not","competitor":"bearings","style":"near-miss"},
+    {"id":"f5","q":"percentage complete and next steps","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"reorder the future feature list","expect":"not","competitor":"backlog-grooming","style":"near-miss"},
+    {"id":"f6","q":"you said done but I still see failing checks","expect":"find","style":"symptom"},
+    {"id":"n4","q":"write a progress email to the client","expect":"not","competitor":"stakeholder-message","style":"near-miss"},
+    {"id":"f7","q":"I have lost sight of how much of the list is finished","expect":"find","style":"symptom"},
+    {"id":"n7","q":"close the day's work now","expect":"not","competitor":"wrap-up","style":"near-miss"},
+    {"id":"f8","q":"an honest picture of where the job stands","expect":"find","style":"goal"},
+    {"id":"f2","q":"are we there yet","expect":"find","style":"direct"},
+    {"id":"n6","q":"save where we are for the next session","expect":"not","competitor":"long-run-continuity","style":"near-miss"},
+    {"id":"n9","q":"fix the remaining findings","expect":"not","competitor":"audit-sweep","style":"near-miss"},
+    {"id":"f9","q":"whats pending","expect":"find","style":"terse"},
+    {"id":"n10","q":"too technical, tell me what happened","expect":"not","competitor":"layman-debrief","style":"near-miss"},
+    {"id":"f10","q":"so wheres it at rite now, how much stil remaining","expect":"find","style":"dictated"},
+    {"id":"n8","q":"is this diff ready to merge","expect":"not","competitor":"final-review","style":"near-miss"}
+  ]
+}

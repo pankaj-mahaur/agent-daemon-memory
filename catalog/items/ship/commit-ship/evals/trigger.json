@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "commit-ship",
+  "cases": [
+    {"id":"f1","q":"stage these changes, write the commit and push the branch","expect":"find","style":"direct"},
+    {"id":"n1","q":"run the pre-flight, release to production and verify the live build","expect":"not","competitor":"ship-it","style":"near-miss"},
+    {"id":"f4","q":"wrap the edits into commits and publish them","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"commit then deploy the small fix","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"open the pull request and see it through to deployment","expect":"not","competitor":"ship-it","style":"near-miss"},
+    {"id":"n3","q":"deploy the new version and confirm it is being served","expect":"not","competitor":"ship-it","style":"near-miss"},
+    {"id":"f5","q":"save this to git and get it upstream","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"customers need the feature live, do the full release","expect":"not","competitor":"ship-it","style":"near-miss"},
+    {"id":"f6","q":"everything passes locally but none of it is on the server copy yet","expect":"find","style":"symptom"},
+    {"id":"n4","q":"release this with checks on the target branch and a smoke test","expect":"not","competitor":"ship-it","style":"near-miss"},
+    {"id":"f7","q":"the laptop holds the only copy of a finished fix","expect":"find","style":"symptom"},
+    {"id":"n7","q":"go live and prove the site works","expect":"not","competitor":"ship-it","style":"near-miss"},
+    {"id":"f8","q":"get completed changes out of my working tree safely","expect":"find","style":"goal"},
+    {"id":"f2","q":"my work is complete, record it and send it to the remote","expect":"find","style":"direct"},
+    {"id":"n6","q":"the old build is still showing after release","expect":"not","competitor":"ship-it","style":"near-miss"},
+    {"id":"n9","q":"merge to main and watch the deployment finish","expect":"not","competitor":"ship-it","style":"near-miss"},
+    {"id":"f9","q":"push my work","expect":"find","style":"terse"},
+    {"id":"n10","q":"publish the new version for users and check it","expect":"not","competitor":"ship-it","style":"near-miss"},
+    {"id":"f10","q":"done with the fix, commit push and thats it","expect":"find","style":"dictated"},
+    {"id":"n8","q":"promote staging to production carefully","expect":"not","competitor":"ship-it","style":"near-miss"}
+  ]
+}

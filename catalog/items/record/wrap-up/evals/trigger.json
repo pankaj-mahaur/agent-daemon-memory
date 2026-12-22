@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "wrap-up",
+  "cases": [
+    {"id":"f1","q":"I am finished for tonight, tidy up the loose ends","expect":"find","style":"direct"},
+    {"id":"n1","q":"good morning, where did we get to","expect":"not","competitor":"bearings","style":"near-miss"},
+    {"id":"f4","q":"sign off properly with a short record","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"let us end here and leave a clean state","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"just correct the README for this one change","expect":"not","competitor":"docs-update","style":"near-miss"},
+    {"id":"n3","q":"resume and show me a state table","expect":"not","competitor":"bearings","style":"near-miss"},
+    {"id":"f5","q":"that chunk of effort is over, put it to bed","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"what is still pending on this","expect":"not","competitor":"progress-check","style":"near-miss"},
+    {"id":"f6","q":"half finished notes and an unsaved summary are still hanging around","expect":"find","style":"symptom"},
+    {"id":"n4","q":"the job continues for days, store its state","expect":"not","competitor":"long-run-continuity","style":"near-miss"},
+    {"id":"f7","q":"yesterday I left abruptly and could not tell what was left open","expect":"find","style":"symptom"},
+    {"id":"n7","q":"push the finished code","expect":"not","competitor":"commit-ship","style":"near-miss"},
+    {"id":"f8","q":"stop for the day without surprises tomorrow","expect":"find","style":"goal"},
+    {"id":"f2","q":"complete the closing checklist for this task","expect":"find","style":"direct"},
+    {"id":"n6","q":"delete the leftover branches and caches","expect":"not","competitor":"tidy","style":"near-miss"},
+    {"id":"n9","q":"explain the last change simply","expect":"not","competitor":"layman-debrief","style":"near-miss"},
+    {"id":"f9","q":"calling it a day","expect":"find","style":"terse"},
+    {"id":"n10","q":"send my lead a status email","expect":"not","competitor":"stakeholder-message","style":"near-miss"},
+    {"id":"f10","q":"im logging off, do the closing stuff","expect":"find","style":"dictated"},
+    {"id":"n8","q":"write every lesson from today into the knowledge documents","expect":"not","competitor":"session-docs-sync","style":"near-miss"}
+  ]
+}

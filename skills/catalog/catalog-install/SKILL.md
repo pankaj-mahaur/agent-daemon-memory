@@ -30,6 +30,8 @@ Run `catalog plan <id>` (or `catalog plan --bundle <id>`) and show the lines. Op
 
 A refused line is a stop: say why and what would change it.
 
+In read-only mode all of this still works: planning writes nothing, and a catalog item proposed at wrap-up is only saved for the user's review. The end-of-session wrap-up is offered there, not run by itself.
+
 ## 3. Hand off
 
 Print the one command, with the same options as the plan, for them to type:

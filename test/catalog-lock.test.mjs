@@ -38,7 +38,7 @@ const item = (id = "orchard-check", over = {}, body) => makeItem(id, over, body 
 
 test("the lock holds version, sha and size per item", (t) => {
   const { lock } = buildCatalog(writeCatalog(tempDir(t), { items: [item()] }), { version: "3.6.0" });
-  assert.deepEqual(Object.keys(lock), ["schema", "catalog_version", "tree_sha", "items", "bundles"]);
+  assert.deepEqual(Object.keys(lock), ["schema", "catalog_version", "tree_sha", "data_sha", "items", "bundles"]);
   assert.deepEqual(Object.keys(lock.items["orchard-check"]), ["version", "sha", "size"]);
   assert.equal(lock.items["orchard-check"].version, 1);
 });

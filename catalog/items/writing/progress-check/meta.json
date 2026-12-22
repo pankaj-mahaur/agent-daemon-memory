@@ -6,7 +6,8 @@
   "summary": "A short factual progress report from the files. Use when you ask where things stand.",
   "description": "A short factual progress report read from the files and the tree: done, in progress, left, and what is blocked on you. A number, not a story. Typed only.",
   "use_when": [
-    "you ask where things stand, what is left or whether it is done"
+    "you ask where things stand, what is left or whether it is done",
+    "you want the state of the current work reported with evidence: pending, done and next"
   ],
   "not_for": [
     {
@@ -14,6 +15,7 @@
       "use": "layman-debrief"
     }
   ],
+  "keywords": ["status", "what is left", "pending", "remaining", "how far", "is it done", "percent complete", "finished or not", "completed so far", "status update"],
   "category": "writing",
   "sub": "messages-and-status",
   "also": [
@@ -58,7 +60,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

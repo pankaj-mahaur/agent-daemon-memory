@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "security-advisory-triage",
+  "cases": [
+    {"id":"f1","q":"a vulnerability notice names a library we use, assess it","expect":"find","style":"direct"},
+    {"id":"n1","q":"review our session cookie handling","expect":"not","competitor":"web-app-security-patterns","style":"near-miss"},
+    {"id":"f4","q":"the audit tool flags a high severity transitive package","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"a supplier disclosed a data leak, work out our exposure","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"how should the password reset form be protected","expect":"not","competitor":"web-app-security-patterns","style":"near-miss"},
+    {"id":"n3","q":"clear all forty findings from the security audit","expect":"not","competitor":"audit-sweep","style":"near-miss"},
+    {"id":"f5","q":"answer whether the newly announced exploit reaches us","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"add signature checks to the payment callback","expect":"not","competitor":"web-app-security-patterns","style":"near-miss"},
+    {"id":"f6","q":"my inbox has a warning about a compromised release of a build plugin","expect":"find","style":"symptom"},
+    {"id":"n4","q":"the live site is down after an attack","expect":"not","competitor":"incident","style":"near-miss"},
+    {"id":"f7","q":"the pipeline now fails on a reported flaw and we do not know if it is real","expect":"find","style":"symptom"},
+    {"id":"n7","q":"review my diff for security bugs","expect":"not","competitor":"final-review","style":"near-miss"},
+    {"id":"f8","q":"act on real risk and ignore noise","expect":"find","style":"goal"},
+    {"id":"f2","q":"is our version range covered by this GitHub security alert","expect":"find","style":"direct"},
+    {"id":"n6","q":"a secret key got committed, purge it","expect":"not","competitor":"git-accident-recovery","style":"near-miss"},
+    {"id":"n9","q":"tighten file permissions on the host","expect":"not","competitor":"server-ops-safety","style":"near-miss"},
+    {"id":"f9","q":"CVE check","expect":"find","style":"terse"},
+    {"id":"n10","q":"an exposed key is running up charges, set limits","expect":"not","competitor":"spend-guard","style":"near-miss"},
+    {"id":"f10","q":"got mail about securty issue in our framework are we safe","expect":"find","style":"dictated"},
+    {"id":"n8","q":"compare security features of two vendors","expect":"not","competitor":"research","style":"near-miss"}
+  ]
+}

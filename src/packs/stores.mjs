@@ -4,6 +4,7 @@
 //   <root>/memory/<store>/<projectKey>/...   the stores (records, hook-written logs or folders of copies)
 //   <root>/memory/pack-agent.key             the agent-seal key (never exported)
 //   <root>/memory/pack-settings.json         the user's sealed switches
+//   <root>/memory/ledger-catalog.json        the catalog's record of its installs, one file for every project
 //   <root>/hooks/pack-settings-epoch.json    the sealed counter the settings carry
 //
 // Rules this module keeps:
@@ -16,6 +17,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { catalogLedgerFile } from "../catalog/runtime/ledger.mjs";
 import { forgetState } from "./evolve/state.mjs";
 import { DIR_STORES, LOG_STORES, RECORD_STORES, StoreRefusal, listProjects, listRecords, readRecordChecked, walkInside } from "./store.mjs";
 import { readAgentKey, AGENT_KEY_FILE } from "../security/agent-seal.mjs";
@@ -48,6 +50,41 @@ export const PACK_SETTINGS_REL = "memory/pack-settings.json";
 export const PACK_EPOCH_REL = "hooks/pack-settings-epoch.json";
 /** Transient state the packs keep (the session-start markers, later the current-plan pointers): listed like the rest. */
 export const PACK_STATE_REL = "state/packs";
+
+const LEDGER_NAME = /^ledger-catalog\.json(\.bad-.+)?$/; // with the copies a writer set aside as unreadable
+
+/** -> true when rows of this project left the record, false when it held none. Throws why they could not be taken out. */
+function forgetLedgerRows(root, projectKey) {
+  const file = catalogLedgerFile(root);
+  let stat;
+  try {
+    stat = fs.lstatSync(file);
+  } catch (e) {
+    if (e.code === "ENOENT") return false;
+    throw e;
+  }
+  if (guarded(root, ["memory"]).refused || !stat.isFile()) throw new Error("a link on the path");
+  const text = fs.readFileSync(file, "utf8");
+  let ledger;
+  try {
+    ledger = JSON.parse(text);
+  } catch {
+    if (!text.includes(projectKey)) return false;
+    throw new Error("unreadable");
+  }
+  if (ledger?.schemaVersion > 2) throw new Error("from a newer version");
+  const items = Array.isArray(ledger?.items) ? ledger.items : [];
+  const kept = items.filter((r) => !(r?.locator?.scope === "project" && r.locator.key === projectKey));
+  if (kept.length === items.length) return false;
+  const next = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(next, `${JSON.stringify({ ...ledger, items: kept }, null, 2)}\n`, { mode: 0o600, flag: "wx" });
+  try {
+    fs.renameSync(next, file);
+  } finally {
+    fs.rmSync(next, { force: true });
+  }
+  return true;
+}
 
 /** Every store folder (exists or not) as { id, pack, kind, dir }. */
 export const storeDirs = (root) => PACK_STORES.map((s) => ({ ...s, dir: path.join(root, ...s.rel.split("/")) }));
@@ -221,6 +258,12 @@ export function forgetProject(root, projectKey, { rm } = {}) {
       if (!gone) reasons["catalog-facts"] = why.code ?? "error";
     }
   }
+  try {
+    if (forgetLedgerRows(root, projectKey)) removed.push("catalog-ledger");
+  } catch (e) {
+    failed.push("catalog-ledger");
+    reasons["catalog-ledger"] = e.code ?? e.message;
+  }
   // The usage log's per-session scratch that belongs to this project (turn counter, prompt hashes).
   if (forgetState(root, projectKey) > 0) removed.push("skill-log-scratch");
   return { removed, failed, reasons };
@@ -293,6 +336,16 @@ export function purgeAll(root, { key = true, settings = false, rm, beforeKeyDele
     }
   };
   removeStores();
+  if (mem.refused) {
+    if (exists(catalogLedgerFile(root))) (failed.push("catalog-ledger"), (reasons["catalog-ledger"] = "a link on the path"));
+  } else if (mem.dir) {
+    for (const name of fs.readdirSync(mem.dir).filter((n) => LEDGER_NAME.test(n))) {
+      const why = {};
+      const list = removeTree(path.join(mem.dir, name), rm, why) ? removed : failed;
+      if (!list.includes("catalog-ledger")) list.push("catalog-ledger");
+      if (list === failed) reasons["catalog-ledger"] = why.code ?? "error";
+    }
+  }
   // The key creator's backups of an unfinished key go with a purge that asks for the key (they are key material and no key by themselves).
   if (key && mem.dir) {
     for (const rel of keyBackups(root)) removeTree(path.join(root, ...rel.split("/")), rm);

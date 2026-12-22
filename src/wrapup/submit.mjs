@@ -22,7 +22,7 @@ import { matchingDoc, resolveDocTarget } from "./docs.mjs";
 import { skillFiles } from "./targets.mjs";
 import { addProposal, proposalSignature, duplicateOfPending, flaggedPendingCount, isRejected, listProposals, supersedeOlder, unflaggedPendingCount } from "./store.mjs";
 import { readConfig, kindEnabled, excluded, effectiveMode, backlogFor } from "./config.mjs";
-import { openContext, planRetire, planRule } from "./instr.mjs";
+import { openContext, planRetire, planRule, skillsLeaningOn } from "./instr.mjs";
 import { backlogLine, evalText, memoryTarget, resolveBacklog, resolveEval, resolveRetire, retireDiff } from "./places.mjs";
 import { notesById } from "./notes.mjs";
 import { planMemoryAppend } from "../digest/proposals.mjs";
@@ -187,6 +187,7 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
     // A draft turned into a kind that asks for no quotes (an adoption) is judged on what it now holds, not on the draft.
     if (resolved.p.kind !== p.kind && KINDS[resolved.p.kind]?.evidence === false) flags.splice(0, flags.length, ...contentFlags(resolved.p));
     p = resolved.p;
+    flags.push(...(resolved.flags ?? []));
     // A change to an existing skill is judged on the file it would leave too (a power no single edit shows): its flags join the proposal's.
     for (const f of contentFlags(p, skillFiles(cwd, p, env))) if (!flags.includes(f)) flags.push(f);
     if (p.target && p.kind !== "learning" && !KINDS[p.kind].refTarget && excluded(p.target, cfg)) {
@@ -289,11 +290,13 @@ const RESOLVERS = {
     if (!withinDiffCap(plan.diff)) return { ok: false, why: "the change is over 200 lines" };
     return { ok: true, p: { ...p, base_sha256: null } };
   },
-  "rule-retire": ({ p, cwd }) => {
+  "rule-retire": ({ p, cwd, inv }) => {
     const plan = planRetire(cwd, p);
     if (!plan.ok) return { ok: false, why: plan.why };
     if (!withinDiffCap(plan.diff)) return { ok: false, why: "the change is over 200 lines" };
-    return { ok: true, p: { ...p, base_sha256: null } };
+    const on = skillsLeaningOn(inv, p.text);
+    const flags = on.length ? [`a skill depends on this rule: ${on.slice(0, 3).join(", ")}${on.length > 3 ? ` and ${on.length - 3} more` : ""}`] : [];
+    return { ok: true, p: { ...p, base_sha256: null }, flags };
   },
   "memory-file": ({ p, cwd, env }) => {
     const t = memoryTarget(cwd, env);

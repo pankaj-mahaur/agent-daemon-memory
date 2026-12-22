@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "nudge-loop",
+  "cases": [
+    {"id":"f1","q":"icon is cut off, see attached capture, fix that only","expect":"find","style":"direct"},
+    {"id":"n1","q":"create the first version of the pricing page","expect":"not","competitor":"ui-build","style":"near-miss"},
+    {"id":"f4","q":"small fixes to margins and colours as I look at the page","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"tweak until it matches what I have in my head, one remark at a time","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"we need a brand new onboarding component","expect":"not","competitor":"ui-build","style":"near-miss"},
+    {"id":"n3","q":"match the frames in the design file precisely","expect":"not","competitor":"figma-page","style":"near-miss"},
+    {"id":"f5","q":"let us go back and forth on the appearance of this modal","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"render both animation styles and let me choose","expect":"not","competitor":"bake-off","style":"near-miss"},
+    {"id":"f6","q":"the button text wraps onto two lines in the picture I just sent","expect":"find","style":"symptom"},
+    {"id":"n4","q":"redesign the whole marketing site with a new look","expect":"not","competitor":"ui-build","style":"near-miss"},
+    {"id":"f7","q":"every reload shows one more alignment glitch in the header","expect":"find","style":"symptom"},
+    {"id":"n7","q":"take one more pass over the diff before merging","expect":"not","competitor":"final-review","style":"near-miss"},
+    {"id":"f8","q":"finish the visual polish together","expect":"find","style":"goal"},
+    {"id":"f2","q":"I will keep pasting screenshots, adjust after each one","expect":"find","style":"direct"},
+    {"id":"n6","q":"the designer shared nine frames to implement","expect":"not","competitor":"figma-page","style":"near-miss"},
+    {"id":"n9","q":"send me a tunnel URL to try it on my tablet","expect":"not","competitor":"preview-share","style":"near-miss"},
+    {"id":"f9","q":"quick screenshot fixes","expect":"find","style":"terse"},
+    {"id":"n10","q":"reorganise the component files without changing how they look","expect":"not","competitor":"refactor","style":"near-miss"},
+    {"id":"f10","q":"stil looks off see pic, make the gap smaller and send agin","expect":"find","style":"dictated"},
+    {"id":"n8","q":"decide typography and palette for a new product screen","expect":"not","competitor":"ui-build","style":"near-miss"}
+  ]
+}

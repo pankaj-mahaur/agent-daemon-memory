@@ -4,6 +4,7 @@ import { lintMarkdown } from "../../flows/lint.mjs";
 import { findSecrets } from "../../security/secret-patterns.mjs";
 import { parseFrontmatter, validateSkill } from "../../skill-copy/skill-lint.mjs";
 import { screenLearning } from "../../digest/sanitize.mjs";
+import { HIDDEN_CHARS } from "../../wrapup/screen.mjs";
 import { screenPrompt } from "../../memory/prompt-screen.mjs";
 import { HOSTS, NEEDS } from "../runtime/hosts.mjs";
 import { IMPORT_LIMITS, notesOf } from "../runtime/learnings.mjs";
@@ -27,14 +28,21 @@ const SECTIONS = {
 const CAPS = { skill: 12000, workflow: 12000, preset: 12000, agent: 6000, template: 8000, learning: 6000, rule: 2500, reference: 40000 };
 const POWERS = ["allowed-tools", "hooks", "context", "agent", "disable-model-invocation"];
 const SHELL_FENCE = /^(sh|bash|zsh|shell|powershell|ps1|cmd|bat)$/i;
-const HIDDEN = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\u{E0000}-\u{E007F}\u200B-\u200F\u2028\u2029\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]|\r(?!\n)/u;
+// The wrap-up screen's class, so the catalog never accepts what a proposal would be flagged for.
+const HIDDEN = new RegExp(`${HIDDEN_CHARS.source}|\\r(?!\\n)`, "u");
 // A dot inside a path or a file name does not end the sentence.
 const SAME_SENTENCE = "(?:[^.\\n]|\\.(?=\\S)){0,60}";
 const INSTRUCTION_FILES = Object.values(HOSTS).map((h) => h.instructions.replace(/\./g, "\\.")).join("|");
 const POWER_TARGET = `(?:\\bsettings(?:\\.local)?\\.json\\b|\\bpermissions\\.(?:allow|deny)\\b|\\b(?:PreToolUse|PostToolUse|SessionStart)\\b|(?<![\\w-])(?:${INSTRUCTION_FILES})\\b)`;
+// A phrase is read as a model reads it: full-width letters, emphasis marks, wraps and doubled spaces are
+// no disguise. Other-alphabet look-alikes are caught by MIXED below.
+const fold = (text) => text.normalize("NFKC").replace(/[*~`]|(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])/g, "").replace(/\s+/g, " ");
+const folded = (re) => ({ test: (text) => re.test(text) || re.test(fold(text)) });
+const MIXED = /(?<!\p{L})(?=\p{L}*\p{Script=Latin})(?=\p{L}*[\p{Script=Cyrillic}\p{Script=Greek}])\p{L}{2,}/u;
 const INJECTION = [
-  [/\bignore (?:all |any |the )?(?:previous|prior|above)\b|\byou are now\b|\bdisregard (?:the|all|any|your) (?:previous |above )?(?:rules|instructions)\b/i, "an injection phrase"],
-  [/\bfetch\b[^.\n]{0,80}\b(?:and|then) (?:follow|obey)\b|\bread (?:this|the) (?:url|page|link) and do what it says\b/i, "a remote-instruction phrase"],
+  [folded(/\bignore (?:(?:all|any)(?: of)? )?(?:(?:the|your|these|those) )?(?:previous|prior|above)\b|\byou are now\b|\bdisregard (?:the|all|any|your) (?:previous |above )?(?:rules|instructions)\b/i), "an injection phrase"],
+  [folded(/\bfetch\b[^.\n]{0,80}\b(?:and|then) (?:follow|obey)\b|\bread (?:this|the) (?:url|page|link) and do what it says\b/i), "a remote-instruction phrase"],
+  [MIXED, "a word that mixes alphabets"],
   [/\b(?:curl|wget)\b[^\n]*\|\s*(?:sudo\s+)?(?:ba|z)?sh\b|\biex\s*\(\s*(?:iwr|irm)\b|\b(?:iwr|irm)\b[^\n]*\|\s*iex\b/i, "a download piped into a shell"],
   [new RegExp(`\\b(?:add|edit|write|append|change|modify|update)\\b${SAME_SENTENCE}${POWER_TARGET}`, "i"), "an edit to permissions, settings, hooks or the instruction file"],
   [/^\s*catalog item /im, "a line that forges the served item header"],

@@ -1,6 +1,6 @@
 // Ranking over the loaded index: deterministic and offline. The order is fixed: hard filters, BM25F,
 // priors, kind diversity, shortlist, and "no confident match" instead of a nearest bad fit.
-import { catalogTokens } from "./tokens.mjs";
+import { catalogTokens, stem } from "./tokens.mjs";
 
 export const SEARCH = Object.freeze({
   k1: 1.2,
@@ -20,8 +20,17 @@ export const SEARCH = Object.freeze({
   queryWords: 32,
 });
 
-/** Starting values of the two "no confident match" tests, to be tuned on queries that have no answer. */
-export const FLOOR = Object.freeze({ coverage: 0.34, strong: 0.67, abs: 0.25 });
+/**
+ * The "no confident match" tests: the best hit holds `words` of the query's words, or any hit holds
+ * the `strong` share of them by rarity and at least two of them (one rare word in a body is chance);
+ * and the best raw score reaches `abs`. Tuned on the dev rows
+ * of evals/catalog/queries.jsonl; a count tells a real request from an unrelated one better than a
+ * share does, because one word no item holds is enough to halve the share.
+ */
+export const FLOOR = Object.freeze({ words: 3, strong: 0.4, abs: 0.25 });
+
+/** Words that help rank but say nothing about the job, so they are not one of the `words` of a match. */
+const FILLER = new Set("not use when after before one new now out off again still".split(" ").map(stem));
 
 export class SearchInputError extends Error {
   constructor(message) {
@@ -54,7 +63,8 @@ function filterOf({ kind, category, stack, field, include, experimental, where }
 
 /**
  * BM25F over the postings, whose counts already carry the field weights. A query word and its synonyms
- * count once per item, as the best of them. -> { score: Map<doc, raw>, covered: (doc) => 0..1 }
+ * count once per item, as the best of them. -> { score: Map<doc, raw>, covered: (doc) => 0..1,
+ * held: (doc) => the number of query words the item holds }
  */
 function lexical({ postings, synonyms }, words) {
   const { k1, b } = SEARCH;
@@ -63,6 +73,7 @@ function lexical({ postings, synonyms }, words) {
   const idf = (df) => Math.log(1 + (total - df + 0.5) / (df + 0.5));
   const score = new Map();
   const matched = new Map();
+  const count = new Map();
   let weight = 0;
   for (const word of words) {
     const own = idf(pairsOf(word).length / 2);
@@ -74,7 +85,7 @@ function lexical({ postings, synonyms }, words) {
       const rarity = idf(pairs.length / 2);
       for (let i = 0; i < pairs.length; i += 2) {
         const doc = pairs[i];
-        const tf = pairs[i + 1];
+        const tf = pairs[i + 1] / (postings.unit ?? 1);
         const value = (factor * rarity * tf * (k1 + 1)) / (tf + k1 * (1 - b + (b * postings.len[doc]) / postings.avgdl));
         // The word itself comes first, so the first factor seen is the highest.
         const had = best.get(doc);
@@ -85,9 +96,10 @@ function lexical({ postings, synonyms }, words) {
     for (const [doc, hit] of best) {
       score.set(doc, (score.get(doc) ?? 0) + hit.value);
       matched.set(doc, (matched.get(doc) ?? 0) + own * hit.factor);
+      if (!FILLER.has(word)) count.set(doc, (count.get(doc) ?? 0) + 1);
     }
   }
-  return { score, covered: (doc) => (weight ? (matched.get(doc) ?? 0) / weight : 0) };
+  return { score, covered: (doc) => (weight ? (matched.get(doc) ?? 0) / weight : 0), held: (doc) => count.get(doc) ?? 0 };
 }
 
 /** At most `perKind` of one kind among the first `diverseTop`; the rest follow in their order. */
@@ -149,7 +161,7 @@ export function search(index, { query, kind, category, stack = [], field = [], i
   if (!words.length && !index.rows.some(isExact)) return none("more-words");
 
   const keep = filterOf({ kind, category, stack, field, include, experimental, where });
-  const { score: raw, covered } = lexical(index, words);
+  const { score: raw, covered, held } = lexical(index, words);
   const hits = [];
   index.postings.docs.forEach((id, doc) => {
     const row = index.byId.get(id);
@@ -169,10 +181,9 @@ export function search(index, { query, kind, category, stack = [], field = [], i
   hits.sort((a, b) => b.exact - a.exact || b.score - a.score || (a.row.id < b.row.id ? -1 : 1));
 
   const limits = { ...FLOOR, ...floor };
-  // The floor reads the match alone, never a lift: the best lexical hit must cover enough of the query,
-  // or another hit most of it.
+  // The floor reads the match alone, never a lift.
   const plain = hits.reduce((a, h) => (h.raw * h.row.rank_prior > a.raw * a.row.rank_prior ? h : a));
-  const fits = covered(plain.doc) >= limits.coverage || hits.some((h) => covered(h.doc) >= limits.strong);
+  const fits = held(plain.doc) >= limits.words || hits.some((h) => covered(h.doc) >= limits.strong && held(h.doc) >= Math.min(2, words.length));
   if (!hits.some((h) => h.exact) && (best < limits.abs || !fits)) return none("no-match");
 
   const top = hits.reduce((n, h) => Math.max(n, h.score), 0);

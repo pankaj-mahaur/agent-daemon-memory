@@ -109,3 +109,51 @@ test("uninstall names the catalog's copies and its record in the purge prompt an
   assert.match(text, /ledger-catalog\.json[^\n]*the record of the installed catalog items/);
   assert.ok(at(root, "memory", "catalog-base", "user-scope", "x.md"), "not confirmed: kept");
 });
+
+const row = (scope, key, name) => ({ id: `${scope}-${key}-${name}`, host: "claude-code", kind: "catalog-item", file: scope === "user" ? `/home/x/skills/${name}` : null, locator: { scope, key, area: "skills", name }, value: { id: name, version: 1, sha: "0".repeat(12) } });
+const ledgerAt = (root) => path.join(root, "memory", "ledger-catalog.json");
+const writeRows = (root, rows) => fs.writeFileSync(ledgerAt(root), JSON.stringify({ schemaVersion: 2, items: rows }));
+const readRows = (root) => JSON.parse(fs.readFileSync(ledgerAt(root), "utf8")).items.map((r) => r.id);
+
+test("forget takes one project's rows out of the catalog's record; other projects' and user rows stay", () => {
+  const root = seeded();
+  const rows = [row("project", "prj_orchard", "a"), row("project", "prj_meadow", "b"), row("user", "user-scope", "c")];
+  writeRows(root, rows);
+  const r = forgetProject(root, "prj_orchard");
+  assert.deepEqual(r.failed, []);
+  assert.ok(r.removed.includes("catalog-ledger"));
+  assert.deepEqual(readRows(root), [rows[1].id, rows[2].id]);
+  assert.equal(forgetProject(root, "prj_orchard").removed.includes("catalog-ledger"), false, "nothing left to take");
+  forgetProject(root, "prj_meadow");
+  assert.deepEqual(readRows(root), [rows[2].id], "a user row belongs to no project");
+});
+
+test("forget says so when it cannot take the rows out, and follows no link", { skip: process.platform === "win32" }, () => {
+  const garbled = seeded();
+  fs.writeFileSync(ledgerAt(garbled), '{"items":[{"locator":{"key":"prj_orchard"');
+  assert.ok(forgetProject(garbled, "prj_orchard").failed.includes("catalog-ledger"));
+  assert.ok(fs.existsSync(ledgerAt(garbled)));
+  const newer = seeded();
+  fs.writeFileSync(ledgerAt(newer), JSON.stringify({ schemaVersion: 3, items: [row("project", "prj_orchard", "a")] }));
+  assert.ok(forgetProject(newer, "prj_orchard").failed.includes("catalog-ledger"));
+  const linked = seeded();
+  const outside = path.join(TMP, `outside-${n}.json`);
+  fs.writeFileSync(outside, JSON.stringify({ schemaVersion: 2, items: [row("project", "prj_orchard", "a")] }));
+  const before = fs.readFileSync(outside, "utf8");
+  fs.symlinkSync(outside, ledgerAt(linked));
+  assert.ok(forgetProject(linked, "prj_orchard").failed.includes("catalog-ledger"));
+  purgeAll(linked, { key: false });
+  assert.equal(fs.existsSync(ledgerAt(linked)), false, "the link itself goes");
+  assert.equal(fs.readFileSync(outside, "utf8"), before);
+});
+
+test("purge removes the catalog's record and the copies of it that were set aside", () => {
+  const root = seeded();
+  writeRows(root, [row("project", "prj_orchard", "a"), row("user", "user-scope", "c")]);
+  fs.writeFileSync(`${ledgerAt(root)}.bad-2026-01-01T00-00-00-000Z`, "junk");
+  fs.writeFileSync(path.join(root, "memory", "ledger.json"), "{}");
+  const r = purgeAll(root, { key: false });
+  assert.deepEqual(r.failed, []);
+  assert.ok(r.removed.includes("catalog-ledger"));
+  assert.deepEqual(fs.readdirSync(path.join(root, "memory")), ["ledger.json"], "ad's own install record is not the packs'");
+});

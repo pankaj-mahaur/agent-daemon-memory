@@ -6,7 +6,8 @@
   "summary": "Compare variants on real data and lock the winner. Use when only the output can settle a choice.",
   "description": "Run several variants on real data, compare them side by side, let you pick, then lock the winner as the default and clean up the losers. Typed only.",
   "use_when": [
-    "the right choice can only be seen in real output, such as a model, voice, prompt or setting"
+    "the right choice can only be seen in real output, such as a model, voice, prompt or setting",
+    "you want to see or hear every candidate before deciding which one to ship"
   ],
   "not_for": [
     {
@@ -18,6 +19,7 @@
       "use": "spike"
     }
   ],
+  "keywords": ["compare", "side by side", "candidates", "variants", "samples", "choose between", "which is best", "listen", "judge output"],
   "category": "agent-craft",
   "sub": "evals",
   "also": [
@@ -62,7 +64,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "ship-it",
+  "cases": [
+    {"id":"f1","q":"take this branch through pull request, merge and deployment","expect":"find","style":"direct"},
+    {"id":"n1","q":"just commit the finished edits and push","expect":"not","competitor":"commit-ship","style":"near-miss"},
+    {"id":"f4","q":"get the fix to customers and check the live page afterwards","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"everything is ready, run the release checklist","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"save my completed work to the remote branch","expect":"not","competitor":"commit-ship","style":"near-miss"},
+    {"id":"n3","q":"write a commit and push it, no release needed","expect":"not","competitor":"commit-ship","style":"near-miss"},
+    {"id":"f5","q":"deploy to the hosting platform with verification","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"push the done work without running a pre-flight","expect":"not","competitor":"commit-ship","style":"near-miss"},
+    {"id":"f6","q":"the workflow went green yet users still see the previous version","expect":"find","style":"symptom"},
+    {"id":"n4","q":"quick commit of the config fix","expect":"not","competitor":"commit-ship","style":"near-miss"},
+    {"id":"f7","q":"we merged but nothing changed on the public site","expect":"find","style":"symptom"},
+    {"id":"n7","q":"commit everything that is finished","expect":"not","competitor":"commit-ship","style":"near-miss"},
+    {"id":"f8","q":"deliver the feature all the way to users","expect":"find","style":"goal"},
+    {"id":"f2","q":"roll out the new release and confirm production is serving it","expect":"find","style":"direct"},
+    {"id":"n6","q":"record these changes in git and send them up","expect":"not","competitor":"commit-ship","style":"near-miss"},
+    {"id":"n9","q":"stage the files and push the branch","expect":"not","competitor":"commit-ship","style":"near-miss"},
+    {"id":"f9","q":"release to production","expect":"find","style":"terse"},
+    {"id":"n10","q":"publish my commits to the shared repository","expect":"not","competitor":"commit-ship","style":"near-miss"},
+    {"id":"f10","q":"make the PR, merge, deploy and tell me its live","expect":"find","style":"dictated"},
+    {"id":"n8","q":"the task is complete, get it off my machine","expect":"not","competitor":"commit-ship","style":"near-miss"}
+  ]
+}

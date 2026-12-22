@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "ui-build",
+  "cases": [
+    {"id":"f1","q":"create a polished pricing table with no reference design","expect":"find","style":"direct"},
+    {"id":"n1","q":"implement the artboards exactly as the designer drew them","expect":"not","competitor":"figma-page","style":"near-miss"},
+    {"id":"f4","q":"I want a component people will enjoy using, you choose the style","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"invent the look of an analytics home screen","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"the icon is two pixels low in this screenshot","expect":"not","competitor":"nudge-loop","style":"near-miss"},
+    {"id":"n3","q":"the frame link shows the layout to copy","expect":"not","competitor":"figma-page","style":"near-miss"},
+    {"id":"f5","q":"revamp the portfolio page","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"reorganise the component folder structure","expect":"not","competitor":"refactor","style":"near-miss"},
+    {"id":"f6","q":"the admin panel works but looks like an unstyled spreadsheet","expect":"find","style":"symptom"},
+    {"id":"n4","q":"keep fixing spacing as I send captures","expect":"not","competitor":"nudge-loop","style":"near-miss"},
+    {"id":"f7","q":"mobile screens feel cramped and inconsistent","expect":"find","style":"symptom"},
+    {"id":"n7","q":"give me a link to see the current page","expect":"not","competitor":"preview-share","style":"near-miss"},
+    {"id":"f8","q":"make the product look trustworthy to first time visitors","expect":"find","style":"goal"},
+    {"id":"f2","q":"give this plain form a thoughtful visual treatment","expect":"find","style":"direct"},
+    {"id":"n6","q":"protect the login form against brute force","expect":"not","competitor":"web-app-security-patterns","style":"near-miss"},
+    {"id":"n9","q":"compare rendered output from three image prompts","expect":"not","competitor":"bake-off","style":"near-miss"},
+    {"id":"f9","q":"design a landing page","expect":"find","style":"terse"},
+    {"id":"n10","q":"the style guide document is stale","expect":"not","competitor":"docs-update","style":"near-miss"},
+    {"id":"f10","q":"do a nice ui for the profile screen colors ur choice","expect":"find","style":"dictated"},
+    {"id":"n8","q":"what do rival dashboards show first","expect":"not","competitor":"competitor-teardown","style":"near-miss"}
+  ]
+}

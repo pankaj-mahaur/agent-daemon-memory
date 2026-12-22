@@ -51,6 +51,10 @@ export function card(item, sha) {
   };
 }
 
+// Counts are stored in quarters: the body's weight stays a whole number, and decimals would take a
+// third of the postings file.
+const UNIT = 4;
+
 /** The fields search weighs, with their BM25F weights. */
 function fields(item) {
   const m = item.meta;
@@ -58,15 +62,18 @@ function fields(item) {
   const heading = (l) => /^#{1,6} /.test(l);
   return [
     [5, `${m.title} ${m.id}`],
-    [3, [m.summary, ...(m.keywords ?? []), ...m.tags.phase, ...m.tags.stack, ...m.tags.field, ...m.tags.form].join(" ")],
-    [2, [...(m.use_when ?? []), ...lines.filter(heading)].join("\n")],
-    [1, lines.filter((l) => !heading(l)).join("\n")],
+    // The words people use for the job: written for search, so they weigh more than prose about it.
+    [4, (m.keywords ?? []).join(" ")],
+    [3, [m.summary, ...m.tags.phase, ...m.tags.stack, ...m.tags.field, ...m.tags.form].join(" ")],
+    [2, [m.description ?? "", ...(m.use_when ?? []), ...lines.filter(heading)].join("\n")],
+    // A long body names many things its item is not about.
+    [0.25, lines.filter((l) => !heading(l)).join("\n")],
   ];
 }
 
 /**
- * { schema, docs, len, avgdl, df, terms: { term: [doc, weightedTf, doc, weightedTf, ...] } }, docs in
- * `items` order. The pairs are flat: nested [doc, tf] pairs put 800 items past the 1.5 MiB cap.
+ * { schema, unit, docs, len, avgdl, df, terms: { term: [doc, count, doc, count, ...] } }, docs in
+ * `items` order, each count the weighted one times `unit`. The pairs are flat: nested [doc, tf] pairs put 800 items past the 1.5 MiB cap.
  */
 export function buildPostings(items, vocab) {
   const short = shortWords(vocab);
@@ -74,7 +81,7 @@ export function buildPostings(items, vocab) {
   const len = items.map((item, doc) => {
     const tf = new Map();
     for (const [weight, text] of fields(item)) {
-      for (const t of catalogTokens(text, short)) tf.set(t, (tf.get(t) ?? 0) + weight);
+      for (const t of catalogTokens(text, short)) tf.set(t, (tf.get(t) ?? 0) + weight * UNIT);
     }
     let total = 0;
     for (const [term, n] of tf) {
@@ -87,6 +94,7 @@ export function buildPostings(items, vocab) {
   const names = [...terms.keys()].sort();
   return {
     schema: 1,
+    unit: UNIT,
     docs: items.map((i) => i.id),
     len,
     avgdl: len.length ? Number((len.reduce((a, b) => a + b, 0) / len.length).toFixed(2)) : 0,

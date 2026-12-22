@@ -53,7 +53,7 @@ export const MUTANTS = [
   ["CK-44", T, "if (fencesOf(text).some((f) => SHELL_FENCE.test(f.info)))", "if (false)"],
   ["CK-45", T, "else if (!arr(item.meta.params).includes(name))", "else if (false)"],
   ["CK-46", T, 'hit.rule !== "allowed-tools"', 'hit.rule !== "allowed-tools" && hit.rule !== "push"'],
-  ["CK-47", T, "\\u200B-\\u200F", "\\u200E-\\u200F"],
+  ["CK-47", T, "HIDDEN_CHARS.source", "/(?!)/.source"],
   ["CK-48", T, "all[0].rows > 40", "all[0].rows > 41"],
   ["CK-49", T, "if (!/^.{1,90}?\\. Use when .+\\./.test(summary))", "if (false)"],
   ["CK-50", G, 'if (t.kind === "item" && !declared.has(t.name))', "if (false)"],

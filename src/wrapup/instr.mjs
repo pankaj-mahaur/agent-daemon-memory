@@ -209,6 +209,26 @@ function linesTheLoopWrote(cwd) {
 }
 
 /**
+ * The skills that lean on a rule line: they say it again, or they name the rule file it points to (its path, its file
+ * name, or its id written as a name in backticks).
+ * Taking the line out would leave them relying on something that is gone. -> their names, sorted.
+ */
+export function skillsLeaningOn(skills, rule) {
+  const flat = (t) => String(t).replace(/\s+/g, " ").toLowerCase();
+  const said = flat(ruleLine(rule).slice(2)).replace(/[.!]$/, "");
+  // Bare, an id like "error-handling" is ordinary words, and a flagged retirement can't be applied.
+  const marks = [...said.matchAll(/docs\/rules\/([a-z0-9][a-z0-9-]*)\.md/g)].flatMap(([file, id]) => [
+    new RegExp(file.replace(".", "\\.")),
+    new RegExp(`(?<![\\w-])${id}\\.md(?![\\w-])|\`${id}\``),
+  ]);
+  const leans = (s) => {
+    const text = flat(`${s.description}\n${s.body}`);
+    return text.includes(said) || marks.some((m) => m.test(text));
+  };
+  return [...new Set(skills.filter(leans).map((s) => s.name))].sort();
+}
+
+/**
  * What retiring a rule would do to each file now. Only a line the loop wrote, found exactly once outside every managed
  * block: a line written by hand is its writer's to remove. `both` takes it from whichever of the two files hold it.
  * → { ok:true, items:[{name, abs, before, next, diff}], diff:{text, lines, tooLarge} } or { ok:false, why }

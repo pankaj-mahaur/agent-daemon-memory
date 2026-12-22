@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "spike",
+  "cases": [
+    {"id":"f1","q":"find out if the browser can record system audio before we promise it","expect":"find","style":"direct"},
+    {"id":"n1","q":"what do the official docs say about the retention period","expect":"not","competitor":"research","style":"near-miss"},
+    {"id":"f4","q":"hack a disposable prototype to see the integration respond at all","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"we are building on an assumption that no one has observed","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"compare the output quality of three transcription engines","expect":"not","competitor":"bake-off","style":"near-miss"},
+    {"id":"n3","q":"which hosting provider is recommended for this workload","expect":"not","competitor":"research","style":"near-miss"},
+    {"id":"f5","q":"verify one technical unknown with code we will delete","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"render each variant and choose the winner","expect":"not","competitor":"bake-off","style":"near-miss"},
+    {"id":"f6","q":"the estimate is meaningless until we know the driver loads on this board","expect":"find","style":"symptom"},
+    {"id":"n4","q":"mock up the landing page design","expect":"not","competitor":"ui-build","style":"near-miss"},
+    {"id":"f7","q":"docs are vague and only running it will show what the endpoint returns","expect":"find","style":"symptom"},
+    {"id":"n7","q":"the deployed service is crashing for customers","expect":"not","competitor":"incident","style":"near-miss"},
+    {"id":"f8","q":"de-risk the plan first","expect":"find","style":"goal"},
+    {"id":"f2","q":"smallest possible experiment to confirm the queue preserves order","expect":"find","style":"direct"},
+    {"id":"n6","q":"read the existing payment code before changing it","expect":"not","competitor":"recon","style":"near-miss"},
+    {"id":"n9","q":"how do rival products implement offline mode","expect":"not","competitor":"competitor-teardown","style":"near-miss"},
+    {"id":"f9","q":"tiny feasibility test","expect":"find","style":"terse"},
+    {"id":"n10","q":"look over the prototype diff before merging it","expect":"not","competitor":"final-review","style":"near-miss"},
+    {"id":"f10","q":"just chek quickly if pdf signing is posible with this lib","expect":"find","style":"dictated"},
+    {"id":"n8","q":"is this claim about browser support actually accurate","expect":"not","competitor":"research","style":"near-miss"}
+  ]
+}

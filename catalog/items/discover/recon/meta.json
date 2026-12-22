@@ -7,7 +7,8 @@
   "description": "Learn the current state of the code and the repo before proposing or changing anything: where the change goes, what to reuse, and the baseline. Typed only.",
   "use_when": [
     "you are about to change code you have not just read",
-    "you need a map of one area before proposing"
+    "you need a map of one area before proposing",
+    "you inherited code and have to see its shape, and where a thing lives, before touching it"
   ],
   "not_for": [
     {
@@ -15,6 +16,7 @@
       "use": "research"
     }
   ],
+  "keywords": ["explore code", "understand codebase", "read first", "where is", "existing helpers", "before editing", "before changing", "how it works", "locate", "which file", "before changing code"],
   "category": "discover",
   "sub": "research",
   "also": [
@@ -59,7 +61,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

@@ -72,7 +72,8 @@ Restart your agents after install. Details: [install](install.md),
 | [recall](recall.md) | What your agents get back: the session brief, prompt-time learnings, `/recall`, turning it off, other memory on the machine |
 | [skill evolution](skill-evolution.md) | The skill usage log (hashes and skill names only, local), the skill index, misses, corrections and votes |
 | [session-end learning](session-end.md) | What a session leaves as proposals, the triggers, review, undo, safety, modes and opt-outs |
-| [catalog](catalog.md) | The item catalog, in development: its source tree, build and checks, commands, detection and bundles |
+| [catalog](catalog.md) | The item catalog (3.6.0 or later, in development): find, read and install items; for maintainers, the source, checks, search quality and release check |
+| [catalog credits](catalog-credits.md) | The third-party work the catalog's items learned from (generated) |
 | [tools](tools.md) | Every memory tool, which project the server serves, protocol versions |
 | [rules](rules.md) | When a correction asks or stops a command or a file edit: review's rule step, `rules` commands, allow once, pause, self-protection, what happens when the check fails, the typed code |
 | [rules evidence](rules-evidence.md) | How often rules match a look-alike call or miss a real repeat, on a frozen test set, and how to reproduce it |

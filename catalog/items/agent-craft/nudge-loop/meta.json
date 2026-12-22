@@ -6,7 +6,8 @@
   "summary": "Fix one screenshot note at a time and check it. Use when you steer visual work by rounds.",
   "description": "The screenshot loop for visual work: you send an image and one line, it fixes exactly that, checks it at the width the screenshot shows, and waits for your next nudge. Typed only.",
   "use_when": [
-    "visual work is steered by a screenshot and one line, round after round"
+    "visual work is steered by a screenshot and one line, round after round",
+    "you go back and forth on small fixes to the appearance of something on screen"
   ],
   "not_for": [
     {
@@ -14,6 +15,7 @@
       "use": "ui-build"
     }
   ],
+  "keywords": ["screenshot", "visual tweak", "polish", "spacing and margins", "alignment glitch", "button text wraps", "icon cut off", "colours", "modal appearance", "off by pixels", "looks wrong", "see attached capture"],
   "category": "agent-craft",
   "sub": "loops",
   "also": [
@@ -62,7 +64,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

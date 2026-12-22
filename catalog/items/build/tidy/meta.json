@@ -6,7 +6,8 @@
   "summary": "Audit leftovers and delete only what you approve. Use when a machine or repo needs cleaning.",
   "description": "Clean up a machine, workspace or repo (worktrees, branches, caches, leftovers): audit first, list with sizes split into safe and unsure, delete only what you approve, report space freed. Typed only.",
   "use_when": [
-    "a machine, workspace or repository has worktrees, branches, caches or leftovers to clear"
+    "a machine, workspace or repository has worktrees, branches, caches or leftovers to clear",
+    "old artifacts, folders and branches have piled up and should be inventoried before anything is deleted"
   ],
   "not_for": [
     {
@@ -14,6 +15,7 @@
       "use": "refactor"
     }
   ],
+  "keywords": ["clutter", "leftovers", "stale", "disk space", "delete old", "caches", "prune", "free space", "leftover files", "cleanup"],
   "category": "build",
   "sub": "refactor-and-migrate",
   "tier": "curated",
@@ -59,7 +61,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

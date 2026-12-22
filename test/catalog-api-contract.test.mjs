@@ -6,6 +6,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { API_VERSION, createMemory } from "../src/api/index.mjs";
 import { packageVersion } from "../src/catalog/build/build.mjs";
+import { loadIndex } from "../src/catalog/runtime/index.mjs";
+import { relatedOf } from "../src/catalog/runtime/serve.mjs";
 import { CATALOG_DIR, makeBundle, tempDir, writeFiles } from "../testkit/catalog-tree.mjs";
 import { acceptedCopy, builtData, fillers, pluginRoot, wordItem } from "../testkit/catalog-serve.mjs";
 
@@ -157,4 +159,14 @@ test("the shared project trees give their tags and bundles through the API, once
     assert.deepEqual(got.bundles.map((b) => b.id), expect.bundles, name);
   }
   assert.equal(fs.existsSync(root), false);
+});
+
+test("the relations of an item name reviewed bundles only", (t) => {
+  const out = tempDir(t);
+  builtData(t, [wordItem("lamp-wick", { about: "a lamp wick smokes" })], {
+    version: packageVersion(),
+    out,
+    bundles: [makeBundle("lamp-kit", ["lamp-wick"]), makeBundle("lamp-new", ["lamp-wick"], { status: "proposed" })],
+  });
+  assert.deepEqual(relatedOf(loadIndex(out, { version: packageVersion() }), "lamp-wick").bundles, ["lamp-kit"]);
 });

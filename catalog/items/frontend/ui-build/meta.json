@@ -6,7 +6,8 @@
   "summary": "Build a page to a chosen direction and check it in a browser. Use when people will look at it.",
   "description": "Build a page or component to a chosen design direction, check it in a real browser at phone and desktop width, run an accessibility pass, then iterate on your corrections. Typed only.",
   "use_when": [
-    "the main deliverable is something people look at, such as a page, a component or a redesign"
+    "the main deliverable is something people look at, such as a page, a component or a redesign",
+    "an existing page or screen looks cramped, plain or untrustworthy and needs a better design"
   ],
   "not_for": [
     {
@@ -18,6 +19,7 @@
       "use": "nudge-loop"
     }
   ],
+  "keywords": ["design a page", "redesign", "landing page", "dashboard", "component", "visual style", "look and feel", "screen", "no mockups", "nice looking", "interface"],
   "category": "frontend",
   "sub": "ui-engineering",
   "tier": "curated",
@@ -62,7 +64,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

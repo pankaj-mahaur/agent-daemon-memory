@@ -12,6 +12,8 @@ import { installContext, listInstalls } from "../src/catalog/runtime/installed.m
 import { LEDGER_MAX, catalogLedgerFile } from "../src/catalog/runtime/ledger.mjs";
 import { openCatalog } from "../src/catalog/runtime/serve.mjs";
 import { applyPin, applyUpdate, planPin, planUpdate, updateLines } from "../src/catalog/runtime/update.mjs";
+import { skillLogStep } from "../src/packs/evolve/hooks.mjs";
+import { readUsage } from "../src/packs/evolve/log.mjs";
 import { readIndex } from "../src/packs/skill-index.mjs";
 import { VERSION, dataFor, everyKind, exists, orchardBundle, read, skillItem, snapshot, world } from "../testkit/catalog-install.mjs";
 
@@ -551,4 +553,15 @@ test("the ledger cap counts this project and this account, not the rows other pr
   assert.equal(done.done, true, done.refusals.join("; "));
   assert.ok(rows(w.root).length <= LEDGER_MAX);
   assert.deepEqual([...new Set(rows(w.root).map((r) => r.locator.name))].sort(), ["orchard-check", "orchard-walk"]);
+});
+
+test("a typed call of an installed skill leaves a skill.use row, with no session start in between", async (t) => {
+  const w = world(t);
+  const data = dataFor(t);
+  assert.equal((await applyInstall(w.ctx(data), { ids: ["orchard-check"] })).done, true);
+  const { key } = w.ctx(data);
+  const call = (name, prompt_id) => skillLogStep({ host: "claude", env: w.env, input: { hook_event_name: "UserPromptExpansion", expansion_type: "slash_command", command_name: name, session_id: `use-${key}`, cwd: w.project, prompt_id } });
+  await call("orchard-check", "p1");
+  await call("never-installed", "p2");
+  assert.deepEqual(readUsage({ root: w.root, projectKey: key }).events.map((e) => [e.k, e.skill, e.src]), [["fire", "orchard-check", "slash"]]);
 });

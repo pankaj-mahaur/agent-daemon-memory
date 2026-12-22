@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "server-ops-safety",
+  "cases": [
+    {"id":"f1","q":"connect to the Linux host and check logs without disturbing anything","expect":"find","style":"direct"},
+    {"id":"n1","q":"plan a migration of the production database with audit and runbook","expect":"not","competitor":"server-change","style":"near-miss"},
+    {"id":"f4","q":"change ownership of the upload directory correctly","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"I need to run sudo commands on a box that serves customers","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"we will deliberately rework the live proxy setup, prepare backups first","expect":"not","competitor":"server-change","style":"near-miss"},
+    {"id":"n3","q":"schedule the operating system upgrade with a rollback plan","expect":"not","competitor":"server-change","style":"near-miss"},
+    {"id":"f5","q":"raise the open file limit for a service","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"users cannot reach the service right now","expect":"not","competitor":"incident","style":"near-miss"},
+    {"id":"f6","q":"after my last login the site lost access to its own files","expect":"find","style":"symptom"},
+    {"id":"n4","q":"give a command for a Windows workstation","expect":"not","competitor":"windows-safe-commands","style":"near-miss"},
+    {"id":"f7","q":"the process manager forgot its apps after the machine rebooted","expect":"find","style":"symptom"},
+    {"id":"n7","q":"release the merged feature to production","expect":"not","competitor":"ship-it","style":"near-miss"},
+    {"id":"f8","q":"hands on the server without breaking it","expect":"find","style":"goal"},
+    {"id":"f2","q":"safely reload nginx after touching its config","expect":"find","style":"direct"},
+    {"id":"n6","q":"free space on my development machine","expect":"not","competitor":"tidy","style":"near-miss"},
+    {"id":"n9","q":"add rate limiting inside the application code","expect":"not","competitor":"web-app-security-patterns","style":"near-miss"},
+    {"id":"f9","q":"pm2 restart safely","expect":"find","style":"terse"},
+    {"id":"n10","q":"run the app locally and share a link","expect":"not","competitor":"preview-share","style":"near-miss"},
+    {"id":"f10","q":"on the vps now, how to edit env file and reload with no downtime","expect":"find","style":"dictated"},
+    {"id":"n8","q":"is our server package affected by this advisory","expect":"not","competitor":"security-advisory-triage","style":"near-miss"}
+  ]
+}

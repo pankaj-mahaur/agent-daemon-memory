@@ -79,6 +79,7 @@ export const STATIC_STEPS = [
   { name: "flows imports", args: ["scripts/check-flows-imports.mjs"] },
   { name: "flows packs", args: ["scripts/check-flows-pack.mjs"] },
   { name: "catalog", args: ["scripts/check-catalog.mjs"] },
+  { name: "catalog eval", args: ["scripts/catalog-eval.mjs", "--quick"] },
   { name: "build", args: ["scripts/build-memory-package.mjs"] },
 ];
 

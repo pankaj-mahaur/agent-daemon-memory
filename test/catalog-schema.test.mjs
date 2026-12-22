@@ -56,7 +56,7 @@ test("the data files parse and hold the counted vocabulary and taxonomy", () => 
   for (const list of [vocab.stack, vocab.field, vocab.phase, vocab.form]) assert.equal(new Set(list).size, list.length);
   assert.deepEqual(read("renames.json"), {});
   assert.equal(read("detect-rules.json").schema, 1); // its rows are checked in catalog-detect.test.mjs
-  assert.deepEqual(read("synonyms.json"), { schema: 1, pairs: [] });
+  assert.deepEqual(read("synonyms.json"), { schema: 1, pairs: [["db", "database"], ["prod", "production"], ["broken", "failing"]] });
 });
 
 test("a valid meta passes, small and full", () => {

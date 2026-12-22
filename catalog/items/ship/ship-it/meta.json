@@ -6,7 +6,8 @@
   "summary": "Take finished work live with a yes per action and proof. Use when work must reach production. Not for a plain commit and push, use commit-ship.",
   "description": "Take finished work to a branch, a PR or production: pre-flight, a per-action yes, the project's own deploy path, and a live check that proves the new build answers. Prints the push command; never pushes. Typed only.",
   "use_when": [
-    "finished work must go to a branch, a pull request or production"
+    "finished work must go to a branch, a pull request or production",
+    "a merged change has to reach customers and the live site has to show it"
   ],
   "not_for": [
     {
@@ -14,6 +15,7 @@
       "use": "commit-ship"
     }
   ],
+  "keywords": ["deploy", "release", "go live", "production", "pull request", "rollout", "verify live", "pre-flight", "new build", "deployed", "serving new version", "to users"],
   "category": "ship",
   "sub": "release",
   "tier": "curated",
@@ -64,7 +66,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

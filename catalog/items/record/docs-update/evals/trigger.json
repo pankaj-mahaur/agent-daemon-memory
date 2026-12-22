@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "docs-update",
+  "cases": [
+    {"id":"f1","q":"the endpoint changed, correct the API reference","expect":"find","style":"direct"},
+    {"id":"n1","q":"at the end of this session capture all outcomes and lessons","expect":"not","competitor":"session-docs-sync","style":"near-miss"},
+    {"id":"f4","q":"amend the changelog and notes for this fix","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"one feature landed and the markdown around it needs the same news","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"close the day with a summary","expect":"not","competitor":"wrap-up","style":"near-miss"},
+    {"id":"n3","q":"several hours of decisions need filing into the right documents","expect":"not","competitor":"session-docs-sync","style":"near-miss"},
+    {"id":"f5","q":"after testing, reflect the new defaults in the documentation","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"write release notes to email the customer","expect":"not","competitor":"stakeholder-message","style":"near-miss"},
+    {"id":"f6","q":"a newcomer followed the instructions and they failed on the renamed script","expect":"find","style":"symptom"},
+    {"id":"n4","q":"keep notes so the multi-day job can resume","expect":"not","competitor":"long-run-continuity","style":"near-miss"},
+    {"id":"f7","q":"the architecture file still shows the service we deleted","expect":"find","style":"symptom"},
+    {"id":"n7","q":"record future improvements on the roadmap","expect":"not","competitor":"backlog-grooming","style":"near-miss"},
+    {"id":"f8","q":"stop documentation drifting from the code","expect":"find","style":"goal"},
+    {"id":"f2","q":"sync the setup guide with the new environment variable","expect":"find","style":"direct"},
+    {"id":"n6","q":"explain the change to me without jargon","expect":"not","competitor":"layman-debrief","style":"near-miss"},
+    {"id":"n9","q":"commit the documentation and push it","expect":"not","competitor":"commit-ship","style":"near-miss"},
+    {"id":"f9","q":"docs need updating","expect":"find","style":"terse"},
+    {"id":"n10","q":"read the official documentation to check a claim","expect":"not","competitor":"research","style":"near-miss"},
+    {"id":"f10","q":"change is verifyed, update whatever md mentions it","expect":"find","style":"dictated"},
+    {"id":"n8","q":"replace a term in every markdown file by script","expect":"not","competitor":"safe-scripted-edits","style":"near-miss"}
+  ]
+}

@@ -119,3 +119,42 @@ test("apply removes the line and our empty heading; the undo op puts it back", a
   assert.ok(back.includes(ruleLine(RULE)) && back.includes("- another line"));
   assert.equal(undo.ourLine(back, op), null, "already there: nothing to put back");
 });
+
+function skill(name, body) {
+  const dir = path.join(P, ".claude", "skills", name);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "SKILL.md"), `---\nname: ${name}\ndescription: Use when ${name} is asked for.\n---\n# ${name}\n\n${body}\n`);
+}
+
+test("a rule an installed skill leans on is flagged, naming the skill", async (t) => {
+  t.after(() => fs.rmSync(path.join(P, ".claude", "skills"), { recursive: true, force: true }));
+  const POINTER = "Follow docs/rules/release-gate.md.";
+  const fresh = async () => {
+    await world.reset();
+    fs.writeFileSync(CLAUDE, `# App\n\n${HAND}\n`);
+  };
+  loopWrote();
+  loopWrote(POINTER);
+  skill("unrelated", "Run the tests and release the gate by hand.");
+  const free = (await submit(retire())).rec;
+  assert.deepEqual([free.flagged, free.flags], [false, []]);
+
+  // The line said again, across a line break and in other case.
+  skill("says-it", "Before anything: run the parser\ntests before PUSHING.");
+  await fresh();
+  loopWrote();
+  const quoted = (await submit(retire())).rec;
+  assert.equal(quoted.flagged, true);
+  assert.deepEqual(quoted.flags, ["a skill depends on this rule: says-it"]);
+
+  // The line points at a rule file: a skill that names the file or its id leans on it too.
+  skill("by-path", "Read docs/rules/release-gate.md first.");
+  skill("by-id", "The `release-gate` rule applies.");
+  skill("near-miss", "The pre-release-gate-check step.");
+  // The id's words used as ordinary words name no rule.
+  skill("plain-words", "Keep the release-gate closed while testing.");
+  await fresh();
+  loopWrote(POINTER);
+  const pointed = (await submit(retire({ text: POINTER }))).rec;
+  assert.deepEqual(pointed.flags, ["a skill depends on this rule: by-id, by-path"]);
+});

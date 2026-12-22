@@ -14,6 +14,7 @@
       "use": "ui-build"
     }
   ],
+  "keywords": ["figma", "design file", "mockup", "frames", "pixel perfect", "handoff", "artboards", "implement design", "designer", "approved design", "match the design"],
   "category": "frontend",
   "sub": "design-to-code",
   "tier": "curated",
@@ -58,7 +59,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

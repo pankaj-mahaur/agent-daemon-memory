@@ -14,6 +14,7 @@
       "use": "audit-sweep"
     }
   ],
+  "keywords": ["code review", "check diff", "before merge", "before commit", "second look", "staged changes", "ready to ship", "catch bugs", "review my changes", "regressions", "sanity check"],
   "category": "review",
   "sub": "sign-off",
   "also": [
@@ -61,7 +62,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

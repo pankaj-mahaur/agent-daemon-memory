@@ -6,7 +6,8 @@
   "summary": "Keep a state file so a long run resumes exactly. Use when work spans days or a limit pause.",
   "description": "For work that spans days, a compaction, a usage-limit pause or a hand-over: keep a small state file so the run resumes exactly where it stopped. Typed only.",
   "use_when": [
-    "work spans days, a compaction, a usage-limit pause or a hand-over"
+    "work spans days, a compaction, a usage-limit pause or a hand-over",
+    "the context window or session is about to run out and the progress has to be preserved"
   ],
   "not_for": [
     {
@@ -14,6 +15,7 @@
       "use": "wrap-up"
     }
   ],
+  "keywords": ["handoff", "usage limit", "compaction", "state file", "continue later", "multi day", "checkpoint", "interrupted", "resume point", "hit my limit", "next session"],
   "category": "record",
   "sub": "sessions",
   "also": [
@@ -62,7 +64,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

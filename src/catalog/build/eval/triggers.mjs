@@ -1,0 +1,156 @@
+// Per-item trigger sets: queries that must find an item and near misses that must not take it from a
+// sibling, run over the whole index. The sibling-steal gate is the other direction: a change to one
+// item must not take another's query.
+import { search } from "../../runtime/search.mjs";
+import { catalogTokens } from "../../runtime/tokens.mjs";
+import { arr, obj } from "../lint-common.mjs";
+import { classOf } from "../lint-later.mjs";
+import { SKILL_LIKE } from "../schema.mjs";
+import { holdsId, leaks, normalQuery, STYLES, textProblem } from "./bench.mjs";
+
+/** The order of the cases decides the split, so nobody picks the test cases. */
+export const splitOfCase = (i) => (i % 5 < 3 ? "train" : "test");
+/** The share of test cases an item needs, by tier; `experimental` only warns. */
+const PASS = { core: 0.85, curated: 0.75, experimental: 0.5 };
+const CASE_KEYS = ["id", "q", "expect", "rank_max", "competitor", "style", "stack", "kind"];
+
+const casesOf = (item) => arr(item.trigger?.cases).map(obj);
+
+/** -> [{ id, message }] for sets that are missing, ill-formed, leaky or repeated. */
+export function triggerFindings(items, { bundles = [], bank = [] } = {}) {
+  const found = [];
+  const ids = new Set(items.map((i) => i.id));
+  const typed = new Set(bundles.flatMap((b) => arr(b.bundle.members).filter((m) => !m?.on_demand).map((m) => m?.id)));
+  const seen = new Map();
+  const banked = new Set(bank.map((r) => normalQuery(r.q)));
+  for (const item of items) {
+    const add = (message) => found.push({ id: item.id, message });
+    if (!item.trigger) {
+      add("has no trigger set");
+      continue;
+    }
+    const cases = casesOf(item);
+    if (item.trigger.schema !== 1 || item.trigger.item !== item.id) add("a trigger set is { schema: 1, item: <its id>, cases }");
+    if (JSON.stringify(item.trigger).length > 12000) add("a trigger set is at most 12,000 characters");
+    const siblings = arr(item.meta.siblings).map((s) => obj(s).id);
+    const own = new Set();
+    for (const c of cases) {
+      const say = (message) => add(`${c.id}: ${message}`);
+      const isFind = c.expect === "find";
+      if (Object.keys(c).some((k) => !CASE_KEYS.includes(k))) say(`a case holds only ${CASE_KEYS.join(", ")}`);
+      if (!isFind && c.expect !== "not") say("expect is find or not");
+      if (!new RegExp(`^${isFind ? "f" : "n"}\\d+$`).test(c.id) || own.has(c.id)) say("ids are f<n> for find and n<n> for not, used once");
+      own.add(c.id);
+      if (!STYLES.includes(c.style) && !(c.style === "near-miss" && !isFind)) say(`style ${c.style}`);
+      const bad = textProblem(c.q, c.style);
+      if (bad) say(bad);
+      if (c.rank_max !== undefined && !(isFind && Number.isInteger(c.rank_max) && c.rank_max >= 1 && c.rank_max <= 5)) say("rank_max is 1 to 5, on a find case");
+      if (!isFind) {
+        if (!ids.has(c.competitor) || c.competitor === item.id) say(`competitor ${c.competitor} is not another item`);
+        else if (siblings.length && !siblings.includes(c.competitor)) say(`competitor ${c.competitor} is not a declared sibling`);
+      } else if (c.competitor !== undefined) say("a find case has no competitor");
+      for (const id of [item.id, c.competitor].filter(Boolean)) if (holdsId(c.q, id)) say(`holds the id ${id}`);
+      if ((c.style === "paraphrase" || c.style === "symptom") && leaks(c.q, item.meta.description)) say("leaks the description");
+      const key = normalQuery(c.q);
+      if (seen.has(key)) say(`same query as ${seen.get(key)}`);
+      else seen.set(key, `${item.id}/${c.id}`);
+      if (banked.has(key)) say("the query is also in the bank");
+    }
+    if (cases.filter((c) => c.stack || c.kind).length > 3) add("at most 3 cases use a filter");
+
+    const [fewest, most, find, not, near] = classOf(item.meta, SKILL_LIKE.includes(item.meta.kind) && typed.has(item.id));
+    const count = (list, test) => list.filter(test).length;
+    const finds = (c) => c.expect === "find";
+    const nots = (c) => c.expect === "not";
+    const nearMiss = (c) => c.expect === "not" && c.style === "near-miss";
+    if (cases.length < fewest || cases.length > most) add(`${cases.length} cases; this item needs ${fewest} to ${most}`);
+    if (count(cases, finds) < find || count(cases, nots) < not || count(cases, nearMiss) < near) add(`needs ${find} find, ${not} not and ${near} near-miss cases`);
+    const test = cases.filter((_, i) => splitOfCase(i) === "test");
+    if (cases.length === 20) {
+      for (const [style, n] of [["paraphrase", 3], ["symptom", 2], ["goal", 1], ["terse", 1], ["dictated", 1]]) {
+        if (count(cases, (c) => finds(c) && c.style === style) < n) add(`needs ${n} find cases in the ${style} style`);
+      }
+      if (count(test, finds) < 3 || !test.some((c) => finds(c) && c.style === "paraphrase") || count(test, nots) < 3 || count(test, nearMiss) < 2) {
+        add("the test split needs 3 find (one a paraphrase) and 3 not (two near-miss)");
+      }
+    } else if (cases.length >= fewest && (!test.some(finds) || !test.some(nots))) add("the test split needs a find and a not case");
+  }
+  return found;
+}
+
+const answerIds = (index, c, limit = 10) => search(index, { query: c.q, limit, stack: c.stack ? [c.stack] : [], kind: c.kind }).cards.map((card) => card.id);
+
+/** One result per item with a set: { id, ok, passed, total (test split), finds (of those), trained, failures }. */
+export function runTriggers(index, items) {
+  return items.filter((i) => i.trigger).map((item) => {
+    const results = casesOf(item).map((c, i) => {
+      const top = answerIds(index, c);
+      const at = top.indexOf(item.id);
+      const rival = top.indexOf(c.competitor);
+      const pass = c.expect === "find" ? at >= 0 && at < (c.rank_max ?? 3) : at < 0 || at > 2 || (rival >= 0 && rival < at);
+      return { case: c.id, q: c.q, expect: c.expect, split: splitOfCase(i), pass, top: top.slice(0, 5) };
+    });
+    const test = results.filter((r) => r.split === "test");
+    const passed = test.filter((r) => r.pass).length;
+    const ok = item.meta.tier === "experimental" || (test.length > 0 && passed / test.length >= PASS[item.meta.tier]);
+    return {
+      id: item.id,
+      ok,
+      passed,
+      total: test.length,
+      finds: { passed: test.filter((r) => r.pass && r.expect === "find").length, total: test.filter((r) => r.expect === "find").length },
+      trained: results.filter((r) => r.split === "train" && r.pass).length,
+      failures: results.filter((r) => !r.pass),
+    };
+  });
+}
+
+/**
+ * Where each query's own item stands now: { items: { id: sha }, ranks: { key: { gold, rank, within,
+ * above } } }. A key is <item>/<case> for a find case and the row id for a frozen bank row.
+ */
+export function goldRanks(index, items, bank) {
+  const ranks = {};
+  const add = (key, gold, within, query) => {
+    const ids = answerIds(index, query, 20);
+    const at = ids.indexOf(gold);
+    ranks[key] = { gold, rank: at < 0 ? null : at + 1, within, above: at < 0 ? ids.slice(0, within) : ids.slice(0, at) };
+  };
+  for (const item of items) for (const c of casesOf(item)) if (c.expect === "find") add(`${item.id}/${c.id}`, item.id, c.rank_max ?? 3, c);
+  for (const row of bank) if (row.intent === "single" && row.split === "frozen") add(row.id, row.gold[0], 1, row);
+  return { items: Object.fromEntries(index.rows.map((r) => [r.id, r.sha])), ranks };
+}
+
+/**
+ * The queries an added or changed item took from another since `baseline` (a goldRanks result of the
+ * last release): the gold item stood within its rank then, does not now, and a changed item is above it.
+ */
+export function steals(now, baseline) {
+  const changed = new Set(Object.keys(now.items).filter((id) => now.items[id] !== baseline.items[id]));
+  return Object.entries(now.ranks).flatMap(([query, cur]) => {
+    const was = baseline.ranks[query];
+    if (!was || was.gold !== cur.gold || was.rank === null || was.rank > cur.within || (cur.rank !== null && cur.rank <= cur.within)) return [];
+    const by = cur.above.filter((id) => changed.has(id) && id !== cur.gold);
+    return by.length ? [{ query, from: cur.gold, by, was: was.rank, rank: cur.rank }] : [];
+  });
+}
+
+/**
+ * The items whose description now shares a word with fewer of their own find queries than the one at
+ * the last baseline did. Search ranks hardly move on a description, and a host decides from it alone.
+ */
+export function weakened(items, before = {}) {
+  // Nearly every description opens "Use when".
+  const words = (text) => catalogTokens(text).filter((w) => w !== "use" && w !== "when");
+  return items.flatMap((item) => {
+    const old = before[item.id];
+    if (old === undefined || old === item.meta.description) return [];
+    const queries = casesOf(item).filter((c) => c.expect === "find").map((c) => words(c.q));
+    const covered = (description) => {
+      const held = new Set(words(description));
+      return queries.filter((q) => q.some((w) => held.has(w))).length;
+    };
+    const [now, was] = [covered(item.meta.description), covered(old)];
+    return now < was ? [{ id: item.id, now, was, of: queries.length }] : [];
+  });
+}

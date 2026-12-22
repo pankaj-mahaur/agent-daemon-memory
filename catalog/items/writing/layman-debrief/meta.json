@@ -6,7 +6,8 @@
   "summary": "Four plain lines about the work just done. Use when you want the simple version.",
   "description": "A short plain-language digest of what was just done, four lines you can read in ten seconds: what it was, what changed, how to check, what is left for you. Typed only.",
   "use_when": [
-    "you want the simple version of work just done"
+    "you want the simple version of work just done",
+    "you approved or received work you did not really understand and want the result explained"
   ],
   "not_for": [
     {
@@ -18,6 +19,7 @@
       "use": "progress-check"
     }
   ],
+  "keywords": ["plain english", "simple language", "no jargon", "explain simply", "what did you do", "what changed", "too technical", "i am lost", "like a normal person", "everyday words", "did not understand", "short account"],
   "category": "writing",
   "sub": "messages-and-status",
   "tier": "curated",
@@ -59,7 +61,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

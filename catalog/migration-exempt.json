@@ -5,282 +5,246 @@
       "tier": "curated",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "audit-sweep": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "backlog-grooming": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "bake-off": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "bearings": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "commit-ship": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "competitor-teardown": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "docs-update": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "figma-page": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "final-review": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "git-accident-recovery": {
       "tier": "core",
       "rules": [
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "git-etiquette": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "incident": {
       "tier": "curated",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "layman-debrief": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "long-run-continuity": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "nudge-loop": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "preview-share": {
       "tier": "core",
       "rules": [
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "progress-check": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "recon": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "refactor": {
       "tier": "curated",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "research": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "safe-scripted-edits": {
       "tier": "curated",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "security-advisory-triage": {
       "tier": "core",
       "rules": [
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "server-change": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "server-ops-safety": {
       "tier": "core",
       "rules": [
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "session-docs-sync": {
       "tier": "curated",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "ship-it": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "spend-guard": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "spike": {
       "tier": "curated",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "stakeholder-message": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "tidy": {
       "tier": "curated",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "ui-build": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "web-app-security-patterns": {
       "tier": "core",
       "rules": [
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "windows-safe-commands": {
       "tier": "core",
       "rules": [
         "CK-42",
-        "CK-45",
-        "CK-88"
+        "CK-45"
       ]
     },
     "worktree-lifecycle": {
       "tier": "core",
       "rules": [
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     },
     "wrap-up": {
       "tier": "core",
       "rules": [
         "CK-41",
-        "CK-42",
-        "CK-88"
+        "CK-42"
       ]
     }
   }

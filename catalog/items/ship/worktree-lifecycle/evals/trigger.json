@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "worktree-lifecycle",
+  "cases": [
+    {"id":"f1","q":"make a second checkout so I can review while the build runs","expect":"find","style":"direct"},
+    {"id":"n1","q":"what should the branch be called","expect":"not","competitor":"git-etiquette","style":"near-miss"},
+    {"id":"f4","q":"retire the finished worktree and its branch","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"which of my linked checkouts are safe to delete","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"how often should I commit","expect":"not","competitor":"git-etiquette","style":"near-miss"},
+    {"id":"n3","q":"undo a commit that went to the wrong branch","expect":"not","competitor":"git-accident-recovery","style":"near-miss"},
+    {"id":"f5","q":"set up isolated folders for parallel tasks in one repository","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"clear caches and temp files across the machine","expect":"not","competitor":"tidy","style":"near-miss"},
+    {"id":"f6","q":"removing the folder by hand left git believing the checkout still exists","expect":"find","style":"symptom"},
+    {"id":"n4","q":"recover work lost by a forced update","expect":"not","competitor":"git-accident-recovery","style":"near-miss"},
+    {"id":"f7","q":"I cannot switch branches because another directory has it open","expect":"find","style":"symptom"},
+    {"id":"n7","q":"merge conflicts appeared, resolve them file by file","expect":"not","competitor":"safe-scripted-edits","style":"near-miss"},
+    {"id":"f8","q":"work on two branches at once without stashing","expect":"find","style":"goal"},
+    {"id":"f2","q":"sync the long lived worktree with the latest main","expect":"find","style":"direct"},
+    {"id":"n6","q":"commit and push from this folder","expect":"not","competitor":"commit-ship","style":"near-miss"},
+    {"id":"n9","q":"start the server from the other folder and share it","expect":"not","competitor":"preview-share","style":"near-miss"},
+    {"id":"f9","q":"new worktree","expect":"find","style":"terse"},
+    {"id":"n10","q":"try the idea in a throwaway directory","expect":"not","competitor":"spike","style":"near-miss"},
+    {"id":"f10","q":"add worktre for bugfix branch frm main","expect":"find","style":"dictated"},
+    {"id":"n8","q":"hand the unfinished job to the next session","expect":"not","competitor":"long-run-continuity","style":"near-miss"}
+  ]
+}

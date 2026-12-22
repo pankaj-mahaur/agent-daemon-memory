@@ -21,7 +21,7 @@ export const RULES = Object.freeze({ ...FILE_RULES, ...META_RULES, ...TEXT_RULES
 /** Rules that need the private sources: the forge runs them, this check cannot. */
 export const FORGE_ONLY = Object.freeze(["CK-71", "CK-76", "CK-77", "CK-78"]);
 /** Wired with their plainest case only; completed later. */
-export const STUBS = Object.freeze(["CK-90", "CK-91", "CK-92", "CK-95", "CK-96", "CK-97", "CK-98", "CK-99", "CK-112", "CK-119", "CK-121"]);
+export const STUBS = Object.freeze(["CK-98", "CK-99", "CK-112", "CK-119", "CK-121"]);
 
 /** Rules that run but lack a clause of their own, with the clause: a pass does not cover it. */
 export const PARTIAL = Object.freeze({
@@ -30,6 +30,7 @@ export const PARTIAL = Object.freeze({
   "CK-80": "transitions against the released lock other than a return to proposed",
   "CK-82": "the 2 minor release window, the earlier deprecation record of a retired item",
   "CK-87": "the one-time waiver of a stale item",
+  "CK-90": "near-duplicate bodies",
   "CK-94": "one capability listed by bundles of different stacks",
 });
 
@@ -165,8 +166,8 @@ function skippedRules(ctx) {
   if (!ctx.built.committed) skip(["CK-84", "CK-85"], "the tree does not build");
   if (!o.graph) skip(["CK-112", "CK-121"], "stub: no hub or fallback data yet");
   if (!o.journeys) skip(["CK-119"], "stub: no evals/catalog/journeys.json yet");
-  if (!o.thresholds) skip(["CK-92"], "stub: no evals/catalog/thresholds.json yet");
-  if (!o.canaries) skip(["CK-97"], "stub: no canary goldens yet");
+  if (!o.thresholds) skip(["CK-92"], "no evals/catalog/thresholds.json here");
+  if (!o.canaries) skip(["CK-97"], "test/catalog-canaries.test.mjs runs its goldens");
   return skipped;
 }
 

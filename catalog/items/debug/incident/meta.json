@@ -6,7 +6,8 @@
   "summary": "Stabilise production, keep evidence, then fix the cause. Use when users are affected now.",
   "description": "Production is broken for users now: stabilise first, keep evidence, fix the cause, prove it from outside, then write down what happened so it cannot repeat quietly. Typed only.",
   "use_when": [
-    "production is broken for users now"
+    "production is broken for users now",
+    "a live app or API is down, erroring or unreachable and alerts are firing"
   ],
   "not_for": [
     {
@@ -14,6 +15,7 @@
       "use": "server-change"
     }
   ],
+  "keywords": ["outage", "production down", "site is down", "users affected", "errors now", "restore service", "emergency", "broken live", "users cannot", "failing right now", "down", "live system"],
   "category": "debug",
   "sub": "triage",
   "tier": "curated",
@@ -57,7 +59,7 @@
   ],
   "eval": {
     "trigger": "evals/trigger.json",
-    "cases": 0,
+    "cases": 20,
     "last": null,
     "tier_reached": 0
   }

@@ -9,14 +9,17 @@ export const sha256 = (data) => crypto.createHash("sha256").update(data).digest(
 
 export const treeSha = (items) => sha256(Object.keys(items).sort().map((id) => `${id}:${items[id].sha}\n`).join(""));
 
-/** `items` and `bundles` are loaded and valid; `sizes` maps an item id to its body and reference characters. */
-export function buildLock({ items, bundles, sizes, version }) {
+/**
+ * `items` and `bundles` are loaded and valid; `sizes` maps an item id to its body and reference characters.
+ * `data` is what else reaches the shipped files, so that a change of it alone is a changed catalog too.
+ */
+export function buildLock({ items, bundles, sizes, version, data = {} }) {
   const entries = Object.fromEntries(items.map((i) => [i.id, { version: i.meta.version, sha: itemSha(i), size: sizes.get(i.id) }]));
   const sets = Object.fromEntries([...bundles].sort((a, b) => (a.id < b.id ? -1 : 1)).map(({ id, bundle }) => {
     const { version: v, ...rest } = bundle;
     return [id, { version: v, sha: canonicalSha256(rest), size: JSON.stringify(rest).length }];
   }));
-  return { schema: 1, catalog_version: version, tree_sha: treeSha(entries), items: entries, bundles: sets };
+  return { schema: 1, catalog_version: version, tree_sha: treeSha(entries), data_sha: canonicalSha256(data), items: entries, bundles: sets };
 }
 
 /** Findings [{ rule, id, message }] for `lock` against the last release. No released lock: none. */

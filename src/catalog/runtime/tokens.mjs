@@ -15,15 +15,25 @@ export function shortWords(vocab = {}) {
   return new Set([...SHORT, ...fromVocab.filter((w) => w.length === 2)]);
 }
 
-/** A light suffix stemmer: plurals, -ing and -ed. */
+/**
+ * A light suffix stemmer: plurals, -ing and -ed. A doubled consonant and a last "e" go too, so
+ * "commit" and "committed", "merge" and "merged" are one word.
+ */
 export function stem(w) {
+  const base = bare(w);
+  return base.length > 3 && base.endsWith("e") ? base.slice(0, -1) : base;
+}
+
+function bare(w) {
   if (w.length > 4 && w.endsWith("ies")) return `${w.slice(0, -3)}y`;
-  if (w.length > 5 && w.endsWith("ing")) return w.slice(0, -3);
-  if (w.length > 4 && w.endsWith("ed")) return w.slice(0, -2);
+  if (w.length > 5 && w.endsWith("ing")) return single(w.slice(0, -3));
+  if (w.length > 4 && w.endsWith("ed")) return single(w.slice(0, -2));
   if (w.length > 4 && /(?:ss|x|z|ch|sh)es$/.test(w)) return w.slice(0, -2);
   if (w.length > 3 && w.endsWith("s") && !/(?:ss|us|is)$/.test(w)) return w.slice(0, -1);
   return w;
 }
+
+const single = (w) => (/([bdgmnprt])\1$/.test(w) ? w.slice(0, -1) : w);
 
 export function catalogTokens(text, short = shortWords()) {
   return String(text ?? "")

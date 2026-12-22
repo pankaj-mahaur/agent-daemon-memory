@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "windows-safe-commands",
+  "cases": [
+    {"id":"f1","q":"write the install steps so they run in a Windows terminal","expect":"find","style":"direct"},
+    {"id":"n1","q":"list running services on the Ubuntu server","expect":"not","competitor":"server-ops-safety","style":"near-miss"},
+    {"id":"f4","q":"set an environment variable the Windows way","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"chaining commands keeps erroring on the Windows box","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"change permissions under the web root on Linux","expect":"not","competitor":"server-ops-safety","style":"near-miss"},
+    {"id":"n3","q":"plan the production Linux upgrade","expect":"not","competitor":"server-change","style":"near-miss"},
+    {"id":"f5","q":"find and kill what holds a port on a Windows PC","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"which git commands do we use to push","expect":"not","competitor":"git-etiquette","style":"near-miss"},
+    {"id":"f6","q":"it says the term is not recognized as the name of a cmdlet","expect":"find","style":"symptom"},
+    {"id":"n4","q":"bulk rename across the repo with a script","expect":"not","competitor":"safe-scripted-edits","style":"near-miss"},
+    {"id":"f7","q":"backslashes and spaces in the path keep breaking the command on their computer","expect":"find","style":"symptom"},
+    {"id":"n7","q":"free disk space by deleting old folders","expect":"not","competitor":"tidy","style":"near-miss"},
+    {"id":"f8","q":"no copy paste failures for a Windows user","expect":"find","style":"goal"},
+    {"id":"f2","q":"the same script must work when my teammate uses PowerShell 5","expect":"find","style":"direct"},
+    {"id":"n6","q":"run the project and send a link","expect":"not","competitor":"preview-share","style":"near-miss"},
+    {"id":"n9","q":"which terminal emulator is best for Windows","expect":"not","competitor":"research","style":"near-miss"},
+    {"id":"f9","q":"cmd for windows","expect":"find","style":"terse"},
+    {"id":"n10","q":"edit the systemd unit on the host","expect":"not","competitor":"server-ops-safety","style":"near-miss"},
+    {"id":"f10","q":"give me comand for windows laptop not linux one","expect":"find","style":"dictated"},
+    {"id":"n8","q":"does this library load on Windows at all, try it","expect":"not","competitor":"spike","style":"near-miss"}
+  ]
+}
