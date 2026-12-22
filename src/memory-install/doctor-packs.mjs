@@ -16,6 +16,30 @@ import { CODEX_LIMITS, CODEX_TRUST_NOTE, LINE_CONDITIONS, NO_LINES_YET, packGrou
 import { storeIntegrity } from "../packs/stores.mjs";
 import { mapStatus, mapStatusLines } from "../packs/map/status.mjs";
 import { wrappedPointerCount } from "../packs/plan/session.mjs";
+import { gitRoots } from "../hooks/git-root.mjs";
+import { projectBlockStatus } from "../packs/project-setup.mjs";
+import { readLedger } from "./ledger.mjs";
+import { PRODUCT } from "../product.mjs";
+
+/** What the doctor row says for each state of a project's setup block (packs/project-setup.mjs). */
+const BLOCK_NOTES = {
+  absent: () => `not set up in this project: tell your agent "set up the ${PRODUCT.plugin} plugin"`,
+  current: (s) => `up to date in ${s.file}`,
+  outdated: (s) => `the block in ${s.file} is outdated: ask your agent to update it`,
+  edited: (s) => `the block in ${s.file} was edited by hand: it is left as it is`,
+  newer: (s) => `the block in ${s.file} was written by a newer version: upgrade the plugin`,
+  refused: (s) => `the block can't be managed here: ${s.reason}`,
+};
+
+/** → { host, note } for this folder, or null: no project, or neither host has the product. */
+function projectBlockRow(ctx, cwd, codexSet) {
+  const env = ctx.env ?? process.env;
+  const host = claudePluginEnabled(ctx.home, env) || readLedger(ctx.root).hosts?.["claude-code"] ? "claude-code" : codexSet ? "codex" : null;
+  if (!host) return null;
+  const s = projectBlockStatus({ cwd, env, home: ctx.home, host });
+  // Outside a git work tree a folder with no block is not worth a row.
+  return s && (s.state !== "absent" || gitRoots(cwd)) ? { host, note: BLOCK_NOTES[s.state](s) } : null;
+}
 
 /**
  * @param {object} ctx   the installer's context (root, home, env)
@@ -47,6 +71,13 @@ export async function packsChecks(ctx, { cwd = process.cwd(), codexTrust = [], c
   // shell wrapper has another parent than the server, so the pointer cannot bind and the server keeps the session id from its own start.
   const wrapped = wrappedPointerCount(ctx.root);
   if (wrapped) add("packs.plan-pointer", false, `the plan tools cannot follow a /clear or a resume in ${wrapped} project${wrapped === 1 ? "" : "s"}: the session-start hook runs under a shell wrapper, so its pointer cannot bind to the server (the session id from the server's start is used, and after a /clear a plan may be bound to the earlier session; the typed approve still works). Use the plugin's hooks (exec form) without a wrapper`, undefined, true);
+
+  try {
+    const block = projectBlockRow(ctx, cwd, codexSet);
+    if (block) add("project.block", true, block.note, block.host);
+  } catch {
+    // a folder that can't be read adds no row
+  }
 
   if (enabled) {
     // The project map: whether the user accepted this version (an unaccepted or changed map is not shown at session start).

@@ -222,6 +222,8 @@ store, driver or hook code (about 17-20 ms to import in a fresh process, Linux):
 (activeContext.md, MEMORY.md, then the other .md files sorted), `memoryFolder(cwd)` (async,
 no side effects), `HOST_IDS`, `hostId(name)`. ad's prompt-submit capture
 (`user-prompt-extract`) is a step of the `prompt.submit` route, so `dispatchHook` runs it.
+`stripManaged` and `hasManaged` also cover the [project setup block](install.md#set-up-a-project)
+(`agent-daemon-memory:start|end`, markers at the start of a line), so importers and rule counts skip it.
 
 ## dispatchHook, runHook, runCli, startServer
 

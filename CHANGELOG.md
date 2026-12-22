@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Set up a project with one sentence.** With the Claude Code plugin, tell your agent "set up the
+  agent-daemon-memory plugin": it shows a short block and adds it to the project's `CLAUDE.md`, saying
+  when to search memory, plan, verify and wrap up, for the features you have. The same sentence updates
+  it; ask to remove it any time. Only the bytes between its markers change, lines you added there go only
+  if you say so, and your user-level instruction folders are never written. `packs project-setup` shows
+  the block without writing, `packs project-apply` writes it ([install](docs/install.md#set-up-a-project)).
+- `doctor` shows the block's state (`project.block`) and `uninstall` says where a block stays.
+- The memory skill's description starts with the setup request and no longer lists the tool names. The
+  setup section ships in the Claude Code plugin only.
+- A rule accepted from a wrap-up is now placed before a marked block that follows its section, not after
+  it. `stripManaged` also strips the setup block.
 - Catalog groundwork (in development, nothing reads it yet): `catalog/` holds the 36 content pack items with a build and a check, and the npm package and the Claude Code plugin carry the built data under `catalog/`. See [docs/catalog.md](docs/catalog.md).
 - The personal-content lint also reads `catalog/` and `.jsonl`, `.tsv` and `.txt` files, finds a private term inside a hyphen, underscore, camelCase or otherwise joined name, and keeps the `catalog-` prefix for the catalog's own skills.
 - The preview packs' 25 typed recipes now end by handing lessons to wrap-up.

@@ -93,6 +93,7 @@ test("P5.4: VS Code (the portable Copilot file) and Gemini CLI (user settings): 
   fs.mkdirSync(path.dirname(skillsIndex), { recursive: true });
   fs.writeFileSync(skillsIndex, '{"version":1,"user":[],"projects":{}}\n');
   assert.equal(await uninstall({ ctx: t.ctx }), 0, t.text());
+  assert.match(t.text(), /markers in CLAUDE\.md or AGENTS\.md/, "uninstall says where a project's setup block stays");
   assert.equal(fs.readFileSync(path.join(t.h, ".copilot", "mcp-config.json"), "utf8"), vscodeText);
   assert.equal(fs.existsSync(skillsIndex), false, "uninstall leaves no skills index");
   assert.equal(fs.readFileSync(path.join(t.h, ".gemini", "settings.json"), "utf8"), geminiText);

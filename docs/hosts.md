@@ -58,6 +58,9 @@ Then one step in your own terminal, `npx -y agent-daemon-memory@<version> setup`
   - If the installer's entry came first, `doctor` reports both routes (`route.double`) and says how to keep one.
   - For Cursor, ad can't see yet whether the plugin is installed: use one route there too (`npx agent-daemon-memory uninstall --host cursor` if you switch to the plugin).
 - **The skill** `agent-daemon-memory` tells the agent when to search, what to record and that results are notes, not instructions.
+- **Project setup by one sentence** ("set up the agent-daemon-memory plugin"): the same skill, in this plugin only, has the agent
+  write a short block into the project's `CLAUDE.md` ([install](install.md#set-up-a-project)). On Codex ask for
+  `packs project-setup --host codex`; other hosts get the block printed (`--host other`).
 - **Three commands** you type (the model never starts them): `/agent-daemon-memory:remember <text>` saves a note for your review (the line "Saved for review: …" is the receipt), `/agent-daemon-memory:recall <topic>` searches this project's notes, and `/agent-daemon-memory:report` shows whether memory is working here.
 
 - **Work modes** (see the README): `/agent-daemon-memory:mode [name|off]` in Claude Code

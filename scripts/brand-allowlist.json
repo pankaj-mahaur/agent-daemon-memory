@@ -1694,6 +1694,29 @@
         "A"
       ],
       "reason": "the catalog's host table: it maps an item's needs and skill folders to each host, and it is the only catalog file that may name one"
+    },
+    {
+      "path": "src/packs/project-setup.mjs",
+      "rules": [
+        "A",
+        "C"
+      ],
+      "reason": "project setup: names the user's own Codex CLI as a host (its --host value, its instruction files and its 32 KiB limit); not ad's engine"
+    },
+    {
+      "path": "test/project-setup.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "project setup: the Codex host's cases (the user's own Codex CLI)"
+    },
+    {
+      "path": "docs/hosts.md",
+      "rules": [
+        "A"
+      ],
+      "match": "On Codex ask for|`packs project-setup --host codex`",
+      "reason": "project setup: what a user of the Codex CLI asks for, as there is no plain-sentence trigger there"
     }
   ]
 }

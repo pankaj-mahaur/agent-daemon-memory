@@ -122,14 +122,28 @@ export function writeServer(dir, version) {
   return c.files.length + 6;
 }
 
+// The parts of the memory skill that only Claude Code gets (project setup): its `packs.mjs` path and
+// CLAUDE.md wording are wrong everywhere else, and a "set up" there would write a
+// file the host may never read. Each cut must be found, so a reworded skill can't ship them by accident.
+const CLAUDE_ONLY = [
+  [/Use when the user asks to set up, update or remove this plugin [^"]*?CLAUDE\.md\. Also use when /, "Use when "],
+  [/^## Set up, update or remove this plugin in a project\r?\n[\s\S]*?(?=^## )/m, ""],
+];
+export function withoutProjectSetup(text) {
+  return CLAUDE_ONLY.reduce((s, [cut, put]) => {
+    if (!cut.test(s)) throw new Error(`the memory skill has no part matching ${cut}: update CLAUDE_ONLY`);
+    return s.replace(cut, put);
+  }, text);
+}
+
 // The one public skill, from the repo's source only (never the user's skill library:
 // accepted skills are personal and stay out of public packages).
-function writeSkill(pluginDir) {
+function writeSkill(pluginDir, { claude }) {
   const dest = path.join(pluginDir, "skills", PRODUCT.skill);
   // SKILL.md only: nothing else in that folder (a local note) can reach a public package.
   for (const f of renderSkill("claude-code", path.dirname(SKILL)).filter((x) => x.path === "SKILL.md")) {
     fs.mkdirSync(path.dirname(path.join(dest, f.path)), { recursive: true });
-    fs.writeFileSync(path.join(dest, f.path), f.bytes);
+    fs.writeFileSync(path.join(dest, f.path), claude ? f.bytes : withoutProjectSetup(f.bytes.toString("utf8")));
   }
 }
 
@@ -206,8 +220,8 @@ export function writeAgents(pluginDir, { src = AGENTS_SRC } = {}) {
   return written;
 }
 
-function writeCommon(pluginDir, version) {
-  writeSkill(pluginDir);
+function writeCommon(pluginDir, version, { claude = false } = {}) {
+  writeSkill(pluginDir, { claude });
   writeServer(path.join(pluginDir, "server"), version);
   fs.copyFileSync(path.join(REPO, "LICENSE"), path.join(pluginDir, "LICENSE"));
 }
@@ -255,6 +269,8 @@ ${pinnedCommand("setup", version)}
 \`\`\`
 
 Until you run it, the plugin says so once a week at session start.
+
+Then, in a project, tell your agent: *set up the ${PRODUCT.package} plugin*. It shows you a short block for the project's CLAUDE.md that says when to search memory, plan, verify and wrap up, and adds it when you agree. The same sentence updates it; ask it to remove it any time.
 
 ## Commands
 
@@ -398,7 +414,7 @@ function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code",
       PreCompact: [{ hooks: [claudeHook_("pre.compact", 5)] }],
     },
   });
-  writeCommon(plugin, version);
+  writeCommon(plugin, version, { claude: true });
   writeCommandSkills(plugin, version);
   writeVerifyPackSkills(plugin);
   writeVerifyPackReferences(plugin);
