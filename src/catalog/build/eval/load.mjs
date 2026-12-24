@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { loadIndex } from "../../runtime/index.mjs";
+import { isPacked, unpack } from "../../runtime/packed.mjs";
 import { buildCatalog, packageVersion } from "../build.mjs";
 import { loadCatalog } from "../load.mjs";
 import { sha256 } from "../lock.mjs";
@@ -43,7 +44,7 @@ const MEASURING = ["../../runtime/index.mjs", "../../runtime/search.mjs", "../..
 export function searchSha(catalogDir, { version = packageVersion() } = {}) {
   const { files } = buildCatalog(catalogDir, { version });
   return sha256(JSON.stringify([
-    ["postings.json", "synonyms.json", "vocab.json"].map((name) => files.get(name).toString("utf8")),
+    ["postings.json.gz", "synonyms.json", "vocab.json"].map((name) => (isPacked(name) ? unpack(files.get(name)) : files.get(name)).toString("utf8")),
     loadCatalog(catalogDir).items.filter((i) => i.trigger).map((i) => [i.id, i.trigger]),
     MEASURING.map((file) => fs.readFileSync(new URL(file, import.meta.url), "utf8").replace(/\r\n/g, "\n")),
   ]));

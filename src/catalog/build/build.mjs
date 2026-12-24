@@ -1,5 +1,6 @@
 // buildCatalog(srcDir): sources in, bytes out. Writes nothing; any finding aborts the whole build.
-// The same tree and version always give the same bytes (sorted keys, codepoint order, no clock).
+// The same tree and version always give the same content (sorted keys, codepoint order, no clock),
+// and on one Node build the same bytes: the packed files' compressed bytes are its zlib's.
 import fs from "node:fs";
 import { canonicalJson } from "../../memory-install/ledger2.mjs";
 import { loadCatalog } from "./load.mjs";
@@ -11,6 +12,8 @@ import { buildPostings, buildRelations, card, sizeOf } from "./index.mjs";
 import { buildNotices } from "./notices.mjs";
 import { buildFallback } from "./fallback.mjs";
 import { injectionFindings } from "./lint-text.mjs";
+import { LINE_BREAKS } from "../runtime/hosts.mjs";
+import { isPacked, pack } from "../runtime/packed.mjs";
 
 /** The version the published package carries; the only thing in the output that is not from the tree. */
 export const packageVersion = () => JSON.parse(fs.readFileSync(new URL("../../../package/package.json", import.meta.url), "utf8")).version;
@@ -46,6 +49,8 @@ export function treeFindings(tree) {
     const subs = tree.taxonomy.categories[meta.category]?.subs;
     if (!subs) add("CK-31", id, `${meta.category} is not a category`);
     else if (!Object.hasOwn(subs, meta.sub)) add("CK-31", id, `${meta.sub} is not a sub of ${meta.category}`);
+    // A value is written on one line of an installed file's front matter: a break in it would add keys.
+    for (const [key, value] of Object.entries(front)) if (LINE_BREAKS.test(String(value))) add("CK-23", id, `item.md front matter ${key} is not one line`);
     if (shape.length) continue;
 
     const links = LINK_KEYS.flatMap((k) => meta.links?.[k] ?? []);
@@ -142,7 +147,7 @@ export function buildCatalog(srcDir, { version = packageVersion(), screen = true
 
   const out = {
     "rows.jsonl": rows.map(oneLine).join(""),
-    "postings.json": oneLine(postings),
+    "postings.json.gz": oneLine(postings),
     "relations.json": oneLine(relations),
     "bundles.json": oneLine({ schema: 1, bundles: [...bundles].sort((a, b) => (a.id < b.id ? -1 : 1)).map((b) => b.bundle) }),
     "taxonomy.json": oneLine(tree.taxonomy),
@@ -155,13 +160,16 @@ export function buildCatalog(srcDir, { version = packageVersion(), screen = true
   };
   for (const [spdx, text] of Object.entries(notices.licenses)) out[`notices/licenses/${spdx}.txt`] = text;
   // One shard per category, so a content release touches few files. `body` is the whole item.md:
-  // with `meta` and `refs` it is what the lock hash covers, so a served item can be checked.
+  // with `meta` and `refs` it is what the lock hash covers, so a served item can be checked. `eval` is
+  // the source tree's bookkeeping: nothing reads it from a shard, and the hash leaves it out.
   for (const item of items) {
-    const name = `shards/${item.meta.category}.jsonl`;
-    out[name] = (out[name] ?? "") + oneLine({ id: item.id, meta: item.meta, body: item.itemMd, refs: item.refs });
+    const name = `shards/${item.meta.category}.jsonl.gz`;
+    const { eval: _, ...meta } = item.meta;
+    out[name] = (out[name] ?? "") + oneLine({ id: item.id, meta, body: item.itemMd, refs: item.refs });
   }
 
-  const files = new Map(Object.entries(out).map(([name, text]) => [name, Buffer.from(text, "utf8")]));
+  // A name that ends .gz ships packed; every hash below is of the bytes as they ship.
+  const files = new Map(Object.entries(out).map(([name, text]) => [name, isPacked(name) ? pack(text) : Buffer.from(text, "utf8")]));
   const sorted = (map) => new Map([...map].sort(([a], [b]) => (a < b ? -1 : 1)));
   const shipped = sorted(files);
   files.set("catalog.json", Buffer.from(oneLine({

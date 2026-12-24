@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "catalog_version": "3.5.1",
-  "tree_sha": "942886382bd0f78bc19bdc54a62d281590ca68088f00efe0d00bb85a06513af0",
+  "tree_sha": "6816c1f6b036b78775937c51ef02ebef1e962e1ff2c78fb714cf182a48f60604",
   "data_sha": "9f16c0edcb041f05f3d3eb186568fc8b3575e59adea7702eb5a5fef4405b79f2",
   "items": {
     "adopt-repo": {
@@ -61,7 +61,7 @@
     },
     "git-etiquette": {
       "version": 1,
-      "sha": "4318396c71022e1eb826d410e225384f9f15b1ce1d4326f9e498bd7f62d55563",
+      "sha": "49d5408958acc0aa13af415bdf56565cc316d0854f0d3cf6dea852ec72bedf6f",
       "size": 3855
     },
     "incident": {
@@ -121,7 +121,7 @@
     },
     "server-change": {
       "version": 1,
-      "sha": "1646399194cdb7c5a301f9deadacf37955d9a4f26db723f584cac6851eb27fe3",
+      "sha": "697a37d3b33796c7b4b4acbcd2ff8fc9479b19c7684f82a77644bf6411b0b47e",
       "size": 4720
     },
     "server-ops-safety": {
@@ -176,7 +176,7 @@
     },
     "worktree-lifecycle": {
       "version": 1,
-      "sha": "0bd429286bd7765b38b2bce07c44d8da79be922f8c70f2c26f22d10447d0ccb7",
+      "sha": "28fd16e481cfb82b26b77973410f9c342b174eaa42783939ab6925cf9f8c2bef",
       "size": 3278
     },
     "wrap-up": {

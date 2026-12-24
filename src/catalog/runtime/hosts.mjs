@@ -4,6 +4,7 @@
 // other host is "built, acceptance pending", so nothing is claimed for it.
 import path from "node:path";
 import { claudeConfigDir, codexHomeDir } from "../../env/host-dirs.mjs";
+import { CatalogDataError } from "./index.mjs";
 
 export const NEEDS = Object.freeze(["subagents", "worktrees", "shell", "git", "web", "browser", "mcp", "hooks"]);
 /** "probe": depends on the machine or a connected tool, so say what to check and claim nothing. */
@@ -100,12 +101,17 @@ export const projectAgents = (id) => host(id) !== HOSTS.codex;
 /** Whether an agent file of this host can limit the tools it uses. */
 export const limitsTools = (id) => host(id) !== HOSTS.codex;
 
+/** A control character or a line separator: none belongs in a value written on one line. */
+export const LINE_BREAKS = /[\u0000-\u0008\u000a-\u001f\u007f-\u009f\u2028\u2029]/;
+
 /**
  * An agent's one file as this host reads it. `body` has its links resolved and ends with one newline,
  * `stamp` says which catalog version it is. The second host drops an agent with a key it does not
  * know and takes no tool list, so the list is said in the instructions.
  */
 export function agentFile(id, { as, description, tools, model, body, stamp, comment }) {
+  // Written raw into the front matter, where a line break would give the file keys of its own.
+  for (const [key, value] of Object.entries({ tools, model })) if (value && LINE_BREAKS.test(String(value))) throw new CatalogDataError(`catalog item ${as}: its ${key} is not one line, so nothing is written`);
   if (!limitsTools(id)) {
     const limit = tools ? `This host does not limit tools for an agent: use only ${tools}.\n\n` : "";
     return { path: `${as}.toml`, text: `# ${comment}\nname = ${JSON.stringify(as)}\ndescription = ${JSON.stringify(description)}\ndeveloper_instructions = ${JSON.stringify(limit + body)}\n` };

@@ -8,6 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { selfProtect } from "../src/hooks/self-protect.mjs";
 import { selfProtectTriggered } from "../src/hooks/tool-before.mjs";
+import { loosensPackSetting, PACK_SETTING_DEFS } from "../src/packs/settings.mjs";
 
 const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "ad-cat-sp-")));
 for (const k of ["AD_ROOT", "CLAUDE_PROJECT_DIR"]) delete process.env[k];
@@ -106,4 +107,55 @@ test("the catalog's script, run by its own path, is judged as the catalog comman
   }
   // Somebody's own file of that name is not the product's.
   each([`node ${path.join(proj, "bin", "catalog.mjs")} install orchard-check`], "allow", o);
+});
+
+// The other commands a plugin or the package runs from a script of its own.
+const PLUGIN = path.join(home, ".claude", "plugins", "cache", "m", "agent-daemon-memory", "9.9.9");
+const PKG = path.join(home, "node_modules", "agent-daemon-memory");
+const PACK_FORMS = ["agent-daemon-memory packs", ...[path.join(PLUGIN, "server", "packs.mjs"), path.join(PLUGIN, "server", "bin", "packs.mjs"), path.join(PKG, "dist", "bin", "packs.mjs")].map((s) => `node ${s}`)];
+
+test("the packs' own-terminal verbs are denied, by the command and by its script", () => {
+  const o = { folders: [PLUGIN, PKG] };
+  const writes = ["off", "config plan.gate=off", "config handoff.inject=on catalog.serve=on", "handoff rm", "handoff rm --all", "handoff config handoff.draft=off", "map accept", "map adopt"];
+  const open = ["status --json", "config", "plan review", "handoff save", "handoff pin", "handoff show", "map check", "map adopt --check", "skills stats", "project-setup", "project-apply --expect 0123456789ab", "config plan.gate=block"];
+  for (const cli of PACK_FORMS) {
+    each(writes.map((w) => `${cli} ${w}`), "deny", o);
+    each(open.map((w) => `${cli} ${w}`), "allow", o);
+    each([`${cli} config plan.gate=$MODE`], "deny", o);
+  }
+});
+
+test("a switch may be set from an agent's shell only when the command itself counts it as tightening", () => {
+  for (const [key, def] of Object.entries(PACK_SETTING_DEFS)) {
+    for (const value of def.values) assert.equal(bash(`agent-daemon-memory packs config ${key}=${value}`), loosensPackSetting(key, value) ? "deny" : "allow", `${key}=${value}`);
+  }
+});
+
+test("removing what the history import found is denied through the report's script too", () => {
+  const o = { folders: [PLUGIN, PKG] };
+  const script = `node ${path.join(PLUGIN, "server", "report.mjs")}`;
+  each([`${script} --purge`, `${script} --purge=all`], "deny", o);
+  each([script, `${script} --days 30`], "allow", o);
+});
+
+test("a command's script behind a folder the check cannot follow is still judged by what it would do", POSIX, () => {
+  const o = { folders: [PLUGIN, PKG] };
+  const writes = ["packs.mjs off", "packs.mjs config plan.gate=off", "packs.mjs handoff rm --all", "catalog.mjs install orchard-check --yes", "report.mjs --purge"];
+  const reads = ["packs.mjs status --json", "packs.mjs config plan.gate=block", "catalog.mjs find drifting weights", "report.mjs --days 30"];
+  const lines = [
+    (s) => `cd "$CLAUDE_PLUGIN_ROOT" && node server/${s}`,
+    (s) => `cd $X && node ${s}`,
+    (s) => `cd $X && node ./${s}`,
+    (s) => `cd "$X" && node dist/bin/${s}`,
+    (s) => `node $CLAUDE_PLUGIN_ROOT/server/${s}`,
+    (s) => `node "\${CLAUDE_PLUGIN_ROOT}/server/"${s}`,
+    (s) => `node $X/${s}`,
+    (s) => `$CLAUDE_PLUGIN_ROOT/server/${s}`,
+  ];
+  for (const line of lines) {
+    each(writes.map(line), "deny", o);
+    each(reads.map(line), "allow", o);
+  }
+  // Somebody's own file of that name, in a folder of their own, is not the product's.
+  each(["cd $X && node tools/packs.mjs off", "node $X/tools/packs.mjs off", `node ${path.join(proj, "server", "packs.mjs")} off`], "allow", o);
 });

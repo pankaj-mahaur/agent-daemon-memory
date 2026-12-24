@@ -2,6 +2,7 @@
 // an error. Shape only: what needs the whole tree (links, vocabulary, text) is checked elsewhere.
 // A finding is { rule, message }; `rule` is the check id the catalog's rule list gives it.
 import { NEEDS } from "../runtime/hosts.mjs";
+import { UNPACKED_MAX } from "../runtime/packed.mjs";
 
 export const KINDS = Object.freeze(["skill", "workflow", "preset", "agent", "template", "learning", "rule", "reference"]);
 export const SKILL_LIKE = Object.freeze(["skill", "workflow", "preset", "agent"]);
@@ -31,16 +32,19 @@ export const LIMITS = Object.freeze({
   categories: 24,
   items: 800,
   sourceBytes: 8 * KB * KB,
+  // The whole catalog: as it lies on disk, and with its packed files unpacked.
   totalBytes: 8 * KB * KB,
+  unpackedBytes: UNPACKED_MAX,
   growthBytes: 3 * KB * KB,
   files: Object.freeze({
     "catalog.json": 4 * KB,
     "rows.jsonl": 600 * KB,
-    "postings.json": 1.5 * KB * KB,
+    "postings.json.gz": KB * KB,
     "relations.json": 100 * KB,
     "bundles.json": 120 * KB,
     SHA256SUMS: 8 * KB,
   }),
+  // The text of one shard, unpacked.
   shardBytes: 700 * KB,
   shards: 24,
   copiedBytes: 250 * KB,

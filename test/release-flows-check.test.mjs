@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { crc32, deflateRawSync, gzipSync } from "node:zlib";
-import { checkRelease, dependencyRange, flowsHits, readTgz, readZip } from "../scripts/release-flows-check.mjs";
+import { checkRelease, dependencyRange, entryText, flowsHits, readTgz, readZip } from "../scripts/release-flows-check.mjs";
 import { build as buildHosts, flowsDependencyRange } from "../scripts/build-host-packages.mjs";
 import { build as buildPackage } from "../scripts/build-memory-package.mjs";
 
@@ -302,4 +302,13 @@ test("release-memory.yml runs the flows check on the built artifacts, before the
   const upload = y.indexOf("uses: actions/upload-artifact");
   assert.ok(build > 0 && check > build && upload > check, "build → flows check → upload");
   assert.doesNotMatch(y, /Nothing of flows|nothing of the flows layer/i, "the old 'no flows' wording is gone");
+});
+
+test("a packed catalog file is read through, and one that does not unpack is left to the catalog check", () => {
+  const text = "a line of shipped text\n";
+  const name = "package/dist/catalog/shards/debug.jsonl.gz";
+  assert.equal(entryText(name, gzipSync(text)), text);
+  assert.equal(entryText(name, Buffer.from("cut")), "");
+  assert.equal(entryText("package/dist/other/a.gz", gzipSync(text)), "", "only the catalog's own files");
+  assert.equal(entryText("a.txt", Buffer.from(text)), text);
 });

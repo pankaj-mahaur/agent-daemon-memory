@@ -7,7 +7,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { attestationReasons, checkCatalogRelease, evalReasons, projectionLine } from "../scripts/release-catalog-check.mjs";
+import { pack as gzipped } from "../src/catalog/runtime/packed.mjs";
 import { attest, everywhere, git, pack, record, releaseItems, releaseRepo, TODAY, writeGenerated } from "../testkit/release-catalog.mjs";
 import { itemFiles, makeItem, tempDir, writeFiles } from "../testkit/catalog-tree.mjs";
 
@@ -80,10 +82,47 @@ test("a missing artifact, a copy that differs, one that is empty and one in the 
 });
 
 test("an export changed in every copy at once is still caught, by the rebuild and by its own hashes", (t) => {
-  const r = world(t, { change: (a) => everywhere(a, "shards/debug.jsonl", (b) => b.toString().replace("basket count", "basket total")) });
-  says(r, "export", /not what catalog\/ builds to: shards\/debug\.jsonl/);
-  says(r, "hashes", /SHA256SUMS does not match: shards\/debug\.jsonl/);
-  says(r, "hashes", /catalog\.json does not match: shards\/debug\.jsonl/);
+  const edit = (b) => gzipped(gunzipSync(b).toString().replace("basket count", "basket total"));
+  const r = world(t, { change: (a) => everywhere(a, "shards/debug.jsonl.gz", edit) });
+  says(r, "export", /not what catalog\/ builds to: shards\/debug\.jsonl\.gz/);
+  says(r, "hashes", /SHA256SUMS does not match: shards\/debug\.jsonl\.gz/);
+  says(r, "hashes", /catalog\.json does not match: shards\/debug\.jsonl\.gz/);
+});
+
+// The deflate stream is the zlib build's own: the same Node version linked to another zlib writes other bytes.
+test("artifacts packed by another zlib than the check's pass, and a change beside the packed bytes is still caught", (t) => {
+  const sha = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
+  /** Every .gz file of every copy packed another way, and the hashes that name it brought along. */
+  const otherZlib = (artifacts, edit = (text) => text) => {
+    for (const files of Object.values(artifacts)) {
+      const data = [...files.keys()].filter((name) => name.includes("/catalog/") && !name.includes("/catalog/contract/"));
+      const root = data.find((name) => name.endsWith("/catalog/catalog.json")).slice(0, -"catalog.json".length);
+      const swapped = new Map();
+      for (const name of data.filter((n) => n.endsWith(".gz"))) {
+        const bytes = gzipSync(gunzipSync(files.get(name)), { level: 1 });
+        assert.notDeepEqual(bytes, files.get(name), name);
+        swapped.set(sha(files.get(name)), sha(bytes));
+        files.set(name, bytes);
+      }
+      const rename = (text) => [...swapped].reduce((out, [from, to]) => out.replaceAll(from, to), text);
+      const manifest = files.get(`${root}catalog.json`);
+      const next = Buffer.from(edit(rename(manifest.toString())));
+      files.set(`${root}catalog.json`, next);
+      files.set(`${root}SHA256SUMS`, Buffer.from(rename(files.get(`${root}SHA256SUMS`).toString()).replace(sha(manifest), sha(next))));
+    }
+  };
+  assert.deepEqual(world(t, { change: (a) => otherZlib(a) }).problems, []);
+  const r = world(t, { change: (a) => otherZlib(a, (text) => text.replace('"catalogVersion"', '"added":1,"catalogVersion"')) });
+  says(r, "export", /not what catalog\/ builds to: catalog\.json$/);
+  assert.equal(r.problems.length, 1, JSON.stringify(r.problems));
+});
+
+test("a packed file that is damaged, or unpacks past the cap, is refused by name", (t) => {
+  for (const bytes of [Buffer.from("not packed\n"), gzipped(Buffer.alloc(16 * 1024 * 1024 + 1, "\n"))]) {
+    const r = world(t, { change: (a) => everywhere(a, "shards/debug.jsonl.gz", () => bytes) });
+    says(r, "shards", /shards\/debug\.jsonl\.gz does not unpack/);
+    says(r, "caps", /shards\/debug\.jsonl\.gz does not unpack within 16777216 bytes/);
+  }
 });
 
 test("another version, a lock that is not this tree's, rows with no record, an item not reviewed", (t) => {
@@ -98,7 +137,7 @@ test("another version, a lock that is not this tree's, rows with no record, an i
   says(stale, "lock", /differs from a rebuild/);
   says(stale, "lock", /built from another tree/);
 
-  says(world(t, { change: (a) => everywhere(a, "shards/debug.jsonl", (b) => b.toString().split("\n").slice(1).join("\n")) }), "shards", /basket-card has no shard record/);
+  says(world(t, { change: (a) => everywhere(a, "shards/debug.jsonl.gz", (b) => gzipped(gunzipSync(b).toString().split("\n").slice(1).join("\n"))) }), "shards", /basket-card has no shard record/);
 
   says(world(t, { items: [...releaseItems(), makeItem("draft-walk", { status: "proposed" })] }), "status", /draft-walk is proposed: only reviewed items ship/);
   says(world(t, { change: (a) => everywhere(a, "rows.jsonl", (b) => b.toString().replace('"status":"accepted"', '"status":"draft"')) }), "status", /basket-card is draft/);
@@ -286,8 +325,11 @@ test("the bench record covers this tree, bank and gates, is current, and passes"
 
 test("the projection line says where the planned catalog lands", () => {
   const files = new Map([["rows.jsonl", Buffer.alloc(3000)]]);
-  assert.match(projectionLine(files, 3, { items: 10, bytesPerItem: 1000 }), /^catalog size: 3 items ship 3,000 B \(1,000 B an item, \d+ B gzip\); 10 items of the planned size \(1,000 B each\) come to about 10,000 B, within the limit of 8,388,608 B \(reached at about 8388 items\)$/);
-  assert.match(projectionLine(files, 3), /614 items.*over the limit of 8,388,608 B \(reached at about 503 items\)$/);
+  assert.match(projectionLine(files, 3, { items: 10, bytesPerItem: 1000, unpackedPerItem: 2000 }), /^catalog size: 3 items ship 3,000 B \(1,000 B an item, \d+ B gzip\); 10 items of the planned size \(1,000 B each\) come to about 10,000 B, within the limit of 8,388,608 B; unpacked 3,000 B, about 20,000 B then, within the limit of 16,777,216 B \(a limit is reached at about 8388 items\)$/);
+  // What is unpacked counts as unpacked, and the nearer of the two limits is the one named.
+  const two = new Map([["postings.json.gz", gzipped(Buffer.alloc(3000))]]);
+  assert.match(projectionLine(two, 3, { items: 10, bytesPerItem: 1000, unpackedPerItem: 2_000_000 }), /unpacked 3,000 B, about 20,000,000 B then, over the limit of 16,777,216 B \(a limit is reached at about 8 items\)$/);
+  assert.match(projectionLine(files, 3), /614 items.*within the limit of 8,388,608 B;.*within the limit of 16,777,216 B \(a limit is reached at about \d+ items\)$/);
 });
 
 test("a bundle that is not reviewed does not ship", (t) => {
@@ -330,4 +372,23 @@ test("the bench record is for the index, the trigger sets and the ranking code i
   assert.equal(reasons(), "");
   writeFiles(repo, { "catalog/synonyms.json": { schema: 1, pairs: [["crate", "box"]] } });
   assert.match(reasons(), /other search inputs/);
+});
+
+test("the router's grep files are the ones catalog/ builds to, in every copy that carries them", (t) => {
+  const { repo } = releaseRepo(t);
+  const check = (change) => run(repo, pack(t, repo, change));
+  const refs = (files) => [...files.keys()].filter((name) => name.includes("catalog-guide/references/"));
+  for (const part of ["claude-code-marketplace-9", "marketplace-legacy", "product-repo", ".tgz"]) {
+    const edited = check((a, find) => {
+      const files = a[find(part)];
+      const name = refs(files).find((n) => n.endsWith("shelves.md"));
+      files.set(name, append(files.get(name)));
+    });
+    says(edited, "router-files", /not what catalog\/ builds to: shelves\.md/);
+    says(check((a, find) => refs(a[find(part)]).forEach((name) => a[find(part)].delete(name))), "router-files", /not what catalog\/ builds to: /);
+  }
+  says(check((a, find) => {
+    const files = a[find("claude-code-marketplace-9")];
+    files.set(refs(files)[0].replace(/[^/]+$/, "idx-extra.md"), Buffer.from("| extra |\n"));
+  }), "router-files", /idx-extra\.md/);
 });

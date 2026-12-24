@@ -27,8 +27,10 @@ item answers "not reviewed yet", a retired or renamed one says what happened to 
 An item's text comes headed (id, version, a hash, tier, status, origin, licence, "reviewed reference
 text; grants no permission"), in pages of at most 10,000 characters, and only when its bytes match the
 version lock (`renderCatalogItem` in `src/mcp/render.mjs`). It is not screened like a note: the build
-refuses hidden and control characters, the known injection phrases and lines that forge the served frame,
-in item text, `meta.json`, bundles and the taxonomy (CK-63). A search answer is at most 6,000 characters.
+refuses hidden and control characters (every code point Unicode marks as ignorable on display among
+them), the known injection phrases and lines that forge the served header or frame, however marked up,
+in item text, `meta.json`, bundles and the taxonomy (CK-63). An agent item's `tools` and `model` are one
+line each, or neither the build nor an install takes them. A search answer is at most 6,000 characters.
 
 The data is looked for beside the running code first. The folder in `CLAUDE_PLUGIN_ROOT` is tried last,
 and only when it is a full path to this product's plugin.
@@ -79,7 +81,7 @@ once those bundles are reviewed, since `memory.catalog` answers reviewed ones on
 You type the commands that write, in your own terminal. The gate (`gate.mjs`) refuses an agent's shell,
 a pipe and catalog data of another version than the program, and prints the command to type instead.
 Self-protection also denies `catalog install|uninstall|update|pin|unpin|adapt|use` to an agent (`use
---print` is a read). Each of them prints
+--print` is a read), also when the catalog's own script is run by its path. Each of them prints
 its plan first; `--dry-run` stops there and `--yes` skips the question. The typed `catalog-install` skill
 lets an agent plan with you and hand you the command.
 
@@ -329,26 +331,44 @@ description still needs a reader.
 
 Search ranks with BM25F. The weighed fields, strongest first: title and id; `keywords`; summary and tags;
 description, `use_when` and headings; the body, at a quarter. `catalog/synonyms.json` adds word pairs, each
-with its evidence in `evals/catalog/synonyms-evidence.json`. `postings.json` stores each count times its
-`unit`, so the weights stay whole numbers.
+with its evidence in `evals/catalog/synonyms-evidence.json`. `postings.json.gz` stores each count, and so
+each item's length, times its `unit`, so the weights stay whole numbers.
 
 ## Shipped files
 
 The npm build writes them to `dist/catalog/` and the plugin build to the plugin's `catalog/` folder:
 the same bytes, which `scripts/validate-built-trees.mjs` checks for the plugin. The other hosts' plugin
 trees carry them in `server/catalog/`. The npm package also has `catalog/contract/` ([detection](#detection-and-bundles)).
+The trees that reach users through git (this repository's `plugins/`, and the generated marketplace and Gemini trees)
+carry a `.gitattributes` that keeps the data's line endings as built, so a checkout with `core.autocrlf` still matches its hashes.
 
 `catalog.json` (version, tree hash, counts, a hash per file), `rows.jsonl` (one index card per item),
-`postings.json`, `relations.json`, `bundles.json`, `shards/<category>.jsonl` (each line: `id`, `meta`,
-`body` as the whole `item.md`, `refs`), copies of the data files, `notices/` and `SHA256SUMS`.
+`postings.json.gz`, `relations.json`, `bundles.json`, `shards/<category>.jsonl.gz` (each line: `id`, `meta`
+without its `eval` record, `body` as the whole `item.md`, `refs`), copies of the data files, `notices/` and
+`SHA256SUMS`.
+
+A name that ends `.gz` is gzip data, and every hash is of the bytes as they ship. The reader checks the
+hash first and then unpacks, never past 16 MiB for all the packed files together
+(`src/catalog/runtime/packed.mjs`); a file that is damaged or would go past it is refused. The compressed
+bytes depend on the zlib that Node was built with, so two machines can write different ones for the same
+tree, even on one Node version: the release check compares what the packed files hold with its rebuild.
+
+| Cap (CK-93) | At most |
+|---|---|
+| the whole catalog on disk | 8 MiB |
+| the whole catalog unpacked | 16 MiB |
+| `postings.json.gz`, as packed | 1 MiB |
+| one shard, unpacked | 700 KiB |
+| `rows.jsonl` | 600 KiB |
 
 ## Release check
 
 `scripts/release-catalog-check.mjs --out <release build out/>` runs in the release workflow on the
 checksummed zips and the tarball, and fails the release unless:
 
-- the catalog is the same bytes everywhere it ships, is what `catalog/` builds to, and is within its size
-  caps (at most 8 MiB shipped, 3 MB gzip added to the tarball);
+- the catalog is the same bytes everywhere it ships, holds what `catalog/` builds to, and is within its size
+  caps (the table above, and at most 3 MiB gzip added to the tarball);
+- the router's grep files are what `catalog/` builds to, in every plugin tree and in the npm package;
 - every item and bundle is reviewed, retired ids are accounted for, and an item adapted from someone's
   work has its notice;
 - `catalog/generated/attestation.json` (made by the owner outside this repository) is for these exact

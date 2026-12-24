@@ -72,8 +72,9 @@ function fields(item) {
 }
 
 /**
- * { schema, unit, docs, len, avgdl, df, terms: { term: [doc, count, doc, count, ...] } }, docs in
- * `items` order, each count the weighted one times `unit`. The pairs are flat: nested [doc, tf] pairs put 800 items past the 1.5 MiB cap.
+ * { schema, unit, docs, len, avgdl, terms: { term: [doc, count, doc, count, ...] } }, docs in
+ * `items` order, each count, and so each length, the weighted one times `unit`. The pairs are flat: nested
+ * [doc, tf] pairs make the file far larger.
  */
 export function buildPostings(items, vocab) {
   const short = shortWords(vocab);
@@ -98,7 +99,6 @@ export function buildPostings(items, vocab) {
     docs: items.map((i) => i.id),
     len,
     avgdl: len.length ? Number((len.reduce((a, b) => a + b, 0) / len.length).toFixed(2)) : 0,
-    df: Object.fromEntries(names.map((t) => [t, terms.get(t).length / 2])),
     terms: Object.fromEntries(names.map((t) => [t, terms.get(t)])),
   };
 }

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { gunzipSync } from "node:zlib";
 import { spawnSync } from "node:child_process";
 import { buildCatalog, packageVersion } from "../src/catalog/build/build.mjs";
 import { itemSha, treeSha } from "../src/catalog/build/lock.mjs";
@@ -18,7 +19,10 @@ import { CATALOG_DIR, REPO_ROOT, makeBundle, makeItem, tempDir, writeCatalog } f
 
 const VERSION = "9.9.9";
 const sha256 = (b) => crypto.createHash("sha256").update(b).digest("hex");
-const text = (built, name) => built.files.get(name).toString("utf8");
+const text = (built, name) => {
+  const bytes = built.files.get(name);
+  return (name.endsWith(".gz") ? gunzipSync(bytes) : bytes).toString("utf8");
+};
 const json = (built, name) => JSON.parse(text(built, name));
 const lines = (built, name) => text(built, name).split("\n").filter(Boolean).map((l) => JSON.parse(l));
 const snapshot = (built) => [...built.files].map(([name, bytes]) => [name, sha256(bytes)]);
@@ -57,7 +61,7 @@ test("the shipped file set, the manifest and the checksums", (t) => {
   const built = build(writeCatalog(tempDir(t), sample()));
   assert.deepEqual([...built.files.keys()], [
     "SHA256SUMS", "bundles.json", "catalog.json", "detect-rules.json", "notices/THIRD_PARTY_NOTICES.md", "notices/licenses/Apache-2.0.txt",
-    "postings.json", "relations.json", "renames.json", "rows.jsonl", "shards/debug.jsonl", "shards/test.jsonl", "shipped-names.json",
+    "postings.json.gz", "relations.json", "renames.json", "rows.jsonl", "shards/debug.jsonl.gz", "shards/test.jsonl.gz", "shipped-names.json",
     "synonyms.json", "taxonomy.json", "vocab.json",
   ]);
   const manifest = json(built, "catalog.json");
@@ -68,6 +72,8 @@ test("the shipped file set, the manifest and the checksums", (t) => {
   const listed = [...built.files.keys()].filter((n) => n !== "catalog.json" && n !== "SHA256SUMS");
   assert.deepEqual(Object.keys(manifest.files), listed);
   for (const [name, sha] of Object.entries(manifest.files)) assert.equal(sha, sha256(built.files.get(name)), name);
+  // A packed file's header does not say which system wrote it.
+  for (const name of listed.filter((n) => n.endsWith(".gz"))) assert.equal(built.files.get(name)[9], 255, name);
   const sums = text(built, "SHA256SUMS").trimEnd().split("\n").map((l) => l.split("  "));
   assert.deepEqual(sums.map(([, n]) => n), [...built.files.keys()].filter((n) => n !== "SHA256SUMS"));
   for (const [sha, name] of sums) assert.equal(sha, sha256(built.files.get(name)), name);
@@ -94,21 +100,24 @@ test("index cards, shard lines, postings and relations", (t) => {
   assert.equal(trap.origin, "adapted");
   assert.equal(trap.license, "Apache-2.0");
 
-  const shard = lines(built, "shards/debug.jsonl");
+  const shard = lines(built, "shards/debug.jsonl.gz");
   assert.deepEqual(shard.map((s) => s.id), ["crate-traps", "orchard-check"]);
   const line = shard[1];
   assert.deepEqual(Object.keys(line), ["body", "id", "meta", "refs"]);
   assert.match(line.body, /<<item:basket-loop>>/, "tokens stay unresolved in a shard");
+  assert.equal("eval" in line.meta, false, "the eval bookkeeping is the source tree's own, and no hash covers it");
   // The served text can be checked against the lock from the shard alone.
   assert.equal(itemSha({ meta: line.meta, itemMd: line.body, refs: line.refs }), built.lock.items["orchard-check"].sha);
   assert.equal(built.lock.tree_sha, treeSha(built.lock.items));
 
-  const postings = json(built, "postings.json");
+  const postings = json(built, "postings.json.gz");
+  assert.equal("df" in postings, false, "a term's item count is half its list");
   assert.deepEqual(postings.docs, rows.map((r) => r.id));
   assert.equal(postings.len.length, 3);
   assert.ok(postings.avgdl > 0);
+  assert.ok(postings.len.every(Number.isInteger), "lengths are stored times the unit, as counts are");
   for (const [term, list] of Object.entries(postings.terms)) {
-    assert.equal(list.length, postings.df[term] * 2, `${term}: flat pairs of doc and weighted count`);
+    assert.equal(list.length % 2, 0, `${term}: flat pairs of doc and weighted count`);
     for (let i = 0; i < list.length; i += 2) assert.ok(list[i] >= 0 && list[i] < 3 && list[i + 1] > 0, term);
   }
   assert.ok(postings.terms.basket?.filter((_, i) => i % 2 === 0).includes(2));
@@ -220,7 +229,7 @@ test("the npm dist and both plugin copies carry the same catalog bytes", (t) => 
   const plugins = findTrees(out).plugins.filter((p) => path.basename(p) === PRODUCT.plugin);
   assert.equal(plugins.length, 2);
   const built = buildCatalog(CATALOG_DIR).files;
-  assert.ok(built.has("SHA256SUMS") && built.has("shards/ship.jsonl"));
+  assert.ok(built.has("SHA256SUMS") && built.has("shards/ship.jsonl.gz"));
   for (const dir of plugins) assert.deepEqual(catalogProblems(dir, built), [], dir);
   // The npm package alone also carries the shared project trees, in catalog/contract/.
   const extra = catalogProblems(path.join(pkg, "dist"), built);

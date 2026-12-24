@@ -89,7 +89,7 @@ export const MUTANTS = [
   ["CK-90", L, "if (d < 0.45) continue;", "if (d < 0.95) continue;"],
   ["CK-91", L, "got[3] < near", "got[3] < 0"],
   ["CK-92", L, "gate < floor :", "gate < floor - 0.05 :"],
-  ["CK-93", "caps.mjs", "files.get(name).length, LIMITS.shardBytes", "files.get(name).length, LIMITS.shardBytes * 2"],
+  ["CK-93", "caps.mjs", "unpacked.get(name), LIMITS.shardBytes", "unpacked.get(name), LIMITS.shardBytes * 2"],
   ["CK-94", G, "for (const id of new Set(ids.filter((x, i) => ids.indexOf(x) !== i)))", "for (const id of [])"],
   ["CK-95", L, "if (!ctx.lock || tree !== ctx.lock.tree_sha)", "if (!ctx.lock)"],
   ["CK-96", L, "arr(ctx.options.flowsHits(", "arr(0 && ctx.options.flowsHits("],

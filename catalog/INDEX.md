@@ -64,13 +64,13 @@ Version 3.5.1. Items: 36. Bundles: 3.
 |---|---|---|---|---|---|---|
 | commit-ship | workflow | curated | proposed | 1 | ba654605 | Commit, then push and deploy on a yes per action. Use when finished work must go live. Not for a release with a pre-flight, use ship-it. |
 | git-accident-recovery | skill | curated | proposed | 1 | 7ad50082 | Undo a git mistake from a rescue point, mildest way first. Use when git went wrong. |
-| git-etiquette | skill | curated | proposed | 1 | 4318396c | The good path for commits, branches and pushes. Use when committing, branching or pushing. |
+| git-etiquette | skill | curated | proposed | 1 | 49d54089 | The good path for commits, branches and pushes. Use when committing, branching or pushing. |
 | preview-share | skill | curated | proposed | 1 | 83b42d5d | Run a build and prepare a link that really opens. Use when work must be seen running. |
-| server-change | preset | curated | proposed | 1 | 16463991 | Plan one deliberate change on a live server and verify it. Use when changing a live server. |
+| server-change | preset | curated | proposed | 1 | 697a37d3 | Plan one deliberate change on a live server and verify it. Use when changing a live server. |
 | server-ops-safety | skill | curated | proposed | 1 | 5017bb56 | Failure modes of hands-on server work and the safe way. Use when about to touch a live server. |
 | ship-it | preset | curated | proposed | 1 | bf6348b7 | Take finished work live with a yes per action and proof. Use when work must reach production. Not for a plain commit and push, use commit-ship. |
 | spend-guard | workflow | curated | proposed | 1 | cc635519 | Estimate, get a yes, start small and stop the meter. Use when anything is billed per run. |
-| worktree-lifecycle | skill | curated | proposed | 1 | 0bd42928 | Create, update and safely remove git worktrees. Use when doing worktree housekeeping. |
+| worktree-lifecycle | skill | curated | proposed | 1 | 28fd16e4 | Create, update and safely remove git worktrees. Use when doing worktree housekeeping. |
 
 ### Workspace
 

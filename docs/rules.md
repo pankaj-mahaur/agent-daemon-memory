@@ -145,6 +145,12 @@ would change ad itself:
   or holds a write operator: stopped (use the file tools for a long write);
 - `verify config` that loosens the guard or the Stop check (`guard=off`,
   `stopcheck=warn|off`), run the way `protect off` is: it is the user's switch;
+- the packs' own-terminal commands: `packs off`, a `packs config` that loosens a
+  switch, `packs handoff rm` and `handoff config`, `packs map accept|adopt` (with
+  `--check` it only reads);
+- the same commands through the scripts a plugin or the package runs them from
+  (`server/` or `bin/` `packs.mjs`, `catalog.mjs`, `report.mjs`), also when a
+  variable or a `cd` the check can't follow hides the folder;
 - ad's signing key (`memory/wrapup.key`), to read or write it from the shell.
 
 Calls of tools other than the shell and the Write, Edit and NotebookEdit file tools (an MCP file

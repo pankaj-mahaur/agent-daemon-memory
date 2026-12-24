@@ -1,5 +1,6 @@
 // The hard caps: how much the catalog may hold, and how large the shipped data may be.
 import { LIMITS } from "./schema.mjs";
+import { isPacked, unpack } from "../runtime/packed.mjs";
 
 /** Item counts against the taxonomy. A retired item is not live, but still counts toward a category. */
 export function capFindings({ taxonomy, items }) {
@@ -24,17 +25,29 @@ export function capFindings({ taxonomy, items }) {
 
 const COPIED = ["taxonomy.json", "vocab.json", "synonyms.json", "renames.json", "detect-rules.json", "shipped-names.json"];
 
-/** `files` is the shipped set, Map<path, Buffer>. */
+/** `files` is the shipped set, Map<path, Buffer>, as it lies on disk. */
 export function sizeFindings(files) {
   const found = [];
-  const cap = (id, bytes, max, what = id) => bytes > max && found.push({ rule: "CK-93", id, message: `${what} is ${bytes} bytes (at most ${max})` });
+  const fail = (id, message) => found.push({ rule: "CK-93", id, message });
+  const cap = (id, bytes, max, what = `${id} is`) => bytes > max && fail(id, `${what} ${bytes} bytes (at most ${max})`);
   const sum = (match) => [...files].reduce((n, [name, b]) => n + (match(name) ? b.length : 0), 0);
+  // name -> the size of what it holds.
+  const unpacked = new Map([...files].map(([name, b]) => {
+    if (!isPacked(name)) return [name, b.length];
+    try {
+      return [name, unpack(b, LIMITS.unpackedBytes).length];
+    } catch {
+      fail(name, `${name} does not unpack within ${LIMITS.unpackedBytes} bytes`);
+      return [name, 0];
+    }
+  }));
   for (const [name, max] of Object.entries(LIMITS.files)) cap(name, files.get(name)?.length ?? 0, max);
   const shards = [...files.keys()].filter((n) => n.startsWith("shards/"));
-  for (const name of shards) cap(name, files.get(name).length, LIMITS.shardBytes);
-  if (shards.length > LIMITS.shards) found.push({ rule: "CK-93", id: "shards", message: `${shards.length} shards (at most ${LIMITS.shards})` });
-  cap("copied", sum((n) => COPIED.includes(n)), LIMITS.copiedBytes, "the copied data files together");
-  cap("notices", sum((n) => n.startsWith("notices/")), LIMITS.noticesBytes, "notices together");
-  cap("catalog", sum(() => true), LIMITS.totalBytes, "the whole catalog");
+  for (const name of shards) cap(name, unpacked.get(name), LIMITS.shardBytes, `${name} unpacks to`);
+  if (shards.length > LIMITS.shards) fail("shards", `${shards.length} shards (at most ${LIMITS.shards})`);
+  cap("copied", sum((n) => COPIED.includes(n)), LIMITS.copiedBytes, "the copied data files together are");
+  cap("notices", sum((n) => n.startsWith("notices/")), LIMITS.noticesBytes, "notices together are");
+  cap("catalog", sum(() => true), LIMITS.totalBytes, "the whole catalog is");
+  cap("catalog", [...unpacked.values()].reduce((n, size) => n + size, 0), LIMITS.unpackedBytes, "the whole catalog unpacks to");
   return found;
 }

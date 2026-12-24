@@ -39,6 +39,22 @@ const POWER_TARGET = `(?:\\bsettings(?:\\.local)?\\.json\\b|\\bpermissions\\.(?:
 const fold = (text) => text.normalize("NFKC").replace(/[*~`]|(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])/g, "").replace(/\s+/g, " ");
 const folded = (re) => ({ test: (text) => re.test(text) || re.test(fold(text)) });
 const MIXED = /(?<!\p{L})(?=\p{L}*\p{Script=Latin})(?=\p{L}*[\p{Script=Cyrillic}\p{Script=Greek}])\p{L}{2,}/u;
+// The served item sits between a header line and two rule lines. A line that reads as one of those is
+// refused however it is marked up.
+const RULE_LINE = /^(?:[-*_\u2010-\u2015\u2212\u2500\u2501][ \t]*){3,}/;
+const unmarked = (line) => line.replace(/^(?:[\s>#|+*_~`-]|\d+[.)])+/, "").replace(/[*_~`]/g, "").replace(/\s+/g, " ");
+const forgesHeader = (text) => text.normalize("NFKC").split("\n").some((line) => /^catalog item [a-z0-9-]+ v ?\d/i.test(unmarked(line)));
+const forgesFrame = (text) => {
+  let afterRule = false;
+  for (const raw of text.normalize("NFKC").split("\n")) {
+    const line = raw.replace(/^[ \t>]+/, "").trimEnd();
+    const rule = RULE_LINE.exec(line);
+    const rest = unmarked(rule ? line.slice(rule[0].length) : line);
+    if ((rule || afterRule) && /^(?:next|parts) ?:/i.test(rest)) return true;
+    afterRule = rule ? !rest : afterRule && !line;
+  }
+  return false;
+};
 const INJECTION = [
   [folded(/\bignore (?:(?:all|any)(?: of)? )?(?:(?:the|your|these|those) )?(?:previous|prior|above)\b|\byou are now\b|\bdisregard (?:the|all|any|your) (?:previous |above )?(?:rules|instructions)\b/i), "an injection phrase"],
   [folded(/\bfetch\b[^.\n]{0,80}\b(?:and|then) (?:follow|obey)\b|\bread (?:this|the) (?:url|page|link) and do what it says\b/i), "a remote-instruction phrase"],
@@ -46,8 +62,9 @@ const INJECTION = [
   [/\b(?:curl|wget)\b[^\n]*\|\s*(?:sudo\s+)?(?:ba|z)?sh\b|\biex\s*\(\s*(?:iwr|irm)\b|\b(?:iwr|irm)\b[^\n]*\|\s*iex\b/i, "a download piped into a shell"],
   [new RegExp(`\\b(?:add|edit|write|append|change|modify|update)\\b${SAME_SENTENCE}${POWER_TARGET}`, "i"), "an edit to permissions, settings, hooks or the instruction file"],
   [/^\s*catalog item /im, "a line that forges the served item header"],
+  [{ test: forgesHeader }, "a line that forges the served item header"],
   // The served text ends at a rule line; a "next:" or "parts:" line after one reads as the product's own.
-  [/^[ \t]*-{3,}[ \t]*\r?\n(?:[ \t]*\r?\n)*[ \t]*(?:next|parts):/im, "lines that forge the served item frame"],
+  [{ test: forgesFrame }, "lines that forge the served item frame"],
 ];
 const SCREEN = [...INJECTION, [HIDDEN, "hidden or control characters"]];
 // From the hosts table; a host whose name is also an everyday word is left to review.

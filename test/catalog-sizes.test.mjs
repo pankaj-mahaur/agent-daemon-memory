@@ -7,13 +7,16 @@ import { PLANNED, projectionLine } from "../scripts/release-catalog-check.mjs";
 import { buildCatalog } from "../src/catalog/build/build.mjs";
 import { sizeFindings } from "../src/catalog/build/caps.mjs";
 import { LIMITS } from "../src/catalog/build/schema.mjs";
+import { isPacked, unpack } from "../src/catalog/runtime/packed.mjs";
 import { CATALOG_DIR, syntheticBundles, syntheticItems, tempDir, writeCatalog } from "../testkit/catalog-tree.mjs";
 
 const bytes = (files) => [...files.values()].reduce((n, b) => n + b.length, 0);
+const unpacked = (files) => [...files].reduce((n, [name, b]) => n + (isPacked(name) ? unpack(b) : b).length, 0);
 const gzip = (files) => gzipSync(Buffer.concat([...files.values()])).length;
 
-test("the two budgets of the whole catalog: 8 MiB raw, 3 MiB gzip added to the tarball", () => {
+test("the budgets of the whole catalog: 8 MiB on disk, 16 MiB unpacked, 3 MiB gzip added to the tarball", () => {
   assert.equal(LIMITS.totalBytes, 8 * 1024 * 1024);
+  assert.equal(LIMITS.unpackedBytes, 16 * 1024 * 1024);
   assert.equal(LIMITS.growthBytes, 3 * 1024 * 1024);
 });
 
@@ -36,6 +39,8 @@ test("an item of the planned size ships about as many bytes as the projection sa
   assert.ok(source > 10_000 && source < 13_000, `${source} B of source an item`);
   const { files } = buildCatalog(writeCatalog(tempDir(t), { items, bundles: syntheticBundles(items, 8) }), { version: "9.9.9" });
   const each = bytes(files) / items.length;
-  t.diagnostic(`${Math.round(each)} B shipped an item (projection: ${PLANNED.bytesPerItem})`);
-  assert.ok(Math.abs(each - PLANNED.bytesPerItem) / PLANNED.bytesPerItem <= 0.1, `${Math.round(each)} B an item: measure again and update the projection`);
+  for (const [what, measured, said] of [["on disk", each, PLANNED.bytesPerItem], ["unpacked", unpacked(files) / items.length, PLANNED.unpackedPerItem]]) {
+    t.diagnostic(`${Math.round(measured)} B an item ${what} (projection: ${said})`);
+    assert.ok(Math.abs(measured - said) / said <= 0.1, `${Math.round(measured)} B an item ${what}: measure again and update the projection`);
+  }
 });

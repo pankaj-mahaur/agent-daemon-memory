@@ -1,8 +1,9 @@
 // The shipped catalog data as search reads it: found by version, checked against the hashes in
-// catalog.json, never fetched.
+// catalog.json, never fetched. A packed file is unpacked only after its hash, and only up to the cap.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { isPacked, unpack, UNPACKED_MAX } from "./packed.mjs";
 import { catalogTokens, shortWords } from "./tokens.mjs";
 
 export class CatalogDataError extends Error {
@@ -58,6 +59,8 @@ export function loadIndex(dir, { version } = {}) {
   if (!manifest) throw damaged(dir, "catalog.json");
   if (version && manifest.catalogVersion !== version) throw new CatalogDataError(`catalog data in ${dir} is version ${manifest.catalogVersion}, not ${version}`);
 
+  // What the packed files read so far leave of the cap on unpacked bytes.
+  let left = UNPACKED_MAX;
   const read = (name) => {
     let bytes;
     try {
@@ -66,7 +69,14 @@ export function loadIndex(dir, { version } = {}) {
       throw damaged(dir, name);
     }
     if (crypto.createHash("sha256").update(bytes).digest("hex") !== manifest.files[name]) throw damaged(dir, name);
-    return bytes.toString("utf8");
+    if (!isPacked(name)) return bytes.toString("utf8");
+    try {
+      const out = unpack(bytes, left);
+      left -= out.length;
+      return out.toString("utf8");
+    } catch {
+      throw damaged(dir, name);
+    }
   };
   const json = (name) => JSON.parse(read(name));
   const lines = (name) => read(name).split("\n").filter(Boolean).map((line) => JSON.parse(line));
@@ -85,7 +95,7 @@ export function loadIndex(dir, { version } = {}) {
     data: json,
     rows,
     byId,
-    postings: json("postings.json"),
+    postings: json("postings.json.gz"),
     relations: json("relations.json").items,
     short,
     synonyms: synonymMap(json("synonyms.json").pairs, short),
@@ -93,7 +103,7 @@ export function loadIndex(dir, { version } = {}) {
     item(id) {
       const row = byId.get(id);
       if (!row) return null;
-      const name = `shards/${row.category}.jsonl`;
+      const name = `shards/${row.category}.jsonl.gz`;
       if (!shards.has(name)) shards.set(name, new Map(lines(name).map((record) => [record.id, record])));
       return shards.get(name).get(id) ?? null;
     },

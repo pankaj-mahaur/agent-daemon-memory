@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { detect } from "./detect.mjs";
 import { CATALOG_DATA_DIR, applyProfile, entriesOf, parseJson, readProfile } from "./profile.mjs";
+import { isPacked, unpack } from "./packed.mjs";
 
 export const DEFAULT_BUNDLE = "core-discipline";
 const MAX_BUNDLES = 3;
@@ -101,7 +102,14 @@ const readText = (file) => {
     return "";
   }
 };
-const readLines = (file) => readText(file).split("\n").map(parseJson).filter(Boolean);
+const readPacked = (file) => {
+  try {
+    return unpack(fs.readFileSync(file)).toString("utf8");
+  } catch {
+    return "";
+  }
+};
+const readLines = (file) => (isPacked(file) ? readPacked(file) : readText(file)).split("\n").map(parseJson).filter(Boolean);
 
 /** Bundles and item facts, from the built data (bundles.json, rows) or from the source tree. */
 export function loadCatalogData(dir = CATALOG_DATA_DIR) {
@@ -113,7 +121,7 @@ export function loadCatalogData(dir = CATALOG_DATA_DIR) {
     const rows = readLines(path.join(dir, "rows.jsonl"));
     for (const r of rows) items.set(r.id, { category: r.category, kind: r.kind, delivery: r.cost, description: "" });
     for (const category of new Set(rows.filter((r) => r.cost === "listed").map((r) => r.category))) {
-      for (const s of readLines(path.join(dir, "shards", `${category}.jsonl`))) if (items.has(s.id)) items.get(s.id).description = s.meta.description ?? "";
+      for (const s of readLines(path.join(dir, "shards", `${category}.jsonl.gz`))) if (items.has(s.id)) items.get(s.id).description = s.meta.description ?? "";
     }
     const built = json("catalog.json");
     head = { catalogVersion: built?.catalogVersion, treeSha: built?.builtFrom };

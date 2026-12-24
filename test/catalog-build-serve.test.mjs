@@ -9,6 +9,7 @@ import { build } from "../scripts/build-memory-package.mjs";
 import { build as buildPlugin, NAME, writePackSkills } from "../scripts/build-host-packages.mjs";
 import { packageVersion } from "../src/catalog/build/build.mjs";
 import { catalogMain } from "../src/catalog/runtime/cli.mjs";
+import { loadIndex } from "../src/catalog/runtime/index.mjs";
 import { catalogDirs } from "../src/catalog/runtime/serve.mjs";
 import { callCatalogTool } from "../src/mcp/catalog-tools.mjs";
 import { PRODUCT } from "../src/product.mjs";
@@ -151,4 +152,29 @@ test("the data beside the running code is tried first; the plugin variable must 
   manifest(PRODUCT.plugin);
   assert.deepEqual(named(path.relative(process.cwd(), plugin)), own, "a relative path");
   assert.deepEqual(named(plugin), [...own, path.join(plugin, "catalog")]);
+});
+
+// Git for Windows often runs with core.autocrlf=true: a tree that reaches a machine through git must still load there.
+test("a checkout that writes CRLF leaves the catalog of every git-delivered tree loadable", (t) => {
+  const { built } = buildPlugin({ out: tempDir(t), targets: ["claude-code", "product-repo", "gemini"] });
+  const home = tempDir(t);
+  const env = { PATH: process.env.PATH, HOME: home, USERPROFILE: home, GIT_CONFIG_NOSYSTEM: "1" };
+  const git = (cwd, ...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, env, stdio: "pipe" });
+  const loadsFromClone = (repo, data) => {
+    git(repo, "init", "-q");
+    git(repo, "add", ".");
+    git(repo, "commit", "-q", "-m", "tree");
+    const clone = path.join(tempDir(t), "clone");
+    git(repo, "-c", "core.autocrlf=true", "clone", "-q", "-c", "core.autocrlf=true", repo, clone);
+    assert.ok(loadIndex(path.join(clone, data), { version: VERSION }).rows.length);
+  };
+  // The marketplace: the release copies .claude-plugin/ and plugins/ into this repository, under its own .gitattributes.
+  const main = tempDir(t);
+  for (const name of [".claude-plugin", "plugins"]) fs.cpSync(path.join(built["claude-code"], name), path.join(main, name), { recursive: true });
+  fs.copyFileSync(path.join(REPO_ROOT, ".gitattributes"), path.join(main, ".gitattributes"));
+  loadsFromClone(main, path.join("plugins", NAME, "catalog"));
+  // A repository that gets a whole tree has only what the tree brings.
+  loadsFromClone(built["claude-code"], path.join("plugins", NAME, "catalog"));
+  loadsFromClone(built["product-repo"], path.join("plugins", NAME, "catalog"));
+  loadsFromClone(built.gemini, path.join("server", "catalog"));
 });

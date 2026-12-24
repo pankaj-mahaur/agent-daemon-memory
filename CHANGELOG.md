@@ -41,6 +41,17 @@ so it lists, finds and installs nothing until review.
 - A rule accepted from a wrap-up is now placed before a marked block that follows its section, not after
   it. `stripManaged` also strips the setup block.
 - Catalog, read side (nothing in it is reviewed yet, so it lists and finds nothing): `catalog/` holds the 36 content pack items with a build and a check, and the npm package and the host plugin trees carry the built data. New: `catalog start|find|show|browse|list` (read-only), `catalog detect|suggest|profile` (what your project is built with, the bundles that fit and the command you would type), four read-only MCP tools that are off unless you set `packs config catalog.serve=on` (or start the server with `--packs catalog`), the `catalog-guide` skill the agent may pick and the typed `catalog-find`, and a line for it in the project block. The default tool list is unchanged. See [docs/catalog.md](docs/catalog.md).
+- The catalog's search index and item text ship gzip-compressed (`postings.json.gz`,
+  `shards/<category>.jsonl.gz`), which takes about three quarters off the disk size. The caps are 8 MiB on
+  disk and 16 MiB unpacked, and a damaged or oversized compressed file is refused
+  ([shipped files](docs/catalog.md#shipped-files)).
+- Catalog safety checks: every invisible code point is refused, so are more spellings of the served
+  item's header and frame and a line break in an agent item's `tools` or `model`, and the release check
+  compares the router's grep files with a rebuild.
+- Self-protection now stops an agent from running `packs off`, a loosening `packs config`,
+  `packs handoff rm|config` and `packs map accept|adopt`, and judges the `packs`, `report` and `catalog`
+  scripts of a plugin or the package as those commands, so `report --purge` cannot go round it
+  ([self-protection](docs/rules.md#self-protection)).
 - API version 3: `createMemory().catalog` has the read functions `detect`, `recommend`, `bundles`, `search`, `list`, `plan` and `status`, and `install`, which only your own terminal passes ([docs/api.md](docs/api.md)).
 - The personal-content lint also reads `catalog/` and `.jsonl`, `.tsv` and `.txt` files, finds a private term inside a hyphen, underscore, camelCase or otherwise joined name, and keeps the `catalog-` prefix for the catalog's own skills.
 - The preview packs' 25 typed recipes now end by handing lessons to wrap-up.

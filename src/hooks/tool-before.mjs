@@ -342,6 +342,8 @@ const STATE_TRIGGER = new RegExp(
     // Backslash spellings (\ is dropped before the main trigger), find that deletes or runs,
     // and a home spelling as a tree command's destination or a last word.
     String.raw`\.agent-daemon|agent-~`,
+    // A command's own script (the package's bin/, a plugin's server/), however the folder before it is spelled.
+    String.raw`(?:server|bin|\$\{?\w+\}?)[\\/]+(?:catalog|packs|report)\.mjs`,
     // D12 d, f, g: host config, the Windows folder, startup and persistence, shims.
     String.raw`settings[\w.-]*\.json|\.claude\.json|(?<![\w-])\.(?:claude|codex)(?![\w-])|hooks\.json|config\.toml|\.mcp\.json`,
     String.raw`(?<![\w-])windows(?:[\\/.;\s]|$)|windir|systemroot|systemdrive|appdata|\$profile`,

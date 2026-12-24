@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The release check for the catalog: what a release build packed is complete, is the same bytes
-// everywhere, is what catalog/ builds to, and was attested and measured for exactly this tree. It
+// everywhere, holds what catalog/ builds to, and was attested and measured for exactly this tree. It
 // reads the checksummed zips and the tarball, since those are what ship. No network, no private list.
 //   node scripts/release-catalog-check.mjs --out <release build out/>    check; then stage out/locks/,
 //                      the two lock files the release commits and compares after its commit
@@ -15,10 +15,12 @@ import { capFindings, sizeFindings } from "../src/catalog/build/caps.mjs";
 import { searchSha } from "../src/catalog/build/eval/load.mjs";
 import { textsOf } from "../src/catalog/build/lint-common.mjs";
 import { FLOORS } from "../src/catalog/build/lint-later.mjs";
+import { canonicalJson } from "../src/memory-install/ledger2.mjs";
 import { loadCatalog } from "../src/catalog/build/load.mjs";
 import { itemSha, sha256, treeSha } from "../src/catalog/build/lock.mjs";
 import { buildNotices } from "../src/catalog/build/notices.mjs";
 import { ITEM_LICENSES, LIMITS } from "../src/catalog/build/schema.mjs";
+import { isPacked, unpack } from "../src/catalog/runtime/packed.mjs";
 import { PRODUCT } from "../src/product.mjs";
 import { flowsHits, readTgz, readZip } from "./release-flows-check.mjs";
 
@@ -32,10 +34,10 @@ const CONTENT = /^(items|bundles|licenses)\/|^(renames|taxonomy|vocab|synonyms|d
 /** Files of the private authoring side; none belongs in the source or in a build. */
 const PRIVATE_FILES = /(^|\/)(ledger\.jsonl|registry\.json|forge\.config\.json|lineage[^/]*\.json|denylist)(\/|$)/;
 /**
- * The size projection: the planned item count, and the bytes an item of the planned size ships (measured
- * on synthetic items of about 11.3 KB of source; the sizes test re-measures it).
+ * The size projection: the planned item count, and the bytes an item of the planned size ships, on disk and
+ * unpacked (measured on synthetic items of about 11.3 KB of source; the sizes test re-measures both).
  */
-export const PLANNED = Object.freeze({ items: 614, bytesPerItem: 16_660 });
+export const PLANNED = Object.freeze({ items: 614, bytesPerItem: 4_370, unpackedPerItem: 15_020 });
 
 const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const lf = (text) => text.replace(/\r\n/g, "\n");
@@ -160,13 +162,24 @@ export function evalReasons(repo, { lock, today }) {
   return reasons;
 }
 
+/** The size of a shipped file's content; one that does not unpack counts as it lies. */
+function unpackedSize(name, bytes) {
+  if (!isPacked(name)) return bytes.length;
+  try {
+    return unpack(bytes).length;
+  } catch {
+    return bytes.length;
+  }
+}
+
 /** One line for every release report: today's size, and where the planned catalog would land. */
 export function projectionLine(files, items, planned = PLANNED) {
   const total = [...files.values()].reduce((sum, b) => sum + b.length, 0);
+  const opened = [...files].reduce((sum, [name, b]) => sum + unpackedSize(name, b), 0);
   const gzip = gzipSync(Buffer.concat([...files.values()])).length;
-  const later = planned.items * planned.bytesPerItem;
-  const at = Math.floor(LIMITS.totalBytes / planned.bytesPerItem);
-  return `catalog size: ${items} items ship ${n(total)} B (${items ? n(Math.round(total / items)) : 0} B an item, ${n(gzip)} B gzip); ${planned.items} items of the planned size (${n(planned.bytesPerItem)} B each) come to about ${n(later)} B, ${later > LIMITS.totalBytes ? "over" : "within"} the limit of ${n(LIMITS.totalBytes)} B (reached at about ${at} items)`;
+  const then = (each, max) => `${planned.items * each > max ? "over" : "within"} the limit of ${n(max)} B`;
+  const at = Math.floor(Math.min(LIMITS.totalBytes / planned.bytesPerItem, LIMITS.unpackedBytes / planned.unpackedPerItem));
+  return `catalog size: ${items} items ship ${n(total)} B (${items ? n(Math.round(total / items)) : 0} B an item, ${n(gzip)} B gzip); ${planned.items} items of the planned size (${n(planned.bytesPerItem)} B each) come to about ${n(planned.items * planned.bytesPerItem)} B, ${then(planned.bytesPerItem, LIMITS.totalBytes)}; unpacked ${n(opened)} B, about ${n(planned.items * planned.unpackedPerItem)} B then, ${then(planned.unpackedPerItem, LIMITS.unpackedBytes)} (a limit is reached at about ${at} items)`;
 }
 
 /** Where each artifact keeps its copy of the data: the first group of the match is the path inside it. */
@@ -183,6 +196,9 @@ function artifacts(version) {
   ];
 }
 
+/** A copy of the router's grep files inside an artifact: the plugin's skill, or the one the npm package keeps for setup. */
+const GUIDE_FILE = /^(.*?(?:skills|pack-skills)\/catalog-guide\/references\/)(.+)$/;
+
 /** The relative imports reachable from `entry` that are not in `files`. */
 function missingImports(files, entry) {
   const missing = [];
@@ -198,6 +214,28 @@ function missingImports(files, entry) {
     else for (const [, to] of text.matchAll(/^(?:import|export)\b[^'"\n]*?(?:\n[^'"]*?)?["'](\.{1,2}\/[^"'\n]+\.mjs)["']/gm)) queue.push(path.posix.join(path.posix.dirname(at), to));
   }
   return missing;
+}
+
+/**
+ * The data files as two builds of one tree must agree on them. The deflate stream is the zlib
+ * build's own, so a packed file counts by what it holds, catalog.json without the hashes of the
+ * packed bytes and SHA256SUMS by its presence: the `hashes` rule holds both to the artifact's bytes.
+ */
+function acrossZlib(files) {
+  return new Map([...files].map(([name, bytes]) => {
+    if (name === "SHA256SUMS") return [name, Buffer.alloc(0)];
+    if (isPacked(name)) {
+      try {
+        return [name, unpack(bytes)];
+      } catch {
+        return [name, bytes];
+      }
+    }
+    const manifest = name === "catalog.json" ? parse(bytes.toString("utf8")) : null;
+    if (!manifest?.files) return [name, bytes];
+    const hashes = Object.fromEntries(Object.entries(manifest.files).map(([file, hash]) => [file, isPacked(file) ? "" : hash]));
+    return [name, Buffer.from(canonicalJson({ ...manifest, files: hashes }))];
+  }));
 }
 
 /**
@@ -236,7 +274,11 @@ export function checkCatalogRelease({ out, repo = REPO, commit = "HEAD", today =
     }
     const entries = (file.endsWith(".tgz") ? readTgz : readZip)(fs.readFileSync(at));
     const tree = new Map();
+    // folder -> name -> bytes
+    const guides = new Map();
     for (const e of entries) {
+      const guide = e.data ? GUIDE_FILE.exec(e.name) : null;
+      if (guide) guides.set(guide[1], (guides.get(guide[1]) ?? new Map()).set(guide[2], e.data));
       const inner = root.exec(e.name)?.[1];
       if (inner && e.data) tree.set(inner, e.data);
       if (/\/plugins\/flow\/(?:.*\/)?(?:catalog\/|catalog\.json$)/.test(e.name)) bad("copies", `${file}: the flow plugin carries catalog data (${e.name})`);
@@ -244,22 +286,33 @@ export function checkCatalogRelease({ out, repo = REPO, commit = "HEAD", today =
     const data = new Map([...tree].filter(([name]) => name.startsWith("catalog/") && !name.startsWith("catalog/contract/")).map(([name, bytes]) => [name.slice("catalog/".length), bytes]));
     for (const name of data.keys()) if (PRIVATE_FILES.test(name)) bad("private-file", `${file}: catalog/${name} does not ship`);
     if (!data.size) bad("copies", `${file}: no catalog data`);
-    else copies.push({ kind, file, data, tree });
+    else copies.push({ kind, file, data, tree, guides });
   }
   for (const name of fs.existsSync(catalog) ? listFiles(catalog) : []) if (PRIVATE_FILES.test(name)) bad("private-file", `catalog/${name} does not ship`);
 
-  // One set of bytes everywhere: the npm copy, which is what a rebuild gives.
+  // One set of bytes everywhere: the npm copy, which holds what a rebuild gives.
   const npm = copies.find((c) => c.kind === "npm");
   const differs = (a, b) => [...new Set([...a.keys(), ...b.keys()])].filter((name) => !a.has(name) || !b.has(name) || !a.get(name).equals(b.get(name))).sort(byText);
   const some = (names) => `${names.slice(0, 5).join(", ")}${names.length > 5 ? ` and ${names.length - 5} more` : ""}`;
   if (npm && built) {
-    const off = differs(npm.data, built.files);
+    const off = differs(acrossZlib(npm.data), acrossZlib(built.files));
     if (off.length) bad("export", `${npm.file}: not what catalog/ builds to: ${some(off)}`);
   }
   for (const c of copies) {
     if (!npm || c === npm) continue;
     const off = differs(npm.data, c.data);
     if (off.length) bad("copies", `${c.file}: differs from the npm package: ${some(off)}`);
+  }
+
+  // The router's grep files are read by the model as well: each copy is what catalog/ builds to.
+  const fallback = new Map([...(built?.fallback ?? [])].map(([name, text]) => [name, Buffer.from(text, "utf8")]));
+  for (const c of built ? copies : []) {
+    // The npm package and the plugin trees must carry them; a host tree that does is held to the same bytes.
+    if (!c.guides.size && c.kind !== "host") c.guides.set("catalog-guide/references/", new Map());
+    for (const [folder, files] of c.guides) {
+      const off = differs(files, fallback);
+      if (off.length) bad("router-files", `${c.file}: ${folder} is not what catalog/ builds to: ${some(off)}`);
+    }
   }
 
   // The npm copy on its own: hashes, rows and shards, status, sizes.
@@ -278,7 +331,17 @@ export function checkCatalogRelease({ out, repo = REPO, commit = "HEAD", today =
       const off = listed.filter((f) => f !== "catalog.json" && manifest.files?.[f] !== sha256(data.get(f)));
       if (off.length) bad("hashes", `catalog.json does not match: ${some(off)}`);
     }
-    const lines = (name) => (data.get(name)?.toString("utf8") ?? "").split("\n").filter(Boolean).map(parse);
+    const textOf = (name) => {
+      const bytes = data.get(name);
+      if (!bytes || !isPacked(name)) return bytes?.toString("utf8") ?? "";
+      try {
+        return unpack(bytes).toString("utf8");
+      } catch {
+        bad("shards", `${name} does not unpack`);
+        return "";
+      }
+    };
+    const lines = (name) => textOf(name).split("\n").filter(Boolean).map(parse);
     const rows = lines("rows.jsonl");
     items = rows.length;
     const records = new Map();

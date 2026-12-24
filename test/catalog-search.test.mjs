@@ -1,10 +1,14 @@
 // Catalog search over a built fixture tree. Every item and word here is invented.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { buildCatalog, packageVersion } from "../src/catalog/build/build.mjs";
 import { CatalogDataError, findCatalogDir, loadIndex } from "../src/catalog/runtime/index.mjs";
+import { UNPACKED_MAX } from "../src/catalog/runtime/packed.mjs";
+import { loadCatalogData } from "../src/catalog/runtime/recommend.mjs";
 import { SEARCH, SearchInputError, search } from "../src/catalog/runtime/search.mjs";
 import { CATALOG_DIR, makeBundle, makeItem, tempDir, writeCatalog } from "../testkit/catalog-tree.mjs";
 import { acceptedCopy } from "../testkit/catalog-serve.mjs";
@@ -59,10 +63,50 @@ test("the loader verifies what it reads and refuses damaged or other-version dat
   assert.equal(index.item("no-such-item"), null);
   assert.throws(() => loadIndex(dir, { version: "1.0.0" }), CatalogDataError);
 
-  fs.appendFileSync(path.join(dir, "shards", "debug.jsonl"), " ");
-  assert.throws(() => loadIndex(dir).item("lamp-wick"), /catalog data is damaged.*shards\/debug\.jsonl/s);
+  fs.appendFileSync(path.join(dir, "shards", "debug.jsonl.gz"), " ");
+  assert.throws(() => loadIndex(dir).item("lamp-wick"), /catalog data is damaged.*shards\/debug\.jsonl\.gz/s);
   fs.appendFileSync(path.join(dir, "rows.jsonl"), " ");
   assert.throws(() => loadIndex(dir), /catalog data is damaged.*rows\.jsonl/s);
+});
+
+/** Writes `bytes` as the data file `name` and lists its hash, as a hostile copy of the data would. */
+function swap(dir, name, bytes) {
+  fs.writeFileSync(path.join(dir, name), bytes);
+  const at = path.join(dir, "catalog.json");
+  const manifest = JSON.parse(fs.readFileSync(at, "utf8"));
+  manifest.files[name] = crypto.createHash("sha256").update(bytes).digest("hex");
+  fs.writeFileSync(at, JSON.stringify(manifest));
+}
+
+test("a packed file that is cut short, is not one, or unpacks past the cap is refused", (t) => {
+  const files = built(t, [item("lamp-wick")]).files;
+  const shard = "shards/debug.jsonl.gz";
+  const over = gzipSync(Buffer.alloc(UNPACKED_MAX + 1, "\n"));
+  // Two streams in one file, each inside the cap on its own.
+  const joined = Buffer.concat([gzipSync(Buffer.alloc(9 * 1024 * 1024, "\n")), gzipSync(Buffer.alloc(9 * 1024 * 1024, "\n"))]);
+  for (const [what, bytes] of [["cut short", files.get(shard).subarray(0, 40)], ["plain text", Buffer.from("{}\n")], ["over the cap", over], ["over it in two streams", joined]]) {
+    const dir = writeOut(t, files);
+    swap(dir, shard, bytes);
+    assert.throws(() => loadIndex(dir).item("lamp-wick"), /catalog data is damaged.*shards\/debug\.jsonl\.gz/s, what);
+  }
+  const dir = writeOut(t, files);
+  swap(dir, "postings.json.gz", over);
+  assert.throws(() => loadIndex(dir), /catalog data is damaged.*postings\.json\.gz/s);
+});
+
+test("the cap is on what all the packed files unpack to, not on each alone", (t) => {
+  const files = built(t, [item("lamp-wick")]).files;
+  const dir = writeOut(t, files);
+  // Each file still parses: white space around JSON, and blank lines between records, mean nothing.
+  const padded = (name) => gzipSync(Buffer.concat([gunzipSync(files.get(name)), Buffer.alloc(9 * 1024 * 1024, "\n")]));
+  for (const name of ["postings.json.gz", "shards/debug.jsonl.gz"]) swap(dir, name, padded(name));
+  const index = loadIndex(dir);
+  assert.throws(() => index.item("lamp-wick"), /catalog data is damaged.*shards\/debug\.jsonl\.gz/s);
+});
+
+test("a listed item's description is read out of its packed shard", (t) => {
+  const dir = writeOut(t, built(t, [item("lamp-wick", { delivery: "listed" })]).files);
+  assert.match(loadCatalogData(dir).items.get("lamp-wick").description, /\S/);
 });
 
 test("the data folder is the first one of the running version", (t) => {

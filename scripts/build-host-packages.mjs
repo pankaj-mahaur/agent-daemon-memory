@@ -227,6 +227,12 @@ export function writeAgents(pluginDir, { src = AGENTS_SRC } = {}) {
   return written;
 }
 
+// For a tree that reaches users through git: a CRLF checkout must not change the catalog's hashed files.
+const GIT_ATTRIBUTES = `# The catalog's data is checked against its hashes byte for byte: no end-of-line conversion on checkout.
+**/catalog/** text eol=lf
+*.gz binary
+`;
+
 function writeCommon(pluginDir, version, { claude = false } = {}) {
   writeSkill(pluginDir, { claude });
   writeServer(path.join(pluginDir, "server"), version);
@@ -431,6 +437,7 @@ function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code",
   writePackSkills(plugin);
   writeAgents(plugin);
   writeCatalogData(plugin);
+  fs.writeFileSync(path.join(root, ".gitattributes"), GIT_ATTRIBUTES);
   fs.writeFileSync(path.join(plugin, "README.md"), pluginReadme(version, hookForm));
   fs.writeFileSync(path.join(plugin, ".claude-plugin", "icon.png"), iconPng());
   fs.writeFileSync(
@@ -510,6 +517,7 @@ function buildGemini(out, version) {
   fs.mkdirSync(root, { recursive: true });
   fs.writeFileSync(path.join(root, "GEMINI.md"), GEMINI_MD);
   writeCommon(root, version);
+  fs.writeFileSync(path.join(root, ".gitattributes"), GIT_ATTRIBUTES);
   fs.writeFileSync(path.join(root, "README.md"), `# ${PRODUCT.package} for Gemini CLI\n\n\`\`\`\ngemini extensions install <this repository>\n\`\`\`\n\n${DESCRIPTION}\n\nGenerated from ${REPOSITORY} (version ${version}); don't edit here.\n`);
   return root;
 }

@@ -186,7 +186,9 @@ const under = (prefix, files) => [...files].map(([name, data]) => [`${prefix}${n
 
 /** The artifacts of a build of `repo`, as { file name: Map<entry, Buffer> }. */
 export function artifactsOf(repo) {
-  const data = buildCatalog(path.join(repo, "catalog"), { version: VERSION }).files;
+  const { files: data, fallback } = buildCatalog(path.join(repo, "catalog"), { version: VERSION });
+  // The router's grep files, as the plugin copies them and as the npm package carries them for setup.
+  const guide = (at) => [...fallback].map(([name, text]) => [`${at}catalog-guide/references/${name}`, Buffer.from(text)]);
   const p = PRODUCT.package;
   const program = (prefix) => [
     [`${prefix}bin/catalog.mjs`, Buffer.from('import { run } from "../src/catalog/runtime/cli.mjs";\nrun();\n')],
@@ -197,11 +199,12 @@ export function artifactsOf(repo) {
     return entries(
       under(`${at}catalog/`, data),
       program(`${at}server/`),
+      guide(`${at}skills/`),
       [[`${at}server/catalog.mjs`, Buffer.from('import "./bin/catalog.mjs";\n')], [`${at}skills/catalog-guide/SKILL.md`, Buffer.from("guide\n")]],
     );
   };
   return {
-    [`${p}-${VERSION}.tgz`]: entries(under("package/dist/catalog/", data), program("package/dist/"), [["package/dist/catalog/contract/one.json", Buffer.from("{}\n")]]),
+    [`${p}-${VERSION}.tgz`]: entries(under("package/dist/catalog/", data), program("package/dist/"), guide("package/dist/pack-skills/"), [["package/dist/catalog/contract/one.json", Buffer.from("{}\n")]]),
     [`${p}-claude-code-marketplace-${VERSION}.zip`]: plugin("claude-code"),
     [`${p}-claude-code-marketplace-legacy-${VERSION}.zip`]: plugin("claude-code"),
     [`${p}-product-repo-${VERSION}.zip`]: plugin("product-repo"),

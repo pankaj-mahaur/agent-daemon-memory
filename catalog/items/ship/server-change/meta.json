@@ -7,7 +7,8 @@
   "description": "Change something on a live server on purpose without breaking it: audit first, name the risks, back up, change one thing, verify every neighbour, write the runbook. Typed only.",
   "use_when": [
     "a live server has to be changed on purpose",
-    "a production service's settings or size have to be modified in a controlled way"
+    "a production service's settings or size have to be modified in a controlled way",
+    "you want to upgrade, resize or reconfigure a production box without breaking the other sites on it"
   ],
   "not_for": [
     {

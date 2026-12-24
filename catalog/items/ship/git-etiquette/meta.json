@@ -7,7 +7,9 @@
   "description": "Use around any commit, branch or push: look first, message-only by default, commit and push only on a go, stage by name, print a sync line.",
   "use_when": [
     "you commit, branch or push in a repository",
-    "you want commits and branches that the rest of the team can read and follow"
+    "you want commits and branches that the rest of the team can read and follow",
+    "you ask whether it is committed or pushed yet, or which branch the work is on",
+    "you want a save point before the next change, with no secrets or stray files in it"
   ],
   "not_for": [
     {
@@ -19,7 +21,7 @@
       "use": "worktree-lifecycle"
     }
   ],
-  "keywords": ["branch name", "commit message", "convention", "how to commit", "branching habits", "push rules", "name a branch", "describe commits", "clean history", "commit msg"],
+  "keywords": ["branch name", "commit message", "convention", "how to commit", "branching habits", "push rules", "new branch", "describe commits", "clean history", "commit msg", "commit this", "push my code"],
   "category": "ship",
   "sub": "git-and-worktrees",
   "tier": "curated",

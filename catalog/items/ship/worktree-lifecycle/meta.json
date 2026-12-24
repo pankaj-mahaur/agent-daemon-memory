@@ -18,7 +18,7 @@
       "use": "git-accident-recovery"
     }
   ],
-  "keywords": ["worktree", "parallel checkout", "second checkout", "two branches at once", "linked checkout", "isolated folder", "retire worktree", "sync with main", "without stashing", "branch checked out elsewhere", "review in parallel", "long lived checkout"],
+  "keywords": ["worktree", "parallel checkout", "second checkout", "two branches at once", "linked checkout", "retire worktree", "sync with main", "without stashing", "branch checked out elsewhere", "review in parallel", "long lived checkout", "another branch"],
   "category": "ship",
   "sub": "git-and-worktrees",
   "tier": "curated",
