@@ -18,6 +18,7 @@ so it lists, finds and installs nothing until review.
 - **See what gets used.** A local log keeps shipped item ids and counts, never your words or paths, and
   `catalog stats` shows items never used and searches with no confident match. `evolve.log=off` turns it
   off ([catalog](docs/catalog.md#usage-log)).
+- Secret redaction knows RunPod API keys (`rpa_...`).
 - Seed lessons of a catalog `learning` item become one note per table row in a file for
   `learnings import`, waiting for your review.
 - The project setup block has one more line, for `catalog adapt` and `catalog use`.

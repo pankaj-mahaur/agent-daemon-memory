@@ -28,6 +28,7 @@ const CAUGHT = [
   ["sk_live_" + "a1B2c3D4e5F6g7H8", "stripe-key", "high"],
   ["hf_" + "a1B2c3D4e5".repeat(3), "huggingface-token", "high"],
   ["npm_" + "a1B2c3D4e5F6".repeat(3), "npm-token", "high"],
+  ["rpa_" + "A1B2C3D4E5".repeat(4) + "a1b2c3", "runpod-key", "high"],
   ["Authorization: Bearer abcDEF123456ghiJKL789", "bearer-token", "generic"],
   ["export GITHUB_TOKEN=Zx9Yw8Vu7Ts6", "env-assignment", "generic"],
   // Shapes a review found missing (P0.8a round 1).
