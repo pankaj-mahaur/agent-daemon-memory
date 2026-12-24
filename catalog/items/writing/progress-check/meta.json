@@ -11,7 +11,7 @@
   ],
   "not_for": [
     {
-      "text": "a plain-words digest of what changed",
+      "text": "explaining in simple words what was just done",
       "use": "layman-debrief"
     }
   ],

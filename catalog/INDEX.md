@@ -12,9 +12,9 @@ Version 3.5.1. Items: 36. Bundles: 3.
 |---|---|---|---|---|---|---|
 | adopt-repo | preset | curated | proposed | 1 | 2ac86fc9 | Evaluate an outside repository and take only what fits. Use when handed a repo, plugin or pack. |
 | backlog-grooming | workflow | curated | proposed | 1 | 70129264 | Add future work as rows and reconcile with what shipped. Use when listing work, not building it. |
-| competitor-teardown | workflow | curated | proposed | 1 | 3a6e5add | Study reference products before building the same thing. Use when others already ship it. |
+| competitor-teardown | workflow | curated | proposed | 1 | ce3d626f | Study reference products before building the same thing. Use when others already ship it. |
 | recon | workflow | curated | proposed | 1 | 8c8249c9 | Find where a change goes and what to reuse. Use when about to change code you have not read. |
-| research | preset | curated | proposed | 1 | 5f2ee66d | Verify facts from real sources and recommend one option. Use when a question needs sources. |
+| research | preset | curated | proposed | 1 | 3a5345e1 | Verify facts from real sources and recommend one option. Use when a question needs sources. |
 
 ## Make
 
@@ -32,7 +32,7 @@ Version 3.5.1. Items: 36. Bundles: 3.
 | id | kind | tier | status | version | sha8 | summary |
 |---|---|---|---|---|---|---|
 | figma-page | preset | curated | proposed | 1 | 753ac09b | Build a page to match design frames, section by section. Use when a design must be matched. |
-| ui-build | preset | curated | proposed | 1 | f7ab00c5 | Build a page to a chosen direction and check it in a browser. Use when people will look at it. |
+| ui-build | preset | curated | proposed | 1 | 6247814f | Build a page to a chosen design direction and check it in a browser. Use when looks count. |
 
 ## Prove and protect
 
@@ -40,7 +40,7 @@ Version 3.5.1. Items: 36. Bundles: 3.
 
 | id | kind | tier | status | version | sha8 | summary |
 |---|---|---|---|---|---|---|
-| incident | preset | curated | proposed | 1 | c1cdc1d2 | Stabilise production, keep evidence, then fix the cause. Use when users are affected now. |
+| incident | preset | curated | proposed | 1 | 0e71a480 | Stabilise production, keep evidence, then fix the cause. Use when users are affected now. |
 
 ### Review
 
@@ -53,7 +53,7 @@ Version 3.5.1. Items: 36. Bundles: 3.
 
 | id | kind | tier | status | version | sha8 | summary |
 |---|---|---|---|---|---|---|
-| security-advisory-triage | skill | curated | proposed | 1 | e956fc0f | Decide with evidence whether an advisory affects you. Use when an advisory or alert arrives. |
+| security-advisory-triage | skill | curated | proposed | 1 | e6eda751 | Check whether a reported vulnerability affects you. Use when a CVE or security alert arrives. |
 | web-app-security-patterns | skill | curated | proposed | 1 | cb7cdc7d | Web app mistakes that pass review, and the safe pattern. Use when building auth or forms. |
 
 ## Deliver and run
@@ -84,9 +84,9 @@ Version 3.5.1. Items: 36. Bundles: 3.
 
 | id | kind | tier | status | version | sha8 | summary |
 |---|---|---|---|---|---|---|
-| layman-debrief | workflow | curated | proposed | 1 | 8ee085fe | Four plain lines about the work just done. Use when you want the simple version. |
-| progress-check | workflow | curated | proposed | 1 | 56b63b1e | A short factual progress report from the files. Use when you ask where things stand. |
-| stakeholder-message | workflow | curated | proposed | 1 | d9c243e6 | A short plain message for someone else, ready to paste. Use when you need text to send. |
+| layman-debrief | workflow | curated | proposed | 1 | 24059247 | Four plain lines about the work just done. Use when you want it explained simply. |
+| progress-check | workflow | curated | proposed | 1 | fb9c6b46 | A short factual progress report from the files. Use when you ask where things stand. |
+| stakeholder-message | workflow | curated | proposed | 1 | 7d2b3488 | A short plain message for someone else, ready to paste. Use when you need text to send. |
 
 ## Agents and memory
 

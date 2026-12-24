@@ -14,6 +14,18 @@
     {
       "text": "a question about this codebase only",
       "use": "recon"
+    },
+    {
+      "text": "studying rival products before building the same thing",
+      "use": "competitor-teardown"
+    },
+    {
+      "text": "a choice that only real output can settle",
+      "use": "bake-off"
+    },
+    {
+      "text": "something only running code can prove",
+      "use": "spike"
     }
   ],
   "keywords": ["sources", "citations", "documentation", "verify claim", "fact check", "compare vendors", "recommend", "which library", "evidence", "real sources", "is it true", "which provider"],

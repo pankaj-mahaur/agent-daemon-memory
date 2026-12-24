@@ -17,6 +17,10 @@
     {
       "text": "evaluating a repository to adopt",
       "use": "adopt-repo"
+    },
+    {
+      "text": "picking a tool or checking a claim from sources",
+      "use": "research"
     }
   ],
   "keywords": ["competitors", "rival apps", "similar products", "reference products", "market", "how others do", "analysis", "how other apps", "study products", "incumbents"],

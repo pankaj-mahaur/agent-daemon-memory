@@ -3,11 +3,12 @@
   "id": "ui-build",
   "kind": "preset",
   "title": "UI build",
-  "summary": "Build a page to a chosen direction and check it in a browser. Use when people will look at it.",
+  "summary": "Build a page to a chosen design direction and check it in a browser. Use when looks count.",
   "description": "Build a page or component to a chosen design direction, check it in a real browser at phone and desktop width, run an accessibility pass, then iterate on your corrections. Typed only.",
   "use_when": [
     "the main deliverable is something people look at, such as a page, a component or a redesign",
-    "an existing page or screen looks cramped, plain or untrustworthy and needs a better design"
+    "an existing page or screen looks cramped, plain or untrustworthy and needs a better design",
+    "you ask for a website or form that looks modern on a phone"
   ],
   "not_for": [
     {
@@ -36,7 +37,9 @@
       "any"
     ],
     "field": [
-      "software"
+      "software",
+      "web",
+      "design"
     ],
     "scope": "generic",
     "form": []

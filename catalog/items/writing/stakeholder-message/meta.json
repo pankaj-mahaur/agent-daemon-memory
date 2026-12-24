@@ -10,7 +10,7 @@
   ],
   "not_for": [
     {
-      "text": "a digest for yourself",
+      "text": "a simple explanation for yourself of what was just done",
       "use": "layman-debrief"
     }
   ],

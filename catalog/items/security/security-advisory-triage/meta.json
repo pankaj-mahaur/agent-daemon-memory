@@ -3,20 +3,29 @@
   "id": "security-advisory-triage",
   "kind": "skill",
   "title": "Security advisory triage",
-  "summary": "Decide with evidence whether an advisory affects you. Use when an advisory or alert arrives.",
-  "description": "Use when an advisory, CVE, dependency alert or breach report arrives: decide per system, with evidence, whether you are affected, then plan the patch by exposure.",
+  "summary": "Check whether a reported vulnerability affects you. Use when a CVE or security alert arrives.",
+  "description": "Use when a CVE, security advisory, dependency alert, hacked package or breach is reported: check whether your projects and servers are affected or vulnerable, then decide what to patch first.",
   "use_when": [
     "an advisory, CVE, dependency alert or breach report arrives",
     "a tool or pipeline reports a flaw and you need to know whether the risk is real",
-    "a vulnerability notice or exploit is announced and you must assess whether your libraries and servers are exposed"
+    "a vulnerability notice or exploit is announced and you must assess whether your libraries and servers are exposed",
+    "you hear that a package or service you rely on was hacked or has a security hole and ask if you are safe"
   ],
   "not_for": [
     {
       "text": "reviewing your own auth or form code",
       "use": "web-app-security-patterns"
+    },
+    {
+      "text": "working through a long list of review or lint findings",
+      "use": "audit-sweep"
+    },
+    {
+      "text": "production already broken for users right now",
+      "use": "incident"
     }
   ],
-  "keywords": ["cve", "vulnerability", "dependabot", "security alert", "does this affect us", "exploit", "advisory", "audit flags severity", "transitive package", "scanner finding", "patch affected version"],
+  "keywords": ["cve", "vulnerability", "dependabot", "security alert", "are we affected", "security hole", "hacked package", "npm audit", "compromised", "do we need to patch", "malicious release"],
   "category": "security",
   "sub": "appsec",
   "tier": "curated",

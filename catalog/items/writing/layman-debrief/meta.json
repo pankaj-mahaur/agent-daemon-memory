@@ -3,11 +3,12 @@
   "id": "layman-debrief",
   "kind": "workflow",
   "title": "Layman debrief",
-  "summary": "Four plain lines about the work just done. Use when you want the simple version.",
+  "summary": "Four plain lines about the work just done. Use when you want it explained simply.",
   "description": "A short plain-language digest of what was just done, four lines you can read in ten seconds: what it was, what changed, how to check, what is left for you. Typed only.",
   "use_when": [
     "you want the simple version of work just done",
-    "you approved or received work you did not really understand and want the result explained"
+    "you approved or received work you did not really understand and want the result explained",
+    "the last answer was too long or technical to follow and you want it again in simple terms"
   ],
   "not_for": [
     {
@@ -15,11 +16,11 @@
       "use": "stakeholder-message"
     },
     {
-      "text": "where the whole task stands",
+      "text": "where the whole task stands and what is left",
       "use": "progress-check"
     }
   ],
-  "keywords": ["plain english", "simple language", "no jargon", "explain simply", "what did you do", "what changed", "too technical", "i am lost", "like a normal person", "everyday words", "did not understand", "short account"],
+  "keywords": ["plain english", "in simple words", "no jargon", "explain simply", "what did you do", "what does that mean", "too technical", "you lost me", "eli5", "sum it up", "did not understand", "like a normal person"],
   "category": "writing",
   "sub": "messages-and-status",
   "tier": "curated",

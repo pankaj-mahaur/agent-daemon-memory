@@ -72,7 +72,7 @@ const PLACE = {
     at: ["discover", "research"], tier: "core", phase: ["define"], needs: ["web"],
     summary: "Study reference products before building the same thing. Use when others already ship it.",
     useWhen: ["you are about to build something that other products already ship"],
-    notFor: [not("a question about your own code", "recon"), not("evaluating a repository to adopt", "adopt-repo")],
+    notFor: [not("a question about your own code", "recon"), not("evaluating a repository to adopt", "adopt-repo"), not("picking a tool or checking a claim from sources", "research")],
   },
   "docs-update": {
     at: ["record", "docs"], also: ["ship"], tier: "core", phase: ["communicate"], form: ["checklist"], needs: ["shell", "git"],
@@ -108,13 +108,13 @@ const PLACE = {
     at: ["debug", "triage"], tier: "curated", phase: ["operate"], needs: ["shell"],
     summary: "Stabilise production, keep evidence, then fix the cause. Use when users are affected now.",
     useWhen: ["production is broken for users now"],
-    notFor: [not("a planned change on a live server", "server-change")],
+    notFor: [not("a planned change on a live server", "server-change"), not("deciding whether an announced flaw affects you", "security-advisory-triage")],
   },
   "layman-debrief": {
     at: ["writing", "messages-and-status"], tier: "core", phase: ["communicate"],
-    summary: "Four plain lines about the work just done. Use when you want the simple version.",
+    summary: "Four plain lines about the work just done. Use when you want it explained simply.",
     useWhen: ["you want the simple version of work just done"],
-    notFor: [not("a message to someone else", "stakeholder-message"), not("where the whole task stands", "progress-check")],
+    notFor: [not("a message to someone else", "stakeholder-message"), not("where the whole task stands and what is left", "progress-check")],
   },
   "long-run-continuity": {
     at: ["record", "sessions"], also: ["agent-craft"], tier: "core", phase: ["operate"], form: ["loop"], needs: ["git"],
@@ -138,7 +138,7 @@ const PLACE = {
     at: ["writing", "messages-and-status"], also: ["record"], tier: "core", phase: ["communicate"],
     summary: "A short factual progress report from the files. Use when you ask where things stand.",
     useWhen: ["you ask where things stand, what is left or whether it is done"],
-    notFor: [not("a plain-words digest of what changed", "layman-debrief")],
+    notFor: [not("explaining in simple words what was just done", "layman-debrief")],
   },
   recon: {
     at: ["discover", "research"], also: ["record"], tier: "core", phase: ["define"],
@@ -156,7 +156,7 @@ const PLACE = {
     at: ["discover", "research"], tier: "core", phase: ["define"], needs: ["web"],
     summary: "Verify facts from real sources and recommend one option. Use when a question needs sources.",
     useWhen: ["a choice of tool, vendor or approach needs real sources", "a claim has to be checked"],
-    notFor: [not("a question about this codebase only", "recon")],
+    notFor: [not("a question about this codebase only", "recon"), not("studying rival products before building the same thing", "competitor-teardown"), not("a choice that only real output can settle", "bake-off"), not("something only running code can prove", "spike")],
   },
   "safe-scripted-edits": {
     at: ["build", "implementation"], tier: "curated", phase: ["build"], needs: ["shell", "git"],
@@ -166,9 +166,9 @@ const PLACE = {
   },
   "security-advisory-triage": {
     at: ["security", "appsec"], tier: "core", phase: ["operate"],
-    summary: "Decide with evidence whether an advisory affects you. Use when an advisory or alert arrives.",
+    summary: "Check whether a reported vulnerability affects you. Use when a CVE or security alert arrives.",
     useWhen: ["an advisory, CVE, dependency alert or breach report arrives"],
-    notFor: [not("reviewing your own auth or form code", "web-app-security-patterns")],
+    notFor: [not("reviewing your own auth or form code", "web-app-security-patterns"), not("working through a long list of review or lint findings", "audit-sweep"), not("production already broken for users right now", "incident")],
   },
   "server-change": {
     at: ["ship", "servers-and-infra"], tier: "core", phase: ["operate"], needs: ["shell"],
@@ -211,7 +211,7 @@ const PLACE = {
     at: ["writing", "messages-and-status"], tier: "core", phase: ["communicate"],
     summary: "A short plain message for someone else, ready to paste. Use when you need text to send.",
     useWhen: ["you need text for a client, a lead or a colleague and will send it yourself"],
-    notFor: [not("a digest for yourself", "layman-debrief")],
+    notFor: [not("a simple explanation for yourself of what was just done", "layman-debrief")],
   },
   tidy: {
     at: ["build", "refactor-and-migrate"], tier: "curated", phase: ["operate"], needs: ["shell", "git", "worktrees"],
@@ -221,7 +221,8 @@ const PLACE = {
   },
   "ui-build": {
     at: ["frontend", "ui-engineering"], tier: "core", phase: ["build", "verify"], needs: ["browser"],
-    summary: "Build a page to a chosen direction and check it in a browser. Use when people will look at it.",
+    field: ["software", "web", "design"],
+    summary: "Build a page to a chosen design direction and check it in a browser. Use when looks count.",
     useWhen: ["the main deliverable is something people look at, such as a page, a component or a redesign"],
     notFor: [not("design frames to match section by section", "figma-page"), not("one-line fixes from screenshots", "nudge-loop")],
   },
@@ -295,7 +296,7 @@ function files(item, lineage) {
     version: 1,
     since: FIRST_SHIPPED,
     checked: MOVED_ON,
-    tags: { phase: place.phase, stack: ["any"], field: ["software"], scope: "generic", form: place.form ?? [] },
+    tags: { phase: place.phase, stack: ["any"], field: place.field ?? ["software"], scope: "generic", form: place.form ?? [] },
     params: PARAMS.filter((p) => body.includes(`{${p}}`)),
     needs: place.needs ?? [],
     // Declared both ways where two descriptions are close.

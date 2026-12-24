@@ -1,6 +1,6 @@
 ---
 name: security-advisory-triage
-description: "Use when an advisory, CVE, dependency alert or breach report arrives: decide per system, with evidence, whether you are affected, then plan the patch by exposure."
+description: "Use when a CVE, security advisory, dependency alert, hacked package or breach is reported: check whether your projects and servers are affected or vulnerable, then decide what to patch first."
 ---
 
 # Security advisory triage: affected or not, and what first

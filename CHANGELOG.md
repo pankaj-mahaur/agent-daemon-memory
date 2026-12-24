@@ -29,6 +29,8 @@ so it lists, finds and installs nothing until review.
 - `install --catalog` writes `--packs catalog` into the memory server's entry (every host with an
   installer entry), `--no-catalog` takes it out, a re-install keeps it, and `doctor` names a flag that
   was removed by hand ([install](docs/install.md#the-catalogs-tools-optional)).
+- The security pack's `security-advisory-triage` description now also names a hacked package and asks whether
+  your projects and servers are affected or vulnerable.
 - **Set up a project with one sentence.** With the Claude Code plugin, tell your agent "set up the
   agent-daemon-memory plugin": it shows a short block and adds it to the project's `CLAUDE.md`, saying
   when to search memory, plan, verify and wrap up, for the features you have. The same sentence updates

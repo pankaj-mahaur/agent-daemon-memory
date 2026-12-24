@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "catalog_version": "3.5.1",
-  "tree_sha": "6816c1f6b036b78775937c51ef02ebef1e962e1ff2c78fb714cf182a48f60604",
+  "tree_sha": "729b35164ccf0ddf289b50054e89bc0cce8196c661eb3b32b37eb55f54e224b5",
   "data_sha": "9f16c0edcb041f05f3d3eb186568fc8b3575e59adea7702eb5a5fef4405b79f2",
   "items": {
     "adopt-repo": {
@@ -36,7 +36,7 @@
     },
     "competitor-teardown": {
       "version": 1,
-      "sha": "3a6e5add65696ee0e1664204ba8932d5a449a6d7efd17a906b2a0dd26adaa209",
+      "sha": "ce3d626f65edc2b934e3a687621c1f9e4f893ca2a1fbcb67f6a32d7c24c39425",
       "size": 3031
     },
     "docs-update": {
@@ -66,12 +66,12 @@
     },
     "incident": {
       "version": 1,
-      "sha": "c1cdc1d2964ff7b9532c88b9ee597ad4c872db9d83c882b9311c9ca19944aad7",
+      "sha": "0e71a480f4aba647fcf1aa29c8f637e59fe1418ba48dc3aadbbac3a16f34aa7f",
       "size": 2689
     },
     "layman-debrief": {
       "version": 1,
-      "sha": "8ee085fefabfb76bcf2ef4592573e654411177344aeb9197bd3f76e9475ca9ed",
+      "sha": "24059247f9c6e4bd5264abb8344bcf28b2ced50fb7273ff6d2b7dabdc89bc635",
       "size": 2423
     },
     "long-run-continuity": {
@@ -91,7 +91,7 @@
     },
     "progress-check": {
       "version": 1,
-      "sha": "56b63b1ed9bd8a4683992ddf0b6ed24475f71a3ff5ee272155bbaabfc15e0733",
+      "sha": "fb9c6b46ecad9d4f62375d0f15e8fd753124e65e726d5feb2fd281498e347964",
       "size": 2713
     },
     "recon": {
@@ -106,7 +106,7 @@
     },
     "research": {
       "version": 1,
-      "sha": "5f2ee66d7e5407b1f2f06e1e7ee819e559c5dfd98f1aaa25e05e96b20ee4f4d2",
+      "sha": "3a5345e15c425fa966dbe2a73e79c4e654c4a1fa96fe9c45e3aa83816e804aaf",
       "size": 2755
     },
     "safe-scripted-edits": {
@@ -116,7 +116,7 @@
     },
     "security-advisory-triage": {
       "version": 1,
-      "sha": "e956fc0f719bdff6e63e1d12b0bb6263ce49e710e704c26f08862f251a9f4bd8",
+      "sha": "e6eda751122b7ee465f6448b5470a6aaf0585522b12dfd0a71b6060f2c916785",
       "size": 3698
     },
     "server-change": {
@@ -151,7 +151,7 @@
     },
     "stakeholder-message": {
       "version": 1,
-      "sha": "d9c243e6db4f7ba20af3a8e687b32ea9f21de08be117618cd211fdc4afdfcde6",
+      "sha": "7d2b34884bfe7dec629712b77a3bfdd0762416902e9e7073ee5c57213e66d9c9",
       "size": 2693
     },
     "tidy": {
@@ -161,7 +161,7 @@
     },
     "ui-build": {
       "version": 1,
-      "sha": "f7ab00c50a4c176435e9c175dd607d9ce3070c838ef4f6b2ab0a3cb250883b2a",
+      "sha": "6247814f4ddfc28c0d4121945cc1acd72760e756912732b64c346d7afe81430f",
       "size": 4084
     },
     "web-app-security-patterns": {

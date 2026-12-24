@@ -13,6 +13,10 @@
     {
       "text": "a planned change on a live server",
       "use": "server-change"
+    },
+    {
+      "text": "deciding whether an announced flaw affects you",
+      "use": "security-advisory-triage"
     }
   ],
   "keywords": ["outage", "production down", "site is down", "users affected", "errors now", "restore service", "emergency", "broken live", "users cannot", "failing right now", "down", "live system"],

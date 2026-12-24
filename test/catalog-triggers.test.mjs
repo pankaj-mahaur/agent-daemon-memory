@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { loadCatalog } from "../src/catalog/build/load.mjs";
 import { loadEvalIndex } from "../src/catalog/build/eval/load.mjs";
+import { search } from "../src/catalog/runtime/search.mjs";
 import { goldRanks, runTriggers, splitOfCase, steals, triggerFindings } from "../src/catalog/build/eval/triggers.mjs";
 import { makeBundle, REPO_ROOT, tempDir, writeCatalog } from "../testkit/catalog-tree.mjs";
 import { ABOUT, evalItem } from "../testkit/catalog-eval.mjs";
@@ -92,6 +93,14 @@ test("every item of this catalog has a trigger set of twenty that passes its tes
   assert.deepEqual(triggerFindings(loaded.items, { bundles: loaded.bundles, bank: [] }), []);
   const failed = runTriggers(index, loaded.items).filter((r) => !r.ok).map((r) => `${r.id} ${r.passed}/${r.total}`);
   assert.deepEqual(failed, []);
+});
+
+test("a deploy, messy code or a broken build does not bring up the security or the page item first", () => {
+  const { index } = loadEvalIndex(path.join(REPO_ROOT, "catalog"));
+  const first = (query) => search(index, { query }).cards[0]?.id;
+  assert.notEqual(first("zero downtime deploy"), "security-advisory-triage");
+  assert.notEqual(first("my code looks ugly, clean it up"), "ui-build");
+  assert.notEqual(first("the front end build is failing"), "ui-build");
 });
 
 test("a description weakened on its own fails the test split when it alone carries the words", (t) => {
