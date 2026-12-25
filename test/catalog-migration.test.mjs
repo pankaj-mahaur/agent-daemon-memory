@@ -1,10 +1,11 @@
 // The migration and its bridge: every content pack item is a catalog item whose installed SKILL.md has the body,
-// name and description the pack renderer gives it. The bridge goes when the packs retire.
+// name and description the pack renderer gives it. An item that migration-exempt.json names as replaced has a
+// better text of its own and leaves the bridge; the packs keep theirs. The bridge goes when the packs retire.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { migrate, packItems } from "../scripts/catalog-migrate-v1.mjs";
+import { migrate, packItems, replacedIn } from "../scripts/catalog-migrate-v1.mjs";
 import { scanText } from "../scripts/check-flows-personal.mjs";
 import { flowsHits } from "../scripts/release-flows-check.mjs";
 import { checkCatalog, LEGACY_36, WAIVABLE } from "../src/catalog/build/lint.mjs";
@@ -28,14 +29,74 @@ test("the catalog holds the 36 pack items of all six folders, under their shippe
   for (const item of legacy) assert.equal(catalog.get(item.id)?.meta.kind, item.kind, item.id);
 });
 
-for (const item of legacy) {
+const replaced = replacedIn(CATALOG_DIR);
+/** Two items that still have the pack's text. */
+const [kept, other] = legacy.map((i) => i.id).filter((id) => !Object.hasOwn(replaced, id));
+
+/** What of the installed SKILL.md is not the pack's. The catalog adds front-matter lines of its own. */
+function differs(item, now) {
+  return [
+    ...(bodyOf(now) === bodyOf(item.rendered) ? [] : ["body"]),
+    ...["name", "description"].filter((key) => lineOf(now, key) !== lineOf(item.rendered, key)),
+  ];
+}
+
+for (const item of legacy.filter((i) => !Object.hasOwn(replaced, i.id))) {
   test(`bridge: ${item.id} renders the pack's body, name and description`, () => {
-    const now = rendered(item.id);
-    assert.equal(bodyOf(now), bodyOf(item.rendered));
-    // The catalog adds its own front-matter lines; these two must be the very same ones.
-    for (const key of ["name", "description"]) assert.equal(lineOf(now, key), lineOf(item.rendered, key), key);
+    assert.deepEqual(differs(item, rendered(item.id)), []);
   });
 }
+
+/** `held`: items off the pack text with no entry. `stale`: entries whose item still has the pack text. */
+function bridge(dir) {
+  const items = new Map(loadCatalog(dir).items.map((i) => [i.id, i]));
+  const off = legacy.filter((i) => differs(i, renderSkillMd(items.get(i.id), { host: "claude-code", sha: itemSha(items.get(i.id)) })).length).map((i) => i.id);
+  const named = Object.keys(replacedIn(dir));
+  return { held: off.filter((id) => !named.includes(id)), stale: named.filter((id) => !off.includes(id)) };
+}
+
+test("every replaced entry is needed: its text is no longer the pack's", () => {
+  assert.deepEqual(bridge(CATALOG_DIR), { held: [], stale: [] });
+});
+
+/** The lock files a release commits. The migration is from before any release. */
+const RELEASE_FILES = ["released.lock.json", "shipped-ids.lock"];
+
+/** A copy of catalog/ in which `ids` have a text of their own, and `named` are listed as replaced too. */
+function rewritten(t, ids, named) {
+  const dir = path.join(tempDir(t), "catalog");
+  // Without the lock files: after a release an edit also needs a version bump, which is not the point here.
+  fs.cpSync(CATALOG_DIR, dir, { recursive: true, filter: (from) => !RELEASE_FILES.includes(path.relative(CATALOG_DIR, from)) });
+  for (const id of ids) {
+    const file = path.join(dir, "items", catalog.get(id).meta.category, id, "item.md");
+    fs.appendFileSync(file, "\nA better last line.\n");
+  }
+  const exempt = path.join(dir, "migration-exempt.json");
+  const was = JSON.parse(fs.readFileSync(exempt, "utf8"));
+  for (const id of named) delete was.items[id];
+  fs.writeFileSync(exempt, JSON.stringify({ ...was, replaced: { ...was.replaced, ...Object.fromEntries(named.map((id) => [id, { reason: "A better text." }])) } }));
+  return dir;
+}
+
+test("only an item listed as replaced may leave the pack text", (t) => {
+  assert.deepEqual(bridge(rewritten(t, [kept, other], [])), { held: [kept, other], stale: [] });
+  assert.deepEqual(bridge(rewritten(t, [kept, other], [kept])), { held: [other], stale: [] });
+  assert.deepEqual(bridge(rewritten(t, [], [kept])), { held: [], stale: [kept] });
+});
+
+test("running the migration again leaves a replaced item and its entry alone", (t) => {
+  const dir = rewritten(t, [kept], [kept]);
+  const listed = replacedIn(dir);
+  const file = path.join(dir, "items", catalog.get(kept).meta.category, kept, "item.md");
+  const before = fs.readFileSync(file, "utf8");
+  const lineage = path.join(tempDir(t), "lineage.json");
+  fs.writeFileSync(lineage, JSON.stringify(lineageMap()));
+  migrate({ catalog: dir, lineage });
+  assert.equal(fs.readFileSync(file, "utf8"), before);
+  const now = JSON.parse(fs.readFileSync(path.join(dir, "migration-exempt.json"), "utf8"));
+  assert.deepEqual(now.replaced, listed);
+  assert.equal(now.items[kept], undefined);
+});
 
 test("the 7 mode presets carry the work-mode section as plain text, equal to packModeBlock", () => {
   assert.deepEqual(legacy.map((i) => i.id).filter((id) => MODE_PRESETS.includes(id)), MODE_SEVEN);
@@ -51,13 +112,18 @@ test("the 7 mode presets carry the work-mode section as plain text, equal to pac
 /** The lineage map the committed items imply; the real one is private. */
 const lineageMap = () => ({ schema: 1, items: Object.fromEntries(legacy.map((i) => [i.id, catalog.get(i.id).meta.provenance.lineage])) });
 
-/** The lock files a release commits. The migration is from before any release. */
-const RELEASE_FILES = ["released.lock.json", "shipped-ids.lock"];
+/** The pack's items the migration still writes: every one that is not replaced. */
+const migrated = new Set(legacy.map((i) => i.id).filter((id) => !Object.hasOwn(replaced, id)));
+/** Whether a path under catalog/ belongs to an item, and whether the migration writes that item. */
+const itemFile = (rel) => rel.split(path.sep)[0] === "items" && rel.split(path.sep).length > 2;
+const writes = (rel) => itemFile(rel) && migrated.has(rel.split(path.sep)[2]);
 
-/** A copy of catalog/ without the items, the waiver file and the release's lock files. */
+/** A copy of catalog/ without the items the migration writes, their waivers and the release's lock files. */
 function emptied(t) {
   const dir = path.join(tempDir(t), "catalog");
-  fs.cpSync(CATALOG_DIR, dir, { recursive: true, filter: (from) => !["items", "migration-exempt.json", ...RELEASE_FILES].includes(path.relative(CATALOG_DIR, from)) });
+  const left = (rel) => !["migration-exempt.json", ...RELEASE_FILES].includes(rel) && !(rel.split(path.sep).length === 3 && writes(rel));
+  fs.cpSync(CATALOG_DIR, dir, { recursive: true, filter: (from) => left(path.relative(CATALOG_DIR, from)) });
+  fs.writeFileSync(path.join(dir, "migration-exempt.json"), JSON.stringify({ schema: 1, items: {}, replaced }));
   return dir;
 }
 
@@ -66,9 +132,11 @@ test("running the migration again gives the committed items and waivers, apart f
   const lineage = path.join(tempDir(t), "lineage.json");
   fs.writeFileSync(lineage, JSON.stringify(lineageMap()));
   migrate({ catalog: dir, lineage });
-  const files = (root) => fs.readdirSync(root, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => path.relative(root, path.join(e.parentPath, e.name))).sort();
-  // The migration writes no trigger sets, and the lock and the index follow the items' metadata.
-  const committed = files(CATALOG_DIR).filter((f) => !f.split(path.sep).includes("evals") && !RELEASE_FILES.includes(f));
+  // Only what the migration writes: it writes no trigger sets, and no item of its own is in the pack.
+  const files = (root) => fs.readdirSync(root, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => path.relative(root, path.join(e.parentPath, e.name)))
+    .filter((f) => !f.split(path.sep).includes("evals") && (!itemFile(f) || writes(f))).sort();
+  // The lock and the index follow the items' metadata.
+  const committed = files(CATALOG_DIR).filter((f) => !RELEASE_FILES.includes(f));
   assert.deepEqual(files(dir), committed);
   const text = (root, file) => fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n");
   for (const file of committed) {
@@ -77,8 +145,8 @@ test("running the migration again gives the committed items and waivers, apart f
       // It only shrinks: the trigger sets written since the move ended the need to waive their absence.
       const rows = Object.entries(JSON.parse(text(dir, file)).items)
         .map(([id, row]) => [id, { ...row, rules: row.rules.filter((r) => r !== "CK-88") }])
-        .filter(([, row]) => row.rules.length);
-      assert.deepEqual(JSON.parse(text(CATALOG_DIR, file)), { schema: 1, items: Object.fromEntries(rows) });
+        .filter(([id, row]) => row.rules.length && !Object.hasOwn(replaced, id));
+      assert.deepEqual(JSON.parse(text(CATALOG_DIR, file)), { schema: 1, items: Object.fromEntries(rows), replaced });
       continue;
     }
     if (path.basename(file) !== "meta.json") {
@@ -102,7 +170,8 @@ test("an item with no lineage ids stops the migration before anything is written
   const lineage = path.join(tempDir(t), "lineage.json");
   fs.writeFileSync(lineage, JSON.stringify(map));
   assert.throws(() => migrate({ catalog: dir, lineage }), /nothing written:\n {2}recon: no lineage ids/);
-  assert.equal(fs.existsSync(path.join(dir, "items")), false);
+  const written = legacy.filter((i) => !Object.hasOwn(replaced, i.id) && fs.existsSync(path.join(dir, "items", catalog.get(i.id).meta.category, i.id)));
+  assert.deepEqual(written, []);
 });
 
 // Only the listed rules can be waived; CK-117 is not one, so the typed recipes satisfy it.

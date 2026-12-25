@@ -25,6 +25,8 @@ export function buildLock({ items, bundles, sizes, version, data = {} }) {
 /** Findings [{ rule, id, message }] for `lock` against the last release. No released lock: none. */
 export function checkLock(lock, released, { renames = {}, since = {} } = {}) {
   if (!released) return [];
+  // `since` carries no pre-release suffix, so 3.6.0 is the version of every 3.6.0-beta.
+  const first = String(lock.catalog_version).split("-")[0];
   const found = [];
   const add = (rule, id, message) => found.push({ rule, id, message });
   for (const space of ["items", "bundles"]) {
@@ -33,7 +35,7 @@ export function checkLock(lock, released, { renames = {}, since = {} } = {}) {
       const then = Object.hasOwn(before, id) ? before[id] : null;
       if (!then) {
         if (now.version !== 1) add("CK-83", id, `a new item starts at version 1, not ${now.version}`);
-        if (space === "items" && since[id] !== lock.catalog_version) add("CK-83", id, `a new item has since ${lock.catalog_version}, not ${since[id]}`);
+        if (space === "items" && since[id] !== first) add("CK-83", id, `a new item has since ${first}, not ${since[id]}`);
       } else if (now.sha !== then.sha && now.version <= then.version) add("CK-83", id, `sha changed without a version bump (released version ${then.version})`);
       else if (now.sha === then.sha && now.version !== then.version) add("CK-83", id, `version ${now.version} differs from released ${then.version} but the sha is the same`);
     }

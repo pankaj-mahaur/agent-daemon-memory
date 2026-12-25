@@ -50,7 +50,10 @@ const EXEMPT_FILE = "migration-exempt.json";
 
 const mayWaive = (id, rule) => WAIVABLE.includes(rule) || (rule === "CK-90" && WAIVABLE_PAIR.includes(id));
 
-/** { rows: Map<id, Set<rule>>, findings }: only a rule a row may waive is ever in `rows`. */
+/**
+ * { rows: Map<id, Set<rule>>, findings }: only a rule a row may waive is ever in `rows`. `replaced` names the
+ * pack items whose text a better one took the place of: they may differ from the pack and are waived nothing.
+ */
 function exemption(tree, base) {
   const rows = new Map();
   const findings = [];
@@ -63,17 +66,31 @@ function exemption(tree, base) {
     add(EXEMPT_FILE, `is not JSON: ${e.message}`);
     return { rows, findings };
   }
-  if (file?.schema !== 1 || Object.keys(obj(file)).some((k) => !["schema", "items"].includes(k))) add(EXEMPT_FILE, "is { schema: 1, items: { id: { tier, rules } } }");
+  if (file?.schema !== 1 || Object.keys(obj(file)).some((k) => !["schema", "items", "replaced"].includes(k))) add(EXEMPT_FILE, "is { schema: 1, items: { id: { tier, rules } }, replaced: { id: { reason } } }");
   const present = new Set(tree.items.map((i) => i.id));
+  const replaced = obj(file?.replaced);
+  if (file?.replaced !== undefined && replaced !== file.replaced) add(EXEMPT_FILE, "replaced is { id: { reason } }");
+  for (const [id, row] of Object.entries(replaced)) {
+    if (!LEGACY_36.includes(id)) add(id, "only the migrated pack items may be listed as replaced");
+    else if (!present.has(id)) add(id, "a replaced entry for an item that is not in the tree: remove it");
+    if (Object.keys(obj(row)).join() !== "reason" || typeof row.reason !== "string" || !row.reason.trim()) add(id, "a replaced entry is { reason }");
+    // A review of the pack text says nothing about the text that took its place.
+    const meta = obj(tree.items.find((i) => i.id === id)?.meta);
+    const reviewed = meta.provenance?.reviewed_on;
+    const changed = arr(meta.changes).at(-1)?.date;
+    if (reviewed && changed > reviewed) add(id, `reviewed_on ${reviewed} is older than the last change, ${changed}: review the text again`);
+  }
   for (const [id, row] of Object.entries(obj(file?.items))) {
     if (!LEGACY_36.includes(id)) add(id, "only the migrated pack items may have a row");
     else if (!present.has(id)) add(id, "a row for an item that is not in the tree: remove it");
     if (!TIERS.includes(row?.tier) || Object.keys(obj(row)).some((k) => !["tier", "rules"].includes(k)) || !arr(row?.rules).length) add(id, "a row is { tier, rules }");
+    const gone = Object.hasOwn(replaced, id);
+    if (gone) add(id, "a replaced item has no waiver: remove its row");
     for (const rule of arr(row?.rules)) {
       if (!mayWaive(id, rule)) add(id, `${rule} may not be waived`);
       // The file only shrinks: a row or a rule the main branch does not have is new.
       else if (base && !arr(base.items?.[id]?.rules).includes(rule)) add(id, `${rule} is a new waiver: this file only shrinks`);
-      else if (LEGACY_36.includes(id)) rows.set(id, (rows.get(id) ?? new Set()).add(rule));
+      else if (!gone && LEGACY_36.includes(id)) rows.set(id, (rows.get(id) ?? new Set()).add(rule));
     }
   }
   return { rows, findings };

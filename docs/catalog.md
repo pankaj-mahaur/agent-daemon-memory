@@ -284,10 +284,15 @@ when it has an implementer, runs in a `lane`, or runs in a `workspace` without `
 
 ## Waivers
 
-`catalog/migration-exempt.json` (`{ "schema": 1, "items": { "<id>": { "tier", "rules" } } }`) turns a
-listed rule into a warning for a migrated pack item. Only the migrated ids and a short list of rules
-may appear, and against `origin/main` (or `--base <ref>`) the file can only lose rows. When that
-commit cannot be read, the check says it did not run this and the `renames.json` append-only check.
+`catalog/migration-exempt.json` (`{ "schema": 1, "items": { "<id>": { "tier", "rules" } },
+"replaced": { "<id>": { "reason" } } }`) turns a listed rule into a warning for a migrated pack item. Only
+the migrated ids and a short list of rules may appear under `items`, and against `origin/main` (or
+`--base <ref>`) those rows can only be lost. When that commit cannot be read, the check says it did not run
+this and the `renames.json` append-only check.
+
+`replaced` names the pack items that a better text took the place of, each with why. Such an item may differ
+from its pack, and has no waiver: its row under `items` has to go, since it no longer keeps the shipped text.
+Its `reviewed_on`, once set, may not be older than its last `changes` date.
 
 ## The content pack items
 
@@ -296,7 +301,10 @@ commit cannot be read, the check says it did not run this and the `renames.json`
 `renderPack` emits, so the presets carry their work-mode section as text. `<file>` maps each item id to
 its anonymous lineage ids and is not part of this repository. Until the packs retire, the pack source is
 the one to edit: change it, then run the script again (`test/catalog-migration.test.mjs` compares both
-renders). The items are `proposed` until a person has reviewed them, and a release check refuses a
+renders). An item listed under `replaced` (see Waivers) is the exception: the packs keep their text until
+they retire, the catalog item is edited in `catalog/items/`, the script does not write over it, and the
+test fails for an entry whose item still has the pack's text. The seven mode presets carry the work-mode
+section whether replaced or not. The items are `proposed` until a person has reviewed them, and a release check refuses a
 `proposed` item.
 
 ## Search quality

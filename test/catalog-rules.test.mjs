@@ -197,6 +197,37 @@ test("legacy-36: a row for another item, an absent item or another rule fails", 
   }
 });
 
+test("legacy-36: a replaced item is named with a reason and has no waiver", (t) => {
+  const replaced = (entries, rows = {}) => {
+    const fixture = legacy(rows);
+    return { setup: (s) => (fixture.setup(s), (s.files["migration-exempt.json"].replaced = entries)) };
+  };
+  const reason = "A better text took its place.";
+  const good = run(t, null, replaced({ [PACK_ITEM]: { reason } }), false);
+  assert.equal(show(of(good, "legacy-36")), "");
+  // It is held to every rule, and a row left over says so.
+  assert.ok(of(good, "CK-41").some((f) => f.severity === "fail"));
+  const both = run(t, null, replaced({ [PACK_ITEM]: { reason } }, { [PACK_ITEM]: waive(["CK-41"]) }), false);
+  assert.match(show(of(both, "legacy-36")), /a replaced item has no waiver/);
+  assert.ok(of(both, "CK-41").some((f) => f.severity === "fail" && !f.waived));
+  for (const [entries, say] of [
+    [{ [CHECK]: { reason } }, /only the migrated pack items/],
+    [{ bearings: { reason } }, /not in the tree/],
+    [{ [PACK_ITEM]: { reason: " " } }, /a replaced entry is/],
+    [{ [PACK_ITEM]: { reason, tier: "core" } }, /a replaced entry is/],
+    [{ [PACK_ITEM]: null }, /a replaced entry is/],
+    [[], /replaced is/],
+  ]) {
+    assert.match(show(of(run(t, null, replaced(entries), false), "legacy-36")), say, JSON.stringify(entries));
+  }
+  const reviewed = (on) => {
+    const listed = replaced({ [PACK_ITEM]: { reason } });
+    return { setup: (s) => (listed.setup(s), (s.items[PACK_ITEM].meta.provenance.reviewed_on = on), (s.items[PACK_ITEM].meta.changes.at(-1).date = "2026-03-02")) };
+  };
+  assert.match(show(of(run(t, null, reviewed("2026-03-01"), false), "legacy-36")), /older than the last change/);
+  assert.equal(show(of(run(t, null, reviewed("2026-03-02"), false), "legacy-36")), "");
+});
+
 test("legacy-36: the file only shrinks", (t) => {
   const rows = { [PACK_ITEM]: waive(["CK-41", "CK-42"]) };
   const grown = run(t, null, legacy(rows), false, { baseExempt: { schema: 1, items: { [PACK_ITEM]: waive(["CK-42"]) } } });

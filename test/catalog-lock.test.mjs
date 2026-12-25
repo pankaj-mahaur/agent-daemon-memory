@@ -65,6 +65,14 @@ test("a new id starts at version 1 in the current catalog version", (t) => {
   ]);
 });
 
+test("since is compared without the version's pre-release suffix", (t) => {
+  const beta = { version: "3.6.0-beta.1" };
+  const added = (since) => findings(release(t, [item()], [item(), item("basket-loop", { since })], beta));
+  assert.deepEqual(added("3.6.0"), []);
+  assert.deepEqual(added("3.7.0"), ["CK-83 basket-loop a new item has since 3.6.0, not 3.7.0"]);
+  assert.deepEqual(added("3.5.1"), ["CK-83 basket-loop a new item has since 3.6.0, not 3.5.1"]);
+});
+
 test("a released id that is gone needs a line in renames.json", (t) => {
   const items = [item(), item("basket-loop")];
   assert.deepEqual(findings(release(t, items, [item()])), ["CK-89 basket-loop released id is gone and renames.json does not name it"]);

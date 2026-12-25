@@ -337,23 +337,31 @@ function plan(items, lineageMap) {
 const check = (catalog) => checkCatalog(catalog, { scanText, flowsHits });
 const mayWaive = (id, rule) => LEGACY_36.includes(id) && (WAIVABLE.includes(rule) || (rule === "CK-90" && WAIVABLE_PAIR.includes(id)));
 
-/** -> the findings that still fail once the waivers are written. */
+/** The entries of migration-exempt.json that name an item whose text is no longer the pack's: { id: { reason } }. */
+export function replacedIn(catalog) {
+  const file = path.join(catalog, "migration-exempt.json");
+  return fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")).replaced ?? {}) : {};
+}
+
+/** -> the findings that still fail once the waivers are written. A replaced item is not written over. */
 export function migrate({ catalog, lineage }) {
   const planned = plan(packItems(), JSON.parse(fs.readFileSync(lineage, "utf8")));
-  for (const { dir, ...texts } of planned) {
+  const replaced = replacedIn(catalog);
+  for (const { dir, ...texts } of planned.filter((p) => !Object.hasOwn(replaced, path.basename(p.dir)))) {
     fs.mkdirSync(path.join(catalog, dir), { recursive: true });
     for (const [name, text] of Object.entries(texts)) fs.writeFileSync(path.join(catalog, dir, name), text);
   }
   const exempt = path.join(catalog, "migration-exempt.json");
-  fs.rmSync(exempt, { force: true });
+  // With the list and no row, so that the check below sees what each item fails on its own.
+  fs.writeFileSync(exempt, JSON.stringify({ schema: 1, items: {}, replaced }));
   const rows = {};
   for (const f of check(catalog).findings) {
-    if (f.severity !== "fail" || !mayWaive(f.id, f.rule)) continue;
+    if (f.severity !== "fail" || !mayWaive(f.id, f.rule) || Object.hasOwn(replaced, f.id)) continue;
     rows[f.id] ??= new Set();
     rows[f.id].add(f.rule);
   }
   const items = Object.fromEntries(Object.keys(rows).sort().map((id) => [id, { tier: PLACE[id].tier, rules: [...rows[id]].sort() }]));
-  fs.writeFileSync(exempt, `${JSON.stringify({ schema: 1, items }, null, 2)}\n`);
+  fs.writeFileSync(exempt, `${JSON.stringify({ schema: 1, items, replaced }, null, 2)}\n`);
   for (const [name, bytes] of buildCatalog(catalog).committed) fs.writeFileSync(path.join(catalog, name), bytes);
   return check(catalog).findings.filter((f) => f.severity === "fail");
 }
