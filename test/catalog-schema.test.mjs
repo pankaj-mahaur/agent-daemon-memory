@@ -8,6 +8,7 @@ import { RESERVED, RESERVED_HOST, RESERVED_MEMORY } from "../src/catalog/build/r
 import { HOSTS, NEEDS, commandForm, installRoot, needSupport, skillRoots } from "../src/catalog/runtime/hosts.mjs";
 import * as personal from "../scripts/check-flows-personal.mjs";
 import { CATALOG_DIR, makeBundle, makeMeta } from "../testkit/catalog-tree.mjs";
+import { capFindings } from "../src/catalog/build/caps.mjs";
 
 const read = (name) => JSON.parse(fs.readFileSync(path.join(CATALOG_DIR, name), "utf8"));
 const messages = (findings) => findings.map((f) => `${f.rule} ${f.message}`).join("\n");
@@ -38,12 +39,29 @@ const full = () => makeMeta("orchard-check", {
   eval: { trigger: "evals/trigger.json", cases: 8, last: null, tier_reached: 1 },
 });
 
+test("the taxonomy has a place for conversion, plans, comparisons, doc upkeep, handoffs, briefs, standards and sources", () => {
+  const taxonomy = read("taxonomy.json");
+  const places = [
+    "growth/conversion-and-pricing", "growth/measurement-and-tests", "discover/planning", "discover/product-comparison", "record/doc-upkeep",
+    "record/handoffs", "media/briefs-and-scripts", "build/standards-and-pitfalls", "writing/sources-and-fact-checks",
+    // Stays while drafts still name it.
+    "marketing/conversion-and-analytics",
+  ];
+  for (const place of places) {
+    const [category, id] = place.split("/");
+    const sub = taxonomy.categories[category]?.subs[id];
+    assert.ok(sub?.title && sub?.blurb, place);
+  }
+  assert.equal(taxonomy.categories.growth.shelf, "communicate-and-grow");
+  assert.deepEqual(capFindings({ taxonomy, items: [] }), []);
+});
+
 test("the data files parse and hold the counted vocabulary and taxonomy", () => {
   const taxonomy = read("taxonomy.json");
   const categories = Object.values(taxonomy.categories);
   assert.equal(taxonomy.shelves.length, 6);
-  assert.equal(categories.length, 21);
-  assert.equal(categories.reduce((n, c) => n + Object.keys(c.subs).length, 0), 108);
+  assert.equal(categories.length, 22);
+  assert.equal(categories.reduce((n, c) => n + Object.keys(c.subs).length, 0), 117);
   assert.deepEqual(taxonomy.shelves.flatMap((s) => s.categories).sort(), Object.keys(taxonomy.categories).sort());
   for (const [id, c] of Object.entries(taxonomy.categories)) assert.ok(taxonomy.shelves.find((s) => s.id === c.shelf).categories.includes(id), id);
   const vocab = read("vocab.json");

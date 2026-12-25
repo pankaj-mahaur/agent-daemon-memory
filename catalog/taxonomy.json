@@ -54,6 +54,7 @@
       "blurb": "Tell people and reach them.",
       "categories": [
         "marketing",
+        "growth",
         "writing"
       ]
     },
@@ -96,6 +97,14 @@
         "backlog": {
           "title": "Backlog",
           "blurb": "Backlog grooming, issue triage, now-next-later, out-of-scope log."
+        },
+        "planning": {
+          "title": "Plans and progress",
+          "blurb": "Plan files, short plans, step order, step briefs, progress and closeout of a part."
+        },
+        "product-comparison": {
+          "title": "Comparing products",
+          "blurb": "Study another product, chart its screens, and match or beat it behaviour by behaviour."
         }
       }
     },
@@ -123,6 +132,10 @@
         "cross-platform": {
           "title": "Cross-platform",
           "blurb": "Portability checklists, multi-platform parity."
+        },
+        "standards-and-pitfalls": {
+          "title": "Standards and pitfalls",
+          "blurb": "What this project expects of code, and the mistakes it has already made once."
         }
       }
     },
@@ -254,6 +267,10 @@
         "media-safety": {
           "title": "Media safety",
           "blurb": "Disclosure and consent gate, no faked proof, claim-proof checker, proof templates, trustworthy text in frame."
+        },
+        "briefs-and-scripts": {
+          "title": "Briefs and scripts",
+          "blurb": "Decide what to make: briefs, concepts, sourced scripts, shot lists, source cards."
         }
       }
     },
@@ -473,6 +490,21 @@
         }
       }
     },
+    "growth": {
+      "shelf": "communicate-and-grow",
+      "title": "Conversion and measurement",
+      "blurb": "Turning visitors into customers: page conversion, pricing, tracking, experiments.",
+      "subs": {
+        "conversion-and-pricing": {
+          "title": "Conversion and pricing",
+          "blurb": "Why a page or price loses buyers, what to change, and the tricks to avoid."
+        },
+        "measurement-and-tests": {
+          "title": "Measurement and tests",
+          "blurb": "Tracking plans, attribution, funnels, A/B tests and growth reviews."
+        }
+      }
+    },
     "writing": {
       "shelf": "communicate-and-grow",
       "title": "Writing",
@@ -501,6 +533,10 @@
         "education": {
           "title": "Education",
           "blurb": "Curriculum build, learning items (growth area)."
+        },
+        "sources-and-fact-checks": {
+          "title": "Sources and fact checks",
+          "blurb": "Log sources, check each claim against them, and check citations across documents."
         }
       }
     },
@@ -586,6 +622,14 @@
         "onboarding": {
           "title": "Onboarding",
           "blurb": "Onboard to a repo, code tour, onboarding guide, repo recon checklist."
+        },
+        "doc-upkeep": {
+          "title": "Keeping docs true",
+          "blurb": "Find and fix docs that no longer match the code: audits, syncs, pruning, drift checks."
+        },
+        "handoffs": {
+          "title": "Handoffs and long runs",
+          "blurb": "Pass unfinished work to a later session, another agent or a person."
         }
       }
     },
