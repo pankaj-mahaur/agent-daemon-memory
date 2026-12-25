@@ -366,7 +366,7 @@ export const TEXT_RULES = {
       const opening = (section(item.body, "Stops")?.lines ?? []).filter((l) => l.trim()).slice(0, 3).join("\n");
       if (gate !== "not-advice" && !opening.includes(need)) add(`gate ${gate}: ## Stops opens with the ${need} gate`);
       if (gate !== "consent-disclosure" && meta.tier !== "experimental") add(`gate ${gate}: the tier is experimental`);
-      if (gate === "authorised-use" && !/authori[sz]ed to test/i.test(item.body)) add("state: your own systems or systems you are authorised to test");
+      if (gate === "authorised-use" && !/authori[sz]ed to test/i.test(item.body)) add("state: your own systems, or systems with a written scope that are authorised to test");
       if (gate === "not-advice" && !(obj(meta.freshness).class === "legal" && obj(meta.freshness).verify_hint)) add("gate not-advice: freshness class legal with a verify_hint");
       if (ctx.bundles.some((b) => arr(b.bundle.members).some((m) => m?.id === id && !m.optional))) add("a gated item is only ever an optional bundle member");
     }

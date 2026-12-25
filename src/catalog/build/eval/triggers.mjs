@@ -10,8 +10,10 @@ import { holdsId, leaks, normalQuery, STYLES, textProblem } from "./bench.mjs";
 
 /** The order of the cases decides the split, so nobody picks the test cases. */
 export const splitOfCase = (i) => (i % 5 < 3 ? "train" : "test");
-/** The share of test cases an item needs, by tier; `experimental` only warns. */
+/** The share of test cases an item needs, by tier; `experimental` only reports. */
 const PASS = { core: 0.85, curated: 0.75, experimental: 0.5 };
+/** The share of all its find cases, both splits, it needs as well: a not case passes whenever the item is not found. */
+const FIND_SHARE = 0.6;
 const CASE_KEYS = ["id", "q", "expect", "rank_max", "competitor", "style", "stack", "kind"];
 
 const casesOf = (item) => arr(item.trigger?.cases).map(obj);
@@ -73,14 +75,22 @@ export function triggerFindings(items, { bundles = [], bank = [] } = {}) {
       if (count(test, finds) < 3 || !test.some((c) => finds(c) && c.style === "paraphrase") || count(test, nots) < 3 || count(test, nearMiss) < 2) {
         add("the test split needs 3 find (one a paraphrase) and 3 not (two near-miss)");
       }
-    } else if (cases.length >= fewest && (!test.some(finds) || !test.some(nots))) add("the test split needs a find and a not case");
+    } else if (cases.length >= fewest) {
+      const need = item.meta.tier === "experimental" ? 1 : 2;
+      if (count(test, finds) < need || !test.some(nots)) {
+        add(need === 1 ? "the test split needs a find and a not case" : "the test split needs two find cases and a not case: add cases (case i, from 0, is test when i % 5 is 3 or 4), never reorder, because a train case has been seen by writers");
+      }
+    }
   }
   return found;
 }
 
 const answerIds = (index, c, limit = 10) => search(index, { query: c.q, limit, stack: c.stack ? [c.stack] : [], kind: c.kind }).cards.map((card) => card.id);
 
-/** One result per item with a set: { id, ok, passed, total (test split), finds (of those), trained, failures }. */
+/**
+ * One result per item with a set: { id, ok, failed, passed, total (test split), finds (of those), allFinds (both
+ * splits), trained, failures }. `failed` says which of the two shares is missed; for `experimental` it only reports.
+ */
 export function runTriggers(index, items) {
   return items.filter((i) => i.trigger).map((item) => {
     const results = casesOf(item).map((c, i) => {
@@ -92,10 +102,18 @@ export function runTriggers(index, items) {
     });
     const test = results.filter((r) => r.split === "test");
     const passed = test.filter((r) => r.pass).length;
-    const ok = item.meta.tier === "experimental" || (test.length > 0 && passed / test.length >= PASS[item.meta.tier]);
+    const all = results.filter((r) => r.expect === "find");
+    const allFinds = { passed: all.filter((r) => r.pass).length, total: all.length };
+    const share = PASS[item.meta.tier];
+    const failed = [];
+    // an empty split or a set with no find case gives no share, so it fails
+    if (!(passed / test.length >= share)) failed.push(`${passed} of ${test.length} test cases pass, under ${share * 100} percent of the test split`);
+    if (!(allFinds.passed / allFinds.total >= FIND_SHARE)) failed.push(`${allFinds.passed} of ${allFinds.total} find cases pass over both splits, under ${FIND_SHARE * 100} percent`);
     return {
       id: item.id,
-      ok,
+      ok: item.meta.tier === "experimental" || !failed.length,
+      failed,
+      allFinds,
       passed,
       total: test.length,
       finds: { passed: test.filter((r) => r.pass && r.expect === "find").length, total: test.filter((r) => r.expect === "find").length },

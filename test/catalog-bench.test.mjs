@@ -90,15 +90,19 @@ test("the bench passes on the fixture index and fails when an item's words are w
 });
 
 // Whoever reworks a failing item reads this output, and must not tune its words to the test split.
+/** Four finds and five not cases in nine places: the third and fourth find are the finds of the test split. */
+function nine(item, finds, rival) {
+  const [a, b, c, d] = finds.map((q, i) => ({ id: `f${i + 1}`, q, expect: "find", style: "direct" }));
+  const n = ["kites", "canoes", "gliders", "sleds", "drums"].map((word, i) => ({ id: `n${i + 1}`, q: `an unrelated chore about ${word} near ${item.split("-")[0]}s`, expect: "not", competitor: rival, style: "near-miss" }));
+  return [a, b, n[0], c, n[1], n[2], n[3], n[4], d];
+}
+
 test("a failing test case is named by its id and what stood there, never by its text", (t) => {
   const items = Object.entries(ABOUT).map(([id, about]) => evalItem(id, id === "apple-scale" ? "general notes" : about));
   const set = (item, finds, rival) => ({
     schema: 1,
     item,
-    cases: [
-      ...finds.map((q, i) => ({ id: `f${i + 1}`, q, expect: "find", style: "direct" })),
-      ...["a chore about kites", "a chore about canoes"].map((q, i) => ({ id: `n${i + 1}`, q: `${q} near ${item.split("-")[0]}s`, expect: "not", competitor: rival, style: "near-miss" })),
-    ],
+    cases: nine(item, finds, rival),
   });
   const hidden = "the orchard scale reads drifting crate weights again";
   items[0].trigger = set("apple-scale", ["a train find one", "a train find two", "a train find three", hidden], "pear-label");
@@ -108,6 +112,8 @@ test("a failing test case is named by its id and what stood there, never by its 
   assert.match(printed, /^trigger set of apple-scale: /m);
   assert.ok(!printed.includes(hidden), "the text of a test case was printed");
   assert.match(printed, /^ {2}f4 -> /m);
+  assert.match(printed, /^trigger set of apple-scale: .*under 75 percent of the test split; .*find cases pass over both splits, under 60 percent/m);
+  assert.match(printed, /^ {2}f1 -> /m, "a train find that finds nothing is named when the share of all finds fails");
 });
 
 // The other fields repeat a description's words, so no rank moves when it alone gets worse.
@@ -115,22 +121,21 @@ test("a description weakened on its own fails against the baseline's words", (t)
   const set = (item, finds, rival) => ({
     schema: 1,
     item,
-    cases: [...finds, "a wholly unrelated chore about kites", "another unrelated chore about canoes"].map((q, i) =>
-      i < 4 ? { id: `f${i + 1}`, q, expect: "find", style: "direct" } : { id: `n${i - 3}`, q: `${q} near ${item.split("-")[0]}s`, expect: "not", competitor: rival, style: "near-miss" },
-    ),
+    cases: nine(item, finds, rival),
   });
   // Two items with a set, since a fixture's sets may only name each other; apple-scale's own bank rows would leak.
   const bank = evalBank().filter((r) => !r.gold.includes("apple-scale"));
   const root = (description) => {
     const items = Object.entries(ABOUT).map(([id, about]) => evalItem(id, about, id === "apple-scale" ? { description } : {}));
-    items[0].trigger = set("apple-scale", ["orchard scale shows drifting crate weights", "crate weights keep moving today", "the orchard reads each crate wrong", "drifting numbers on the scale"], "pear-label");
+    items[0].trigger = set("apple-scale", ["orchard scale shows drifting crate weights", "crate weights drift on that scale", "the orchard scale reads crate weights wrong", "drifting numbers on the scale"], "pear-label");
     items[1].trigger = set("pear-label", ["barrel stickers peel again", "the cellar labels will not stay", "cold barrels shed their stickers", "stickers curl in the cellar"], "apple-scale");
     return writeEvalRoot(tempDir(t), { items, bank });
   };
   const before = root(`Use when ${ABOUT["apple-scale"]}.`);
   const passed = evaluate(before, { full: true, baseline: true, composition: false });
   assert.deepEqual(passed.problems, []);
-  assert.match(passed.lines.join("\n"), /4 of 4 test cases \(find 2 of 2, not 2 of 2\)/);
+  assert.match(passed.lines.join("\n"), /6 of 6 test cases \(find 4 of 4, not 2 of 2\)/);
+  assert.match(passed.lines.join("\n"), /find cases over both splits: 8 of 8/);
 
   const against = (description) => {
     const next = root(description);

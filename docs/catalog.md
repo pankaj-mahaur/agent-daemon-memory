@@ -306,8 +306,11 @@ accepted so that they can be measured before review.
 
 - **Trigger sets** (`items/<category>/<id>/evals/trigger.json`): requests that must find the item and near
   misses that must not. The case order splits them: of each five, three are for tuning and two are the test.
-  A `core` item needs 0.85 of its test cases, a `curated` one 0.75; an `experimental` one only warns.
-  A failing test case is printed by its id, never its text: rework an item from its tuning cases only.
+  A `core` item needs 0.85 of its test cases, a `curated` one 0.75. Both also need 0.6 of all their find
+  cases, the two splits together, because a "not" case passes whenever the item is not found; and two find
+  cases and a "not" case in the test split. To get there, add cases, never reorder them. An `experimental`
+  item is reported and never fails on a share. A failing case is printed by its id, never its text: rework
+  an item from its tuning cases only.
 - **Steal check**: a new or changed item must not take a query away from the item that
   `evals/catalog/baseline-ranks.json` says it belongs to.
 - **Query bank** (`evals/catalog/queries.jsonl`): made-up requests with the right items, the harmful ones

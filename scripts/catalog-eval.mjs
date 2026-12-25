@@ -50,15 +50,18 @@ export function evaluate(root = ROOT, { full = false, record = false, baseline =
   const lines = [`catalog eval: ${index.rows.length} items (${asAccepted} proposed, read as accepted), ${bank.length} bank rows, ${heldOut.length} held out`];
   const triggers = runTriggers(index, withSets);
   for (const t of triggers.filter((r) => !r.ok)) {
-    problems.push(`trigger set of ${t.id}: ${t.passed} of ${t.total} test cases pass`);
+    problems.push(`trigger set of ${t.id}: ${t.failed.join("; ")}`);
     // Never the query's text: whoever reworks the item reads this, and tunes on train cases only.
-    for (const f of t.failures.filter((x) => x.split === "test")) problems.push(`  ${f.case} -> ${f.top.join(", ") || "no confident match"}`);
+    for (const f of t.failures.filter((x) => x.split === "test" || x.expect === "find")) problems.push(`  ${f.case} -> ${f.top.join(", ") || "no confident match"}`);
   }
   const testCases = triggers.reduce((n, t) => n + t.total, 0);
   const testPassed = triggers.reduce((n, t) => n + t.passed, 0);
   // Find cases apart: a not case passes when the item is simply not found, so the sum hides them.
   const finds = triggers.reduce((n, t) => [n[0] + t.finds.passed, n[1] + t.finds.total], [0, 0]);
   lines.push(`triggers: ${triggers.filter((t) => t.ok).length} of ${triggers.length} items pass; ${testPassed} of ${testCases} test cases (find ${finds[0]} of ${finds[1]}, not ${testPassed - finds[0]} of ${testCases - finds[1]})`);
+  const allFinds = triggers.reduce((n, t) => [n[0] + t.allFinds.passed, n[1] + t.allFinds.total], [0, 0]);
+  lines.push(`find cases over both splits: ${allFinds[0]} of ${allFinds[1]}`);
+  for (const t of triggers.filter((r) => r.ok && r.failed.length)) lines.push(`experimental, reported only: ${t.id}: ${t.failed.join("; ")}`);
 
   const ranks = goldRanks(index, withSets, bank);
   const before = readText(path.join(evals, "baseline-ranks.json"));
