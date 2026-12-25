@@ -4,5 +4,6 @@
     { "pair": ["db", "database"], "queries": ["q3112"], "why": "the items write the long word; a short request such as \"db migration\" found nothing" },
     { "pair": ["prod", "production"], "queries": ["q3069", "q3299"], "why": "both rank their item higher with the pair" },
     { "pair": ["broken", "failing"], "queries": ["q3065"], "why": "ranks its item higher with the pair" }
-  ]
+  ],
+  "near": "General knowledge, not drawn from any item's cases, so measured as one list: without it, hit@1 on the dev rows falls from 0.783 to 0.751 and recall@5 from 0.932 to 0.891."
 }

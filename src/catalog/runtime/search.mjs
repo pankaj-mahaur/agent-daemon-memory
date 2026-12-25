@@ -4,9 +4,8 @@ import { catalogTokens, stem } from "./tokens.mjs";
 
 export const SEARCH = Object.freeze({
   k1: 1.2,
-  b: 0.75,
-  synonymWeight: 0.6,
-  alternates: 3,
+  synonymWeight: 0.5,
+  fillerWeight: 0.6,
   stackBoost: 0.1,
   stackCap: 0.3,
   installedBoost: 0.15,
@@ -21,16 +20,24 @@ export const SEARCH = Object.freeze({
 });
 
 /**
- * The "no confident match" tests: the best hit holds `words` of the query's words, or any hit holds
- * the `strong` share of them by rarity and at least two of them (one rare word in a body is chance);
- * and the best raw score reaches `abs`. Tuned on the dev rows
- * of evals/catalog/queries.jsonl; a count tells a real request from an unrelated one better than a
- * share does, because one word no item holds is enough to halve the share.
+ * The "no confident match" tests: the best hit is about `words` of the query's words, or any hit holds
+ * the `strong` share of them by rarity and is about `least` of one (a mention in a body is chance); and
+ * the best raw score reaches `abs`. "About" is counted by how firmly a word is held, see `held` below:
+ * with synonyms, some item mentions a few words of any request. Tuned on the dev rows of
+ * evals/catalog/queries.jsonl.
  */
-export const FLOOR = Object.freeze({ words: 3, strong: 0.4, abs: 0.25 });
+export const FLOOR = Object.freeze({ words: 1.5, strong: 0.45, least: 0.5, abs: 0.25 });
 
-/** Words that help rank but say nothing about the job, so they are not one of the `words` of a match. */
-const FILLER = new Set("not use when after before one new now out off again still".split(" ").map(stem));
+/**
+ * Words of how people talk, not of the job: they still help rank, at `fillerWeight`, and are not one of
+ * the `words` of a match. Those that never help are the STOP words of tokens.mjs.
+ */
+const FILLER = new Set([
+  ..."not use when after before one new now out off again still two three first last next back".split(" "),
+  ..."make sure give tell show look see set put say come came goes going let know okay like right really actually basically maybe yeah hey".split(" "),
+  ..."thing something someone somebody anyone anything everything nothing every always never even already instead because where who while without".split(" "),
+  ..."much many way too about over down today good little few same whole another part able kind sort lot bit got getting".split(" "),
+].map(stem));
 
 export class SearchInputError extends Error {
   constructor(message) {
@@ -62,44 +69,48 @@ function filterOf({ kind, category, stack, field, include, experimental, where }
 }
 
 /**
- * BM25F over the postings, whose counts already carry the field weights. A query word and its synonyms
- * count once per item, as the best of them. -> { score: Map<doc, raw>, covered: (doc) => 0..1,
- * held: (doc) => the number of query words the item holds }
+ * BM25F over the postings, whose counts already carry the field weights and lengths. A query word and its
+ * synonyms count once per item, as the best of them. -> { score: Map<doc, raw>, covered: (doc) => 0..1,
+ * held: (doc) => how many query words the item is about: one its title or keywords hold is most of 1,
+ * one its body mentions in passing a small part }
  */
 function lexical({ postings, synonyms }, words) {
-  const { k1, b } = SEARCH;
+  const { k1 } = SEARCH;
   const total = postings.docs.length;
   const pairsOf = (term) => (Object.hasOwn(postings.terms, term) ? postings.terms[term] : []);
-  const idf = (df) => Math.log(1 + (total - df + 0.5) / (df + 0.5));
+  // The root keeps one rare word of a sentence from outweighing three that fit.
+  const idf = (df) => Math.sqrt(Math.log(1 + (total - df + 0.5) / (df + 0.5)));
   const score = new Map();
   const matched = new Map();
-  const count = new Map();
+  const firm = new Map();
   let weight = 0;
   for (const word of words) {
-    const own = idf(pairsOf(word).length / 2);
+    const said = FILLER.has(word) ? SEARCH.fillerWeight : 1;
+    const own = said * idf(pairsOf(word).length / 2);
     weight += own;
     const best = new Map();
-    const alternates = (synonyms.get(word) ?? []).slice(0, SEARCH.alternates);
-    for (const [term, factor] of [[word, 1], ...alternates.map((a) => [a, SEARCH.synonymWeight])]) {
+    for (const [term, factor] of [[word, 1], ...(synonyms.get(word) ?? []).map((a) => [a, SEARCH.synonymWeight])]) {
       const pairs = pairsOf(term);
-      const rarity = idf(pairs.length / 2);
+      // A rare synonym says no more than the common word that was asked.
+      const rarity = Math.min(own, said * idf(pairs.length / 2));
       for (let i = 0; i < pairs.length; i += 2) {
         const doc = pairs[i];
-        const tf = pairs[i + 1] / (postings.unit ?? 1);
-        const value = (factor * rarity * tf * (k1 + 1)) / (tf + k1 * (1 - b + (b * postings.len[doc]) / postings.avgdl));
+        const tf = pairs[i + 1] / postings.unit;
+        const held = (factor * tf) / (tf + k1);
+        const value = held * rarity * (k1 + 1);
         // The word itself comes first, so the first factor seen is the highest.
         const had = best.get(doc);
-        if (!had) best.set(doc, { value, factor });
-        else had.value = Math.max(had.value, value);
+        if (!had) best.set(doc, { value, factor, held });
+        else if (value > had.value) Object.assign(had, { value, held });
       }
     }
     for (const [doc, hit] of best) {
       score.set(doc, (score.get(doc) ?? 0) + hit.value);
       matched.set(doc, (matched.get(doc) ?? 0) + own * hit.factor);
-      if (!FILLER.has(word)) count.set(doc, (count.get(doc) ?? 0) + 1);
+      if (!FILLER.has(word)) firm.set(doc, (firm.get(doc) ?? 0) + hit.held);
     }
   }
-  return { score, covered: (doc) => (weight ? (matched.get(doc) ?? 0) / weight : 0), held: (doc) => count.get(doc) ?? 0 };
+  return { score, covered: (doc) => (weight ? (matched.get(doc) ?? 0) / weight : 0), held: (doc) => firm.get(doc) ?? 0 };
 }
 
 /** At most `perKind` of one kind among the first `diverseTop`; the rest follow in their order. */
@@ -183,7 +194,9 @@ export function search(index, { query, kind, category, stack = [], field = [], i
   const limits = { ...FLOOR, ...floor };
   // The floor reads the match alone, never a lift.
   const plain = hits.reduce((a, h) => (h.raw * h.row.rank_prior > a.raw * a.row.rank_prior ? h : a));
-  const fits = held(plain.doc) >= limits.words || hits.some((h) => covered(h.doc) >= limits.strong && held(h.doc) >= Math.min(2, words.length));
+  // A short query may stand in a body alone, but then all of it must.
+  const whole = (h) => words.length > 1 && covered(h.doc) > 0.99;
+  const fits = held(plain.doc) >= limits.words || hits.some((h) => covered(h.doc) >= limits.strong && (held(h.doc) >= limits.least || whole(h)));
   if (!hits.some((h) => h.exact) && (best < limits.abs || !fits)) return none("no-match");
 
   const top = hits.reduce((n, h) => Math.max(n, h.score), 0);

@@ -8,7 +8,8 @@
   "use_when": [
     "you want the simple version of work just done",
     "you approved or received work you did not really understand and want the result explained",
-    "the last answer was too long or technical to follow and you want it again in simple terms"
+    "the last answer was too long or technical to follow and you want it again in simple terms",
+    "you did not grasp the result and want the gist in simpler, everyday language, as if told to someone who does not code"
   ],
   "not_for": [
     {
@@ -18,6 +19,10 @@
     {
       "text": "where the whole task stands and what is left",
       "use": "progress-check"
+    },
+    {
+      "text": "explaining how a protocol or a tool works, from sources",
+      "use": "research"
     }
   ],
   "keywords": ["plain english", "in simple words", "no jargon", "explain simply", "what did you do", "what does that mean", "too technical", "you lost me", "eli5", "sum it up", "did not understand", "like a normal person"],

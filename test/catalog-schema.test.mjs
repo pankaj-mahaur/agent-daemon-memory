@@ -56,7 +56,19 @@ test("the data files parse and hold the counted vocabulary and taxonomy", () => 
   for (const list of [vocab.stack, vocab.field, vocab.phase, vocab.form]) assert.equal(new Set(list).size, list.length);
   assert.deepEqual(read("renames.json"), {});
   assert.equal(read("detect-rules.json").schema, 1); // its rows are checked in catalog-detect.test.mjs
-  assert.deepEqual(read("synonyms.json"), { schema: 1, pairs: [["db", "database"], ["prod", "production"], ["broken", "failing"]] });
+  const { near, ...synonyms } = read("synonyms.json");
+  assert.deepEqual(synonyms, { schema: 1, pairs: [["db", "database"], ["prod", "production"], ["broken", "failing"]] });
+  // Single words in order, each pair once: a phrase or a repeat would do nothing at search time.
+  assert.deepEqual(Object.keys(near), Object.keys(near).sort());
+  const seen = new Set();
+  for (const [word, others] of Object.entries(near)) {
+    for (const other of others) {
+      assert.match(`${word} ${other}`, /^[a-z0-9]{2,} [a-z0-9]{2,}$/);
+      const key = [word, other].sort().join(" ");
+      assert.ok(word !== other && !seen.has(key), key);
+      seen.add(key);
+    }
+  }
 });
 
 test("a valid meta passes, small and full", () => {

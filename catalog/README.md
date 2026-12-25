@@ -8,7 +8,7 @@ references. It is data, not code: nothing here is run.
 | `items/<category>/<id>/` | one item: `meta.json`, `item.md`, optional `references/*.md`, `evals/trigger.json` |
 | `bundles/<id>.json` | an install set: ordered member ids |
 | `taxonomy.json`, `vocab.json` | the shelves, categories, subs and every allowed tag |
-| `synonyms.json`, `detect-rules.json` | search synonyms and detection rows (empty for now) |
+| `synonyms.json`, `detect-rules.json` | search synonyms (`pairs`, `near`) and detection rows |
 | `renames.json` | append-only: what an old id became |
 | `licenses/<SPDX>.txt` | the text of each licence an item's source uses |
 | `shipped-names.json`, `catalog.lock.json`, `INDEX.md`, `THIRD_PARTY_NOTICES.md` | generated; do not edit |
