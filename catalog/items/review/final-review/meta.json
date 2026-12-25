@@ -6,7 +6,8 @@
   "summary": "Senior sign-off on a task's diff with one verdict. Use when work is ready to commit or merge.",
   "description": "Use before commit, merge or deploy: senior sign-off on the task's diff in any stack. Review first, fix only blockers and should-fixes, label the evidence, give one verdict.",
   "use_when": [
-    "a diff is about to be committed, merged or deployed"
+    "a diff is about to be committed, merged or deployed",
+    "the tests are green but something about the edits seems risky"
   ],
   "not_for": [
     {

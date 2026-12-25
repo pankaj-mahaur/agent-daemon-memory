@@ -8,7 +8,8 @@
   "use_when": [
     "you are about to change code you have not just read",
     "you need a map of one area before proposing",
-    "you inherited code and have to see its shape, and where a thing lives, before touching it"
+    "you inherited code and have to see its shape, and where a thing lives, before touching it",
+    "nobody remembers where a thing lives, who calls it or what a change would touch, and you want to know the ground first"
   ],
   "not_for": [
     {
@@ -16,7 +17,7 @@
       "use": "research"
     }
   ],
-  "keywords": ["explore code", "understand codebase", "read first", "where is", "existing helpers", "before editing", "before changing", "how it works", "locate", "which file", "before changing code"],
+  "keywords": ["explore code", "understand codebase", "read first", "where it lives", "existing helpers", "already exists", "before editing", "how it works", "locate", "which file", "before changing code", "get familiar"],
   "category": "discover",
   "sub": "research",
   "also": [

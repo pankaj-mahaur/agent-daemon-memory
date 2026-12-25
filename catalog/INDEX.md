@@ -13,7 +13,7 @@ Version 3.5.1. Items: 36. Bundles: 3.
 | adopt-repo | preset | curated | proposed | 1 | 2ac86fc9 | Evaluate an outside repository and take only what fits. Use when handed a repo, plugin or pack. |
 | backlog-grooming | workflow | curated | proposed | 1 | 70129264 | Add future work as rows and reconcile with what shipped. Use when listing work, not building it. |
 | competitor-teardown | workflow | curated | proposed | 1 | ce3d626f | Study reference products before building the same thing. Use when others already ship it. |
-| recon | workflow | curated | proposed | 1 | 8c8249c9 | Find where a change goes and what to reuse. Use when about to change code you have not read. |
+| recon | workflow | curated | proposed | 1 | 4007ce0d | Find where a change goes and what to reuse. Use when about to change code you have not read. |
 | research | preset | curated | proposed | 1 | 3a5345e1 | Verify facts from real sources and recommend one option. Use when a question needs sources. |
 
 ## Make
@@ -47,7 +47,7 @@ Version 3.5.1. Items: 36. Bundles: 3.
 | id | kind | tier | status | version | sha8 | summary |
 |---|---|---|---|---|---|---|
 | audit-sweep | preset | curated | proposed | 1 | 56ede8e8 | Close a findings list chunk by chunk with a progress file. Use when you have findings to fix. |
-| final-review | skill | curated | proposed | 1 | 76f870e6 | Senior sign-off on a task's diff with one verdict. Use when work is ready to commit or merge. |
+| final-review | skill | curated | proposed | 1 | 8f3bdef0 | Senior sign-off on a task's diff with one verdict. Use when work is ready to commit or merge. |
 
 ### Security
 
@@ -84,8 +84,8 @@ Version 3.5.1. Items: 36. Bundles: 3.
 
 | id | kind | tier | status | version | sha8 | summary |
 |---|---|---|---|---|---|---|
-| layman-debrief | workflow | curated | proposed | 1 | 24059247 | Four plain lines about the work just done. Use when you want it explained simply. |
-| progress-check | workflow | curated | proposed | 1 | fb9c6b46 | A short factual progress report from the files. Use when you ask where things stand. |
+| layman-debrief | workflow | curated | proposed | 1 | e14a0789 | Four plain lines about the work just done. Use when you want it explained simply. |
+| progress-check | workflow | curated | proposed | 1 | 2c445c70 | A short factual progress report from the files. Use when you ask where things stand. |
 | stakeholder-message | workflow | curated | proposed | 1 | 7d2b3488 | A short plain message for someone else, ready to paste. Use when you need text to send. |
 
 ## Agents and memory

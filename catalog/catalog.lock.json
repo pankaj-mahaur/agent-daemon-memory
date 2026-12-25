@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "catalog_version": "3.5.1",
-  "tree_sha": "729b35164ccf0ddf289b50054e89bc0cce8196c661eb3b32b37eb55f54e224b5",
-  "data_sha": "9f16c0edcb041f05f3d3eb186568fc8b3575e59adea7702eb5a5fef4405b79f2",
+  "tree_sha": "aad6f3ca5c79dec30ab6c54a8caef053f4fc49ec63864100ea4620c24a1c8900",
+  "data_sha": "4dc16c997f1f85890a38bed60e6f4888aecf7874549a91b216477b2a126136a6",
   "items": {
     "adopt-repo": {
       "version": 1,
@@ -51,7 +51,7 @@
     },
     "final-review": {
       "version": 1,
-      "sha": "76f870e64e41b3739ff513b379b4a5974c68d68d24afbd835e6227abb369cd21",
+      "sha": "8f3bdef0fd13d480991924442cc4246320cb0fe9a70586db6e358f0dc1c15281",
       "size": 7845
     },
     "git-accident-recovery": {
@@ -71,7 +71,7 @@
     },
     "layman-debrief": {
       "version": 1,
-      "sha": "24059247f9c6e4bd5264abb8344bcf28b2ced50fb7273ff6d2b7dabdc89bc635",
+      "sha": "e14a0789ee50c47cd14fffd0d79be9a1197547455733190bd93a02fca8689338",
       "size": 2423
     },
     "long-run-continuity": {
@@ -91,12 +91,12 @@
     },
     "progress-check": {
       "version": 1,
-      "sha": "fb9c6b46ecad9d4f62375d0f15e8fd753124e65e726d5feb2fd281498e347964",
+      "sha": "2c445c70601425a0d826f79072686d55b67e0e78999eddf2e1890093de4fcf62",
       "size": 2713
     },
     "recon": {
       "version": 1,
-      "sha": "8c8249c985f2ced633729b8b48966781751e9a78d06d525a2b471bd89e87fdfd",
+      "sha": "4007ce0d04a55a75f10d67e5b1ba85be448ee89b4f066d0b4b230063fda7e888",
       "size": 1979
     },
     "refactor": {

@@ -38,18 +38,25 @@ export function findCatalogDir(dirs, { version }) {
   throw new CatalogDataError(`no catalog data of version ${version}; looked in ${seen.join(", ") || "no folder"}. Reinstall the package or the plugin.`);
 }
 
-/** word -> the other words of its synonym pairs. Only a one-word side is expanded. */
-function synonymMap(pairs, short) {
+/**
+ * word -> the words that may stand for it, from the two lists of synonyms.json. `pairs` may hold a side
+ * of several words; only a one-word side is expanded. `near` holds a word and its near words, read both
+ * ways, but never from one near word to the next: "draft" is near "outline" and "write", which are not
+ * near each other.
+ */
+export function synonymMap({ pairs, near } = {}, short) {
   const map = new Map();
-  for (const pair of Array.isArray(pairs) ? pairs : []) {
-    if (!Array.isArray(pair) || pair.length !== 2) continue;
-    const [a, b] = pair.map((side) => catalogTokens(side, short));
-    for (const [from, to] of [[a, b], [b, a]]) {
-      if (from.length !== 1) continue;
-      const have = map.get(from[0]) ?? [];
-      map.set(from[0], [...new Set([...have, ...to])].filter((w) => w !== from[0]));
-    }
-  }
+  const add = (from, to) => {
+    if (from.length !== 1) return;
+    map.set(from[0], [...new Set([...(map.get(from[0]) ?? []), ...to])].filter((w) => w !== from[0]));
+  };
+  const both = (one, other) => {
+    const [a, b] = [one, other].map((side) => catalogTokens(side, short));
+    add(a, b);
+    add(b, a);
+  };
+  for (const pair of Array.isArray(pairs) ? pairs : []) if (Array.isArray(pair) && pair.length === 2) both(...pair);
+  for (const [word, others] of Object.entries(near ?? {})) for (const other of others) both(word, other);
   return map;
 }
 
@@ -98,7 +105,7 @@ export function loadIndex(dir, { version } = {}) {
     postings: json("postings.json.gz"),
     relations: json("relations.json").items,
     short,
-    synonyms: synonymMap(json("synonyms.json").pairs, short),
+    synonyms: synonymMap(json("synonyms.json"), short),
     /** { id, meta, body, refs } of one item, or null. */
     item(id) {
       const row = byId.get(id);

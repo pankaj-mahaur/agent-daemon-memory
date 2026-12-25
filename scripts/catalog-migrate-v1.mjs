@@ -114,7 +114,7 @@ const PLACE = {
     at: ["writing", "messages-and-status"], tier: "core", phase: ["communicate"],
     summary: "Four plain lines about the work just done. Use when you want it explained simply.",
     useWhen: ["you want the simple version of work just done"],
-    notFor: [not("a message to someone else", "stakeholder-message"), not("where the whole task stands and what is left", "progress-check")],
+    notFor: [not("a message to someone else", "stakeholder-message"), not("where the whole task stands and what is left", "progress-check"), not("explaining how a protocol or a tool works, from sources", "research")],
   },
   "long-run-continuity": {
     at: ["record", "sessions"], also: ["agent-craft"], tier: "core", phase: ["operate"], form: ["loop"], needs: ["git"],

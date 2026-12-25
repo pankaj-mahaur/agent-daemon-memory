@@ -3,7 +3,7 @@ import { hostLimited } from "../runtime/hosts.mjs";
 import { catalogTokens, shortWords } from "../runtime/tokens.mjs";
 import { ATTACHABLE, LINK_KEYS } from "./schema.mjs";
 
-const TIER_PRIOR = { core: 1.15, curated: 1, experimental: 0.8 };
+const TIER_PRIOR = { core: 1.05, curated: 1, experimental: 0.8 };
 
 export function serveOf(meta) {
   if (ATTACHABLE.includes(meta.kind)) return meta.parent ? "attach" : "on-demand";
@@ -51,12 +51,22 @@ export function card(item, sha) {
   };
 }
 
-// Counts are stored in quarters: the body's weight stays a whole number, and decimals would take a
-// third of the postings file.
-const UNIT = 4;
+// Counts are stored as whole sixteenths: a word of a long body still counts, and decimals would take
+// a third of the postings file.
+const UNIT = 16;
+
+/** How much a field's length tells: a word of a field twice the usual length counts little over half. */
+const LENGTH = 0.75;
+
+/** id -> what the other items say it is for: "not for X, use this one" in their not_for. */
+function pointers(items) {
+  const said = new Map();
+  for (const { meta } of items) for (const { text, use } of meta.not_for ?? []) if (use) said.set(use, `${said.get(use) ?? ""}${text}\n`);
+  return said;
+}
 
 /** The fields search weighs, with their BM25F weights. */
-function fields(item) {
+function fields(item, pointed) {
   const m = item.meta;
   const lines = item.body.replace(/<<(?:item|shipped):([a-z0-9-]+)>>/g, "$1").split("\n");
   const heading = (l) => /^#{1,6} /.test(l);
@@ -65,40 +75,42 @@ function fields(item) {
     // The words people use for the job: written for search, so they weigh more than prose about it.
     [4, (m.keywords ?? []).join(" ")],
     [3, [m.summary, ...m.tags.phase, ...m.tags.stack, ...m.tags.field, ...m.tags.form].join(" ")],
-    [2, [m.description ?? "", ...(m.use_when ?? []), ...lines.filter(heading)].join("\n")],
+    [2, m.description ?? ""],
+    [2, (m.use_when ?? []).join("\n")],
+    [2, lines.filter(heading).join("\n")],
+    [1, pointed ?? ""],
     // A long body names many things its item is not about.
     [0.25, lines.filter((l) => !heading(l)).join("\n")],
   ];
 }
 
 /**
- * { schema, unit, docs, len, avgdl, terms: { term: [doc, count, doc, count, ...] } }, docs in
- * `items` order, each count, and so each length, the weighted one times `unit`. The pairs are flat: nested
- * [doc, tf] pairs make the file far larger.
+ * { schema, unit, docs, terms: { term: [doc, count, doc, count, ...] } }, docs in `items` order. A count
+ * is the weighted one times `unit`, each field's already evened out by that field's length, so a full
+ * keyword list does not pay for a long body. The pairs are flat: nested [doc, tf] pairs make the file far larger.
  */
 export function buildPostings(items, vocab) {
   const short = shortWords(vocab);
+  const said = pointers(items);
+  const read = items.map((item) => fields(item, said.get(item.meta.id)).map(([weight, text]) => [weight, catalogTokens(text, short)]));
+  const usual = (read[0] ?? []).map((_, f) => read.reduce((n, own) => n + own[f][1].length, 0) / read.length);
   const terms = new Map();
-  const len = items.map((item, doc) => {
+  read.forEach((own, doc) => {
     const tf = new Map();
-    for (const [weight, text] of fields(item)) {
-      for (const t of catalogTokens(text, short)) tf.set(t, (tf.get(t) ?? 0) + weight * UNIT);
-    }
-    let total = 0;
+    own.forEach(([weight, words], f) => {
+      const each = weight / (1 - LENGTH + (LENGTH * words.length) / (usual[f] || 1));
+      for (const t of words) tf.set(t, (tf.get(t) ?? 0) + each);
+    });
     for (const [term, n] of tf) {
       if (!terms.has(term)) terms.set(term, []);
-      terms.get(term).push(doc, n);
-      total += n;
+      terms.get(term).push(doc, Math.max(1, Math.round(n * UNIT)));
     }
-    return total;
   });
   const names = [...terms.keys()].sort();
   return {
     schema: 1,
     unit: UNIT,
     docs: items.map((i) => i.id),
-    len,
-    avgdl: len.length ? Number((len.reduce((a, b) => a + b, 0) / len.length).toFixed(2)) : 0,
     terms: Object.fromEntries(names.map((t) => [t, terms.get(t)])),
   };
 }

@@ -330,9 +330,18 @@ line under `descriptions` there, where review sees it. The count does not read t
 description still needs a reader.
 
 Search ranks with BM25F. The weighed fields, strongest first: title and id; `keywords`; summary and tags;
-description, `use_when` and headings; the body, at a quarter. `catalog/synonyms.json` adds word pairs, each
-with its evidence in `evals/catalog/synonyms-evidence.json`. `postings.json.gz` stores each count, and so
-each item's length, times its `unit`, so the weights stay whole numbers.
+description, `use_when` and headings; what other items' `not_for` says this item is for; the body, at a
+quarter. Each field's count is evened out by that field's own length, so a long body does not make a keyword
+count less. Words of how people talk ("make sure", "something") weigh less than the words of the job.
+
+`catalog/synonyms.json` holds two lists. `pairs` are the few with evidence of their own, in
+`evals/catalog/synonyms-evidence.json`. `near` is a word and its near words: general knowledge of how people
+speak of the work, read both ways but never on to a second step, at half the weight. Add a word there only when
+it holds for any item, never to pass one item's case. `postings.json.gz` stores each count times its `unit`, so
+the counts stay whole numbers.
+
+An answer is "no confident match" unless an item is about enough of the query: a word in its title or keywords
+counts for most of one, a word its body mentions in passing for little (`FLOOR` in `src/catalog/runtime/search.mjs`).
 
 ## Shipped files
 

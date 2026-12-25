@@ -30,8 +30,8 @@ function item(id, { about = id.replace(/-/g, " "), body, ...over } = {}) {
 
 const deprecated = { status: "deprecated", status_reason: "stale-unverified", status_since: "2026-12-20", retire_not_before: "2027-06-01" };
 
-function built(t, items, { synonyms, bundles } = {}) {
-  const src = writeCatalog(tempDir(t), { items, bundles, ...(synonyms ? { files: { "synonyms.json": { schema: 1, pairs: synonyms } } } : {}) });
+function built(t, items, { synonyms, near, bundles } = {}) {
+  const src = writeCatalog(tempDir(t), { items, bundles, ...(synonyms || near ? { files: { "synonyms.json": { schema: 1, pairs: synonyms ?? [], ...(near ? { near } : {}) } } } : {}) });
   return buildCatalog(src, { version: VERSION });
 }
 
@@ -257,6 +257,47 @@ test("synonyms reach other wording at a lower weight than the word itself", (t) 
   assert.deepEqual(ids(find(index, "anchors")), ["anchor-drag", "hook-drag"]);
 });
 
+test("near words are read both ways, one step only, and a rare one weighs no more than the word asked", (t) => {
+  const items = [item("anchor-drag", { about: "the anchor drags" }), item("grapnel-drag", { about: "the grapnel drags" }), item("killick-drag", { about: "the killick drags" })];
+  const index = open(t, [...items, ...others()], { near: { anchor: ["grapnel", "killick"] } });
+  assert.deepEqual(ids(find(index, "anchor")), ["anchor-drag", "grapnel-drag", "killick-drag"]);
+  assert.deepEqual(ids(find(index, "grapnel")), ["grapnel-drag", "anchor-drag"], "not on to the other near word");
+
+  // "anchor" is common here and its near word is in one item: the item with the word asked still leads.
+  const many = Array.from({ length: 12 }, (_, i) => item(`anchor-${i}`, { about: "the anchor holds" }));
+  const common = open(t, [...many, items[1], ...others()], { near: { anchor: ["grapnel"] } });
+  const found = ids(find(common, "anchor", { limit: 20, kind: "skill" }));
+  assert.equal(found.length, 13);
+  assert.equal(found.at(-1), "grapnel-drag");
+});
+
+test("a long body does not make an item's keywords count less, and its passing words do not answer", (t) => {
+  const prose = "Plain words about other things here. ".repeat(60);
+  const index = open(t, [
+    item("long-one", { keywords: ["lantern"], body: `# x\n\n${prose}` }),
+    item("short-one", { keywords: ["lantern"], body: "# x\n\nPlain." }),
+    item("other-one", { body: `# x\n\n${prose}A lantern and a kettle hang there.` }),
+    ...others(),
+  ]);
+  const [a, b, c] = find(index, "lantern").cards;
+  assert.deepEqual([a.id, b.id, c.id], ["long-one", "short-one", "other-one"]);
+  assert.equal(a.score, b.score);
+  assert.ok(c.score < 0.5);
+  assert.equal(find(index, "kettle hang sideways").status, "no-match", "two words in passing are chance");
+});
+
+test("an item is found by what another item's not_for says it is for", (t) => {
+  const named = item("rope-splice");
+  const sender = item("knot-tie", { not_for: [{ text: "joining a frayed hawser", use: "rope-splice" }] });
+  assert.equal(find(open(t, [named, sender, ...others()]), "frayed hawser").cards[0]?.id, "rope-splice");
+  assert.equal(find(open(t, [named, item("knot-tie"), ...others()]), "frayed hawser").status, "no-match");
+});
+
+test("words of how people talk weigh less than the words of the job", (t) => {
+  const index = open(t, [item("actually-one", { about: "actually" }), item("mitre-one", { about: "mitre" }), ...others()]);
+  assert.deepEqual(ids(find(index, "actually mitre")), ["mitre-one", "actually-one"]);
+});
+
 test("an answer counts its facets and is the same every time", (t) => {
   const about = "a mast bends";
   const index = open(t, [item("mast-b", { about }), item("mast-a", { about }), item("mast-rule", { about, kind: "rule", category: "test", sub: "tdd-and-suites" })]);
@@ -316,7 +357,8 @@ test("a lifted card that covers little of the query does not empty the answer", 
     ["one word first", 80, "barrel-paint"],
   ]) {
     // One word of the match stands in its use_when: body prose alone weighs too little to lead.
-    const ring = item("plain-ring", { use_when: ["hoop"], body: `# ring\n\n${"Plain words about other things here. ".repeat(padding)}Barrel hoop leak.` });
+    // In the second index that field is long, so the word weighs less than the other card's.
+    const ring = item("plain-ring", { use_when: [`hoop${padding ? " among a dozen other plain words of wax tin felt cord rope clay sand" : ""}`], body: `# ring\n\n${"Plain words about other things here. ".repeat(padding)}Barrel hoop leak.` });
     const index = open(t, [ring, paint, ...others()]);
     for (const opts of [{}, { facts: lift.facts }, { installed: lift.installed }, lift]) {
       const answer = search(index, { ...q, ...opts });
@@ -334,8 +376,8 @@ test("question and politeness words decide nothing", (t) => {
   const version = packageVersion();
   const index = loadIndex(acceptedCopy(t, { ids: all, version }), { version });
   const find = (query) => search(index, { query });
-  const polite = find("can you help me please debug why my app keeps crashing");
-  assert.equal(polite.status, "no-match", ids(polite).join());
+  const [polite, plain] = ["can you help me please debug why my app keeps crashing", "debug my app keeps crashing"].map(find);
+  assert.deepEqual(polite, plain);
   assert.equal(find("how do I change many files with a script").cards[0]?.id, "safe-scripted-edits");
   assert.equal(find("can you please help me").status, "more-words");
   for (const query of ["what is the weather like please", "how do I cook rice", "why is my tax bill so high", "i want to get a new passport", "need help planning a wedding menu"]) {
