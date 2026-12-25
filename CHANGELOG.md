@@ -13,6 +13,7 @@ so it lists, finds and installs nothing until review.
   setting, a script or a tool grant ([catalog](docs/catalog.md#install-update-and-uninstall)).
 - **Catalog search finds the right item more often.** It knows some 1,500 everyday near words, reads what
   other items say an item is for, and weighs each field by its own length ([catalog](docs/catalog.md)).
+  A request it has nothing for gets "no confident match" in a large catalog too.
 - **Make a catalog item yours.** `catalog adapt <id>` writes your own copy of a skill for one project,
   from the shipped text or your draft, and no update writes over it. `catalog use <id>` prints a
   template or rule, or creates it as a new file under `docs/`. Both write only from your own terminal

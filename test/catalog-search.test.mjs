@@ -233,6 +233,51 @@ test("every card carries its siblings and its not-for line", (t) => {
   assert.equal(cards["well-note"].not_for, null);
 });
 
+/** The index with `n` more items that hold no searched word; a build caps how many items one sub-category has. */
+function widened(index, n) {
+  const more = Array.from({ length: n }, (_, i) => ({ ...index.byId.get("other-00"), id: `more-${i}`, title: `more ${i}` }));
+  const rows = [...index.rows, ...more];
+  return { ...index, rows, byId: new Map(rows.map((r) => [r.id, r])), postings: { ...index.postings, docs: [...index.postings.docs, ...more.map((r) => r.id)] } };
+}
+
+test("a chance match that passes in a small catalog is no match in a large one, a real one is found in both", (t) => {
+  const small = open(t, [item("lantern-care", { about: "a wick smokes" }), ...others()]);
+  const large = widened(small, 575);
+  // One of the two words is about the item, and no item knows the other.
+  const chance = "wick violin";
+  assert.deepEqual(ids(find(small, chance)), ["lantern-care"]);
+  assert.equal(find(large, chance).status, "no-match");
+  // A filter that keeps few items does not make the catalog small.
+  assert.equal(find(large, chance, { category: "debug" }).status, "no-match");
+  for (const index of [small, large]) {
+    for (const query of ["wick", "my lantern wick smokes", "lantern-care"]) assert.equal(find(index, query).cards[0]?.id, "lantern-care", query);
+  }
+});
+
+test("in a large catalog a filter that hides the best match does not turn an answer into no match", (t) => {
+  const large = widened(open(t, [
+    item("lantern-care", { about: "a wick smokes" }),
+    item("violin-lamp", { about: "a violin player needs a new wick", category: "test", sub: "verification" }),
+    ...others(),
+  ]), 575);
+  const query = "wick violin";
+  assert.equal(find(large, query).cards[0].id, "violin-lamp");
+  assert.deepEqual(ids(find(large, query, { category: "debug" })), ["lantern-care"]);
+  assert.deepEqual(ids(find(large, query, { where: (row) => row.id === "lantern-care" })), ["lantern-care"]);
+  // What a plain search may not show does not count.
+  large.byId.get("violin-lamp").tier = "experimental";
+  assert.equal(find(large, query, { category: "debug" }).status, "no-match");
+  assert.equal(find(large, query, { category: "debug", experimental: true }).status, "ok");
+});
+
+test("a long request needs more than the words it holds by chance", (t) => {
+  const large = widened(open(t, [item("lantern-care", { about: "a wick smokes" }), ...others()]), 575);
+  const long = "wick smokes violin piano trumpet cello flute harp drum banjo oboe tuba";
+  assert.equal(find(large, "wick smokes violin").status, "ok");
+  assert.equal(find(large, long, { floor: { perWord: 0 } }).status, "ok");
+  assert.equal(find(large, long).status, "no-match");
+});
+
 test("2-character vocabulary words match, and a not-for cue keeps its cue word", (t) => {
   const index = open(t, [
     item("screen-pass", { about: "the ui looks off" }),
