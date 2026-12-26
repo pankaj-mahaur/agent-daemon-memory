@@ -1,4 +1,5 @@
 // Links between items and bundles: CK-50 to CK-54, CK-94 and the graph checks CK-110 to CK-121.
+import { plainMentions, plannedOf, staleEntries } from "./planned.mjs";
 import { findTokens } from "./render.mjs";
 import { ATTACHABLE, LINK_KEYS, PHASES, SKILL_LIKE } from "./schema.mjs";
 import { arr, linesOf, obj, perItem, pick, proseOf, section, str, textsOf } from "./lint-common.mjs";
@@ -56,7 +57,7 @@ export const GRAPH_RULES = {
     ...perItem((item, add) => {
       const { meta } = item;
       const declared = new Set([...linksOf(meta), ...arr(meta.siblings).map((s) => obj(s).id), meta.parent]);
-      const names = new Set([...ctx.byId.keys(), ...Object.keys(ctx.tree.shippedNames.names)]);
+      const names = new Set([...ctx.byId.keys(), ...plannedOf(ctx.tree).keys(), ...Object.keys(ctx.tree.shippedNames.names)]);
       const tokens = findTokens(item.itemMd ?? "");
       if (tokens.length > 12) add(`item.md: ${tokens.length} link tokens (at most 12)`);
       for (const [file, text] of textsOf(item)) {
@@ -72,6 +73,8 @@ export const GRAPH_RULES = {
   ],
   "CK-51": (ctx) => [
     ...pick(ctx.treeHits, "CK-51"),
+    ...staleEntries(ctx.tree),
+    ...plainMentions(ctx.tree),
     ...perItem(({ meta, body }, add) => {
       for (const to of linksOf(meta)) if (ctx.byId.get(to)?.meta.status === "retired") add(`link target ${to} is retired`);
       for (const key of LINK_KEYS) if (arr(obj(meta.links)[key]).length > 8) add(`links.${key} holds more than 8 ids`);

@@ -19,8 +19,8 @@ export const sizeOf = (item) => ({
   parts: Object.keys(item.refs).sort(),
 });
 
-/** The index card: what a search result shows. `sha` is the item's full lock hash. */
-export function card(item, sha) {
+/** The index card: what a search result shows. `sha` is the item's full lock hash, `textSha` that of the text as it ships. */
+export function card(item, sha, textSha = sha) {
   const m = item.meta;
   const notFor = m.not_for?.[0];
   return {
@@ -47,6 +47,7 @@ export function card(item, sha) {
     license: m.provenance.license,
     checked: m.checked,
     sha: sha.slice(0, 12),
+    ...(textSha === sha ? {} : { text_sha: textSha.slice(0, 12) }),
     rank_prior: Number((TIER_PRIOR[m.tier] * (["deprecated", "superseded"].includes(m.status) ? 0.4 : 1)).toFixed(3)),
     ...(m.snippets?.length ? { has_snippets: true } : {}),
     ...(hostLimited(m.needs) ? { host_limited: true } : {}),

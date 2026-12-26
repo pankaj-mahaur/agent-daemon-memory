@@ -23,7 +23,7 @@ function readTree(dir, findings) {
 }
 
 /**
- * { files, taxonomy, vocab, synonyms, detectRules, renames, shippedNames, released, items, bundles,
+ * { files, taxonomy, vocab, synonyms, detectRules, renames, planned, shippedNames, released, items, bundles,
  * licenses, findings }. An item is { id, category, meta, itemMd, front, body, refs, trigger, extra }:
  * `id` and `category` are the folder names, `extra` lists files that have no place in an item folder.
  */
@@ -96,6 +96,7 @@ export function loadCatalog(srcDir) {
     synonyms: needed("synonyms.json", { schema: 1, pairs: [] }),
     detectRules: needed("detect-rules.json", { schema: 1, rules: [] }),
     renames: needed("renames.json", {}),
+    planned: json("planned.json", { schema: 1, items: [] }),
     shippedNames: json("shipped-names.json", { schema: 1, names: {} }),
     released: json("released.lock.json", null),
     items: [...items.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),

@@ -123,9 +123,11 @@ export function servedBundles(index) {
   return index.data("bundles.json").bundles.filter((b) => b.status === "accepted");
 }
 
-const members = (index, bundle) => bundle.members.map((m) => m.id).filter((id) => !index.byId.has(id) || SERVED.includes(index.byId.get(id).status));
+const members = (index, bundle) => bundle.members.filter(({ id }) => !index.byId.has(id) || SERVED.includes(index.byId.get(id).status));
+/** A member as a bundle's line names it; one on demand is not installed with the bundle. */
+const memberText = (m) => (m.on_demand ? `${m.id} (on demand)` : m.optional ? `${m.id} (optional)` : m.id);
 
-export const bundleRow = (index, b) => `${b.id} | ${line(b.summary, 140)} | members: ${members(index, b).join(", ")}`;
+export const bundleRow = (index, b) => `${b.id} | ${line(b.summary, 140)} | members: ${members(index, b).map(memberText).join(", ")}`;
 
 /** The project's facts with the user's profile on top. detect() looks again only when its fingerprint moved. */
 export const projectFacts = (index, cwd, env = process.env) => applyProfile(detect(cwd, { env, dataDir: index.dir }), readProfile(cwd, { env, dataDir: index.dir }));
@@ -154,7 +156,7 @@ export function suggestAnswer(index, { cwd, env = process.env, say = TOOL_WORDS 
   if (!fit.length) return [...head, "No reviewed bundle fits this project."].join("\n");
   const summary = new Map(data.bundles.map((b) => [b.id, b.summary]));
   const rows = fit.flatMap(({ id, reason, members: all }, i) => [
-    `${i + 1} ${id} | ${line(summary.get(id), 140)} | members: ${all.map((m) => (m.optional ? `${m.id} (optional)` : m.id)).join(", ")}`,
+    `${i + 1} ${id} | ${line(summary.get(id), 140)} | members: ${all.map(memberText).join(", ")}`,
     `  why: ${reason}`,
     `  install: npx -y ${PRODUCT.package}@${index.version} catalog install --bundle ${id}`,
   ]);

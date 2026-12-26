@@ -16,5 +16,12 @@ export function itemSha({ meta, itemMd, refs = {} }) {
   return crypto.createHash("sha256").update(canonical(value)).digest("hex");
 }
 
+/**
+ * True when `record` holds the text its card stands for. `sha` is the lock's hash, of the source: installs compare
+ * versions by it. A text that ships without its links to planned items has a hash of its own, `text_sha`.
+ */
+export const isRecordOf = (row, record) =>
+  !!record && itemSha({ meta: record.meta, itemMd: record.body, refs: record.refs }).slice(0, 12) === (row.text_sha ?? row.sha);
+
 /** The text of an item.md under its front matter. */
 export const bodyOf = (itemMd) => normalise(itemMd).replace(/^---\n[\s\S]*?\n---\n/, "").replace(/^\n+/, "");

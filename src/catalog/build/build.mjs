@@ -4,14 +4,15 @@
 import fs from "node:fs";
 import { canonicalJson } from "../../memory-install/ledger2.mjs";
 import { loadCatalog } from "./load.mjs";
-import { LIMITS, LINK_KEYS, SKILL_LIKE, validateBundle, validateMeta, validateRenames } from "./schema.mjs";
+import { LIMITS, LINK_KEYS, SKILL_LIKE, validateBundle, validateMeta, validatePlanned, validateRenames } from "./schema.mjs";
 import { capFindings, sizeFindings } from "./caps.mjs";
-import { buildLock, checkLock, sha256 } from "./lock.mjs";
+import { buildLock, checkLock, itemSha, sha256 } from "./lock.mjs";
 import { findTokens, renderSkillMd } from "./render.mjs";
 import { buildPostings, buildRelations, card, sizeOf } from "./index.mjs";
 import { buildNotices } from "./notices.mjs";
 import { buildFallback } from "./fallback.mjs";
 import { injectionFindings } from "./lint-text.mjs";
+import { forSearch, plannedOf, withoutPlanned } from "./planned.mjs";
 import { LINE_BREAKS } from "../runtime/hosts.mjs";
 import { isPacked, pack } from "../runtime/packed.mjs";
 
@@ -31,10 +32,14 @@ export function treeFindings(tree) {
   const found = [...tree.findings];
   const add = (rule, id, message) => found.push({ rule, id, message });
   const ids = new Set(tree.items.map((i) => i.id));
+  const planned = plannedOf(tree);
+  /** A place that may point to an item of a later release too. */
+  const mayPoint = (id) => ids.has(id) || planned.has(id);
   const bundleIds = new Set(tree.bundles.map((b) => b.id));
   const seen = new Set();
   const unique = (id) => (seen.has(id) ? add("CK-13", id, `${id} is used twice`) : seen.add(id));
   for (const f of validateRenames(tree.renames)) add(f.rule, "renames.json", f.message);
+  for (const f of validatePlanned(tree.planned)) add(f.rule, "planned.json", f.message);
 
   for (const item of tree.items) {
     const { id, meta, front } = item;
@@ -53,12 +58,13 @@ export function treeFindings(tree) {
     for (const [key, value] of Object.entries(front)) if (LINE_BREAKS.test(String(value))) add("CK-23", id, `item.md front matter ${key} is not one line`);
     if (shape.length) continue;
 
-    const links = LINK_KEYS.flatMap((k) => meta.links?.[k] ?? []);
-    for (const to of [...links, ...(meta.siblings ?? []).map((s) => s.id)]) if (!ids.has(to)) add("CK-51", id, `${to} is not an item`);
-    if (meta.parent && !ids.has(meta.parent)) add("CK-53", id, `parent ${meta.parent} is not an item`);
+    const needs = LINK_KEYS.filter((k) => k !== "pairs_with").flatMap((k) => meta.links?.[k] ?? []);
+    const points = [...(meta.links?.pairs_with ?? []), ...(meta.siblings ?? []).map((s) => s.id), ...(meta.not_for ?? []).map((n) => n.use).filter(Boolean)];
+    for (const to of [...needs.filter((x) => !ids.has(x)), ...points.filter((x) => !mayPoint(x))]) add("CK-51", id, `${to} is not an item`);
+    if (meta.parent && !mayPoint(meta.parent)) add("CK-53", id, `parent ${meta.parent} is not an item`);
     for (const [file, text] of [["item.md", item.itemMd], ...Object.entries(item.refs).map(([name, ref]) => [`references/${name}.md`, ref])]) {
       for (const t of findTokens(text)) {
-        const known = t.kind === "item" ? ids.has(t.name) : Object.hasOwn(tree.shippedNames.names, t.name);
+        const known = t.kind === "item" ? mayPoint(t.name) : Object.hasOwn(tree.shippedNames.names, t.name);
         if (!known) add("CK-50", id, `${file}: <<${t.kind}:${t.name}>> does not resolve`);
       }
     }
@@ -127,8 +133,8 @@ export function buildCatalog(srcDir, { version = packageVersion(), screen = true
     const s = sizeOf(i);
     return [i.id, s.body + s.refs];
   }));
-  const { taxonomy, vocab, synonyms, detectRules, renames, shippedNames, licenses } = tree;
-  const lock = buildLock({ items, bundles, sizes, version, data: { taxonomy, vocab, synonyms, detectRules, renames, shippedNames, licenses } });
+  const { taxonomy, vocab, synonyms, detectRules, renames, planned, shippedNames, licenses } = tree;
+  const lock = buildLock({ items, bundles, sizes, version, data: { taxonomy, vocab, synonyms, detectRules, renames, planned, shippedNames, licenses } });
   const notices = buildNotices(items, tree.licenses);
   const stale = [
     ...checkLock(lock, tree.released, { renames: tree.renames, since: Object.fromEntries(items.map((i) => [i.id, i.meta.since])) }),
@@ -136,14 +142,19 @@ export function buildCatalog(srcDir, { version = packageVersion(), screen = true
   ];
   if (stale.length) throw new CatalogError(stale);
 
+  // From here on an item is what a reader gets of it. Its hash stays the source's: an item that ships later changes
+  // what others show, and is no new version of them.
+  const later = plannedOf(tree);
+  const shown = items.map((i) => withoutPlanned(i, later));
+
   // Proves every item that installs as a skill still renders; the token targets were checked above.
-  for (const item of items) {
+  for (const item of shown) {
     if (SKILL_LIKE.includes(item.meta.kind) && item.meta.kind !== "agent") renderSkillMd(item, { host: "claude-code", sha: lock.items[item.id].sha });
   }
 
-  const rows = items.map((i) => card(i, lock.items[i.id].sha));
-  const postings = buildPostings(items, tree.vocab);
-  const relations = buildRelations(items, bundles);
+  const rows = shown.map((i) => card(i, lock.items[i.id].sha, later.size ? itemSha(i) : undefined));
+  const postings = buildPostings(items.map((i) => forSearch(i, later)), tree.vocab);
+  const relations = buildRelations(shown, bundles);
 
   const out = {
     "rows.jsonl": rows.map(oneLine).join(""),
@@ -160,9 +171,9 @@ export function buildCatalog(srcDir, { version = packageVersion(), screen = true
   };
   for (const [spdx, text] of Object.entries(notices.licenses)) out[`notices/licenses/${spdx}.txt`] = text;
   // One shard per category, so a content release touches few files. `body` is the whole item.md:
-  // with `meta` and `refs` it is what the lock hash covers, so a served item can be checked. `eval` is
+  // with `meta` and `refs` it is what the card's text hash covers, so a served item can be checked. `eval` is
   // the source tree's bookkeeping: nothing reads it from a shard, and the hash leaves it out.
-  for (const item of items) {
+  for (const item of shown) {
     const name = `shards/${item.meta.category}.jsonl.gz`;
     const { eval: _, ...meta } = item.meta;
     out[name] = (out[name] ?? "") + oneLine({ id: item.id, meta, body: item.itemMd, refs: item.refs });
@@ -180,13 +191,13 @@ export function buildCatalog(srcDir, { version = packageVersion(), screen = true
     files: Object.fromEntries([...shipped].map(([name, bytes]) => [name, sha256(bytes)])),
   })));
   files.set("SHA256SUMS", Buffer.from([...sorted(files)].map(([name, bytes]) => `${sha256(bytes)}  ${name}\n`).join("")));
-  const fallback = buildFallback(tree);
+  const fallback = buildFallback({ ...tree, items: shown });
   const large = [...sizeFindings(files), ...fallback.findings];
   if (large.length) throw new CatalogError(large);
 
   const committed = new Map(Object.entries({
     "catalog.lock.json": `${JSON.stringify(lock, null, 2)}\n`,
-    "INDEX.md": indexMd(tree, lock),
+    "INDEX.md": indexMd({ ...tree, items: shown }, lock),
     "THIRD_PARTY_NOTICES.md": notices.text,
   }).map(([name, text]) => [name, Buffer.from(text, "utf8")]));
   return { files: sorted(files), committed, fallback: fallback.files, credits: notices.credits, lock, index: { rows, postings, relations } };

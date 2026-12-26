@@ -102,16 +102,17 @@ const scanServed = (item, add) => {
   scanStrings(item.meta, "meta.", add);
 };
 /** The served strings that belong to no item, as [id, message]. */
-const sharedHits = (bundles, taxonomy) => {
+const sharedHits = ({ bundles = [], taxonomy, planned }) => {
   const hits = [];
   for (const { id, bundle } of bundles) scanStrings(bundle, "", (message) => hits.push([id, message]));
   scanStrings(taxonomy, "", (message) => hits.push(["taxonomy.json", message]));
+  scanStrings(planned, "", (message) => hits.push(["planned.json", message]));
   return hits;
 };
 
 /** What the build itself refuses, so no shipped data can hold it: [{ rule, id, message }]. */
-export function injectionFindings(items, { bundles = [], taxonomy } = {}) {
-  const found = sharedHits(bundles, taxonomy);
+export function injectionFindings(items, tree = {}) {
+  const found = sharedHits(tree);
   for (const item of items) scanServed(item, (message) => found.push([item.id, message]));
   return found.map(([id, message]) => ({ rule: "CK-63", id, message }));
 }
@@ -326,7 +327,7 @@ export const TEXT_RULES = {
       for (const need of arr(meta.needs)) if (!NEEDS.includes(need) && Object.hasOwn(HOSTS, need)) add(`needs: ${need} is a host, not a need`);
     })(ctx),
   ],
-  "CK-63": (ctx) => [...perItem(scanServed)(ctx), ...sharedHits(ctx.bundles, ctx.tree.taxonomy)],
+  "CK-63": (ctx) => [...perItem(scanServed)(ctx), ...sharedHits({ ...ctx.tree, bundles: ctx.bundles })],
   "CK-64": perItem((item, add) => {
     for (const [file, text] of textsOf(item)) {
       const front = linesOf(text).filter((l) => l.kind === "front").map((l) => l.text);

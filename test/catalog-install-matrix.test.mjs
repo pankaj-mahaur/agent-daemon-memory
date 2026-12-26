@@ -99,6 +99,35 @@ test("a bundle installs its required members and offers the optional ones", asyn
   assert.match(planInstall(w.ctx(data), { bundle: "no-such-set" }).refusals.join(), /no reviewed bundle/);
 });
 
+test("a bundle names its on-demand members and does not install them", async (t) => {
+  const w = world(t);
+  const [check, walk, note] = orchardBundle.members;
+  const set = (members) => dataFor(t, everyKind(), { bundles: [{ ...orchardBundle, members }] });
+  const old = set([check, walk]);
+  const data = set([check, { ...walk, on_demand: true }, { ...note, on_demand: true, optional: true }]);
+  for (const withOptional of [false, true]) {
+    const plan = planInstall(w.ctx(data), { bundle: "orchard-set", withOptional });
+    assert.deepEqual(plan.actions.map((a) => a.id), ["orchard-check"]);
+    assert.deepEqual([plan.onDemand, plan.optional], [["orchard-walk", "basket-note"], []]);
+    assert.match(planLines(w.ctx(data), plan).join("\n"), /on demand, not installed with the bundle: orchard-walk, basket-note \(catalog install <id> adds one\)/);
+  }
+  // Named beside the bundle, or needed by a member, it is installed.
+  const named = planInstall(w.ctx(data), { bundle: "orchard-set", ids: ["orchard-walk"] });
+  assert.deepEqual([named.actions.map((a) => a.id).sort(), named.onDemand], [["orchard-check", "orchard-walk"], ["basket-note"]]);
+  const needed = planInstall(w.ctx(set([check, { id: "crate-rule", why: "the rule", on_demand: true }])), { bundle: "orchard-set" });
+  assert.deepEqual([needed.manual.map((m) => m.id), needed.onDemand], [["crate-rule"], []]);
+
+  // A copy an earlier version installed with the bundle stays, through update and a second install.
+  await applyInstall(w.ctx(old), { bundle: "orchard-set" });
+  const before = snapshot(w.home);
+  await applyUpdate(w.ctx(data));
+  await applyInstall(w.ctx(data), { bundle: "orchard-set" });
+  assert.deepEqual(snapshot(w.home), before);
+  assert.deepEqual(statusRows(w.ctx(data)).map((r) => [r.id, r.state]).sort(), [["orchard-check", "current"], ["orchard-walk", "current"]]);
+  await applyUninstall(w.ctx(data), { ids: ["orchard-check"] });
+  assert.ok(exists(w.project, ".claude/skills/orchard-walk/SKILL.md"), "removing another member leaves it");
+});
+
 test("planning writes nothing, in the project, the home or ad's folder", async (t) => {
   const w = world(t);
   const data = dataFor(t);

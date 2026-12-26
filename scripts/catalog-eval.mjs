@@ -43,7 +43,7 @@ export function evaluate(root = ROOT, { full = false, record = false, baseline =
   const problems = bankFindings(bank, tree.items, { composition });
   // Fixture trees of a test may hold items without a set; this catalog may not.
   const withSets = tree.items.filter((i) => i.trigger?.cases);
-  problems.push(...triggerFindings(composition ? tree.items : withSets, { bundles: tree.bundles, bank }).map((f) => `${f.id}: ${f.message}`));
+  problems.push(...triggerFindings(composition ? tree.items : withSets, { bundles: tree.bundles, bank, planned: tree.planned }).map((f) => `${f.id}: ${f.message}`));
   // Rows with unknown ids or a broken shape cannot be measured.
   if (problems.length) return { problems, lines: [], asAccepted, metrics: {} };
 
@@ -61,6 +61,7 @@ export function evaluate(root = ROOT, { full = false, record = false, baseline =
   lines.push(`triggers: ${triggers.filter((t) => t.ok).length} of ${triggers.length} items pass; ${testPassed} of ${testCases} test cases (find ${finds[0]} of ${finds[1]}, not ${testPassed - finds[0]} of ${testCases - finds[1]})`);
   const allFinds = triggers.reduce((n, t) => [n[0] + t.allFinds.passed, n[1] + t.allFinds.total], [0, 0]);
   lines.push(`find cases over both splits: ${allFinds[0]} of ${allFinds[1]}`);
+  lines.push(`items that pass only within the first five answers: ${triggers.filter((t) => t.within === 5).length}`);
   for (const t of triggers.filter((r) => r.ok && r.failed.length)) lines.push(`experimental, reported only: ${t.id}: ${t.failed.join("; ")}`);
 
   const ranks = goldRanks(index, withSets, bank);

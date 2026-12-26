@@ -18,6 +18,13 @@ so it lists, finds and installs nothing until review.
   near each other in your request count more where an item has them near each other too.
   A request it has nothing for gets "no confident match" in a large catalog too: words no item knows count
   against an answer.
+- **No links to catalog items that are still to come.** Such an item is not offered as a neighbour, a link or an
+  install; where a text points to it, you read its title and "not in the catalog yet"
+  ([catalog](docs/catalog.md#planned-items)).
+- An item may ship when search shows it among the first five answers to the requests it is for; the first two stay
+  the aim ([catalog](docs/catalog.md#search-quality)).
+- A bundle's on-demand members are shown with it and named in the plan, but not installed with it. Install one by
+  its id. Copies you have stay ([catalog](docs/catalog.md#detection-and-bundles)).
 - **Make a catalog item yours.** `catalog adapt <id>` writes your own copy of a skill for one project,
   from the shipped text or your draft, and no update writes over it. `catalog use <id>` prints a
   template or rule, or creates it as a new file under `docs/`. Both write only from your own terminal

@@ -10,6 +10,8 @@ import { isPacked, unpack } from "../src/catalog/runtime/packed.mjs";
 import { search } from "../src/catalog/runtime/search.mjs";
 import { leavingOut } from "../src/catalog/build/index.mjs";
 import { goldRanks, runTriggers, splitOfCase, steals, triggerFindings } from "../src/catalog/build/eval/triggers.mjs";
+import { classOf } from "../src/catalog/build/lint-later.mjs";
+import { SKILL_LIKE } from "../src/catalog/build/schema.mjs";
 import { makeBundle, REPO_ROOT, tempDir, writeCatalog } from "../testkit/catalog-tree.mjs";
 import { ABOUT, evalItem } from "../testkit/catalog-eval.mjs";
 
@@ -226,6 +228,32 @@ test("a find case counts the first two answers, a not case the first three", (t)
   assert.deepEqual(failed(third), [...cases.filter((c) => c.expect === "find").map((c) => c.id), "n3"].sort((a, b) => cases.findIndex((c) => c.id === a) - cases.findIndex((c) => c.id === b)), "third is not found, and still takes a neighbour's query");
 });
 
+test("an item that misses its shares at two passes with its finds counted in the first five, and the result says so", (t) => {
+  const copy = (id) => evalItem(id, ABOUT["apple-scale"], { title: "apple scale", keywords: ["orchard scale", "crate weights", "drifting", "apple scale"] }, { body: `# apple-scale\n\nPlain text of ${ABOUT["apple-scale"]}.` });
+  const at = (copies, cases = NINE) => {
+    const { index, tree: loaded } = loadEvalIndex(tree(t, { cases, extra: copies.map(copy) }));
+    return runTriggers(index, loaded.items).find((r) => r.id === "apple-scale");
+  };
+  const second = at(["aaa-copy"]);
+  assert.deepEqual([second.ok, second.within, second.failed], [true, 2, []]);
+
+  const fourth = at(["aaa-copy", "aab-copy", "aac-copy"]);
+  assert.deepEqual([fourth.ok, fourth.within, fourth.failed], [true, 5, []]);
+  // What it reports stays the count at two.
+  assert.deepEqual([fourth.passed, fourth.finds, fourth.allFinds], [1, { passed: 0, total: 2 }, { passed: 0, total: 6 }]);
+  assert.deepEqual(fourth.failures.map((f) => f.case), ["f1", "f2", "f3", "f4", "f5", "f6"]);
+
+  const sixth = at(["aaa-copy", "aab-copy", "aac-copy", "aad-copy", "aae-copy"]);
+  assert.deepEqual([sixth.ok, sixth.within, sixth.failed.length], [false, null, 2]);
+  assert.match(sixth.failed.join("; "), /^1 of 3 test cases pass.*; 0 of 6 find cases pass/);
+
+  // A case's own rank_max is not widened, and a not case still counts the first three.
+  const strict = at(["aaa-copy", "aab-copy", "aac-copy"], NINE.map((c) => (c.expect === "find" ? { ...c, rank_max: 3 } : c)));
+  assert.deepEqual([strict.ok, strict.within], [false, null]);
+  const taking = [...NINE.slice(0, 7), not(3, "drifting crate weights on some orchard scale", "plum-ledger"), NINE[8]];
+  assert.ok(at(["aaa-copy", "aab-copy"], taking).failures.some((f) => f.case === "n3"));
+});
+
 test("an item that copies a neighbour's words is stopped, naming the neighbour's queries", (t) => {
   const before = loadEvalIndex(tree(t));
   const baseline = goldRanks(before.index, before.tree.items, []);
@@ -240,11 +268,12 @@ test("an item that copies a neighbour's words is stopped, naming the neighbour's
   assert.ok(stolen.some((s) => s.query === "apple-scale/f1"));
 });
 
-test("every item of this catalog has a trigger set of twenty that passes both shares", () => {
+test("every item of this catalog has a trigger set of the size its tier and bundles ask for, and it passes both shares", () => {
   const { index, tree: loaded } = loadEvalIndex(path.join(REPO_ROOT, "catalog"));
-  const counts = loaded.items.map((i) => [i.id, i.trigger?.cases?.length ?? 0, i.meta.eval.cases]);
-  assert.deepEqual(counts.filter(([, have, said]) => have !== 20 || said !== 20), []);
-  assert.deepEqual(triggerFindings(loaded.items, { bundles: loaded.bundles, bank: [] }), []);
+  const typed = new Set(loaded.bundles.flatMap((b) => b.bundle.members.filter((m) => !m.on_demand).map((m) => m.id)));
+  const counts = loaded.items.map((i) => [i.id, i.trigger?.cases?.length ?? 0, i.meta.eval.cases, ...classOf(i.meta, SKILL_LIKE.includes(i.meta.kind) && typed.has(i.id)).slice(0, 2)]);
+  assert.deepEqual(counts.filter(([, have, said, fewest, most]) => have !== said || have < fewest || have > most), []);
+  assert.deepEqual(triggerFindings(loaded.items, { bundles: loaded.bundles, bank: [], planned: loaded.planned }), []);
   const failed = runTriggers(index, loaded.items).filter((r) => !r.ok).map((r) => `${r.id}: ${r.failed.join("; ")}`);
   assert.deepEqual(failed, []);
 });

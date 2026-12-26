@@ -72,6 +72,10 @@ A bundle (`catalog/bundles/*.json`) scores the sum of its weights times the tag 
 unconfirmed field at half, and fits at `detect.min`. At most 3 are shown, `core-discipline` first
 while nothing is installed. The facts only rank: they never hide an item.
 
+A member marked `on_demand` is shown with the bundle and not installed with it: read it with `catalog show <id>`, or
+install it by its id. The plan names these members. One that you name too, or that another member requires, is
+installed. A copy you have already stays, and `update` keeps it current like any other.
+
 The npm package carries the trees of `test/fixtures/catalog/detect` as `dist/catalog/contract/`, for a
 host app to run through its pinned copy. Each is `{ about, files, expect }`; `expect.bundles` holds
 once those bundles are reviewed, since `memory.catalog` answers reviewed ones only.
@@ -201,7 +205,7 @@ The source is `catalog/` (see `catalog/README.md`). The build turns it into a fe
 | `npm run build:catalog` | rewrites `shipped-names.json`, `catalog.lock.json`, `INDEX.md` and the notices (`THIRD_PARTY_NOTICES.md`, [catalog credits](catalog-credits.md)), and the grep files in `skills/catalog/catalog-guide/references/` |
 | `node scripts/build-catalog.mjs --check` | exits 1 if one of them is out of date |
 | `node scripts/build-catalog.mjs --out <dir>` | writes the shipped data into an empty folder |
-| `node scripts/catalog-eval.mjs --quick` | the trigger sets (an item is found when it is among the first two answers), the steal check and the frozen rows of the query bank; a step of `ci:local` |
+| `node scripts/catalog-eval.mjs --quick` | the trigger sets (an item is found when it is among the first two answers, or, as a second chance, the first five), the steal check and the frozen rows of the query bank; a step of `ci:local` |
 | `node scripts/catalog-eval.mjs --full` | every row of the bank; the nightly run |
 
 The lock and the manifest carry the package version, so a version bump needs a rebuild too.
@@ -211,7 +215,8 @@ The lock and the manifest carry the package version, so a version bump needs a r
 | Path | Role |
 |---|---|
 | `src/catalog/build/load.mjs` | reads a source tree once: LF, no BOM, links refused |
-| `src/catalog/build/schema.mjs` | closed shapes of `meta.json`, bundles and renames; every limit (`LIMITS`) |
+| `src/catalog/build/schema.mjs` | closed shapes of `meta.json`, bundles, renames and planned items; every limit (`LIMITS`) |
+| `src/catalog/build/planned.mjs` | what a planned id is, and how an item ships without its references to one |
 | `src/catalog/build/caps.mjs` | item counts per sub, category and in all; byte caps of the shipped files |
 | `src/catalog/build/lock.mjs` | item hash, tree hash, and what a change since `released.lock.json` must carry |
 | `src/catalog/runtime/render.mjs` | link tokens; the installed `SKILL.md` of a skill, workflow or preset (the build renders with it too) |
@@ -284,6 +289,27 @@ number), `stagnation`, `cost-line` (the agent calls as a sum, with words as labe
 `isolation` are always written out, even when they are the usual ones. A recipe counts as writing
 when it has an implementer, runs in a `lane`, or runs in a `workspace` without `hands-off`.
 
+## Planned items
+
+An item may point to one that is written but left for a later release. `catalog/planned.json` lists those:
+`{ "schema": 1, "items": [{ "id", "title" }] }`, sorted by id, the title in a few plain words (it is read inside other
+items' sentences). A `not_for` line's `use`, `links.pairs_with`, `siblings`, `parent`, a link in the text
+(`<<item:id>>`) and the `competitor` of a trigger case may name a planned id. A need may not: `requires`, a bundle's
+member, `replaced_by`, `derived_from` and the other links still ask for an item that is there.
+
+The sources keep the reference, and the lock's hash is of the source, so nothing has to be written or reviewed again
+later. What ships leaves it out: cards, relations, the grep files, answers and installed files name no planned id. A
+`not_for` line keeps its text, the "use <id>" at the end of a summary goes, and a link in the text reads
+`"Debug triage" (not in the catalog yet)`. The hash on a card is the lock's; a card whose text ships without a link has
+that text's own hash too (`text_sha`).
+
+An id in plain words is no link and stays as it is, so the check names it with its file and line: an id with a hyphen
+anywhere, one of a single word in backticks or after "use", "run", "see" or "with". Reword it, or write a link.
+
+When the item ships, delete its entry. The links appear in search and in new installs. An installed copy is left as it
+is, since its item has no new version: it gets the link with that item's next one. The check names an entry whose item is
+there already, one that nothing points to, and an id that is an old name, a bundle or a shipped name.
+
 ## Waivers
 
 `catalog/migration-exempt.json` (`{ "schema": 1, "items": { "<id>": { "tier", "rules" } },
@@ -319,13 +345,18 @@ accepted so that they can be measured before review.
   Search indexes the find cases of the tuning part as **example questions**: people ask in those words. An
   indexed question finds its own item, so the gate and the steal check ask each one with itself left out of
   the index.
+  A find case passes when the item is among the first two answers, a "not" case when it is not among the first
+  three, or its `competitor` stands above it.
   A `core` item needs 0.85 of its test cases, a `curated` one 0.75. Both also need 0.6 of all their find
   cases, the two splits together, because a "not" case passes whenever the item is not found; and two find
   cases and a "not" case in the test split. To get there, add cases, never reorder them. An `experimental`
   item is reported and never fails on a share. A failing case is printed by its id, never its text: rework
   an item from its tuning cases only.
+  An item that misses a share this way passes as well when it reaches both with its find cases counted in the first
+  five answers, which is what a search always shows. "Not" cases and a case's own `rank_max` stay as they are. The run
+  says how many items pass only like that; the counts it prints stay those at two, so there is still something to improve.
 - **Steal check**: a new or changed item must not take a query away from the item that
-  `evals/catalog/baseline-ranks.json` says it belongs to. New example questions make an item a changed one,
+  `evals/catalog/baseline-ranks.json` says it belongs to. It counts the first two answers. New example questions make an item a changed one,
   though its version stays.
 - **Query bank** (`evals/catalog/queries.jsonl`): made-up requests with the right items, the harmful ones
   and requests with no answer. A row that repeats an example question of any item is refused.

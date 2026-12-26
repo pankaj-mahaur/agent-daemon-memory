@@ -28,6 +28,8 @@ Run `catalog plan <id>` (or `catalog plan --bundle <id>`) and show the lines. Op
 - `--as <name>` when the plan says the name is taken.
 - `--listed` only if they want the model to pick the skill itself. Items are typed by default.
 
+Members a bundle keeps on demand are named in the plan and not installed: install one by its id if they want it.
+
 A refused line is a stop: say why and what would change it.
 
 In read-only mode all of this still works: planning writes nothing, and a catalog item proposed at wrap-up is only saved for the user's review. The end-of-session wrap-up is offered there, not run by itself.

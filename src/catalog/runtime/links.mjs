@@ -28,10 +28,10 @@ export function findTokens(text) {
   return out;
 }
 
-/** `resolve.item(id)` and `resolve.shipped(name)` give the text for a token; no text is an error. */
+/** `resolve.item(id, before)` and `resolve.shipped(name, before)` give the text for a token, `before` being its line up to there; no text is an error. */
 export function resolveTokens(text, resolve) {
-  return outsideFences(text, (line) => line.replace(TOKEN, (token, kind, name) => {
-    const to = resolve[kind]?.(name);
+  return outsideFences(text, (line) => line.replace(TOKEN, (token, kind, name, at) => {
+    const to = resolve[kind]?.(name, line.slice(0, at));
     if (!to) throw new Error(`${token} does not resolve`);
     return to;
   }));

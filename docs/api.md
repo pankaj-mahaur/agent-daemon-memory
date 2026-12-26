@@ -217,7 +217,8 @@ is an object the review service issued in this process; any other value is refus
 
   - `plan({ cwd, ids, bundle, scope, host, as, listed, withOptional, allowExperimental })`:
     `{ schema: 1, scope, host, actions: [{ id, as, kind, version, form, listed, files }], skips,
-    manual, optional, refusals, listed, lines }`, what an install would write. Writes nothing.
+    manual, optional, onDemand, refusals, listed, lines }`, what an install would write. Writes
+    nothing. `onDemand` holds the bundle's members that it leaves out.
   - `status({ cwd })`: `{ installs: [{ id, as, kind, scope, host, version, latest, state, status,
     pinned, listed, path, pending, to, edited }] }`; a copy made by
     `catalog adapt` also has `adapted` (`<id>@<version>`).

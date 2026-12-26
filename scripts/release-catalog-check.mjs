@@ -30,7 +30,7 @@ export const EVAL_RECORD = "generated/eval-record.json";
 const MAX_AGE_DAYS = 14;
 const ATTESTATION_KEYS = ["schema", "date", "treeSha", "filesSha", "denyListHash", "denyTermCount", "secretsScan", "reviewedItems", "forgeVersion", "memoryCommit", "stages", "decisionRecords", "evidenceRowsInLineage", "ck77Pass"];
 /** What the attestation's file hash covers: every source file that reaches the shipped data. */
-const CONTENT = /^(items|bundles|licenses)\/|^(renames|taxonomy|vocab|synonyms|detect-rules|shipped-names)\.json$/;
+const CONTENT = /^(items|bundles|licenses)\/|^(renames|planned|taxonomy|vocab|synonyms|detect-rules|shipped-names)\.json$/;
 /** Files of the private authoring side; none belongs in the source or in a build. */
 const PRIVATE_FILES = /(^|\/)(ledger\.jsonl|registry\.json|forge\.config\.json|lineage[^/]*\.json|denylist)(\/|$)/;
 /**

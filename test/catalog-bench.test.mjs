@@ -215,7 +215,7 @@ test("the committed bank is clean and big enough, its gates are at the floors, a
 test("the two requests that used to find nothing now find an item", () => {
   const { index } = loadEvalIndex(path.join(REPO_ROOT, "catalog"));
   assert.equal(search(index, { query: "change many files with a script or sed" }).cards[0]?.id, "safe-scripted-edits");
-  assert.ok(search(index, { query: "db migration" }).cards.some((c) => c.id === "ship-it" || c.id === "server-ops-safety"));
+  assert.ok(search(index, { query: "db migration" }).cards.some((c) => ["ship-it", "server-ops-safety", "schema-change"].includes(c.id)));
 });
 
 test("a run that fails leaves the ranks of the last good one, so a stolen query stays stolen", (t) => {

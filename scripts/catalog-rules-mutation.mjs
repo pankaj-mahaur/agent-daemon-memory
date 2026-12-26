@@ -57,7 +57,7 @@ export const MUTANTS = [
   ["CK-48", T, "all[0].rows > 40", "all[0].rows > 41"],
   ["CK-49", T, "if (!/^.{1,90}?\\. Use when .+\\./.test(summary))", "if (false)"],
   ["CK-50", G, 'if (t.kind === "item" && !declared.has(t.name))', "if (false)"],
-  ["CK-51", B, 'if (!ids.has(to)) add("CK-51"', 'if (false) add("CK-51"'],
+  ["CK-51", B, "...points.filter((x) => !mayPoint(x))", ""],
   ["CK-52", G, "!arr(ctx.byId.get(s.id).meta.siblings).some((x) => obj(x).id === id)", "false"],
   ["CK-53", G, 'if (!(item.itemMd ?? "").includes(', 'if (false && !(item.itemMd ?? "").includes('],
   ["CK-54", G, 'else if (to.status === "retired" ||', 'else if (to.status === "gone" ||'],

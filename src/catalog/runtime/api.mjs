@@ -31,6 +31,7 @@ const planData = (ctx, plan) => ({
   skips: plan.skips,
   manual: plan.manual,
   optional: plan.optional,
+  onDemand: plan.onDemand,
   refusals: plan.refusals,
   listed: plan.listed,
   lines: planLines(ctx, plan),

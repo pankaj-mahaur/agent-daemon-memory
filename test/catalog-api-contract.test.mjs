@@ -25,7 +25,7 @@ const SURFACE = {
   search: ["cards", "facets", "status", "total"],
   card: ["category", "cost", "id", "kind", "not_for", "score", "siblings", "size", "stack", "status", "sub", "summary", "tier", "title", "version"],
   row: ["category", "delivery", "id", "kind", "siblings", "status", "sub", "summary", "tags", "tier", "title", "version"],
-  plan: ["actions", "host", "lines", "listed", "manual", "optional", "refusals", "schema", "scope", "skips"],
+  plan: ["actions", "host", "lines", "listed", "manual", "onDemand", "optional", "refusals", "schema", "scope", "skips"],
   planAction: ["as", "files", "form", "id", "kind", "listed", "version"],
 };
 

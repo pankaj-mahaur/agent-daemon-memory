@@ -7,7 +7,7 @@ import { frontOf, isRoleCards, renderInstall } from "./files.mjs";
 import { limitsTools, needSupport, projectAgents } from "./hosts.mjs";
 import { CatalogDataError } from "./index.mjs";
 import { LIVE_HOSTS, SCOPES, areaOf, dropRecord, fromAnchor, installState, listInstalls, nameOf, pendingFiles, pendingTail, placeOf, refFor, sameInstall, shown, writeRecord } from "./installed.mjs";
-import { itemSha } from "./item.mjs";
+import { isRecordOf } from "./item.mjs";
 import { LEDGER_MAX, MARKER, USER_KEY, catalogLedgerFile, installRows, recordInstall, rowDecision, dropInstall } from "./ledger.mjs";
 import { PathRefused, below, createBelow, lstat, missingLevels, removeFolder, removeIfEmpty, removeMade, removeTree, sha256, swapFolder, writable } from "./safe-fs.mjs";
 import { lookup, servedData } from "./serve.mjs";
@@ -30,16 +30,17 @@ export class CatalogRefused extends Error {
 /** An item's record, refused when its text is not the one the version lock holds. */
 export function checkedRecord(index, row) {
   const record = index.item(row.id);
-  if (!record || itemSha({ meta: record.meta, itemMd: record.body, refs: record.refs }).slice(0, 12) !== row.sha) {
+  if (!isRecordOf(row, record)) {
     throw new CatalogDataError(`catalog item ${row.id}: its text does not match the version lock, so nothing is written. The catalog data is damaged: run catalog doctor.`);
   }
   return record;
 }
 
-/** The ids to install: the ones named or a bundle's members, plus what each one requires. */
+/** The ids to install: the ones named or a bundle's members but the on-demand ones, plus what each one requires. */
 function expand(index, { ids, bundle, withOptional }, plan) {
   const queue = [];
   const seen = new Set();
+  const onDemand = [];
   const add = (id, direct, by = null) => {
     if (seen.has(id)) return;
     seen.add(id);
@@ -49,7 +50,8 @@ function expand(index, { ids, bundle, withOptional }, plan) {
     const found = servedData(index).bundles.find((b) => b.id === bundle);
     if (!found) plan.refusals.push(`no reviewed bundle ${String(bundle).slice(0, 60)} (catalog list bundles)`);
     for (const m of found?.members ?? []) {
-      if (m.optional && !withOptional) plan.optional.push(m.id);
+      if (m.on_demand) onDemand.push(m.id);
+      else if (m.optional && !withOptional) plan.optional.push(m.id);
       else add(m.id, false);
     }
   }
@@ -74,6 +76,8 @@ function expand(index, { ids, bundle, withOptional }, plan) {
     }
     out.push({ id, direct, row: found.row, record });
   }
+  // One that is named too, or that another needs, is installed after all.
+  plan.onDemand = onDemand.filter((id) => !seen.has(id));
   return out;
 }
 
@@ -106,7 +110,7 @@ export const ledgerRows = (ctx) => {
  */
 export function planInstall(ctx, req) {
   const { ids = [], bundle = null, scope = "project", host = "claude-code", as = null, listed = false, withOptional = false, allowExperimental = false } = req;
-  const plan = { ids, bundle, scope, host, actions: [], skips: [], manual: [], refusals: [], notes: [], optional: [], requires: [], listed: { added: 0, total: 0, count: 0 } };
+  const plan = { ids, bundle, scope, host, actions: [], skips: [], manual: [], refusals: [], notes: [], optional: [], onDemand: [], requires: [], listed: { added: 0, total: 0, count: 0 } };
   if (!LIVE_HOSTS.includes(host)) plan.refusals.push(`installs go to ${LIVE_HOSTS.join(" or ")}, not ${String(host).slice(0, 40)}`);
   if (!SCOPES.includes(scope)) plan.refusals.push("--scope is project or user");
   if (scope === "project" && !ctx.projectDir) plan.refusals.push("this is not a project folder (the home folder's skills are the user scope): use --scope user");
@@ -269,6 +273,7 @@ export function planLines(ctx, plan) {
   for (const s of plan.skips) out.push(`  skip ${s.id}: ${s.why}`);
   for (const m of plan.manual) out.push(`  ${m.id}: ${m.why}`);
   if (plan.optional.length) out.push(`  optional (add --with-optional): ${plan.optional.join(", ")}`);
+  if (plan.onDemand.length) out.push(`  on demand, not installed with the bundle: ${plan.onDemand.join(", ")} (catalog install <id> adds one)`);
   const suggests = [...new Set(plan.actions.flatMap((p) => ["pairs_with", "next", "learnings", "templates", "agents"].flatMap((k) => p.meta.links?.[k] ?? [])))].filter((id) => !plan.actions.some((p) => p.id === id));
   out.push(`  requires: ${plan.requires.join(", ") || "none"}${suggests.length ? ` | suggests: ${suggests.join(", ")}` : ""}`);
   out.push(`  listing: +${plan.listed.added} characters; project and user listed total ${plan.listed.total} of ${LISTED_MAX_CHARS}`);

@@ -338,7 +338,7 @@ test("a bundle that is not reviewed does not ship", (t) => {
 });
 
 test("the attestation covers every source file that reaches the shipped data", (t) => {
-  for (const name of ["taxonomy.json", "vocab.json", "synonyms.json", "detect-rules.json", "shipped-names.json", "renames.json"]) {
+  for (const name of ["taxonomy.json", "vocab.json", "synonyms.json", "detect-rules.json", "shipped-names.json", "renames.json", "planned.json"]) {
     const { repo } = releaseRepo(t);
     const file = path.join(repo, "catalog", name);
     if (fs.existsSync(file)) fs.appendFileSync(file, "\n");

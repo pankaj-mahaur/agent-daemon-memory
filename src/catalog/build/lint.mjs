@@ -8,7 +8,7 @@ import { loadCatalog, normalise } from "./load.mjs";
 import { buildLock } from "./lock.mjs";
 import { buildNotices } from "./notices.mjs";
 import { sizeOf } from "./index.mjs";
-import { TIERS, validateBundle, validateMeta, validateRenames } from "./schema.mjs";
+import { TIERS, validateBundle, validateMeta, validatePlanned, validateRenames } from "./schema.mjs";
 import { FILE_RULES } from "./lint-files.mjs";
 import { META_RULES } from "./lint-meta.mjs";
 import { TEXT_RULES } from "./lint-text.mjs";
@@ -133,6 +133,7 @@ function context(srcDir, options) {
     ...items.flatMap((i) => validateMeta(i.meta).map((f) => ({ ...f, id: i.id }))),
     ...bundles.flatMap((b) => validateBundle(b.bundle).map((f) => ({ ...f, id: b.id }))),
     ...validateRenames(tree.renames).map((f) => ({ ...f, id: "renames.json" })),
+    ...validatePlanned(tree.planned).map((f) => ({ ...f, id: "planned.json" })),
     ...tree.findings.filter((f) => f.rule === "CK-20"),
   ];
   let lock = null;

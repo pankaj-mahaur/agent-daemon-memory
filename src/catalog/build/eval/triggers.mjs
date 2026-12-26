@@ -8,6 +8,7 @@ import { leavingOut } from "../index.mjs";
 import { arr, obj } from "../lint-common.mjs";
 import { classOf } from "../lint-later.mjs";
 import { sha256 } from "../lock.mjs";
+import { plannedOf } from "../planned.mjs";
 import { SKILL_LIKE } from "../schema.mjs";
 import { holdsId, leaks, normalQuery, repeatsExample, STYLES, textProblem } from "./bench.mjs";
 
@@ -18,16 +19,18 @@ const PASS = { core: 0.85, curated: 0.75, experimental: 0.5 };
 const FIND_SHARE = 0.6;
 /** A find case passes when its item is among this many first answers, unless the case has its own `rank_max`. */
 const FOUND_WITHIN = 2;
+/** An item that misses its shares at that also passes when it reaches them among this many, what a search always shows. */
+const SHOWN_WITHIN = 5;
 /** A not case fails when the item is among this many first answers and its competitor is not above it. */
 const TAKEN_WITHIN = 3;
 const CASE_KEYS = ["id", "q", "expect", "rank_max", "competitor", "style", "stack", "kind"];
 
 const casesOf = (item) => arr(item.trigger?.cases).map(obj);
 
-/** -> [{ id, message }] for sets that are missing, ill-formed, leaky or repeated. */
-export function triggerFindings(items, { bundles = [], bank = [] } = {}) {
+/** -> [{ id, message }] for sets that are missing, ill-formed, leaky or repeated. `planned` is the tree's planned.json. */
+export function triggerFindings(items, { bundles = [], bank = [], planned } = {}) {
   const found = [];
-  const ids = new Set(items.map((i) => i.id));
+  const ids = new Set([...items.map((i) => i.id), ...plannedOf({ items, planned }).keys()]);
   const typed = new Set(bundles.flatMap((b) => arr(b.bundle.members).filter((m) => !m?.on_demand).map((m) => m?.id)));
   const seen = new Map();
   const exampleOf = repeatsExample(items);
@@ -107,31 +110,43 @@ const caseIds = (index, item, c, i, limit) => {
   return c.expect === "find" && splitOfCase(i) === "train" ? leavingOut(index, item, c.q, ask) : ask();
 };
 
+/** The two shares of a set's results: how many test cases pass, and how many finds of both splits; `failed` says which is missed. */
+function sharesOf(results, share) {
+  const test = results.filter((r) => r.split === "test");
+  const passed = test.filter((r) => r.pass).length;
+  const all = results.filter((r) => r.expect === "find");
+  const allFinds = { passed: all.filter((r) => r.pass).length, total: all.length };
+  const failed = [];
+  // an empty split or a set with no find case gives no share, so it fails
+  if (!(passed / test.length >= share)) failed.push(`${passed} of ${test.length} test cases pass, under ${share * 100} percent of the test split`);
+  if (!(allFinds.passed / allFinds.total >= FIND_SHARE)) failed.push(`${allFinds.passed} of ${allFinds.total} find cases pass over both splits, under ${FIND_SHARE * 100} percent`);
+  return { test, passed, allFinds, failed };
+}
+
 /**
- * One result per item with a set: { id, ok, failed, passed, total (test split), finds (of those), allFinds (both
- * splits), trained, failures }. `failed` says which of the two shares is missed; for `experimental` it only reports.
+ * One result per item with a set: { id, ok, within, failed, passed, total (test split), finds (of those), allFinds (both
+ * splits), trained, failures }. `within` is 2 or 5, the number of first answers at which the item reaches both shares,
+ * or null. `failed` says which share is missed when it is null; for `experimental` it only reports. The counts and
+ * `failures` are always those at two, so that an item let through at five still shows what to improve.
  */
 export function runTriggers(index, items) {
   return items.filter((i) => i.trigger).map((item) => {
-    const results = casesOf(item).map((c, i) => {
-      const top = caseIds(index, item, c, i);
+    const asked = casesOf(item).map((c, i) => ({ c, i, top: caseIds(index, item, c, i) }));
+    const resultsAt = (found) => asked.map(({ c, i, top }) => {
       const at = top.indexOf(item.id);
       const rival = top.indexOf(c.competitor);
-      const pass = c.expect === "find" ? at >= 0 && at < (c.rank_max ?? FOUND_WITHIN) : at < 0 || at >= TAKEN_WITHIN || (rival >= 0 && rival < at);
+      const pass = c.expect === "find" ? at >= 0 && at < (c.rank_max ?? found) : at < 0 || at >= TAKEN_WITHIN || (rival >= 0 && rival < at);
       return { case: c.id, q: c.q, expect: c.expect, split: splitOfCase(i), pass, top: top.slice(0, 5) };
     });
-    const test = results.filter((r) => r.split === "test");
-    const passed = test.filter((r) => r.pass).length;
-    const all = results.filter((r) => r.expect === "find");
-    const allFinds = { passed: all.filter((r) => r.pass).length, total: all.length };
     const share = PASS[item.meta.tier];
-    const failed = [];
-    // an empty split or a set with no find case gives no share, so it fails
-    if (!(passed / test.length >= share)) failed.push(`${passed} of ${test.length} test cases pass, under ${share * 100} percent of the test split`);
-    if (!(allFinds.passed / allFinds.total >= FIND_SHARE)) failed.push(`${allFinds.passed} of ${allFinds.total} find cases pass over both splits, under ${FIND_SHARE * 100} percent`);
+    const results = resultsAt(FOUND_WITHIN);
+    const { test, passed, allFinds, failed: missed } = sharesOf(results, share);
+    const within = !missed.length ? FOUND_WITHIN : !sharesOf(resultsAt(SHOWN_WITHIN), share).failed.length ? SHOWN_WITHIN : null;
+    const failed = within ? [] : missed;
     return {
       id: item.id,
       ok: item.meta.tier === "experimental" || !failed.length,
+      within,
       failed,
       allFinds,
       passed,

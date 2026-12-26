@@ -1,4 +1,4 @@
-// The closed shapes of meta.json, bundles/<id>.json and renames.json: an unknown key at any depth is
+// The closed shapes of meta.json, bundles/<id>.json, renames.json and planned.json: an unknown key at any depth is
 // an error. Shape only: what needs the whole tree (links, vocabulary, text) is checked elsewhere.
 // A finding is { rule, message }; `rule` is the check id the catalog's rule list gives it.
 import { NEEDS } from "../runtime/hosts.mjs";
@@ -254,5 +254,17 @@ export function validateRenames(renames) {
       id(from, "renames.json key", add);
       RENAME(entry, from, add);
     }
+  });
+}
+
+// The title is read inside a sentence of another item, so it is plain words.
+const PLANNED = object({ schema: oneOf([1]), items: list(object({ id, title: str(60, { re: /^[A-Za-z0-9][A-Za-z0-9 ,.:'-]*$/ }) }, ["id", "title"])) }, ["schema", "items"]);
+
+export function validatePlanned(planned) {
+  return collect((add) => {
+    const say = (rule, message) => add(rule, `planned.json: ${message}`);
+    PLANNED(planned, "", say);
+    const ids = Array.isArray(planned?.items) ? planned.items.map((p) => p?.id) : [];
+    if (ids.some((x, i) => i > 0 && !(ids[i - 1] < x))) say("CK-20", "the ids are sorted, each there once");
   });
 }
