@@ -9,6 +9,7 @@ import { buildCatalog, packageVersion } from "../src/catalog/build/build.mjs";
 import { CatalogDataError, findCatalogDir, loadIndex } from "../src/catalog/runtime/index.mjs";
 import { UNPACKED_MAX } from "../src/catalog/runtime/packed.mjs";
 import { loadCatalogData } from "../src/catalog/runtime/recommend.mjs";
+import { nearness } from "../src/catalog/runtime/near.mjs";
 import { SEARCH, SearchInputError, search } from "../src/catalog/runtime/search.mjs";
 import { stem } from "../src/catalog/runtime/tokens.mjs";
 import { CATALOG_DIR, makeBundle, makeItem, tempDir, writeCatalog } from "../testkit/catalog-tree.mjs";
@@ -283,6 +284,14 @@ test("words no item knows count against an answer in a large catalog, not in a s
   assert.equal(find(large, "okay so maybe something about a wick smokes").status, "ok");
 });
 
+test("how high the best item scores speaks for an answer too", (t) => {
+  const large = widened(open(t, [item("lantern-care", { about: "a wick smokes" }), ...others()]), 575);
+  // Three words the item is about, and two no item knows.
+  const query = "lantern wick smokes violin piano";
+  assert.equal(find(large, query).cards[0]?.id, "lantern-care");
+  assert.equal(find(large, query, { floor: { raw: 0 } }).status, "no-match");
+});
+
 test("2-character vocabulary words match, and a not-for cue keeps its cue word", (t) => {
   const index = open(t, [
     item("screen-pass", { about: "the ui looks off" }),
@@ -372,6 +381,31 @@ test("an item is found by what another item's not_for says it is for", (t) => {
 test("words of how people talk weigh less than the words of the job", (t) => {
   const index = open(t, [item("actually-one", { about: "actually" }), item("mitre-one", { about: "mitre" }), ...others()]);
   assert.deepEqual(ids(find(index, "actually mitre")), ["mitre-one", "actually-one"]);
+});
+
+test("words that stand near each other in the request and in an item find it before one that has them apart", (t) => {
+  // The same words as often in both, so only their places differ.
+  const apart = item("spar-ash", { about: "the bent rope sways on the boat sail mast" });
+  const near = item("spar-yew", { about: "the bent mast sways on the boat sail rope" });
+  const index = open(t, [apart, near, ...others()]);
+  assert.equal(find(index, "bent mast").cards[0].id, "spar-yew");
+  assert.equal(find(index, "mast that is bent").cards[0].id, "spar-yew", "in either order");
+  const blind = { ...index, postings: { ...index.postings, lines: index.postings.docs.map(() => []) } };
+  assert.equal(find(blind, "bent mast").cards[0].id, "spar-ash", "on their words alone they are equal, and the id decides");
+});
+
+test("nearness counts less with each word between, up to its reach, and never across two lines", () => {
+  const terms = { bent: [], mast: [], rope: [], sail: [] };
+  const value = (line, words, synonyms = new Map(), options = { reach: 3, synonymWeight: 0.5 }) => nearness({ postings: { terms, lines: [line] }, synonyms }, words, () => 1, options).get(0) ?? 0;
+  const [bent, mast, rope, sail] = [1, 2, 3, 4];
+  assert.equal(value([bent, mast, 0], ["bent", "mast"]), 1);
+  assert.equal(value([mast, bent, 0], ["bent", "mast"]), 1, "in either order");
+  assert.equal(value([bent, rope, mast, 0], ["bent", "mast"]), 1 / 2);
+  assert.equal(value([bent, rope, mast, 0], ["bent", "sail", "mast"]), 1 / 4, "apart in the request too");
+  assert.equal(value([bent, rope, rope, rope, mast, 0], ["bent", "mast"]), 0, "out of reach");
+  assert.equal(value([bent, 0, mast, 0], ["bent", "mast"]), 0, "two lines");
+  assert.equal(value([bent, rope, mast, 0, bent, mast, 0, bent, mast, 0], ["bent", "mast"]), 1, "once an item, where they stand closest");
+  assert.equal(value([bent, sail, 0], ["bent", "mast"], new Map([["mast", ["sail"]]])), 1 / 2, "a synonym stands for one of the two");
 });
 
 test("an answer counts its facets and is the same every time", (t) => {

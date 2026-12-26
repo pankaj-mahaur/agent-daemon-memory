@@ -113,11 +113,14 @@ test("index cards, shard lines, postings and relations", (t) => {
   const postings = json(built, "postings.json.gz");
   assert.equal("df" in postings, false, "a term's item count is half its list");
   assert.deepEqual(postings.docs, rows.map((r) => r.id));
-  assert.deepEqual(Object.keys(postings).sort(), ["docs", "examples", "schema", "terms", "unit"], "field lengths are already in the counts");
+  assert.deepEqual(Object.keys(postings).sort(), ["docs", "examples", "lines", "schema", "terms", "unit"], "field lengths are already in the counts");
   for (const [term, list] of Object.entries(postings.terms)) {
     assert.equal(list.length % 2, 0, `${term}: flat pairs of doc and weighted count`);
     for (let i = 0; i < list.length; i += 2) assert.ok(list[i] >= 0 && list[i] < 3 && Number.isInteger(list[i + 1]) && list[i + 1] > 0, term);
   }
+  assert.equal(postings.lines.length, rows.length);
+  const names = Object.keys(postings.terms);
+  for (const line of postings.lines) assert.ok(line.at(-1) === 0 && line.every((n) => Number.isInteger(n) && n >= 0 && n <= names.length), "words by number, each line closed by a 0");
   assert.ok(postings.terms.basket?.filter((_, i) => i % 2 === 0).includes(2));
 
   const relations = json(built, "relations.json").items;

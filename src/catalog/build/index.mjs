@@ -1,5 +1,6 @@
 // What search reads: one card per item, BM25F postings and the relations between items.
 import { hostLimited } from "../runtime/hosts.mjs";
+import { termNumbers } from "../runtime/near.mjs";
 import { catalogTokens, shortWords } from "../runtime/tokens.mjs";
 import { exampleQuestions } from "./cases.mjs";
 import { ATTACHABLE, LINK_KEYS } from "./schema.mjs";
@@ -87,18 +88,33 @@ function fields(item, pointed) {
 
 /**
  * One more field: the words of an item's example questions. Each counts once, since how often the examples
- * repeat a word says little. Only counts reach the postings, never a question.
+ * repeat a word says little. No question is stored as asked: these are counts, and `lines` below has stems by number.
  */
 const examples = (asked, short) => [1, [...new Set(catalogTokens(asked.join("\n"), short))]];
+
+/**
+ * What an item says of itself and is asked, one line for each thing said: search looks for words of a request
+ * that stand near each other here too. A body is left out: near each other in long prose says little.
+ */
+const linesOf = ({ meta: m }, pointed, asked) => [
+  m.title,
+  ...(m.keywords ?? []),
+  ...`${m.summary}\n${m.description ?? ""}`.split(/[.,;:\n]/),
+  ...(m.use_when ?? []),
+  ...(pointed ?? "").split("\n"),
+  ...asked,
+];
 
 /** What one word of a field adds to a count: the longer the field against its usual length, the less. */
 const each = (weight, length, usual) => weight / (1 - LENGTH + (LENGTH * length) / (usual || 1));
 
 /**
- * { schema, unit, examples, docs, terms: { term: [doc, count, doc, count, ...] } }, docs in `items` order. A count
+ * { schema, unit, examples, docs, terms: { term: [doc, count, doc, count, ...] }, lines }, docs in `items` order. A count
  * is the weighted one times `unit`, each field's already evened out by that field's length, so a full
  * keyword list does not pay for a long body. The pairs are flat: nested [doc, tf] pairs make the file far larger.
  * `examples` is the usual number of words in the field of example questions, for `leavingOut`.
+ * `lines` is one list for each doc: the words of its lines in order, each as its place among the keys of `terms`
+ * counted from 1, and a 0 after each line. Lines of one word are not there.
  */
 export function buildPostings(items, vocab) {
   const short = shortWords(vocab);
@@ -121,14 +137,26 @@ export function buildPostings(items, vocab) {
     }
   });
   const names = [...terms.keys()].sort();
+  const byName = Object.fromEntries(names.map((t) => [t, terms.get(t)]));
+  const numbers = termNumbers(byName);
   return {
     schema: 1,
     unit: UNIT,
     examples: usual.at(-1) ?? 0,
     docs: items.map((i) => i.id),
-    terms: Object.fromEntries(names.map((t) => [t, terms.get(t)])),
+    terms: byName,
+    lines: items.map((item) => linesOf(item, said.get(item.meta.id), exampleQuestions(item)).flatMap((line) => numbered(line, numbers, short))),
   };
 }
+
+/** A line as `lines` holds it, or nothing for a line of one word. */
+function numbered(line, numbers, short) {
+  const words = catalogTokens(line, short);
+  return words.length > 1 ? [...words.map((w) => numbers.get(w)), 0] : [];
+}
+
+/** Where `part` starts in `list`, at the start of a line, or -1. */
+const lineAt = (list, part) => list.findIndex((_, at) => (at === 0 || list[at - 1] === 0) && part.every((n, i) => list[at + i] === n));
 
 /**
  * -> run(), with one example question of `item` taken out of `index` until it returns. For a measurement: a
@@ -136,7 +164,7 @@ export function buildPostings(items, vocab) {
  * those of a build without the question, within one unit and but for the usual length.
  */
 export function leavingOut(index, item, question, run) {
-  const { docs, terms, unit, examples: usual } = index.postings;
+  const { docs, terms, lines, unit, examples: usual } = index.postings;
   const doc = docs.indexOf(item.id);
   const asked = exampleQuestions(item);
   const [weight, before] = examples(asked, index.short);
@@ -152,9 +180,14 @@ export function leavingOut(index, item, question, run) {
     whole.set(term, pairs);
     terms[term] = [...pairs.slice(0, at), ...(count > 0 ? [doc, count] : []), ...pairs.slice(at + 2)];
   }
+  const line = doc < 0 ? [] : numbered(question, termNumbers(terms), index.short);
+  const said = lines[doc];
+  const start = line.length ? lineAt(said, line) : -1;
+  if (start >= 0) lines[doc] = [...said.slice(0, start), ...said.slice(start + line.length)];
   try {
     return run();
   } finally {
+    if (start >= 0) lines[doc] = said;
     for (const [term, pairs] of whole) terms[term] = pairs;
   }
 }

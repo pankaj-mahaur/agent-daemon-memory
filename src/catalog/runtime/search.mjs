@@ -1,5 +1,6 @@
 // Ranking over the loaded index: deterministic and offline. The order is fixed: hard filters, BM25F,
 // priors, kind diversity, shortlist, and "no confident match" instead of a nearest bad fit.
+import { nearness } from "./near.mjs";
 import { catalogTokens, everyWord, stem } from "./tokens.mjs";
 
 export const SEARCH = Object.freeze({
@@ -7,6 +8,9 @@ export const SEARCH = Object.freeze({
   synonymWeight: 0.5,
   phraseWeight: 0.7,
   fillerWeight: 0.6,
+  // What two words near each other in the request and in a line of the item add, and how near is near.
+  nearWeight: 0.4,
+  reach: 5,
   stackBoost: 0.1,
   stackCap: 0.3,
   installedBoost: 0.15,
@@ -27,7 +31,8 @@ export const SEARCH = Object.freeze({
  * with synonyms, some item mentions a few words of any request.
  *
  * The more items, the better the best chance match, by about the log of their number. So one hit's `fit`
- * (the words it holds, plus `share` times the part of the query they make up) must reach
+ * (the words it holds, plus `share` times the part of the query they make up, plus `raw` times its raw
+ * score: a word its title holds says more than one its text mentions) must reach
  * `scale * log2(items)`, unless it holds every word that was asked, itself or by a synonym. A request from
  * another field shares its common words with some item and not its telling ones, so the part counts by
  * rarity, and each word that no item is about (none holds it to `known`) asks more: `strange` for each
@@ -35,7 +40,7 @@ export const SEARCH = Object.freeze({
  * on the dev rows of evals/catalog/queries.jsonl, the train half of the trigger sets and requests from
  * other fields, at 36 to 750 items.
  */
-export const FLOOR = Object.freeze({ words: 1.5, strong: 0.45, least: 0.5, abs: 0.25, scale: 0.28, share: 4, known: 0.2, strange: 0.15, few: 5 });
+export const FLOOR = Object.freeze({ words: 1.5, strong: 0.45, least: 0.5, abs: 0.25, scale: 0.34, share: 4, raw: 0.1, known: 0.2, strange: 0.15, few: 5 });
 
 /**
  * Words of how people talk, not of the job: they still help rank, at `fillerWeight`, and are not one of
@@ -120,6 +125,9 @@ export function readQuery({ synonyms, phrases, short }, query) {
   return parts;
 }
 
+/** How rare a word is that `df` of `total` items hold. Ranking takes its root: one rare word must not outweigh three that fit. */
+const rarity = (total, df) => Math.log(1 + (total - df + 0.5) / (df + 0.5));
+
 /**
  * BM25F over the postings, whose counts already carry the field weights and lengths. A query word and its
  * synonyms count once per item, as the best of them. -> { score: Map<doc, raw>, covered: (doc) => 0..1,
@@ -132,8 +140,7 @@ function lexical({ postings }, parts) {
   const { k1 } = SEARCH;
   const total = postings.docs.length;
   const pairsOf = (term) => (Object.hasOwn(postings.terms, term) ? postings.terms[term] : []);
-  // The root keeps one rare word of a sentence from outweighing three that fit.
-  const rare = (df) => Math.log(1 + (total - df + 0.5) / (df + 0.5));
+  const rare = (df) => rarity(total, df);
   const idf = (df) => Math.sqrt(rare(df));
   const score = new Map();
   const matched = new Map();
@@ -153,12 +160,12 @@ function lexical({ postings }, parts) {
     for (const [term, factor] of terms) {
       const pairs = pairsOf(term);
       // A rare synonym says no more than the common word that was asked.
-      const rarity = Math.min(own, said * idf(pairs.length / 2));
+      const counts = Math.min(own, said * idf(pairs.length / 2));
       for (let i = 0; i < pairs.length; i += 2) {
         const doc = pairs[i];
         const tf = pairs[i + 1] / postings.unit;
         const held = (factor * tf) / (tf + k1);
-        const value = held * rarity * (k1 + 1);
+        const value = held * counts * (k1 + 1);
         // The word itself comes first, so the first factor seen is the highest.
         const had = best.get(doc);
         if (!had) best.set(doc, { value, factor, held });
@@ -245,26 +252,28 @@ export function search(index, { query, kind, category, stack = [], field = [], i
 
   const keep = filterOf({ kind, category, stack, field, include, experimental, where });
   const { score: raw, covered, held, unknown, every, part } = lexical(index, words);
+  const total = index.postings.docs.length;
+  const near = nearness(index, catalogTokens(wanted, index.short), (df) => Math.sqrt(rarity(total, df)), SEARCH);
   const hits = [];
   index.postings.docs.forEach((id, doc) => {
     const row = index.byId.get(id);
     const exact = isExact(row);
-    if ((raw.has(doc) || exact) && keep(row)) hits.push({ row, doc, exact, raw: raw.get(doc) ?? 0 });
+    if ((raw.has(doc) || exact) && keep(row)) hits.push({ row, doc, exact, raw: raw.get(doc) ?? 0, match: (raw.get(doc) ?? 0) + SEARCH.nearWeight * (near.get(doc) ?? 0) });
   });
   if (!hits.length) return none("no-match");
 
   // 1.0 is the best lexical hit; `rank_prior` is the tier and deprecation factor the build wrote.
-  const best = hits.reduce((n, h) => Math.max(n, h.raw), 0);
+  const best = hits.reduce((n, h) => Math.max(n, h.match), 0);
   const stacks = new Set([...stack, ...(facts.stack ?? [])].filter((s) => s !== "any"));
   const have = new Set(installed);
   for (const hit of hits) {
     const lift = Math.min(SEARCH.stackCap, SEARCH.stackBoost * hit.row.tags.stack.filter((s) => stacks.has(s)).length);
-    hit.score = (best ? hit.raw / best : 0) * hit.row.rank_prior + lift + (have.has(hit.row.id) ? SEARCH.installedBoost : 0);
+    hit.score = (best ? hit.match / best : 0) * hit.row.rank_prior + lift + (have.has(hit.row.id) ? SEARCH.installedBoost : 0);
   }
   hits.sort((a, b) => b.exact - a.exact || b.score - a.score || (a.row.id < b.row.id ? -1 : 1));
 
   const limits = { ...FLOOR, ...floor };
-  // The floor reads the match alone, never a lift.
+  // The floor reads the words alone, never a lift, nor how near they stand.
   const plain = hits.reduce((a, h) => (h.raw * h.row.rank_prior > a.raw * a.row.rank_prior ? h : a));
   // A short query may stand in a body alone, but then all of it must.
   const whole = (h) => words.length > 1 && covered(h.doc) > 0.99;
@@ -275,8 +284,8 @@ export function search(index, { query, kind, category, stack = [], field = [], i
   const shown = (doc) => plainly(index.byId.get(index.postings.docs[doc]));
   const size = Math.log2(index.postings.docs.length);
   const enough = limits.scale * size + limits.strange * Math.max(0, size - limits.few) * unknown(shown, limits.known);
-  const chance = ![...raw.keys()].some((doc) => (every(doc) || held(doc) + limits.share * part(doc) >= enough) && shown(doc));
-  if (!hits.some((h) => h.exact) && (best < limits.abs || !fits || chance)) return none("no-match");
+  const chance = ![...raw.keys()].some((doc) => (every(doc) || held(doc) + limits.share * part(doc) + limits.raw * raw.get(doc) >= enough) && shown(doc));
+  if (!hits.some((h) => h.exact) && (!hits.some((h) => h.raw >= limits.abs) || !fits || chance)) return none("no-match");
 
   const top = hits.reduce((n, h) => Math.max(n, h.score), 0);
   const close = hits.filter((h) => h.exact || h.score >= SEARCH.cut * top).length;

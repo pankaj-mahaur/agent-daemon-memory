@@ -229,6 +229,7 @@ The lock and the manifest carry the package version, so a version bump needs a r
 | `src/catalog/runtime/hosts.mjs` | what each host supports, where it keeps skills and where an install writes; the only catalog file that may name a host |
 | `src/catalog/runtime/tokens.mjs` | the search tokenizer, shared by the index and queries |
 | `src/catalog/runtime/index.mjs` | finds the shipped data of the running version, checks its hashes, reads a shard on first use |
+| `src/catalog/runtime/near.mjs` | what words that stand near each other add to a score |
 | `src/catalog/runtime/search.mjs` | filters, BM25F ranking, priors, kind diversity, shortlist, "no confident match" |
 | `src/catalog/runtime/serve.mjs` | what may be shown: opens the data, keeps to reviewed items |
 | `src/catalog/runtime/detect.mjs` | stack and field rules over one project tree; the cached `detect` |
@@ -349,9 +350,12 @@ description still needs a reader.
 Search ranks with BM25F. The weighed fields, strongest first: title and id; `keywords`; summary and tags;
 description, `use_when` and headings; what other items' `not_for` says this item is for, and the words of its
 example questions, each once; the body, at a quarter. The questions themselves are in no shipped file and no
-answer: only the word counts of `postings.json.gz` hold them. Each field's count is evened out by that field's
-own length, so a long body does not make a keyword count less. Words of how people talk ("make sure",
-"something") weigh less than the words of the job.
+answer: `postings.json.gz` holds only their word counts and, by number, their stems in order without the small
+words. Each field's count is evened out by that field's own length, so a long body does not make a keyword count
+less. Words of how people talk ("make sure", "something") weigh less than the words of the job. Two words that
+stand near each other in the request and in one line of the item (its title, a keyword, a part of the summary or
+description, a `use_when` line, a `not_for` that points to it, an example question) add to its score, more the
+closer they stand. That only orders the answers: whether there is one at all is read from the words alone.
 
 `catalog/synonyms.json` holds three lists. `pairs` are the few with evidence of their own, in
 `evals/catalog/synonyms-evidence.json`. `near` is a word and its near words: general knowledge of how people
@@ -363,9 +367,10 @@ where one other word may stand: `roll * out` reads "roll it out" too. Give a phr
 the counts stay whole numbers.
 
 An answer is "no confident match" unless an item is about enough of the query: a word in its title or keywords
-counts for most of one, a word its body mentions in passing for little (`FLOOR` in `src/catalog/runtime/search.mjs`).
-What is enough grows with the log of the number of items, since a match by chance grows likelier with each one,
-and with each word of the query that no item is about, most of all in a large catalog. It is asked of the whole catalog, so a filter alone never makes a request fail it.
+counts for most of one, a word its body mentions in passing for little, and its score adds a part (`FLOOR` in
+`src/catalog/runtime/search.mjs`). What is enough grows with the log of the number of items, since a match by
+chance grows likelier with each one, and with each word of the query that no item is about, most of all in a
+large catalog. It is asked of the whole catalog, so a filter alone never makes a request fail it.
 
 ## Shipped files
 

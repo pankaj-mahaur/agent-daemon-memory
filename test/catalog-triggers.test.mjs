@@ -201,12 +201,14 @@ test("an example question is asked with itself left out of the index", (t) => {
   const own = loaded.items.find((i) => i.id === "apple-scale");
   const doc = index.postings.docs.indexOf(own.id);
   const countIn = ({ terms }, term) => (terms[term] ?? []).find((_, i, pairs) => i % 2 === 1 && pairs[i - 1] === doc) ?? 0;
+  const wordsIn = ({ terms, lines }) => lines[doc].map((n) => Object.keys(terms)[n - 1] ?? "");
   const without = postingsOf(tree(t, { cases: NINE.map((c, i) => (i === 0 ? { ...c, expect: "not" } : c)) }));
   leavingOut(index, own, "zqfirst zqsecond zqthird", () => {
     for (const term of Object.keys(JSON.parse(whole).terms)) {
       const gap = Math.abs(countIn(index.postings, term) - countIn(without, term));
       assert.ok(gap <= 2, `${term}: ${gap}`);
     }
+    assert.deepEqual(wordsIn(index.postings), wordsIn(without), "its line is out too");
   });
 });
 
