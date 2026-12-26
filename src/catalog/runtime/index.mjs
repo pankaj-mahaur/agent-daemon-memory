@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { isPacked, unpack, UNPACKED_MAX } from "./packed.mjs";
-import { catalogTokens, shortWords } from "./tokens.mjs";
+import { catalogTokens, everyWord, shortWords } from "./tokens.mjs";
 
 export class CatalogDataError extends Error {
   constructor(message) {
@@ -60,6 +60,21 @@ export function synonymMap({ pairs, near } = {}, short) {
   return map;
 }
 
+/**
+ * first word -> [{ words, gap, means }]: what a phrase of several words stands for, longest phrase first.
+ * "roll * out" may have one other word at the star: `gap` is the place of the word after it, or -1.
+ */
+export function phraseMap({ phrases } = {}, short) {
+  const map = new Map();
+  for (const [phrase, others] of Object.entries(phrases ?? {})) {
+    const words = everyWord(phrase).map((w) => w.word);
+    const gap = phrase.split(" ").indexOf("*");
+    const means = [...new Set(others.flatMap((word) => catalogTokens(word, short)))];
+    map.set(words[0], [...(map.get(words[0]) ?? []), { words, gap, means }].sort((a, b) => b.words.length - a.words.length));
+  }
+  return map;
+}
+
 /** Loads rows, postings, relations and the query words. A shard is read and checked on first use. */
 export function loadIndex(dir, { version } = {}) {
   const manifest = manifestOf(dir);
@@ -89,6 +104,7 @@ export function loadIndex(dir, { version } = {}) {
   const lines = (name) => read(name).split("\n").filter(Boolean).map((line) => JSON.parse(line));
 
   const rows = lines("rows.jsonl");
+  const near = json("synonyms.json");
   const byId = new Map(rows.map((r) => [r.id, r]));
   const short = shortWords(json("vocab.json"));
   const shards = new Map();
@@ -105,7 +121,8 @@ export function loadIndex(dir, { version } = {}) {
     postings: json("postings.json.gz"),
     relations: json("relations.json").items,
     short,
-    synonyms: synonymMap(json("synonyms.json"), short),
+    synonyms: synonymMap(near, short),
+    phrases: phraseMap(near, short),
     /** { id, meta, body, refs } of one item, or null. */
     item(id) {
       const row = byId.get(id);

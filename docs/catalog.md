@@ -45,8 +45,8 @@ unless asked for. A `stack` or `field` the caller passes hides what does not fit
 facts only lift. Every card carries its siblings and its first "not for" line.
 
 The answer is empty, and says there is no confident match, unless some item is about enough of your words
-and the top score reaches a small floor. A larger catalog and a longer request ask for more of them, unless an item holds every word.
-An item named by its id or title is always found. Question, politeness and filler words do not count.
+and the top score reaches a small floor. A larger catalog asks for more of them, and more still for each word no item knows, unless an item holds every word.
+An item named by its id or title is always found. Question, politeness and filler words and the days do not count.
 
 ## Detection and bundles
 
@@ -345,16 +345,19 @@ description, `use_when` and headings; what other items' `not_for` says this item
 quarter. Each field's count is evened out by that field's own length, so a long body does not make a keyword
 count less. Words of how people talk ("make sure", "something") weigh less than the words of the job.
 
-`catalog/synonyms.json` holds two lists. `pairs` are the few with evidence of their own, in
+`catalog/synonyms.json` holds three lists. `pairs` are the few with evidence of their own, in
 `evals/catalog/synonyms-evidence.json`. `near` is a word and its near words: general knowledge of how people
 speak of the work, read both ways but never on to a second step, at half the weight. Add a word there only when
-it holds for any item, never to pass one item's case. `postings.json.gz` stores each count times its `unit`, so
+it holds for any item, never to pass one item's case. `phrases` is a phrase whose words say little one by one,
+and what it stands for: "go live", also as "goes live" or "went live", is read as deploy, release or launch. A `*` is
+where one other word may stand: `roll * out` reads "roll it out" too. Give a phrase one only when people really split it.
+`postings.json.gz` stores each count times its `unit`, so
 the counts stay whole numbers.
 
 An answer is "no confident match" unless an item is about enough of the query: a word in its title or keywords
 counts for most of one, a word its body mentions in passing for little (`FLOOR` in `src/catalog/runtime/search.mjs`).
 What is enough grows with the log of the number of items, since a match by chance grows likelier with each one,
-and with the length of the query. It is asked of the whole catalog, so a filter alone never makes a request fail it.
+and with each word of the query that no item is about, most of all in a large catalog. It is asked of the whole catalog, so a filter alone never makes a request fail it.
 
 ## Shipped files
 

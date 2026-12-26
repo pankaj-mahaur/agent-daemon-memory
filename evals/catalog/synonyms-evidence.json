@@ -5,5 +5,6 @@
     { "pair": ["prod", "production"], "queries": ["q3069", "q3299"], "why": "both rank their item higher with the pair" },
     { "pair": ["broken", "failing"], "queries": ["q3065"], "why": "ranks its item higher with the pair" }
   ],
-  "near": "General knowledge, not drawn from any item's cases, so measured as one list: without it, hit@1 on the dev rows falls from 0.783 to 0.751 and recall@5 from 0.932 to 0.891."
+  "near": "General knowledge, not drawn from any item's cases, so measured as one list at 750 items: on 954 dev requests the expected item is first in 0.517, and 0.487 without the list; in the first 5 in 0.732, and 0.700 without.",
+  "phrases": "General knowledge too, measured as one list on the same requests: first in 0.512 and in the first 5 in 0.726 without it."
 }

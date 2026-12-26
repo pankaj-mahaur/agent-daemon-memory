@@ -10,6 +10,7 @@ import { CatalogDataError, findCatalogDir, loadIndex } from "../src/catalog/runt
 import { UNPACKED_MAX } from "../src/catalog/runtime/packed.mjs";
 import { loadCatalogData } from "../src/catalog/runtime/recommend.mjs";
 import { SEARCH, SearchInputError, search } from "../src/catalog/runtime/search.mjs";
+import { stem } from "../src/catalog/runtime/tokens.mjs";
 import { CATALOG_DIR, makeBundle, makeItem, tempDir, writeCatalog } from "../testkit/catalog-tree.mjs";
 import { acceptedCopy } from "../testkit/catalog-serve.mjs";
 
@@ -30,8 +31,8 @@ function item(id, { about = id.replace(/-/g, " "), body, ...over } = {}) {
 
 const deprecated = { status: "deprecated", status_reason: "stale-unverified", status_since: "2026-12-20", retire_not_before: "2027-06-01" };
 
-function built(t, items, { synonyms, near, bundles } = {}) {
-  const src = writeCatalog(tempDir(t), { items, bundles, ...(synonyms || near ? { files: { "synonyms.json": { schema: 1, pairs: synonyms ?? [], ...(near ? { near } : {}) } } } : {}) });
+function built(t, items, { synonyms, near, phrases, bundles } = {}) {
+  const src = writeCatalog(tempDir(t), { items, bundles, ...(synonyms || near || phrases ? { files: { "synonyms.json": { schema: 1, pairs: synonyms ?? [], ...(near ? { near } : {}), ...(phrases ? { phrases } : {}) } } } : {}) });
   return buildCatalog(src, { version: VERSION });
 }
 
@@ -270,12 +271,16 @@ test("in a large catalog a filter that hides the best match does not turn an ans
   assert.equal(find(large, query, { category: "debug", experimental: true }).status, "ok");
 });
 
-test("a long request needs more than the words it holds by chance", (t) => {
-  const large = widened(open(t, [item("lantern-care", { about: "a wick smokes" }), ...others()]), 575);
-  const long = "wick smokes violin piano trumpet cello flute harp drum banjo oboe tuba";
+test("words no item knows count against an answer in a large catalog, not in a small one", (t) => {
+  const small = open(t, [item("lantern-care", { about: "a wick smokes" }), ...others()]);
+  const large = widened(small, 575);
+  const strange = "wick smokes violin piano trumpet cello";
   assert.equal(find(large, "wick smokes violin").status, "ok");
-  assert.equal(find(large, long, { floor: { perWord: 0 } }).status, "ok");
-  assert.equal(find(large, long).status, "no-match");
+  assert.equal(find(large, strange, { floor: { strange: 0 } }).status, "ok");
+  assert.equal(find(large, strange).status, "no-match");
+  assert.equal(find(small, strange).status, "ok");
+  // How people talk is not a word of another field.
+  assert.equal(find(large, "okay so maybe something about a wick smokes").status, "ok");
 });
 
 test("2-character vocabulary words match, and a not-for cue keeps its cue word", (t) => {
@@ -291,6 +296,32 @@ test("2-character vocabulary words match, and a not-for cue keeps its cue word",
   }
   assert.ok(ids(find(index, "not for dry weather")).includes("cue-only"));
   assert.ok(index.postings.terms.not, "the cue word is indexed");
+});
+
+test("a phrase stands for another word, in each form of its verb, and its own small words do not count", (t) => {
+  const items = [item("ship-note", { about: "the deploy stalls" }), item("runner-pass", { about: "a go binary panics" }), ...others()];
+  const plain = open(t, items);
+  const index = open(t, items, { phrases: { "go live": ["deploy"], "roll * out": ["deploy"], "roll out slowly": ["binary"] } });
+  assert.equal(find(plain, "we go live").cards[0]?.id, "runner-pass");
+  for (const query of ["we go live", "it goes live on monday", "we went live", "going live", "roll out", "rolling it out", "rolled them out"]) assert.equal(find(index, query).cards[0]?.id, "ship-note", query);
+  assert.ok(!ids(find(index, "we go live")).includes("runner-pass"));
+  // Out of order or further apart it is no phrase, and the longest one wins.
+  assert.equal(find(index, "out roll").cards.length, 0);
+  assert.equal(find(index, "roll the red barrel out").cards.length, 0);
+  assert.equal(find(index, "roll out slowly").cards[0]?.id, "runner-pass");
+  // The word itself comes before what a phrase stands for.
+  assert.equal(find(open(t, [item("live-wire", { about: "a live wire" }), ...items], { phrases: { "go live": ["deploy"] } }), "go live").cards[0]?.id, "live-wire");
+});
+
+test("only a phrase with a star has room for one other word, and that word still counts", (t) => {
+  const index = open(t, [item("gate-note", { about: "the login stalls" }), item("ship-note", { about: "the deploy stalls" }), item("barrel-care", { about: "a barrel leaks" }), ...others()], { phrases: { "log in": ["login"], "roll * out": ["deploy"] } });
+  assert.equal(find(index, "log in").cards[0]?.id, "gate-note");
+  assert.equal(find(index, "log errors in").cards.length, 0);
+  assert.deepEqual(ids(find(index, "roll barrel out")).sort(), ["barrel-care", "ship-note"]);
+});
+
+test("an irregular form with a second meaning is not read as a verb", () => {
+  for (const [form, plain] of [["left", "leave"], ["led", "lead"], ["saw", "see"], ["found", "find"], ["felt", "feel"], ["rose", "rise"], ["went", "go"]]) assert.notEqual(stem(form), stem(plain), form);
 });
 
 test("synonyms reach other wording at a lower weight than the word itself", (t) => {

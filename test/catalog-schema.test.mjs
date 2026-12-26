@@ -74,7 +74,7 @@ test("the data files parse and hold the counted vocabulary and taxonomy", () => 
   for (const list of [vocab.stack, vocab.field, vocab.phase, vocab.form]) assert.equal(new Set(list).size, list.length);
   assert.deepEqual(read("renames.json"), {});
   assert.equal(read("detect-rules.json").schema, 1); // its rows are checked in catalog-detect.test.mjs
-  const { near, ...synonyms } = read("synonyms.json");
+  const { near, phrases, ...synonyms } = read("synonyms.json");
   assert.deepEqual(synonyms, { schema: 1, pairs: [["db", "database"], ["prod", "production"], ["broken", "failing"]] });
   // Single words in order, each pair once: a phrase or a repeat would do nothing at search time.
   assert.deepEqual(Object.keys(near), Object.keys(near).sort());
@@ -86,6 +86,13 @@ test("the data files parse and hold the counted vocabulary and taxonomy", () => 
       assert.ok(word !== other && !seen.has(key), key);
       seen.add(key);
     }
+  }
+  // A phrase is two words or more, at most one star between two of them, and stands for single words.
+  assert.deepEqual(Object.keys(phrases), Object.keys(phrases).sort());
+  for (const [phrase, others] of Object.entries(phrases)) {
+    assert.match(phrase, /^[a-z]+( [a-z]+)*( \*)?( [a-z]+)+$/);
+    assert.ok(others.length && new Set(others).size === others.length, phrase);
+    for (const other of others) assert.match(other, /^[a-z0-9]{2,}$/, phrase);
   }
 });
 
