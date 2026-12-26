@@ -216,6 +216,7 @@ The lock and the manifest carry the package version, so a version bump needs a r
 | `src/catalog/build/lock.mjs` | item hash, tree hash, and what a change since `released.lock.json` must carry |
 | `src/catalog/runtime/render.mjs` | link tokens; the installed `SKILL.md` of a skill, workflow or preset (the build renders with it too) |
 | `src/catalog/build/index.mjs` | index cards, postings, relations |
+| `src/catalog/build/cases.mjs` | which cases of a trigger set are example questions, and which stay unseen |
 | `src/catalog/build/notices.mjs` | third-party notices and licence texts |
 | `src/catalog/build/fallback.mjs` | `shelves.md` and `idx-<category>.md` with their byte caps, for a host with no search tool |
 | `src/catalog/build/build.mjs` | `buildCatalog(srcDir, { version })`: all of the above, or a `CatalogError` |
@@ -314,15 +315,20 @@ accepted so that they can be measured before review.
 
 - **Trigger sets** (`items/<category>/<id>/evals/trigger.json`): requests that must find the item and near
   misses that must not. The case order splits them: of each five, three are for tuning and two are the test.
+  Search indexes the find cases of the tuning part as **example questions**: people ask in those words. An
+  indexed question finds its own item, so the gate and the steal check ask each one with itself left out of
+  the index.
   A `core` item needs 0.85 of its test cases, a `curated` one 0.75. Both also need 0.6 of all their find
   cases, the two splits together, because a "not" case passes whenever the item is not found; and two find
   cases and a "not" case in the test split. To get there, add cases, never reorder them. An `experimental`
   item is reported and never fails on a share. A failing case is printed by its id, never its text: rework
   an item from its tuning cases only.
 - **Steal check**: a new or changed item must not take a query away from the item that
-  `evals/catalog/baseline-ranks.json` says it belongs to.
+  `evals/catalog/baseline-ranks.json` says it belongs to. New example questions make an item a changed one,
+  though its version stays.
 - **Query bank** (`evals/catalog/queries.jsonl`): made-up requests with the right items, the harmful ones
-  and requests with no answer. `thresholds.json` holds the gates: hit@1 0.70, recall@5 0.90,
+  and requests with no answer. A row that repeats an example question of any item is refused.
+  `thresholds.json` holds the gates: hit@1 0.70, recall@5 0.90,
   harmful-sibling rate at most 0.15, no-answer precision 0.85. A gate is never loosened: each metric keeps
   the gates it had in `history` (add a row when you raise one), and CK-92 names a step down.
 - **Unserved requests** (`evals/catalog/unserved.jsonl`): ordinary work that no item is for. A full run
@@ -341,9 +347,11 @@ line under `descriptions` there, where review sees it. The count does not read t
 description still needs a reader.
 
 Search ranks with BM25F. The weighed fields, strongest first: title and id; `keywords`; summary and tags;
-description, `use_when` and headings; what other items' `not_for` says this item is for; the body, at a
-quarter. Each field's count is evened out by that field's own length, so a long body does not make a keyword
-count less. Words of how people talk ("make sure", "something") weigh less than the words of the job.
+description, `use_when` and headings; what other items' `not_for` says this item is for, and the words of its
+example questions, each once; the body, at a quarter. The questions themselves are in no shipped file and no
+answer: only the word counts of `postings.json.gz` hold them. Each field's count is evened out by that field's
+own length, so a long body does not make a keyword count less. Words of how people talk ("make sure",
+"something") weigh less than the words of the job.
 
 `catalog/synonyms.json` holds three lists. `pairs` are the few with evidence of their own, in
 `evals/catalog/synonyms-evidence.json`. `near` is a word and its near words: general knowledge of how people

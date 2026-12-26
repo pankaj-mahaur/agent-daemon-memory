@@ -35,7 +35,7 @@ export function loadEvalIndex(catalogDir, { version = packageVersion() } = {}) {
 }
 
 /** The code that ranks a query and counts the result. */
-const MEASURING = ["../../runtime/index.mjs", "../../runtime/search.mjs", "../../runtime/tokens.mjs", "load.mjs", "bench.mjs", "triggers.mjs"];
+const MEASURING = ["../../runtime/index.mjs", "../../runtime/search.mjs", "../../runtime/tokens.mjs", "../cases.mjs", "../index.mjs", "load.mjs", "bench.mjs", "triggers.mjs"];
 
 /**
  * One hash of what a measurement depends on beyond the items, the bank and the gates: the built search

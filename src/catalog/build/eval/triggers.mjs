@@ -3,13 +3,15 @@
 // item must not take another's query.
 import { search } from "../../runtime/search.mjs";
 import { catalogTokens } from "../../runtime/tokens.mjs";
+import { exampleQuestions, splitOfCase } from "../cases.mjs";
+import { leavingOut } from "../index.mjs";
 import { arr, obj } from "../lint-common.mjs";
 import { classOf } from "../lint-later.mjs";
+import { sha256 } from "../lock.mjs";
 import { SKILL_LIKE } from "../schema.mjs";
-import { holdsId, leaks, normalQuery, STYLES, textProblem } from "./bench.mjs";
+import { holdsId, leaks, normalQuery, repeatsExample, STYLES, textProblem } from "./bench.mjs";
 
-/** The order of the cases decides the split, so nobody picks the test cases. */
-export const splitOfCase = (i) => (i % 5 < 3 ? "train" : "test");
+export { splitOfCase };
 /** The share of test cases an item needs, by tier; `experimental` only reports. */
 const PASS = { core: 0.85, curated: 0.75, experimental: 0.5 };
 /** The share of all its find cases, both splits, it needs as well: a not case passes whenever the item is not found. */
@@ -24,6 +26,7 @@ export function triggerFindings(items, { bundles = [], bank = [] } = {}) {
   const ids = new Set(items.map((i) => i.id));
   const typed = new Set(bundles.flatMap((b) => arr(b.bundle.members).filter((m) => !m?.on_demand).map((m) => m?.id)));
   const seen = new Map();
+  const exampleOf = repeatsExample(items);
   const banked = new Set(bank.map((r) => normalQuery(r.q)));
   for (const item of items) {
     const add = (message) => found.push({ id: item.id, message });
@@ -36,7 +39,7 @@ export function triggerFindings(items, { bundles = [], bank = [] } = {}) {
     if (JSON.stringify(item.trigger).length > 12000) add("a trigger set is at most 12,000 characters");
     const siblings = arr(item.meta.siblings).map((s) => obj(s).id);
     const own = new Set();
-    for (const c of cases) {
+    for (const [i, c] of cases.entries()) {
       const say = (message) => add(`${c.id}: ${message}`);
       const isFind = c.expect === "find";
       if (Object.keys(c).some((k) => !CASE_KEYS.includes(k))) say(`a case holds only ${CASE_KEYS.join(", ")}`);
@@ -55,7 +58,11 @@ export function triggerFindings(items, { bundles = [], bank = [] } = {}) {
       if ((c.style === "paraphrase" || c.style === "symptom") && leaks(c.q, item.meta.description)) say("leaks the description");
       const key = normalQuery(c.q);
       if (seen.has(key)) say(`same query as ${seen.get(key)}`);
-      else seen.set(key, `${item.id}/${c.id}`);
+      else {
+        seen.set(key, `${item.id}/${c.id}`);
+        const asked = splitOfCase(i) === "test" ? exampleOf(c.q) : undefined;
+        if (asked) say(`all but the same query as an example question of ${asked}, so it is not unseen`);
+      }
       if (banked.has(key)) say("the query is also in the bank");
     }
     if (cases.filter((c) => c.stack || c.kind).length > 3) add("at most 3 cases use a filter");
@@ -88,13 +95,22 @@ export function triggerFindings(items, { bundles = [], bank = [] } = {}) {
 const answerIds = (index, c, limit = 10) => search(index, { query: c.q, limit, stack: c.stack ? [c.stack] : [], kind: c.kind }).cards.map((card) => card.id);
 
 /**
+ * The answer to case `i` of an item's set. Search indexes the train finds, and an indexed question finds its own
+ * item whatever the item says and whatever another one took. So each is asked with itself left out of the index.
+ */
+const caseIds = (index, item, c, i, limit) => {
+  const ask = () => answerIds(index, c, limit);
+  return c.expect === "find" && splitOfCase(i) === "train" ? leavingOut(index, item, c.q, ask) : ask();
+};
+
+/**
  * One result per item with a set: { id, ok, failed, passed, total (test split), finds (of those), allFinds (both
  * splits), trained, failures }. `failed` says which of the two shares is missed; for `experimental` it only reports.
  */
 export function runTriggers(index, items) {
   return items.filter((i) => i.trigger).map((item) => {
     const results = casesOf(item).map((c, i) => {
-      const top = answerIds(index, c);
+      const top = caseIds(index, item, c, i);
       const at = top.indexOf(item.id);
       const rival = top.indexOf(c.competitor);
       const pass = c.expect === "find" ? at >= 0 && at < (c.rank_max ?? 3) : at < 0 || at > 2 || (rival >= 0 && rival < at);
@@ -123,20 +139,31 @@ export function runTriggers(index, items) {
   });
 }
 
+/** What of an item search ranks by: its lock hash, and its example questions, which that hash leaves out. */
+const rankedSha = (row, item) => {
+  const asked = item ? exampleQuestions(item) : [];
+  return asked.length ? `${row.sha}+${sha256(JSON.stringify(asked)).slice(0, 12)}` : row.sha;
+};
+
 /**
- * Where each query's own item stands now: { items: { id: sha }, ranks: { key: { gold, rank, within,
- * above } } }. A key is <item>/<case> for a find case and the row id for a frozen bank row.
+ * Where each query's own item stands now: { items: { id: what it is ranked by }, ranks: { key:
+ * { gold, rank, within, above } } }. A key is <item>/<case> for a find case and the row id for a frozen bank row.
  */
 export function goldRanks(index, items, bank) {
   const ranks = {};
-  const add = (key, gold, within, query) => {
-    const ids = answerIds(index, query, 20);
+  const add = (key, gold, within, query, ids = answerIds(index, query, 20)) => {
     const at = ids.indexOf(gold);
     ranks[key] = { gold, rank: at < 0 ? null : at + 1, within, above: at < 0 ? ids.slice(0, within) : ids.slice(0, at) };
   };
-  for (const item of items) for (const c of casesOf(item)) if (c.expect === "find") add(`${item.id}/${c.id}`, item.id, c.rank_max ?? 3, c);
+  for (const item of items) {
+    for (const [i, c] of casesOf(item).entries()) {
+      if (c.expect !== "find") continue;
+      add(`${item.id}/${c.id}`, item.id, c.rank_max ?? 3, c, caseIds(index, item, c, i, 20));
+    }
+  }
   for (const row of bank) if (row.intent === "single" && row.split === "frozen") add(row.id, row.gold[0], 1, row);
-  return { items: Object.fromEntries(index.rows.map((r) => [r.id, r.sha])), ranks };
+  const byId = new Map(items.map((i) => [i.id, i]));
+  return { items: Object.fromEntries(index.rows.map((r) => [r.id, rankedSha(r, byId.get(r.id))])), ranks };
 }
 
 /**

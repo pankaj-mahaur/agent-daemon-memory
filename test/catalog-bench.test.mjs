@@ -76,7 +76,28 @@ test("bank hygiene names each kind of bad row", (t) => {
   assert.match(say((r) => (r[0].split = r[0].split === "dev" ? "frozen" : "dev")), /split/);
   assert.match(say((r) => (r[0].q = "weights drift")), /words/);
   assert.match(say((r) => (r[0].intent = "multi")), /gold/);
+  for (const id of ["q123", "q123456", "q1234x", "1234"]) assert.match(say((r) => Object.assign(r[0], { id, split: splitOf(id) })), /four or five digits/, id);
+  for (const id of ["q9001", "q70001"]) assert.equal(say((r) => Object.assign(r[0], { id, split: splitOf(id) })), "", id);
+  assert.match(say((r) => Object.assign(r[0], { id: r[1].id, split: r[1].split })), /used once/);
   assert.match(bankFindings(good, items).join("\n"), /at least 400 rows/);
+});
+
+test("a bank row that repeats an example question is refused, one that repeats an unseen case is the trigger check's", () => {
+  const asked = "the big orchard scale shows a new weight for the same crate every single morning";
+  const items = Object.entries(ABOUT).map(([id, about]) => ({ ...evalItem(id, about), id }));
+  const said = (q, at) => {
+    const cases = Array.from({ length: 5 }, (_, i) => ({ id: `f${i}`, q: i === at ? asked : `case number ${i} of the set`, expect: "find", style: "direct" }));
+    const holding = items.map((i) => (i.id === "fig-ladder" ? { ...i, trigger: { schema: 1, item: i.id, cases } } : i));
+    const rows = evalBank();
+    rows[0].q = q;
+    return bankFindings(rows, holding, { composition: false }).join("\n");
+  };
+  const refused = /^q0001: repeats an example question of fig-ladder/;
+  assert.match(said(asked, 0), refused);
+  assert.match(said(`${asked.toUpperCase()}!`, 2), refused);
+  assert.match(said(`${asked} too`, 1), refused, "all but the same");
+  assert.equal(said(asked, 3), "");
+  assert.equal(said("orchard scale shows drifting crate weights", 0), "");
 });
 
 test("the bench passes on the fixture index and fails when an item's words are weakened", (t) => {
@@ -105,7 +126,7 @@ test("a failing test case is named by its id and what stood there, never by its 
     cases: nine(item, finds, rival),
   });
   const hidden = "the orchard scale reads drifting crate weights again";
-  items[0].trigger = set("apple-scale", ["a train find one", "a train find two", "a train find three", hidden], "pear-label");
+  items[0].trigger = set("apple-scale", ["kites tangle above playgrounds", "canoes leak near jetties", "pianos want tuning before friday", hidden], "pear-label");
   items[1].trigger = set("pear-label", ["barrel stickers peel again", "the cellar labels will not stay", "cold barrels shed their stickers", "stickers curl in the cellar"], "apple-scale");
   const bank = evalBank().filter((r) => !r.gold.includes("apple-scale"));
   const printed = evaluate(writeEvalRoot(tempDir(t), { items, bank }), { composition: false }).problems.join("\n");

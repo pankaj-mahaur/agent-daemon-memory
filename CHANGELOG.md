@@ -14,6 +14,7 @@ so it lists, finds and installs nothing until review.
 - **Catalog search finds the right item more often.** It knows some 2,000 everyday near words and
   phrases such as "go live", reads what
   other items say an item is for, and weighs each field by its own length ([catalog](docs/catalog.md)).
+  It also learns from example questions written for each item, which no answer shows.
   A request it has nothing for gets "no confident match" in a large catalog too: words no item knows count
   against an answer.
 - **Make a catalog item yours.** `catalog adapt <id>` writes your own copy of a skill for one project,

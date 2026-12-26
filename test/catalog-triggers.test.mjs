@@ -2,9 +2,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
+import { buildCatalog } from "../src/catalog/build/build.mjs";
+import { exampleQuestions } from "../src/catalog/build/cases.mjs";
 import { loadCatalog } from "../src/catalog/build/load.mjs";
 import { loadEvalIndex } from "../src/catalog/build/eval/load.mjs";
+import { isPacked, unpack } from "../src/catalog/runtime/packed.mjs";
 import { search } from "../src/catalog/runtime/search.mjs";
+import { leavingOut } from "../src/catalog/build/index.mjs";
 import { goldRanks, runTriggers, splitOfCase, steals, triggerFindings } from "../src/catalog/build/eval/triggers.mjs";
 import { makeBundle, REPO_ROOT, tempDir, writeCatalog } from "../testkit/catalog-tree.mjs";
 import { ABOUT, evalItem } from "../testkit/catalog-eval.mjs";
@@ -52,6 +56,7 @@ test("a trigger set is checked for shape, counts, leakage and repeats", (t) => {
   assert.match(change((c) => (c[0].q = "run apple-scale on the drifting crate")), /holds the id apple-scale/);
   assert.match(change((c) => (c[0] = find(1, "invented steps for the apple shed", { style: "paraphrase" }))), /leaks the description/);
   assert.match(change((c) => (c[1].q = c[0].q)), /same query as/);
+  assert.match(change((c) => ([c[2].q, c[3].q] = ["the scale in the orchard shows us a new crate weight each time", "the scale in the orchard shows us a new crate weight each time again"])), /f4: all but the same query as an example question of apple-scale/);
   assert.match(change((c) => (c[4].competitor = "no-such-item")), /competitor no-such-item/);
   assert.match(change(() => {}, { siblings: [{ id: "pear-label", note: "Scales here, stickers there." }] }), /competitor plum-ledger is not a declared sibling/);
   assert.match(change((c) => (c[4].style = c[5].style = c[7].style = "direct")), /near-miss/);
@@ -74,18 +79,22 @@ test("a typed member of a bundle needs exactly twenty cases", (t) => {
   assert.match(findings(dir), /9 cases;.* needs 20 to 20/);
 });
 
-test("an item that loses its core words fails its test split and shows who took the query", (t) => {
-  const good = loadEvalIndex(tree(t));
-  const passed = runTriggers(good.index, good.tree.items);
-  assert.deepEqual(passed.map((r) => [r.id, r.ok, r.passed, r.total]), [["apple-scale", true, 3, 3]]);
+const lost = (n) => find(n, ["kites tangle above the playground", "canoes leak beside the jetty", "a piano wants tuning before friday", "the bakery oven browns one side", "snow blocks the mountain railway", "a violin bow sheds its hair"][n - 1]);
 
-  const weak = loadEvalIndex(tree(t, { about: "general notes" }));
+/** NINE with train finds about other things: what the unseen cases find then comes from the item's own text. */
+const APART = NINE.map((c, i) => (i % 5 < 3 && c.expect === "find" ? lost(i < 3 ? i + 1 : 4) : c));
+
+test("an item that loses its core words fails its test split and shows who took the query", (t) => {
+  const good = loadEvalIndex(tree(t, { cases: APART }));
+  const passed = runTriggers(good.index, good.tree.items);
+  assert.deepEqual(passed.map((r) => [r.id, r.passed, r.total]), [["apple-scale", 3, 3]]);
+
+  const weak = loadEvalIndex(tree(t, { cases: APART, about: "general notes" }));
   const [result] = runTriggers(weak.index, weak.tree.items);
-  assert.equal(result.ok, false);
+  assert.match(result.failed.join("; "), /test cases pass, under 75 percent of the test split/);
   assert.ok(result.failures.some((f) => f.case === "f4" && Array.isArray(f.top)));
 });
 
-const lost = (n) => find(n, ["kites tangle above the playground", "canoes leak beside the jetty", "a piano wants tuning before friday", "the bakery oven browns one side", "snow blocks the mountain railway", "a violin bow sheds its hair"][n - 1]);
 const ran = (t, cases, over) => {
   const built = loadEvalIndex(tree(t, { cases, over }));
   return runTriggers(built.index, built.tree.items)[0];
@@ -121,6 +130,86 @@ test("exactly 60 percent of the finds is enough, and each failed rule is named o
   assert.match(both.failed.join("; "), ALL_SHARE);
 });
 
+const postingsOf = (dir) => loadEvalIndex(dir).index.postings;
+
+test("search indexes the find cases of the train split and nothing else of a set", (t) => {
+  // One word of its own in each case, so a leak is seen word by word.
+  const cases = NINE.map((c, i) => ({ ...c, q: `${c.q} zqmark${"abcdefghi"[i]}` }));
+  const { terms } = postingsOf(tree(t, { cases }));
+  const marks = Object.keys(terms).filter((w) => w.startsWith("zqmark"));
+  const learned = cases.filter((c, i) => i % 5 < 3 && c.expect === "find");
+  assert.deepEqual(marks.sort(), learned.map((c) => c.q.split(" ").at(-1)).sort());
+  assert.deepEqual(exampleQuestions({ trigger: { cases } }), learned.map((c) => c.q));
+  const all = Array.from({ length: 20 }, (_, i) => ({ q: `${i}`, expect: "find" }));
+  assert.deepEqual(exampleQuestions({ trigger: { cases: all } }).map(Number), [0, 1, 2, 5, 6, 7, 10, 11, 12, 15, 16, 17]);
+});
+
+test("changing an unseen or a not case leaves the search data as it was, and so does having no set", (t) => {
+  const before = postingsOf(tree(t));
+  const swapped = NINE.map((c, i) => (i % 5 >= 3 || c.expect === "not" ? { ...c, q: `zebra ${i} gallops` } : c));
+  assert.deepEqual(postingsOf(tree(t, { cases: swapped })), before);
+  // Without an example question the postings are those of the items' own text.
+  const nothing = postingsOf(tree(t, { cases: NINE.filter((c) => c.expect === "not") }));
+  const items = Object.entries(ABOUT).map(([id, words]) => evalItem(id, words));
+  assert.deepEqual(nothing, postingsOf(writeCatalog(tempDir(t), { items })));
+  assert.notDeepEqual(nothing, before);
+});
+
+test("an example question is in no shipped file and in no answer", (t) => {
+  const cases = structuredClone(NINE);
+  cases[0].q = "zqfirst zqsecond zqthird crates";
+  const dir = tree(t, { cases, over: { status: "accepted", since: "3.6.0" } });
+  const { files } = buildCatalog(dir);
+  for (const [name, bytes] of files) {
+    const text = (isPacked(name) ? unpack(bytes) : bytes).toString("utf8");
+    assert.ok(!text.includes("zqfirst zqsecond"), name);
+    assert.equal(text.includes("zqfirst"), name === "postings.json.gz", name);
+  }
+  const { index } = loadEvalIndex(dir);
+  const answer = search(index, { query: "zqfirst zqsecond zqthird" });
+  assert.equal(answer.cards[0]?.id, "apple-scale");
+  assert.ok(!JSON.stringify(answer).includes("zq"));
+});
+
+test("a new example question makes an item a changed one for the steal check", (t) => {
+  const ranks = (cases) => {
+    const { index, tree: loaded } = loadEvalIndex(tree(t, { cases }));
+    return goldRanks(index, loaded.items, []).items;
+  };
+  const before = ranks(NINE);
+  const differs = (cases) => {
+    const now = ranks(cases);
+    return Object.keys(now).filter((id) => now[id] !== before[id]);
+  };
+  assert.deepEqual(differs(NINE.map((c, i) => (i === 0 ? { ...c, q: "cider presses jam" } : c))), ["apple-scale"]);
+  assert.deepEqual(differs(NINE.map((c, i) => (i === 3 ? { ...c, q: "cider presses jam" } : c))), []);
+});
+
+test("an example question is asked with itself left out of the index", (t) => {
+  const cases = NINE.map((c, i) => (i === 0 ? { ...c, q: "zqfirst zqsecond zqthird" } : c));
+  const { index, tree: loaded } = loadEvalIndex(tree(t, { cases }));
+  const whole = JSON.stringify(index.postings);
+  const { ranks } = goldRanks(index, loaded.items, []);
+  assert.equal(ranks["apple-scale/f1"].rank, null, "it found itself");
+  assert.equal(ranks["apple-scale/f2"].rank, 1, "the other examples and the item's own text still count");
+  const [set] = runTriggers(index, loaded.items);
+  assert.deepEqual([set.allFinds, set.finds], [{ passed: 5, total: 6 }, { passed: 2, total: 2 }]);
+  assert.equal(JSON.stringify(index.postings), whole, "the index is as it was");
+  assert.equal(search(index, { query: "zqfirst zqsecond zqthird" }).cards[0]?.id, "apple-scale", "a search does find it");
+
+  // The counts are those of a build without the question, within a unit and the drift of the usual length.
+  const own = loaded.items.find((i) => i.id === "apple-scale");
+  const doc = index.postings.docs.indexOf(own.id);
+  const countIn = ({ terms }, term) => (terms[term] ?? []).find((_, i, pairs) => i % 2 === 1 && pairs[i - 1] === doc) ?? 0;
+  const without = postingsOf(tree(t, { cases: NINE.map((c, i) => (i === 0 ? { ...c, expect: "not" } : c)) }));
+  leavingOut(index, own, "zqfirst zqsecond zqthird", () => {
+    for (const term of Object.keys(JSON.parse(whole).terms)) {
+      const gap = Math.abs(countIn(index.postings, term) - countIn(without, term));
+      assert.ok(gap <= 2, `${term}: ${gap}`);
+    }
+  });
+});
+
 test("an item that copies a neighbour's words is stopped, naming the neighbour's queries", (t) => {
   const before = loadEvalIndex(tree(t));
   const baseline = goldRanks(before.index, before.tree.items, []);
@@ -153,9 +242,11 @@ test("a deploy, messy code or a broken build does not bring up the security or t
 });
 
 test("a description weakened on its own fails the test split when it alone carries the words", (t) => {
-  const described = (description) => loadEvalIndex(tree(t, { about: "general notes", over: { description } }));
-  const whole = described(`Use when ${ABOUT["apple-scale"]}.`);
-  assert.equal(runTriggers(whole.index, whole.tree.items)[0].ok, true);
-  const weak = described("Use when general notes are wanted.");
-  assert.equal(runTriggers(weak.index, weak.tree.items)[0].ok, false);
+  const passed = (description) => {
+    const { index, tree: loaded } = loadEvalIndex(tree(t, { cases: APART, about: "general notes", over: { description } }));
+    const [r] = runTriggers(index, loaded.items);
+    return [r.passed, r.total];
+  };
+  assert.deepEqual(passed(`Use when ${ABOUT["apple-scale"]}.`), [3, 3]);
+  assert.deepEqual(passed("Use when general notes are wanted."), [1, 3]);
 });

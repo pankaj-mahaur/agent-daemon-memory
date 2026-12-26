@@ -35,7 +35,7 @@ export const SEARCH = Object.freeze({
  * on the dev rows of evals/catalog/queries.jsonl, the train half of the trigger sets and requests from
  * other fields, at 36 to 750 items.
  */
-export const FLOOR = Object.freeze({ words: 1.5, strong: 0.45, least: 0.5, abs: 0.25, scale: 0.22, share: 4, known: 0.2, strange: 0.15, few: 5 });
+export const FLOOR = Object.freeze({ words: 1.5, strong: 0.45, least: 0.5, abs: 0.25, scale: 0.28, share: 4, known: 0.2, strange: 0.15, few: 5 });
 
 /**
  * Words of how people talk, not of the job: they still help rank, at `fillerWeight`, and are not one of

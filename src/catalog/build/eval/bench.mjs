@@ -4,6 +4,7 @@
 import crypto from "node:crypto";
 import { overlapCoefficient, tokens } from "../../../packs/trigger-score.mjs";
 import { search } from "../../runtime/search.mjs";
+import { exampleQuestions } from "../cases.mjs";
 
 export const STYLES = Object.freeze(["direct", "paraphrase", "symptom", "goal", "terse", "dictated"]);
 const KEYS = ["id", "q", "gold", "acceptable", "harmful", "intent", "stack", "style", "split", "drafter", "batch"];
@@ -30,6 +31,26 @@ const shingles = (q) => {
   const w = normalQuery(q).split(" ");
   return new Set(w.length <= 5 ? [w.join(" ")] : w.slice(4).map((_, i) => w.slice(i, i + 5).join(" ")));
 };
+
+/** How much of their runs of five words two queries share, 0 to 1. */
+function alike(a, b) {
+  let shared = 0;
+  for (const s of a) if (b.has(s)) shared++;
+  return shared / (a.size + b.size - shared);
+}
+const SAME = 0.8;
+
+/** -> (query) => the id of an item with an example question that is the same query, or all but, or undefined. */
+export function repeatsExample(items) {
+  const holding = new Map();
+  for (const item of items) {
+    for (const own of exampleQuestions(item).map(shingles)) for (const s of own) holding.set(s, [...(holding.get(s) ?? []), { id: item.id, own }]);
+  }
+  return (q) => {
+    const set = shingles(q);
+    return [...set].flatMap((s) => holding.get(s) ?? []).find(({ own }) => alike(set, own) >= SAME)?.id;
+  };
+}
 
 /** What the whole bank must hold, as [holds, message]. */
 function composition(rows, items) {
@@ -65,13 +86,14 @@ export function bankFindings(rows, items, { composition: whole = true } = {}) {
   const ids = new Set();
   const seen = new Map();
   const near = [];
+  const exampleOf = repeatsExample(items);
   for (const row of rows) {
     const add = (message) => found.push(`${row.id}: ${message}`);
     if (Object.keys(row).sort().join() !== [...KEYS].sort().join() || ![row.gold, row.acceptable, row.harmful].every(Array.isArray)) {
       add(`a row has exactly ${KEYS.join(", ")}`);
       continue;
     }
-    if (!/^q\d{4}$/.test(row.id) || ids.has(row.id)) add("an id is q and four digits, used once");
+    if (!/^q\d{4,5}$/.test(row.id) || ids.has(row.id)) add("an id is q and four or five digits, used once");
     ids.add(row.id);
     if (!STYLES.includes(row.style)) add(`unknown style ${row.style}`);
     const bad = textProblem(row.q, row.style);
@@ -89,11 +111,9 @@ export function bankFindings(rows, items, { composition: whole = true } = {}) {
     if (seen.has(key)) add(`same query as ${seen.get(key)}`);
     else {
       const set = shingles(row.q);
-      for (const [other, theirs] of near) {
-        let shared = 0;
-        for (const s of set) if (theirs.has(s)) shared++;
-        if (shared && shared / (set.size + theirs.size - shared) >= 0.8) add(`all but the same query as ${other}`);
-      }
+      for (const [other, theirs] of near) if (alike(set, theirs) >= SAME) add(`all but the same query as ${other}`);
+      const asked = exampleOf(row.q);
+      if (asked) add(`repeats an example question of ${asked}, which search indexes`);
       near.push([row.id, set]);
       seen.set(key, row.id);
     }

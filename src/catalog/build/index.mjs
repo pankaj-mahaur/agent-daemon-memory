@@ -1,6 +1,7 @@
 // What search reads: one card per item, BM25F postings and the relations between items.
 import { hostLimited } from "../runtime/hosts.mjs";
 import { catalogTokens, shortWords } from "../runtime/tokens.mjs";
+import { exampleQuestions } from "./cases.mjs";
 import { ATTACHABLE, LINK_KEYS } from "./schema.mjs";
 
 const TIER_PRIOR = { core: 1.05, curated: 1, experimental: 0.8 };
@@ -85,21 +86,34 @@ function fields(item, pointed) {
 }
 
 /**
- * { schema, unit, docs, terms: { term: [doc, count, doc, count, ...] } }, docs in `items` order. A count
+ * One more field: the words of an item's example questions. Each counts once, since how often the examples
+ * repeat a word says little. Only counts reach the postings, never a question.
+ */
+const examples = (asked, short) => [1, [...new Set(catalogTokens(asked.join("\n"), short))]];
+
+/** What one word of a field adds to a count: the longer the field against its usual length, the less. */
+const each = (weight, length, usual) => weight / (1 - LENGTH + (LENGTH * length) / (usual || 1));
+
+/**
+ * { schema, unit, examples, docs, terms: { term: [doc, count, doc, count, ...] } }, docs in `items` order. A count
  * is the weighted one times `unit`, each field's already evened out by that field's length, so a full
  * keyword list does not pay for a long body. The pairs are flat: nested [doc, tf] pairs make the file far larger.
+ * `examples` is the usual number of words in the field of example questions, for `leavingOut`.
  */
 export function buildPostings(items, vocab) {
   const short = shortWords(vocab);
   const said = pointers(items);
-  const read = items.map((item) => fields(item, said.get(item.meta.id)).map(([weight, text]) => [weight, catalogTokens(text, short)]));
+  const read = items.map((item) => [
+    ...fields(item, said.get(item.meta.id)).map(([weight, text]) => [weight, catalogTokens(text, short)]),
+    examples(exampleQuestions(item), short),
+  ]);
   const usual = (read[0] ?? []).map((_, f) => read.reduce((n, own) => n + own[f][1].length, 0) / read.length);
   const terms = new Map();
   read.forEach((own, doc) => {
     const tf = new Map();
     own.forEach(([weight, words], f) => {
-      const each = weight / (1 - LENGTH + (LENGTH * words.length) / (usual[f] || 1));
-      for (const t of words) tf.set(t, (tf.get(t) ?? 0) + each);
+      const one = each(weight, words.length, usual[f]);
+      for (const t of words) tf.set(t, (tf.get(t) ?? 0) + one);
     });
     for (const [term, n] of tf) {
       if (!terms.has(term)) terms.set(term, []);
@@ -110,9 +124,39 @@ export function buildPostings(items, vocab) {
   return {
     schema: 1,
     unit: UNIT,
+    examples: usual.at(-1) ?? 0,
     docs: items.map((i) => i.id),
     terms: Object.fromEntries(names.map((t) => [t, terms.get(t)])),
   };
+}
+
+/**
+ * -> run(), with one example question of `item` taken out of `index` until it returns. For a measurement: a
+ * question that is indexed finds its own item, which says nothing of the next person's words. The counts are
+ * those of a build without the question, within one unit and but for the usual length.
+ */
+export function leavingOut(index, item, question, run) {
+  const { docs, terms, unit, examples: usual } = index.postings;
+  const doc = docs.indexOf(item.id);
+  const asked = exampleQuestions(item);
+  const [weight, before] = examples(asked, index.short);
+  const [, after] = examples(asked.filter((q) => q !== question), index.short);
+  const kept = new Set(after);
+  const was = each(weight, before.length, usual);
+  const now = each(weight, after.length, usual);
+  const whole = new Map();
+  for (const term of doc < 0 ? [] : before) {
+    const pairs = terms[term];
+    const at = pairs.findIndex((v, i) => i % 2 === 0 && v === doc);
+    const count = Math.round(pairs[at + 1] - (was - (kept.has(term) ? now : 0)) * unit);
+    whole.set(term, pairs);
+    terms[term] = [...pairs.slice(0, at), ...(count > 0 ? [doc, count] : []), ...pairs.slice(at + 2)];
+  }
+  try {
+    return run();
+  } finally {
+    for (const [term, pairs] of whole) terms[term] = pairs;
+  }
 }
 
 /** { schema, items: { id: { siblings, links, bundles, parent, children } } }, empty parts left out. */
