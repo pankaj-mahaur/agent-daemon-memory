@@ -8,7 +8,7 @@ import { adRoot } from "../../ad-root.mjs";
 import { KEY_SEG } from "../../packs/project-key-read.mjs";
 import { renderInstall } from "./files.mjs";
 import { HOSTS, commandForm, installRoot } from "./hosts.mjs";
-import { MARKER, USER_KEY, readMarker } from "./marker.mjs";
+import { MARKER, USER_KEY, filesSha, readMarker } from "./marker.mjs";
 import { projectKeyFor } from "./profile.mjs";
 import { below, isRel, lstat, readBelow, removeIfEmpty, removeTree, sha256, writeBelow } from "./safe-fs.mjs";
 
@@ -182,6 +182,16 @@ const fits = (ctx, place, record) => record.files.every((f) => {
   }
 });
 
+/** The files at `paths` as they are now, [{ path, sha256, text }], or null when one is gone or behind a link. */
+function liveFiles(place, paths) {
+  try {
+    const files = paths.map((p) => ({ path: p, text: liveText(place, p) }));
+    return files.every((f) => f.text !== null) ? files.map((f) => ({ ...f, sha256: sha256(f.text) })) : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * A record the wrap-up's apply wrote whose folder is gone, marker and every file: an undo took it out, and undo replays
  * file operations only. It is no install any more. (A folder a user deleted after `catalog install` still shows as missing.)
@@ -234,6 +244,12 @@ function fromMarker(ctx, { host, scope, name, marker }, skills) {
       const files = render(known).map((f) => ({ path: f.path, sha256: sha256(f.text), text: f.text }));
       const found = { ...install, files: files.map(({ path: p, sha256: h }) => ({ path: p, sha256: h })) };
       if (fits(ctx, place, found)) return { ...found, untracked: false, adopted: files.map(({ path: p, text }) => ({ path: p, text })) };
+    }
+    // Its text may differ from this catalog's at the same version, when an item it points to has shipped since or was
+    // not there yet. The marker's own hash then tells an unedited copy; the paths are this catalog's, never the marker's.
+    const live = liveFiles(place, render(skills).map((f) => f.path));
+    if (live && filesSha(live) === marker.files_sha) {
+      return { ...install, untracked: false, byMarker: true, files: live.map(({ path: p, sha256: h }) => ({ path: p, sha256: h })), adopted: live.map(({ path: p, text }) => ({ path: p, text })) };
     }
   }
   return install;

@@ -121,7 +121,9 @@ and 1,200 description characters per host, both scopes together.
 A folder install is staged beside its target and renamed into place, and the next write finishes what an
 interrupted one left. A marker (`.ad-catalog.json`) in the folder, a record and a copy of the installed
 files under the ad root say what is the catalog's. Without that copy (another machine) an install is
-taken up only while its bytes are the catalog's own; otherwise nothing of it is replaced or removed.
+taken up only while its bytes are the catalog's own, or, at the same version, those the marker has a hash of (a
+[planned item](#planned-items) that shipped since changes the text). `catalog verify` says when it was the marker's
+hash. Otherwise nothing of it is replaced or removed.
 
 `update` compares three versions of each file: the one installed, yours and the new one.
 

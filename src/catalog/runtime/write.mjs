@@ -5,10 +5,11 @@ import { acquireLockWithin } from "../../lock.mjs";
 import { refreshIndex } from "../../packs/skill-index.mjs";
 import { LIVE_HOSTS, SCOPES, areaOf, dropRecord, fromAnchor, listInstalls, nameOf, placeOf, undoneRecords } from "./installed.mjs";
 import { LEDGER_MAX, MARKER, USER_KEY, installRows, markerText, openCatalogLedger, recordInstall, saveCatalogLedger } from "./ledger.mjs";
+import { filesSha } from "./marker.mjs";
 import { below, recoverStaging } from "./safe-fs.mjs";
 
 export const markerFor = (r) =>
-  markerText({ id: r.id, version: r.version, sha: r.sha, as: r.as, host: r.host, scope: r.scope, installedAt: r.installedAt, base: `${r.id}@${r.version}`, ...(r.listed ? { listed: true, chars: r.chars } : {}), ...(r.derives ? { derives: r.derives } : {}) });
+  markerText({ id: r.id, version: r.version, sha: r.sha, as: r.as, host: r.host, scope: r.scope, installedAt: r.installedAt, base: `${r.id}@${r.version}`, files_sha: filesSha(r.files), ...(r.listed ? { listed: true, chars: r.chars } : {}), ...(r.derives ? { derives: r.derives } : {}) });
 
 /** Where the ledger files an install; `dir` keeps two config folders of one account apart. */
 export const rowsAt = (ctx, install) => ({ host: install.host, scope: install.scope, key: install.key, area: areaOf(install.form), name: nameOf(install), dir: placeOf(ctx, install).dir });

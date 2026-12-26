@@ -158,10 +158,11 @@ export function runTriggers(index, items) {
   });
 }
 
-/** What of an item search ranks by: its lock hash, and its example questions, which that hash leaves out. */
+/** What of an item search ranks by: the hash of its text as it ships, and its example questions, which that hash leaves out. */
 const rankedSha = (row, item) => {
   const asked = item ? exampleQuestions(item) : [];
-  return asked.length ? `${row.sha}+${sha256(JSON.stringify(asked)).slice(0, 12)}` : row.sha;
+  const text = row.text_sha ?? row.sha;
+  return asked.length ? `${text}+${sha256(JSON.stringify(asked)).slice(0, 12)}` : text;
 };
 
 /**

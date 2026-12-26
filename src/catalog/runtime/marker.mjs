@@ -1,6 +1,7 @@
 // The marker in each installed folder, and the reads that never follow a link below their base. Apart
 // from the ledger so that what only reads installs (the wrap-up brief, the MCP server) loads no
 // installer code.
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -44,6 +45,9 @@ export function bytesOf(file, max) {
 }
 
 export const markerText = (fields) => `${JSON.stringify({ schema: 1, ...fields }, null, 2)}\n`;
+
+/** One hash over an install's files, [{ path, sha256 }], for its marker: it knows an unedited copy where no record is. */
+export const filesSha = (files) => crypto.createHash("sha256").update(files.map((f) => `${f.path}\0${f.sha256}\n`).sort().join("")).digest("hex");
 
 /** The marker of an installed folder, or null. */
 export function readMarker(folder) {

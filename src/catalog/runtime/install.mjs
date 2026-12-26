@@ -50,7 +50,8 @@ function expand(index, { ids, bundle, withOptional }, plan) {
     const found = servedData(index).bundles.find((b) => b.id === bundle);
     if (!found) plan.refusals.push(`no reviewed bundle ${String(bundle).slice(0, 60)} (catalog list bundles)`);
     for (const m of found?.members ?? []) {
-      if (m.on_demand) onDemand.push(m.id);
+      // A member with no item ships with the product: it is skipped below, like any other of those.
+      if (m.on_demand && index.byId.has(m.id)) onDemand.push(m.id);
       else if (m.optional && !withOptional) plan.optional.push(m.id);
       else add(m.id, false);
     }
@@ -123,6 +124,8 @@ export function planInstall(ctx, req) {
   const key = scope === "user" ? USER_KEY : ctx.key;
   const have = (form, name) => installs.find((i) => i.host === host && i.scope === scope && i.form === form && nameOf(i) === name);
   const items = expand(ctx.index, { ids, bundle, withOptional }, plan);
+  const there = installs.filter((i) => i.host === host && i.scope === scope && !i.derives && installState(ctx, i).state !== "missing").map((i) => i.id);
+  plan.onDemand = plan.onDemand.filter((id) => !there.includes(id));
   // Parents first: a lesson or a reference goes into the folder of one of them.
   items.sort((a, b) => Number(["learning", "reference"].includes(a.record.meta.kind)) - Number(["learning", "reference"].includes(b.record.meta.kind)));
 

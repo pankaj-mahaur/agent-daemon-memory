@@ -2,21 +2,23 @@
 // the reference; nothing a person or an agent gets names the item as if it were there.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { buildCatalog } from "../src/catalog/build/build.mjs";
 import { loadEvalIndex } from "../src/catalog/build/eval/load.mjs";
-import { runTriggers, triggerFindings } from "../src/catalog/build/eval/triggers.mjs";
+import { goldRanks, runTriggers, steals, triggerFindings } from "../src/catalog/build/eval/triggers.mjs";
 import { loadCatalog } from "../src/catalog/build/load.mjs";
 import { plainMentions, staleEntries } from "../src/catalog/build/planned.mjs";
 import { renderInstall } from "../src/catalog/runtime/files.mjs";
 import { verifyInstalls } from "../src/catalog/runtime/doctor.mjs";
 import { drifted, statusRows } from "../src/catalog/runtime/drift.mjs";
-import { applyInstall } from "../src/catalog/runtime/install.mjs";
+import { applyInstall, applyUninstall } from "../src/catalog/runtime/install.mjs";
 import { loadIndex } from "../src/catalog/runtime/index.mjs";
 import { isPacked, unpack } from "../src/catalog/runtime/packed.mjs";
 import { getAnswer, searchAnswer } from "../src/catalog/runtime/answers.mjs";
 import { search } from "../src/catalog/runtime/search.mjs";
 import { lookup, relatedOf } from "../src/catalog/runtime/serve.mjs";
-import { applyUpdate, planUpdate, updateLines } from "../src/catalog/runtime/update.mjs";
+import { applyPin, applyUpdate, planUpdate, updateLines } from "../src/catalog/runtime/update.mjs";
 import { ABOUT, evalItem } from "../testkit/catalog-eval.mjs";
 import { read, world } from "../testkit/catalog-install.mjs";
 import { fillers, wordItem, writeData } from "../testkit/catalog-serve.mjs";
@@ -208,6 +210,8 @@ function shipping(t) {
   const w = world(t);
   const data = (items, files) => writeData(tempDir(t), buildCatalog(source(t, items, { files }), { version: VERSION }).files);
   return {
+    root: w.root,
+    file: path.join(w.project, SKILL_FILE),
     ctx: (dir) => w.ctx(dir, { version: VERSION }),
     text: () => read(w.project, SKILL_FILE),
     before: data([pointing(), sheet(), pump()], planned(ENTRY)),
@@ -228,6 +232,79 @@ test("an item that ships, or is put back, rewrites no installed copy: two catalo
     assert.deepEqual(statusRows(s.ctx(s[second])).filter(drifted), []);
     assert.deepEqual(verifyInstalls(s.ctx(s[second])).flatMap((r) => r.problems), []);
   }
+});
+
+/** The state of a teammate's clone: the folder with its marker, and no record or ledger on this machine. */
+const cloned = (s) => fs.rmSync(path.join(s.root, "memory"), { recursive: true });
+
+test("a clone's unedited copy is recognised though the item it points to has shipped, or was put back", async (t) => {
+  for (const [first, second] of [["before", "after"], ["after", "before"]]) {
+    const s = shipping(t);
+    await applyInstall(s.ctx(s[first]), { ids: ["knot-tie"] });
+    const text = s.text();
+    cloned(s);
+    assert.deepEqual(states(s.ctx(s[second])), [["current", "nothing"]], `${first}, then ${second}`);
+    const [seen] = verifyInstalls(s.ctx(s[second]));
+    assert.deepEqual(seen.problems, []);
+    assert.match(seen.notes.join("; "), /known by the hash in its marker, not by this catalog's text/);
+    // A pin writes the missing record: the copy stays known, and verify goes on saying by what until it is replaced.
+    for (const pin of [true, false]) await applyPin(s.ctx(s[second]), { ids: ["knot-tie"], pin });
+    assert.equal(s.text(), text);
+    assert.match(verifyInstalls(s.ctx(s[second])).find((r) => r.id === "knot-tie").notes.join("; "), /known by the hash/);
+    await applyUpdate(s.ctx(s.next), {});
+    assert.match(s.text(), /A new step\./);
+    assert.doesNotMatch(verifyInstalls(s.ctx(s.next)).flatMap((r) => r.notes).join("; "), /known by the hash/);
+    await applyUninstall(s.ctx(s.next), { ids: ["knot-tie"] });
+    assert.equal(fs.existsSync(s.file), false);
+
+    // With no record at all it can be removed as well.
+    const bare = shipping(t);
+    await applyInstall(bare.ctx(bare[first]), { ids: ["knot-tie"] });
+    cloned(bare);
+    await applyUninstall(bare.ctx(bare[second]), { ids: ["knot-tie"] });
+    assert.equal(fs.existsSync(bare.file), false);
+  }
+});
+
+test("a clone's edited copy, and one with an old marker, are left alone as before", async (t) => {
+  for (const change of [
+    (s) => fs.appendFileSync(s.file, "My own step.\n"),
+    (s) => {
+      const marker = path.join(path.dirname(s.file), ".ad-catalog.json");
+      const { files_sha: _, ...old } = JSON.parse(fs.readFileSync(marker, "utf8"));
+      fs.writeFileSync(marker, JSON.stringify(old));
+    },
+  ]) {
+    const s = shipping(t);
+    await applyInstall(s.ctx(s.before), { ids: ["knot-tie"] });
+    change(s);
+    const text = s.text();
+    cloned(s);
+    assert.deepEqual(states(s.ctx(s.after)), [["untracked", "nothing"]]);
+    await applyUninstall(s.ctx(s.after), { ids: ["knot-tie"] });
+    assert.equal(s.text(), text);
+  }
+  // An old marker over the catalog's own bytes is still taken up.
+  const s = shipping(t);
+  await applyInstall(s.ctx(s.before), { ids: ["knot-tie"] });
+  const marker = path.join(path.dirname(s.file), ".ad-catalog.json");
+  const { files_sha: _, ...old } = JSON.parse(fs.readFileSync(marker, "utf8"));
+  fs.writeFileSync(marker, JSON.stringify(old));
+  cloned(s);
+  assert.deepEqual(states(s.ctx(s.before)), [["current", "nothing"]]);
+});
+
+test("the steal check sees that an item's text changed when the one it points to ships", (t) => {
+  const ranked = (items, files) => {
+    const { index, tree } = loadEvalIndex(source(t, items, { files }));
+    return goldRanks(index, tree.items, []).items;
+  };
+  const before = ranked([pointing(), sheet(), pump()], planned(ENTRY));
+  const after = ranked([pointing(), sheet(), pump(), splice()], {});
+  assert.equal(after["well-pump"], before["well-pump"]);
+  const query = { gold: "well-pump", rank: 1 };
+  const now = { items: after, ranks: { q: { ...query, rank: 3, within: 2, above: ["knot-tie", "other-00"] } } };
+  assert.deepEqual(steals(now, { items: before, ranks: { q: query } }), [{ query: "q", from: "well-pump", by: ["knot-tie"], was: 1, rank: 3 }]);
 });
 
 test("the link comes with the item's next version, and older data never takes it back", async (t) => {

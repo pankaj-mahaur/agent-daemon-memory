@@ -30,7 +30,7 @@ function nextOf(ctx, install, row, all, notes) {
   }
   const skills = new Map(all.filter((i) => i.host === install.host && i.form === "skill").map((i) => [i.id, i.as]));
   const files = renderInstall({ row, record }, { form: install.form, host: install.host, as: install.as, listed, parent: install.parentAs, key: install.key, refForItem: refFor(install.host, skills) });
-  const { stale, adopted, untracked, ...kept } = install;
+  const { stale, adopted, untracked, byMarker, ...kept } = install;
   return {
     files,
     meta: record.meta,

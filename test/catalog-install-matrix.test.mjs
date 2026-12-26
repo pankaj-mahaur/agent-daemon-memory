@@ -117,8 +117,13 @@ test("a bundle names its on-demand members and does not install them", async (t)
   const needed = planInstall(w.ctx(set([check, { id: "crate-rule", why: "the rule", on_demand: true }])), { bundle: "orchard-set" });
   assert.deepEqual([needed.manual.map((m) => m.id), needed.onDemand], [["crate-rule"], []]);
 
+  // One that ships with the product is no item to install.
+  const shipped = planInstall(w.ctx(set([check, { id: "verify-change", why: "shipped", on_demand: true }])), { bundle: "orchard-set" });
+  assert.deepEqual([shipped.onDemand, shipped.skips], [[], [{ id: "verify-change", why: "ships with the product already" }]]);
+
   // A copy an earlier version installed with the bundle stays, through update and a second install.
   await applyInstall(w.ctx(old), { bundle: "orchard-set" });
+  assert.deepEqual(planInstall(w.ctx(data), { bundle: "orchard-set" }).onDemand, ["basket-note"], "one that is there is not on offer");
   const before = snapshot(w.home);
   await applyUpdate(w.ctx(data));
   await applyInstall(w.ctx(data), { bundle: "orchard-set" });

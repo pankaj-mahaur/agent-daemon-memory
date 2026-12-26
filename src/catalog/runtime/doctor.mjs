@@ -45,6 +45,7 @@ export function verifyInstalls(ctx) {
     if (state.state === "blocked") problems.push(state.why);
     if (state.state === "missing") problems.push("its files are gone");
     if (install.untracked) notes.push("no base copy on this machine, so edits can't be told");
+    else if (install.byMarker && !state.edited.length) notes.push("known by the hash in its marker, not by this catalog's text");
     else if (state.state !== "missing" && state.edited.length) problems.push(`edited since install: ${state.edited.join(", ")}`);
     if (state.state === "newer") notes.push(`newer than this program's catalog (v${state.latest}): update the program`);
     else if (state.row && state.row.sha !== install.sha) problems.push(`lags the catalog (installed v${install.version}, catalog v${state.latest})`);
