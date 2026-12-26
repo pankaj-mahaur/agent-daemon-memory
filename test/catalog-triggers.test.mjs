@@ -210,6 +210,20 @@ test("an example question is asked with itself left out of the index", (t) => {
   });
 });
 
+test("a find case counts the first two answers, a not case the first three", (t) => {
+  const copy = (id) => evalItem(id, ABOUT["apple-scale"], { title: "apple scale", keywords: ["orchard scale", "crate weights", "drifting", "apple scale"] }, { body: `# apple-scale\n\nPlain text of ${ABOUT["apple-scale"]}.` });
+  const cases = [...NINE.slice(0, 7), not(3, "drifting crate weights on some orchard scale", "plum-ledger"), NINE[8]];
+  const above = (copies) => {
+    const { index, tree: loaded } = loadEvalIndex(tree(t, { cases, extra: copies.map(copy) }));
+    return runTriggers(index, loaded.items).find((r) => r.id === "apple-scale").failures;
+  };
+  const failed = (list) => list.map((f) => f.case);
+  assert.deepEqual(failed(above(["aaa-copy"])), ["n3"], "second is found");
+  const third = above(["aaa-copy", "aab-copy"]);
+  assert.ok(third.every((f) => f.top[2] === "apple-scale"), JSON.stringify(third));
+  assert.deepEqual(failed(third), [...cases.filter((c) => c.expect === "find").map((c) => c.id), "n3"].sort((a, b) => cases.findIndex((c) => c.id === a) - cases.findIndex((c) => c.id === b)), "third is not found, and still takes a neighbour's query");
+});
+
 test("an item that copies a neighbour's words is stopped, naming the neighbour's queries", (t) => {
   const before = loadEvalIndex(tree(t));
   const baseline = goldRanks(before.index, before.tree.items, []);

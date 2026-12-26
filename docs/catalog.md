@@ -201,7 +201,7 @@ The source is `catalog/` (see `catalog/README.md`). The build turns it into a fe
 | `npm run build:catalog` | rewrites `shipped-names.json`, `catalog.lock.json`, `INDEX.md` and the notices (`THIRD_PARTY_NOTICES.md`, [catalog credits](catalog-credits.md)), and the grep files in `skills/catalog/catalog-guide/references/` |
 | `node scripts/build-catalog.mjs --check` | exits 1 if one of them is out of date |
 | `node scripts/build-catalog.mjs --out <dir>` | writes the shipped data into an empty folder |
-| `node scripts/catalog-eval.mjs --quick` | the trigger sets, the steal check and the frozen rows of the query bank; a step of `ci:local` |
+| `node scripts/catalog-eval.mjs --quick` | the trigger sets (an item is found when it is among the first two answers), the steal check and the frozen rows of the query bank; a step of `ci:local` |
 | `node scripts/catalog-eval.mjs --full` | every row of the bank; the nightly run |
 
 The lock and the manifest carry the package version, so a version bump needs a rebuild too.

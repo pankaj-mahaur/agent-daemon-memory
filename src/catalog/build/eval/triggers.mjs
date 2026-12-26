@@ -16,6 +16,10 @@ export { splitOfCase };
 const PASS = { core: 0.85, curated: 0.75, experimental: 0.5 };
 /** The share of all its find cases, both splits, it needs as well: a not case passes whenever the item is not found. */
 const FIND_SHARE = 0.6;
+/** A find case passes when its item is among this many first answers, unless the case has its own `rank_max`. */
+const FOUND_WITHIN = 2;
+/** A not case fails when the item is among this many first answers and its competitor is not above it. */
+const TAKEN_WITHIN = 3;
 const CASE_KEYS = ["id", "q", "expect", "rank_max", "competitor", "style", "stack", "kind"];
 
 const casesOf = (item) => arr(item.trigger?.cases).map(obj);
@@ -113,7 +117,7 @@ export function runTriggers(index, items) {
       const top = caseIds(index, item, c, i);
       const at = top.indexOf(item.id);
       const rival = top.indexOf(c.competitor);
-      const pass = c.expect === "find" ? at >= 0 && at < (c.rank_max ?? 3) : at < 0 || at > 2 || (rival >= 0 && rival < at);
+      const pass = c.expect === "find" ? at >= 0 && at < (c.rank_max ?? FOUND_WITHIN) : at < 0 || at >= TAKEN_WITHIN || (rival >= 0 && rival < at);
       return { case: c.id, q: c.q, expect: c.expect, split: splitOfCase(i), pass, top: top.slice(0, 5) };
     });
     const test = results.filter((r) => r.split === "test");
@@ -158,7 +162,7 @@ export function goldRanks(index, items, bank) {
   for (const item of items) {
     for (const [i, c] of casesOf(item).entries()) {
       if (c.expect !== "find") continue;
-      add(`${item.id}/${c.id}`, item.id, c.rank_max ?? 3, c, caseIds(index, item, c, i, 20));
+      add(`${item.id}/${c.id}`, item.id, c.rank_max ?? FOUND_WITHIN, c, caseIds(index, item, c, i, 20));
     }
   }
   for (const row of bank) if (row.intent === "single" && row.split === "frozen") add(row.id, row.gold[0], 1, row);
