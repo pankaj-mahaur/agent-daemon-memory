@@ -102,7 +102,7 @@ export function attest(repo, over = {}) {
     for (const e of fs.readdirSync(path.join(catalog, rel), { withFileTypes: true })) {
       const at = rel ? `${rel}/${e.name}` : e.name;
       if (e.isDirectory()) walk(at);
-      else if (/^(items|bundles|licenses)\/|^(renames|planned|taxonomy|vocab|synonyms|detect-rules|shipped-names)\.json$/.test(at)) content.push(at);
+      else if (/^(items|bundles|licenses)\/|^(renames|planned|eval-exempt|taxonomy|vocab|synonyms|detect-rules|shipped-names)\.json$/.test(at)) content.push(at);
     }
   };
   walk("");

@@ -4,13 +4,14 @@
 import fs from "node:fs";
 import { canonicalJson } from "../../memory-install/ledger2.mjs";
 import { loadCatalog } from "./load.mjs";
-import { LIMITS, LINK_KEYS, SKILL_LIKE, validateBundle, validateMeta, validatePlanned, validateRenames } from "./schema.mjs";
+import { LIMITS, LINK_KEYS, SKILL_LIKE, validateBundle, validateEvalExempt, validateMeta, validatePlanned, validateRenames } from "./schema.mjs";
 import { capFindings, sizeFindings } from "./caps.mjs";
 import { buildLock, checkLock, itemSha, sha256 } from "./lock.mjs";
 import { findTokens, renderSkillMd } from "./render.mjs";
 import { buildPostings, buildRelations, card, sizeOf } from "./index.mjs";
 import { buildNotices } from "./notices.mjs";
 import { buildFallback } from "./fallback.mjs";
+import { arr, obj } from "./lint-common.mjs";
 import { injectionFindings } from "./lint-text.mjs";
 import { forSearch, plannedOf, withoutPlanned } from "./planned.mjs";
 import { LINE_BREAKS } from "../runtime/hosts.mjs";
@@ -40,6 +41,8 @@ export function treeFindings(tree) {
   const unique = (id) => (seen.has(id) ? add("CK-13", id, `${id} is used twice`) : seen.add(id));
   for (const f of validateRenames(tree.renames)) add(f.rule, "renames.json", f.message);
   for (const f of validatePlanned(tree.planned)) add(f.rule, "planned.json", f.message);
+  for (const f of validateEvalExempt(tree.evalExempt)) add(f.rule, "eval-exempt.json", f.message);
+  for (const { id } of arr(obj(tree.evalExempt).items).map(obj)) if (!ids.has(id)) add("CK-91", "eval-exempt.json", `${id} is not an item: delete its entry`);
 
   for (const item of tree.items) {
     const { id, meta, front } = item;
@@ -133,8 +136,8 @@ export function buildCatalog(srcDir, { version = packageVersion(), screen = true
     const s = sizeOf(i);
     return [i.id, s.body + s.refs];
   }));
-  const { taxonomy, vocab, synonyms, detectRules, renames, planned, shippedNames, licenses } = tree;
-  const lock = buildLock({ items, bundles, sizes, version, data: { taxonomy, vocab, synonyms, detectRules, renames, planned, shippedNames, licenses } });
+  const { taxonomy, vocab, synonyms, detectRules, renames, planned, evalExempt, shippedNames, licenses } = tree;
+  const lock = buildLock({ items, bundles, sizes, version, data: { taxonomy, vocab, synonyms, detectRules, renames, planned, evalExempt, shippedNames, licenses } });
   const notices = buildNotices(items, tree.licenses);
   const stale = [
     ...checkLock(lock, tree.released, { renames: tree.renames, since: Object.fromEntries(items.map((i) => [i.id, i.meta.since])) }),

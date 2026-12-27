@@ -268,3 +268,17 @@ export function validatePlanned(planned) {
     if (ids.some((x, i) => i > 0 && !(ids[i - 1] < x))) say("CK-20", "the ids are sorted, each there once");
   });
 }
+
+/** How many items may ship although they miss their share of the trigger cases. The owner named six, so none can join them. */
+const EXEMPT_MAX = 6;
+const EXEMPT = object({ schema: oneOf([1]), items: list(object({ id, reason: str(300, { re: /\S/ }) }, ["id", "reason"]), { max: EXEMPT_MAX }) }, ["schema", "items"]);
+
+/** eval-exempt.json; every finding is CK-91's, the rule of the trigger sets. */
+export function validateEvalExempt(exempt) {
+  return collect((add) => {
+    const say = (_, message) => add("CK-91", message);
+    EXEMPT(exempt, "", say);
+    const ids = Array.isArray(exempt?.items) ? exempt.items.map((e) => e?.id) : [];
+    if (ids.some((x, i) => i > 0 && !(ids[i - 1] < x))) say("", "the ids are sorted, each there once");
+  });
+}

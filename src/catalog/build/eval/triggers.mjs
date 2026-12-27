@@ -127,7 +127,8 @@ function sharesOf(results, share) {
  * One result per item with a set: { id, ok, within, failed, passed, total (test split), finds (of those), allFinds (both
  * splits), trained, failures }. `within` is 2 or 5, the number of first answers at which the item reaches both shares,
  * or null. `failed` says which share is missed when it is null; for `experimental` it only reports. The counts and
- * `failures` are always those at two, so that an item let through at five still shows what to improve.
+ * `failures` are always those at two, so that an item let through at five still shows what to improve. `exempt` is true
+ * when the item misses its shares and only its entry in eval-exempt.json lets it through; `ok` is true then as well.
  */
 export function runTriggers(index, items) {
   return items.filter((i) => i.trigger).map((item) => {
@@ -143,9 +144,12 @@ export function runTriggers(index, items) {
     const { test, passed, allFinds, failed: missed } = sharesOf(results, share);
     const within = !missed.length ? FOUND_WITHIN : !sharesOf(resultsAt(SHOWN_WITHIN), share).failed.length ? SHOWN_WITHIN : null;
     const failed = within ? [] : missed;
+    const misses = item.meta.tier !== "experimental" && failed.length > 0;
+    const exempt = misses && Boolean(item.exempt);
     return {
       id: item.id,
-      ok: item.meta.tier === "experimental" || !failed.length,
+      ok: !misses || exempt,
+      exempt,
       within,
       failed,
       allFinds,
@@ -156,6 +160,13 @@ export function runTriggers(index, items) {
       failures: results.filter((r) => !r.pass),
     };
   });
+}
+
+/** The exempt items that pass without it, so that their entries go. Only a run over the whole catalog can say so. */
+export function needlessExemptions(items, results) {
+  const needed = new Set(results.filter((r) => r.exempt).map((r) => r.id));
+  const ran = new Set(results.map((r) => r.id));
+  return items.filter((i) => i.exempt && ran.has(i.id) && !needed.has(i.id)).map((i) => i.id);
 }
 
 /** What of an item search ranks by: the hash of its text as it ships, and its example questions, which that hash leaves out. */

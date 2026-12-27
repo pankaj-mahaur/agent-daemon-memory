@@ -323,6 +323,49 @@ test("the bench record covers this tree, bank and gates, is current, and passes"
   assert.match(reasons(), /eval-record\.json is missing/);
 });
 
+test("a prerelease is held to the beta gate and a stable version of the same tree is not let through", (t) => {
+  const { repo } = releaseRepo(t);
+  const beta = { gate: 0.66, date: TODAY, reason: "invented", history: [{ gate: 0.66 }] };
+  const put = (over = {}) => writeFiles(repo, { "evals/catalog/thresholds.json": { hit_at_1: { gate: 0.7, beta: { ...beta, ...over } } } });
+  put();
+  const metrics = (value) => ({ ...record(repo).metrics.dev, ...value });
+  const of = (version, value) => {
+    record(repo, { metrics: { dev: metrics({}), frozen: metrics(value) } });
+    return evalReasons(repo, { lock: lockOf(repo), today: TODAY, version }).join("\n");
+  };
+  assert.equal(of("9.9.9-beta.1", { hit_at_1: 0.67 }), "");
+  assert.equal(of("9.9.9", { hit_at_1: 0.67 }), "frozen hit_at_1 is 0.67, the gate is at least 0.7");
+  assert.equal(of("9.9.9-beta.1", { hit_at_1: 0.65 }), "frozen hit_at_1 is 0.65, the beta gate is at least 0.66");
+  assert.match(of("9.9.9-beta.1", { recall_at_5: 0.89 }), /^frozen recall_at_5 is 0\.89, the gate is at least 0\.9$/, "no beta gate in the file, so the stable one");
+  put({ gate: 0.5, history: [{ gate: 0.5 }] });
+  const loose = of("9.9.9-beta.1", { hit_at_1: 0.67 });
+  assert.match(loose, /thresholds\.json: hit_at_1: beta gate 0\.5 is looser than 0\.66/);
+  assert.match(loose, /frozen hit_at_1 is 0\.67, the gate is at least 0\.7/, "a broken beta gate is not used");
+});
+
+test("the report says which gates held, what is missing to stable, and names every exception", (t) => {
+  const { repo } = releaseRepo(t);
+  const out = pack(t, repo);
+  assert.match(run(repo, out).notes.join("\n"), /^gates: the stable ones, for 9\.9\.9$/m);
+  assert.doesNotMatch(run(repo, out).notes.join("\n"), /exempt/);
+
+  writeFiles(repo, {
+    "package/package.json": { version: "9.9.9-beta.1" },
+    "catalog/eval-exempt.json": { schema: 1, items: [{ id: "crate-count", reason: "an invented reason" }] },
+    "evals/catalog/thresholds.json": { hit_at_1: { gate: 0.95, beta: { gate: 0.66, date: TODAY, reason: "invented", history: [{ gate: 0.66 }] } } },
+  });
+  const notes = run(repo, out).notes.join("\n");
+  assert.match(notes, /^gates: 9\.9\.9-beta\.1 is a prerelease, held to the beta gate of hit_at_1 0\.66 \(stable 0\.95\)/m);
+  assert.match(notes, /^missing to a stable release: dev hit_at_1 0\.9 of 0\.95, frozen hit_at_1 0\.9 of 0\.95$/m);
+  assert.match(notes, /^trigger share, exempt: crate-count \(an invented reason\)$/m);
+});
+
+test("an exception added after the bench run needs a new run", (t) => {
+  const { repo } = releaseRepo(t);
+  writeFiles(repo, { "catalog/eval-exempt.json": { schema: 1, items: [{ id: "crate-count", reason: "an invented reason" }] } });
+  assert.match(evalReasons(repo, { lock: lockOf(repo), today: TODAY }).join("\n"), /other search inputs/);
+});
+
 test("the projection line says where the planned catalog lands", () => {
   const files = new Map([["rows.jsonl", Buffer.alloc(3000)]]);
   assert.match(projectionLine(files, 3, { items: 10, bytesPerItem: 1000, unpackedPerItem: 2000 }), /^catalog size: 3 items ship 3,000 B \(1,000 B an item, \d+ B gzip\); 10 items of the planned size \(1,000 B each\) come to about 10,000 B, within the limit of 8,388,608 B; unpacked 3,000 B, about 20,000 B then, within the limit of 16,777,216 B \(a limit is reached at about 8388 items\)$/);
@@ -338,7 +381,7 @@ test("a bundle that is not reviewed does not ship", (t) => {
 });
 
 test("the attestation covers every source file that reaches the shipped data", (t) => {
-  for (const name of ["taxonomy.json", "vocab.json", "synonyms.json", "detect-rules.json", "shipped-names.json", "renames.json", "planned.json"]) {
+  for (const name of ["taxonomy.json", "vocab.json", "synonyms.json", "detect-rules.json", "shipped-names.json", "renames.json", "planned.json", "eval-exempt.json"]) {
     const { repo } = releaseRepo(t);
     const file = path.join(repo, "catalog", name);
     if (fs.existsSync(file)) fs.appendFileSync(file, "\n");

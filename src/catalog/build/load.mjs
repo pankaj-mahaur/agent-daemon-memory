@@ -23,9 +23,10 @@ function readTree(dir, findings) {
 }
 
 /**
- * { files, taxonomy, vocab, synonyms, detectRules, renames, planned, shippedNames, released, items, bundles,
- * licenses, findings }. An item is { id, category, meta, itemMd, front, body, refs, trigger, extra }:
- * `id` and `category` are the folder names, `extra` lists files that have no place in an item folder.
+ * { files, taxonomy, vocab, synonyms, detectRules, renames, planned, evalExempt, shippedNames, released, items, bundles,
+ * licenses, findings }. An item is { id, category, meta, itemMd, front, body, refs, trigger, exempt, extra }:
+ * `id` and `category` are the folder names, `extra` lists files that have no place in an item folder, and `exempt`
+ * is the reason eval-exempt.json gives for the item, or null.
  */
 export function loadCatalog(srcDir) {
   const findings = [];
@@ -67,7 +68,7 @@ export function loadCatalog(srcDir) {
     if (!item) continue;
     const [, category, folder, name] = item;
     const key = `${category}/${folder}`;
-    if (!items.has(key)) items.set(key, { id: folder, category, meta: undefined, itemMd: undefined, front: {}, body: "", refs: {}, trigger: null, extra: [] });
+    if (!items.has(key)) items.set(key, { id: folder, category, meta: undefined, itemMd: undefined, front: {}, body: "", refs: {}, trigger: null, exempt: null, extra: [] });
     const it = items.get(key);
     const ref = /^references\/([a-z][a-z0-9.-]*)\.md$/.exec(name);
     if (name === "meta.json") it.meta = record(rel, folder);
@@ -89,6 +90,10 @@ export function loadCatalog(srcDir) {
     }
   }
 
+  const evalExempt = json("eval-exempt.json", { schema: 1, items: [] });
+  const reasons = new Map((Array.isArray(evalExempt?.items) ? evalExempt.items : []).map((e) => [e?.id, e?.reason]));
+  for (const it of items.values()) it.exempt = reasons.get(it.id) ?? null;
+
   return {
     files,
     taxonomy: needed("taxonomy.json", { shelves: [], categories: {} }),
@@ -97,6 +102,7 @@ export function loadCatalog(srcDir) {
     detectRules: needed("detect-rules.json", { schema: 1, rules: [] }),
     renames: needed("renames.json", {}),
     planned: json("planned.json", { schema: 1, items: [] }),
+    evalExempt,
     shippedNames: json("shipped-names.json", { schema: 1, names: {} }),
     released: json("released.lock.json", null),
     items: [...items.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),

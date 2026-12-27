@@ -23,6 +23,11 @@ so it lists, finds and installs nothing until review.
   ([catalog](docs/catalog.md#planned-items)).
 - An item may ship when search shows it among the first five answers to the requests it is for; the first two stay
   the aim ([catalog](docs/catalog.md#search-quality)).
+- **Catalog search is in beta.** A prerelease may ship with search a little under the bar for a stable release: the
+  right item first at least 66% of the time and among the first five 85%, where a stable release needs 70% and 90%. The
+  release check says what is still missing ([catalog](docs/catalog.md#search-quality)).
+- At most six items may ship although search misses them too often. Each is listed with its reason in
+  `catalog/eval-exempt.json`, and must go from the list once it passes ([catalog](docs/catalog.md#search-quality)).
 - A bundle's on-demand members are shown with it and named in the plan, but not installed with it. Install one by
   its id. Copies you have stay ([catalog](docs/catalog.md#detection-and-bundles)).
 - **Make a catalog item yours.** `catalog adapt <id>` writes your own copy of a skill for one project,

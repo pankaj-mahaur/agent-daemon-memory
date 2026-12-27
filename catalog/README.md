@@ -11,6 +11,7 @@ references. It is data, not code: nothing here is run.
 | `synonyms.json`, `detect-rules.json` | search synonyms (`pairs`, `near`) and detection rows |
 | `renames.json` | append-only: what an old id became |
 | `planned.json` | items left for a later release that others already point to: id and title |
+| `eval-exempt.json` | the few items that ship although they miss their share of the trigger cases: id and reason |
 | `licenses/<SPDX>.txt` | the text of each licence an item's source uses |
 | `shipped-names.json`, `catalog.lock.json`, `INDEX.md`, `THIRD_PARTY_NOTICES.md` | generated; do not edit |
 

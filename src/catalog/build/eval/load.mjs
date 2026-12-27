@@ -39,13 +39,15 @@ const MEASURING = ["../../runtime/index.mjs", "../../runtime/near.mjs", "../../r
 
 /**
  * One hash of what a measurement depends on beyond the items, the bank and the gates: the built search
- * data, the trigger sets and the code above. A record made over another hash says nothing about this tree.
+ * data, the trigger sets, the items exempt from their shares and the code above. A record made over another hash says nothing about this tree.
  */
 export function searchSha(catalogDir, { version = packageVersion() } = {}) {
   const { files } = buildCatalog(catalogDir, { version });
+  const tree = loadCatalog(catalogDir);
   return sha256(JSON.stringify([
     ["postings.json.gz", "synonyms.json", "vocab.json"].map((name) => (isPacked(name) ? unpack(files.get(name)) : files.get(name)).toString("utf8")),
-    loadCatalog(catalogDir).items.filter((i) => i.trigger).map((i) => [i.id, i.trigger]),
+    tree.items.filter((i) => i.trigger).map((i) => [i.id, i.trigger]),
+    tree.evalExempt,
     MEASURING.map((file) => fs.readFileSync(new URL(file, import.meta.url), "utf8").replace(/\r\n/g, "\n")),
   ]));
 }

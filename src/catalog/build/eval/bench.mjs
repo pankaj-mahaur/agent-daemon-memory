@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import { overlapCoefficient, tokens } from "../../../packs/trigger-score.mjs";
 import { search } from "../../runtime/search.mjs";
 import { exampleQuestions } from "../cases.mjs";
+import { BETA_FLOORS, betaFindings, FLOORS } from "../lint-later.mjs";
 
 export const STYLES = Object.freeze(["direct", "paraphrase", "symptom", "goal", "terse", "dictated"]);
 const KEYS = ["id", "q", "gold", "acceptable", "harmful", "intent", "stack", "style", "split", "drafter", "batch"];
@@ -66,7 +67,8 @@ function composition(rows, items) {
     [rows.filter((r) => r.harmful?.length).length >= 40, "at least 40 rows with a harmful item"],
     [Math.abs(share((r) => r.split === "frozen") - 0.4) <= 0.03, "frozen rows are 40 percent, give or take 3"],
   ];
-  for (const item of items) {
+  // Search hides an experimental item by default, so a query of its own would only ever miss.
+  for (const item of items.filter((i) => i.meta.tier !== "experimental")) {
     for (const split of ["dev", "frozen"]) out.push([single.some((r) => r.split === split && r.gold.includes(item.id)), `${item.id} needs a ${split} query of its own`]);
   }
   const kinds = new Map();
@@ -184,11 +186,60 @@ export function orphans(measured) {
   return [...own].filter((id) => !found.has(id)).sort();
 }
 
-export function gateFailures(metrics, thresholds) {
-  return Object.entries(GATED).flatMap(([name, way]) => {
-    const gate = thresholds?.[name]?.gate;
+/** A version such as 3.6.0-beta.1. */
+export const isPrerelease = (version) => /^\d+\.\d+\.\d+-/.test(version ?? "");
+
+/**
+ * name -> { gate, stable, way, beta }: what a run for `version` is held to. `gate` is the beta gate only for a
+ * prerelease, and only while every beta gate of the file keeps its rules; no version means stable. With `floors` a
+ * missing stable gate is its floor, and none is looser than that.
+ */
+export function gatesFor(thresholds, version, { floors = false } = {}) {
+  const usable = isPrerelease(version) && !betaFindings(thresholds).length;
+  return Object.fromEntries(Object.entries(GATED).map(([name, way]) => {
+    const set = thresholds?.[name]?.gate;
+    const [floor] = FLOORS[name];
+    const tighter = way === "min" ? Math.max : Math.min;
+    const stable = !floors ? set : typeof set === "number" ? tighter(set, floor) : floor;
+    const beta = usable ? thresholds?.[name]?.beta?.gate : undefined;
+    return [name, { gate: beta ?? stable, stable, way, beta: beta !== undefined }];
+  }));
+}
+
+export function gateFailures(metrics, thresholds, version) {
+  return Object.entries(gatesFor(thresholds, version)).flatMap(([name, { gate, way, beta }]) => {
     if (typeof gate !== "number") return [`${name} has no gate in thresholds.json`];
     const met = way === "min" ? metrics[name] >= gate : metrics[name] <= gate;
-    return met ? [] : [`${name} ${metrics[name]} is ${way === "min" ? "under" : "over"} its gate ${gate}`];
+    return met ? [] : [`${name} ${metrics[name]} is ${way === "min" ? "under" : "over"} its ${beta ? "beta " : ""}gate ${gate}`];
+  });
+}
+
+/** The lines that say which gates held and, for a prerelease, what is missing to stable. `metrics` is { split: score() }. */
+export function gateLines(metrics, thresholds, version, options) {
+  const beta = Object.entries(gatesFor(thresholds, version, options)).filter(([, g]) => g.beta);
+  if (!beta.length) return [`gates: the stable ones, for ${version}`];
+  const missing = Object.entries(metrics ?? {}).flatMap(([split, m]) => beta.filter(([name, g]) => !(m?.[name] >= g.stable)).map(([name, g]) => `${split} ${name} ${m?.[name] ?? "not recorded"} of ${g.stable}`));
+  return [
+    `gates: ${version} is a prerelease, held to the beta gate of ${beta.map(([name, g]) => `${name} ${g.gate} (stable ${g.stable})`).join(" and ")}; every other metric to its stable gate`,
+    `missing to a stable release: ${missing.join(", ") || "nothing in these numbers"}`,
+  ];
+}
+
+/** How far under the lowest measured split a new beta gate is set. */
+const BETA_MARGIN = 0.01;
+
+/** One line per metric that may have a beta gate: the number to write into thresholds.json after a full run. */
+export function betaAdvice(metrics, thresholds) {
+  return Object.keys(BETA_FLOORS).map((name) => {
+    const [split, low] = Object.entries(metrics).map(([s, m]) => [s, m[name]]).reduce((a, b) => (b[1] < a[1] ? b : a));
+    const { gate: stable, beta } = thresholds?.[name] ?? {};
+    const now = Math.max(beta?.gate ?? 0, BETA_FLOORS[name]);
+    // The small part keeps 0.67 - 0.01 from falling to 0.65 in binary.
+    const next = Math.floor((low - BETA_MARGIN) * 100 + 1e-6) / 100;
+    const say = low >= stable ? `it meets the stable gate ${stable}, no beta gate is needed`
+      : low < now ? `that is under the beta gate ${now}, which only rises: search has to get better first`
+        : next > now || beta?.gate === undefined ? `set its beta gate to ${Math.max(next, now)}`
+          : `keep its beta gate at ${now}`;
+    return `${name}: the lowest is ${split} ${low}: ${say}`;
   });
 }

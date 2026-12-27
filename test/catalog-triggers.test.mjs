@@ -9,10 +9,10 @@ import { loadEvalIndex } from "../src/catalog/build/eval/load.mjs";
 import { isPacked, unpack } from "../src/catalog/runtime/packed.mjs";
 import { search } from "../src/catalog/runtime/search.mjs";
 import { leavingOut } from "../src/catalog/build/index.mjs";
-import { goldRanks, runTriggers, splitOfCase, steals, triggerFindings } from "../src/catalog/build/eval/triggers.mjs";
+import { goldRanks, needlessExemptions, runTriggers, splitOfCase, steals, triggerFindings } from "../src/catalog/build/eval/triggers.mjs";
 import { classOf } from "../src/catalog/build/lint-later.mjs";
 import { SKILL_LIKE } from "../src/catalog/build/schema.mjs";
-import { makeBundle, REPO_ROOT, tempDir, writeCatalog } from "../testkit/catalog-tree.mjs";
+import { makeBundle, REPO_ROOT, tempDir, writeCatalog, writeFiles } from "../testkit/catalog-tree.mjs";
 import { ABOUT, evalItem } from "../testkit/catalog-eval.mjs";
 
 const find = (n, q, over = {}) => ({ id: `f${n}`, q, expect: "find", style: "direct", ...over });
@@ -294,4 +294,62 @@ test("a description weakened on its own fails the test split when it alone carri
   };
   assert.deepEqual(passed(`Use when ${ABOUT["apple-scale"]}.`), [3, 3]);
   assert.deepEqual(passed("Use when general notes are wanted."), [1, 3]);
+});
+
+test("runTriggers says that an exception let an item through, and only when it did", (t) => {
+  const run = (cases, about, over, exempt) => {
+    const dir = tree(t, { cases, about, over });
+    if (exempt) writeFiles(dir, { "eval-exempt.json": { schema: 1, items: [{ id: "apple-scale", reason: "an invented reason" }] } });
+    const { index, tree: loaded } = loadEvalIndex(dir);
+    const [r] = runTriggers(index, loaded.items);
+    return [r.ok, r.exempt, r.failed.length > 0];
+  };
+  assert.deepEqual(run(APART, "general notes", {}, false), [false, false, true]);
+  assert.deepEqual(run(APART, "general notes", {}, true), [true, true, true], "still measured, and it says what it misses");
+  assert.deepEqual(run(NINE, ABOUT["apple-scale"], {}, true), [true, false, false]);
+  assert.deepEqual(run(APART, "general notes", { tier: "experimental" }, true), [true, false, true], "the tier let it through");
+});
+
+test("the list of exceptions is closed, short and names items of the catalog, or nothing builds", (t) => {
+  const said = (file, extra = []) => {
+    const dir = tree(t, { extra });
+    writeFiles(dir, { "eval-exempt.json": file });
+    try {
+      buildCatalog(dir);
+      return "";
+    } catch (e) {
+      return e.findings.map((f) => `${f.rule} ${f.id}: ${f.message}`).join("\n");
+    }
+  };
+  const list = (...ids) => ({ schema: 1, items: ids.map((id) => ({ id, reason: "an invented reason" })) });
+  assert.equal(said(list("apple-scale", "pear-label")), "");
+  assert.match(said(list("no-such-item")), /^CK-91 eval-exempt\.json: no-such-item is not an item: delete its entry$/m);
+  assert.match(said({ schema: 1, items: [{ id: "apple-scale" }] }), /CK-91 eval-exempt\.json: .*reason is required/);
+  assert.match(said({ schema: 1, items: [{ id: "apple-scale", reason: "   " }] }), /CK-91 eval-exempt\.json: .*reason/);
+  assert.match(said(list("pear-label", "apple-scale")), /sorted, each there once/);
+  assert.match(said(list("apple-scale", "apple-scale")), /sorted, each there once/);
+  assert.match(said({ schema: 1, items: [{ id: "apple-scale", reason: "x", rules: [] }] }), /unknown key rules/);
+  assert.match(said([]), /CK-91 eval-exempt\.json/);
+  const more = ["box-a", "box-b", "box-c", "box-d", "box-e", "box-f", "box-g"];
+  const extra = more.map((id) => evalItem(id, `${id} notes about cardboard`));
+  assert.doesNotMatch(said(list(...more.slice(0, 6)), extra), /eval-exempt/);
+  assert.match(said(list(...more), extra), /CK-91 eval-exempt\.json: .*7 entries \(at most 6\)/);
+});
+
+// The owner's decision names six; the five others miss their share only in the larger catalog and come with it.
+test("the exceptions of this catalog are among the six the owner named, and each is needed", () => {
+  const { index, tree: loaded } = loadEvalIndex(path.join(REPO_ROOT, "catalog"));
+  const named = loaded.evalExempt.items.map((e) => e.id);
+  assert.deepEqual(named.filter((id) => !["bake-off", "bearings", "competitor-teardown", "final-review", "layman-debrief", "spike"].includes(id)), []);
+  assert.deepEqual(needlessExemptions(loaded.items, runTriggers(index, loaded.items)), []);
+});
+
+test("the exceptions are in the lock and in no shipped file", (t) => {
+  const plain = buildCatalog(tree(t));
+  const dir = tree(t);
+  writeFiles(dir, { "eval-exempt.json": { schema: 1, items: [{ id: "apple-scale", reason: "an invented reason" }] } });
+  const listed = buildCatalog(dir);
+  assert.notEqual(listed.lock.data_sha, plain.lock.data_sha);
+  assert.equal(listed.lock.tree_sha, plain.lock.tree_sha);
+  assert.deepEqual([...listed.files], [...plain.files]);
 });

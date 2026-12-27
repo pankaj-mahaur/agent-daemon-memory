@@ -4,10 +4,20 @@ import { HOSTS, NEEDS } from "../runtime/hosts.mjs";
 import { overlapCoefficient, overlapScore, tokens } from "../../packs/trigger-score.mjs";
 import { renderSkillMd } from "./render.mjs";
 import { SKILL_LIKE } from "./schema.mjs";
-import { arr, obj, perItem, str, textsOf } from "./lint-common.mjs";
+import { arr, obj, perItem, pick, str, textsOf } from "./lint-common.mjs";
 
 /** Gates of the retrieval bench: thresholds.json may raise them, never lower them. */
 export const FLOORS = { hit_at_1: [0.7, "min"], recall_at_5: [0.9, "min"], harmful_sibling_rate: [0.15, "max"], no_answer_precision: [0.85, "min"] };
+
+/** The lowest beta gate of the metrics that may have one. Every other metric is held to its stable gate in a beta too. */
+export const BETA_FLOORS = { hit_at_1: 0.66, recall_at_5: 0.85 };
+
+/** The first step of `history` and then `gate` that is looser than the one before it, as { from, to }, or undefined. */
+function looserStep(history, gate, way) {
+  const steps = [...arr(history).map((h) => h?.gate), gate].filter((g) => typeof g === "number");
+  const at = steps.findIndex((g, i) => i > 0 && (way === "min" ? g < steps[i - 1] : g > steps[i - 1]));
+  return at < 0 ? undefined : { from: steps[at - 1], to: steps[at] };
+}
 
 /**
  * A gate only tightens: each metric keeps `history`, oldest first, of the gates it had. -> [{ name,
@@ -16,9 +26,31 @@ export const FLOORS = { hit_at_1: [0.7, "min"], recall_at_5: [0.9, "min"], harmf
 export function loosenedGates(thresholds) {
   return Object.entries(FLOORS).flatMap(([name, [, way]]) => {
     const { gate, history } = obj(thresholds?.[name]);
-    const steps = [...arr(history).map((h) => h?.gate), gate].filter((g) => typeof g === "number");
-    const at = steps.findIndex((g, i) => i > 0 && (way === "min" ? g < steps[i - 1] : g > steps[i - 1]));
-    return at < 0 ? [] : [{ name, from: steps[at - 1], to: steps[at] }];
+    const step = looserStep(history, gate, way);
+    return step ? [{ name, ...step }] : [];
+  });
+}
+
+/**
+ * What is wrong with the beta gates of thresholds.json, as [{ name, message }]. A metric's `beta` is { gate, date,
+ * reason, history }: what a prerelease is held to in place of the stable gate, never above it and, like it, never loosened.
+ */
+export function betaFindings(thresholds) {
+  return Object.keys(FLOORS).flatMap((name) => {
+    const metric = obj(thresholds?.[name]);
+    if (metric.beta === undefined) return [];
+    if (!Object.hasOwn(BETA_FLOORS, name)) return [{ name, message: "has no beta gate: a prerelease is held to the stable one" }];
+    const { gate, date, reason, history } = obj(metric.beta);
+    if (typeof gate !== "number") return [{ name, message: "a beta gate needs a number, gate" }];
+    const step = looserStep(history, gate, "min");
+    return [
+      [gate <= metric.gate, `beta gate ${gate} is above the stable gate ${metric.gate}`],
+      [gate >= BETA_FLOORS[name], `beta gate ${gate} is looser than ${BETA_FLOORS[name]}`],
+      [!step, `beta gate ${step?.to} is looser than the ${step?.from} it was`],
+      [arr(history).at(-1)?.gate === gate, "a beta gate is the last history row of its own"],
+      [str(reason).trim(), "a beta gate needs a reason"],
+      [/^\d{4}-\d{2}-\d{2}$/.test(date), "a beta gate needs a date YYYY-MM-DD"],
+    ].filter(([holds]) => !holds).map(([, message]) => ({ name, message }));
   });
 }
 
@@ -71,10 +103,10 @@ export const LATER_RULES = {
     }
     return hits;
   },
-  // Case counts only; the sibling-steal run over search() is catalog-eval's.
+  // Case counts, and the form of eval-exempt.json; the sibling-steal run over search() is catalog-eval's.
   "CK-91": (ctx) => {
     const typed = new Set(ctx.bundles.flatMap((b) => arr(b.bundle.members).filter((m) => !m?.on_demand).map((m) => m?.id)));
-    return perItem((item, add) => {
+    const counted = perItem((item, add) => {
       if (!item.trigger) return;
       const cases = arr(item.trigger.cases).map(obj);
       const [fewest, most, find, not, near] = classOf(item.meta, SKILL_LIKE.includes(item.meta.kind) && typed.has(item.id));
@@ -84,6 +116,7 @@ export const LATER_RULES = {
         add(`trigger set has ${got[0]} cases (${got[1]} find, ${got[2]} not, ${got[3]} near-miss); this item needs ${fewest} to ${most} (${find}, ${not}, ${near})`);
       }
     })(ctx);
+    return [...pick(ctx.treeHits, "CK-91"), ...counted];
   },
   "CK-92": (ctx) => [
     ...Object.entries(FLOORS).flatMap(([name, [floor, way]]) => {
@@ -92,6 +125,7 @@ export const LATER_RULES = {
       return low ? [["evals/catalog/thresholds.json", `${name}: gate ${gate} is looser than ${floor}`]] : [];
     }),
     ...loosenedGates(ctx.options.thresholds).map((l) => ["evals/catalog/thresholds.json", `${l.name}: gate ${l.to} is looser than the ${l.from} it was`]),
+    ...betaFindings(ctx.options.thresholds).map((f) => ["evals/catalog/thresholds.json", `${f.name}: ${f.message}`]),
   ],
   // The size caps of the shipped data, from the build itself; the listing budget test comes later.
   "CK-93": (ctx) => ctx.built.findings.filter((f) => f.rule === "CK-93").map((f) => [f.id, f.message]),

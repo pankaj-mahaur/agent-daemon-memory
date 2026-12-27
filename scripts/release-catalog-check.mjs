@@ -12,9 +12,10 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { buildCatalog } from "../src/catalog/build/build.mjs";
 import { capFindings, sizeFindings } from "../src/catalog/build/caps.mjs";
+import { gateLines, gatesFor } from "../src/catalog/build/eval/bench.mjs";
 import { searchSha } from "../src/catalog/build/eval/load.mjs";
 import { textsOf } from "../src/catalog/build/lint-common.mjs";
-import { FLOORS } from "../src/catalog/build/lint-later.mjs";
+import { betaFindings } from "../src/catalog/build/lint-later.mjs";
 import { canonicalJson } from "../src/memory-install/ledger2.mjs";
 import { loadCatalog } from "../src/catalog/build/load.mjs";
 import { itemSha, sha256, treeSha } from "../src/catalog/build/lock.mjs";
@@ -29,8 +30,8 @@ export const ATTESTATION = "generated/attestation.json";
 export const EVAL_RECORD = "generated/eval-record.json";
 const MAX_AGE_DAYS = 14;
 const ATTESTATION_KEYS = ["schema", "date", "treeSha", "filesSha", "denyListHash", "denyTermCount", "secretsScan", "reviewedItems", "forgeVersion", "memoryCommit", "stages", "decisionRecords", "evidenceRowsInLineage", "ck77Pass"];
-/** What the attestation's file hash covers: every source file that reaches the shipped data. */
-const CONTENT = /^(items|bundles|licenses)\/|^(renames|planned|taxonomy|vocab|synonyms|detect-rules|shipped-names)\.json$/;
+/** What the attestation's file hash covers: every source file that reaches the shipped data, and the named exceptions. */
+const CONTENT = /^(items|bundles|licenses)\/|^(renames|planned|eval-exempt|taxonomy|vocab|synonyms|detect-rules|shipped-names)\.json$/;
 /** Files of the private authoring side; none belongs in the source or in a build. */
 const PRIVATE_FILES = /(^|\/)(ledger\.jsonl|registry\.json|forge\.config\.json|lineage[^/]*\.json|denylist)(\/|$)/;
 /**
@@ -123,9 +124,12 @@ export function attestationReasons(repo, { lock, changed, today, commit = "HEAD"
   return reasons;
 }
 
-/** -> the reasons the owner's bench record does not cover this tree, bank and gates. */
-export function evalReasons(repo, { lock, today }) {
-  const record = parse(readText(path.join(repo, "catalog", EVAL_RECORD)) ?? "null");
+const evalRecord = (repo) => parse(readText(path.join(repo, "catalog", EVAL_RECORD)) ?? "null");
+const thresholdsOf = (repo) => parse(readText(path.join(repo, "evals", "catalog", "thresholds.json")) ?? "null") ?? {};
+
+/** -> the reasons the owner's bench record does not cover this tree, bank and gates. A prerelease `version` has its beta gates. */
+export function evalReasons(repo, { lock, today, version }) {
+  const record = evalRecord(repo);
   if (!record) return [`catalog/${EVAL_RECORD} is missing or not JSON: run catalog-eval --full --record`];
   const bank = (name) => path.join(repo, "evals", "catalog", name);
   const hash = (name) => (fs.existsSync(bank(name)) ? sha256(lf(fs.readFileSync(bank(name), "utf8"))) : null);
@@ -142,21 +146,20 @@ export function evalReasons(repo, { lock, today }) {
   } catch {
     // The tree does not build; the build rule says why.
   }
-  need(Boolean(search) && record.search_sha === search, "the eval record is for other search inputs: the index, the trigger sets or the ranking code changed");
+  need(Boolean(search) && record.search_sha === search, "the eval record is for other search inputs: the index, the trigger sets, eval-exempt.json or the ranking code changed");
   need(record.passed === true, "the eval record's run did not pass");
   const sets = loadCatalog(catalog).items.filter((i) => i.trigger).length;
   need(record.triggers?.failing?.length === 0 && record.triggers.items === sets, `the eval record does not show all ${sets} trigger sets passing`);
   need(record.read_as_accepted === 0, `the eval record measured ${record.read_as_accepted} items read as accepted: run it again on the reviewed tree`);
   const age = ageDays(record.date, today);
   need(age >= 0 && age <= MAX_AGE_DAYS, `the eval record is older than ${MAX_AGE_DAYS} days or has no usable date`);
-  const gates = parse(readText(bank("thresholds.json")) ?? "null") ?? {};
+  const thresholds = thresholdsOf(repo);
+  for (const f of betaFindings(thresholds)) reasons.push(`thresholds.json: ${f.name}: ${f.message}`);
   // The held-out set is written later than the bank; from then on it is measured too.
   for (const split of ["dev", "frozen", ...(fs.existsSync(bank("heldout.jsonl")) ? ["heldout"] : [])]) {
-    for (const [name, [floor, way]] of Object.entries(FLOORS)) {
-      const set = gates[name]?.gate;
-      const gate = typeof set === "number" ? (way === "min" ? Math.max(set, floor) : Math.min(set, floor)) : floor;
+    for (const [name, { gate, way, beta }] of Object.entries(gatesFor(thresholds, version, { floors: true }))) {
       const value = record.metrics?.[split]?.[name];
-      need(typeof value === "number" && (way === "min" ? value >= gate : value <= gate), `${split} ${name} is ${value ?? "not recorded"}, the gate is ${way === "min" ? "at least" : "at most"} ${gate}`);
+      need(typeof value === "number" && (way === "min" ? value >= gate : value <= gate), `${split} ${name} is ${value ?? "not recorded"}, the ${beta ? "beta " : ""}gate is ${way === "min" ? "at least" : "at most"} ${gate}`);
     }
   }
   return reasons;
@@ -410,7 +413,10 @@ export function checkCatalogRelease({ out, repo = REPO, commit = "HEAD", today =
   }
 
   for (const reason of attestationReasons(repo, { lock, changed, today, commit })) bad("attestation", reason);
-  for (const reason of evalReasons(repo, { lock, today })) bad("eval-record", reason);
+  for (const reason of evalReasons(repo, { lock, today, version })) bad("eval-record", reason);
+  notes.push(...gateLines(evalRecord(repo)?.metrics, thresholdsOf(repo), version, { floors: true }));
+  const exempt = tree.items.filter((i) => i.exempt);
+  if (exempt.length) notes.push(`trigger share, exempt: ${exempt.map((i) => `${i.id} (${i.exempt})`).join(", ")}`);
 
   const ok = problems.length === 0;
   const locks = ok

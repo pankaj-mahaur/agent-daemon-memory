@@ -11,7 +11,8 @@ export const treeSha = (items) => sha256(Object.keys(items).sort().map((id) => `
 
 /**
  * `items` and `bundles` are loaded and valid; `sizes` maps an item id to its body and reference characters.
- * `data` is what else reaches the shipped files, so that a change of it alone is a changed catalog too.
+ * `data` is what else reaches the shipped files or decides what may ship, so that a change of it alone is a changed
+ * catalog too.
  */
 export function buildLock({ items, bundles, sizes, version, data = {} }) {
   const entries = Object.fromEntries(items.map((i) => [i.id, { version: i.meta.version, sha: itemSha(i), size: sizes.get(i.id) }]));

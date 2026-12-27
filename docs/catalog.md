@@ -209,6 +209,7 @@ The source is `catalog/` (see `catalog/README.md`). The build turns it into a fe
 | `node scripts/build-catalog.mjs --out <dir>` | writes the shipped data into an empty folder |
 | `node scripts/catalog-eval.mjs --quick` | the trigger sets (an item is found when it is among the first two answers, or, as a second chance, the first five), the steal check and the frozen rows of the query bank; a step of `ci:local` |
 | `node scripts/catalog-eval.mjs --full` | every row of the bank; the nightly run |
+| `node scripts/catalog-eval.mjs --beta-gates` | the full run, and the beta gates to write into `thresholds.json`; changes no file |
 
 The lock and the manifest carry the package version, so a version bump needs a rebuild too.
 
@@ -217,7 +218,7 @@ The lock and the manifest carry the package version, so a version bump needs a r
 | Path | Role |
 |---|---|
 | `src/catalog/build/load.mjs` | reads a source tree once: LF, no BOM, links refused |
-| `src/catalog/build/schema.mjs` | closed shapes of `meta.json`, bundles, renames and planned items; every limit (`LIMITS`) |
+| `src/catalog/build/schema.mjs` | closed shapes of `meta.json`, bundles, renames, planned items and exceptions; every limit (`LIMITS`) |
 | `src/catalog/build/planned.mjs` | what a planned id is, and how an item ships without its references to one |
 | `src/catalog/build/caps.mjs` | item counts per sub, category and in all; byte caps of the shipped files |
 | `src/catalog/build/lock.mjs` | item hash, tree hash, and what a change since `released.lock.json` must carry |
@@ -231,7 +232,7 @@ The lock and the manifest carry the package version, so a version bump needs a r
 | `src/catalog/build/lint.mjs` | `checkCatalog(srcDir, options)`: every rule, the `legacy-36` waivers, what was not run |
 | `src/catalog/build/lint-{files,meta,text,graph}.mjs` | the rules, one function per id (`CK-01` ...) |
 | `src/catalog/build/recipe.mjs` | `checkRecipe`: the rules of a workflow or preset (`CK-100` to `CK-108`) |
-| `src/catalog/build/lint-later.mjs` | collisions, trigger-set counts, threshold floors, caps, release and host-table rules |
+| `src/catalog/build/lint-later.mjs` | collisions, trigger-set counts, the rules of the stable and beta gates, caps, release and host-table rules |
 | `src/catalog/build/eval/{load,bench,triggers}.mjs` | what `catalog-eval` measures with |
 | `src/catalog/runtime/hosts.mjs` | what each host supports, where it keeps skills and where an install writes; the only catalog file that may name a host |
 | `src/catalog/runtime/tokens.mjs` | the search tokenizer, shared by the index and queries |
@@ -357,14 +358,28 @@ accepted so that they can be measured before review.
   An item that misses a share this way passes as well when it reaches both with its find cases counted in the first
   five answers, which is what a search always shows. "Not" cases and a case's own `rank_max` stay as they are. The run
   says how many items pass only like that; the counts it prints stay those at two, so there is still something to improve.
+- **Named exceptions** (`catalog/eval-exempt.json`, `{ "schema": 1, "items": [{ "id", "reason" }] }`, sorted by id):
+  items that ship although they miss a share. The form of their set is checked and it is measured like any other; the
+  run prints "misses its share, exempt" with the reason, and does not count the item as passing. The list cannot grow
+  quietly: an id that is no item, an entry with no reason and a seventh entry stop the build, and an entry whose item
+  passes without it fails `catalog-eval`: delete it. An entry can be judged only on the catalog as it stands, so add it in
+  the change that makes the item miss. An exception does not touch the steal check.
 - **Steal check**: a new or changed item must not take a query away from the item that
   `evals/catalog/baseline-ranks.json` says it belongs to. It counts the first two answers. New example questions make an item a changed one,
   though its version stays.
 - **Query bank** (`evals/catalog/queries.jsonl`): made-up requests with the right items, the harmful ones
-  and requests with no answer. A row that repeats an example question of any item is refused.
+  and requests with no answer. A row that repeats an example question of any item is refused. Every item needs a
+  `dev` and a `frozen` query of its own, except an `experimental` one, which search hides by default. It does still
+  count in the share of queries each kind needs.
   `thresholds.json` holds the gates: hit@1 0.70, recall@5 0.90,
   harmful-sibling rate at most 0.15, no-answer precision 0.85. A gate is never loosened: each metric keeps
   the gates it had in `history` (add a row when you raise one), and CK-92 names a step down.
+  A gate may have a `beta` beside it (`gate`, `date`, `reason`, `history`): a prerelease version of the package, such as
+  3.6.0-beta.1, is held to that one, and a stable version ignores it. Only hit@1 and recall@5 may have one. It is
+  never above the stable gate nor under the lowest number in `lint-later.mjs`, and it only rises, by its own
+  `history`. While one of them breaks a rule, the stable gates hold. Every run says which gates it used; for a
+  prerelease it also says what is missing to a stable release. `--beta-gates` prints the numbers to set: a point under
+  the lowest split, rounded down.
 - **Unserved requests** (`evals/catalog/unserved.jsonl`): ordinary work that no item is for. A full run
   says how many get "no confident match". It gates nothing yet, and the rate is well under the bank's
   no-answer precision, whose empty rows are mostly off topic.
@@ -443,12 +458,13 @@ checksummed zips and the tarball, and fails the release unless:
 - every item and bundle is reviewed, retired ids are accounted for, and an item adapted from someone's
   work has its notice;
 - `catalog/generated/attestation.json` (made by the owner outside this repository) is for these exact
-  bytes of every source file that ships, and at most 14 days old when the release changes the catalog;
+  bytes of every source file that ships and of `eval-exempt.json`, and at most 14 days old when the release changes the catalog;
 - `eval-record.json` is at most 14 days old, passed, read no item as accepted, and is for this tree, bank,
-  gates, search data, trigger sets and ranking code;
+  gates, search data, trigger sets, exceptions and ranking code, and its numbers meet the gates of the version being
+  released (a prerelease has [beta gates](#search-quality));
 - no release text rule of the flows matches catalog text.
 
-It prints a size projection, and stages `released.lock.json` and `shipped-ids.lock`, which the release
+It prints a size projection, the gates it used, what is missing to a stable release and the named exceptions, and stages `released.lock.json` and `shipped-ids.lock`, which the release
 commits. With today's `proposed` items and neither record, it fails by design.
 
 ## Privacy

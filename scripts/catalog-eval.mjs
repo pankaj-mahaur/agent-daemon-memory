@@ -8,15 +8,18 @@
 //   ... --baseline                                     what was measured, passing or not, in
 //                                                      evals/catalog/baseline.json; when all pass, also
 //                                                      the ranks in baseline-ranks.json
+//   ... --beta-gates                                   a full run that also prints the beta gates to set
 //   ... --root <dir>                                   measure another tree
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { bankFindings, gateFailures, measure, orphans, parseBank, score } from "../src/catalog/build/eval/bench.mjs";
+import { bankFindings, betaAdvice, gateFailures, gateLines, measure, orphans, parseBank, score } from "../src/catalog/build/eval/bench.mjs";
+import { packageVersion } from "../src/catalog/build/build.mjs";
 import { loadEvalIndex, searchSha } from "../src/catalog/build/eval/load.mjs";
+import { betaFindings } from "../src/catalog/build/lint-later.mjs";
 import { search } from "../src/catalog/runtime/search.mjs";
-import { goldRanks, runTriggers, steals, triggerFindings, weakened } from "../src/catalog/build/eval/triggers.mjs";
+import { goldRanks, needlessExemptions, runTriggers, steals, triggerFindings, weakened } from "../src/catalog/build/eval/triggers.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const sha = (text) => crypto.createHash("sha256").update(text).digest("hex");
@@ -28,15 +31,15 @@ function writeJson(file, value) {
   fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
 }
 
-/** -> { problems, lines, asAccepted, metrics: { split: {...} } }. `composition: false` is for small fixture banks. */
-export function evaluate(root = ROOT, { full = false, record = false, baseline = false, composition = true, today = new Date().toISOString().slice(0, 10) } = {}) {
+/** -> { problems, lines, asAccepted, metrics: { split: {...} } }. `composition: false` is for small fixture banks; `version` decides which gates hold. */
+export function evaluate(root = ROOT, { full = false, record = false, baseline = false, composition = true, betaGates = false, version = packageVersion(), today = new Date().toISOString().slice(0, 10) } = {}) {
   if ((record || baseline) && !full) throw new Error("--record and --baseline need --full");
   const evals = path.join(root, "evals", "catalog");
   const bankText = readText(path.join(evals, "queries.jsonl"));
   const thresholdsText = readText(path.join(evals, "thresholds.json"));
   if (bankText === null || thresholdsText === null) throw new Error(`${evals} needs queries.jsonl and thresholds.json`);
   const thresholds = JSON.parse(thresholdsText);
-  const { index, tree, lock, asAccepted } = loadEvalIndex(path.join(root, "catalog"));
+  const { index, tree, lock, asAccepted } = loadEvalIndex(path.join(root, "catalog"), { version });
 
   const bank = parseBank(bankText);
   const heldOut = parseBank(readText(path.join(evals, "heldout.jsonl")) ?? "");
@@ -54,15 +57,18 @@ export function evaluate(root = ROOT, { full = false, record = false, baseline =
     // Never the query's text: whoever reworks the item reads this, and tunes on train cases only.
     for (const f of t.failures.filter((x) => x.split === "test" || x.expect === "find")) problems.push(`  ${f.case} -> ${f.top.join(", ") || "no confident match"}`);
   }
+  problems.push(...needlessExemptions(withSets, triggers).map((id) => `eval-exempt.json: ${id} passes without it: delete its entry`));
+  const exempt = triggers.filter((t) => t.exempt);
   const testCases = triggers.reduce((n, t) => n + t.total, 0);
   const testPassed = triggers.reduce((n, t) => n + t.passed, 0);
   // Find cases apart: a not case passes when the item is simply not found, so the sum hides them.
   const finds = triggers.reduce((n, t) => [n[0] + t.finds.passed, n[1] + t.finds.total], [0, 0]);
-  lines.push(`triggers: ${triggers.filter((t) => t.ok).length} of ${triggers.length} items pass; ${testPassed} of ${testCases} test cases (find ${finds[0]} of ${finds[1]}, not ${testPassed - finds[0]} of ${testCases - finds[1]})`);
+  lines.push(`triggers: ${triggers.filter((t) => t.ok && !t.exempt).length} of ${triggers.length} items pass${exempt.length ? `, ${exempt.length} more ${exempt.length === 1 ? "is" : "are"} exempt` : ""}; ${testPassed} of ${testCases} test cases (find ${finds[0]} of ${finds[1]}, not ${testPassed - finds[0]} of ${testCases - finds[1]})`);
   const allFinds = triggers.reduce((n, t) => [n[0] + t.allFinds.passed, n[1] + t.allFinds.total], [0, 0]);
   lines.push(`find cases over both splits: ${allFinds[0]} of ${allFinds[1]}`);
   lines.push(`items that pass only within the first five answers: ${triggers.filter((t) => t.within === 5).length}`);
-  for (const t of triggers.filter((r) => r.ok && r.failed.length)) lines.push(`experimental, reported only: ${t.id}: ${t.failed.join("; ")}`);
+  for (const t of exempt) lines.push(`${t.id} misses its share, exempt: ${withSets.find((i) => i.id === t.id).exempt} (${t.failed.join("; ")})`);
+  for (const t of triggers.filter((r) => r.ok && !r.exempt && r.failed.length)) lines.push(`experimental, reported only: ${t.id}: ${t.failed.join("; ")}`);
 
   const ranks = goldRanks(index, withSets, bank);
   const before = readText(path.join(evals, "baseline-ranks.json"));
@@ -83,9 +89,13 @@ export function evaluate(root = ROOT, { full = false, record = false, baseline =
     metrics[name] = score(measured, items);
     const m = metrics[name];
     lines.push(`${name}: hit@1 ${m.hit_at_1}, recall@5 ${m.recall_at_5}, harmful ${m.harmful_sibling_rate}, no-answer ${m.no_answer_precision} (${m.rows} rows; recall@3 ${m.recall_at_3}, @10 ${m.recall_at_10}, wrong first ${m.wrong_first}, missed ${m.miss_empty}, multi ${m.multi_intent_at_5})`);
-    problems.push(...gateFailures(m, thresholds).map((f) => `${name}: ${f}`));
+    problems.push(...gateFailures(m, thresholds, version).map((f) => `${name}: ${f}`));
     if (name === "all") lines.push(`items no query of theirs finds: ${orphans(measured).join(", ") || "none"}`);
   }
+
+  problems.push(...betaFindings(thresholds).map((f) => `thresholds.json: ${f.name}: ${f.message}`));
+  lines.push(...gateLines(metrics, thresholds, version));
+  if (betaGates) lines.push(...betaAdvice(metrics, thresholds).map((line) => `beta gates: ${line}`));
 
   // In-domain requests that no item is for: the bank's empty rows are mostly off topic and rate that case too well.
   const unserved = full ? parseBank(readText(path.join(evals, "unserved.jsonl")) ?? "") : [];
@@ -105,7 +115,7 @@ export function evaluate(root = ROOT, { full = false, record = false, baseline =
       search_sha: searchSha(path.join(root, "catalog")),
       items: index.rows.length,
       read_as_accepted: asAccepted,
-      triggers: { items: triggers.length, test_cases: testCases, test_passed: testPassed, failing: triggers.filter((t) => !t.ok).map((t) => t.id) },
+      triggers: { items: triggers.length, test_cases: testCases, test_passed: testPassed, failing: triggers.filter((t) => !t.ok).map((t) => t.id), exempt: exempt.map((t) => t.id) },
       metrics,
     };
     // The record is the release's proof, so only a pass writes it.
@@ -129,6 +139,7 @@ export function main(argv) {
     else if (argv[i] === "--full") o.full = true;
     else if (argv[i] === "--record") o.record = true;
     else if (argv[i] === "--baseline") o.baseline = true;
+    else if (argv[i] === "--beta-gates") o.betaGates = o.full = true;
     else if (argv[i] === "--root" && argv[i + 1]) root = path.resolve(argv[++i]);
     else throw new Error(`unknown argument: ${argv[i]}`);
   }

@@ -154,6 +154,14 @@ test("a rule that throws fails the check instead of passing it", (t) => {
   assert.match(show(of(result, "CK-01")), /the check itself failed: boom/);
 });
 
+test("the check names a wrong list of exceptions under CK-91 and a wrong beta gate under CK-92", (t) => {
+  const exempt = (items) => run(t, null, { bad: (s) => (s.files["eval-exempt.json"] = { schema: 1, items }) }, true);
+  assert.match(show(of(exempt([{ id: "no-such-item", reason: "invented" }]), "CK-91")), /no-such-item is not an item/);
+  const beta = (gate) => run(t, null, { bad: (s) => (s.options.thresholds = { hit_at_1: { gate: 0.7, beta: { gate, date: "2026-12-27", reason: "invented", history: [{ gate }] } } }) }, true);
+  assert.equal(show(of(beta(0.66), "CK-92")), "");
+  assert.match(show(of(beta(0.72), "CK-92")), /hit_at_1: beta gate 0.72 is above the stable gate 0.7/);
+});
+
 test("the check refuses to run without the personal lint scanner", (t) => {
   assert.throws(() => checkCatalog(tempDir(t), {}), /scanText/);
 });

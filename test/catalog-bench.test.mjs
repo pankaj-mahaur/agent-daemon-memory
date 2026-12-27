@@ -4,8 +4,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { bankFindings, gateFailures, normalQuery, parseBank, score, splitOf, textProblem } from "../src/catalog/build/eval/bench.mjs";
-import { loadEvalIndex } from "../src/catalog/build/eval/load.mjs";
+import { bankFindings, betaAdvice, gateFailures, normalQuery, parseBank, score, splitOf, textProblem } from "../src/catalog/build/eval/bench.mjs";
+import { packageVersion } from "../src/catalog/build/build.mjs";
+import { loadEvalIndex, searchSha } from "../src/catalog/build/eval/load.mjs";
 import { loadCatalog } from "../src/catalog/build/load.mjs";
 import { search } from "../src/catalog/runtime/search.mjs";
 import { evaluate } from "../scripts/catalog-eval.mjs";
@@ -80,6 +81,20 @@ test("bank hygiene names each kind of bad row", (t) => {
   for (const id of ["q9001", "q70001"]) assert.equal(say((r) => Object.assign(r[0], { id, split: splitOf(id) })), "", id);
   assert.match(say((r) => Object.assign(r[0], { id: r[1].id, split: r[1].split })), /used once/);
   assert.match(bankFindings(good, items).join("\n"), /at least 400 rows/);
+});
+
+test("an item needs a dev and a frozen query of its own, unless search hides its tier by default", () => {
+  const said = (tier) => {
+    const items = Object.entries(ABOUT).map(([id, about]) => ({ ...evalItem(id, about, id === "apple-scale" ? { tier } : {}), id }));
+    return bankFindings(evalBank().filter((r) => !r.gold.includes("apple-scale")), items).join("\n");
+  };
+  for (const tier of ["core", "curated"]) for (const split of ["dev", "frozen"]) assert.match(said(tier), new RegExp(`^bank: apple-scale needs a ${split} query of its own$`, "m"));
+  assert.doesNotMatch(said("experimental"), /apple-scale needs/);
+  // Every other rule of the whole bank stays, and an experimental item still counts in the share by kind.
+  assert.match(said("experimental"), /at least 400 rows/);
+  const lone = [{ ...evalItem("apple-scale", ABOUT["apple-scale"], { tier: "experimental" }), id: "apple-scale" }];
+  lone[0].meta.kind = "reference";
+  assert.match(bankFindings(evalBank().filter((r) => !r.gold.length), lone).join("\n"), /too few queries for the kind reference/);
 });
 
 test("a bank row that repeats an example question is refused, one that repeats an unseen case is the trigger check's", () => {
@@ -209,7 +224,7 @@ test("the committed bank is clean and big enough, its gates are at the floors, a
   assert.deepEqual(bankFindings(rows, loadCatalog(path.join(REPO_ROOT, "catalog")).items), []);
   // The trigger sets have their own test; this one holds the bench gates on every split.
   const { metrics } = evaluate(REPO_ROOT, { full: true });
-  for (const split of ["dev", "frozen", "all"]) assert.deepEqual(gateFailures(metrics[split], thresholds), [], split);
+  for (const split of ["dev", "frozen", "all"]) assert.deepEqual(gateFailures(metrics[split], thresholds, packageVersion()), [], split);
 });
 
 test("the two requests that used to find nothing now find an item", () => {
@@ -258,4 +273,82 @@ test("the unserved requests of this repo are plain English and none repeats the 
     assert.equal(textProblem(q, "direct"), null, q);
     assert.ok(!banked.has(normalQuery(q)), q);
   }
+});
+
+/** The fixture root with a set for apple-scale (its two test finds miss when `lost`) and pear-label, and an exemption list. */
+function exemptRoot(t, { lost = true, exempt, over = {} } = {}) {
+  const items = Object.entries(ABOUT).map(([id, about]) => evalItem(id, about, id === "apple-scale" ? over : {}));
+  const missed = ["nothing matches this wording at all", "another request about unrelated gadgets"];
+  const met = ["drifting numbers on the scale", "the orchard scale reads crate weights wrong"];
+  const set = (id, finds, rival) => ({ schema: 1, item: id, cases: nine(id, finds, rival) });
+  items[0].trigger = set("apple-scale", ["orchard scale shows drifting crate weights", "crate weights drift on that scale", ...(lost ? missed : met)], "pear-label");
+  items[1].trigger = set("pear-label", ["barrel stickers peel again", "the cellar labels will not stay", "cold barrels shed their stickers", "stickers curl in the cellar"], "apple-scale");
+  const root = writeEvalRoot(tempDir(t), { items, bank: evalBank().filter((r) => !r.gold.includes("apple-scale")) });
+  if (exempt) writeExempt(root, exempt);
+  return root;
+}
+const writeExempt = (root, items) => fs.writeFileSync(path.join(root, "catalog", "eval-exempt.json"), JSON.stringify({ schema: 1, items }));
+const NAMED = [{ id: "apple-scale", reason: "it was here before the rule" }];
+
+test("a named exception still misses its share and is reported, and is no failure", (t) => {
+  assert.match(evaluate(exemptRoot(t), { composition: false }).problems.join("\n"), /^trigger set of apple-scale: /m);
+
+  const root = exemptRoot(t, { exempt: NAMED });
+  const { problems, lines } = evaluate(root, { full: true, record: true, composition: false });
+  assert.deepEqual(problems, []);
+  assert.match(lines.join("\n"), /^triggers: 1 of 2 items pass, 1 more is exempt; /m, "an exempt item is not counted as passing");
+  assert.match(lines.join("\n"), /^apple-scale misses its share, exempt: it was here before the rule \(.*under 75 percent of the test split.*\)$/m);
+  const { triggers } = JSON.parse(fs.readFileSync(path.join(root, "catalog", "generated", "eval-record.json"), "utf8"));
+  assert.deepEqual([triggers.failing, triggers.exempt], [[], ["apple-scale"]]);
+});
+
+test("an exception for an item that passes without it has to go", (t) => {
+  const stale = /^eval-exempt\.json: apple-scale passes without it: delete its entry$/m;
+  assert.match(evaluate(exemptRoot(t, { lost: false, exempt: NAMED }), { composition: false }).problems.join("\n"), stale);
+  // An experimental item never fails on a share, so it needs none either.
+  assert.match(evaluate(exemptRoot(t, { exempt: NAMED, over: { tier: "experimental" } }), { composition: false }).problems.join("\n"), stale);
+});
+
+test("an exempt item is still held to the form of its set, and a record is for one list of exceptions", (t) => {
+  const root = exemptRoot(t, { exempt: NAMED });
+  const before = searchSha(path.join(root, "catalog"));
+  writeExempt(root, [{ ...NAMED[0], reason: "another reason" }]);
+  assert.notEqual(searchSha(path.join(root, "catalog")), before);
+  const items = loadCatalog(path.join(root, "catalog")).items;
+  const file = path.join(root, "catalog", "items", items[0].category, "apple-scale", "evals", "trigger.json");
+  const set = JSON.parse(fs.readFileSync(file, "utf8"));
+  set.cases.splice(4);
+  fs.writeFileSync(file, JSON.stringify(set));
+  assert.match(evaluate(root, { composition: false }).problems.join("\n"), /apple-scale: 4 cases; this item needs/);
+});
+
+test("a run is held to the gates of the version it is for, and a broken beta gate fails it", (t) => {
+  const beta = (gate) => ({ gate, date: "2026-12-27", reason: "invented", history: [{ gate }] });
+  // A quarter of the queries with an answer has words no item knows: 6 of 8 are found.
+  const bank = evalBank().map((r) => (r.gold[0] === "fig-ladder" && r.intent === "single" ? { ...r, q: `${r.id} zither quark lantern flume` } : r));
+  const at = (version, gate = 0.66, options) => evaluate(writeEvalRoot(tempDir(t), {
+    bank, thresholds: { ...THRESHOLDS, hit_at_1: { gate: 0.8, beta: beta(gate) }, recall_at_5: { gate: 0.75 } },
+  }), { full: true, composition: false, version, ...options });
+  const all = at("3.6.0").metrics.all;
+  assert.equal(all.hit_at_1, 0.75);
+  assert.match(at("3.6.0").problems.join("\n"), /all: hit_at_1 0\.75 is under its gate 0\.8/);
+  assert.doesNotMatch(at("3.6.0-beta.1").problems.join("\n"), /all: /);
+  assert.match(at("3.6.0-beta.1").lines.join("\n"), /^missing to a stable release: .*all hit_at_1 0\.75 of 0\.8/m);
+  assert.match(at("3.6.0").lines.join("\n"), /^gates: the stable ones, for 3\.6\.0$/m);
+  assert.match(at("3.6.0-beta.1", 0.9).problems.join("\n"), /thresholds\.json: hit_at_1: beta gate 0\.9 is above the stable gate 0\.8/);
+  assert.match(at("3.6.0", 0.66, { betaGates: true }).lines.join("\n"), /^beta gates: hit_at_1: /m);
+});
+
+test("the beta gates to set lie a point under the lowest split, rounded down, and never fall", () => {
+  const gates = { hit_at_1: { gate: 0.7 }, recall_at_5: { gate: 0.9 } };
+  const of = (hit, recall, thresholds = gates) => betaAdvice({ dev: { hit_at_1: 0.83, recall_at_5: 0.95 }, frozen: { hit_at_1: hit, recall_at_5: recall } }, thresholds);
+  assert.deepEqual(of(0.679, 0.866), [
+    "hit_at_1: the lowest is frozen 0.679: set its beta gate to 0.66",
+    "recall_at_5: the lowest is frozen 0.866: set its beta gate to 0.85",
+  ]);
+  assert.match(of(0.7, 0.9).join("\n"), /hit_at_1: the lowest is frozen 0\.7: it meets the stable gate 0\.7, no beta gate is needed/);
+  const set = { ...gates, hit_at_1: { gate: 0.7, beta: { gate: 0.68 } } };
+  assert.match(of(0.685, 0.9, set)[0], /keep its beta gate at 0\.68/);
+  assert.match(of(0.679, 0.9, set)[0], /is under the beta gate 0\.68, which only rises/);
+  assert.match(of(0.65, 0.9)[0], /is under the beta gate 0\.66, which only rises/);
 });
