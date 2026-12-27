@@ -127,7 +127,7 @@ jobs:
           set -o pipefail
           # In two shards, and six minutes a file: the largest files need over three on the Windows runners.
           # The flows suites run in their own job below (12 v16.2: split to fit the 20/30-minute limits); everything else here.
-          files=$(find test -name '*.test.mjs' -not -name 'flows-*' -not -name 'release-flows-*' | sort)
+          files=$(find test -name '*.test.mjs' -not -name 'flows-*' -not -name 'release-flows-*' -not -name 'hook-latency*' -not -name 'skill-log-latency*' | sort)
           node --test --test-timeout=360000 --test-shard=${{ matrix.shard }} --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=test-results.tap $files
 
       - name: Upload TAP output
@@ -137,6 +137,13 @@ jobs:
           name: tap-${{ matrix.os }}-node${{ matrix.node }}-${{ strategy.job-index }}
           path: test-results.tap
           if-no-files-found: ignore
+
+      # One file at a time: beside other test files a shared runner measures its own load, not the hooks.
+      - name: Hook latency (serial)
+        if: matrix.shard == '2/2'
+        timeout-minutes: 15
+        shell: bash
+        run: node --test --test-concurrency=1 --test-timeout=360000 test/hook-latency*.test.mjs test/skill-log-latency.test.mjs
 
       - name: Hook budgets (serial)
         if: matrix.shard == '1/2'

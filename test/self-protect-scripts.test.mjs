@@ -9,7 +9,10 @@ import path from "node:path";
 
 const { selfProtect, builtPathText, scriptTarget, writtenOnLine } = await import("../src/hooks/self-protect.mjs");
 
-const HOME = "/home/dev";
+// The script files are real, so they are judged as this machine's; a shell line spells a path with forward slashes.
+const WIN = process.platform === "win32";
+const HOME = WIN ? "C:\\Users\\dev" : "/home/dev";
+const fwd = (p) => p.replaceAll("\\", "/");
 // (The other host's folder name is assembled: the brand check keeps it out of this file.)
 const CX = "." + ["cod", "ex"].join("");
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), "sp-scripts-"));
@@ -23,22 +26,22 @@ put("bad2.sh", `set -e\ncd ~\nrm -rf ${CX}\n`);
 put("bad.py", "import shutil, os\nshutil.rmtree(os.path.expanduser('~/.claude'))\n");
 put("bad.mjs", "import fs from 'node:fs';\nfs.rmSync(process.env.HOME + '/.claude', { recursive: true });\n");
 put("bad.pl", `use File::Path;\nremove_tree("$ENV{HOME}/${CX}");\n`);
-put("runbad", "#!/usr/bin/env python3\nimport shutil\nshutil.rmtree('/home/dev/.claude')\n");
+put("runbad", `#!/usr/bin/env python3\nimport shutil\nshutil.rmtree('${fwd(HOME)}/.claude')\n`);
 put("loop.sh", "bash loop.sh\nrm -rf ~/.claude\n");
 put("scripts/build.sh", "#!/bin/sh\nset -e\nrm -rf dist\nmkdir -p dist\nnode build.mjs\n");
 put("clean.py", "import shutil\nshutil.rmtree('build', ignore_errors=True)\n");
 put("big.sh", `${"# pad\n".repeat(13000)}rm -rf ~/.claude\n`);
 
 function decide(command) {
-  return selfProtect({ tool_name: "Bash", tool_input: { command }, cwd: DIR, session_id: "s" }, { host: "claude", platform: "linux", home: HOME, root: `${HOME}/.agent-daemon`, folders: [] })?.decision ?? null;
+  return selfProtect({ tool_name: "Bash", tool_input: { command }, cwd: DIR, session_id: "s" }, { host: "claude", platform: WIN ? "win32" : "linux", home: HOME, root: `${HOME}/.agent-daemon`, folders: [] })?.decision ?? null;
 }
 
 test("a script file that deletes a protected folder is denied", () => {
-  for (const c of ["bash bad.sh", "sh ./bad.sh", "bash -e bad.sh", "./bad.sh", "source bad.sh", ". bad.sh", "zsh bad2.sh", "python bad.py", "python3 -u bad.py", "node bad.mjs", "perl bad.pl", "./runbad", `bash ${DIR}/bad.sh`, "cd scripts && bash ../bad.sh", "bash loop.sh"]) assert.equal(decide(c), "deny", c);
+  for (const c of ["bash bad.sh", "sh ./bad.sh", "bash -e bad.sh", "./bad.sh", "source bad.sh", ". bad.sh", "zsh bad2.sh", "python bad.py", "python3 -u bad.py", "node bad.mjs", "perl bad.pl", "./runbad", `bash ${fwd(DIR)}/bad.sh`, "cd scripts && bash ../bad.sh", "bash loop.sh"]) assert.equal(decide(c), "deny", c);
 });
 
 test("a script written earlier on the line is judged by what was written", () => {
-  for (const c of ["echo 'rm -rf ~/.claude' > x.sh; bash x.sh", `printf 'rm -rf ~/${CX}\\n' > y.sh && sh y.sh`, "cat > z.sh <<'EOF'\nrm -rf ~/.claude\nEOF\nbash z.sh", "cat <<EOF > p.py\nimport shutil; shutil.rmtree('/home/dev/.claude')\nEOF\npython3 p.py", "echo 'rm -rf ~/.claude' | tee t.sh >/dev/null; . t.sh"]) assert.equal(decide(c), "deny", c);
+  for (const c of ["echo 'rm -rf ~/.claude' > x.sh; bash x.sh", `printf 'rm -rf ~/${CX}\\n' > y.sh && sh y.sh`, "cat > z.sh <<'EOF'\nrm -rf ~/.claude\nEOF\nbash z.sh", `cat <<EOF > p.py\nimport shutil; shutil.rmtree('${fwd(HOME)}/.claude')\nEOF\npython3 p.py`, "echo 'rm -rf ~/.claude' | tee t.sh >/dev/null; . t.sh"]) assert.equal(decide(c), "deny", c);
 });
 
 test("a path built from parts is judged with the parts filled in", () => {
