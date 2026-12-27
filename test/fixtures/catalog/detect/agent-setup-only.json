@@ -1,0 +1,16 @@
+{
+  "about": "what the agent setup says never counts alone",
+  "files": {
+    "CLAUDE.md": "Review with gh pr. The plan is a Next.js site.\n",
+    ".claude/skills/playwright-notes/SKILL.md": "\n",
+    ".claude/skills/nextjs-habits/SKILL.md": "\n"
+  },
+  "expect": {
+    "stack": [],
+    "field": [],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": ["claude-code"],
+    "bundles": ["core-discipline"]
+  }
+}

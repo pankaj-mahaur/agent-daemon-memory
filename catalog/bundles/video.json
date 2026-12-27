@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "id": "video",
+  "title": "Video",
+  "summary": "From idea to released clip: script, generate or edit, captions, sound, cover and publish pack.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "media"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "media": 1
+    },
+    "min": 0.3
+  },
+  "members": [
+    {
+      "id": "gen-clip-brief",
+      "why": "pin down a clip before generating"
+    },
+    {
+      "id": "video-prompt-director",
+      "why": "write shot-by-shot prompts",
+      "on_demand": true
+    },
+    {
+      "id": "proof-script",
+      "why": "write a script with a source per claim",
+      "on_demand": true
+    },
+    {
+      "id": "shot-list",
+      "why": "plan framing, sound and length per scene",
+      "on_demand": true
+    },
+    {
+      "id": "toolkit-routing",
+      "why": "pick the toolkit for the job",
+      "on_demand": true
+    },
+    {
+      "id": "video-pipeline",
+      "why": "run idea to upload pack with approvals"
+    },
+    {
+      "id": "footage-edit",
+      "why": "cut footage from an approved list"
+    },
+    {
+      "id": "demo-recording",
+      "why": "record a rehearsed walkthrough"
+    },
+    {
+      "id": "explainer-from-doc",
+      "why": "turn a document into a narrated video"
+    },
+    {
+      "id": "caption-pass",
+      "why": "add and proofread captions"
+    },
+    {
+      "id": "explainer-animation",
+      "why": "animate an idea with short code",
+      "on_demand": true
+    },
+    {
+      "id": "motion-principles",
+      "why": "check movement that looks stiff or busy",
+      "on_demand": true
+    },
+    {
+      "id": "trustworthy-text-in-frame",
+      "why": "keep on-screen words and numbers exact",
+      "on_demand": true
+    },
+    {
+      "id": "audio-mix-for-video",
+      "why": "balance voice, music and effects",
+      "on_demand": true
+    },
+    {
+      "id": "ai-music-for-video",
+      "why": "make music that fits the scenes",
+      "on_demand": true
+    },
+    {
+      "id": "thumbnail-pack",
+      "why": "make cover options",
+      "on_demand": true
+    },
+    {
+      "id": "ffmpeg-cookbook",
+      "why": "commands for cutting and converting",
+      "on_demand": true
+    },
+    {
+      "id": "media-spend-plan",
+      "why": "price paid generation first",
+      "on_demand": true
+    },
+    {
+      "id": "synthetic-media-disclosure-and-consent",
+      "why": "require consent and labels for people and voices",
+      "on_demand": true
+    },
+    {
+      "id": "release-pack",
+      "why": "prepare what publishing needs"
+    },
+    {
+      "id": "platform-specs",
+      "why": "size and length limits per destination",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

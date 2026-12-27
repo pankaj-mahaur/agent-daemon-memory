@@ -1,0 +1,90 @@
+{
+  "category": "debug",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a bug feels like a familiar kind of mistake, such as a bulk action reporting success wrongly, or when reviewing code. Gives a search pattern, symptom, quick check and fix for each.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "bug-class-catalog",
+  "keywords": [
+    "bug classes",
+    "bug patterns",
+    "familiar mistake",
+    "code review traps",
+    "grep for bugs",
+    "bulk delete",
+    "partial failure",
+    "stale cache",
+    "swallowed error",
+    "race condition",
+    "n+1"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "debug-triage"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "looking up one exact error message, or deciding the order to check a fresh bug report",
+      "use": "debug-triage"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "72c5622b"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "gotchas",
+  "summary": "Familiar kinds of mistake in web, API and data code. Use when reviewing or bug hunting.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Recurring bug classes",
+  "use_when": [
+    "you are reviewing a page, feature or service for known traps",
+    "a bug is vague: a gated control never shows, a list stays old, a save looks fine but data is wrong",
+    "a bulk save, delete or import half fails and you suspect a recurring kind of mistake",
+    "you want to know which code patterns to grep for"
+  ],
+  "version": 1
+}

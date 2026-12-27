@@ -1,0 +1,93 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you need Apple App Store limits: name, subtitle, keywords, promotional text, screenshots, previews, custom pages, and which fields search reads.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 90,
+    "sources": [
+      {
+        "facts": "Limits for promotional text, description, keywords and what's new.",
+        "url": "https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information"
+      },
+      {
+        "facts": "Screenshot counts, formats, required devices and pixel sizes.",
+        "url": "https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications"
+      },
+      {
+        "facts": "What App Store search uses and keyword field guidance.",
+        "url": "https://developer.apple.com/app-store/search/"
+      }
+    ],
+    "verify_hint": "re-check field limits, screenshot sizes and the in-app purchase information reference page on Apple help"
+  },
+  "id": "store-specs-apple",
+  "keywords": [
+    "app store limits",
+    "keyword field",
+    "subtitle length",
+    "screenshot sizes",
+    "app preview",
+    "product page",
+    "apple listing"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "scoring or auditing an existing listing",
+      "use": "aso-audit"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "e70ac334"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "listings-and-stores",
+  "summary": "Apple App Store field limits, search fields and media rules. Use when preparing a listing.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Apple App Store listing specs",
+  "use_when": [
+    "checking how long an Apple listing field may be",
+    "asking which fields affect App Store search",
+    "preparing screenshot or preview files for Apple"
+  ],
+  "version": 1
+}

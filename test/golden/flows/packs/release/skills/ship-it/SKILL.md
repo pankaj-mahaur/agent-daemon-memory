@@ -10,8 +10,7 @@ disable-model-invocation: true
 
 This recipe's default work mode: read-only until the confirm step, then ship. Read-only until the confirm step; each push or deploy still needs its own yes.
 
-Call the `memory_mode` tool (get) once, before anything else. Act only on a mode the user set: its answer says "set by you". A mode it says is "from your prompt" was only noticed in a prompt: it is a suggestion, offer it in one line and do not act on it. A mode it says was "set by the agent" counts only if it holds you back more (${TIGHTENING.join(
-)}); anything else from the tool is a suggestion too. If the tool is missing, run on the default above and say so.
+Call the `memory_mode` tool (get) once, before anything else. Act only on a mode the user set: its answer says "set by you". A mode it says is "from your prompt" was only noticed in a prompt: it is a suggestion, offer it in one line and do not act on it. A mode it says was "set by the agent" counts only if it holds you back more (plan-only, read-only, guided, part-by-part, step-through); anything else from the tool is a suggestion too. If the tool is missing, run on the default above and say so.
 
 The stricter mode wins (strictest first: read-only > guided > plan-only > step-through > part-by-part, loop and parallel (equal) > nonstop; commit-each and ship hold nothing back). The default never loosens a mode the user set, and a mode the user set never loosens the default.
 
@@ -74,4 +73,4 @@ Wait for CI, read the failing job's log, fix the cause, and print the push comma
 
 ## Done means
 
-The sync line is true, the live check passed on the new build, and the rollback step is recorded. If any of the three is missing, the reply says which.
+The sync line is true, the live check passed on the new build, and the rollback step is recorded. If any of the three is missing, the reply says which. Hand any lesson worth keeping to wrap-up.

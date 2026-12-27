@@ -1,0 +1,88 @@
+{
+  "category": "ai-apps",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when building a help bot, chatbot, tutor or quiz that may only use your company documents or course material and must not make up rules or facts. Sets sources, citations, refusals and tests.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "grounded-answer-design",
+  "keywords": [
+    "grounded answers",
+    "cite sources",
+    "stop it hallucinating",
+    "bot makes things up",
+    "question answering over our docs",
+    "handbook and policy assistant",
+    "help assistant",
+    "tutor from course material",
+    "refuse when not covered",
+    "approved sources"
+  ],
+  "kind": "preset",
+  "not_for": [
+    {
+      "text": "building or fixing a retrieval chat backend over an indexed corpus",
+      "use": "rag-chat-pipeline"
+    },
+    {
+      "text": "editing an existing model call",
+      "use": "llm-feature-change"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "50f4edf0"
+    ],
+    "origin": "merged",
+    "parents": 5,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "rag-and-llm",
+  "summary": "Design an assistant that answers from your own material and admits gaps. Use when planning one.",
+  "tags": {
+    "field": [
+      "ai-apps",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Grounded AI assistant design",
+  "use_when": [
+    "a help bot or assistant you are building should keep to your company documents and not guess",
+    "the bot makes up policies, prices or sources, or answers from general knowledge, and you need rules that stop it",
+    "answers must show where they came from, and say so when the material does not cover a question",
+    "quiz answer keys or grading notes must not leak to the learner"
+  ],
+  "version": 1
+}

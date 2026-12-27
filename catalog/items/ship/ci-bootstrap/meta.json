@@ -1,0 +1,103 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a repository needs automated checks and has none that fit: add CI, repair a workflow file copied from another repo, or recreate checks on a new build service. Shows every change, ends on a green remote run.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "ci-bootstrap",
+  "keywords": [
+    "set up ci",
+    "add ci to repo",
+    "automated checks on push",
+    "continuous integration",
+    "github actions",
+    "gitlab ci",
+    "pipeline from scratch",
+    "first green run",
+    "no pipeline"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "ci-pipeline-starter"
+    ]
+  },
+  "needs": [
+    "git",
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "a pipeline that exists and is failing",
+      "use": "green-pr"
+    },
+    {
+      "text": "only choosing pipeline skeletons and gates",
+      "use": "ci-pipeline-starter"
+    },
+    {
+      "text": "designing deployment or rollout",
+      "use": null
+    }
+  ],
+  "params": [
+    "test command",
+    "package manager",
+    "default branch"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "47f8387b"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "ci-cd",
+  "summary": "Add CI checks that run on each push, from what the repo really runs. Use when CI is missing, copied or moving.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "CI bootstrap",
+  "use_when": [
+    "a repo has never had automated checks and they should run on each push",
+    "a workflow file pasted from another repo has steps that refer to things this project lacks",
+    "leaving one build service for another and the checks must be recreated there"
+  ],
+  "version": 1
+}

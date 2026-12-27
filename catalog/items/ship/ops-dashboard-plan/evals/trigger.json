@@ -1,0 +1,12 @@
+{"schema": 1, "item": "ops-dashboard-plan", "cases": [
+    {"id": "n1", "q": "write up the incident from yesterday with a timeline and action items", "expect": "not", "style": "near-miss", "competitor": "incident-postmortem"},
+    {"id": "f2", "q": "we have a board with sixty graphs and nobody looked at it during last night's outage", "expect": "find", "style": "symptom"},
+    {"id": "f3", "q": "turn this long list of metrics into a board the on-call person can actually read", "expect": "find", "style": "goal"},
+    {"id": "f1", "q": "plan a monitoring dashboard for our payments service", "expect": "find", "style": "direct"},
+    {"id": "n2", "q": "which chart type should I use to show monthly revenue by region", "expect": "not", "style": "near-miss", "competitor": "chart-picker"},
+    {"id": "f4", "q": "our new API has no single screen that shows whether it is healthy, what panels should it have", "expect": "find", "style": "paraphrase"},
+    {"id": "f5", "q": "service dashboard design", "expect": "find", "style": "terse"},
+    {"id": "f6", "q": "help me slim down an overgrown Grafana view so it answers questions during a failure", "expect": "find", "style": "paraphrase"},
+    {"id": "n3", "q": "we just shipped a release, what numbers do I watch for the next hour and when do I roll back", "expect": "not", "style": "near-miss", "competitor": "staged-environment-rollout"},
+    {"id": "n4", "q": "break down last quarter's funnel numbers and tell me where buyers drop off", "expect": "not", "style": "near-miss", "competitor": "funnel-diagnosis"}
+]}

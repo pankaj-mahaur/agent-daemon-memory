@@ -1,0 +1,22 @@
+{"schema": 1, "item": "skill-repair", "cases": [
+  {"id": "f1", "q": "the commit message skill just gave me the wrong format, fix the skill using this run", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "create a new skill for our release checklist", "expect": "not", "style": "near-miss", "competitor": "harvest-skills"},
+  {"id": "f2", "q": "I had to correct that skill again, fold the correction into it so it sticks", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "this skill fires on every message, stop it triggering when it shouldn't", "expect": "not", "style": "near-miss", "competitor": "trigger-writing-rules"},
+  {"id": "f3", "q": "the logs show the deploy skill failing for the same reason three times, patch it", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "go through the last month of sessions and find patterns that should become skills", "expect": "not", "style": "near-miss", "competitor": "harvest-skills"},
+  {"id": "f4", "q": "ok so that skill like totally missed the migration step you can see it up there can you update it", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "the skill never gets picked up when I ask for a deploy, fix when it activates", "expect": "not", "style": "near-miss", "competitor": "trigger-writing-rules"},
+  {"id": "f5", "q": "this skill only does half the job, look at the last run and sort it out", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "install that skill from the library into this project", "expect": "not", "style": "near-miss", "competitor": "vendor-install-cards"},
+  {"id": "f6", "q": "fix that review skill", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "remember that I prefer tabs", "expect": "not", "style": "near-miss", "competitor": "lesson-note-shape"},
+  {"id": "f7", "q": "you followed the release skill and it told you a command that doesn't exist, correct the skill", "expect": "find", "style": "direct"},
+  {"id": "n7", "q": "the deploy script itself is broken, debug it", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f8", "q": "put what I just told you into the skill that got it wrong", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "list which skills we have and which are unused", "expect": "not", "style": "near-miss", "competitor": "skill-stocktake"},
+  {"id": "f9", "q": "the test runner skill keeps breaking on Windows paths, here's the run, fix it", "expect": "find", "style": "direct"},
+  {"id": "n9", "q": "two of my skills collide and the wrong one keeps firing", "expect": "not", "style": "direct", "competitor": "skill-doctor"},
+  {"id": "f10", "q": "improve the seed data skill, it produced duplicates when I ran it just now", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "fix the failing unit test in the parser", "expect": "not", "style": "direct", "competitor": "debug-triage"}
+]}

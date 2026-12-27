@@ -1,0 +1,99 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when several ready pull requests must land in the right order. Orders them, predicts conflicts and reads CI after each merge, stopping on red; you merge.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "merge-train",
+  "keywords": [
+    "merge these prs",
+    "merge order",
+    "stacked pull requests",
+    "merge queue",
+    "land pull requests",
+    "stop on red"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "shell",
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "bringing the shared branch into one feature branch",
+      "use": "merge-branch-safely"
+    },
+    {
+      "text": "getting a single pull request to pass CI",
+      "use": null
+    },
+    {
+      "text": "committing and shipping one change",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b9069223"
+    ],
+    "origin": "adapted",
+    "parents": 6,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "merge-branch-safely",
+      "note": "use when one feature branch needs the shared branch"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "git-and-worktrees",
+  "summary": "Land several pull requests in order, stopping on red. Use when many are ready. Not for updating one branch, use merge-branch-safely.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Merge train",
+  "use_when": [
+    "several ready pull requests have to be merged and the order matters",
+    "a stack of dependent branches needs to land",
+    "you want CI checked on the main branch after each merge"
+  ],
+  "version": 1
+}

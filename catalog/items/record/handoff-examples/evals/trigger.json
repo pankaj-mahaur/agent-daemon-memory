@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "handoff-examples",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Show me an example of a good note to leave for whoever picks up this task next.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "What does a well written pass-over between two working sessions look like, section by section?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "Write the handoff file for the work we did today so I can continue tomorrow.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "handoff-notes"
+  },
+  {
+   "id": "f3",
+   "q": "Every time someone resumes my work they redo things because my note only says what I tried.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "Add an entry to the session log saying what changed today.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "session-log"
+  },
+  {
+   "id": "f4",
+   "q": "sample handoff note",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n3",
+   "q": "Draft the instructions for a helper agent that will build the second part of this feature.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agent-brief"
+  },
+  {
+   "id": "f5",
+   "q": "I want the next person to know the exact first action and the open questions, show me how that reads.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f6",
+   "q": "uh what should I leave out of a handover note and what do I call the file",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n4",
+   "q": "Note down the lesson from that failed deploy so it is not repeated.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "lesson-note-shape"
+  }
+ ]
+}

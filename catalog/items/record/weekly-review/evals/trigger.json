@@ -1,0 +1,14 @@
+{"schema": 1, "item": "weekly-review", "cases": [
+  {"id": "f1", "q": "it is Friday, help me check that the notes, backlog and hand-over file still match reality", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "my todo list says things are pending that I finished days ago and the notes are stale", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "write the progress update for my lead covering what shipped and what slipped this sprint", "expect": "not", "style": "near-miss", "competitor": "periodic-review"},
+  {"id": "f3", "q": "before the release next week, do a pass to square our records with what is actually true", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "check every document in the repo against how the code really behaves", "expect": "not", "style": "near-miss", "competitor": "docs-audit"},
+  {"id": "f4", "q": "I want to start next week trusting what my project notes say", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "month end tidy check", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "this writing session is over and you heard me say from now on, capture what to reuse", "expect": "not", "style": "near-miss", "competitor": "field-retro"},
+  {"id": "f6", "q": "okay the week is wrapping up, lets go over what has drifted and fix it", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "go through the backlog, sort and defer items and mark what has already been done", "expect": "not", "style": "near-miss", "competitor": "backlog-grooming"},
+  {"id": "f7", "q": "do my end of week review", "expect": "find", "style": "direct"},
+  {"id": "f8", "q": "the hand-over note describes a plan we dropped, run the regular catch of that kind of thing", "expect": "find", "style": "paraphrase"}
+]}

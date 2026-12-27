@@ -1,0 +1,100 @@
+{
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when people cannot follow how something works over time: a short code-drawn animation that shows a request, message, algorithm or metric change step by step. Plans scenes, proves the render, then polishes.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "explainer-animation",
+  "keywords": [
+    "animation",
+    "animate",
+    "explainer video",
+    "animated diagram",
+    "motion piece",
+    "visualise over time",
+    "step by step",
+    "manim"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "toolkit-routing"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "a presenter, talking head or generated footage video",
+      "use": null
+    },
+    {
+      "text": "recording a product demo from the screen",
+      "use": null
+    },
+    {
+      "text": "only choosing the animation library",
+      "use": "toolkit-routing"
+    },
+    {
+      "text": "picking a chart type for a still report",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "1fbf951b"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "ai-generation",
+  "summary": "Explain one technical idea with a short code-drawn animation. Use when people need to see it move.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Explainer animation",
+  "use_when": [
+    "you want a short motion piece that walks through how a request or message travels, one step at a time",
+    "a static slide or written description loses people because they cannot see what happens in which order",
+    "numbers or bars should grow one by one while the point builds up",
+    "an algorithm, system or flow should be visualised as it is narrated"
+  ],
+  "version": 1
+}

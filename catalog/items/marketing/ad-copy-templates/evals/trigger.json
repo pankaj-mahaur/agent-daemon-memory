@@ -1,0 +1,12 @@
+{"schema": 1, "item": "ad-copy-templates", "cases": [
+  {"id": "f1", "q": "Give me fill in the blank formulas for writing headlines for paid ads", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "ad copy templates", "expect": "find", "style": "terse"},
+  {"id": "f3", "q": "My ads get impressions but the wording is flat and nobody clicks", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Plan a whole paid campaign with budget, audiences and channels", "expect": "not", "style": "near-miss", "competitor": "ad-campaign"},
+  {"id": "f4", "q": "I want several text variations for a social ad that I can test against each other", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "Which general persuasion structure should I use for my homepage text", "expect": "not", "style": "near-miss", "competitor": "landing-page-build"},
+  {"id": "f5", "q": "Show me starting patterns for search ad headlines and descriptions", "expect": "find", "style": "direct"},
+  {"id": "n3", "q": "Make a short creator style video advert from this product brief", "expect": "not", "style": "near-miss", "competitor": "ugc-ad-from-brief"},
+  {"id": "f6", "q": "uh I need some lines for an advert, like a few ready made patterns", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Edit this draft article for grammar and clarity", "expect": "not", "style": "near-miss", "competitor": "copy-editor"}
+]}

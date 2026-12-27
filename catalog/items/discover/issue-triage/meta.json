@@ -1,0 +1,92 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when open issues, bug reports or pull requests need sorting, or one ticket needs checking: is it real, where does it go. Handles urgent ones first, groups the rest and drafts every answer.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "issue-triage",
+  "keywords": [
+    "triage",
+    "issue tracker",
+    "open issues",
+    "bug reports",
+    "tickets",
+    "stale issues",
+    "labels",
+    "pull requests",
+    "needs info",
+    "wontfix"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "debug-triage"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "fixing a single bug",
+      "use": "debug-triage"
+    },
+    {
+      "text": "writing one new issue",
+      "use": "issue"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "f967358f"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "backlog",
+  "summary": "Sort tracker issues and pull requests into clear states. Use when the queue needs attention.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Issue triage",
+  "use_when": [
+    "the tracker is full of stale or unlabelled entries and nobody knows which still matter",
+    "new bug reports and pull requests wait with no answer or decision: merge, close or park",
+    "you want to know what needs your attention or which tickets an agent can pick up",
+    "one numbered ticket needs checking: is it real and where should it go"
+  ],
+  "version": 1
+}

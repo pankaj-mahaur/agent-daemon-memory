@@ -1,0 +1,91 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when choosing an aesthetic direction or interface style for a web page, app or graphic, or when designs keep looking the same. Lists thirty looks, retro and period ones included.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "visual-style-catalog",
+  "keywords": [
+    "visual style",
+    "ui style",
+    "design style",
+    "glassmorphism",
+    "neumorphism",
+    "brutalism",
+    "art direction",
+    "look and feel",
+    "interface style",
+    "aesthetic direction",
+    "retro style"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "drawing a consistent icon family",
+      "use": "icon-set"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "c22085d7"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "visual-reference",
+  "summary": "Thirty visual styles with how to spot them, where they fit and where not to use them. Use when picking a look for a screen or graphic.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "dataset"
+    ],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Visual style catalog",
+  "use_when": [
+    "a look must be chosen for a site, app, poster or graphic",
+    "you need the name of a style or a reason to reject one",
+    "you want to see the style options, including retro or period ones, before choosing",
+    "designs keep coming out bland and alike and you need other directions to ask for"
+  ],
+  "version": 1
+}

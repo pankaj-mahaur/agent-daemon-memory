@@ -1,0 +1,85 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you need to announce, launch or promote one thing (a product, feature, release, blog article or event) across many channels, such as social media posts, a newsletter and an email. Drafts each version and a posting schedule; sends nothing.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "channel-pack",
+  "keywords": [
+    "social platforms",
+    "release announcement",
+    "announcement",
+    "multi-channel",
+    "social post",
+    "launch post",
+    "repurpose"
+  ],
+  "kind": "workflow",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a single email or adapting one post to similar platforms",
+      "use": null
+    },
+    {
+      "text": "a week of unrelated posts",
+      "use": null
+    },
+    {
+      "text": "a welcome, onboarding, nurture, re-engagement or win-back email series",
+      "use": "email-lifecycle"
+    }
+  ],
+  "params": [
+    "issue tracker"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "bccc8667"
+    ],
+    "origin": "adapted",
+    "parents": 5,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "content-and-social",
+  "summary": "Turn one idea into channel-native drafts and a schedule. Use when it goes out in many places.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Channel pack",
+  "use_when": [
+    "turn or repurpose one idea, post or announcement into LinkedIn, X or Twitter thread, Instagram, community and email drafts with a content calendar for the campaign",
+    "someone asks for launch marketing copy for every place it will be posted"
+  ],
+  "version": 1
+}

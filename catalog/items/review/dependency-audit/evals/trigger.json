@@ -1,0 +1,16 @@
+{
+ "schema": 1,
+ "item": "dependency-audit",
+ "cases": [
+  {"id": "f1", "q": "are any of our packages vulnerable or badly out of date", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "we release next week, give me the state of all third party libraries", "expect": "find", "style": "direct"},
+  {"id": "f3", "q": "check the project for unused dependencies and risky licences", "expect": "find", "style": "direct"},
+  {"id": "f4", "q": "time for the quarterly look at what we depend on", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "a CVE was published for one library we use, are we affected", "expect": "not", "style": "near-miss", "competitor": "security-advisory-triage"},
+  {"id": "n2", "q": "upgrade react to the latest major and fix whatever breaks", "expect": "not", "style": "near-miss", "competitor": "refactor"},
+  {"id": "f5", "q": "our lockfile has not been touched in two years, how bad is it", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "an alert came in about a flaw in one package, decide whether our code is exposed", "expect": "not", "style": "near-miss", "competitor": "security-advisory-triage"},
+  {"id": "f6", "q": "outdated and vulnerable libraries report", "expect": "find", "style": "terse"},
+  {"id": "f7", "q": "Before handing this project over, rank the problems in the third party code we pull in, without changing anything", "expect": "find", "style": "goal"}
+ ]
+}

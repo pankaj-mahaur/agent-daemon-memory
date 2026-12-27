@@ -1,0 +1,22 @@
+{"schema": 1, "item": "adopt-repo", "cases": [
+  {"id": "f1", "q": "I keep staring at this github repo and cannot tell what is worth taking", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "give me an onboarding overview of our own codebase", "expect": "not", "style": "near-miss", "competitor": "recon"},
+  {"id": "f2", "q": "this plugin is huge and I am lost on which parts we should use", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "update our dependencies to the latest versions", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+  {"id": "f3", "q": "good bits from this skill pack", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "get this repo working locally on my machine", "expect": "not", "style": "near-miss", "competitor": "build-failure-triage"},
+  {"id": "f4", "q": "I want only the retry logic from that open source tool in our project", "expect": "find", "style": "direct"},
+  {"id": "n4", "q": "audit our dependencies for known vulnerabilities", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+  {"id": "f5", "q": "I plan to fork this project and make it my own", "expect": "find", "style": "goal"},
+  {"id": "n5", "q": "tear down what competitors have built before we design ours", "expect": "not", "style": "near-miss", "competitor": "competitor-teardown"},
+  {"id": "f6", "q": "go through this list of plugins and pick what's useful for us", "expect": "find", "style": "paraphrase"},
+  {"id": "n6", "q": "work through my fork checklist for the new workspace copy", "expect": "not", "style": "near-miss", "competitor": "fork-workspace-checklist"},
+  {"id": "f7", "q": "can we borrow the hooks from this outside collection", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "review the pull request on our repo", "expect": "not", "style": "near-miss", "competitor": "fresh-eyes-review"},
+  {"id": "f8", "q": "evaluate this third party repository before we copy anything from it", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "install the official SDK package and call the API", "expect": "not", "style": "near-miss", "competitor": "current-docs-lookup"},
+  {"id": "f9", "q": "so um their repo has a review checklist can you like take it out and fit it into ours", "expect": "find", "style": "dictated"},
+  {"id": "n9", "q": "set up local git hooks in this repository", "expect": "not", "style": "direct", "competitor": "git-hooks-starter"},
+  {"id": "f10", "q": "rebrand a fork of this tool under our name", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "why did the remote refuse my branch update", "expect": "not", "style": "direct", "competitor": "git-write-gates"}
+]}

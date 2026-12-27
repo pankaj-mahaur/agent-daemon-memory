@@ -1,0 +1,108 @@
+{
+ "schema": 1,
+ "item": "cro-surface-page-types",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "what does a pricing page need to prove to a visitor",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "our about page reads like filler and nobody knows why it exists",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n1",
+   "q": "plan the sitemap and navigation for the whole marketing site",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "site-architecture"
+  },
+  {
+   "id": "f3",
+   "q": "I want to judge each of our marketing pages against the job it is meant to do",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "homepage versus landing page",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f5",
+   "q": "so I have this feature page and I am not sure what it actually has to convince people of",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "write and build a new landing page for the spring campaign end to end",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "landing-page-build"
+  },
+  {
+   "id": "f6",
+   "q": "which questions should a blog article answer before it asks the reader for anything",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f7",
+   "q": "we are reviewing several page kinds and one generic list does not fit them all",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "create comparison pages that set us against the main alternatives",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "competitor-pages"
+  },
+  {
+   "id": "f8",
+   "q": "visitors land from an ad and bounce because the screen tries to do the job of a homepage",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "generate hundreds of city pages from a data table for search traffic",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "programmatic-playbooks"
+  },
+  {
+   "id": "f9",
+   "q": "what should the home, pricing and feature screens of a product site each accomplish",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f10",
+   "q": "marketing page types and what each must show",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n5",
+   "q": "which pricing model suits a usage heavy product, per seat or metered",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "pricing-models"
+  },
+  {
+   "id": "n6",
+   "q": "refresh the old blog posts that have slipped in search rankings",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "content-refresh"
+  }
+ ]
+}

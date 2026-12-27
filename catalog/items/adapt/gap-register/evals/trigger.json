@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "gap-register",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "I need one page that lists everything still missing before launch, each with a priority, so I can see what comes first",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "what do the skills and rules in this repo not cover yet, after the same mistake came up three times",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "capability-audit"
+  },
+  {
+   "id": "f2",
+   "q": "we keep noticing things that are not there yet and they get lost in chat, then nobody remembers them next week",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "which areas of this codebase do the installed skills fail to handle since we added a mobile folder",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "capability-audit"
+  },
+  {
+   "id": "f3",
+   "q": "give me a format for recording the shortfalls between what we have and what we wanted, ranked by urgency",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "add a row for the export bug we are deferring to the permanent list of postponed work",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "backlog-grooming"
+  },
+  {
+   "id": "f4",
+   "q": "I want to work through the holes in this product in rounds and always know the top few to tackle now",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "record the review findings for this slice and mark each one fixed, declined or dropped",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "findings-ledger"
+  },
+  {
+   "id": "f5",
+   "q": "after comparing the plan with what was built, where should I write down all that is lacking and what gets parked",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "compare three database designs side by side before we commit, because undoing the pick would be costly",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "option-matrix"
+  },
+  {
+   "id": "f6",
+   "q": "the list of missing pieces is so long that I cannot tell which five matter this week",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "write down the stated needs on one page to be corrected before we build any rules from them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "needs-brief"
+  },
+  {
+   "id": "f7",
+   "q": "gap list template",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "we have too many growth test ideas and keep forgetting past results, put them in order",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "experiment-backlog"
+  },
+  {
+   "id": "f8",
+   "q": "um so can you set up like a sheet where we note what is missing and mark which ones we do now and which wait",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n8",
+   "q": "rate this landing page on a few named qualities and tell me what to fix first",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "judge-panel"
+  },
+  {
+   "id": "f9",
+   "q": "create a gap register for the billing module",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n9",
+   "q": "later, not now, just note that the header spacing is a bit off and carry on",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "backlog-grooming"
+  },
+  {
+   "id": "f10",
+   "q": "start a register of open gaps for this project with a parked section and a new block for each round",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "sort the open issues and tell me which one an agent can pick up",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "issue-triage"
+  }
+ ]
+}

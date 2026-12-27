@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "explainer-animation",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Make a short motion piece that walks through how a request travels between our services, one hop at a time.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "Create a presenter-style video where an AI avatar explains our pricing to camera.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ugc-video-director"
+  },
+  {
+   "id": "f2",
+   "q": "My static slide of the consensus algorithm confuses everyone because they cannot see the order things happen.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "I want viewers to understand exactly how a binary search narrows down, step by step, in under a minute.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n2",
+   "q": "Which animation library should I use for this project, a canvas one or a math one? Just pick.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "toolkit-routing"
+  },
+  {
+   "id": "f4",
+   "q": "animate this architecture graph",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n3",
+   "q": "Take my rough idea and run the whole production with generated footage, narration and music.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "video-pipeline"
+  },
+  {
+   "id": "f5",
+   "q": "so I've got these monthly revenue numbers and I want the bars to like grow one by one while the point builds up",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n4",
+   "q": "I recorded my screen clicking through the app; trim the pauses and tighten it into a demo.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "footage-edit"
+  },
+  {
+   "id": "f6",
+   "q": "Produce a precise animated sequence revealing how the pieces of a data pipeline connect.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "Which chart type best shows revenue by region in a static report, with no motion?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "chart-picker"
+  },
+  {
+   "id": "f7",
+   "q": "When I describe our cache invalidation in words people get lost about what changes when.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "Optimise the CSS transitions on our web page because scrolling stutters on phones.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "web-animation-perf-rules"
+  },
+  {
+   "id": "f8",
+   "q": "Build an explainer animation showing how the gradient moves toward the minimum over iterations.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n7",
+   "q": "Make a nine by sixteen clip with a strong opening hook for social, from my webinar recording.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "footage-edit"
+  },
+  {
+   "id": "n8",
+   "q": "The animation is already rendered; tile frames from start to end into one image so I can spot blank shots.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "contact-sheet"
+  },
+  {
+   "id": "n9",
+   "q": "Lay out the shots for a live-action interview, with camera angles and durations.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "shot-list"
+  },
+  {
+   "id": "f9",
+   "q": "Visualise how messages fan out through a queue over time, with each stage appearing as it is narrated.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n10",
+   "q": "Burn readable subtitles onto this finished video and fix the line breaks.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "caption-pass"
+  },
+  {
+   "id": "f10",
+   "q": "Render a step-by-step animation of a tree rebalancing for my lecture.",
+   "expect": "find",
+   "style": "direct"
+  }
+ ]
+}

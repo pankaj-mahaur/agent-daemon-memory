@@ -1,0 +1,106 @@
+{
+  "also": [],
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when exporting icons, photos, illustrations or backgrounds from a design for a web page, choosing vector or raster and a format, or when an exported crop, colour or edge looks wrong.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read against a recent real use and drop what no longer matches"
+  },
+  "gate": [],
+  "id": "design-asset-export",
+  "keywords": [
+    "asset export",
+    "svg or png",
+    "webp",
+    "avif",
+    "export scale",
+    "colour profile",
+    "icons",
+    "sprites",
+    "figma export",
+    "image fringe"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a design read that returns wrong or empty content",
+      "use": "figma-extraction-traps"
+    },
+    {
+      "text": "serving and loading images on the page",
+      "use": "responsive-images"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "3c9f9f52"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "figma-extraction-traps",
+      "note": "use when a design read looks empty, stale or unlike the rendered frame"
+    },
+    {
+      "id": "responsive-images",
+      "note": "use when exported images must be served, sized and loaded on the page"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "design-to-code",
+  "summary": "Choose format and scale per design asset, then check the file. Use when exporting for web. Not for reading a design, use figma-extraction-traps.",
+  "tags": {
+    "field": [
+      "web",
+      "design"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Design asset export decisions",
+  "use_when": [
+    "you are exporting icons, photos, illustrations or backgrounds from a design file",
+    "you need to choose between vector and raster, or between image formats",
+    "an exported asset shows a wrong crop, washed colour or a fringe once it is on the page"
+  ],
+  "version": 1
+}

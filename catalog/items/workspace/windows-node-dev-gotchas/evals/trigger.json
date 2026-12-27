@@ -1,0 +1,22 @@
+{"schema": 1, "item": "windows-node-dev-gotchas", "cases": [
+  {"id": "f1", "q": "What usually trips up a JavaScript project when it is developed on a Microsoft machine instead of Linux?", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "npm install dies with EPERM and a locked file in node_modules on my Windows laptop, how do I recover?", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Write this file cleanup command so it is safe to paste into PowerShell.", "expect": "not", "style": "near-miss", "competitor": "windows-safe-commands"},
+  {"id": "f3", "q": "Spawning a child process works on my colleague's Mac but throws ENOENT for me on Windows.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Should this new service run on Node or on Bun?", "expect": "not", "style": "near-miss", "competitor": "node-bun-runtime-card"},
+  {"id": "f4", "q": "I want to get my Node toolchain working again on Windows after a broken global install.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Force our shell scripts to keep Unix newlines in git.", "expect": "not", "style": "near-miss", "competitor": "line-endings-lf"},
+  {"id": "f5", "q": "Node Windows breakage fixes", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "so I'm on windows and the node build keeps blowing up with weird path errors that nobody else gets", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "The CI build turned red after the last merge on our Linux runners, find out why.", "expect": "not", "style": "near-miss", "competitor": "build-failure-triage"},
+  {"id": "f7", "q": "npm install blows up on windows with a locked file error and now nothing runs", "expect": "find", "style": "symptom"},
+  {"id": "f8", "q": "eperm node_modules windows", "expect": "find", "style": "terse"},
+  {"id": "f9", "q": "dynamic import of a full file path crashes my node script, saying protocol c is not supported", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "what is the right syntax for deleting a folder and chaining commands in powershell", "expect": "not", "style": "near-miss", "competitor": "windows-safe-commands"},
+  {"id": "f10", "q": "i want to get a javascript project running cleanly on a windows laptop without the usual traps", "expect": "find", "style": "goal"},
+  {"id": "f11", "q": "why does a package script that works on mac fail in the windows shell", "expect": "find", "style": "paraphrase"},
+  {"id": "n6", "q": "every file shows as changed because of crlf", "expect": "not", "style": "near-miss", "competitor": "line-endings-lf"},
+  {"id": "f12", "q": "so the android emulator won't connect to my local server on windows, uh what's going on", "expect": "find", "style": "dictated"},
+  {"id": "f13", "q": "how do i rebuild a broken node_modules folder on windows", "expect": "find", "style": "direct"},
+  {"id": "n7", "q": "should this project run on node or bun", "expect": "not", "style": "near-miss", "competitor": "node-bun-runtime-card"}
+  ]}

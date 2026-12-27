@@ -41,12 +41,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { closure, copyRuntimeFile, HOOK_ENTRIES } from "./build-memory-package.mjs";
+import { closure, copyRuntimeFile, HOOK_ENTRIES, writeCatalogData } from "./build-memory-package.mjs";
 import { PRODUCT, pinnedCommand } from "../src/product.mjs";
 import { renderAll } from "./render-copy.mjs";
 import { renderSkill } from "../src/hosts/skill-formats.mjs";
 import { COMMANDS, invocation, renderCommandSkill } from "../src/memory-install/command-skills.mjs";
-import { packSkillSource, packSkills, readPackSkill } from "../src/packs/skills.mjs";
+import { packSkillSource, packSkills, readPackSkill, stampVersion } from "../src/packs/skills.mjs";
 import { EXEC_FORM_MIN_VERSION } from "../src/hooks/routes.mjs";
 import { iconPng } from "./plugin-icon.mjs";
 import { loadSources } from "../src/flows/sources.mjs";
@@ -63,7 +63,7 @@ export const TARGETS = ["claude-code", "product-repo", "agent-plugin", "cursor",
 // installer module: a plugin can't install the parsers they need.
 // bin/verify.mjs: the verify engine, run by the verify commands as server/verify.mjs.
 // bin/packs.mjs: the packs' status and switches, run by the packs command as server/packs.mjs.
-export const SERVER_ENTRIES = ["src/mcp/memory-server.mjs", ...HOOK_ENTRIES, "src/memory/report.mjs", "bin/verify.mjs", "bin/packs.mjs"];
+export const SERVER_ENTRIES = ["src/mcp/memory-server.mjs", ...HOOK_ENTRIES, "src/memory/report.mjs", "bin/verify.mjs", "bin/packs.mjs", "bin/catalog.mjs"];
 const SKILL = path.join(REPO, "skills", "daemon", PRODUCT.skill, "SKILL.md");
 const DESCRIPTION = "Local memory for coding agents: lessons and corrections from past sessions in this project, recalled when they matter. Nothing leaves your computer.";
 const AUTHOR = { name: "Agent Daemon", url: "https://github.com/pankaj-mahaur/Agent-Daemon" };
@@ -96,6 +96,11 @@ const PACKS_MAIN = `// ${PRODUCT.package}'s packs command for host plugins (buil
 import "./bin/packs.mjs";
 `;
 
+// The catalog's commands, offline, on the data the plugin carries beside server/.
+const CATALOG_MAIN = `// ${PRODUCT.package}'s catalog command for host plugins (built by scripts/build-host-packages.mjs).
+import "./bin/catalog.mjs";
+`;
+
 export const packageVersion = () => JSON.parse(fs.readFileSync(path.join(REPO, "package", "package.json"), "utf8")).version;
 
 const writeJson = (file, value) => {
@@ -103,7 +108,7 @@ const writeJson = (file, value) => {
   fs.writeFileSync(file, JSON.stringify(value, null, 2) + "\n");
 };
 
-/** The server bundle: closure files under server/, plus server.mjs, hook.mjs, report.mjs, package.json. */
+/** The server bundle: closure files under server/, plus its entry files (server.mjs and the rest) and package.json. */
 export function writeServer(dir, version) {
   const c = closure(SERVER_ENTRIES);
   const bare = c.bare.filter((b) => b !== "better-sqlite3");
@@ -118,18 +123,33 @@ export function writeServer(dir, version) {
   fs.writeFileSync(path.join(dir, "report.mjs"), REPORT_MAIN);
   fs.writeFileSync(path.join(dir, "verify.mjs"), VERIFY_MAIN);
   fs.writeFileSync(path.join(dir, "packs.mjs"), PACKS_MAIN);
+  fs.writeFileSync(path.join(dir, "catalog.mjs"), CATALOG_MAIN);
   writeJson(path.join(dir, "package.json"), { name: PRODUCT.package, version, type: "module", private: true });
-  return c.files.length + 6;
+  return c.files.length + 7;
+}
+
+// The parts of the memory skill that only Claude Code gets (project setup): its `packs.mjs` path and
+// CLAUDE.md wording are wrong everywhere else, and a "set up" there would write a
+// file the host may never read. Each cut must be found, so a reworded skill can't ship them by accident.
+const CLAUDE_ONLY = [
+  [/Use when the user asks to set up, update or remove this plugin [^"]*?CLAUDE\.md\. Also use when /, "Use when "],
+  [/^## Set up, update or remove this plugin in a project\r?\n[\s\S]*?(?=^## )/m, ""],
+];
+export function withoutProjectSetup(text) {
+  return CLAUDE_ONLY.reduce((s, [cut, put]) => {
+    if (!cut.test(s)) throw new Error(`the memory skill has no part matching ${cut}: update CLAUDE_ONLY`);
+    return s.replace(cut, put);
+  }, text);
 }
 
 // The one public skill, from the repo's source only (never the user's skill library:
 // accepted skills are personal and stay out of public packages).
-function writeSkill(pluginDir) {
+function writeSkill(pluginDir, { claude }) {
   const dest = path.join(pluginDir, "skills", PRODUCT.skill);
   // SKILL.md only: nothing else in that folder (a local note) can reach a public package.
   for (const f of renderSkill("claude-code", path.dirname(SKILL)).filter((x) => x.path === "SKILL.md")) {
     fs.mkdirSync(path.dirname(path.join(dest, f.path)), { recursive: true });
-    fs.writeFileSync(path.join(dest, f.path), f.bytes);
+    fs.writeFileSync(path.join(dest, f.path), claude ? f.bytes : withoutProjectSetup(f.bytes.toString("utf8")));
   }
 }
 
@@ -181,13 +201,14 @@ export function writeVerifyPackSkills(pluginDir, { src = VERIFY_PACK_SRC, skills
  */
 export function writePackSkills(pluginDir, { root = REPO } = {}) {
   const written = [];
+  const { version } = JSON.parse(fs.readFileSync(path.join(REPO, "package", "package.json"), "utf8"));
   for (const skill of packSkills()) {
     const src = packSkillSource(root, skill);
     if (!src) throw new Error(`pack skill ${skill.name}: no ${skill.dir}/SKILL.md`);
     for (const f of readPackSkill(src)) {
       const dest = path.join(pluginDir, "skills", skill.name, f.path);
       fs.mkdirSync(path.dirname(dest), { recursive: true });
-      fs.writeFileSync(dest, f.text);
+      fs.writeFileSync(dest, stampVersion(f.text, version));
       written.push(`skills/${skill.name}/${f.path}`);
     }
   }
@@ -206,9 +227,18 @@ export function writeAgents(pluginDir, { src = AGENTS_SRC } = {}) {
   return written;
 }
 
-function writeCommon(pluginDir, version) {
-  writeSkill(pluginDir);
+// For a tree that reaches users through git: a CRLF checkout must not change the catalog's hashed files.
+const GIT_ATTRIBUTES = `# The catalog's data is checked against its hashes byte for byte: no end-of-line conversion on checkout.
+**/catalog/** text eol=lf
+*.gz binary
+`;
+
+function writeCommon(pluginDir, version, { claude = false } = {}) {
+  writeSkill(pluginDir, { claude });
   writeServer(path.join(pluginDir, "server"), version);
+  // The server lists the catalog's tools on every host, so every tree carries the data. The Claude
+  // Code plugin keeps it beside server/ (buildClaudeCode); the others keep it where server/ looks.
+  if (!claude) writeCatalogData(path.join(pluginDir, "server"));
   fs.copyFileSync(path.join(REPO, "LICENSE"), path.join(pluginDir, "LICENSE"));
 }
 
@@ -255,6 +285,8 @@ ${pinnedCommand("setup", version)}
 \`\`\`
 
 Until you run it, the plugin says so once a week at session start.
+
+Then, in a project, tell your agent: *set up the ${PRODUCT.package} plugin*. It shows you a short block for the project's CLAUDE.md that says when to search memory, plan, verify and wrap up, and adds it when you agree. The same sentence updates it; ask it to remove it any time.
 
 ## Commands
 
@@ -398,12 +430,14 @@ function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code",
       PreCompact: [{ hooks: [claudeHook_("pre.compact", 5)] }],
     },
   });
-  writeCommon(plugin, version);
+  writeCommon(plugin, version, { claude: true });
   writeCommandSkills(plugin, version);
   writeVerifyPackSkills(plugin);
   writeVerifyPackReferences(plugin);
   writePackSkills(plugin);
   writeAgents(plugin);
+  writeCatalogData(plugin);
+  fs.writeFileSync(path.join(root, ".gitattributes"), GIT_ATTRIBUTES);
   fs.writeFileSync(path.join(plugin, "README.md"), pluginReadme(version, hookForm));
   fs.writeFileSync(path.join(plugin, ".claude-plugin", "icon.png"), iconPng());
   fs.writeFileSync(
@@ -483,6 +517,7 @@ function buildGemini(out, version) {
   fs.mkdirSync(root, { recursive: true });
   fs.writeFileSync(path.join(root, "GEMINI.md"), GEMINI_MD);
   writeCommon(root, version);
+  fs.writeFileSync(path.join(root, ".gitattributes"), GIT_ATTRIBUTES);
   fs.writeFileSync(path.join(root, "README.md"), `# ${PRODUCT.package} for Gemini CLI\n\n\`\`\`\ngemini extensions install <this repository>\n\`\`\`\n\n${DESCRIPTION}\n\nGenerated from ${REPOSITORY} (version ${version}); don't edit here.\n`);
   return root;
 }

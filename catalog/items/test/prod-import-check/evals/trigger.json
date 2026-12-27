@@ -1,0 +1,12 @@
+{"schema": 1, "item": "prod-import-check", "cases": [
+  {"id": "f1", "q": "Tests pass on my machine but the deployed server crashes at startup saying a module cannot be found.", "expect": "find", "style": "symptom"},
+  {"id": "f2", "q": "List every place where runtime code imports a package that is only declared as a dev dependency.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Scan our third-party packages for known vulnerabilities and outdated versions.", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+  {"id": "f3", "q": "I want to be sure nothing breaks when the image installs without development packages.", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "Clone the repository into an empty folder and check that the setup instructions really work.", "expect": "not", "style": "near-miss", "competitor": "fresh-clone-smoke-test"},
+  {"id": "f4", "q": "Is any library our shipped code needs sitting in the wrong section of the manifest?", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "The compile step failed in CI with a type error, work out what broke it.", "expect": "not", "style": "near-miss", "competitor": "build-failure-triage"},
+  {"id": "f5", "q": "dev-only imports in production", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "uh it works locally but after the production install it says cannot find package can you check the imports", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Our front end bundle has grown a lot, find which imports are making it heavy.", "expect": "not", "style": "near-miss", "competitor": "bundle-size-budget"}
+]}

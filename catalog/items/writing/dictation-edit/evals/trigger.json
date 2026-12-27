@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "dictation-edit",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Clean up this voice note into a message I can send to my team",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "the speech tool garbled my command, work out what I am asking you to do and say it back first",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "dictation-restate"
+  },
+  {
+   "id": "f2",
+   "q": "I talked into my phone for two minutes and now it is one giant sentence with everything repeated",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "Write a cover note from scratch for this job, I have nothing drafted",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "application-note-templates"
+  },
+  {
+   "id": "f3",
+   "q": "Here is my rough spoken ramble, shape it into an answer for the application form",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "What parts should a message asking to move a deadline have, and in what order",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "message-shapes"
+  },
+  {
+   "id": "f4",
+   "q": "I want my own draft to read properly before it goes out, keeping what I meant",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "I need the wording to ask my reviewer a question about the blocked work",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "stakeholder-message"
+  },
+  {
+   "id": "f5",
+   "q": "tidy my draft",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n5",
+   "q": "Turn this rough idea into a prompt I can paste into an assistant",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agent-brief"
+  },
+  {
+   "id": "f6",
+   "q": "um so this is going to the landlord basically the heater is broken since monday and uh I want it fixed this week can you make it proper",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n6",
+   "q": "Build a card describing my writing voice from messages I have sent",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "voice-profile"
+  },
+  {
+   "id": "f7",
+   "q": "My dictated reply to the client has no paragraphs and wanders all over, make it sendable",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n7",
+   "q": "Run a check for padding and stock phrases on this finished article",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prose-check"
+  },
+  {
+   "id": "f8",
+   "q": "Fix the grammar and order in what I wrote below before I post it",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "Draft the README for our command line tool",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "write-doc"
+  },
+  {
+   "id": "f9",
+   "q": "Turn this dictated run-on into a short note",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n9",
+   "q": "Keep your answers to me short from now on, no long explanations",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "answer-depth"
+  },
+  {
+   "id": "f10",
+   "q": "Polish the text I spoke aloud so my friend can actually follow it",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n10",
+   "q": "I want narration audio generated from my finished script",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "tts-voiceover-craft"
+  }
+ ]
+}

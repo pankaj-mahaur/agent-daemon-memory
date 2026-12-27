@@ -1,0 +1,91 @@
+{
+  "also": [],
+  "category": "conduct",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you only ask a question, want to discuss first or float an idea, and files must stay untouched. Decides whether a message asks for an edit before any code is changed.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "talk-before-build",
+  "keywords": [
+    "discuss first",
+    "answer my question",
+    "leave my files alone",
+    "do not edit yet",
+    "only asked what you think",
+    "rewrote without being told",
+    "edit code only when you mean it",
+    "just a question",
+    "musing or an order",
+    "vague feedback",
+    "opinion only",
+    "unrequested changes"
+  ],
+  "kind": "rule",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "interviewing the user through a plan in depth",
+      "use": "grill"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "53ec3eff"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "agreements",
+  "summary": "Answer or discuss first, edit only when asked. Use when a message may not want code changes.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Talk before build",
+  "use_when": [
+    "you want code edited only when you actually mean it, and a question just answered",
+    "you want to discuss first and edit later",
+    "you asked what the assistant thought and it went ahead and rewrote the code",
+    "a message could be read as a musing or an order, and it should be checked before anything is touched"
+  ],
+  "version": 1
+}

@@ -1,0 +1,96 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you must change or restructure code that has no tests. Pins today's behaviour with characterization tests, then widens coverage outward from each change.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "verify_hint": "re-check query priority and mock server options in official documentation"
+  },
+  "gate": [],
+  "id": "test-backfill",
+  "keywords": [
+    "characterization tests",
+    "legacy code",
+    "untested module",
+    "seam",
+    "pin behaviour",
+    "before refactor",
+    "coverage"
+  ],
+  "kind": "workflow",
+  "needs": [
+    "shell",
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "test-first work on a new feature",
+      "use": "test-first-loop"
+    },
+    {
+      "text": "a reported bug with a reproduction",
+      "use": "regression-test-for-bug"
+    },
+    {
+      "text": "strengthening existing tests",
+      "use": "test-harden"
+    }
+  ],
+  "params": [
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "bb87bb4d"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "tdd-and-suites",
+  "summary": "Pin untested code with characterization tests before changing it. Use when old code has no tests.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Test backfill",
+  "use_when": [
+    "a module without tests must be modified",
+    "tests are wanted before a refactor"
+  ],
+  "version": 1
+}

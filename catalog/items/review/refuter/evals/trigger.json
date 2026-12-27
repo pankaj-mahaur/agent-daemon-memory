@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "refuter",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Try to disprove this finding before I spend time fixing it",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Review the whole pull request from security, performance and usability angles with scores",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "panel-review"
+  },
+  {
+   "id": "f2",
+   "q": "Play sceptic on one bug report: assume the code is fine and look for why",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Get several lenses to assess this architecture document and grade it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "panel-review"
+  },
+  {
+   "id": "f3",
+   "q": "A reviewer flagged a null crash in the parser, check if something upstream already prevents it",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Have a few reviewers each look at the onboarding copy and rate it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "panel-review"
+  },
+  {
+   "id": "f4",
+   "q": "I keep fixing reported issues that turn out to be impossible, screen this one first",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "I want the entire change judged by multiple critics, not one reader",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "panel-review"
+  },
+  {
+   "id": "f5",
+   "q": "The scanner says this query is injectable but I suspect the input is validated earlier",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "Score this research report across accuracy, clarity and completeness",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "panel-review"
+  },
+  {
+   "id": "f6",
+   "q": "I need a yes or no on whether this single alleged defect really stands",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "Several perspectives on the migration plan please, with a rating from each",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "panel-review"
+  },
+  {
+   "id": "f7",
+   "q": "is this finding real",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "Look over all of my release notes and score them from different viewpoints",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "panel-review"
+  },
+  {
+   "id": "f8",
+   "q": "um can you take that one claim about the cache going stale and see if it actually holds up",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n8",
+   "q": "Find what different specialists would object to in this proposal as a whole",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "panel-review"
+  },
+  {
+   "id": "f9",
+   "q": "Cross-examine the statement that our plan has no fallback, against the passage it quotes",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "Assemble a set of reviewers for the new landing page draft",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "panel-review"
+  },
+  {
+   "id": "f10",
+   "q": "Confirm or reject this one claim with file and line evidence",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Grade this deliverable from several angles",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "panel-review"
+  }
+ ]
+}

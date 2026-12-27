@@ -1,0 +1,16 @@
+{
+  "about": "a storefront",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"stripe\":\"1.0.0\"}}\n",
+    "README.md": "An online store with a checkout page.\n",
+    "src/cart.js": "\n"
+  },
+  "expect": {
+    "stack": ["javascript","node"],
+    "field": ["ecommerce","software"],
+    "unconfirmed": ["ecommerce"],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline", "node", "ecommerce"]
+  }
+}

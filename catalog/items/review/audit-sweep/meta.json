@@ -1,0 +1,92 @@
+{
+  "category": "review",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[trigger] Found-by words rewritten; guard trial moved to a disposable copy with a restore.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "typed",
+  "description": "Use for fixing all audit, review, pen test, lint run or dependency backlog findings: highest severity first, one concern per commit, each fixed, deferred or declined in a progress file. Typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "audit-sweep",
+  "keywords": [
+    "fix all findings",
+    "fix everything in the report",
+    "address the review comments",
+    "close out audit findings",
+    "pen test results",
+    "clean up lint warnings",
+    "work through the list",
+    "burn down the backlog",
+    "fix the vulnerabilities found",
+    "make the project production-grade"
+  ],
+  "kind": "preset",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "finding the problems in the first place",
+      "use": "final-review"
+    },
+    {
+      "text": "one advisory that needs an affected-or-not answer",
+      "use": "security-advisory-triage"
+    },
+    {
+      "text": "splitting messy feedback into separate asks",
+      "use": "feedback-intake"
+    }
+  ],
+  "params": [],
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "df5b5ad5"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "audits",
+  "summary": "Work through a list of known problems and fix them all, one by one. Use when a report has open issues.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Fix all findings from an audit or review report",
+  "use_when": [
+    "an audit, pen test, code review, lint run or dependency backlog left a list of issues to fix",
+    "you have a report or a long list of bugs and want each one fixed, worst first, until none is open",
+    "a reviewer left many comments and each has to be addressed, put off or turned down with a reason",
+    "listed problems keep coming back because nobody tracked which were fixed"
+  ],
+  "version": 2
+}

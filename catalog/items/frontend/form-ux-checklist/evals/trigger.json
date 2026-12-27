@@ -1,0 +1,82 @@
+{
+ "schema": 1,
+ "item": "form-ux-checklist",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Review my web form against a usability checklist.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "People abandon our signup because error messages appear in odd places and their typing gets wiped.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n1",
+   "q": "Our editor autosaves drafts and keeps triggering notification emails, what rules should autosave follow?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "form-autosave-contract"
+  },
+  {
+   "id": "f3",
+   "q": "What should inputs, validation messages and the send button do so filling this in feels painless?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Give me the accessible markup recipe for a custom toggle button and focus ring.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ui-control-recipes"
+  },
+  {
+   "id": "f4",
+   "q": "I want a contact form that users can complete on the first try.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f5",
+   "q": "form ux checks",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n3",
+   "q": "Which WCAG 2.2 criterion covers this focus finding in my component?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "a11y-wcag-reference"
+  },
+  {
+   "id": "f6",
+   "q": "um grammar extension bubbles are covering our text boxes what should the form do about that",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f7",
+   "q": "Clicking the submit button twice creates duplicate records and the delete button fires with no warning step.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f8",
+   "q": "Go over labels, autofill hints and destructive actions on this settings page's fields.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "Walk every loading and empty state for the table that reads from the server.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ui-states-checklist"
+  }
+ ]
+}

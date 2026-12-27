@@ -1,0 +1,84 @@
+{
+ "schema": 1,
+ "item": "facts-recheck",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "we release tomorrow, are the numbers in the docs still right?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "rewrite the readme so it reads better",
+   "expect": "not",
+   "style": "near-miss", "competitor": "write-doc"
+  },
+  {
+   "id": "f2",
+   "q": "bumped the version, check the docs don't still say the old one",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n2",
+   "q": "compare the whole architecture doc with what the code actually does",
+   "expect": "not",
+   "style": "near-miss", "competitor": "docs-reality-test"
+  },
+  {
+   "id": "f3",
+   "q": "i renamed a few files, verify the paths mentioned in the documentation",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n3",
+   "q": "sync the agent instruction files with each other",
+   "expect": "not",
+   "style": "near-miss", "competitor": "instruction-file"
+  },
+  {
+   "id": "f4",
+   "q": "are the commands in the readme still current",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n4",
+   "q": "check for broken links on the website",
+   "expect": "not",
+   "style": "near-miss", "competitor": "seo-sweep"
+  },
+  {
+   "id": "f5",
+   "q": "prove the counts stated in our docs are up to date and propose line fixes",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n5",
+   "q": "fact check this blog post about history",
+   "expect": "not",
+   "style": "direct", "competitor": "claim-check"
+  },
+  {
+   "id": "f6",
+   "q": "removed a module, are any documented facts stale now",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n6",
+   "q": "bump the version number and write the changelog",
+   "expect": "not",
+   "style": "direct", "competitor": "release-cut"
+  },
+  {
+   "id": "f7",
+   "q": "recheck the figures we registered against their sources before shipping",
+   "expect": "find",
+   "style": "direct"
+  }
+ ]
+}

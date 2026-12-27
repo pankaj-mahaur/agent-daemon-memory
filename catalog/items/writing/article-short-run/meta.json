@@ -1,0 +1,111 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you want to write a blog post or short article from a topic, bullet points or rough notes, quickly and with no heavy process, or tidy a short draft once. Unsupported claims get marked.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "article-short-run",
+  "keywords": [
+    "write a blog post",
+    "write a short article",
+    "turn notes into a post",
+    "bullet points to article",
+    "quick blog post",
+    "quick write-up",
+    "short tutorial post",
+    "tidy up my post",
+    "publish today"
+  ],
+  "kind": "preset",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a high-stakes piece with claims that need approval",
+      "use": "article-pipeline"
+    },
+    {
+      "text": "a message or post in your own voice",
+      "use": "draft-in-voice"
+    },
+    {
+      "text": "one newsletter issue",
+      "use": "newsletter-issue"
+    },
+    {
+      "text": "a sales page with calls to action",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "932858c0"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "article-pipeline",
+      "note": "use for a long or high-stakes piece that needs full checking"
+    },
+    {
+      "id": "draft-in-voice",
+      "note": "use for a message or post that must sound like you"
+    },
+    {
+      "id": "newsletter-issue",
+      "note": "use when collected links have to become one issue"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "long-form-and-reports",
+  "summary": "Write a short blog post or article from notes, with one edit. Use when stakes are low. Not for high-stakes pieces, use article-pipeline.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Short article or blog post",
+  "use_when": [
+    "write a blog post about something we did, from a few bullet points",
+    "turn my rough notes into a readable article I can publish today",
+    "knock out a quick write-up or tutorial without a long review process",
+    "tidy up a short draft of a post with one light edit, not a rewrite"
+  ],
+  "version": 1
+}

@@ -1,0 +1,89 @@
+{
+ "schema": 1,
+ "item": "checklist-harness",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "I have a list of a hundred and twenty pages to proofread, it will take several sessions, set up tracking",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "how do I keep a long job with a fixed set of entries going across separate chats without losing my place",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "implement these app features one at a time, each with a runnable test that proves it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "feature-list-run"
+  },
+  {
+   "id": "f3",
+   "q": "every new session redoes entries I already finished and skips others",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "resumable checklist for long work",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n2",
+   "q": "work through the software feature backlog and only mark one done when its script passes",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "feature-list-run"
+  },
+  {
+   "id": "f5",
+   "q": "I want to get through all the catalogue records over the coming week with nothing marked done that is not",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f6",
+   "q": "so there are like ninety suppliers to look up and we will not finish today, how should we organise it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f7",
+   "q": "set up a progress file that a fresh session can read and continue from, one independent item at a time",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "run my endpoint list with a test command deciding pass or fail for each",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "feature-list-run"
+  },
+  {
+   "id": "f8",
+   "q": "the migration of two hundred help articles keeps restarting from the top after each break",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "keep building the next failing feature until the check script is green",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "feature-list-run"
+  },
+  {
+   "id": "n5",
+   "q": "add a dark mode and export feature, verified by the test suite, one per session",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "feature-list-run"
+  }
+ ]
+}

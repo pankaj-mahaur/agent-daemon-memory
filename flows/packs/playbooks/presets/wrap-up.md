@@ -44,7 +44,7 @@ git push -u origin <branch>
 
 ## Done means
 
-Docs match the code, lessons are proposed or consciously dropped, the tree state is stated, and a new session tomorrow can start from the handoff alone.
+Docs match the code, lessons are proposed or consciously dropped, the tree state is stated, and a new session tomorrow can start from the handoff alone. Lessons worth keeping leave through this wrap-up.
 
 ## Failure modes
 

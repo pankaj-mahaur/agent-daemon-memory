@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "draft-in-voice",
+  "cases": [
+    {"id": "f1", "q": "write my application note for this role so it sounds like me and not a robot", "expect": "find", "style": "goal"},
+    {"id": "f2", "q": "i dictated this whole thing, make it proper english but dont change how i talk", "expect": "find", "style": "dictated"},
+    {"id": "f3", "q": "this draft sounds like AI wrote it, redo it the way i would say it", "expect": "find", "style": "symptom"},
+    {"id": "f4", "q": "write an outreach message from me to a founder, use my old messages for the tone", "expect": "find", "style": "direct"},
+    {"id": "f5", "q": "rewrite my profile bio so it still reads like my own writing", "expect": "find", "style": "paraphrase"},
+    {"id": "f6", "q": "fix grammar only in this post, keep my words", "expect": "find", "style": "terse"},
+    {"id": "f7", "q": "too long, and it doesn't sound like me. try again", "expect": "find", "style": "symptom"},
+    {"id": "f8", "q": "i want to post this under my name, here is my rough typing, improve it", "expect": "find", "style": "terse"},
+    {"id": "f9", "q": "ghostwrite a short post about my side project in my style", "expect": "find", "style": "paraphrase"},
+    {"id": "f10", "q": "here are three things i wrote earlier, now write the new intro the same way", "expect": "find", "style": "paraphrase"},
+    {"id": "n1", "q": "what should i msg the client about the delay, keep it short and simple", "expect": "not", "style": "near-miss", "competitor": "stakeholder-message"},
+    {"id": "n2", "q": "tell my manager the task is finished, give me the text", "expect": "not", "style": "near-miss", "competitor": "stakeholder-message"},
+    {"id": "n3", "q": "turn my talk transcript into a full tutorial article", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+    {"id": "n4", "q": "make this week's newsletter from my saved links", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+    {"id": "n5", "q": "put this cover note into french for our overseas office", "expect": "not", "style": "near-miss", "competitor": "stakeholder-message"},
+    {"id": "n6", "q": "make the error messages in the app friendlier", "expect": "not", "style": "near-miss", "competitor": "stakeholder-message"},
+    {"id": "n7", "q": "i dictated a task for you, just understand it and do it", "expect": "not", "style": "near-miss", "competitor": "stakeholder-message"},
+    {"id": "n8", "q": "write the product page copy for our pricing section", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+    {"id": "n9", "q": "run the tests and tell me which ones fail", "expect": "not", "style": "direct", "competitor": "stakeholder-message"},
+    {"id": "n10", "q": "resize these images to 800px wide", "expect": "not", "style": "direct", "competitor": "stakeholder-message"}
+  ]
+}

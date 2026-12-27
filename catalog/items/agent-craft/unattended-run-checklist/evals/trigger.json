@@ -1,0 +1,14 @@
+{"schema": 1, "item": "unattended-run-checklist", "cases": [
+  {"id": "f1", "q": "Give me the checklist for leaving an agent running overnight with nobody watching.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Write down which actions the agent may take on its own and which ones it has to ask me about.", "expect": "not", "style": "near-miss", "competitor": "autonomy-contract"},
+  {"id": "f2", "q": "I am about to go to bed and want this job to keep going safely until morning. What should be in place?", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "Where should the loop keep its progress so the next round knows what was already done?", "expect": "not", "style": "near-miss", "competitor": "loop-state"},
+  {"id": "f3", "q": "Before I step away for several hours, what do I need to verify so the work does not stall or wreck something?", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "overnight run preflight list", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "Set up standing limits on which folders and commands the agent is never allowed to touch.", "expect": "not", "style": "near-miss", "competitor": "autonomy-contract"},
+  {"id": "f5", "q": "Last time I came back and the job had sat for hours waiting on a prompt nobody saw.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "okay so I will be away all weekend and the thing should just keep working, what do I check first", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Log every step of this long run with its result so I can read the history later.", "expect": "not", "style": "near-miss", "competitor": "progress-log"},
+  {"id": "f7", "q": "Is there a list to go through before starting work that no human will supervise?", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "My background job ran all night, burned through the budget and produced nothing useful.", "expect": "find", "style": "symptom"}
+]}

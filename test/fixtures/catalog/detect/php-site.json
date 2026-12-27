@@ -1,0 +1,16 @@
+{
+  "about": "a PHP site",
+  "files": {
+    "composer.json": "{}\n",
+    "wp-config.php": "\n",
+    "index.php": "\n"
+  },
+  "expect": {
+    "stack": ["php"],
+    "field": ["software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

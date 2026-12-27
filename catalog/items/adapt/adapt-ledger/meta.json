@@ -1,0 +1,89 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when fitting a coding agent's setup to a project takes several sessions. A short ledger of stage, next action, artifact versions, profile revision and parked gaps.",
+  "eval": {
+    "cases": 15,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "adapt-ledger",
+  "keywords": [
+    "adaptation ledger",
+    "setup progress",
+    "resume setup",
+    "profile revision",
+    "parked gaps",
+    "multi-session setup"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "handing over unfinished feature work",
+      "use": "handoff-notes"
+    },
+    {
+      "text": "permanent project documentation or a session diary",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "97970636"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "maintain",
+  "summary": "Ledger for a multi-session agent setup. Use when fitting it to a project spans sessions.",
+  "tags": {
+    "field": [
+      "software",
+      "ai-apps"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Setup adaptation ledger",
+  "use_when": [
+    "a staged setup of a project cannot finish in one sitting",
+    "a setup session is closing and progress must be recorded",
+    "a refresh or tune-up needs to know what was produced against which commit"
+  ],
+  "version": 1
+}

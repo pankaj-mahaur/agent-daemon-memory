@@ -1,0 +1,17 @@
+{
+  "about": "a field-only repository: a novel",
+  "files": {
+    "README.md": "A novel in progress. Each chapter is a draft.\n",
+    "chapters/one.md": "\n",
+    "chapters/two.md": "\n",
+    "chapters/three.md": "\n"
+  },
+  "expect": {
+    "stack": ["markdown"],
+    "field": ["writing"],
+    "unconfirmed": ["writing"],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline", "writing"]
+  }
+}

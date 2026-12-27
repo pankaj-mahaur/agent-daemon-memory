@@ -1,0 +1,87 @@
+{
+  "category": "workspace",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a script, container entrypoint or git hook fails on Linux or CI with a carriage return error, is written on Windows to run elsewhere, or you must prove a commit holds LF.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "verify_hint": "check eol and renormalize behaviour against the gitattributes manual"
+  },
+  "gate": [],
+  "id": "line-endings-lf",
+  "keywords": [
+    "crlf",
+    "lf",
+    "bad interpreter",
+    "$'\\r': command not found",
+    "gitattributes",
+    "renormalize"
+  ],
+  "kind": "rule",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "rewriting a command for another shell or fixing quoting",
+      "use": "windows-safe-commands"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "5c949ae6"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "shell-and-os",
+  "summary": "Keep scripts, entrypoints and hooks LF. Use when a script fails on Linux with a \\r error.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "stack",
+    "stack": [
+      "git",
+      "bash",
+      "windows"
+    ]
+  },
+  "tier": "curated",
+  "title": "LF line endings for executed files",
+  "use_when": [
+    "a script, entrypoint or hook runs on Windows but fails on Linux, in CI or in a container",
+    "an error mentions \\r or a bad interpreter",
+    "a script written on Windows will run on Linux",
+    "you must prove which line endings a commit holds"
+  ],
+  "version": 1
+}

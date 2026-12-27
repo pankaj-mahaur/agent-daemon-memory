@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "git-write-gates",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Set a rule that commits, pushes and history rewrites happen only on my word.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Treat anything that writes to the repository history or the remote as needing my go ahead each time.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "I found three commits on my branch that I never asked you to make.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "You pushed to the shared remote while I was still reviewing the diff locally.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "Saying yes to one commit should not count as permission for the next push or merge.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "I want to stay the only person who decides when changes leave my machine.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f7",
+   "q": "gate git writes",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f8",
+   "q": "A rebase rewrote my branch overnight and I had not wanted any history touched.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f9",
+   "q": "listen I do not want you committing or pushing anything unless I tell you to right then, make that stick",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f10",
+   "q": "Add standing instructions that restrict git commit and push to explicit requests.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Commit these changes with a good message and push the branch now.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "commit-ship"
+  },
+  {
+   "id": "n2",
+   "q": "What naming should our branches follow and how should commit messages be written?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "git-branching-and-commits"
+  },
+  {
+   "id": "n3",
+   "q": "Install a pre-commit hook that runs the formatter and the linter.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "git-hooks-starter"
+  },
+  {
+   "id": "n4",
+   "q": "Write me a guard script that blocks dangerous shell commands like recursive delete.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "guard-recipes"
+  },
+  {
+   "id": "n5",
+   "q": "Go through my open branches and stashes and tell me what is safe to remove.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "repo-triage"
+  },
+  {
+   "id": "n6",
+   "q": "Draw the line on every kind of action you may take alone in this project, not only version control.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "autonomy-contract"
+  },
+  {
+   "id": "n7",
+   "q": "Before you delete those old files, run through what makes a deletion safe.",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "safe-file-deletion-checklist"
+  },
+  {
+   "id": "n8",
+   "q": "How should we credit outside contributors in commits and the changelog?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "contributor-credit-rules"
+  },
+  {
+   "id": "n9",
+   "q": "I think an access token got committed last week, help me work out what to do first.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "credential-triage-checklist"
+  },
+  {
+   "id": "n10",
+   "q": "Set up fences around the folders you must never edit and the standing orders for this repo.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "read-only-mechanical-fence"
+  }
+]
+}

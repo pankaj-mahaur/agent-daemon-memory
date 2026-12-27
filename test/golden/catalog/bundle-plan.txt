@@ -1,0 +1,11 @@
+catalog plan --bundle orchard-set --scope project
+  write .claude/skills/orchard-check/SKILL.md (281)  typed
+  write .claude/skills/orchard-walk/SKILL.md (328)  typed
+  write docs/templates/basket-note.md (106)
+  crate-rule: rule: place it yourself, `catalog use crate-rule --out docs/rules/crate-rule.md`, and add "Follow docs/rules/crate-rule.md." to your instruction file.
+  requires: none
+  listing: +0 characters; project and user listed total 0 of 1200
+  conflicts: none
+  licence: MIT own
+  needs: none
+  rollback: catalog uninstall orchard-check orchard-walk basket-note --scope project --host claude-code

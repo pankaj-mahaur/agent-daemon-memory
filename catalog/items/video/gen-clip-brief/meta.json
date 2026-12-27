@@ -1,0 +1,100 @@
+{
+  "category": "video",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when someone wants an AI video, clip or talking presenter and the request is still vague. Sorts the kind, settles consent and cost, and returns a short brief to approve.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "gen-clip-brief",
+  "keywords": [
+    "make me a video",
+    "ai video",
+    "promo video",
+    "talking presenter",
+    "lip sync",
+    "video brief",
+    "avatar video",
+    "text to video",
+    "before spending credits",
+    "spokesperson video"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "image-prompt-director",
+      "video-prompt-director"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "writing the motion prompt for a shot that is already briefed",
+      "use": "video-prompt-director"
+    },
+    {
+      "text": "writing the prompt for a still image",
+      "use": "image-prompt-director"
+    },
+    {
+      "text": "producing a whole short from topic to upload",
+      "use": "video-pipeline"
+    },
+    {
+      "text": "building a narrated explainer from generated assets",
+      "use": "ai-explainer-video"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "e48bfa22"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "video-craft",
+  "summary": "Pin down a video idea before generating it. Use when asked to make an AI video or clip.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Brief a generated video before making it",
+  "use_when": [
+    "help me make a short promo, ad or explainer video with AI, but the idea is still one vague sentence",
+    "you want to agree what the clip should show before any credits are spent generating it",
+    "the first generated video was nothing like what you meant, because the idea was never pinned down",
+    "a talking presenter or avatar video needs a script, a voice and a face agreed before anything is paid for"
+  ],
+  "version": 1
+}

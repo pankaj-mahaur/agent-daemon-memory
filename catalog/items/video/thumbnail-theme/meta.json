@@ -1,0 +1,80 @@
+{
+  "category": "video",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when video covers of one channel should share a look and a composer script or design step needs colours, fonts, margin and hook limits in one JSON file.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "thumbnail-theme",
+  "keywords": [
+    "thumbnail theme",
+    "cover style",
+    "theme json",
+    "channel look",
+    "cover fonts"
+  ],
+  "kind": "template",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "designing or producing a single cover",
+      "use": null
+    },
+    {
+      "text": "a logo or a whole brand identity",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "c7d22e2f"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "post-and-delivery",
+  "summary": "Theme file for consistent video covers. Use when a channel's cover look has to be fixed once.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Thumbnail theme",
+  "use_when": [
+    "covers of one channel drift in colour, font or layout",
+    "a cover composer needs its palette, fonts and limits in one file"
+  ],
+  "version": 1
+}

@@ -1,0 +1,160 @@
+{
+  "schema": 1,
+  "id": "launch-week",
+  "title": "Launch week",
+  "summary": "Launch a product: positioning, plan, landing page, honest copy, posts, emails, listings, tracking and the review after.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "marketing",
+      "ecommerce",
+      "software"
+    ]
+  },
+  "members": [
+    {
+      "id": "positioning-card",
+      "why": "agree buyers, offer and why it matters"
+    },
+    {
+      "id": "competitor-profile",
+      "why": "look up rivals' prices and wording",
+      "on_demand": true
+    },
+    {
+      "id": "launch-plan",
+      "why": "plan the launch by date"
+    },
+    {
+      "id": "tracking-plan",
+      "why": "decide what to measure first"
+    },
+    {
+      "id": "content-calendar",
+      "why": "give each post a date and owner"
+    },
+    {
+      "id": "ad-campaign",
+      "why": "plan paid ads with a budget, on paper",
+      "on_demand": true
+    },
+    {
+      "id": "landing-page-build",
+      "why": "build the offer's page, copy first"
+    },
+    {
+      "id": "social-week",
+      "why": "draft the week's posts",
+      "on_demand": true
+    },
+    {
+      "id": "email-lifecycle",
+      "why": "write emails for new sign-ups",
+      "on_demand": true
+    },
+    {
+      "id": "dark-pattern-guard",
+      "why": "keep popups and prices free of tricks"
+    },
+    {
+      "id": "claim-check",
+      "why": "verify claims before they are public"
+    },
+    {
+      "id": "edit-sweeps",
+      "why": "edit the launch copy in rounds",
+      "on_demand": true
+    },
+    {
+      "id": "cro-audit",
+      "why": "find why visitors do not sign up",
+      "on_demand": true
+    },
+    {
+      "id": "directory-submissions",
+      "why": "prepare and track listings",
+      "on_demand": true
+    },
+    {
+      "id": "growth-review",
+      "why": "review results and pick actions"
+    },
+    {
+      "id": "channel-pack",
+      "why": "turn the idea into drafts per channel"
+    },
+    {
+      "id": "crosspost-adapt",
+      "why": "reuse the announcement elsewhere",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1,
+  "steps": [
+    {
+      "n": 1,
+      "member": "positioning-card",
+      "in": "the product",
+      "out": "buyers, offer and reason on one page",
+      "stop": "one wording is accepted"
+    },
+    {
+      "n": 2,
+      "member": "launch-plan",
+      "in": "the positioning and a date",
+      "out": "a dated plan",
+      "stop": "each task has an owner and a day"
+    },
+    {
+      "n": 3,
+      "member": "landing-page-build",
+      "in": "the positioning",
+      "out": "a live-ready page",
+      "stop": "offer and signup work in a browser"
+    },
+    {
+      "n": 4,
+      "member": "tracking-plan",
+      "in": "the plan",
+      "out": "events and campaign tags",
+      "stop": "each number is tied to a decision"
+    },
+    {
+      "n": 5,
+      "member": "channel-pack",
+      "in": "the announcement idea",
+      "out": "drafts per channel",
+      "stop": "each draft is approved or cut"
+    },
+    {
+      "n": 6,
+      "member": "claim-check",
+      "in": "all public copy",
+      "out": "claims verified",
+      "stop": "no unverified claim remains"
+    },
+    {
+      "n": 7,
+      "member": "directory-submissions",
+      "in": "the page and copy",
+      "out": "listings ready",
+      "stop": "each listing is tracked",
+      "optional": true
+    },
+    {
+      "n": 8,
+      "member": "growth-review",
+      "in": "the week's numbers",
+      "out": "three next actions",
+      "stop": "the actions are chosen"
+    }
+  ]
+}

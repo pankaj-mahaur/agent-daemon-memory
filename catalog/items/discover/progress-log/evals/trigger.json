@@ -1,0 +1,16 @@
+{"schema": 1, "item": "progress-log", "cases": [
+  {"id": "f1", "q": "I need a file format that shows what is finished, what is underway and what is left", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "give me a skeleton for tracking the state of a long build across several sittings", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "write the entry for today's coding session with the files we changed", "expect": "not", "style": "near-miss", "competitor": "session-log"},
+  {"id": "f3", "q": "halfway through a migration I can no longer tell which pieces are actually finished", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "the release just went out, log it and sync my notes for the day", "expect": "not", "style": "near-miss", "competitor": "daily-log"},
+  {"id": "f4", "q": "okay so set me up a running file where done items and the remaining ones are listed", "expect": "find", "style": "dictated"},
+  {"id": "f5", "q": "done, doing, to do file", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "how far along are we on this and what is left to do", "expect": "not", "style": "near-miss", "competitor": "progress-check"},
+  {"id": "f6", "q": "I want failures that existed before my change noted apart from my own work", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "write a note for the person who takes over this work tomorrow", "expect": "not", "style": "near-miss", "competitor": "handoff-notes"},
+  {"id": "f7", "q": "template for recording completed and remaining work on a multi step task", "expect": "find", "style": "direct"},
+  {"id": "n5", "q": "the autonomous loop needs a file that holds its counters and stop condition between iterations", "expect": "not", "style": "near-miss", "competitor": "loop-state"},
+  {"id": "f8", "q": "a checklist document that survives a restart and says where the job stands", "expect": "find", "style": "paraphrase"},
+  {"id": "n6", "q": "production is down, start recording what we see and do", "expect": "not", "style": "near-miss", "competitor": "incident-log"}
+]}

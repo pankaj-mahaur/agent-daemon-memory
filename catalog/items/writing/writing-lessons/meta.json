@@ -1,0 +1,73 @@
+{
+  "also": [],
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a draft or cleaned speech-to-text message for someone is still too long, sounds like AI or not like them. Read what usually goes wrong before sending it.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "writing-lessons",
+  "keywords": [
+    "sounds like ai",
+    "too long",
+    "own words",
+    "rewrite",
+    "ghostwriting",
+    "drafting pitfalls",
+    "past mistakes",
+    "still too long",
+    "before sending",
+    "speech to text cleanup",
+    "rejected draft"
+  ],
+  "kind": "learning",
+  "links": {},
+  "needs": [],
+  "params": [],
+  "parent": "draft-in-voice",
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "14a53be8"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "voice-and-style",
+  "summary": "Lessons from rejected drafts: too long, AI-sounding, meaning changed. Use when drafts bounce.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Writing lessons",
+  "version": 1
+}

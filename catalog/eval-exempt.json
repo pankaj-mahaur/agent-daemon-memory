@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "items": [
+    {
+      "id": "bake-off",
+      "reason": "It shipped before the catalog did, and several rounds of rewording did not get it to its share. Kept by decision of 2026-12-27."
+    },
+    {
+      "id": "bearings",
+      "reason": "It shipped before the catalog did, and several rounds of rewording did not get it to its share. Kept by decision of 2026-12-27."
+    },
+    {
+      "id": "competitor-teardown",
+      "reason": "It shipped before the catalog did, and several rounds of rewording did not get it to its share. Kept by decision of 2026-12-27."
+    },
+    {
+      "id": "final-review",
+      "reason": "It shipped before the catalog did, and several rounds of rewording did not get it to its share. Kept by decision of 2026-12-27."
+    },
+    {
+      "id": "layman-debrief",
+      "reason": "It shipped before the catalog did, and several rounds of rewording did not get it to its share. Kept by decision of 2026-12-27."
+    },
+    {
+      "id": "spike",
+      "reason": "It shipped before the catalog did, and several rounds of rewording did not get it to its share. Kept by decision of 2026-12-27."
+    }
+  ]
+}

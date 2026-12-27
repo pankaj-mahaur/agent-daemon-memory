@@ -1,0 +1,104 @@
+{
+  "also": [],
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when bulk or app email lands in spam or bounces, or before a first large send. Gives the authentication records, Gmail thresholds, unsubscribe headers and warm-up steps.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 180,
+    "verified_against": [
+      {
+        "range": "2026-12",
+        "what": "Google email sender guidelines"
+      },
+      {
+        "range": "one-click unsubscribe",
+        "what": "RFC 8058"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "email-deliverability-basics",
+  "keywords": [
+    "deliverability",
+    "spf",
+    "dkim",
+    "dmarc",
+    "list-unsubscribe",
+    "spam rate",
+    "warm-up",
+    "bounce"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "email-lifecycle"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "planning which emails to send and when",
+      "use": "email-lifecycle"
+    },
+    {
+      "text": "getting consent law advice for a country",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "c1a9f404"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "lifecycle-and-retention",
+  "summary": "SPF, DKIM, DMARC, unsubscribe headers, list hygiene and warm-up. Use when mail lands in spam.",
+  "tags": {
+    "field": [
+      "marketing",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Email deliverability basics",
+  "use_when": [
+    "marketing or product email is going to spam or being rejected",
+    "a new sending domain or address is about to send its first campaign",
+    "one-click unsubscribe headers need to be added or checked"
+  ],
+  "version": 1
+}

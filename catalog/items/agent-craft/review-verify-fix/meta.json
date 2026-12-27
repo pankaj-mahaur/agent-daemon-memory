@@ -1,0 +1,100 @@
+{
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a wide set of pages, forms, routes or files no longer agrees with a reference: agents report findings, others try to refute them, then what survives is fixed and re-measured.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "review-verify-fix",
+  "keywords": [
+    "drifted from spec",
+    "match the reference",
+    "false alarms",
+    "bogus findings",
+    "bunch of agents",
+    "audit and fix",
+    "all pages",
+    "all forms",
+    "all routes",
+    "parity pass",
+    "hardening sweep",
+    "verify findings"
+  ],
+  "kind": "preset",
+  "needs": [
+    "subagents",
+    "shell",
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "reviewing and fixing one diff",
+      "use": null
+    },
+    {
+      "text": "disproving a single claim",
+      "use": "claim-breaker"
+    },
+    {
+      "text": "a read-only sweep with no fixes",
+      "use": "audit-discover"
+    }
+  ],
+  "params": [
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "60b54eb2"
+    ],
+    "origin": "merged",
+    "parents": 5,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "loops",
+  "summary": "Audit many files against a reference and fix what holds up. Use when the pass is wide.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Review, verify, fix",
+  "use_when": [
+    "many pages, forms or routes have to be checked against a spec or reference and then actually fixed",
+    "an earlier review left a long list of problems, some bogus, that nobody has fixed",
+    "a hardening or parity sweep spans many files or surfaces"
+  ],
+  "version": 1
+}

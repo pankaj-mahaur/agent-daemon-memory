@@ -1,0 +1,96 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[content] Words it is found by rewritten; steps unchanged.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "listed",
+  "description": "Use for git worktrees and branch housekeeping: create one for a task, merge new main into it, remove it and its branch once the PR is merged, or list what is open.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "worktree-lifecycle",
+  "keywords": [
+    "create a worktree",
+    "remove worktree",
+    "clean up worktrees",
+    "list worktrees",
+    "delete merged branch",
+    "pr is merged",
+    "pull main",
+    "second checkout",
+    "two branches at once",
+    "sync with main",
+    "git worktree"
+  ],
+  "kind": "skill",
+  "needs": [
+    "git",
+    "shell",
+    "worktrees"
+  ],
+  "not_for": [
+    {
+      "text": "commit and push habits",
+      "use": "git-etiquette"
+    },
+    {
+      "text": "undoing a git mistake",
+      "use": "git-accident-recovery"
+    },
+    {
+      "text": "splitting one job among several agents on separate branches",
+      "use": "lanes"
+    }
+  ],
+  "params": [],
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "1a476dae"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "git-and-worktrees",
+  "summary": "Create, update, list and remove git worktrees without losing work. Use when branches run side by side.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Git worktree setup and cleanup",
+  "use_when": [
+    "create a new worktree so this task does not disturb your current checkout or another agent",
+    "the pull request is merged: pull main, remove the old worktree and delete its local branch",
+    "list the open worktrees and say which ones are safe to delete",
+    "bring the latest main into a feature branch that lives in its own worktree"
+  ],
+  "version": 2
+}

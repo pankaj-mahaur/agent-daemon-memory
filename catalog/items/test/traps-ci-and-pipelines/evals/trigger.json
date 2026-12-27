@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "traps-ci-and-pipelines",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "In what ways can a build job report success even though something inside it failed?",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f2",
+      "q": "What should I watch out for before trusting a green check mark on a pull request?",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f3",
+      "q": "Piping test output into another command hid the exit code. What other mistakes like that exist?",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f4",
+      "q": "List the ways automated run results can mislead, such as skipped jobs counted as passing.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f5",
+      "q": "Everything showed green but the tests had never actually executed.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f6",
+      "q": "The deploy went ahead although one step errored, and the summary still said passed.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f7",
+      "q": "I want to be sure a passing run really means the checks ran.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "f8",
+      "q": "false green pipeline pitfalls",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f9",
+      "q": "um our workflow says success but I am pretty sure half of it got skipped what usually does that",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "f10",
+      "q": "Which habits make a shell step swallow errors and still exit cleanly on the runner?",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n1",
+      "q": "Our hosted build is red on tests that pass locally. Which known failure patterns fit?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "ci-test-failure-patterns"
+    },
+    {
+      "id": "n2",
+      "q": "The deploy job fails on the runner with a permission error. Help me debug it.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "ci-deploy-debug"
+    },
+    {
+      "id": "n3",
+      "q": "Review our whole workflow configuration for slow, redundant or risky steps.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "ci-pipeline-audit"
+    },
+    {
+      "id": "n4",
+      "q": "We have no automation yet. Give me a starter workflow for lint and tests.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "ci-pipeline-starter"
+    },
+    {
+      "id": "n5",
+      "q": "The version tag exists but users still get the old package. What release state confusions cause that?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "deploy-safely"
+    },
+    {
+      "id": "n6",
+      "q": "The compile step errored out with a huge log. Classify what broke.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "build-failure-triage"
+    },
+    {
+      "id": "n7",
+      "q": "A screenshot looked right but the page was broken for users. What visual checking mistakes happen?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "traps-ui-and-media"
+    },
+    {
+      "id": "n8",
+      "q": "Our security scan says clean. What could make that conclusion wrong?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "traps-security-verification"
+    },
+    {
+      "id": "n9",
+      "q": "I want to bootstrap continuous integration for a repo that has never had any.",
+      "expect": "not",
+      "style": "goal",
+      "competitor": "ci-bootstrap"
+    },
+    {
+      "id": "n10",
+      "q": "One test goes red randomly and passes on retry. Track down the reason.",
+      "expect": "not",
+      "style": "symptom",
+      "competitor": "flake-hunt"
+    }
+  ]
+}

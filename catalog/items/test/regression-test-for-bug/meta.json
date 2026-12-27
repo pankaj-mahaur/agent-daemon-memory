@@ -1,0 +1,100 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a bug has been patched in code and needs a test so it stays fixed, or an old error is back. Proves the test goes red without the patch and probes sibling paths, not a bug write-up.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "regression-test-for-bug",
+  "keywords": [
+    "regression test",
+    "write a test for this bug",
+    "bug cannot come back",
+    "defect returns in a later release",
+    "lock down the fix",
+    "patched a crash",
+    "hotfix safety net",
+    "error came back",
+    "test fails without the fix",
+    "never happens again"
+  ],
+  "kind": "workflow",
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "finding the cause of a failure",
+      "use": "debug-triage"
+    },
+    {
+      "text": "writing tests first for a new feature",
+      "use": "test-first-loop"
+    },
+    {
+      "text": "writing up a defect or a fix specification before coding",
+      "use": null
+    }
+  ],
+  "params": [
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "3bc127db"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "tdd-and-suites",
+  "summary": "Add a test so a fixed bug cannot quietly come back. Use when a fix needs a safety net.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Regression test for a bug",
+  "use_when": [
+    "we just patched a bug or crash and want a test that would have caught it",
+    "make sure a fixed defect cannot come back in a later release without anyone noticing",
+    "an urgent hotfix went out with no test, and it has to be covered before anyone touches that code again",
+    "an error we had already fixed is showing up again after a refactor or release, maybe for one role or mode only"
+  ],
+  "version": 1
+}

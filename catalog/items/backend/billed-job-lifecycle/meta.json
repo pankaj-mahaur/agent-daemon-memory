@@ -1,0 +1,93 @@
+{
+  "also": [],
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a job that costs credits or calls a paid service could charge twice on retry, or bill for a failed or cancelled run. Lists the rules for admit, run and charge, and the tests that prove them.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "billed-job-lifecycle",
+  "keywords": [
+    "paid job",
+    "charged twice",
+    "charged for nothing",
+    "reserve credits",
+    "refund a failed job",
+    "cancelled job billing",
+    "retry after timeout",
+    "admit run and charge",
+    "paid api call",
+    "billing",
+    "lease and fencing",
+    "outcome unknown"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "free background jobs",
+      "use": "background-job-recipe"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "1ea9da5b"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "services",
+  "summary": "Charge credits or money for an async job correctly. Use when a paid job is run or retried.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Billed job: charge once for paid work",
+  "use_when": [
+    "you design how a paid job is admitted, run and charged",
+    "users were charged twice after a job was retried or timed out",
+    "a failed or cancelled task must never leave a customer paying for nothing",
+    "a worker may crash after calling a paid service"
+  ],
+  "version": 1
+}

@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "commit-ship",
+  "cases": [
+    {"id": "f1", "q": "ok commit this and push it", "expect": "find", "style": "direct"},
+    {"id": "f2", "q": "the fix is done, ship it", "expect": "find", "style": "symptom"},
+    {"id": "f3", "q": "can you push my changes and deploy to production", "expect": "find", "style": "paraphrase"},
+    {"id": "f4", "q": "commit these files and give me a good message", "expect": "find", "style": "paraphrase"},
+    {"id": "f5", "q": "looks good, deploy it and check that the new version is actually live", "expect": "find", "style": "goal"},
+    {"id": "f6", "q": "push it to the remote now", "expect": "find", "style": "terse"},
+    {"id": "f7", "q": "this is ready, commit push and release it to the server", "expect": "find", "style": "dictated"},
+    {"id": "f8", "q": "commit it and push as well", "expect": "find", "style": "direct"},
+    {"id": "f9", "q": "get these finished edits off my laptop and onto the live site", "expect": "find", "style": "symptom"},
+    {"id": "f10", "q": "I approved the commit, now put it on staging and confirm it is serving the new build", "expect": "find", "style": "paraphrase"},
+    {"id": "n1", "q": "I accidentally reset my branch and lost two commits, get them back", "expect": "not", "style": "near-miss", "competitor": "ship-it"},
+    {"id": "n2", "q": "write the changelog and release notes for the next version", "expect": "not", "style": "near-miss", "competitor": "ship-it"},
+    {"id": "n3", "q": "review my diff before anyone commits it", "expect": "not", "style": "near-miss", "competitor": "ship-it"},
+    {"id": "n4", "q": "create a new worktree so I can work on another feature", "expect": "not", "style": "near-miss", "competitor": "ship-it"},
+    {"id": "n5", "q": "merge the latest main into my feature branch and fix the conflicts", "expect": "not", "style": "near-miss", "competitor": "ship-it"},
+    {"id": "n6", "q": "our CI pipeline needs a new deploy job, write the workflow file", "expect": "not", "style": "near-miss", "competitor": "ship-it"},
+    {"id": "n7", "q": "run it locally and send me a link so I can look", "expect": "not", "style": "near-miss", "competitor": "ship-it"},
+    {"id": "n8", "q": "squash and tidy up the history of this pull request", "expect": "not", "style": "near-miss", "competitor": "ship-it"},
+    {"id": "n9", "q": "explain how this sorting function works", "expect": "not", "style": "direct", "competitor": "ship-it"},
+    {"id": "n10", "q": "design a logo for my bakery", "expect": "not", "style": "direct", "competitor": "ship-it"}
+  ]
+}

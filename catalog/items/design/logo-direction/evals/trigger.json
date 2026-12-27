@@ -1,0 +1,96 @@
+{
+ "schema": 1,
+ "item": "logo-direction",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "our new project needs a symbol but the team cannot say what it is supposed to communicate",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f2",
+   "q": "we have had three rounds of nearly identical mark variations and still no decision",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "write a proper brief for the designer before any drawing of our event emblem starts",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "help me settle on a direction for our product logo",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f5",
+   "q": "before I ask an image tool for a brand mark, figure out which concepts are worth exploring",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "logo concept brief",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "so we are launching a thing and um we need a logo but i have no idea what it should look like",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "every sketch of the mark is the same idea with a different colour and nobody is convinced",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n1",
+   "q": "draw a matching family of toolbar symbols and clean up the SVG exports",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "icon-set"
+  },
+  {
+   "id": "n2",
+   "q": "fill in a profile of our existing brand with its colours, voice and images",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "brand-profile"
+  },
+  {
+   "id": "n3",
+   "q": "write down the rules our generated media must follow for the brand we already have",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "brand-rules-file"
+  },
+  {
+   "id": "n4",
+   "q": "the concept is chosen, now word the prompt for the image model",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "image-prompt-director"
+  },
+  {
+   "id": "n5",
+   "q": "which visual style should the website use, brutalist or soft and organic",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "visual-style-catalog"
+  },
+  {
+   "id": "n6",
+   "q": "plan product photos for the new listing page",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "product-image-brief"
+  }
+ ]
+}

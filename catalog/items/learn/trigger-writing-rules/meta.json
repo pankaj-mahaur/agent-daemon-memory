@@ -1,0 +1,91 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a skill or preset does not activate, fires on the wrong requests, or you are writing its description. Eight wording rules and an audit against your own prompt history.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 180,
+    "verified_against": [
+      {
+        "range": "documentation read 2026-12-24",
+        "what": "Claude Code skill listing limits"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "trigger-writing-rules",
+  "keywords": [
+    "skill triggers",
+    "skill description",
+    "skill not triggering",
+    "skill never activates",
+    "fires too often",
+    "wrong skill picked",
+    "misfire",
+    "trigger phrases",
+    "prompt history",
+    "preset"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing a skill body or frontmatter",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "4e1388a9"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "skill-authoring",
+  "summary": "Fix when a skill fires: wording rules and an audit. Use when a skill misfires or never fires.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Skill trigger writing rules",
+  "use_when": [
+    "your skill never gets used even though the request clearly matches it",
+    "a skill or preset activates on unrelated prompts or steals requests from another one",
+    "you are writing or reviewing a skill description so the agent picks it at the right time"
+  ],
+  "version": 1
+}

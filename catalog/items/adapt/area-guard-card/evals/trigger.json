@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "area-guard-card",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "write a guard card for the billing folder so the agent reads it before changing anything there",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "set once what you may do on your own in this project and what needs my yes",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "autonomy-contract"
+  },
+  {
+   "id": "f2",
+   "q": "area guard card",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n2",
+   "q": "I need a pre-tool hook that blocks any command which deletes the data folder",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "guard-recipes"
+  },
+  {
+   "id": "f3",
+   "q": "I want a one-page warning sheet for our auth module: hard rules, traps, what needs my yes",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "I am about to edit the live customer table, get me a verified backup and the restore command",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "backup-before-change"
+  },
+  {
+   "id": "f4",
+   "q": "every time the agent edits the payment code it breaks the same hidden rule, I need that written down per folder",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "attack our command blocker in rounds until nothing gets past it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "adversarial-hardening-loop"
+  },
+  {
+   "id": "f5",
+   "q": "make a note for this fragile directory listing linked files, pitfalls and how to check a change",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "write down why we chose to keep billing in a separate service, as a numbered record",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "decision-record"
+  },
+  {
+   "id": "f6",
+   "q": "keep future changes in the sync engine from breaking things nobody remembers",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "write an onboarding document for new developers joining this codebase",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "onboarding-guide"
+  },
+  {
+   "id": "f7",
+   "q": "um so the migrations folder is kind of scary, can you make like a card that says what not to touch",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "make a table showing which document covers which topic and code",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "doc-map"
+  },
+  {
+   "id": "f8",
+   "q": "give me a fill-in sheet describing which files move together in the checkout area and when to stop and check with me",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "list every file that has to change when we add a new notification type",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "touchpoint-recipe"
+  },
+  {
+   "id": "f9",
+   "q": "new sessions keep walking into the same traps in our caching layer because nothing tells them upfront",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n9",
+   "q": "write the brief for a helper agent that will refactor the payment folder",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "delegation-brief"
+  },
+  {
+   "id": "f10",
+   "q": "create a protective instructions card for one sensitive part of the codebase",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "threat model the new login feature before we build it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "threat-model-lite"
+  }
+ ]
+}

@@ -42,7 +42,7 @@ While you are sorting what to do later, an agent that hears "add text-to-speech 
 
 ## Done means
 
-The rows you named are appended as you worded them, nothing was built, and the reply says what was added.
+The rows you named are appended as you worded them, nothing was built, and the reply says what was added. Hand any lesson worth keeping to wrap-up.
 
 ## Failure modes
 

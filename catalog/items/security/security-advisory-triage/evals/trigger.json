@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "security-advisory-triage",
+  "cases": [
+    {"id": "f1", "q": "there is a new CVE in openssl, are we affected?", "expect": "find", "style": "direct"},
+    {"id": "f2", "q": "the dependency scanner flagged a critical vulnerability, is it real for us", "expect": "find", "style": "symptom"},
+    {"id": "f3", "q": "our vendor sent a security alert about the VPN appliance, check our machines", "expect": "find", "style": "paraphrase"},
+    {"id": "f4", "q": "npm audit shows a high severity issue, decide whether it actually matters here", "expect": "find", "style": "direct"},
+    {"id": "f5", "q": "a popular package was found to be compromised, did any of our projects install it", "expect": "find", "style": "paraphrase"},
+    {"id": "f6", "q": "A customer is asking whether that newly published web server bug affects us and I do not even know which versions we run", "expect": "find", "style": "symptom"},
+    {"id": "f7", "q": "is the log library flaw in the news hitting any of our services", "expect": "find", "style": "dictated"},
+    {"id": "f8", "q": "patch this published vulnerability everywhere and confirm it is really fixed", "expect": "find", "style": "goal"},
+    {"id": "f9", "q": "we got a GitHub security alert on the repo, what is the verdict", "expect": "find", "style": "paraphrase"},
+    {"id": "f10", "q": "find every copy of this vulnerable library we are running", "expect": "find", "style": "terse"},
+    {"id": "n1", "q": "review our login code for security weaknesses before launch", "expect": "not", "style": "near-miss", "competitor": "code-reviewer"},
+    {"id": "n2", "q": "run a penetration style review of the diff I just wrote", "expect": "not", "style": "near-miss", "competitor": "code-reviewer"},
+    {"id": "n3", "q": "test our chatbot for prompt injection and jailbreaks", "expect": "not", "style": "near-miss", "competitor": "adversarial-hardening-loop"},
+    {"id": "n4", "q": "upgrade all dependencies to their latest versions", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+    {"id": "n5", "q": "harden the SSH and firewall settings on a new server", "expect": "not", "style": "near-miss", "competitor": "cloud-infra-security-checklist"},
+    {"id": "n6", "q": "the site throws 500 errors since this morning, find the cause", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+    {"id": "n7", "q": "I committed an API key by mistake, remove it from git history", "expect": "not", "style": "near-miss", "competitor": "secret-leak-response"},
+    {"id": "n8", "q": "add rate limiting and password hashing to the auth endpoints", "expect": "not", "style": "near-miss", "competitor": "cloud-infra-security-checklist"},
+    {"id": "n9", "q": "make the dashboard load faster", "expect": "not", "style": "direct", "competitor": "web-perf-pass"},
+    {"id": "n10", "q": "write unit tests for our date parsing function", "expect": "not", "style": "direct", "competitor": "test-harden"}
+  ]
+}

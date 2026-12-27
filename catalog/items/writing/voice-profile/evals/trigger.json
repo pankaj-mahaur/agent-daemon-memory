@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "voice-profile",
+  "cases": [
+    {"id": "f1", "q": "the emails you draft for me never sound like me", "expect": "find", "style": "symptom"},
+    {"id": "f2", "q": "a form with slots where I describe my own sentence habits and pet hates", "expect": "find", "style": "paraphrase"},
+    {"id": "f3", "q": "your drafts in my name are way too long and formal, fix that for good", "expect": "find", "style": "symptom"},
+    {"id": "f4", "q": "blank writing style card that I can complete by hand", "expect": "find", "style": "direct"},
+    {"id": "f5", "q": "I want to set down my tone on one page myself so later drafts can follow it", "expect": "find", "style": "goal"},
+    {"id": "f6", "q": "drafts keep missing my tone, so I want to spell out my habits myself in fixed fields", "expect": "find", "style": "symptom"},
+    {"id": "f7", "q": "personal tone of voice template", "expect": "find", "style": "terse"},
+    {"id": "f8", "q": "set up something so you know my writing voice before drafting", "expect": "find", "style": "paraphrase"},
+    {"id": "f9", "q": "uh that does not sound like me, give me something empty where i can put down how i talk", "expect": "find", "style": "dictated"},
+    {"id": "f10", "q": "a reusable sheet of my writing habits, typed in by me, for anything sent under my name", "expect": "find", "style": "paraphrase"},
+    {"id": "n1", "q": "write a short message to the client in my own tone saying the release slips a day", "expect": "not", "style": "near-miss", "competitor": "draft-in-voice"},
+    {"id": "n2", "q": "fix the grammar in my cover letter but keep it sounding like me", "expect": "not", "style": "near-miss", "competitor": "draft-in-voice"},
+    {"id": "n3", "q": "write a blog announcement about our new export feature that reads like I typed it", "expect": "not", "style": "near-miss", "competitor": "draft-in-voice"},
+    {"id": "n4", "q": "you changed too much in my reply, redo it and keep my own phrasing", "expect": "not", "style": "near-miss", "competitor": "draft-in-voice"},
+    {"id": "n5", "q": "polish the English of my application email before it goes out under my name", "expect": "not", "style": "near-miss", "competitor": "draft-in-voice"},
+    {"id": "n6", "q": "rewrite this garbled reply of mine so it reads like I wrote it", "expect": "not", "style": "near-miss", "competitor": "draft-in-voice"},
+    {"id": "n7", "q": "reply to this recruiter email for me the way I would normally put it", "expect": "not", "style": "near-miss", "competitor": "draft-in-voice"},
+    {"id": "n8", "q": "make this cover letter sound more confident", "expect": "not", "style": "near-miss", "competitor": "draft-in-voice"},
+    {"id": "n9", "q": "write a post announcing our dark mode as me", "expect": "not", "style": "direct", "competitor": "draft-in-voice"},
+    {"id": "n10", "q": "draft my short bio for the conference page so it sounds like me", "expect": "not", "style": "direct", "competitor": "draft-in-voice"}
+  ]
+}

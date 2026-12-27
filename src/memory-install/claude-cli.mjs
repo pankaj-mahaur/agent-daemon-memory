@@ -84,6 +84,9 @@ export async function claudeGet(resolved, needle, opts) {
   return { ...r, present: user && (!needle || norm(r.out).includes(norm(needle))), otherScope: !user ? scope ?? "unknown" : null };
 }
 
+/** The args `claude mcp get` shows for the entry (split at spaces: enough to read a flag), or null when it shows none. */
+export const claudeShownArgs = (out) => /^[ \t]*Args:[ \t]*(\S.*)$/m.exec(out)?.[1].trim().split(/\s+/) ?? null;
+
 /** The line a user can run by hand. */
 export function claudeSnippet(entry) {
   const q = (s) => (/^[\w./:=@\\-]+$/.test(s) ? s : `"${String(s).replace(/"/g, '\\"')}"`);

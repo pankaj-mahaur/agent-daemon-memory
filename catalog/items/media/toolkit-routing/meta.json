@@ -1,0 +1,86 @@
+{
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you do not know which package, framework or engine to start with for an animation, intro, explainer or video made with code. Compares them by job, inputs, language and licence.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180,
+    "verify_hint": "re-read each tool's current licence and capabilities"
+  },
+  "gate": [],
+  "id": "toolkit-routing",
+  "keywords": [
+    "which animation library",
+    "which video framework",
+    "animation engine",
+    "render video from code",
+    "remotion",
+    "hyperframes",
+    "manim",
+    "motion canvas",
+    "moviepy",
+    "ffmpeg",
+    "pick a tool"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "1314a4dd"
+    ],
+    "origin": "adapted",
+    "parents": 8,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "media-production",
+  "summary": "Which video or animation framework, library or engine to use. Use when starting a project.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [
+      "router"
+    ],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Video toolkit routing",
+  "use_when": [
+    "you want to make an animated diagram, intro, title card or explainer and do not know which library to start with",
+    "you are choosing a framework to render video from web pages, React, Python or data",
+    "different tutorials suggest different animation tools and you keep switching",
+    "you have footage to cut or convert in a script and wonder which tool fits"
+  ],
+  "version": 1
+}

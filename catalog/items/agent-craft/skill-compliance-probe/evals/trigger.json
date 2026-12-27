@@ -1,0 +1,12 @@
+{"schema": 1, "item": "skill-compliance-probe", "cases": [
+  {"id": "f1", "q": "I told it never to edit generated files and it keeps doing that anyway, is the rule even working", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "the agent ignores my instruction file again; add something that forces it", "expect": "not", "style": "near-miss", "competitor": "enforcement-ladder"},
+  {"id": "f2", "q": "I just rewrote a skill and want proof that it changes what the agent does", "expect": "find", "style": "goal"},
+  {"id": "f3", "q": "give me ready made tasks with pass and fail signs to see whether an agent stays in scope and checks with me before deleting", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "I corrected the same mistake twice; turn that lesson into a hook or check so it stops", "expect": "not", "style": "near-miss", "competitor": "enforcement-ladder"},
+  {"id": "f4", "q": "compare two model setups on the same conduct rules and show which one acts when it should have stopped to ask", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "turn this written rule into a hook that blocks the command for real", "expect": "not", "style": "near-miss", "competitor": "enforcement-ladder"},
+  {"id": "f5", "q": "is this rule obeyed", "expect": "find", "style": "terse"},
+  {"id": "n4", "q": "my written rule keeps being disregarded, make it stick with a mechanical guard", "expect": "not", "style": "near-miss", "competitor": "enforcement-ladder"},
+  {"id": "f6", "q": "hey so that commit message rule I added does it actually do anything can we test it", "expect": "find", "style": "dictated"}
+]}

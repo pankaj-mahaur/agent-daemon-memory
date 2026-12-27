@@ -1,0 +1,12 @@
+{"schema": 1, "item": "slideshow-video", "cases": [
+  {"id": "f1", "q": "Make a slideshow video with narration and captions", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I have a handful of still cards and a voice recording and want them exported as one watchable file", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "I timed every slide by guess and after adding the voiceover none of them line up with what is being said", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "I want my key points to play on their own as an MP4, each one changing with the music", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "Turn this outline into a web deck I can present live at the meeting", "expect": "not", "style": "near-miss", "competitor": "slide-deck"},
+  {"id": "n2", "q": "Capture a screen video of someone clicking through our dashboard", "expect": "not", "style": "near-miss", "competitor": "demo-recording"},
+  {"id": "f5", "q": "slides to video", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "Animate how a request travels through our services step by step, drawn in code", "expect": "not", "style": "near-miss", "competitor": "explainer-animation"},
+  {"id": "f6", "q": "uh take these slides and put them to a music track so it plays like a video", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "I only have a topic, take it all the way to an upload-ready video with a cover and metadata", "expect": "not", "style": "near-miss", "competitor": "video-pipeline"}
+]}

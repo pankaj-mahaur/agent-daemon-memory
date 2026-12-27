@@ -1,0 +1,97 @@
+{
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when the right answer depends on the release in use: a default, an option, a deprecation or setup for a framework, ORM, SDK or client. Checks the official docs for it first and cites them.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "current-docs-lookup",
+  "keywords": [
+    "official docs",
+    "release notes",
+    "pinned version",
+    "major version",
+    "deprecated",
+    "default value",
+    "setup guide",
+    "api",
+    "library",
+    "package",
+    "signature"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "write-doc",
+      "literature-scan"
+    ]
+  },
+  "needs": [
+    "web"
+  ],
+  "not_for": [
+    {
+      "text": "surveying papers or reports on a question",
+      "use": "literature-scan"
+    },
+    {
+      "text": "the project's own code or stable language features",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "0235f984"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "docs",
+  "summary": "Read the docs for your library version before answering. Use when behaviour depends on it.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Current docs lookup",
+  "use_when": [
+    "you want the official documentation checked instead of an answer from memory",
+    "a default value or option may differ in the version the project pins",
+    "a new major release may have deprecated or removed a call",
+    "setup or configuration steps for a third-party package may have changed"
+  ],
+  "version": 1
+}

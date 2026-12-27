@@ -1,0 +1,109 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when wording on the website must change: a button label, tagline, paragraph, price figure, opening hours, address or photo. Edits the files where each fact lives and compares before and after.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "content-edit",
+  "keywords": [
+    "change website text",
+    "replace wording",
+    "button text",
+    "tagline",
+    "pricing page figures",
+    "opening hours",
+    "address",
+    "about page paragraph",
+    "fix typo",
+    "update contact details",
+    "swap photo",
+    "should read instead"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "collection-entry",
+      "a11y-pass",
+      "copy-first-pass"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "publishing through a live content system with stored versions",
+      "use": null
+    },
+    {
+      "text": "adding a whole new entry to a collection",
+      "use": "collection-entry"
+    },
+    {
+      "text": "writing or redoing a page's copy so it persuades",
+      "use": "copy-first-pass"
+    }
+  ],
+  "params": [
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "5f046c96"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "editing-and-checks",
+  "summary": "Replace or correct what the website says: text, prices, hours, address, photos. Use when a page shows the wrong or old wording. Not for new entries, use collection-entry.",
+  "tags": {
+    "field": [
+      "software",
+      "writing"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Content edit",
+  "use_when": [
+    "a button, tagline or paragraph on a page should say something else",
+    "prices, figures, opening hours or an address on the website need to be correct",
+    "a photo, its crop or its description has to be swapped",
+    "a typo on a page needs fixing"
+  ],
+  "version": 1
+}

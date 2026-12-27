@@ -14,6 +14,8 @@ Run it as `npx -y agent-daemon-memory@<version> packs <command>` (or `/agent-dae
 | `packs status [--json]` | every switch with its value, its default and the command that turns it off; whether the stored records verify; whether the session-start lines can show on this machine; what Codex does not get |
 | `packs off` | the master switch (`packs.enabled=off`): no pack runs, and the plan guard goes with them. Your own terminal, and it asks for the code from a dialog |
 | `packs config [<key>=<value> …]` | set a switch. A value looser than the default asks for the same code; tightening never does. With no argument, the current values |
+| `packs project-setup [options]` | the short block for this project's `CLAUDE.md` or `AGENTS.md`: the file, its state, the text and the line that writes it ([below](#the-project-block)). Read-only |
+| `packs project-apply [options] --expect <hash>` | write that block, or replace or remove it, only if nothing changed since the plan |
 | `packs map <command>` | the project map: `lint`, `check`, `index`, `init`, `accept` and `adopt` ([project map](project-map.md)); accepting and adopting are for your own terminal |
 | `packs plan [list]` | this project's plans, newest first: hash, whether you approved it, progress. Read-only; you approve by typing the line in your coding agent ([plan](plan.md)) |
 | `packs handoff list\|show\|save\|pin\|unpin\|rm\|config` | the handoff of the folder you are in: its records, the latest in full, a draft written now, a pin, removal, and the two handoff switches ([handoff](handoff.md)). |
@@ -30,6 +32,7 @@ Run it as `npx -y agent-daemon-memory@<version> packs <command>` (or `/agent-dae
 | `map.inject` | on (one line at session start) | `packs config map.inject=off` |
 | `evolve.log` | on (hashes, skill names and outcome codes only; `snippets` adds prompt text) | `packs config evolve.log=off` |
 | `evolve.research` | local (repo files and results only; `web` adds cited web research) | `packs config evolve.research=off` |
+| `catalog.serve` | off (`on` lists the catalog's four read-only tools from the next server start, [catalog.md](catalog.md)) | `packs config catalog.serve=off` |
 
 The settings are one file, sealed with your own key (`<ad root>/memory/pack-settings.json`). A file that was copied from another
 install, edited by hand or never sealed can only say the default or tighter: its looser values read as the default, and `packs status`
@@ -38,6 +41,30 @@ cannot loosen anything.
 
 `packs status` also says when the stored records do not verify with this install's key: `integrity failed, key changed`. Such
 records are not shown or used; new ones verify.
+
+## The project block
+
+`packs project-setup` picks the repository's top folder and one instruction file, looks at what is
+installed and prints the block ([how to use it](install.md#set-up-a-project)). The block is fixed text in
+the package: nothing read from the project goes into it, and the command's output holds none of the
+project's text. The folder's path is printed with control, separator and bidi characters escaped.
+
+| Line | In the block when |
+|---|---|
+| search memory, hand over corrections, the user's own verbs | always |
+| `handoff_get` | packs on, and `handoff.draft` or `handoff.inject` on |
+| `map_get` | packs on, and you accepted this project's map |
+| `plan-change` | packs on, `plan.gate` not off, and the skill is there |
+| `verify-change` | the skill is there |
+| `wrapup_brief`, `wrapup_submit` | wrap-up mode not `off` |
+
+States: `absent`, `current`, `outdated` (the template or a feature changed), `edited` (changed by hand,
+or holding lines the template never had: `--replace` overwrites it, and `--remove` needs `--replace` too),
+`newer` (a newer plugin wrote it: upgrade). It refuses, with the reason, for a home or system folder, your
+own Claude Code or Codex folder (or a file your global instructions link to), a link that leaves the
+project or leads to anything but `CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`,
+`.claude/AGENTS.md` or `AGENTS.override.md`, a file over 512 KiB or not UTF-8, unresolved merge markers, a
+block with a missing or doubled marker, and a code fence or comment left open at the end of the file. `doctor` shows the state as `project.block`; it is never a failure.
 
 ## The session-start block
 

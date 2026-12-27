@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "research-note",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "Write up what you found as a research note with the answer first.",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f2",
+      "q": "Put the findings on this question in one document that separates what is proven from what is only guessed.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f3",
+      "q": "You told me the library supports streaming but I cannot tell where that came from.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f4",
+      "q": "Report back on the comparison, each claim with its source, and list whatever you could not confirm.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f5",
+      "q": "I need to decide between two hosting options and want the evidence laid out so I can judge it.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "f6",
+      "q": "research writeup template",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f7",
+      "q": "Capture the outcome of that investigation, including what would make the conclusion change.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f8",
+      "q": "okay so just jot down what you dug up about this and which bits you are not sure of",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "f9",
+      "q": "The last investigation ended as a long chat and now nobody can find the conclusion or its sources.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f10",
+      "q": "Format your findings with a short answer, claims, unverified points and a next step.",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "Go and investigate which vector database fits our workload, reading the primary sources.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "research"
+    },
+    {
+      "id": "n2",
+      "q": "Make one card for this single web page I just read, with author, date and key quote.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "source-card"
+    },
+    {
+      "id": "n3",
+      "q": "Check whether this one statement in the draft announcement is actually true.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "claim-check"
+    },
+    {
+      "id": "n4",
+      "q": "Go through this folder of documents and pull out the evidence for each finding.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "evidence-pass"
+    },
+    {
+      "id": "n5",
+      "q": "Profile this rival company: pricing, positioning and recent launches.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "competitor-profile"
+    },
+    {
+      "id": "n6",
+      "q": "Look up the current documentation for this API before you call it.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "current-docs-lookup"
+    },
+    {
+      "id": "n7",
+      "q": "Write a decision record saying we picked SQLite and why.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "adr"
+    },
+    {
+      "id": "n8",
+      "q": "Give me a one-page brief to agree the question before anyone starts looking.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "research"
+    },
+    {
+      "id": "n9",
+      "q": "Plan an A/B experiment for the signup page with a success metric.",
+      "expect": "not",
+      "style": "goal",
+      "competitor": "experiment-plan"
+    },
+    {
+      "id": "n10",
+      "q": "Note down today's session so the next one can pick up where we stopped.",
+      "expect": "not",
+      "style": "paraphrase",
+      "competitor": "session-log"
+    }
+  ]
+}

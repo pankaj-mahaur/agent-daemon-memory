@@ -27,6 +27,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync, inflateRawSync } from "node:zlib";
 import { PRODUCT } from "../src/product.mjs";
+import { unpack } from "../src/catalog/runtime/packed.mjs";
 
 const MAX_TEXT = 64 * 1024 * 1024;
 const MEMORY = PRODUCT.package;
@@ -151,6 +152,16 @@ export function readZip(buffer) {
 
 const textOf = (data) => (data && data.length <= MAX_TEXT && !data.subarray(0, 8192).includes(0) ? data.toString("utf8") : "");
 
+/** The text of an artifact's entry. The catalog's packed files are read through; one that does not unpack is the catalog check's to refuse. */
+export function entryText(name, data) {
+  if (!data || !/(^|\/)catalog\/.*\.gz$/.test(name)) return textOf(data);
+  try {
+    return textOf(unpack(data));
+  } catch {
+    return "";
+  }
+}
+
 /** Every file under dir as [relative path, absolute path]. */
 function walk(dir, rel = "") {
   const out = [];
@@ -267,7 +278,7 @@ export function checkRelease({ out, version }) {
     const inner = rel.endsWith(".tgz") ? readTgz(data) : rel.endsWith(".zip") ? readZip(data) : [];
     for (const e of inner) {
       scanned++;
-      hits.push(...flowsHits(`${rel}!${e.name}`, textOf(e.data)));
+      hits.push(...flowsHits(`${rel}!${e.name}`, entryText(e.name, e.data)));
       if (e.data) record(rel, e.data, e.name);
     }
   }

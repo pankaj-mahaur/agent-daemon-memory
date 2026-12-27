@@ -1,0 +1,16 @@
+{"schema": 1, "item": "feature-doc-folder", "cases": [
+  {"id": "f1", "q": "Create the planning documents folder for a new feature before we code it.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Set up the paperwork for checkout redesign: plan, API contract, states and screens in one place.", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "Every new chat session builds the frontend and backend differently because the agreement was never written down.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Give me a one page plan for this small change.", "expect": "not", "style": "near-miss", "competitor": "plan-short"},
+  {"id": "f4", "q": "I want a later session with no memory to build this multi layer feature correctly.", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "Write a long phased plan file that tracks progress over several weeks.", "expect": "not", "style": "near-miss", "competitor": "plan-file"},
+  {"id": "f5", "q": "feature spec folder skeleton", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "so um this one touches the database the api and the app, give me the doc set to fill in first", "expect": "find", "style": "dictated"},
+  {"id": "n3", "q": "Write up the spec for fixing this login crash, with reproduction and expected behaviour.", "expect": "not", "style": "near-miss", "competitor": "bug-spec"},
+  {"id": "f7", "q": "Scaffold the files describing endpoints, state transitions, visual design and build prompts for notifications.", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Set up an index and empty skeleton for the documentation of the whole project.", "expect": "not", "style": "near-miss", "competitor": "docs-skeleton"},
+  {"id": "f8", "q": "Halfway through building we keep discovering the screens and the endpoints do not agree.", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "Specify the animation timing and easing for this transition.", "expect": "not", "style": "near-miss", "competitor": "motion-spec"},
+  {"id": "n6", "q": "Define how we will measure whether the model's answers got better.", "expect": "not", "style": "direct", "competitor": "eval-spec"}
+]}

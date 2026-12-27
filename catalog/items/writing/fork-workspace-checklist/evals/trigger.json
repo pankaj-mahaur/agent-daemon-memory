@@ -1,0 +1,22 @@
+{"schema": 1, "item": "fork-workspace-checklist", "cases": [
+  {"id": "f1", "q": "I want to reuse our content folder for a second brand, what should carry over", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "write down the voice, audience and claims for our new brand", "expect": "not", "style": "near-miss", "competitor": "brand-profile"},
+  {"id": "f2", "q": "duplicated the marketing workspace for a new line and it still writes like the old brand", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "fork this open source repo and open a pull request upstream", "expect": "not", "style": "near-miss", "competitor": "green-pr"},
+  {"id": "f3", "q": "starting another shop from the first one's rules and files, give me a checklist", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "where should each kind of project record live in this new workspace", "expect": "not", "style": "direct", "competitor": "record-layout-card"},
+  {"id": "f4", "q": "how do I find leftovers of the old brand in the copied workspace", "expect": "find", "style": "direct"},
+  {"id": "n4", "q": "set up a new git worktree so I can work on a second feature", "expect": "not", "style": "near-miss", "competitor": "wave-dispatch"},
+  {"id": "f5", "q": "copying the brand setup for a new product line, what has to be decided again", "expect": "find", "style": "direct"},
+  {"id": "n5", "q": "walk me through how this repository is laid out, I am new to it", "expect": "not", "style": "near-miss", "competitor": "adaptation-seed"},
+  {"id": "f6", "q": "the new project folder keeps using the other company's habits and wording", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "rename our company across the whole application code", "expect": "not", "style": "near-miss", "competitor": "edit-sweeps"},
+  {"id": "f7", "q": "clone editorial workspace for sister label", "expect": "find", "style": "terse"},
+  {"id": "n7", "q": "move my Claude Code settings to a new laptop", "expect": "not", "style": "near-miss", "competitor": "project-profile"},
+  {"id": "f8", "q": "which of these instruction files can I keep as is for the new brand and which not", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "optimise this slow SQL query", "expect": "not", "style": "direct", "competitor": "query-performance-review"},
+  {"id": "f9", "q": "so we forked the brand repo of notes and prompts and, um, I need what belongs to the original cleaned out", "expect": "find", "style": "dictated"},
+  {"id": "n9", "q": "create a fresh project template for a react app", "expect": "not", "style": "near-miss", "competitor": "project-profile"},
+  {"id": "f10", "q": "set up brand number two based on everything we built for brand one", "expect": "find", "style": "goal"},
+  {"id": "n10", "q": "define the market position for the second brand", "expect": "not", "style": "near-miss", "competitor": "positioning-first"}
+]}

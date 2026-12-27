@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "touchpoint-recipe",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "write a recipe for adding a new report type that lists every file to touch",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "build the export button on the orders page the way we already do things here",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "implement-feature"
+  },
+  {
+   "id": "f2",
+   "q": "add-a-field checklist",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n2",
+   "q": "add a queue job that sends the weekly email and survives duplicate delivery",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "background-job-recipe"
+  },
+  {
+   "id": "f3",
+   "q": "each time we introduce another payment provider I want a written list of all the places that need edits",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "add direct to storage file upload with size limits and a completion check",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "presigned-upload-recipe"
+  },
+  {
+   "id": "f4",
+   "q": "we added a new user role and forgot the menu, the export and the translations again",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "write a warning card for the billing folder with its hard rules and traps",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "area-guard-card"
+  },
+  {
+   "id": "f5",
+   "q": "turn the last time we added a settings option into a repeatable guide for the next one",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "walk me through the files a request passes through, with line numbers",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "code-tour"
+  },
+  {
+   "id": "f6",
+   "q": "make the next new screen type a matter of following steps, with no missed registrations",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "we keep changing code and leaving docs stale, make a table of which doc covers what",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "doc-map"
+  },
+  {
+   "id": "f7",
+   "q": "okay so whenever someone adds a new event kind there's like six files, can you write that down",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "write a README so a user can install and run the tool",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "write-doc"
+  },
+  {
+   "id": "f8",
+   "q": "document the spots in the code that must change together for one more entry of this kind",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "show me examples of project presets that chain workflows with our settings",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "preset-recipes"
+  },
+  {
+   "id": "f9",
+   "q": "a fresh enum value shipped half wired because nobody knew all the switch statements that read it",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n9",
+   "q": "design the new REST endpoint for exports before any client depends on it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "api-design"
+  },
+  {
+   "id": "f10",
+   "q": "create a project how-to for adding one more integration, with a smoke test at the end",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "turn the release procedure we keep repeating into a skill proposal",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-author"
+  }
+ ]
+}

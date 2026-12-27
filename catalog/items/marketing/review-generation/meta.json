@@ -1,0 +1,103 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a business or product has few or old reviews and needs a fair way to ask real customers. Checks platform rules, drafts the message and one follow-up; you send.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "No incentives, no gating, no conflicts of interest, no staff quotas.",
+        "url": "https://support.google.com/contributionpolicy/answer/7400114"
+      },
+      {
+        "facts": "Rule in effect since October 2024.",
+        "url": "https://www.ftc.gov/business-guidance/resources/consumer-reviews-testimonials-rule-questions-answers"
+      }
+    ],
+    "verify_hint": "re-read each platform's review policy and the FTC rule"
+  },
+  "gate": [],
+  "id": "review-generation",
+  "keywords": [
+    "customer reviews",
+    "review request",
+    "ratings",
+    "review gating",
+    "testimonials"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "local-seo"
+    ]
+  },
+  "needs": [
+    "web"
+  ],
+  "not_for": [
+    {
+      "text": "setting up the business profile and directory listings",
+      "use": "local-seo"
+    },
+    {
+      "text": "writing reviews or testimonials for someone",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "cd325458"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "lifecycle-and-retention",
+  "summary": "Ask real customers for honest reviews within platform rules. Use when reviews are few or old.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Review generation",
+  "use_when": [
+    "a business, app or product has few or stale reviews and you want more from real customers",
+    "you need the wording and timing of a review request and follow-up after a delivery or finished job",
+    "you are unsure whether a discount or happy-customers-only ask is allowed"
+  ],
+  "version": 1
+}

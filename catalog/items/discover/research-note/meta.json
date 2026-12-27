@@ -1,0 +1,89 @@
+{
+  "also": [],
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you want to jot down what was dug up, where each claim came from and which bits are still uncertain. A note template for an investigation's outcome and what would change the conclusion.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "research-note",
+  "keywords": [
+    "research writeup template",
+    "research note",
+    "findings and sources",
+    "where a claim came from",
+    "unsure points",
+    "comparison table"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "doing the research itself",
+      "use": "research"
+    },
+    {
+      "text": "setting up the question before the work",
+      "use": null
+    },
+    {
+      "text": "recording a decision once it is taken",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "dd6d268d"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "research",
+  "summary": "Research writeup template: answer, sources per claim, doubts. Use when findings must be kept.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Research note",
+  "use_when": [
+    "research on a tool, vendor or method is finished and the writeup must be filed",
+    "you cannot tell where a statement such as a library feature came from and want the source recorded",
+    "the outcome of an investigation must be captured, with what would change the conclusion",
+    "a claim check, competitor study or comparison has to end as one note"
+  ],
+  "version": 1
+}

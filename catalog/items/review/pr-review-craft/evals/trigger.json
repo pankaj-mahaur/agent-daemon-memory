@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "pr-review-craft",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Help me review my teammate's pull request",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Hunt for bugs across the cart page and fix the ones I approve",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deep-review"
+  },
+  {
+   "id": "f2",
+   "q": "How do I phrase feedback on a colleague's code so it is clear without being rude",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Go through this whole feature for defects and group them by root cause",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deep-review"
+  },
+  {
+   "id": "f3",
+   "q": "Go through my own diff with me before I ask anyone else to look",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "The dashboard is buggy, inspect it closely and repair it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deep-review"
+  },
+  {
+   "id": "f4",
+   "q": "My review notes keep starting arguments because people read them as attacks",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "Find the faults in the notifications module and then patch them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deep-review"
+  },
+  {
+   "id": "f5",
+   "q": "Reviewers always send my changes back for things I could have caught myself",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "Another assistant built the import tool, search it for bugs and correct them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deep-review"
+  },
+  {
+   "id": "f6",
+   "q": "I want my comments on this PR to say clearly what must change and what is optional",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "Check this section for edge case failures and implement fixes",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deep-review"
+  },
+  {
+   "id": "f7",
+   "q": "wording for review comments",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "Audit the signup flow for broken behaviour, then fix it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deep-review"
+  },
+  {
+   "id": "f8",
+   "q": "so um a junior opened a pull request and I need to leave comments that actually help them",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n8",
+   "q": "Look deeply at this pull request for real bugs and fix what is serious",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deep-review"
+  },
+  {
+   "id": "f9",
+   "q": "Tidy the remarks I am about to post on another developer's merge request",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "Do a bug review of this screen with fixes",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "deep-review"
+  },
+  {
+   "id": "f10",
+   "q": "Self-check before I open the PR",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Find and fix defects in the reporting section",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "deep-review"
+  }
+ ]
+}

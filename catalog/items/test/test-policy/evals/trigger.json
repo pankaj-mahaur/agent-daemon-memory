@@ -1,0 +1,22 @@
+{"schema": 1, "item": "test-policy", "cases": [
+  {"id": "f1", "q": "Write a document stating what our team must test and what has to pass before merging.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "We need agreed rules on coverage expectations, which levels of checks are required and who fixes breakage.", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "Draft a blank agreement for this project about testing duties that we can fill in together.", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "Set out when a change may ship without automated checks and who signs that off.", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "Reviewers argue on every pull request about whether it needs tests, because nothing is written down.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "Half the team adds specs and half never does, and nobody can say which is expected.", "expect": "find", "style": "symptom"},
+  {"id": "f7", "q": "I want new contributors to know our bar for automated checks on day one.", "expect": "find", "style": "goal"},
+  {"id": "f8", "q": "team testing rules document template", "expect": "find", "style": "terse"},
+  {"id": "f9", "q": "can you like put together a one pager on how we do testing here what is required and what is optional", "expect": "find", "style": "dictated"},
+  {"id": "f10", "q": "Give me a fill-in-the-blanks charter for quality gates on tests in our repository.", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Add a test for the checkout bug we fixed so it does not return.", "expect": "not", "style": "near-miss", "competitor": "regression-test-for-bug"},
+  {"id": "n2", "q": "This legacy service has nothing covering it. Write tests for what it does now.", "expect": "not", "style": "near-miss", "competitor": "test-backfill"},
+  {"id": "n3", "q": "What commands run the test suite in a Go project?", "expect": "not", "style": "near-miss", "competitor": "stack-verify-commands"},
+  {"id": "n4", "q": "Which kind of evidence should I show for a copy change versus a schema change?", "expect": "not", "style": "near-miss", "competitor": "proof-by-change-type"},
+  {"id": "n5", "q": "Audit the pipeline configuration we already have for gaps and wasted steps.", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-audit"},
+  {"id": "n6", "q": "Why does the same test pass alone but fail in a parallel run?", "expect": "not", "style": "near-miss", "competitor": "flake-hunt"},
+  {"id": "n7", "q": "Walk me through writing the failing test, then the code, then cleaning up.", "expect": "not", "style": "near-miss", "competitor": "test-first-loop"},
+  {"id": "n8", "q": "What standing rules decide whether a claim of verification counts as evidence?", "expect": "not", "style": "near-miss", "competitor": "verification-evidence-rules"},
+  {"id": "n9", "q": "I want our project to have starting documentation: a readme, setup notes and contribution steps.", "expect": "not", "style": "goal", "competitor": "write-doc"},
+  {"id": "n10", "q": "Keep one table of review issues with severity and status across rounds.", "expect": "not", "style": "direct", "competitor": "findings-ledger"}
+]}

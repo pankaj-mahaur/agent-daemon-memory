@@ -1,0 +1,91 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you want to remember a design decision: which look was approved, what was rejected or reverted, and why something odd is on purpose, so nobody undoes it or suggests it again later.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read against current practice and drop what no longer holds"
+  },
+  "id": "design-decision-ledger",
+  "keywords": [
+    "design decision log",
+    "record design choices",
+    "approved the design",
+    "rejected design idea",
+    "already turned that down",
+    "why it looks like that",
+    "looks odd on purpose",
+    "do not change it back",
+    "history of design changes"
+  ],
+  "kind": "template",
+  "not_for": [
+    {
+      "text": "architecture decisions",
+      "use": null
+    },
+    {
+      "text": "the standing design rules and tokens",
+      "use": "design-contract"
+    },
+    {
+      "text": "bringing general docs up to date",
+      "use": "docs-update"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "b56cf870"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "design-system",
+  "summary": "Keep a record of design choices that were made or rejected. Use when a UI call is settled.",
+  "tags": {
+    "field": [
+      "design"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Log of design decisions",
+  "use_when": [
+    "a mockup, layout or colour choice was approved or rejected and you want it noted for later",
+    "the same design idea keeps coming back although it was already turned down",
+    "someone wants to fix something that looks wrong but was designed that way on purpose",
+    "you need to find out what was agreed about the look and why it changed"
+  ],
+  "version": 1
+}

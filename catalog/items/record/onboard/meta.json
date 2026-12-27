@@ -1,0 +1,111 @@
+{
+  "also": [
+    "adapt"
+  ],
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when you inherit, join or take over an existing codebase and want to get up to speed before real work. Studies it and fits the assistant's rules and skills to it, over several sessions.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "onboard",
+  "keywords": [
+    "take over a codebase",
+    "inherited a repository",
+    "inherit a project",
+    "get up to speed",
+    "new to this codebase",
+    "handed an old app",
+    "legacy app is now mine",
+    "continue onboarding",
+    "joined a new team",
+    "learn this codebase",
+    "set up the assistant for this repo",
+    "settle into a project"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "wire-sheet",
+      "study",
+      "craft",
+      "onboarding-guide"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a first look at code in one sitting",
+      "use": "recon"
+    },
+    {
+      "text": "judging an outside repository",
+      "use": "adopt-repo"
+    },
+    {
+      "text": "a project that does not exist yet",
+      "use": "onboard-greenfield"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "addbd9da"
+    ],
+    "origin": "adapted",
+    "parents": 9,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "onboarding",
+  "summary": "Take over or inherit a repository and get set up in stages. Use when you will work in it for weeks.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "define",
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Take over an existing codebase (onboard in stages)",
+  "use_when": [
+    "you just inherited a repository and need to learn it properly before changing things",
+    "you have been handed an old or legacy app from another team and will own it",
+    "you joined a project and want the assistant's rules and skills set up to suit this codebase",
+    "you want to continue onboarding from where it stopped last session"
+  ],
+  "version": 1
+}

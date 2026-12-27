@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "e2e-playwright-kit",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "set up Playwright end-to-end tests for our checkout and signup flows",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "set up Vitest with Testing Library for our React components",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "js-ts-testing-kit"
+  },
+  {
+   "id": "f2",
+   "q": "I want a browser to click through the whole app the way a real visitor would and prove the main journeys work",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "my component test cannot find the button by role after the click, the state update is async",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "js-ts-testing-kit"
+  },
+  {
+   "id": "f3",
+   "q": "how should I find buttons and fields on the page so the browser tests survive a redesign",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "mock the network with MSW so the profile form tests do not hit the real API",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "js-ts-testing-kit"
+  },
+  {
+   "id": "f4",
+   "q": "can the browser suite log in once and then reuse that session in every other spec",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "which query should I use in Testing Library to get an input by its label",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "js-ts-testing-kit"
+  },
+  {
+   "id": "f5",
+   "q": "our Playwright specs pass on my laptop but time out randomly in the CI job",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "write typed fixtures for the unit tests of our TypeScript services",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "js-ts-testing-kit"
+  },
+  {
+   "id": "f6",
+   "q": "the automated browser run keeps clicking before the page is ready and we sprinkle sleeps everywhere",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "coverage numbers for our Jest suite look wrong and tests leak state between files",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "js-ts-testing-kit"
+  },
+  {
+   "id": "f7",
+   "q": "I want confidence that payment still works in a real browser before every release",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n7",
+   "q": "how do I test a server component in our framework without launching a browser",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "js-ts-testing-kit"
+  },
+  {
+   "id": "f8",
+   "q": "playwright config and locators",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n8",
+   "q": "need a custom render helper that wraps every component in our providers",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "js-ts-testing-kit"
+  },
+  {
+   "id": "f9",
+   "q": "um so we need like real browser tests you know the ones that open chrome and go through login and then add to cart",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n9",
+   "q": "add unit tests for the date formatting functions in utils.ts",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "js-ts-testing-kit"
+  },
+  {
+   "id": "f10",
+   "q": "write a Playwright test with page objects for the admin dashboard",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "fireEvent or userEvent for typing into a field in a jsdom test",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "js-ts-testing-kit"
+  }
+ ]
+}

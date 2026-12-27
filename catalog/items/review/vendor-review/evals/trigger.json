@@ -1,0 +1,14 @@
+{"schema": 1, "item": "vendor-review", "cases": [
+  {"id": "f1", "q": "we need transactional email, is this hosted service worth committing to or not", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "which of the packages we already ship are the riskiest to leave as they are", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+  {"id": "f2", "q": "help me pick between these three auth providers before we lock ourselves in", "expect": "find", "style": "goal"},
+  {"id": "f3", "q": "someone wants to add a paid search service and I worry we can never rip it out later", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "rank the outdated libraries in this project without changing anything", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+  {"id": "f4", "q": "compare these two charting libraries against what we actually need and recommend one", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "which of our current packages have not had a release in years", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+  {"id": "f5", "q": "so there is this new analytics tool everyone talks about should we like actually go with it", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "check our lockfile for abandoned or vulnerable dependencies we currently use", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+  {"id": "f6", "q": "tool evaluation before adopting", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "audit the licences and known holes in the libraries the app already depends on", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+  {"id": "f7", "q": "before we sign up for this managed database, weigh it against our requirements", "expect": "find", "style": "paraphrase"}
+]}

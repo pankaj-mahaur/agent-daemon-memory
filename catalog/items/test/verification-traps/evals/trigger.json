@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "verification-traps",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "Which false greens have caused the most damage before a release?",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f2",
+      "q": "Everything passed and I am about to drop the old table, what could still be lying to me?",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f3",
+      "q": "We released on a passing check and it turned out the check never looked at the real thing.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f4",
+      "q": "Give me a short index of ways a success signal deceives, with pointers to the detail.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f5",
+      "q": "I want to be sure a green result is real before I remove this feature.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "f6",
+      "q": "false green index",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f7",
+      "q": "um we are about to ship and all the lights are green but last time that meant nothing what should I look at first",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "f8",
+      "q": "The schema update reported fine, so before relying on that show me the expensive mistakes people make.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f9",
+      "q": "Tests were all passing, we deleted the endpoint, and something that depended on it broke.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f10",
+      "q": "Sanity list for trusting a passing result ahead of a risky removal.",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "Audit our pipeline, it is slow, flaky and sometimes green when it should fail.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "ci-pipeline-audit"
+    },
+    {
+      "id": "n2",
+      "q": "Break the code on purpose and see whether our suite catches it.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "test-harden"
+    },
+    {
+      "id": "n3",
+      "q": "Prepare the release with notes, whole range diff review and a go or no-go call.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "release-cut"
+    },
+    {
+      "id": "n4",
+      "q": "What single check proves this particular kind of change works?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "proof-by-change-type"
+    },
+    {
+      "id": "n5",
+      "q": "List every place that still references this file before I remove it.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "safe-file-deletion-checklist"
+    },
+    {
+      "id": "n6",
+      "q": "Show all the ways a check can pass without testing anything at all.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "checks-that-can-lie"
+    },
+    {
+      "id": "n7",
+      "q": "Prove this folder reorganisation changed no behaviour.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "behaviour-preservation-proof"
+    },
+    {
+      "id": "n8",
+      "q": "Confirm the live build is the commit I expect.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "deploy-safely"
+    },
+    {
+      "id": "n9",
+      "q": "Re-check the workarounds we recorded months ago and see if they still apply.",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "retest-lessons"
+    },
+    {
+      "id": "n10",
+      "q": "wait for pr checks",
+      "expect": "not",
+      "style": "terse",
+      "competitor": "green-pr"
+    }
+  ]
+}

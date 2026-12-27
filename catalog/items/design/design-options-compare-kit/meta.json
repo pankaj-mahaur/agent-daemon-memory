@@ -1,0 +1,98 @@
+{
+  "also": [],
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] Written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you have mockups or design concepts and need a template page that shows them next to each other, helps choose between them and records which one won: criteria table and verdict block.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "design-options-compare-kit",
+  "keywords": [
+    "mockup comparison",
+    "comparison page",
+    "side by side",
+    "mockups",
+    "design variants",
+    "which one won",
+    "pick a design",
+    "sign off",
+    "recommendation write-up",
+    "decision record",
+    "comparison template",
+    "design round"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "producing the design options",
+      "use": "design-options"
+    },
+    {
+      "text": "defining how to score a design",
+      "use": "design-critique-rubric"
+    },
+    {
+      "text": "a running list of design decisions",
+      "use": "design-decision-ledger"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "2bf0ee7e"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "design-options",
+      "note": "use when the options still have to be designed and built"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "design-review",
+  "summary": "Compare page template for design options and mockups. Use when someone must pick one. Not for making the options, use design-options.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Design options compare kit",
+  "use_when": [
+    "you want a page that shows design mockups next to each other and records the winner",
+    "you need to present design variants so a client or lead can pick one",
+    "you have to write up which design you recommend and why",
+    "a design round is ending and the outcome must be readable months later"
+  ],
+  "version": 1
+}

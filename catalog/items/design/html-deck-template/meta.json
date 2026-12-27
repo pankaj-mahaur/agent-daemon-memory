@@ -1,0 +1,86 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when slides must be one HTML file that opens from disk, or a deck overflows small screens. Gives a fill-in list and a working 16:9 skeleton.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "html-deck-template",
+  "keywords": [
+    "html slides",
+    "deck skeleton",
+    "16:9 stage",
+    "print to pdf",
+    "keyboard navigation",
+    "single file deck"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "choosing the storyline or running the whole deck process",
+      "use": "slide-deck"
+    },
+    {
+      "text": "office slide files",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "19eb6bd3"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "documents-and-decks",
+  "summary": "One-file 16:9 HTML deck skeleton with navigation, print sheet and chart. Use when slides must open from disk in a browser.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "HTML deck template",
+  "use_when": [
+    "a talk must be one HTML file that opens from disk with no build step",
+    "an HTML deck overflows, scrolls inside slides or breaks on small screens"
+  ],
+  "version": 1
+}

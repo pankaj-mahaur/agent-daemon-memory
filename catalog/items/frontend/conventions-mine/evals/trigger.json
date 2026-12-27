@@ -1,0 +1,22 @@
+{"schema": 1, "item": "conventions-mine", "cases": [
+  {"id": "f1", "q": "dig through this repository and write down how its screens and components are usually built", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "I am taking over this codebase for a few months, help me get to know how the whole thing works", "expect": "not", "style": "near-miss", "competitor": "onboard"},
+  {"id": "f2", "q": "every new component I generate looks nothing like the ones already in the project", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "write an onboarding document for new developers joining this repository", "expect": "not", "style": "near-miss", "competitor": "onboarding-guide"},
+  {"id": "f3", "q": "before touching the interface, figure out the patterns this codebase already follows for buttons, spacing and naming", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "note down the frontend setup facts, like framework, dev command and test runner, so sessions stop guessing", "expect": "not", "style": "near-miss", "competitor": "ui-context-card"},
+  {"id": "f4", "q": "I want my first UI change here to look like the team wrote it", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "the session is ending and I had to correct the button styling twice, record what misled us", "expect": "not", "style": "near-miss", "competitor": "ui-lessons-wrapup"},
+  {"id": "f5", "q": "extract UI house style", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "write a short brand and design intent page to feed a design tool", "expect": "not", "style": "near-miss", "competitor": "design-md-template"},
+  {"id": "f6", "q": "so um we have no doc for how the frontend is styled here can you go read the code and make one", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "turn our agreed design rules into one file that a script can check, since the interface keeps drifting", "expect": "not", "style": "near-miss", "competitor": "design-contract"},
+  {"id": "f7", "q": "our written component guidelines are stale, the code moved on, rebuild them from what is really there", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "check this new page against our written design rules for raw colours and off scale sizes", "expect": "not", "style": "near-miss", "competitor": "design-audit"},
+  {"id": "f8", "q": "work out from the existing pages which components to reuse before I add a settings screen", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "is this repository ready for coding agents, can they find the backlog and the map of the code", "expect": "not", "style": "near-miss", "competitor": "wire"},
+  {"id": "f9", "q": "new sessions keep inventing their own card styles instead of copying what the app already does", "expect": "find", "style": "symptom"},
+  {"id": "n9", "q": "find hard coded colour values that bypass our design tokens", "expect": "not", "style": "paraphrase", "competitor": "token-drift-scan"},
+  {"id": "f10", "q": "infer the interface conventions from source", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "decide where try and catch belong in our service layer", "expect": "not", "style": "direct", "competitor": "error-handling-patterns"}
+]}

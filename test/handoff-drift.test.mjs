@@ -5,7 +5,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { cleanup, draftFor, git, newRepo, newRoot } from "../testkit/handoff-fixtures.mjs";
-import { driftOf, keepsOnClear } from "../src/packs/handoff/drift.mjs";
+import { driftOf as driftIn, keepsOnClear } from "../src/packs/handoff/drift.mjs";
+
+// Git gets twenty seconds here, not the 700 ms of a hook: these tests ask for the answer, on a runner that may be busy.
+const driftOf = (rec, dir, o) => driftIn(rec, dir, { deadline: Date.now() + 20_000, ...o });
 
 after(cleanup);
 

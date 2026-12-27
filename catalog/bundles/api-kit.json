@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "id": "api-kit",
+  "title": "API launch kit",
+  "summary": "Take an API to release: data model, safe migrations, contract changes, background work, webhooks, rate limits, errors and deploy order.",
+  "form": [],
+  "fit": {
+    "stack": [
+      "rest",
+      "django",
+      "drf",
+      "node",
+      "postgres",
+      "prisma"
+    ],
+    "field": [
+      "software"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "rest": 0.6,
+      "drf": 0.4,
+      "django": 0.2,
+      "prisma": 0.2,
+      "postgres": 0.2,
+      "node": 0.1
+    },
+    "min": 0.6
+  },
+  "members": [
+    {
+      "id": "data-model-design",
+      "why": "design the tables behind the endpoints",
+      "on_demand": true
+    },
+    {
+      "id": "rate-limit-design",
+      "why": "limit how often a client can call",
+      "on_demand": true
+    },
+    {
+      "id": "caching-patterns",
+      "why": "decide keys and expiry first",
+      "on_demand": true
+    },
+    {
+      "id": "contract-change",
+      "why": "trace a field through writers and readers",
+      "on_demand": true
+    },
+    {
+      "id": "webhook-receiver-checklist",
+      "why": "check an endpoint that receives webhooks",
+      "on_demand": true
+    },
+    {
+      "id": "schema-change",
+      "why": "migrate the database safely"
+    },
+    {
+      "id": "backend-service-patterns",
+      "why": "thin routes, retries and permission checks",
+      "on_demand": true
+    },
+    {
+      "id": "error-handling-patterns",
+      "why": "where to catch errors, what callers see",
+      "on_demand": true
+    },
+    {
+      "id": "background-job-recipe",
+      "why": "move slow work out of requests"
+    },
+    {
+      "id": "presigned-upload-recipe",
+      "why": "direct upload with limits and a final check",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "audit-every-attempt",
+      "why": "record each run, failures too",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "web-app-security-patterns",
+      "why": "avoid login, session and input mistakes"
+    },
+    {
+      "id": "backend-api-testing-kit",
+      "why": "test patterns for HTTP endpoints",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "api-authz-test-matrix",
+      "why": "test who may call what",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "query-performance-review",
+      "why": "speed up a query that slowed with data",
+      "on_demand": true
+    },
+    {
+      "id": "env-parity-check",
+      "why": "compare settings between setups"
+    },
+    {
+      "id": "migration-order-in-deploy",
+      "why": "schema first or code first",
+      "on_demand": true
+    },
+    {
+      "id": "deploy-handoff",
+      "why": "instruct whoever deploys",
+      "on_demand": true
+    },
+    {
+      "id": "post-deploy-watch",
+      "why": "watch errors and traffic after release",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 200
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

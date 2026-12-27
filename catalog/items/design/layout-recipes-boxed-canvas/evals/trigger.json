@@ -1,0 +1,14 @@
+{"schema": 1, "item": "layout-recipes-boxed-canvas", "cases": [
+  {"id": "f1", "q": "content is in a max width centred wrapper but some bands need to reach the window edges", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "on a very wide monitor the floating artwork drifts far away from the text it belongs to", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "the desktop page scrolls sideways on a phone, make it fit without moving the desktop design", "expect": "not", "style": "near-miss", "competitor": "responsive-fit"},
+  {"id": "f3", "q": "how to place full bleed backgrounds around a capped page column", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "I want one section to fill the screen height while staying inside the centred frame", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "full bleed inside max-width container", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "so um when I click a nav link the heading lands under the sticky header inside our centred layout", "expect": "find", "style": "dictated"},
+  {"id": "n2", "q": "a utility class is being ignored and some other style keeps winning, why", "expect": "not", "style": "near-miss", "competitor": "css-cascade-traps"},
+  {"id": "f7", "q": "labels need to sit against the right edge of the boxed area without right aligning the words", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "photos are slow and heavy on the page, what sizes should we serve", "expect": "not", "style": "near-miss", "competitor": "responsive-images"},
+  {"id": "f8", "q": "sticky panel stops sticking in our framed page and something is getting clipped at the side", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "the signed off desktop section needs a phone version with no clipped content", "expect": "not", "style": "near-miss", "competitor": "responsive-fit"}
+]}

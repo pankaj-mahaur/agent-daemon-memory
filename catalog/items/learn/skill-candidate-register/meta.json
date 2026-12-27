@@ -1,0 +1,89 @@
+{
+  "also": [],
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when planning which agent skills to build next or checking whether an idea is already covered. A register format with overlap verdicts and a generic seed list.",
+  "eval": {
+    "cases": 15,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "skill-candidate-register",
+  "keywords": [
+    "skill ideas",
+    "skill backlog",
+    "overlap check",
+    "what to build",
+    "candidate list"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "finding what one project is missing",
+      "use": null
+    },
+    {
+      "text": "writing the skill itself",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "37692f2c"
+    ],
+    "origin": "merged",
+    "parents": 5,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "skill-authoring",
+  "summary": "Register of skill ideas with overlap verdicts and a seed list. Use when picking what to build.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "dataset"
+    ],
+    "phase": [
+      "plan",
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Skill candidate register",
+  "use_when": [
+    "deciding which skills to build next",
+    "checking whether a skill idea is already covered",
+    "a repeated request or correction has no item that handles it"
+  ],
+  "version": 1
+}

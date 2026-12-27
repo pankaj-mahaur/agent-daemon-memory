@@ -1,0 +1,12 @@
+{"schema": 1, "item": "article-short-run", "cases": [
+  {"id": "f1", "q": "I need a quick how-to post on setting up dark mode, readers are our existing users", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Get a short blog piece drafted and lightly cleaned up so it can go out this afternoon", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "Write the launch article with our performance figures, legal has to sign off on every claim", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+  {"id": "f3", "q": "Topic and audience are settled, just give me a brief write up with one tidy pass", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Reply to this thread so it sounds exactly like the way I normally write", "expect": "not", "style": "near-miss", "competitor": "draft-in-voice"},
+  {"id": "f4", "q": "quick short article", "expect": "find", "style": "terse"},
+  {"id": "f5", "q": "I have got a rough little draft here, can you give it one edit and not rewrite the whole thing", "expect": "find", "style": "dictated"},
+  {"id": "n3", "q": "Turn these saved links from the month into an issue for our subscribers", "expect": "not", "style": "near-miss", "competitor": "newsletter-issue"},
+  {"id": "n4", "q": "This long report needs thorough fact checking and review rounds before a customer reads it", "expect": "not", "style": "paraphrase", "competitor": "article-pipeline"},
+  {"id": "f6", "q": "I keep putting off a simple explainer because a full editorial process feels like too much", "expect": "find", "style": "symptom"}
+]}

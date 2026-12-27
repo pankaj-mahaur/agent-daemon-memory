@@ -1,0 +1,12 @@
+{"schema": 1, "item": "component-authoring-contract", "cases": [
+  {"id": "f1", "q": "I am writing a button with size and intent variants and callers need to override its classes, how should it be structured?", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Passing a className to our card component does nothing because the built-in utility classes win.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "Review this variant component: what rules should it follow so people can restyle it from outside?", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "Our badge component keeps growing a new boolean prop for every look, when should something be a variant instead?", "expect": "find", "style": "symptom"},
+  {"id": "f5", "q": "cva component rules", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "i want my react chip component with variants to be easy for other people to extend and not fight with their styles", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "Write the spec for a date picker before anyone builds it: anatomy, states, keyboard and screen reader announcements.", "expect": "not", "style": "near-miss", "competitor": "component-spec-template"},
+  {"id": "n2", "q": "Where should state live in this React screen and when is memoizing worth it?", "expect": "not", "style": "near-miss", "competitor": "react-ui-patterns"},
+  {"id": "n3", "q": "Add a shadcn dialog to the project and set up its theme with Tailwind v4.", "expect": "not", "style": "near-miss", "competitor": "shadcn-tailwind-ui"},
+  {"id": "n4", "q": "These repeated HTML blocks in our templates differ only in data, set a rule to search and parameterise before writing more markup.", "expect": "not", "style": "near-miss", "competitor": "template-component-reuse"}
+]}

@@ -1,0 +1,85 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when you need to show your team or stakeholders what you are working on now, what comes next and what waits until later, on a one-page roadmap without promised dates.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "now-next-later",
+  "keywords": [
+    "product roadmap",
+    "roadmap template",
+    "product direction",
+    "one page roadmap",
+    "now next later",
+    "what we will not do",
+    "no promised dates",
+    "share plans with stakeholders",
+    "what we are working on",
+    "what is coming next"
+  ],
+  "kind": "template",
+  "not_for": [
+    {
+      "text": "a delivery schedule with fixed dates and dependencies",
+      "use": null
+    },
+    {
+      "text": "breaking one feature into tasks",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "cf01b74b"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "backlog",
+  "summary": "One-page product roadmap template: now, next, later, no promised dates. Use when plans are shared.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Now-next-later roadmap",
+  "use_when": [
+    "you want one page showing direction for the product, including what you will not do",
+    "stakeholders ask when a feature is coming and any date would be a guess",
+    "a long wish list needs to become a plan of what we build now, next and later",
+    "the team needs a simple roadmap template for the product"
+  ],
+  "version": 1
+}

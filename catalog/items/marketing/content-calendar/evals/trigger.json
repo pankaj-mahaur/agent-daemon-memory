@@ -1,0 +1,12 @@
+{"schema": 1, "item": "content-calendar", "cases": [
+  {"id":"f1","q":"Give me a calendar layout for planning what we publish next month, with dates, channels and owners.","expect":"find","style":"direct"},
+  {"id":"n1","q":"Our older blog posts keep losing readers; which should we refresh, merge or retire?","expect":"not","style":"near-miss","competitor":"content-refresh"},
+  {"id":"f2","q":"I want one sheet that shows which post goes out on which day and who is writing it.","expect":"find","style":"paraphrase"},
+  {"id":"n2","q":"Write all of the social posts for the coming week from these three updates.","expect":"not","style":"near-miss","competitor":"social-week"},
+  {"id":"f3","q":"We keep missing publish dates because nobody can see what is due this week or who has it.","expect":"find","style":"symptom"},
+  {"id":"n3","q":"Put together a brief for one article so the writer knows the angle, audience and keywords.","expect":"not","style":"near-miss","competitor":"content-brief"},
+  {"id":"f4","q":"I want the whole quarter of articles and posts laid out by date so the team can work ahead.","expect":"find","style":"goal"},
+  {"id":"n4","q":"Rewrite this blog post so it works on two other platforms.","expect":"not","style":"direct","competitor":"crosspost-adapt"},
+  {"id":"f5","q":"publishing schedule template","expect":"find","style":"terse"},
+  {"id":"f6","q":"ok so I need like a table for this month, what we are posting, when, where, and the status of each one","expect":"find","style":"dictated"}
+]}

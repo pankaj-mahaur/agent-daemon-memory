@@ -1,0 +1,95 @@
+{
+  "also": [],
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when adding a frontmatter or data field, or when half-filled YAML or CMS entries pass the content checker, then crash the build or render blank pages. Helps reject bad entries early.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "schema-driven-content",
+  "keywords": [
+    "content schema",
+    "frontmatter field",
+    "yaml content",
+    "data files",
+    "missing fields",
+    "bad entries",
+    "content validator",
+    "page templates",
+    "typed content",
+    "cms content type",
+    "validator passes build fails",
+    "content migration"
+  ],
+  "kind": "skill",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "database tables and relations",
+      "use": null
+    },
+    {
+      "text": "writing or rewriting the copy itself",
+      "use": null
+    }
+  ],
+  "params": [
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "34fde6eb"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "patterns",
+  "summary": "Checks for content files and CMS entries that pages are built from. Use when fields change.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Schema driven content",
+  "use_when": [
+    "you add or rename a frontmatter or data field that page templates, feeds or a sitemap read",
+    "bad or half-filled entries, such as missing fields or images, must be rejected before they are published",
+    "the content checker passes but the site build crashes on an entry, or a page renders blank",
+    "editing content must not wipe or overwrite what is already published"
+  ],
+  "version": 1
+}

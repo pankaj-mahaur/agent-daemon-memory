@@ -1,0 +1,97 @@
+{
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when old records in a database need a value filled in, fixed, converted or copied, and a one-shot script or UPDATE would lock the table or die halfway. Batches, dry run, resume, verify.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "data-backfill",
+  "keywords": [
+    "backfill",
+    "data migration",
+    "batch update",
+    "big update",
+    "populate new column",
+    "convert stored values",
+    "fix old records",
+    "existing rows",
+    "timeout",
+    "table lock",
+    "blocking",
+    "resumable"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "a few reference rows that ship inside one schema migration",
+      "use": null
+    },
+    {
+      "text": "adding a column or constraint with no data to rewrite",
+      "use": "schema-change"
+    },
+    {
+      "text": "proving that a backup restores",
+      "use": "backup-restore-drill"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b1ac14cc"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "data",
+  "summary": "Fill or convert old records in a live table in safe batches. Use when one big update would block.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Data backfill",
+  "use_when": [
+    "a new column or field must be populated for the records that already exist",
+    "stored values must be converted, corrected, copied or moved across millions of rows",
+    "a single bulk update times out or locks the table for other users",
+    "a bulk row update died halfway and must be safe to run again"
+  ],
+  "version": 1
+}

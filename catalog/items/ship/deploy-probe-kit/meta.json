@@ -1,0 +1,87 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use for a reusable set of curl checks run before and after a release: markers only the new version answers with, size limits, drift of server files from the last deploy and data invariants.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180
+  },
+  "gate": [],
+  "id": "deploy-probe-kit",
+  "keywords": [
+    "post-deploy curl checks",
+    "smoke check",
+    "verification requests",
+    "probe",
+    "old code still running",
+    "new version answering",
+    "drift check",
+    "before and after",
+    "invariants",
+    "after each release"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "watching a live site for a period after release",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "0bf6a225"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "deploy",
+  "summary": "Reusable checks that prove the new build is live. Use when verifying a deploy.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Deploy probe kit",
+  "use_when": [
+    "you want reusable post-deploy curl or smoke checks to run after each release",
+    "the deploy reported success but the server may still be serving old code",
+    "you need a before and after comparison, or to know if server files differ from the repository"
+  ],
+  "version": 1
+}

@@ -1,0 +1,12 @@
+{"schema": 1, "item": "podcast-episode", "cases": [
+  {"id": "f1", "q": "Help me plan a guest episode of my podcast from outline through to release.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I have a rambling hour of raw interview audio and no idea how to turn it into something I can publish.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Cut down this talking head video. Show me what you would remove and reorder before running any command.", "expect": "not", "style": "near-miss", "competitor": "footage-edit"},
+  {"id": "f3", "q": "I want show notes, chapter markers and a few short clips out of this audio recording.", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "Turn this pile of links into this week's email issue, ready for me to send.", "expect": "not", "style": "near-miss", "competitor": "newsletter-issue"},
+  {"id": "f4", "q": "solo audio show checklist", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "Make one vertical video under a minute that teaches a single lesson with a call to action.", "expect": "not", "style": "near-miss", "competitor": "video-pipeline"},
+  {"id": "f5", "q": "right so next week i am recording just me talking for the show can we do the outline and then what to check before it goes out", "expect": "find", "style": "dictated"},
+  {"id": "f6", "q": "Walk me through preparing, trimming and shipping one instalment of our spoken interview series.", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Where should the files for this one video live, and how should the folder be named?", "expect": "not", "style": "near-miss", "competitor": "episode-pack-layout"}
+]}

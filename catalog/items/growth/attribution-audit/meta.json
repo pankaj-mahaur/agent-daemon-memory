@@ -1,0 +1,100 @@
+{
+  "category": "growth",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when reports show much direct or unassigned traffic, split campaign names or your own site as a referrer. A read-only check of where credit goes, ending in a printed fix list.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "GA4 default channel group medium and source rules.",
+        "url": "https://support.google.com/analytics/answer/9756891"
+      },
+      {
+        "facts": "Unwanted referrals: up to 50 per data stream.",
+        "url": "https://support.google.com/analytics/answer/10327750"
+      }
+    ],
+    "verify_hint": "check the GA4 default channel rules and the unwanted referrals limit"
+  },
+  "gate": [],
+  "id": "attribution-audit",
+  "keywords": [
+    "attribution",
+    "utm",
+    "direct traffic",
+    "self referral",
+    "channel grouping",
+    "unassigned"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "web"
+  ],
+  "not_for": [
+    {
+      "text": "designing events or the UTM convention",
+      "use": null
+    },
+    {
+      "text": "search ranking or conversion rate work",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "532e24b9"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "measurement-and-tests",
+  "summary": "Read-only check of campaign tags, referrers and channels. Use when traffic credit looks wrong.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Attribution audit",
+  "use_when": [
+    "analytics shows lots of direct, unassigned or other traffic, or one campaign under several spellings",
+    "your own domain or a payment or login page appears as a referrer and takes conversion credit",
+    "you want to know whether channel numbers can be trusted before moving budget"
+  ],
+  "version": 1
+}

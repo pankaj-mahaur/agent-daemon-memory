@@ -1,0 +1,22 @@
+{"schema": 1, "item": "cro-audit", "cases": [
+  {"id": "f1", "q": "Audit our signup page, very few visitors who land there actually create an account.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Go over the checkout and tell me what is putting buyers off, ranked by how much it hurts.", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "We want to try a shorter form against the current one; how many visitors do we need and when do we call it?", "expect": "not", "style": "near-miss", "competitor": "experiment-plan"},
+  {"id": "f3", "q": "People keep complaining that our onboarding screens are annoying and lots give up halfway.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Work out the sample size for testing a green button against the blue one on checkout.", "expect": "not", "style": "near-miss", "competitor": "experiment-plan"},
+  {"id": "f4", "q": "I want more of the people who reach the pricing page to start a trial.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Turn this hunch about the pricing page into a hypothesis with a success metric and stop rule.", "expect": "not", "style": "near-miss", "competitor": "experiment-plan"},
+  {"id": "f5", "q": "pricing page not converting", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "our demo request form um hardly anyone fills it in can you look at it and say why", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Our split test on the signup page has run nine days, can we call a winner yet?", "expect": "not", "style": "near-miss", "competitor": "experiment-plan"},
+  {"id": "f7", "q": "Review the upgrade dialog for friction and anything that would make a user hesitate.", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Design the A/B test for moving testimonials above the fold on the landing page.", "expect": "not", "style": "near-miss", "competitor": "experiment-plan"},
+  {"id": "f8", "q": "Lots of traffic hits the landing page and almost nobody presses the button.", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "Decide the guardrail metrics and duration before we switch on the new onboarding variant.", "expect": "not", "style": "near-miss", "competitor": "experiment-plan"},
+  {"id": "f9", "q": "Do a conversion review of the lead capture popup.", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "Is a two percent lift on the demo form real or just noise with this much traffic?", "expect": "not", "style": "near-miss", "competitor": "experiment-plan"},
+  {"id": "f10", "q": "Before we spend more on ads, make sure the page they arrive at is not wasting the clicks.", "expect": "find", "style": "goal"},
+  {"id": "n8", "q": "Set the rules for judging the trial length experiment before anyone looks at results.", "expect": "not", "style": "near-miss", "competitor": "experiment-plan"},
+  {"id": "n9", "q": "How long would a headline test need to run at four hundred visits a day?", "expect": "not", "style": "direct", "competitor": "experiment-plan"},
+  {"id": "n10", "q": "Plan how to split visitors between the old and new paywall and compare them fairly.", "expect": "not", "style": "paraphrase", "competitor": "experiment-plan"}
+]}

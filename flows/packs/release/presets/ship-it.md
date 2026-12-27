@@ -58,4 +58,4 @@ Wait for CI, read the failing job's log, fix the cause, and print the push comma
 
 ## Done means
 
-The sync line is true, the live check passed on the new build, and the rollback step is recorded. If any of the three is missing, the reply says which.
+The sync line is true, the live check passed on the new build, and the rollback step is recorded. If any of the three is missing, the reply says which. Hand any lesson worth keeping to wrap-up.

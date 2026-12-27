@@ -1,0 +1,14 @@
+{"schema": 1, "item": "tactics-by-category", "cases": [
+  {"id": "f1", "q": "give me a long list of marketing tactics grouped by channel so I can filter it myself", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "marketing tactic list", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "growth is stuck and I have five hours a week, tell me the three things I should try", "expect": "not", "style": "near-miss", "competitor": "tactic-picker"},
+  {"id": "f3", "q": "what are all the ways people promote a product through partnerships, events and offline", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "every brainstorm we do comes back with the same four promotion ideas, I need a much wider menu", "expect": "find", "style": "symptom"},
+  {"id": "f5", "q": "I want to scan the fast acting acquisition options and the slow ones side by side", "expect": "find", "style": "goal"},
+  {"id": "f6", "q": "which promotion ideas are there under email, community and free tools", "expect": "find", "style": "direct"},
+  {"id": "n2", "q": "set up a paid ads campaign with audiences, budget split and creatives", "expect": "not", "style": "near-miss", "competitor": "ad-campaign"},
+  {"id": "n3", "q": "how do I generate thousands of landing pages from a dataset to win search traffic", "expect": "not", "style": "near-miss", "competitor": "programmatic-playbooks"},
+  {"id": "f7", "q": "um can you just show me like a big menu of stuff we could do to get the word out", "expect": "find", "style": "dictated"},
+  {"id": "f8", "q": "catalogue of launch and press moves I can choose from for a small business", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "plan next month's blog topics and publishing dates", "expect": "not", "style": "near-miss", "competitor": "content-calendar"}
+]}

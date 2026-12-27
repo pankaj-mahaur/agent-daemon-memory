@@ -1,0 +1,16 @@
+{"schema": 1, "item": "caching-patterns", "cases": [
+  {"id": "f1", "q": "How should I cache the product listing endpoint and when should the entry be cleared?", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Users still see the old price for ten minutes after an admin updates it.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "I keep recomputing the same expensive report on every request and want to store the result safely.", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "cache key design", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "The dashboard query gets slower every month, find out what is making the database work so hard.", "expect": "not", "style": "near-miss", "competitor": "query-performance-review"},
+  {"id": "f5", "q": "When a popular entry expires, hundreds of requests hit the database at once and it falls over.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Our model feature bill is growing, plan routing, budgets and prompt caching before we build more.", "expect": "not", "style": "near-miss", "competitor": "llm-cost-plan"},
+  {"id": "f6", "q": "right so I want to put redis in front of the user profile lookups but I do not want people seeing each other's data", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "I want reads to be fast without ever serving one tenant another tenant's stored response.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "The whole app feels sluggish, measure front and back end against budgets and rank the fixes.", "expect": "not", "style": "near-miss", "competitor": "performance-audit"},
+  {"id": "n4", "q": "Act like a user who remembers earlier visits and break this screen, hunting for leftover old state.", "expect": "not", "style": "near-miss", "competitor": "explore-qa"},
+  {"id": "f8", "q": "Should this be read-through or write-through, and what happens when the underlying record changes?", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Which Postgres index type should I pick for searching inside a JSON column?", "expect": "not", "style": "near-miss", "competitor": "postgres-cheatsheet"},
+  {"id": "f9", "q": "Review how we expire and refresh memoized API responses in the server.", "expect": "find", "style": "direct"}
+]}

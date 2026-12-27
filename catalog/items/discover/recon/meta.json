@@ -1,0 +1,117 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[content] Rewritten as a catalog item; replaces the version shipped before.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you should read the code first, before editing: find the file to change or an existing helper, check whether tests pass. Also explains one module.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "recon",
+  "keywords": [
+    "look at the code first",
+    "read the module first",
+    "before editing it",
+    "where to make the change",
+    "which file to edit",
+    "where the code stands",
+    "are tests passing now",
+    "already have a helper",
+    "where is it handled",
+    "explain this module"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "research",
+      "study",
+      "catch-up"
+    ]
+  },
+  "needs": [
+    "shell",
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "a question that needs outside sources",
+      "use": "research"
+    },
+    {
+      "text": "learning a whole unfamiliar repository",
+      "use": "study"
+    },
+    {
+      "text": "a saved line-by-line code tour",
+      "use": "code-tour"
+    },
+    {
+      "text": "a kept index of reusable helpers",
+      "use": "helper-surface-map"
+    },
+    {
+      "text": "what changed since you were last on the project",
+      "use": "catch-up"
+    }
+  ],
+  "params": [
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "ce159139"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.5.1",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "research",
+  "summary": "Find where to make a change, what exists and if tests pass now. Use when about to edit. Not for web facts.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Look at the code before you change it",
+  "use_when": [
+    "read the module or flow first, then edit: find which file handles this and what calls it",
+    "do we already have some helper for this somewhere, before I go and write a new one",
+    "explain how one module works without changing it"
+  ],
+  "version": 2
+}

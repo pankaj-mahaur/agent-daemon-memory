@@ -1,0 +1,22 @@
+{"schema": 1, "item": "proof-script", "cases": [
+  {"id": "f1", "q": "Write the narration for my explainer and keep a source next to every factual line", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Find out how the main options for local databases compare and give me a written answer with sources", "expect": "not", "style": "near-miss", "competitor": "research"},
+  {"id": "f2", "q": "last video I stated a number that turned out wrong and I cannot find where it came from", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Take this topic all the way to a published long-form post with headings and an intro", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+  {"id": "f3", "q": "I need the voiceover text for a recap of this week's announcements, each statement traceable to a link", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Check whether the statements in this finished landing page are actually supported", "expect": "not", "style": "near-miss", "competitor": "claim-proof-checker"},
+  {"id": "f4", "q": "Get the fact list settled and verified before anyone starts recording the voice track", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "I only have an idea for a clip, take it through to a rendered video", "expect": "not", "style": "near-miss", "competitor": "video-pipeline"},
+  {"id": "f5", "q": "Turn these recent launch posts into a short spoken piece where nothing is said unless a page backs it up", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Go back over our published docs and see which version numbers have gone stale since last quarter", "expect": "not", "style": "near-miss", "competitor": "facts-recheck"},
+  {"id": "f6", "q": "sourced video script", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "Write the notes for version two of our library from the merged changes", "expect": "not", "style": "near-miss", "competitor": "write-release-notes"},
+  {"id": "f7", "q": "um okay so I want to make a short about the new features that came out and like every claim needs a link before I record it", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "The script is locked, now make the spoken audio sound natural with a synthetic voice", "expect": "not", "style": "near-miss", "competitor": "tts-voiceover-craft"},
+  {"id": "f8", "q": "Draft what the presenter says in our news roundup so viewers could check each point against the original", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "Break the finished narration into numbered shots with framing for each one", "expect": "not", "style": "near-miss", "competitor": "shot-list"},
+  {"id": "f9", "q": "my scripts keep mixing rumours with confirmed facts and I only notice after the audio is done", "expect": "find", "style": "symptom"},
+  {"id": "n9", "q": "Give me five openings for a creator-style advert selling a water bottle", "expect": "not", "style": "direct", "competitor": "ugc-hook-skeletons"},
+  {"id": "f10", "q": "I want a script for a release video with proof for every claim in it", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "Tighten the wording of this essay so it reads less stiff", "expect": "not", "style": "goal", "competitor": "copy-editor"}
+]}

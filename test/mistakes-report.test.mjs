@@ -256,3 +256,8 @@ test("weekStart is Monday 00:00 UTC", () => {
   assert.equal(new Date(weekStart(Date.parse("2026-11-02T00:00:00Z"))).toISOString(), "2026-11-02T00:00:00.000Z");
   assert.equal(new Date(weekStart(Date.parse("2026-11-08T23:59:00Z"))).toISOString(), "2026-11-02T00:00:00.000Z");
 });
+
+test("the project setup block's bullets are not counted as the user's rules", async () => {
+  const { renderBlock, LINE_IDS } = await import("../src/packs/project-block.mjs");
+  assert.deepEqual(ruleLines(`- use pnpm, not npm\n\n${renderBlock(LINE_IDS)}\n`), ["use pnpm, not npm"]);
+});

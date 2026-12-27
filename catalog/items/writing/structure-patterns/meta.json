@@ -1,0 +1,95 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you have material but no order or opening: outlines a guide, essay, newsletter, case study or README, with openings, endings and title or subject-line options.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "structure-patterns",
+  "keywords": [
+    "outline",
+    "article structure",
+    "title options",
+    "subject lines",
+    "essay structure",
+    "readme layout"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "landing-page-build"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "editing a finished draft",
+      "use": "edit-sweeps"
+    },
+    {
+      "text": "taking a whole article to publish",
+      "use": "article-pipeline"
+    },
+    {
+      "text": "landing or sales page sections and marketing headlines",
+      "use": "landing-page-build"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "783f057d"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "long-form-and-reports",
+  "summary": "Decide what order to put your material in, how to open and how to end. Use when planning a piece of writing.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Structure patterns",
+  "use_when": [
+    "you have notes or material and do not know what order to put it in or how to begin",
+    "readers stop after the first paragraph, or the piece trails off without a proper ending",
+    "you need an outline or section skeleton for an article, guide, essay, newsletter, case study or README",
+    "you want title options for an article or subject lines for an email or newsletter"
+  ],
+  "version": 1
+}

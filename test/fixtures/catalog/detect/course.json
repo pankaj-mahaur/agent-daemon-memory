@@ -1,0 +1,17 @@
+{
+  "about": "teaching material",
+  "files": {
+    "README.md": "A short course for students.\n",
+    "lessons/one.md": "\n",
+    "lessons/two.md": "\n",
+    "exercises/one.md": "\n"
+  },
+  "expect": {
+    "stack": ["markdown"],
+    "field": ["education"],
+    "unconfirmed": ["education"],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline", "education"]
+  }
+}

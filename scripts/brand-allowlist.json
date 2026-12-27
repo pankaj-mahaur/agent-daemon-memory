@@ -219,7 +219,7 @@
       "rules": [
         "A"
       ],
-      "match": "\"codex/(auto|hooks|off|tools)\"",
+      "match": "\"codex/(auto|hooks|off|tools)(\\+catalog)?\"",
       "reason": "tools/list hashes per host id (L3 D24); codex is the id of the user's own Codex host"
     },
     {
@@ -475,6 +475,13 @@
       ],
       "match": "engine\\\\?/codex|@openai/codex",
       "reason": "it forbids the package from importing the engine adapter and the engine package; the names are the rule"
+    },
+    {
+      "path": "test/catalog-installer-packs.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "installer tests: a fake Codex home (the Codex host's config.toml) gets the --packs argument, not ad's engine"
     },
     {
       "path": "test/memory-install*.test.mjs",
@@ -1034,6 +1041,13 @@
         "A"
       ],
       "reason": "flows F1e goldens: the Codex rendering of the presets"
+    },
+    {
+      "path": "test/golden/catalog/*.codex.md",
+      "rules": [
+        "A"
+      ],
+      "reason": "catalog render goldens: a file per host, named by the host id of the user's own Codex CLI, not ad's engine"
     },
     {
       "path": "flows/parts/codex/",
@@ -1687,6 +1701,58 @@
         "A"
       ],
       "reason": "packs-2 PL3: checks the plan gate's rows run for both hosts, the user's own Codex CLI included"
+    },
+    {
+      "path": "test/catalog-render.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "renders catalog and pack skills for the user's own Codex host too, to check the typed-only flag and policy file there; not ad's engine"
+    },
+    {
+      "path": "test/catalog-install-matrix.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "installs into the user's own Codex folders (skills, agent files); not ad's engine"
+    },
+    {
+      "path": "test/catalog-api-contract.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "match": "host: \"codex\"|--host codex",
+      "reason": "a host app may ask for an install into the user's own Codex folders; not ad's engine"
+    },
+    {
+      "path": "src/catalog/runtime/hosts.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the catalog's host table: it maps an item's needs and skill folders to each host, and it is the only catalog file that may name one"
+    },
+    {
+      "path": "src/packs/project-setup.mjs",
+      "rules": [
+        "A",
+        "C"
+      ],
+      "reason": "project setup: names the user's own Codex CLI as a host (its --host value, its instruction files and its 32 KiB limit); not ad's engine"
+    },
+    {
+      "path": "test/project-setup.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "project setup: the Codex host's cases (the user's own Codex CLI)"
+    },
+    {
+      "path": "docs/hosts.md",
+      "rules": [
+        "A"
+      ],
+      "match": "On Codex ask for|`packs project-setup --host codex`",
+      "reason": "project setup: what a user of the Codex CLI asks for, as there is no plain-sentence trigger there"
     }
   ]
 }

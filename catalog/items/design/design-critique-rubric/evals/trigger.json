@@ -1,0 +1,12 @@
+{"schema": 1, "item": "design-critique-rubric", "cases": [
+  {"id": "f1", "q": "What criteria and pass marks should I use to score a page design myself?", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "Show me the rubric for critiquing a UI, including when a design is allowed to ship.", "expect": "find", "style": "direct"},
+  {"id": "f3", "q": "Our design reviews are just people saying they like it or not, I need something that forces evidence and scores.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "I want to compare three layout options fairly and know which one is good enough to release.", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "design scoring rubric", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "um i need like a checklist with scores for judging whether an interface is healthy and whether an option is good enough", "expect": "find", "style": "dictated"},
+  {"id": "n1", "q": "Send a separate read-only agent to critique this screen for me.", "expect": "not", "style": "near-miss", "competitor": "design-critic"},
+  {"id": "n2", "q": "Delegate the critique of this dashboard to another agent that cannot change any files.", "expect": "not", "style": "near-miss", "competitor": "design-critic"},
+  {"id": "n3", "q": "I made these screens myself and want a separate reviewer to read them and report what is weak.", "expect": "not", "style": "near-miss", "competitor": "design-critic"},
+  {"id": "n4", "q": "Get an independent subagent to judge whether this landing page is ready and give me its verdict.", "expect": "not", "style": "near-miss", "competitor": "design-critic"}
+]}

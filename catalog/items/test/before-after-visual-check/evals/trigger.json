@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "item": "before-after-visual-check",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "Take before and after screenshots of the pricing page to show my CSS fix did not break anything else.",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f2",
+      "q": "I tweaked one button's padding and now I am nervous something moved on phones or in dark mode.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f3",
+      "q": "screenshot comparison for this PR",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f4",
+      "q": "The reviewer wants to see proof on the pull request that only the header changed.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "f5",
+      "q": "We reworded the hero text and the German version might wrap differently, verify it looks right everywhere.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n1",
+      "q": "Check the signup form for keyboard and screen reader problems.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "a11y-pass"
+    },
+    {
+      "id": "f6",
+      "q": "okay so I changed the theme colors and uh can you make sure none of the other screens got messed up visually",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n2",
+      "q": "Our landing page feels slow to load, measure it and speed it up.",
+      "expect": "not",
+      "style": "paraphrase",
+      "competitor": "web-perf-pass"
+    },
+    {
+      "id": "f7",
+      "q": "How can I be sure a layout edit did only what I meant at tablet and desktop widths?",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n3",
+      "q": "Click through every button on the settings screen and find the ones that do the wrong thing.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "click-path-audit"
+    }
+  ]
+}

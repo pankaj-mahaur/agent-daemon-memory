@@ -1,0 +1,97 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when auditing an app's store listing on Apple or Google: poor store search visibility, views that do not become installs, or comparing it with competitor listings.",
+  "eval": {
+    "cases": 15,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 90,
+    "verify_hint": "recheck name, subtitle, keyword and description limits, screenshot counts and indexing on both stores"
+  },
+  "id": "aso-audit",
+  "keywords": [
+    "aso",
+    "app store",
+    "google play",
+    "listing",
+    "screenshots",
+    "keywords",
+    "installs"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "competitor-profile"
+    ]
+  },
+  "needs": [
+    "web"
+  ],
+  "not_for": [
+    {
+      "text": "auditing a website for web search",
+      "use": null
+    },
+    {
+      "text": "planning a release or launch",
+      "use": null
+    },
+    {
+      "text": "a company profile of a competitor",
+      "use": "competitor-profile"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "e3a5e809"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "listings-and-stores",
+  "summary": "Score an app store listing and write prioritised fixes. Use when an app is not found or installed.",
+  "tags": {
+    "field": [
+      "marketing",
+      "mobile"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "App store listing audit",
+  "use_when": [
+    "you want an app store listing reviewed and scored",
+    "the app is hard to find in store search",
+    "people see the listing but do not install",
+    "you want your listing compared with competitor listings"
+  ],
+  "version": 1
+}

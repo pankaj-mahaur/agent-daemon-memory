@@ -1,0 +1,122 @@
+{
+  "category": "video",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a Python script makes or edits a video with MoviePy: titles, captions, data animations, short spots, voice and music mixing, cut-off letters, or old 1.x code that now fails.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "2.x renames, imports, font path",
+        "url": "https://zulko.github.io/moviepy/getting_started/updating_to_v2.html"
+      },
+      {
+        "facts": "audio effect class names",
+        "url": "https://zulko.github.io/moviepy/reference/reference/moviepy.audio.fx.html"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "2.x",
+        "what": "MoviePy"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "moviepy-recipes",
+  "keywords": [
+    "moviepy",
+    "textclip cut off",
+    "text chopped off",
+    "python video script",
+    "short promo video",
+    "data animation video",
+    "lower third",
+    "overlay text on video",
+    "moviepy 2 migration",
+    "background music voiceover",
+    "tint overlay",
+    "join clips"
+  ],
+  "kind": "skill",
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "the rule for which text a model may draw",
+      "use": "trustworthy-text-in-frame"
+    },
+    {
+      "text": "editing recorded footage from a cut list",
+      "use": "footage-edit"
+    },
+    {
+      "text": "choosing a video framework",
+      "use": "toolkit-routing"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "f6d3f7d5"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "trustworthy-text-in-frame",
+      "note": "use when deciding whether a model may draw the text at all"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "programmatic-video",
+  "summary": "MoviePy 2.x overlay, audio and build recipes. Use when composing video in Python. Not for choosing who renders on-screen words, use trustworthy-text-in-frame.",
+  "tags": {
+    "field": [
+      "software",
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "stack",
+    "stack": [
+      "python"
+    ]
+  },
+  "tier": "curated",
+  "title": "MoviePy recipes",
+  "use_when": [
+    "making a short video or data animation from one Python script",
+    "putting titles, captions or lower thirds over a generated or recorded clip",
+    "letters are chopped off, the voiceover is missing or the music drowns it",
+    "old MoviePy code fails on the current version"
+  ],
+  "version": 1
+}

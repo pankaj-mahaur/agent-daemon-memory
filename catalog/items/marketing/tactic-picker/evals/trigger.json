@@ -1,0 +1,12 @@
+{"schema": 1, "item": "tactic-picker", "cases": [
+  {"id": "f1", "q": "what marketing should we try for our small product", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "pick growth ideas", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "plan the paid ads campaign we already decided on, with budget and targeting", "expect": "not", "style": "near-miss", "competitor": "ad-campaign"},
+  {"id": "f3", "q": "signups have been flat for two months and I have no clue what to do next", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "narrow all the promotion options down to a few that fit a tiny budget and my spare evenings", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "I want to get our first hundred leads without spending much, choose what to test", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "write the ad sets and audience split for our search and social spend this month", "expect": "not", "style": "near-miss", "competitor": "ad-campaign"},
+  {"id": "f6", "q": "so uh we have like no money and not much time, what should we actually try to get customers", "expect": "find", "style": "dictated"},
+  {"id": "n3", "q": "how much daily budget should each creative get in the paid test we are about to launch", "expect": "not", "style": "near-miss", "competitor": "ad-campaign"},
+  {"id": "n4", "q": "we are running ads for the app next week, set up the objective, targeting and stop rules", "expect": "not", "style": "near-miss", "competitor": "ad-campaign"}
+]}

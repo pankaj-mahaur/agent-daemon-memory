@@ -1,0 +1,78 @@
+{
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when choosing which model or effort level a task or subagent gets, when to escalate, and what to fall back to when a model is rate limited or down.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "model-tier-routing",
+  "keywords": [
+    "model tier",
+    "reasoning effort",
+    "escalation",
+    "fallback chain",
+    "cost per task",
+    "fan-out models"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "measuring candidate models against each other on your own data",
+      "use": "bake-off"
+    },
+    {
+      "text": "setting a spend cap or checking a bill",
+      "use": "spend-guard"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "d1ba0e5d"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "context-and-cost",
+  "summary": "Tiers by task, cutting units, escalation and fallback rules. Use when choosing how deep a model a step needs.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Model tier routing",
+  "use_when": [
+    "which model should I use for this step, task or subagent: a cheap fast one like a small model, or a stronger, smarter, deeper one",
+    "a model keeps failing and you think of switching or upgrading to a bigger one, or raising the reasoning effort or thinking level",
+    "the preferred model or provider is rate limited, down, unavailable, out of quota or too expensive and you need a fallback or backup",
+    "agent runs cost too much money or use too many tokens, so pick cheaper models and split the work across different tiers"
+  ],
+  "version": 1
+}

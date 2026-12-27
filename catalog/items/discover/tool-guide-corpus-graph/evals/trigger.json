@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "tool-guide-corpus-graph",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "how do I build a knowledge graph from a folder of documents and code",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "turn a large pile of files into nodes and relationships I can query, and tell me if it is even worth doing",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "the graph extraction is huge and slow and some of the links between concepts look invented",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "I want to split entity and relation extraction across several helpers without the pieces clashing",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n1",
+   "q": "choose how to pull text out of these scanned files and slide decks",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "extraction-method-pick"
+  },
+  {
+   "id": "f5",
+   "q": "corpus graph pipeline",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f6",
+   "q": "um so before we make a graph of all these files how big is too big",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "give me a short map of which docs exist in the repo and what each one is for",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "doc-map"
+  },
+  {
+   "id": "n3",
+   "q": "search the local checkout for every caller of this function",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "tool-guide-local-search"
+  },
+  {
+   "id": "n4",
+   "q": "pick the right chart type for monthly revenue by region",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "chart-picker"
+  }
+ ]
+}

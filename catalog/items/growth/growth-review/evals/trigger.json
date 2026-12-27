@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "growth-review",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Run the weekly growth review on these signup and retention numbers and tell me what to do next.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Design an A/B test for the pricing page headline, with sample size.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "experiment-plan"
+  },
+  {
+   "id": "f2",
+   "q": "The month is over; go through the figures with me and decide what we keep, stop or try.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Plan next quarter of blog articles around the topics our buyers search for.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "keyword-map"
+  },
+  {
+   "id": "f3",
+   "q": "We shipped four experiments and nobody ever wrote down whether any of them worked.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n3",
+   "q": "This landing page gets visitors but almost nobody clicks the button; find out why.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "cro-audit"
+  },
+  {
+   "id": "f4",
+   "q": "I want every metrics check to end in a clear decision instead of another dashboard glance.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "Where exactly are people dropping off between signup and first purchase?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "funnel-diagnosis"
+  },
+  {
+   "id": "f5",
+   "q": "monthly growth retro",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n5",
+   "q": "Rank our pile of growth test ideas so we know which to run first.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "experiment-backlog"
+  },
+  {
+   "id": "f6",
+   "q": "so last weeks numbers are in can we sit down and work out what they mean and what we change",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n6",
+   "q": "Old articles are losing traffic; pick which ones to update and refresh them.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "content-refresh"
+  },
+  {
+   "id": "f7",
+   "q": "Sum up what our recent posts and tests actually moved and record the calls we make.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n7",
+   "q": "Give me a status of what got done across the project since Monday.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "catch-up"
+  },
+  {
+   "id": "f8",
+   "q": "Traffic went up, activation fell, and the team keeps arguing without settling on an action.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n8",
+   "q": "Look back at a choice we made three months ago and judge whether it held up.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "decision-review"
+  },
+  {
+   "id": "f9",
+   "q": "Do a period-end review of acquisition and conversion results.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n9",
+   "q": "Review this pull request for correctness before I merge it.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "code-reviewer"
+  },
+  {
+   "id": "f10",
+   "q": "Close out the last sprint of marketing bets: outcomes, lessons and the next moves.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n10",
+   "q": "rotate expired API credentials",
+   "expect": "not",
+   "style": "terse",
+   "competitor": "compromise-response"
+  }
+ ]
+}

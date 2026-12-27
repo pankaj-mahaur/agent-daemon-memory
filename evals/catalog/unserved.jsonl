@@ -1,0 +1,20 @@
+{"q": "write unit tests for the currency formatter"}
+{"q": "translate the button labels into Spanish"}
+{"q": "write a regular expression for postal codes"}
+{"q": "explain how a bloom filter works"}
+{"q": "generate an OpenAPI schema for the booking endpoints"}
+{"q": "make this slow SQL query use an index"}
+{"q": "write a Dockerfile for the worker service"}
+{"q": "parse the uploaded spreadsheet into rows"}
+{"q": "set up structured logging with request ids"}
+{"q": "send a welcome email when someone registers"}
+{"q": "resize uploaded avatars into small thumbnails"}
+{"q": "train a classifier on these labelled tickets"}
+{"q": "write a cron expression for every weekday morning"}
+{"q": "add websocket support for live order updates"}
+{"q": "generate fake seed data for the local database"}
+{"q": "cache the exchange rates for ten minutes"}
+{"q": "add keyboard shortcuts to the text editor"}
+{"q": "export the monthly invoices as a PDF file"}
+{"q": "calculate the shipping cost from weight and region"}
+{"q": "write a shell completion script for our tool"}

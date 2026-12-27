@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "id": "idea-to-clip",
+  "title": "Idea to clip",
+  "summary": "A short video from an idea: brief, checked script, shots, footage, captions, sound, cover and release.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "media",
+      "marketing"
+    ]
+  },
+  "members": [
+    {
+      "id": "gen-clip-brief",
+      "why": "pin down idea, audience and length"
+    },
+    {
+      "id": "video-prompt-director",
+      "why": "write shot-by-shot prompts",
+      "on_demand": true
+    },
+    {
+      "id": "proof-script",
+      "why": "write the script with a source per claim"
+    },
+    {
+      "id": "video-design-spec",
+      "why": "fix colours, fonts, frame and shot order"
+    },
+    {
+      "id": "brand-rules-file",
+      "why": "keep face, product and voice the same"
+    },
+    {
+      "id": "media-spend-plan",
+      "why": "price paid generation, test small first",
+      "on_demand": true
+    },
+    {
+      "id": "footage-edit",
+      "why": "cut footage from an approved list",
+      "on_demand": true
+    },
+    {
+      "id": "voice-cleanup",
+      "why": "clean the narration recording",
+      "on_demand": true
+    },
+    {
+      "id": "caption-pass",
+      "why": "subtitle every spoken word"
+    },
+    {
+      "id": "audio-mix-for-video",
+      "why": "balance voice, music and effects"
+    },
+    {
+      "id": "thumbnail-pack",
+      "why": "make cover images to compare"
+    },
+    {
+      "id": "synthetic-media-disclosure-and-consent",
+      "why": "get permission and label AI voices and faces"
+    },
+    {
+      "id": "platform-specs",
+      "why": "export within upload limits"
+    },
+    {
+      "id": "release-pack",
+      "why": "prepare title, text and files"
+    },
+    {
+      "id": "crosspost-adapt",
+      "why": "rework the clip for other platforms",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1,
+  "steps": [
+    {
+      "n": 1,
+      "member": "gen-clip-brief",
+      "in": "an idea",
+      "out": "a brief with audience, length and message",
+      "stop": "you accept the brief"
+    },
+    {
+      "n": 2,
+      "member": "proof-script",
+      "in": "the brief",
+      "out": "a script with sources",
+      "stop": "every claim has a source or is cut"
+    },
+    {
+      "n": 3,
+      "member": "video-design-spec",
+      "in": "the script",
+      "out": "look and shot order",
+      "stop": "every scene has a shot"
+    },
+    {
+      "n": 4,
+      "member": "media-spend-plan",
+      "in": "the shot list",
+      "out": "a price and a small test",
+      "stop": "you accept the budget; otherwise stop",
+      "optional": true
+    },
+    {
+      "n": 5,
+      "member": "video-prompt-director",
+      "in": "the shots",
+      "out": "prompts and footage",
+      "stop": "each shot has a usable take",
+      "optional": true
+    },
+    {
+      "n": 6,
+      "member": "footage-edit",
+      "in": "footage and a cut list",
+      "out": "an assembled cut",
+      "stop": "it follows the approved list",
+      "optional": true
+    },
+    {
+      "n": 7,
+      "member": "audio-mix-for-video",
+      "in": "the cut and its audio",
+      "out": "clear sound",
+      "stop": "the voice is clear over everything"
+    },
+    {
+      "n": 8,
+      "member": "caption-pass",
+      "in": "the mixed cut",
+      "out": "captions",
+      "stop": "every spoken word can be read"
+    },
+    {
+      "n": 9,
+      "member": "thumbnail-pack",
+      "in": "the final cut",
+      "out": "cover options",
+      "stop": "one is picked"
+    },
+    {
+      "n": 10,
+      "member": "release-pack",
+      "in": "cut, cover and captions",
+      "out": "a publish-ready pack",
+      "stop": "platform limits are met and labels in place"
+    }
+  ]
+}

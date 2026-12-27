@@ -1,0 +1,103 @@
+{
+  "also": [],
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you want design options before building, or a page looks bland, generic or like every other AI-made site. Helps choose a distinctive style instead of the usual defaults.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read against a recent real use and drop what no longer matches"
+  },
+  "gate": [],
+  "id": "anti-generic-ui-checklist",
+  "keywords": [
+    "looks generic",
+    "looks like a template",
+    "ai generated look",
+    "visual direction",
+    "design options",
+    "choose a style",
+    "face of its own",
+    "like every other site",
+    "brand personality",
+    "stand out visually",
+    "purple gradient"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "applying a style that is already chosen",
+      "use": null
+    },
+    {
+      "text": "auditing finished screens",
+      "use": null
+    },
+    {
+      "text": "cost or correctness of animation",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "1e11e91a"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "ui-quality",
+  "summary": "Give a page or app a face of its own, not a template look. Use when choosing a design direction.",
+  "tags": {
+    "field": [
+      "web",
+      "design"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Anti-generic UI: a look that is not the default",
+  "use_when": [
+    "help me choose a style or visual identity for the site before building it, not the usual defaults",
+    "a new screen could belong to any startup: give it a face and personality of its own",
+    "the design looks boring, templated or AI-generated and you want it to stand out from other sites",
+    "show two or three different design directions for this page or app so I can choose one"
+  ],
+  "version": 1
+}

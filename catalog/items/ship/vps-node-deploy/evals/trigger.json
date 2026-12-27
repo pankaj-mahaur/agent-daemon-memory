@@ -1,0 +1,97 @@
+{
+ "schema": 1,
+ "item": "vps-node-deploy",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Deploy the latest version of my Node app to the server that sits behind nginx.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Set up a CI workflow that lints and tests my Node project on every pull request.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ci-pipeline-starter"
+  },
+  {
+   "id": "f2",
+   "q": "The site shows a 502 since I restarted the Node process on the box.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "Should this Node service be released canary style or blue-green?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "rollout-strategy-picker"
+  },
+  {
+   "id": "f3",
+   "q": "Put the previous build of my Express backend back on our single VPS.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "The deploy job fails on our self-hosted runner although the same commands work over SSH.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ci-deploy-debug"
+  },
+  {
+   "id": "f4",
+   "q": "After pushing the new release some pages return 404 on the server, they worked yesterday.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "The server disk is filling up and I suspect the logs are not rotating, just report on it.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "disk-and-logs-check"
+  },
+  {
+   "id": "f5",
+   "q": "I need to change an environment variable for the Node service on the host and have it picked up.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n5",
+   "q": "My Node project fails to install and type check on my laptop, find out why.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "build-failure-triage"
+  },
+  {
+   "id": "f6",
+   "q": "node app 525 after restart",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n6",
+   "q": "The port is already taken on my machine, find which process holds it and stop only mine.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "process-and-port-hygiene"
+  },
+  {
+   "id": "f7",
+   "q": "okay so can you update the proxy settings for our javascript api on that one server and reload it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "Lay out what a project's own deploy skill file should contain and check ours against that shape.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deploy-addon"
+  }
+ ]
+}

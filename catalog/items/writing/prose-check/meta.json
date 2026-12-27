@@ -1,0 +1,92 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a text file needs a repeatable verdict on wording or style rules, with no model involved. A short Python checker you copy, read and run yourself.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "prose-check",
+  "keywords": [
+    "prose lint",
+    "style checker",
+    "banned phrases script",
+    "sentence length",
+    "python",
+    "exit code",
+    "no model",
+    "wording rules",
+    "pass or fail",
+    "style violations",
+    "enforce"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "judging tone or structure",
+      "use": "copy-editor"
+    },
+    {
+      "text": "editing the text",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "45ed28c1"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "editing-and-checks",
+  "summary": "A short script giving pass or fail on wording and style rules. Use when linting text. Not for judging tone, use copy-editor.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Prose check script",
+  "use_when": [
+    "you want a machine to enforce your wording rules and give the same answer every time, without a model",
+    "style violations in a text file should produce a repeatable pass or fail",
+    "a drafting task needs an exit code as its acceptance test for banned phrases and sentence length"
+  ],
+  "version": 1
+}

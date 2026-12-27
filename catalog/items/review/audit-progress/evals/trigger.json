@@ -1,0 +1,84 @@
+{
+ "schema": 1,
+ "item": "audit-progress",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Give me a file to track fixing these security audit findings across several sessions",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Keep a record of which pages have been reviewed and what each review turned up",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "review-registry"
+  },
+  {
+   "id": "f2",
+   "q": "I have forty lint complaints to work through and tomorrow a fresh session must know where to pick up",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Set up a list of modules showing which are still waiting for a review",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "review-registry"
+  },
+  {
+   "id": "f3",
+   "q": "Every new chat re-reads the whole report because nothing records which findings are already fixed",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n3",
+   "q": "We review one feature at a time, track what is covered and what is proven",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "review-registry"
+  },
+  {
+   "id": "f4",
+   "q": "I want one ledger where each finding has a severity, status and commit so nothing gets lost",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "Next session should pick the next unreviewed screen from a list",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "review-registry"
+  },
+  {
+   "id": "f5",
+   "q": "findings fix tracker template",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n5",
+   "q": "Which flows have we already gone through, I want that written down per flow",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "review-registry"
+  },
+  {
+   "id": "f6",
+   "q": "so I need like a running doc for this upgrade backlog that says which chunk is next",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n6",
+   "q": "A coverage log for review rounds across the codebase",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "review-registry"
+  }
+ ]
+}

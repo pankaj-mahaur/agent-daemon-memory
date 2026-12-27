@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "decision-record",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "We settled on Postgres over a document store; write up that decision.",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "Just give me the blank numbered template for a single decision record.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "adr"
+    },
+    {
+      "id": "f2",
+      "q": "A new teammate asked why we use server sessions and nobody could remember the reason.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n2",
+      "q": "Five open questions are waiting on my manager; put them in one document to answer at once.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "decision-pack"
+    },
+    {
+      "id": "f3",
+      "q": "Help us conclude which hosting provider to use and keep the reasoning on file.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n3",
+      "q": "I cannot pick between these two designs; have three fresh views stress the call.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "decide-council"
+    },
+    {
+      "id": "f4",
+      "q": "I want future readers to know why the system is split into events rather than direct calls.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n4",
+      "q": "Audit the choices we made a year ago and check their facts still hold.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "decision-review"
+    },
+    {
+      "id": "f5",
+      "q": "After a long argument we picked a sign-in approach; capture the options, the pick and its costs.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n5",
+      "q": "Generate several candidate designs for the sync engine and compare them side by side.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "option-matrix"
+    },
+    {
+      "id": "f6",
+      "q": "why did we pick this",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n6",
+      "q": "We turned down the dark mode request again; note why so it stops coming back.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "out-of-scope-log"
+    },
+    {
+      "id": "f7",
+      "q": "so we talked it through and we are going with the message queue, can you get that written down properly",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n7",
+      "q": "Keep a ledger of our design choices and reversals so nobody undoes a deliberate one.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "design-decision-ledger"
+    },
+    {
+      "id": "f8",
+      "q": "This caching choice keeps getting reopened because the reasoning lives only in old chat.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n8",
+      "q": "Make a table of approaches we tried and rejected in the parser so they are not proposed again.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "locked-decisions"
+    },
+    {
+      "id": "f9",
+      "q": "My note on picking the cloud database only praises the winner; what should a fair one contain",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n9",
+      "q": "The database is chosen; now go and build the storage layer with it.",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "implement-feature"
+    },
+    {
+      "id": "f10",
+      "q": "How should I word the reasoning behind choosing our queue so a sceptical reviewer follows it? Just advice.",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n10",
+      "q": "I want a requirements document for the billing feature before anyone builds.",
+      "expect": "not",
+      "style": "goal",
+      "competitor": "write-prd"
+    }
+  ]
+}

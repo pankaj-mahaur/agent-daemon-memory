@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "workflow-interview",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "What questions should I ask a colleague to find which of their repeated tasks deserves a workflow?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Mine my past sessions for sequences of commands I repeat often.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "session-study"
+  },
+  {
+   "id": "f2",
+   "q": "Help me quiz someone about the chores they do again and again, to see which are worth automating.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "The workflow run stalled halfway last night; work out what went wrong from its records.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "workflow-forensics"
+  },
+  {
+   "id": "f3",
+   "q": "I want to walk away from a chat with a teammate holding a short list of jobs worth turning into commands.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n3",
+   "q": "Which shape fits this job better, a loop, a pipeline or a panel of reviewers?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "workflow-patterns-reference"
+  },
+  {
+   "id": "f4",
+   "q": "People say their work is all one-off, yet they keep doing the same steps every week.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "Interrogate my plan with hard questions one at a time until the gaps show.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "grill"
+  },
+  {
+   "id": "f5",
+   "q": "automation candidate interview questions",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f6",
+   "q": "um I am sitting down with the support lead tomorrow what do I ask to figure out what we could automate for them",
+   "expect": "find",
+   "style": "dictated"
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{"schema": 1, "item": "font-pairings", "cases": [
+  {"id": "f1", "q": "suggest a headline typeface and a body typeface that look good together for an editorial site", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "I want the landing page type to feel distinctive while staying free for commercial use", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "pick the right chart type for comparing revenue across five regions", "expect": "not", "style": "near-miss", "competitor": "chart-picker"},
+  {"id": "f3", "q": "Hindi text on our page falls back to an ugly system face that clashes with the English headings", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "define our colours, logo usage and tone of voice in one brand document", "expect": "not", "style": "near-miss", "competitor": "brand-profile"},
+  {"id": "f4", "q": "which monospace font goes well with a geometric sans", "expect": "find", "style": "direct"},
+  {"id": "n3", "q": "my design looks like a generic template, audit the gradients, cards and spacing", "expect": "not", "style": "near-miss", "competitor": "anti-generic-ui-checklist"},
+  {"id": "f5", "q": "serif and sans combo", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "um I need two fonts for this dashboard one for headings one for the text and a fallback in case they do not load", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "how long should the page transition last and which easing curve", "expect": "not", "style": "near-miss", "competitor": "motion-principles"}
+]}

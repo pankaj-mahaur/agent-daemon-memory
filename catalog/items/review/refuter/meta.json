@@ -1,0 +1,107 @@
+{
+  "also": [],
+  "category": "review",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when asking if one finding, alleged defect or bug report is real. A read-only sceptic tries to disprove it and says whether it stands.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "refuter",
+  "keywords": [
+    "is this a real bug",
+    "reported issue",
+    "validate finding",
+    "false alarm",
+    "prove it wrong",
+    "sceptic",
+    "devil's advocate",
+    "disprove",
+    "alleged defect",
+    "cross-examine",
+    "verify claim",
+    "double check"
+  ],
+  "kind": "agent",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "finding new defects or reviewing a whole diff",
+      "use": null
+    },
+    {
+      "text": "fixing the problem",
+      "use": null
+    },
+    {
+      "text": "proving a fix by running it",
+      "use": null
+    },
+    {
+      "text": "a full scored review with several lenses",
+      "use": "panel-review"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "8d55b1bb"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "panel-review",
+      "note": "use when a whole change or document needs several lenses and scoring"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "lenses",
+  "summary": "Checks if one reported issue is real. Use when a finding is doubted. Not for panels, use panel-review.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Refuter",
+  "use_when": [
+    "you ask if a reported issue, bug or finding is actually real or true before fixing it",
+    "a reviewer, tool or model flagged something and you suspect a false alarm; try to prove it wrong",
+    "fixes keep going into reported issues that turn out impossible, so screen this one first",
+    "a claim in a plan or document needs double checking against the passage or source it relies on"
+  ],
+  "version": 1
+}

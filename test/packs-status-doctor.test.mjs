@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { packsChecks } from "../src/memory-install/doctor-packs.mjs";
+import { PRODUCT } from "../src/product.mjs";
 import { writeRecord } from "../src/packs/store.mjs";
 import { CANNOT_SHOW_OLDER_AD, CODEX_LIMITS } from "../src/packs/group-state.mjs";
 import { closeDb } from "../src/memory/episodic.mjs";
@@ -100,4 +101,24 @@ test("doctor: a legacy `ad session-start` entry in Codex's hooks file cannot sho
   const rows = await packsChecks(ctx, { cwd: project, codexSet: true });
   assert.equal(rowOf(rows, "packs.codex").ok, false);
   assert.ok(rowOf(rows, "packs.codex").note.includes(CANNOT_SHOW_OLDER_AD));
+});
+
+test("doctor: the project setup block's state is one information row", async () => {
+  const { projectSetupMain } = await import("../src/packs/project-setup.mjs");
+  const ctx = setup(NONE);
+  assert.equal(rowOf(await packsChecks(ctx, { cwd: project }), "project.block"), undefined, "no row when neither host has the product");
+  fs.writeFileSync(path.join(home, ".claude", "settings.json"), JSON.stringify({ enabledPlugins: { [`${PRODUCT.plugin}@${PRODUCT.marketplace}`]: true } }));
+  fs.mkdirSync(path.join(project, ".git"), { recursive: true });
+  const row = async () => rowOf(await packsChecks(ctx, { cwd: project }), "project.block");
+  assert.match((await row()).note, /not set up in this project: tell your agent/);
+  const opts = { out: () => {}, err: () => {}, env: ctx.env, cwd: project, home: ctx.home };
+  const lines = [];
+  await projectSetupMain("project-setup", [], { ...opts, out: (l) => lines.push(l) });
+  await projectSetupMain("project-apply", ["--expect", /--expect ([0-9a-f]+)/.exec(lines.join("\n"))[1]], opts);
+  assert.match((await row()).note, /up to date in CLAUDE\.md/);
+  const file = path.join(project, "CLAUDE.md");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("project fact", "thing"));
+  const edited = await row();
+  assert.equal(edited.ok, true, "never a failure");
+  assert.match(edited.note, /edited by hand/);
 });

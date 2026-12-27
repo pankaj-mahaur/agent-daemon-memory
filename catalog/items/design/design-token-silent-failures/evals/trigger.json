@@ -1,0 +1,22 @@
+{"schema": 1, "item": "design-token-silent-failures", "cases": [
+  {"id": "f1", "q": "Known traps where a design token breaks but the build still passes", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I added a new spacing variable, the build is green, and the class does nothing in the browser", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "A renamed colour variable left some buttons transparent and no error showed up anywhere", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "Why would a theme value I defined silently never reach the rendered page", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "utility class silently missing", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "Our brand colour class is in the built stylesheet, yet a plain link rule still paints over it", "expect": "not", "style": "near-miss", "competitor": "css-cascade-traps"},
+  {"id": "n2", "q": "The padding utility is generated, but an old vendor stylesheet wins and nothing on screen moves", "expect": "not", "style": "near-miss", "competitor": "css-cascade-traps"},
+  {"id": "n3", "q": "My margin is crossed out in devtools because some other selector keeps winning over it", "expect": "not", "style": "near-miss", "competitor": "css-cascade-traps"},
+  {"id": "n4", "q": "We added a themed header and now the sticky filter bar scrolls away with the page", "expect": "not", "style": "near-miss", "competitor": "css-cascade-traps"},
+  {"id": "n5", "q": "The build is fine, but the full-height panel hides its button under the phone browser bar", "expect": "not", "style": "near-miss", "competitor": "css-cascade-traps"},
+  {"id": "f6", "q": "Before adding another token, I want to know how it could fail without anyone noticing", "expect": "find", "style": "goal"},
+  {"id": "f7", "q": "the tailwind build went through fine but my custom font size just is not showing up at all", "expect": "find", "style": "dictated"},
+  {"id": "f8", "q": "A variable reference points at nothing and the browser quietly drops the whole declaration, what else behaves like that", "expect": "find", "style": "paraphrase"},
+  {"id": "f9", "q": "Borders turned black after we changed how colours are declared, yet every check stayed green", "expect": "find", "style": "symptom"},
+  {"id": "f10", "q": "Checklist to run before introducing a new theme variable in Tailwind v4", "expect": "find", "style": "paraphrase"},
+  {"id": "n6", "q": "Each brand section got its own wrapper and now the dropdown menu sits behind the next one", "expect": "not", "style": "near-miss", "competitor": "css-cascade-traps"},
+  {"id": "n7", "q": "The design shows the photo bleeding past its card, but in the browser it stops at the edge", "expect": "not", "style": "near-miss", "competitor": "css-cascade-traps"},
+  {"id": "n8", "q": "Our full-width sections use the right size token yet leave a sideways scrollbar on desktop", "expect": "not", "style": "near-miss", "competitor": "css-cascade-traps"},
+  {"id": "n9", "q": "We set the hidden attribute on the banner and it still shows, which style is doing that", "expect": "not", "style": "near-miss", "competitor": "css-cascade-traps"},
+  {"id": "n10", "q": "The scale utility applies, but the card jumps because the transform transition ignores it", "expect": "not", "style": "near-miss", "competitor": "css-cascade-traps"}
+]}

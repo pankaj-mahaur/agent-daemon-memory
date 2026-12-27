@@ -1,0 +1,97 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when adding another field, role, enum value or screen type means editing the same several files and one gets forgotten: write the steps down as a recipe with checks.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "touchpoint-recipe",
+  "keywords": [
+    "add a field",
+    "add-a-field checklist",
+    "new role",
+    "new event type",
+    "enum value",
+    "half wired",
+    "forgot again",
+    "missed registration",
+    "switch statements",
+    "touchpoints",
+    "change recipe",
+    "smoke test"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "fencing one risky area",
+      "use": "area-guard-card"
+    },
+    {
+      "text": "a one-off feature",
+      "use": "implement-feature"
+    },
+    {
+      "text": "building one more like an existing one right now",
+      "use": "clone-pattern"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "42765076"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "build",
+  "summary": "Recipe for adding one more field, type or role in full. Use when a place gets missed.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Touchpoint recipe",
+  "use_when": [
+    "adding another field, role, type or event keeps missing one of the same files",
+    "a new value shipped half wired because nobody knew every place that reads it",
+    "the same kind of change has been made twice or more and you want its steps written down"
+  ],
+  "version": 1
+}

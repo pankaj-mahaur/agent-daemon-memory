@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "refactor",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Clean up the billing module, it works but the structure is a mess.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "One source file handles routing, validation and email, and every edit there is painful.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "Rename the customer concept consistently across the whole codebase while behaviour stays identical.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f4",
+   "q": "Untangle these duplicated helpers.",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n1",
+   "q": "The discount is calculated wrongly for yearly plans, restructure whatever you need to correct it.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "debug-triage"
+  },
+  {
+   "id": "f5",
+   "q": "okay this project has grown all over the place can you organise it without changing what it does",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "Delete the leftover scratch files, build caches and stale logs from the project folder.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "cleanup-pass"
+  },
+  {
+   "id": "n3",
+   "q": "Replace the old monolith with a new service gradually, route by route, over several months.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "strangler-migration"
+  },
+  {
+   "id": "f6",
+   "q": "I want the code easier to work in while every existing feature acts exactly as before.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "Add bulk import to the orders screen, and tidy the code as you go.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "spec-to-ship"
+  },
+  {
+   "id": "n5",
+   "q": "The app crashes when the cart is empty, find the cause and repair it.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "debug-triage"
+  },
+  {
+   "id": "f7",
+   "q": "Restructure the sprawling utilities folder into modules with clear jobs, keeping outputs the same.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n6",
+   "q": "Review our system design and tell me where the boundaries are weak, without editing anything.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "architecture-review"
+  },
+  {
+   "id": "f8",
+   "q": "Every small change forces edits in six places because the same logic is copied around.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n7",
+   "q": "Throw away the old front end and build it again from nothing in a new framework.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "strangler-migration"
+  },
+  {
+   "id": "f9",
+   "q": "Split the oversized controller into smaller pieces and leave the responses untouched.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n8",
+   "q": "Build a dark theme option for the account preferences screen.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "spec-to-ship"
+  },
+  {
+   "id": "n9",
+   "q": "Which well known patterns exist for breaking up a god class? Just explain them.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "refactor-patterns"
+  },
+  {
+   "id": "f10",
+   "q": "Reorganise how the modules depend on each other so nothing the user sees is different.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n10",
+   "q": "Write missing tests for the payment code so coverage goes up.",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "test-backfill"
+  }
+ ]
+}

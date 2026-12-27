@@ -1,0 +1,80 @@
+{
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when adding one dated entry to a project's session log. A fixed layout for status, work done, decisions, next steps and files, at most 15 lines, newest first.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "session-log",
+  "keywords": [
+    "session log",
+    "log entry",
+    "work record",
+    "monthly log"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "wrap-up"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "notes for the next reader that are replaced each time",
+      "use": null
+    },
+    {
+      "text": "closing a whole piece of work, with docs, lessons and a handoff",
+      "use": "wrap-up"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "3b5ca26c"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "sessions",
+  "summary": "One dated session-log entry of at most 15 lines. Use when adding to a session log.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "ledger"
+    ],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Session log entry",
+  "use_when": [
+    "adding one dated entry to a project's session log",
+    "you need the format of a session log entry"
+  ],
+  "version": 1
+}

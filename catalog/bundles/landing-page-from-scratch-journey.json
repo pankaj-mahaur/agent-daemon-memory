@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "id": "landing-page-from-scratch-journey",
+  "title": "Landing page from scratch",
+  "summary": "Positioning to a built, marked-up, reviewed and measured page.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "marketing",
+      "web"
+    ]
+  },
+  "members": [
+    {
+      "id": "positioning-card",
+      "why": "settle the message and its reader"
+    },
+    {
+      "id": "positioning-first",
+      "why": "settle audience and message before copy",
+      "on_demand": true
+    },
+    {
+      "id": "tracking-plan",
+      "why": "plan events that show if it works"
+    },
+    {
+      "id": "cro-surface-page-types",
+      "why": "what a landing page must prove",
+      "on_demand": true
+    },
+    {
+      "id": "landing-page-build",
+      "why": "write the copy, then build"
+    },
+    {
+      "id": "schema-markup",
+      "why": "add data for search results",
+      "optional": true
+    },
+    {
+      "id": "dark-pattern-guard",
+      "why": "keep popups and offers honest",
+      "on_demand": true
+    },
+    {
+      "id": "technical-seo-checklist",
+      "why": "check indexing, canonical and speed",
+      "on_demand": true
+    },
+    {
+      "id": "cro-audit",
+      "why": "find why visitors do not convert"
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "member": "positioning-card",
+      "in": "idea and audience",
+      "out": "positioning card",
+      "stop": "you approve the card"
+    },
+    {
+      "n": 2,
+      "member": "landing-page-build",
+      "in": "positioning card",
+      "out": "page with copy",
+      "stop": "you approve the copy before the build"
+    },
+    {
+      "n": 3,
+      "member": "schema-markup",
+      "in": "built page",
+      "out": "JSON-LD that matches the page",
+      "stop": "it validates and states nothing the page lacks",
+      "optional": true
+    },
+    {
+      "n": 4,
+      "member": "cro-audit",
+      "in": "built page",
+      "out": "findings, quick wins apart from tests",
+      "stop": "you pick what to fix"
+    },
+    {
+      "n": 5,
+      "member": "tracking-plan",
+      "in": "page and its goal",
+      "out": "event plan and checks",
+      "stop": "each event is tied to a decision"
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

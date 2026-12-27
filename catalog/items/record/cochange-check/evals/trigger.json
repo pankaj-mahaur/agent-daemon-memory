@@ -1,0 +1,16 @@
+{"schema": 1, "item": "cochange-check", "cases": [
+  {"id": "f1", "q": "Check whether my code changes need doc updates before I commit.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I touched the API handlers and config loader; which written pages now have to move with them?", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "We merged a renamed flag last week and the README still shows the old one, stop that happening on this branch.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Audit the whole documentation set for accuracy, not tied to any change I made.", "expect": "not", "style": "near-miss", "competitor": "docs-auditor"},
+  {"id": "f4", "q": "I want this pull request to land with its documentation matching the diff.", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "Follow the install guide on a clean machine and see where it breaks.", "expect": "not", "style": "near-miss", "competitor": "docs-reality-test"},
+  {"id": "f5", "q": "diff versus docs check", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "okay so I am about to push this and um nobody looked if the docs still match the code", "expect": "find", "style": "dictated"},
+  {"id": "n3", "q": "Write the release notes entry for the change I just finished.", "expect": "not", "style": "near-miss", "competitor": "changelog-upkeep"},
+  {"id": "f7", "q": "Map the folders I edited to the guides describing them and tell me what is out of date.", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "This paragraph is already known to be wrong; should I delete it or mark it superseded?", "expect": "not", "style": "near-miss", "competitor": "stale-doc-actions"},
+  {"id": "f8", "q": "Reviewers keep saying my change requests forget the setup instructions when behaviour changes.", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "Run the full list of syncs before this branch goes to the remote: docs, notes, ignore file and leftovers.", "expect": "not", "style": "near-miss", "competitor": "pre-push-sync"},
+  {"id": "n6", "q": "The change is verified, so go and fix every page it made stale.", "expect": "not", "style": "direct", "competitor": "docs-update"}
+]}

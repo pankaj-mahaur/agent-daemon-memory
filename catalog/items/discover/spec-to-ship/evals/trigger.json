@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "spec-to-ship",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Take this feature idea the whole way from requirements to a released change, stage by stage",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I have a rough concept for offline sync and want it carried through until users have it",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "The requirements document is approved already, pick up from there and drive it to release",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f4",
+   "q": "We will be working on this over several sessions, run it from first questions through to deployment",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "My features keep stalling halfway, with a plan written but nothing ever going out",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f6",
+   "q": "Every time I come back a week later we lose track of which stage the feature reached",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f7",
+   "q": "I want the new billing export live in production, not just designed on paper",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f8",
+   "q": "idea to shipped, end to end",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f9",
+   "q": "okay so uh I have this idea for team invites and I want you to take it all the way till it ships",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f10",
+   "q": "Run the full pipeline for this: clarify, document, plan, build, review and then release",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "The branch is finished and reviewed, cut the version and publish it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "release-cut"
+  },
+  {
+   "id": "n2",
+   "q": "What should go into the next release, give me a go or no go",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "release-cut"
+  },
+  {
+   "id": "n3",
+   "q": "Commit these changes with a good message and push the branch",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "commit-ship"
+  },
+  {
+   "id": "n4",
+   "q": "Just give me a short written plan for this small fix before you touch anything",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "plan-short"
+  },
+  {
+   "id": "n5",
+   "q": "This rewrite will run for many sessions, put the whole plan into one document only",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "plan-file"
+  },
+  {
+   "id": "n6",
+   "q": "Write up the requirements for the feature we just discussed, nothing else yet",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "write-prd"
+  },
+  {
+   "id": "n7",
+   "q": "The spec is signed off, cut it into tickets with their dependencies",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prd-to-issues"
+  },
+  {
+   "id": "n8",
+   "q": "Ask me hard questions one at a time until this vague idea of mine holds up",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "grill"
+  },
+  {
+   "id": "n9",
+   "q": "Rename that config property across the one file where it is defined",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "plan-short"
+  },
+  {
+   "id": "n10",
+   "q": "Write the prompt that hands part three of the plan to a fresh builder",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "part-brief"
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{"schema": 1, "item": "section-wire-up-checklist", "cases": [
+  {"id": "f1", "q": "I added a new section to the landing page, what else do I need to hook up", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "what should this data table show while loading, when empty and when the request fails", "expect": "not", "style": "near-miss", "competitor": "ui-states-checklist"},
+  {"id": "f2", "q": "the new block shows but the nav link does not highlight and the anchor lands under the sticky header", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "decide what events to track for our launch and how to name campaign links", "expect": "not", "style": "near-miss", "competitor": "tracking-plan"},
+  {"id": "f3", "q": "list everything that tends to get forgotten after dropping a fresh block into an existing page", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "pages dropped out of search after our migration, check canonicals, redirects and indexing", "expect": "not", "style": "near-miss", "competitor": "technical-seo-checklist"},
+  {"id": "f4", "q": "I want the testimonials area to be properly connected before I call it done", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "make the new section look exactly like the approved mockup at every width", "expect": "not", "style": "near-miss", "competitor": "section-parity"},
+  {"id": "f5", "q": "new section checklist", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "screenshot live against preview to show the new block did not shift other pages", "expect": "not", "style": "near-miss", "competitor": "before-after-visual-check"},
+  {"id": "f6", "q": "okay I just built the FAQ part, um what am I probably forgetting like menu and sitemap and tracking", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "this repository needs a setup sheet before coding agents start working in it", "expect": "not", "style": "goal", "competitor": "wire"}
+]}

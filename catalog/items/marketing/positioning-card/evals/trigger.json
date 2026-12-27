@@ -1,0 +1,22 @@
+{"schema": 1, "item": "positioning-card", "cases": [
+  {"id": "f1", "q": "Write a one page card stating our audience, the problem, the offer and the price.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Everyone on the team describes what we sell differently; pin down one shared version of who it is for.", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Turn one theme about our audience and offer into next week's social posts with a schedule.", "expect": "not", "style": "near-miss", "competitor": "social-week"},
+  {"id": "f3", "q": "Each new piece of marketing starts with the same argument about who our customer even is.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Our card is done; now pick the content pillars and draft this week's posts.", "expect": "not", "style": "near-miss", "competitor": "social-week"},
+  {"id": "f4", "q": "I want any writer or assistant to read one short file and know what we offer and why it matters.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Work out which search queries our target buyers use and which blog page should own each.", "expect": "not", "style": "near-miss", "competitor": "keyword-map"},
+  {"id": "f5", "q": "refresh positioning, price changed", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "we changed who we are selling to um can you update that sheet about the audience and the offer", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "We know who we sell to; now turn this week's saved links into a newsletter issue.", "expect": "not", "style": "near-miss", "competitor": "newsletter-issue"},
+  {"id": "f7", "q": "Our summary of target buyers and value is months old and probably wrong now, redo it.", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Write a one-page brief for the article supporting the new offer before anyone drafts it.", "expect": "not", "style": "near-miss", "competitor": "content-brief"},
+  {"id": "f8", "q": "Set up the positioning document for this new product before we do any marketing.", "expect": "find", "style": "direct"},
+  {"id": "n6", "q": "The price changed, so rework next month's editorial calendar around the announcement.", "expect": "not", "style": "near-miss", "competitor": "content-calendar"},
+  {"id": "f9", "q": "Before the launch, settle in writing what makes us different from the alternatives people use today.", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "Before any launch copy gets written, settle who it is for and why they would pick us.", "expect": "not", "style": "near-miss", "competitor": "positioning-first"},
+  {"id": "f10", "q": "When someone asks what we do, I give a rambling answer that changes every time.", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "Build the content schedule for the launch, using the audience from our card.", "expect": "not", "style": "near-miss", "competitor": "content-calendar"},
+  {"id": "n9", "q": "Posting keeps slipping, give the team a rhythm for publishing.", "expect": "not", "style": "symptom", "competitor": "content-calendar"},
+  {"id": "n10", "q": "I want this week filled with posts that bring the right readers in.", "expect": "not", "style": "goal", "competitor": "social-week"}
+]}

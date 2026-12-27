@@ -1,0 +1,93 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a change or app needs a security check before merge or release: auth, input, data, config and supply chain lenses, one finding format, and which severity levels block.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "security-pass",
+  "keywords": [
+    "security review",
+    "security check",
+    "auth",
+    "injection",
+    "secrets",
+    "release blocker",
+    "block severity",
+    "finding format"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "one auditor mapping trust boundaries across a whole system",
+      "use": null
+    },
+    {
+      "text": "a detailed application security checklist",
+      "use": null
+    },
+    {
+      "text": "deciding whether a published advisory affects you",
+      "use": "security-advisory-triage"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "8c82d5d2"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "appsec",
+  "summary": "Security review of auth, injection, secrets and more. Use when a change or release needs it.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist",
+      "lens"
+    ],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Security pass settings",
+  "use_when": [
+    "a change needs someone to go over auth, injection, secrets and the rest before it goes out",
+    "only serious security problems should block a merge or release, with every issue written up the same way",
+    "a quick pre-merge security check has to be time-boxed"
+  ],
+  "version": 1
+}

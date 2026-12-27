@@ -1,0 +1,82 @@
+{
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when setup depends on the domain of an unfamiliar directory, such as writing, media or education: guess it from file and folder names, confirm with the user, then choose a bundle or questions.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "detect-field",
+  "keywords": [
+    "kind of work",
+    "domain",
+    "starter set",
+    "onboarding questions",
+    "unfamiliar folder",
+    "file names",
+    "project type",
+    "field",
+    "classify"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "finding the languages, frameworks or test commands of a code project",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "21919f56"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "study",
+  "summary": "Name a project's domain from its file listing. Use when choosing a setup bundle for it.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Detect the project field",
+  "use_when": [
+    "the right onboarding questions or starter bundle depend on which domain a directory belongs to",
+    "a project has little or no code and the usual stack checks find nothing"
+  ],
+  "version": 1
+}

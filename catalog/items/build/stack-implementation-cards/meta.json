@@ -1,0 +1,108 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when implementing in Next.js, Django, FastAPI, Express, Fastify, Expo, a static site, a Python library or a Go service: where code goes, which checks to run and costly traps.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "verified_against": [
+      {
+        "range": "16",
+        "what": "Next.js"
+      },
+      {
+        "range": "5",
+        "what": "Express"
+      },
+      {
+        "range": "1.27",
+        "what": "Go"
+      }
+    ],
+    "verify_hint": "check async error handling, server action authorisation and HTTP timeouts in current framework docs"
+  },
+  "id": "stack-implementation-cards",
+  "keywords": [
+    "stack traps",
+    "next.js",
+    "fastapi",
+    "express",
+    "expo",
+    "go service",
+    "python library",
+    "verify gates",
+    "react",
+    "astro",
+    "django rest framework",
+    "fastify"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "choosing a stack for a new product",
+      "use": null
+    },
+    {
+      "text": "writing a readme",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "eddca833"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "implementation",
+  "summary": "Where code goes, what to reuse, checks and traps per stack. Use when building in one.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "stack",
+    "stack": [
+      "nextjs",
+      "django",
+      "python",
+      "node",
+      "react-native",
+      "go"
+    ]
+  },
+  "tier": "curated",
+  "title": "Stack implementation cards",
+  "use_when": [
+    "you are about to add code in an unfamiliar framework app and need to know where it goes",
+    "you want the checks to run and the traps to watch for a given stack",
+    "a review needs the usual stack-specific mistakes"
+  ],
+  "version": 1
+}

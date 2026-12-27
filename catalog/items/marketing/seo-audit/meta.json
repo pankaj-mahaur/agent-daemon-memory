@@ -1,0 +1,109 @@
+{
+  "also": [],
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when search engines do not show your website, competitors outrank it, Google visitors dropped, or it is about to move or relaunch. Read-only SEO audit with evidence, fix and impact.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 120,
+    "verify_hint": "recheck search engine policy against official documentation"
+  },
+  "gate": [],
+  "id": "seo-audit",
+  "keywords": [
+    "seo audit",
+    "technical seo",
+    "not ranking",
+    "not showing on google",
+    "search engines",
+    "indexing",
+    "rankings dropped",
+    "organic traffic",
+    "meta descriptions",
+    "canonical",
+    "core web vitals",
+    "structured data"
+  ],
+  "kind": "preset",
+  "links": {
+    "pairs_with": [
+      "content-calendar"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "putting dates and owners on new content",
+      "use": "content-calendar"
+    },
+    {
+      "text": "building one landing page or mapping keywords to addresses",
+      "use": null
+    },
+    {
+      "text": "choosing which old content to refresh",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "727743d8"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "seo-sweep",
+      "note": "use when you want to fix the whole site and measure again"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "seo-and-search",
+  "summary": "Check why a website gets little from Google. Use when pages rank badly or traffic drops. Not for applying changes, use seo-sweep.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "SEO audit",
+  "use_when": [
+    "hardly anyone finds your website through Google, or competitors come up above you",
+    "search traffic or rankings dropped and you have no idea why",
+    "you want your site's SEO audited and the problems listed by impact, with nothing changed yet",
+    "a relaunch, redesign, domain move or new site goes live soon and search visibility must not be lost"
+  ],
+  "version": 1
+}

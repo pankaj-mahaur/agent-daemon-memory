@@ -1,0 +1,93 @@
+{
+  "also": [],
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a rebuild, new app or rewrite must not lose what the old one did, or to compare with another product. A side-by-side table of behaviour, what matches, what is missing, decision and proof.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "parity-table",
+  "keywords": [
+    "parity table",
+    "feature parity",
+    "old vs new",
+    "one row per behaviour",
+    "differs from legacy",
+    "lost in the rewrite",
+    "rebuilt version",
+    "retire the old system",
+    "nothing gets dropped",
+    "side by side",
+    "web vs mobile table",
+    "gap table"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "parity-run"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "running the build passes",
+      "use": "parity-run"
+    },
+    {
+      "text": "studying a competitor's whole product",
+      "use": "competitor-teardown"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "e3d3ed27"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "product-comparison",
+  "summary": "What the old one did against what the new one does. Use when a rebuild may drop features.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Parity table",
+  "use_when": [
+    "before you retire an old system, panel or app, list each thing it does so that none gets dropped",
+    "users say the rebuilt or new version lost things the old one had, or does them differently",
+    "lay the previous and the new product side by side, or yours and another, and mark what matches",
+    "a comparison needs to show what was really seen and what was guessed"
+  ],
+  "version": 1
+}

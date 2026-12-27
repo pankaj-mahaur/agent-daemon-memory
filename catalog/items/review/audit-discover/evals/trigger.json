@@ -1,0 +1,22 @@
+{"schema": 1, "item": "audit-discover", "cases": [
+    {"id": "f1", "q": "Go through our whole sign-in surface and list every problem you find, but leave the code exactly as it is.", "expect": "find", "style": "paraphrase"},
+    {"id": "f2", "q": "I want a report of what is wrong with our public API. No edits, I will schedule the repairs myself later.", "expect": "find", "style": "goal"},
+    {"id": "n1", "q": "This page shows zero orders since this morning and nobody knows why, track it down.", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+    {"id": "f3", "q": "audit the dependencies, findings only, change nothing", "expect": "find", "style": "terse"},
+    {"id": "f4", "q": "Last time I asked for a check of the docs folder you started rewriting files; this time I only want the list of problems.", "expect": "find", "style": "symptom"},
+    {"id": "n2", "q": "Here are many screens that must match the design spec; check them all and fix whatever is off.", "expect": "not", "style": "near-miss", "competitor": "review-verify-fix"},
+    {"id": "f5", "q": "um so I want you to look over the whole export feature and just tell me what's broken, don't touch anything yet", "expect": "find", "style": "dictated"},
+    {"id": "n3", "q": "Which of our packages are outdated, vulnerable or badly licensed right now?", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+    {"id": "f6", "q": "Sweep the onboarding flow for issues and hand me a ranked list, fixing is a separate job.", "expect": "find", "style": "paraphrase"},
+    {"id": "n4", "q": "Review this change, fix what comes up, review it again and keep going until nothing new appears before I commit.", "expect": "not", "style": "near-miss", "competitor": "review-until-dry"},
+    {"id": "f7", "q": "Run a problem hunt across the admin area and write up what you find without changing it.", "expect": "find", "style": "direct"},
+    {"id": "n5", "q": "We have more than a few docs that disagree with how the product behaves after the big move; audit the documentation.", "expect": "not", "style": "near-miss", "competitor": "docs-audit"},
+    {"id": "f8", "q": "Look into how we handle file uploads and catalogue the weaknesses, without editing a single line.", "expect": "find", "style": "paraphrase"},
+    {"id": "n6", "q": "Work through this review feedback point by point and fix each one.", "expect": "not", "style": "near-miss", "competitor": "review-verify-fix"},
+    {"id": "f9", "q": "Every time someone checks an area here they patch things halfway and we never get the full list of what is wrong.", "expect": "find", "style": "symptom"},
+    {"id": "n7", "q": "Are we affected by the advisory published for our web framework?", "expect": "not", "style": "near-miss", "competitor": "security-advisory-triage"},
+    {"id": "n8", "q": "Check the roles and permissions of the app for places where a low privilege user gets through.", "expect": "not", "style": "near-miss", "competitor": "security-audit"},
+    {"id": "f10", "q": "Survey the billing screens for defects and report back, no changes.", "expect": "find", "style": "direct"},
+    {"id": "n9", "q": "Our automated runs went green although a test should have failed, look into the pipeline.", "expect": "not", "style": "dictated", "competitor": "ci-pipeline-audit"},
+    {"id": "n10", "q": "Why is the whole product so slow lately, find out.", "expect": "not", "style": "direct", "competitor": "performance-audit"}
+]}

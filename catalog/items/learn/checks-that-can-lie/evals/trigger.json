@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "checks-that-can-lie",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "I only want to release if that green health check really means something",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f2",
+   "q": "my test is green but the bug is still there",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n1",
+   "q": "write a failing test first for this new feature",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "test-first-loop"
+  },
+  {
+   "id": "f3",
+   "q": "a status command reports success but I doubt it tested anything",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "write a README for the new module",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "write-doc"
+  },
+  {
+   "id": "f4",
+   "q": "assertion that cannot fail?",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f5",
+   "q": "everything fails at once after I changed the runner",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n3",
+   "q": "choose a test framework for a new repo",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "stack-decision-grill"
+  },
+  {
+   "id": "f6",
+   "q": "so uh the probe came back green and i'm kind of about to lean on it is that safe",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n4",
+   "q": "the flaky test times out on the slow runner",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "flake-hunt"
+  },
+  {
+   "id": "f7",
+   "q": "the gate passed and nobody has ever seen it fail",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f8",
+   "q": "the suite passes, is the test vacuous",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n5",
+   "q": "speed up the slow test suite with sharding",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "perf-loop"
+  },
+  {
+   "id": "f9",
+   "q": "the new validator test passes, can it fail at all",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n6",
+   "q": "draft a bug report for a crash",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "bug-report"
+  },
+  {
+   "id": "f10",
+   "q": "is this test control calling the code under test",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n7",
+   "q": "generate seed data for the demo database",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "seed-script"
+  },
+  {
+   "id": "n8",
+   "q": "the health endpoint returns 500, find out why",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "debug-triage"
+  },
+  {
+   "id": "n9",
+   "q": "translate the onboarding text",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "localize-and-release"
+  },
+  {
+   "id": "n10",
+   "q": "set up a CI workflow that runs the tests on every push",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ci-pipeline-starter"
+  }
+ ]
+}

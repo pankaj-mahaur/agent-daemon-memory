@@ -1,0 +1,12 @@
+{"schema": 1, "item": "structure-patterns", "cases": [
+  {"id": "f1", "q": "give me a few skeletons for how this article could be laid out", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I have all the material but no idea what order to put it in or how to begin", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "give me fill-in headline and body patterns, problem then fix, for our paid ads", "expect": "not", "style": "near-miss", "competitor": "ad-copy-templates"},
+  {"id": "f3", "q": "what shape should the front page of my project take for someone who has never seen it", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "which of my documents should a new user read and which belong to maintainers", "expect": "not", "style": "near-miss", "competitor": "doc-by-audience"},
+  {"id": "f4", "q": "I want readers to get past the first paragraph and reach a proper ending", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "replace the stiff long words in this paragraph with everyday ones", "expect": "not", "style": "near-miss", "competitor": "plain-english-swaps"},
+  {"id": "f5", "q": "opening and headline patterns", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "okay so I need ideas for a subject line and how to open this email and then wrap it up", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "write up what this article has to cover, who it is for and the search intent before drafting", "expect": "not", "style": "near-miss", "competitor": "content-brief"}
+]}

@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "refresh",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "we upgraded the framework, bring the project's skills and rules up to date with the code",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "check every doc against the code and report the mismatches",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "docs-audit"
+  },
+  {
+   "id": "f2",
+   "q": "skills out of date?",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n2",
+   "q": "my verified change made some documentation stale, fix those pages in place",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "docs-update"
+  },
+  {
+   "id": "f3",
+   "q": "since we moved folders around, check that the assistant's instructions still describe reality",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "our old blog posts are losing traffic, decide which to keep, merge or retire",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "content-refresh"
+  },
+  {
+   "id": "f4",
+   "q": "the build command written in our rules file fails now and the agent keeps running it",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "clear out installed skills I never use",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-stocktake"
+  },
+  {
+   "id": "f5",
+   "q": "a notice says the base item behind one of our local skills has a newer version, sort it out",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "one skill gave wrong advice just now, fix that single skill",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-repair"
+  },
+  {
+   "id": "f6",
+   "q": "make sure everything that guides the agent here matches the codebase after we swapped the test runner",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "upgrade the outdated packages and gate it in CI",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "dependency-hygiene"
+  },
+  {
+   "id": "f7",
+   "q": "hey we added a new worker service last week, can you check the rules and skills still make sense",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "verify every factual statement in this announcement against its source",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "claim-check"
+  },
+  {
+   "id": "f8",
+   "q": "reconcile our project instructions with the current tooling after the big restructure",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "a correction I gave keeps coming back, are stored lessons working at all",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "learning-health"
+  },
+  {
+   "id": "f9",
+   "q": "the agent keeps pointing at a directory that no longer exists because its guidance was never revised",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n9",
+   "q": "read the documentation for our installed library version before answering",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "current-docs-lookup"
+  },
+  {
+   "id": "f10",
+   "q": "do our project skills still match the code",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "I inherited this coding agent setup, audit it read only",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agent-config-audit"
+  }
+ ]
+}

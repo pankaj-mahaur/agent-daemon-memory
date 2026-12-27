@@ -1,0 +1,89 @@
+{
+  "category": "ai-apps",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you want written down, checked against the code and not old docs, which models and providers your app really calls, where the model call lives and its settings. No keys are copied.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "ai-layer-facts",
+  "keywords": [
+    "model call",
+    "which model",
+    "llm",
+    "ai provider",
+    "prompt settings",
+    "ai assistant setup",
+    "fallback chain",
+    "timeouts",
+    "request path",
+    "ai feature notes",
+    "document the ai code",
+    "api usage"
+  ],
+  "kind": "template",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "the rules for changing a model-backed feature",
+      "use": null
+    },
+    {
+      "text": "database and migration commands",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "4c15d55b"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "rag-and-llm",
+  "summary": "Note which model calls and settings an app really uses. Use when sessions keep guessing.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "AI layer facts",
+  "use_when": [
+    "nobody has written down where the model call lives, which models answer and with which settings",
+    "an old write-up of the assistant or AI feature no longer matches the code",
+    "every new session has to rediscover how the app calls its model"
+  ],
+  "version": 1
+}

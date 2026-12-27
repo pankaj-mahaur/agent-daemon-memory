@@ -1,0 +1,12 @@
+{"schema": 1, "item": "migration-rerun-loop-recovery", "cases": [
+  {"id": "f1", "q": "Our service keeps restarting and every boot dies on the same migration saying the column already exists.", "expect": "find", "style": "symptom"},
+  {"id": "f2", "q": "A migration fails on each start and the container is stuck in a restart loop; help me get out.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Should the schema change run before or after the new code goes out in this release?", "expect": "not", "style": "near-miss", "competitor": "migration-order-in-deploy"},
+  {"id": "f3", "q": "The app will not come up because one schema step is half applied and gets retried forever.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "I need to fill the new column for millions of old rows without locking the table.", "expect": "not", "style": "near-miss", "competitor": "data-backfill"},
+  {"id": "f4", "q": "Get the server booting again without losing data after a database change blew up partway.", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "crash loop on migration", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "The page shows zero results since this morning and nothing in the logs explains it.", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f6", "q": "okay so the deploy is restarting again and again and it is the same migration erroring every time", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "We have nightly dumps but nobody has ever tried restoring one; set up a drill.", "expect": "not", "style": "near-miss", "competitor": "backup-restore-drill"}
+]}

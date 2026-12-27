@@ -1,0 +1,102 @@
+{
+  "also": [],
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a canvas, WebGL, three.js, SVG or scroll animation is heavy: fan spinning, frames lost, work running off screen. Thirteen coding rules for particles, layers, textures and frame loops.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read against a recent real use and drop what no longer matches"
+  },
+  "gate": [],
+  "id": "web-animation-perf-rules",
+  "keywords": [
+    "canvas performance",
+    "webgl",
+    "particles",
+    "requestanimationframe",
+    "60 fps",
+    "gpu cost",
+    "layout thrashing",
+    "three.js",
+    "off-screen animation",
+    "fan spinning",
+    "scroll animation",
+    "animation best practices"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "measuring a slow page from symptom to proof",
+      "use": "web-perf-pass"
+    },
+    {
+      "text": "whether an animation behaves correctly",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "54f4a08b"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "web-perf-pass",
+      "note": "use when a slow page needs a before and after measurement around the fix"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "performance",
+  "summary": "Rules for cheap web animation frames. Use when writing or reviewing an effect. Not for a slow page to be fixed, use web-perf-pass.",
+  "tags": {
+    "field": [
+      "web"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Web animation cost rules",
+  "use_when": [
+    "a particle, canvas or WebGL background keeps working the fan even when it is off screen",
+    "you are writing or reviewing a moving effect and want it to run smoothly and cheaply",
+    "you want to know which coding habits make an animation expensive on the GPU or main thread"
+  ],
+  "version": 1
+}

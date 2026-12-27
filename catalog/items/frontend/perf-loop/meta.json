@@ -1,0 +1,106 @@
+{
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a page, dashboard, job or build takes too long: measure it, try one fix at a time, keep only what really makes it faster, and stop on the target, a cap or no gain.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "perf-loop",
+  "keywords": [
+    "make it faster",
+    "too slow",
+    "takes too long to load",
+    "seconds to open",
+    "which fix helps",
+    "guesses why it is slow",
+    "latency target",
+    "one change at a time",
+    "speed up the build",
+    "tuning loop",
+    "p95"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "perf-profiling-method"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "only saving comparable numbers before and after",
+      "use": "perf-baseline"
+    },
+    {
+      "text": "only locating where the time is spent",
+      "use": "perf-profiling-method"
+    },
+    {
+      "text": "a one-off check of a web page's speed",
+      "use": "web-perf-pass"
+    }
+  ],
+  "params": [
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "e9bcbd8b"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "performance",
+  "summary": "Make something slow faster, one measured change per round. Use when it misses a time target.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "loop"
+    ],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Speed-up loop",
+  "use_when": [
+    "a page, dashboard, job or build takes too many seconds and you want it under a target",
+    "you have a list of guesses why it is slow and need to measure which fix actually helps",
+    "it is much slower than what was promised and you want repeated rounds until it is fast enough",
+    "tuning has been going on by trial and error with no measurement or rule for when to stop"
+  ],
+  "version": 1
+}

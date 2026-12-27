@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "item": "wire-sheet",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "lay out every hookup for our review loop as a table with the command I run and how to undo it",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f2",
+      "q": "half of the automation is connected and half is not, and I cannot tell which steps I still have to run",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n1",
+      "q": "keep a record of where the running loop is so the next session can resume it",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "loop-state"
+    },
+    {
+      "id": "f3",
+      "q": "make a wiring sheet for the lint and commit loop",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f4",
+      "q": "I want to connect this feedback loop by hand, one safe command at a time, with a check after each",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n2",
+      "q": "which loop shape should I use for fixing failing tests repeatedly",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "bounded-loop"
+    },
+    {
+      "id": "f5",
+      "q": "loop wiring sheet",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n3",
+      "q": "give me ready made pre-commit and pre-push hooks for this repository",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "git-hooks-starter"
+    },
+    {
+      "id": "f6",
+      "q": "do not run anything, just hand me the setup commands in order with a way to roll each back",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n4",
+      "q": "write the release runbook for publishing our package",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "package-release-runbook"
+    },
+    {
+      "id": "f7",
+      "q": "right give me that sheet showing what is wired already and what is partly done and what is missing",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n5",
+      "q": "keep revising this document against a fixed set of checks until it passes",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "draft-check-loop"
+    }
+  ]
+}

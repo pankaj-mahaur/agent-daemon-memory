@@ -1,0 +1,12 @@
+{"schema": 1, "item": "trial-gate-speed-run", "cases": [
+  {"id": "f1", "q": "Just build the new dashboard filter now, I want to click through it and judge it that way.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Run these features in parallel without stopping, and keep them at production quality so I can try them.", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "Hack up a quick disposable version to see whether this state model even makes sense, then bin it.", "expect": "not", "style": "near-miss", "competitor": "spike"},
+  {"id": "f3", "q": "Skip the long proposal for this screen; make it real, keep it solid, and I will decide after using it.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "This change migrates the customer table; write out the steps and wait for my go before touching anything.", "expect": "not", "style": "near-miss", "competitor": "plan-gate"},
+  {"id": "f4", "q": "We keep debating this settings page in documents when I would know in a minute if I could see it.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Keep a long plan file for this three week rewrite that we can update as parts finish.", "expect": "not", "style": "near-miss", "competitor": "plan-file"},
+  {"id": "f5", "q": "build first, judge after", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "yeah just go ahead and make it I want to see it working but no sloppy code please", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Cut the next version and publish the package to the registry.", "expect": "not", "style": "near-miss", "competitor": "release-cut"}
+]}

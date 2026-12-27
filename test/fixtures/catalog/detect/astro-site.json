@@ -1,0 +1,17 @@
+{
+  "about": "an Astro site",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"astro\":\"1.0.0\"}}\n",
+    "astro.config.mjs": "export default {};\n",
+    "src/pages/index.astro": "\n",
+    "public/robots.txt": "\n"
+  },
+  "expect": {
+    "stack": ["astro","node","web"],
+    "field": ["software","web"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline", "frontend", "node"]
+  }
+}

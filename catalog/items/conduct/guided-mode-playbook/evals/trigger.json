@@ -1,0 +1,14 @@
+{"schema": 1, "item": "guided-mode-playbook", "cases": [
+  {"id": "f1", "q": "Walk me through this setup and let me type every command myself.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "You keep running things for me, but only I have access to that machine.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Write this plan step so a fresh agent with no context can carry it out.", "expect": "not", "style": "near-miss", "competitor": "step-brief"},
+  {"id": "f3", "q": "Give one instruction, wait while I paste the result, then tell me whether it worked.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "I am just wondering whether we should switch databases, no changes yet.", "expect": "not", "style": "near-miss", "competitor": "talk-before-build"},
+  {"id": "f4", "q": "I want to learn the deployment by doing it, with you checking each output.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "I am leaving this job running overnight, what should be checked before I go?", "expect": "not", "style": "near-miss", "competitor": "unattended-run-checklist"},
+  {"id": "f5", "q": "step by step, I execute", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "okay I am on the server console, you just tell me what to type and I will send back what it says", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Write up this task so an agent can pick it up cold later without our chat.", "expect": "not", "style": "near-miss", "competitor": "agent-brief"},
+  {"id": "n5", "q": "Which parts of this work should the main thread keep and which go to a specialist?", "expect": "not", "style": "near-miss", "competitor": "specialist-routing"},
+  {"id": "f7", "q": "The hands on the keyboard are mine; you direct and judge what comes back.", "expect": "find", "style": "paraphrase"}
+]}

@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "tune-up",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "We shipped a release, give my agent setup its periodic maintenance pass",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "It has been a month, go over my skills and setup and clean house",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "The trimming of my agent's instructions is finished, put the old and new sizes and next steps on a single sheet",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f4",
+   "q": "My skill list has grown bloated, slim down the setup as a whole",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "I am being told the space for listing skills is nearly used up",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f6",
+   "q": "Everything feels cluttered lately, with old entries piling up after weeks of sessions",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f7",
+   "q": "Get my agent setup lean and healthy again before the next cycle",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f8",
+   "q": "monthly setup maintenance",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f9",
+   "q": "okay so the release is out, uh, do the usual cleanup round on my skills and stuff",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f10",
+   "q": "Write the report for this setup cleanup, listing what to keep, what to retire and what to do next",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "The changelog skill just did the wrong thing, fix that one",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-repair"
+  },
+  {
+   "id": "n2",
+   "q": "One skill gave a bad command in the last run, repair it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-repair"
+  },
+  {
+   "id": "n3",
+   "q": "Is there anything my setup cannot do yet that I should add",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "capability-audit"
+  },
+  {
+   "id": "n4",
+   "q": "Find which parts of this project have no skill covering them before I install more",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "capability-audit"
+  },
+  {
+   "id": "n5",
+   "q": "Only tell me which skill descriptions collide with one another",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-doctor"
+  },
+  {
+   "id": "n6",
+   "q": "Just go through my skills one by one and say keep or drop",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-stocktake"
+  },
+  {
+   "id": "n7",
+   "q": "Only measure what each skill and tool server costs in context",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "context-budget-audit"
+  },
+  {
+   "id": "n8",
+   "q": "The same advice is repeated across several skills, lift it into standing rules",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "rules-distill"
+  },
+  {
+   "id": "n9",
+   "q": "Write my monthly recap of the work we did",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "periodic-review"
+  },
+  {
+   "id": "n10",
+   "q": "The task just ended, is any of it worth saving as a new skill",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "harvest-skills"
+  }
+ ]
+}

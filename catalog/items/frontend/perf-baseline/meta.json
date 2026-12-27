@@ -1,0 +1,89 @@
+{
+  "also": [],
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a refactor or upgrade might affect speed and you want proof either way. Saves timings for pages, APIs, startup or builds, plus memory use, and repeats the same runs afterwards.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "perf-baseline",
+  "keywords": [
+    "performance baseline",
+    "snapshot timings",
+    "before and after",
+    "reference numbers",
+    "benchmark",
+    "load time",
+    "startup time",
+    "memory usage"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "fixing what is already known to be slow",
+      "use": null
+    },
+    {
+      "text": "finding the unknown cause of slowness",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "7369d3df"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "performance",
+  "summary": "Save speed and memory figures, then measure the same way later. Use when you need a before.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Performance baseline",
+  "use_when": [
+    "note how long loading and startup take, and how much memory is used, ahead of a refactor or upgrade",
+    "you need evidence of whether your edit slowed the app down",
+    "you want saved benchmarks that future measurements are judged by",
+    "results must be checked against launch targets or between two options"
+  ],
+  "version": 1
+}

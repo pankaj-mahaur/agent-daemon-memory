@@ -40,4 +40,4 @@ Target: $ARGUMENTS
 
 ## Done means
 
-You have seen screenshots at both widths and accepted them, AA contrast holds on the real backgrounds, and nothing outside the asked-for surface changed.
+You have seen screenshots at both widths and accepted them, AA contrast holds on the real backgrounds, and nothing outside the asked-for surface changed. Hand any lesson worth keeping to wrap-up.

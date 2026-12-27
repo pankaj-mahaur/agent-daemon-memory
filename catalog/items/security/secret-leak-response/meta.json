@@ -1,0 +1,99 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a key, token or password was committed, pasted, logged or published. Kill the credential first, then check where it was used, clean history, tell people and add a guard.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "verified_against": [
+      {
+        "range": ">=2.47",
+        "what": "git-filter-repo"
+      }
+    ],
+    "verify_hint": "re-check git-filter-repo flags and the hosting provider's removal steps"
+  },
+  "gate": [],
+  "id": "secret-leak-response",
+  "keywords": [
+    "leaked api key",
+    "rotate credential",
+    "git history",
+    "revoke token",
+    "exposed secret",
+    "incident"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "shell",
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "a vulnerable dependency or published advisory",
+      "use": "security-advisory-triage"
+    },
+    {
+      "text": "a machine that looks infected or intruded",
+      "use": null
+    },
+    {
+      "text": "choosing how to store secrets when nothing leaked",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "f7eccd04"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "secrets-and-incidents",
+  "summary": "Revoke, check reach, clean up and guard after a leak. Use when a secret is exposed.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Secret leak response",
+  "use_when": [
+    "an api key, token, password or private key was committed, pushed, pasted or logged",
+    "a scanner or provider reports an exposed credential",
+    "you need to remove a secret from git history"
+  ],
+  "version": 1
+}

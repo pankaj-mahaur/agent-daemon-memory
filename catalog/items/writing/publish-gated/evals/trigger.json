@@ -1,0 +1,22 @@
+{"schema": 1, "item": "publish-gated", "cases": [
+  {"id": "f1", "q": "Put this announcement live through our admin panel, but show me exactly what will go out before you press anything", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Change the phone number in the footer file of our static site repository", "expect": "not", "style": "near-miss", "competitor": "content-edit"},
+  {"id": "f2", "q": "Publish the new blog post to the website using the CMS connector", "expect": "find", "style": "direct"},
+  {"id": "n2", "q": "Write down which actions our publishing connector supports and which ones it cannot do", "expect": "not", "style": "near-miss", "competitor": "tool-contract"},
+  {"id": "f3", "q": "Last time a draft went straight to the live site from the content system and nobody had looked at it first", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Add a new profile entry to the news collection files in the repo and list it on the index", "expect": "not", "style": "near-miss", "competitor": "collection-entry"},
+  {"id": "f4", "q": "The pricing article on the live site has a wrong date; change it in the content system carefully", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Before this page goes out, give me a short list of checks on links, metadata and preview", "expect": "not", "style": "near-miss", "competitor": "publish-checklist"},
+  {"id": "f5", "q": "I want every change to our live pages to be checked, approved and then verified once it is up", "expect": "find", "style": "goal"},
+  {"id": "n5", "q": "Turn my rough interview notes into a long article with its claims checked", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+  {"id": "f6", "q": "unpublish that post", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "Write a short alt description for the photo on our team page", "expect": "not", "style": "near-miss", "competitor": "alt-text-guide"},
+  {"id": "f7", "q": "ok so there is a new image for the article that is already live can you swap it in through the admin thing", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "Fact-check the numbers and quotes in this report before I send it around", "expect": "not", "style": "near-miss", "competitor": "claim-check"},
+  {"id": "f8", "q": "We deleted a live entry by mistake before, now remove this outdated one from the content system safely", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "Plan which posts we should publish over the next month and on what days", "expect": "not", "style": "near-miss", "competitor": "content-calendar"},
+  {"id": "f9", "q": "Push my finished story to the public site with the publishing tool and confirm it appears correctly", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "Ship the new release to production and prove the new build is live", "expect": "not", "style": "near-miss", "competitor": "deploy-safely"},
+  {"id": "f10", "q": "Delete the expired event page through the publishing connector", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "Adapt this published post into versions for other social platforms", "expect": "not", "style": "direct", "competitor": "crosspost-adapt"}
+]}

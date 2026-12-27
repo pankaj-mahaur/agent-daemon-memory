@@ -1,0 +1,115 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when setting up or writing tests in a Django or DRF project with pytest-django and factory_boy: settings, fixtures, factories, what to assert per layer and the traps.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "Fixture names and behaviour.",
+        "url": "https://pytest-django.readthedocs.io/en/latest/helpers.html"
+      },
+      {
+        "facts": "Password, skip_postgeneration_save, django_get_or_create.",
+        "url": "https://factoryboy.readthedocs.io/en/stable/orms.html"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": ">=4.4",
+        "what": "pytest-django"
+      },
+      {
+        "range": ">=3.3",
+        "what": "factory_boy"
+      }
+    ],
+    "verify_hint": "check fixture names and factory options in the current docs"
+  },
+  "gate": [],
+  "id": "django-testing-kit",
+  "keywords": [
+    "django testing",
+    "pytest-django",
+    "factory_boy",
+    "drf tests",
+    "on_commit"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "test-data-factories",
+      "django-stack-card"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "general factory and determinism ideas in any language",
+      "use": "test-data-factories"
+    },
+    {
+      "text": "splitting a slow Django suite into shards",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "3dd1877d"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "stack-test-kits",
+  "summary": "pytest-django settings, fixtures, factories and traps. Use when testing a Django or DRF project.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "stack",
+    "stack": [
+      "django",
+      "drf",
+      "python"
+    ]
+  },
+  "tier": "curated",
+  "title": "Django testing kit",
+  "use_when": [
+    "setting up or speeding up tests in a Django or Django REST Framework project",
+    "writing tests for models, serializers, views, API endpoints, email or commit hooks",
+    "a Django test passes alone and fails in the suite, or passes while production breaks"
+  ],
+  "version": 1
+}

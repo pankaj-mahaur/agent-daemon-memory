@@ -1,0 +1,90 @@
+{
+  "category": "video",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when an animation feels robotic, weightless, busy or jumpy, or you are planning motion and want motion design fundamentals as concrete checks.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "motion-principles",
+  "keywords": [
+    "motion design fundamentals",
+    "animation principles",
+    "easing",
+    "anticipation",
+    "follow through",
+    "squash and stretch",
+    "staging",
+    "feels robotic",
+    "guide the eye",
+    "jarring transition",
+    "scene change"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "frame rate and rendering cost of web animation",
+      "use": "web-animation-perf-rules"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "54ca910f"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "video-craft",
+  "summary": "Animation fundamentals as on-screen checks. Use when motion feels robotic, busy or jarring.",
+  "tags": {
+    "field": [
+      "media",
+      "design"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Motion design principles",
+  "use_when": [
+    "a modal or element pops in and feels robotic, stiff or weightless, with nothing physical about it",
+    "several things move at once and confuse the viewer, instead of one moving element guiding the eye",
+    "a scene change or transition in your video looks like a jarring jump and the eye gets lost",
+    "planning movement for an interface or a video"
+  ],
+  "version": 1
+}

@@ -1,0 +1,101 @@
+{
+  "also": [],
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when new UI code does not look like the rest of the app, or written frontend rules are missing or stale: reads existing components, styles and past corrections and proposes sourced rules.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read against a recent real use and drop what no longer matches"
+  },
+  "gate": [],
+  "id": "conventions-mine",
+  "keywords": [
+    "ui conventions",
+    "existing components",
+    "existing patterns",
+    "component guidelines",
+    "style guide",
+    "stale docs",
+    "match project style",
+    "design tokens",
+    "card styles",
+    "review comments",
+    "frontend rules",
+    "consistency"
+  ],
+  "kind": "skill",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "general orientation in a whole codebase",
+      "use": null
+    },
+    {
+      "text": "a one-time import of a design system export",
+      "use": null
+    },
+    {
+      "text": "saving lessons at the end of a UI session",
+      "use": "ui-lessons-wrapup"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "f1b072b3"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "ui-engineering",
+  "summary": "Find how a repo already builds UI and write it down. Use when new code does not match.",
+  "tags": {
+    "field": [
+      "web"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Mine a repo's UI conventions",
+  "use_when": [
+    "new components or cards do not match the ones already in the project",
+    "work out which UI patterns and styling conventions this codebase follows",
+    "component guidelines are missing or out of date and need rebuilding from the real code",
+    "the same UI review comments keep coming back and no rule is written down"
+  ],
+  "version": 1
+}

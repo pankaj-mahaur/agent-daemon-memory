@@ -1,0 +1,83 @@
+{
+ "schema": 1,
+ "item": "conduct-kits",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "give me a ready made conduct profile for how the agent may work in this repository",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "interview me about how I like to work and record the answers",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "workflow-interview"
+  },
+  {
+   "id": "f2",
+   "q": "pick a preset for how much freedom the assistant gets with edits and git here",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "rules for the helper agents I spawn so they cannot damage the checkout",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "subagent-safety-rules"
+  },
+  {
+   "id": "f3",
+   "q": "the agent asks about every tiny edit in my solo project but I want it careful in the shared one",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n3",
+   "q": "write role cards saying who does what during a release",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "release-role-cards"
+  },
+  {
+   "id": "f4",
+   "q": "I am about to let it loose on a live system and have no agreed limits on what it may change",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "block all edits to the vendor folder with a permission deny entry",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "read-only-mechanical-fence"
+  },
+  {
+   "id": "f5",
+   "q": "I want one page that states permission mode, git rights and when the agent must stop and report",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n5",
+   "q": "give me some starter lessons about agent behaviour that I can review and keep",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "conduct-starter-learnings"
+  },
+  {
+   "id": "f6",
+   "q": "agent permission profile template",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "so this repo is shared with other people what settings should the agent run under write that down",
+   "expect": "find",
+   "style": "dictated"
+  }
+ ]
+}

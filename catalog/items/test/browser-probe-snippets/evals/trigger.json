@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "browser-probe-snippets",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Give me a console snippet that finds which element causes the sideways scroll on this page.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Run a full ordered QA of the new settings screen in a real browser before we release.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "browser-qa-pass"
+  },
+  {
+   "id": "f2",
+   "q": "I only need to know whether the canvas actually has pixels drawn, nothing more.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n2",
+   "q": "Use the upload feature like a real person and try hard to break it.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "explore-qa"
+  },
+  {
+   "id": "f3",
+   "q": "Short bits of script to paste in devtools to list pictures that failed to load or lack a text description.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "My page stutters while scrolling, measure the jank and compare before and after.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "web-perf-harness"
+  },
+  {
+   "id": "f4",
+   "q": "What can I run in the console to see which layer is sitting on top of a button that ignores clicks?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "Scan the running page against WCAG 2.2 AA, fix what fails and re-check.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "a11y-pass"
+  },
+  {
+   "id": "f5",
+   "q": "A quick way to read the total weight a rendered page pulled down, straight from the browser.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "Compare screenshots of the live site and the preview to prove the copy edit.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "before-after-visual-check"
+  },
+  {
+   "id": "f6",
+   "q": "Clicking the save button does nothing and I want to check whether something invisible is covering it.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "My Playwright tests are flaky around login and waits, help me fix them.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "e2e-playwright-kit"
+  },
+  {
+   "id": "f7",
+   "q": "The animation looks frozen in the automated window and I cannot tell if the tab is really running.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n7",
+   "q": "The screen shows the old value after I hit save, trace the order of state writes behind that control.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "click-path-audit"
+  },
+  {
+   "id": "f8",
+   "q": "page heading outline script",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n8",
+   "q": "The dashboard is blank and shows zero everywhere, where do I start looking?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "debug-triage"
+  },
+  {
+   "id": "f9",
+   "q": "um just give me a little javascript to check the tab order of focus on the page i have open",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n9",
+   "q": "Go through the yes or no checks before we call this UI work finished.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "ui-delivery-checklist"
+  },
+  {
+   "id": "f10",
+   "q": "Snippet to measure how much the layout shifts while this page loads.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "This web screen feels sluggish, fix it.",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "web-perf-pass"
+  }
+ ]
+}

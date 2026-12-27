@@ -1,0 +1,95 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when deciding how to deploy a change to live users: all at once, a few users first, or server by server (rolling, blue-green, canary, release directories). Sets the health signal, abort limit and way back; deploys nothing.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "rollout-strategy-picker",
+  "keywords": [
+    "deployment strategy",
+    "release strategy",
+    "gradual rollout",
+    "all at once",
+    "blue-green",
+    "canary",
+    "rolling update",
+    "zero downtime",
+    "rollback plan",
+    "switch back",
+    "health check"
+  ],
+  "kind": "skill",
+  "links": {
+    "pairs_with": [
+      "atomic-release-script",
+      "deploy-safely"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "deploying now with a known method",
+      "use": "ship-it"
+    },
+    {
+      "text": "a pre-release readiness review",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "c348751f"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "deploy",
+  "summary": "Pick a deployment strategy: gradual, all at once, or easy to switch back. Use when a change is going out.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Rollout strategy picker",
+  "use_when": [
+    "you cannot decide whether to release a change gradually or switch everyone at once",
+    "you want to try a new version on a few users before everyone gets it",
+    "users must not see downtime while the new version replaces the old one",
+    "a risky deploy or database change is coming and you need to undo it fast if it breaks"
+  ],
+  "version": 1
+}

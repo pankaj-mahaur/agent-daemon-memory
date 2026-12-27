@@ -1,0 +1,97 @@
+{
+  "category": "review",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when asking what is running, broken or overlapping across jobs, hooks, CI, connectors, skills and scripts. Shows proof for each and what to repair, combine or retire.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "estate-audit",
+  "keywords": [
+    "what is running",
+    "cron audit",
+    "automation cleanup",
+    "overlapping tools",
+    "stock take",
+    "broken jobs"
+  ],
+  "kind": "skill",
+  "links": {
+    "pairs_with": [
+      "context-budget-audit",
+      "debug-triage",
+      "skill-stocktake"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "fixing one known broken job",
+      "use": "debug-triage"
+    },
+    {
+      "text": "measuring context cost of instructions",
+      "use": "context-budget-audit"
+    },
+    {
+      "text": "judging skill quality",
+      "use": "skill-stocktake"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "7c22ffed"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "audits",
+  "summary": "Check what runs and works in a setup. Use when tools pile up or break. Not for context cost, use context-budget-audit.",
+  "tags": {
+    "field": [
+      "ops",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Estate audit",
+  "use_when": [
+    "the user asks what is running, broken or overlapping",
+    "several ways to do one job have piled up",
+    "after moving tools or machines, to find what was not rebuilt"
+  ],
+  "version": 1
+}

@@ -1,0 +1,108 @@
+{
+  "category": "growth",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when people come but few sign up, pay or stay, and nobody knows at which step they leave: reads your funnel numbers, sizes each leak by what fixing it would add and picks one next test.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "funnel-diagnosis",
+  "keywords": [
+    "drop off",
+    "conversion funnel",
+    "leaky funnel",
+    "biggest leak",
+    "trial conversion",
+    "paying customers",
+    "which step to fix first",
+    "activation",
+    "retention",
+    "churn"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "data-analysis"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "auditing one page or screen",
+      "use": null
+    },
+    {
+      "text": "designing or sizing the experiment",
+      "use": null
+    },
+    {
+      "text": "setting up tracking",
+      "use": null
+    },
+    {
+      "text": "rewriting a page",
+      "use": null
+    },
+    {
+      "text": "only a share or count from raw events, with no leak to pick",
+      "use": "data-analysis"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "ee29f60e"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "measurement-and-tests",
+  "summary": "Find the stage where people fall away and pick one next test. Use when conversion or retention is low.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "learn",
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Funnel diagnosis: where people drop off",
+  "use_when": [
+    "lots of traffic but very few paying customers, and the losing step is unknown",
+    "the team argues about why free trials do not convert and nobody has checked the numbers",
+    "choosing the funnel step to fix first for the biggest gain in revenue or signups",
+    "you have analytics or a funnel export showing people leaving between signup, activation and payment"
+  ],
+  "version": 1
+}

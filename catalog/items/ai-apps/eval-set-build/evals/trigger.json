@@ -1,0 +1,12 @@
+{"schema": 1, "item": "eval-set-build", "cases": [
+  {"id": "f1", "q": "How do I put together a set of test cases to measure whether my model prompt works", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "building an evaluation dataset", "expect": "find", "style": "terse"},
+  {"id": "f3", "q": "Every time I change the prompt I cannot tell if answers got better or worse", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Give me a blank form to write down the pass criteria for one new feature", "expect": "not", "style": "near-miss", "competitor": "eval-spec"},
+  {"id": "f4", "q": "I want a trustworthy collection of examples with expected results for grading my assistant", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "Before writing the feature, set up the checks first and then implement against them", "expect": "not", "style": "near-miss", "competitor": "test-first-loop"},
+  {"id": "f5", "q": "Guidance on choosing and labelling examples for an eval set", "expect": "find", "style": "direct"},
+  {"id": "n3", "q": "Test whether my skill gets picked up for the right requests", "expect": "not", "style": "near-miss", "competitor": "skill-evals"},
+  {"id": "f6", "q": "so like how many examples do I need and where do I get them for testing the bot", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Check whether the agent actually obeys the rules written in a skill", "expect": "not", "style": "near-miss", "competitor": "skill-compliance-probe"}
+]}

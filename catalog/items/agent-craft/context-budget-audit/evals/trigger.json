@@ -1,0 +1,22 @@
+{"schema": 1, "item": "context-budget-audit", "cases": [
+  {"id": "f1", "q": "Measure how much of the context window my setup eats before I even type anything.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Which of my installed skills have never actually been used in the last month?", "expect": "not", "style": "near-miss", "competitor": "skill-stocktake"},
+  {"id": "f2", "q": "Since I plugged in a few more tool servers, replies feel slower and noticeably dumber.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Which jobs in my agent setup should go to a cheap model and which to the strong one?", "expect": "not", "style": "near-miss", "competitor": "model-tier-routing"},
+  {"id": "f3", "q": "Work out what all my rules, agents and skill listings cost in tokens on every session.", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "This one prompt of mine is far too long and vague, tighten it up for me.", "expect": "not", "style": "near-miss", "competitor": "dictation-edit"},
+  {"id": "f4", "q": "I want to add a dozen new agents and need to know whether there is room for them.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Do a complete clean-up of my setup: what is unused, what overlaps, and what breaks our policy.", "expect": "not", "style": "near-miss", "competitor": "tune-up"},
+  {"id": "f5", "q": "token overhead of my setup", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "Add a hook that reminds me to compact when a session gets long.", "expect": "not", "style": "near-miss", "competitor": "compact-nudge-hook"},
+  {"id": "f6", "q": "okay so my sessions are getting sluggish and I think I loaded too much stuff, can you check what is filling up the window", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "Check my agent config files for risky permissions and contradicting settings.", "expect": "not", "style": "near-miss", "competitor": "agent-config-audit"},
+  {"id": "f7", "q": "Before the assistant reads a single file, a big chunk of its memory is already gone. Find out where.", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "Estimate the monthly API bill for the chat feature in our app.", "expect": "not", "style": "near-miss", "competitor": "llm-cost-plan"},
+  {"id": "f8", "q": "Answers got worse after I kept piling instructions and plugins into the project.", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "Two of my skills do nearly the same thing, merge the whole collection into a smaller set.", "expect": "not", "style": "near-miss", "competitor": "skill-estate-consolidation"},
+  {"id": "f9", "q": "Audit what is loaded into every session and rank the heaviest entries so I can trim.", "expect": "find", "style": "direct"},
+  {"id": "n9", "q": "Our JavaScript bundle ships too many kilobytes, set a limit and enforce it.", "expect": "not", "style": "direct", "competitor": "bundle-size-budget"},
+  {"id": "f10", "q": "How much headroom is left once all the always-on instructions and tool definitions are loaded?", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "I need a ceiling on what generating images and video is going to cost this month.", "expect": "not", "style": "goal", "competitor": "media-spend-plan"}
+]}

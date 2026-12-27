@@ -1,0 +1,12 @@
+{"schema": 1, "item": "billable-resources-by-provider", "cases": [
+  {"id": "f1", "q": "List everything at a cloud or GPU host that can still charge me after I shut things down.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I stopped my rented GPU pod yesterday, yet the balance is still going down.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "Is halting a virtual machine enough, or do the disks and addresses keep costing money?", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "what still bills after stop", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "I am about to launch a big paid job; make me set a limit and keep a cost ledger before it starts.", "expect": "not", "style": "near-miss", "competitor": "spend-guard"},
+  {"id": "f5", "q": "I want my account at the provider to cost zero over the holidays without losing data by surprise.", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "Cap what each user can spend per day on model calls in the new feature.", "expect": "not", "style": "near-miss", "competitor": "llm-cost-plan"},
+  {"id": "n3", "q": "Estimate the price of generating forty video clips and voice lines before we begin.", "expect": "not", "style": "near-miss", "competitor": "media-spend-plan"},
+  {"id": "f6", "q": "um so I cancelled that batch of model requests, can it still charge me, what should I check", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "My scale to zero GPU workers run the same queued job twice and return empty output.", "expect": "not", "style": "near-miss", "competitor": "serverless-gpu-ops"}
+]}

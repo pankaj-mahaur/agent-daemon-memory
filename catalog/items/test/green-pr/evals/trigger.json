@@ -1,0 +1,26 @@
+{
+ "schema": 1,
+ "item": "green-pr",
+ "cases": [
+  {"id": "f1", "q": "I just pushed, watch the PR and tell me if it goes green", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "is my pull request ready to merge?", "expect": "find", "style": "direct"},
+  {"id": "f3", "q": "the checks on the PR are red, sort it out", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "um did CI pass on the, the branch I just pushed", "expect": "find", "style": "dictated"},
+  {"id": "f5", "q": "pushed the fix to the PR, follow it until all checks finish", "expect": "find", "style": "goal"},
+  {"id": "f6", "q": "one of the required checks on PR 48 failed, look at it", "expect": "find", "style": "symptom"},
+  {"id": "f7", "q": "the PR checks keep failing, take a look", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "is the change green yet?", "expect": "find", "style": "terse"},
+  {"id": "f9", "q": "can this be merged or is something still blocking it on the pull request", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "babysit the checks after that push and report back", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "npm run build fails on my machine before I even push", "expect": "not", "style": "near-miss", "competitor": "build-failure-triage"},
+  {"id": "n2", "q": "this one test passes and fails on the same commit, find out why", "expect": "not", "style": "near-miss", "competitor": "flake-hunt"},
+  {"id": "n3", "q": "merge the PR and cut a release", "expect": "not", "style": "near-miss", "competitor": "release-cut"},
+  {"id": "n4", "q": "write the description and open a pull request for this branch", "expect": "not", "style": "near-miss", "competitor": "commit-ship"},
+  {"id": "n5", "q": "review the code in this pull request for bugs", "expect": "not", "style": "near-miss", "competitor": "code-reviewer"},
+  {"id": "n6", "q": "set up GitHub Actions for this repo", "expect": "not", "style": "near-miss", "competitor": "ci-bootstrap"},
+  {"id": "n7", "q": "run the test suite locally before I commit", "expect": "not", "style": "near-miss", "competitor": "stack-verify-commands"},
+  {"id": "n8", "q": "reply to the reviewer's comment about naming", "expect": "not", "style": "near-miss", "competitor": "draft-in-voice"},
+  {"id": "n9", "q": "create a new branch from main", "expect": "not", "style": "direct", "competitor": "git-branching-and-commits"},
+  {"id": "n10", "q": "explain what a squash merge does", "expect": "not", "style": "direct", "competitor": "git-branching-and-commits"}
+ ]
+}

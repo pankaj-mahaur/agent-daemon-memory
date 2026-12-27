@@ -1,0 +1,98 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when CI builds got slow or queue, checks should be faster without losing tests, or nobody knows what really runs on merge. Audits the whole pipeline setup and proves what each check protects.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "ci-pipeline-audit",
+  "keywords": [
+    "slow ci",
+    "jobs queued",
+    "ci minutes",
+    "faster pull request checks",
+    "which tests run on merge",
+    "skipped tests",
+    "false green",
+    "intermittent failures",
+    "flaky pipeline",
+    "caching",
+    "pipeline audit",
+    "github actions"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "debug-triage"
+    ]
+  },
+  "needs": [
+    "shell",
+    "git",
+    "worktrees"
+  ],
+  "not_for": [
+    {
+      "text": "one failing run or test",
+      "use": "debug-triage"
+    },
+    {
+      "text": "writing a new pipeline",
+      "use": "ci-pipeline-starter"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "547640cf"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "ci-and-flakes",
+  "summary": "Audit a slow, flaky or falsely green CI setup. Use when builds drag. Not for one failed run, use debug-triage.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "CI pipeline audit",
+  "use_when": [
+    "builds or pull request checks take too long, jobs sit in the queue, or pipeline minutes and runner costs climbed",
+    "you want faster checks with evidence that every test run before still runs",
+    "nobody knows whether a test suite is executed on merge, or a step is skipped, ignored or green when it should fail",
+    "tests pass or fail at random in the pipeline, or you want the whole setup and its caching gone over"
+  ],
+  "version": 1
+}

@@ -1,0 +1,16 @@
+{
+ "schema": 1,
+ "item": "refactor-patterns",
+ "cases": [
+  {"id": "f1", "q": "this function has a huge switch that keeps growing, which restructuring fits here", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "should I keep cleaning up this module or just rewrite it", "expect": "find", "style": "direct"},
+  {"id": "f3", "q": "my refactor keeps spreading into more files, is it time to stop", "expect": "find", "style": "direct"},
+  {"id": "f4", "q": "what's the right move for a class that does three unrelated jobs", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "restructure the billing service end to end without changing behaviour", "expect": "not", "style": "near-miss", "competitor": "refactor"},
+  {"id": "n2", "q": "which parts of this codebase are hardest to change or test", "expect": "not", "style": "near-miss", "competitor": "architecture-review"},
+  {"id": "n3", "q": "clean up the whole payments folder for me and keep every test green", "expect": "not", "style": "near-miss", "competitor": "refactor"},
+  {"id": "f5", "q": "how do I safely pull a chunk of a long method out into its own function", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "the same validation code is copied in four places, what is the way to merge them", "expect": "find", "style": "symptom"},
+  {"id": "f7", "q": "refactoring moves cheat sheet", "expect": "find", "style": "terse"}
+ ]
+}

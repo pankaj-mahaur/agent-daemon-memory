@@ -1,0 +1,96 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when search results show no stars, price or breadcrumbs for a page, or structured data reports errors. Picks schema.org types, writes JSON-LD and checks the rendered page.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "verified_against": [
+      {
+        "range": "documentation read 2026-12-24",
+        "what": "Google structured data docs"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "schema-markup",
+  "keywords": [
+    "schema markup",
+    "json-ld",
+    "structured data",
+    "rich results",
+    "rich snippets",
+    "schema.org",
+    "search console errors",
+    "breadcrumb markup",
+    "product markup"
+  ],
+  "kind": "workflow",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "auditing the whole site for search",
+      "use": null
+    },
+    {
+      "text": "writing or restructuring the page itself",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "99fa7998"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "seo-and-search",
+  "summary": "Add or fix JSON-LD structured data for search rich results. Use when rich snippets are missing or broken.",
+  "tags": {
+    "field": [
+      "web",
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "stack",
+    "stack": [
+      "web"
+    ]
+  },
+  "tier": "curated",
+  "title": "Schema markup",
+  "use_when": [
+    "search results show a plain listing, with no rich snippet, stars, price or breadcrumb trail",
+    "a validator or search console reports structured data errors or warnings",
+    "search engines need to be told a page is a product, article, event, local business or organisation"
+  ],
+  "version": 1
+}

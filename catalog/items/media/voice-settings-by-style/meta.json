@@ -1,0 +1,109 @@
+{
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a synthetic voice sounds flat, erratic or off-style and you need starting values for stability, similarity, style and speed. A dated table for ElevenLabs models.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 90,
+    "sources": [
+      {
+        "facts": "voice setting names and defaults",
+        "url": "https://elevenlabs.io/docs/api-reference/text-to-speech/convert"
+      },
+      {
+        "facts": "slider advice, speed range, per-model availability",
+        "url": "https://elevenlabs.io/docs/eleven-creative/playground/text-to-speech"
+      }
+    ],
+    "verify_hint": "open each source page and confirm the values before changing the checked date"
+  },
+  "gate": [],
+  "id": "voice-settings-by-style",
+  "keywords": [
+    "voice settings",
+    "stability",
+    "similarity boost",
+    "style exaggeration",
+    "speaking speed",
+    "elevenlabs",
+    "text to speech",
+    "sliders"
+  ],
+  "kind": "reference",
+  "links": {
+    "requires": [
+      "synthetic-media-disclosure-and-consent"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing the voiceover script or directing the delivery",
+      "use": null
+    },
+    {
+      "text": "removing noise from a recording",
+      "use": null
+    },
+    {
+      "text": "planning a whole synthetic testimonial ad",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "30e89000"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "audio",
+  "summary": "Dated text-to-speech slider values for five delivery styles. Use when tuning a voice.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [
+      "dataset"
+    ],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Voice settings by style",
+  "use_when": [
+    "a generated voiceover sounds monotone, erratic or theatrical and the sliders need a starting point",
+    "you are setting stability, similarity, style or speed for a testimonial, narration, promo or calm read"
+  ],
+  "version": 1
+}

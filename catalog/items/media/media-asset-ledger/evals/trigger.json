@@ -1,0 +1,69 @@
+{
+ "schema": 1,
+ "item": "media-asset-ledger",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Keep a record of every picture, clip, song and font in this project with its origin and licence.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f2",
+   "q": "There is a logo and two music tracks in the folder and nobody knows whether we may publish them.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "Before release I want to be able to prove where each file in the video came from.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n1",
+   "q": "Set up the standard directory tree for the next episode of the series.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "episode-pack-layout"
+  },
+  {
+   "id": "f4",
+   "q": "track asset licences",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f5",
+   "q": "hey do we already have that city skyline clip somewhere or do I need to generate it again",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "Log each generation attempt with its prompt, seed and result so I can see what worked in this batch.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "media-batch"
+  },
+  {
+   "id": "f6",
+   "q": "I have a pile of unlabelled downloads and captures that need to be catalogued after the fact.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Keep a list of the articles and papers behind the facts in this report, with links and dates checked.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "research-note"
+  },
+  {
+   "id": "f7",
+   "q": "Add the new stock footage and generated images to the project's file register.",
+   "expect": "find",
+   "style": "direct"
+  }
+ ]
+}

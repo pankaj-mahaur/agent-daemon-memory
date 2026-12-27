@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "deep-review",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Review this page properly and tell me what is broken",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "How should I word these comments on my colleague's pull request so they do not sound harsh",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "pr-review-craft"
+  },
+  {
+   "id": "f2",
+   "q": "Give the invoicing feature a careful going over for defects, then repair the ones I approve",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Have several lenses score this design document without changing anything",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "panel-review"
+  },
+  {
+   "id": "f3",
+   "q": "Examine the code another assistant wrote for hidden faults before we build on it",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Help me look over my own diff before I open the PR and ask others",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "pr-review-craft"
+  },
+  {
+   "id": "f4",
+   "q": "The search screen keeps misbehaving in small ways, go through it and find the underlying causes",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "I want a rating of this release plan from multiple viewpoints",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "panel-review"
+  },
+  {
+   "id": "f5",
+   "q": "Users hit odd glitches all over the profile section and I do not know how many there are",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "Which of my review remarks should be blocking and which are just suggestions",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "pr-review-craft"
+  },
+  {
+   "id": "f6",
+   "q": "I want the upload flow free of serious bugs, find them and group them by root cause",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "Get a panel of critics to grade the new pricing page copy",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "panel-review"
+  },
+  {
+   "id": "f7",
+   "q": "bug sweep on checkout",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "Draft the review comments I will post on my teammate's change",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "pr-review-craft"
+  },
+  {
+   "id": "f8",
+   "q": "hey can you go through this settings section for bugs and list them by how bad they are",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n8",
+   "q": "Judge this research summary from accuracy and bias angles, no fixes",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "panel-review"
+  },
+  {
+   "id": "f9",
+   "q": "Scrutinize my colleague's branch for logic errors rather than style",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "Review my teammate's pull request and write the comments",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "pr-review-craft"
+  },
+  {
+   "id": "f10",
+   "q": "Check this feature for bugs and propose fixes",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Score this change from several angles",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "panel-review"
+  }
+ ]
+}

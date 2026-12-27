@@ -1,0 +1,103 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use for TDD or test-first work: tests written before the implementation, in small steps, for a new feature such as an endpoint or a limit, or to reproduce a bug before fixing it.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "test-first-loop",
+  "keywords": [
+    "tdd",
+    "test driven development",
+    "red green refactor",
+    "test first",
+    "tests written first",
+    "small steps",
+    "proof the bug is gone"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "debug-triage",
+      "test-harden"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "adding tests to old code that already works",
+      "use": "test-backfill"
+    },
+    {
+      "text": "checking whether existing green tests can fail",
+      "use": "test-harden"
+    },
+    {
+      "text": "a test that passes on some runs only, with no code change",
+      "use": "flake-hunt"
+    }
+  ],
+  "params": [
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "78dffb71"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "tdd-and-suites",
+  "summary": "TDD: tests written first, then the code. Use when adding a feature or fix test-first.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "loop"
+    ],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Test-first loop",
+  "use_when": [
+    "we are adding a feature such as rate limiting and want the tests written first, one small step at a time",
+    "do this red, green, refactor",
+    "before the implementation exists, specify the behaviour as tests and make them pass",
+    "I keep fixing this bug with no proof it is gone: reproduce it in a test before changing the code"
+  ],
+  "version": 1
+}

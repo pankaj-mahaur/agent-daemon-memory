@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "item": "analyst-schema",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "What shape should each helper use to report what it found in its chunk of the data",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f2",
+      "q": "analyst findings format",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f3",
+      "q": "The reports from my parallel readers all look different and I cannot merge them",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n1",
+      "q": "I need one table that tracks review issues and their fix status over time",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "findings-ledger"
+    },
+    {
+      "id": "f4",
+      "q": "Give me a fixed structure for chunk by chunk analysis results so they combine cleanly",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n2",
+      "q": "Template for writing up what I learned from researching one question",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "research-note"
+    },
+    {
+      "id": "n3",
+      "q": "Pull the messages out of past session transcripts so they can be read",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "session-extract"
+    },
+    {
+      "id": "f5",
+      "q": "Provide the schema an analyst should fill in after reading a batch of transcripts",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n4",
+      "q": "Layout for a one-page report on a cleanup of skills and rules: what changed and what stayed",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "tune-up"
+    },
+    {
+      "id": "n5",
+      "q": "I need the layout for a report about one broken behaviour in the app",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "bug-report"
+    }
+  ]
+}

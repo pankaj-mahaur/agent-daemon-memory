@@ -1,0 +1,104 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a new or changed skill waits for acceptance. Pass or fail checks on powers, overlap, trigger, evidence and size before you let it in, ending in a verdict with a reason.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "skill-proposal-review-checklist",
+  "keywords": [
+    "skill review",
+    "proposal review",
+    "accept or reject",
+    "submitted skill",
+    "shared skill collection",
+    "merge duplicate skill",
+    "approve a skill"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "checking your own draft before you submit it",
+      "use": "skill-writing-guide"
+    },
+    {
+      "text": "auditing the whole installed library",
+      "use": null
+    },
+    {
+      "text": "repairing a skill that fires at the wrong time",
+      "use": null
+    },
+    {
+      "text": "writing the skill itself",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "9c9cee03"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "skill-writing-guide",
+      "note": "use when checking your own draft before you submit it"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "skill-authoring",
+  "summary": "Pass or fail checks before accepting a submitted skill. Use when a new or changed skill is proposed. Not for your own draft, use skill-writing-guide.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Skill proposal review checklist",
+  "use_when": [
+    "a new or changed skill is waiting to be accepted",
+    "someone submitted a skill to the shared collection and you ask what to check before letting it in",
+    "a reviewer has to decide between accept, revise, merge or reject",
+    "a proposal asks for tool grants, hooks or scripts"
+  ],
+  "version": 1
+}

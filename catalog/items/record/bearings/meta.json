@@ -1,0 +1,99 @@
+{
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[trigger] Clearer search words; section headings renamed and some sentences reworded; same steps and stops.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "typed",
+  "description": "Use for a repo memory refresh: what was done, the plan when you stopped and what is next, a mid-session status table, or a clean close, read from the tree and notes; it starts nothing. Typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "bearings",
+  "keywords": [
+    "summarise current state",
+    "plan when we stopped",
+    "refresh my memory",
+    "picking this up again",
+    "where did we leave off",
+    "what is next today",
+    "where are we",
+    "session status table",
+    "accurate picture first",
+    "pack up for today",
+    "write the handoff"
+  ],
+  "kind": "preset",
+  "needs": [
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "a counted progress report",
+      "use": "progress-check"
+    },
+    {
+      "text": "closing the work",
+      "use": "wrap-up"
+    },
+    {
+      "text": "a return after weeks to commits you do not recognise",
+      "use": "catch-up"
+    },
+    {
+      "text": "a state file for one task that runs over days",
+      "use": "long-run-continuity"
+    }
+  ],
+  "params": [],
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "6879d866"
+    ],
+    "origin": "adapted",
+    "parents": 6,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "sessions",
+  "summary": "Summarise the current state and last plan of your work. Use when you start or stop a session.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Session bearings",
+  "use_when": [
+    "you are picking the work up again and want the current state summarised before going on",
+    "you ask what the plan was when you stopped last time and what comes next",
+    "mid-session you ask where are we, what is left or what was used",
+    "you are done for today and want the tree, running processes and handoff checked"
+  ],
+  "version": 2
+}

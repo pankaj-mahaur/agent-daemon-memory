@@ -1,0 +1,22 @@
+{"schema": 1, "item": "edit-sweeps", "cases": [
+  {"id": "f1", "q": "Do a thorough multi-pass edit on this finished article.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Quickly flag any filler phrases in this short email.", "expect": "not", "style": "near-miss", "competitor": "copy-editor"},
+  {"id": "f2", "q": "My draft is done; take it through several rounds, each looking at a different weakness.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Does this paragraph have filler or vague wording? Just mark the offending lines.", "expect": "not", "style": "near-miss", "competitor": "copy-editor"},
+  {"id": "f3", "q": "This landing page is written but needs serious polishing before customers read it.", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "One last glance at my message before I hit send, any padding?", "expect": "not", "style": "near-miss", "competitor": "copy-editor"},
+  {"id": "f4", "q": "Please revise the whole report layer by layer until every claim and paragraph earns its place.", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Lint these three sentences for tired phrasing.", "expect": "not", "style": "near-miss", "competitor": "prose-check"},
+  {"id": "f5", "q": "Our docs intro was written two years ago and now reads stale and out of step with what we offer.", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "This post is vague and repeats itself, point at the lines that do that.", "expect": "not", "style": "near-miss", "competitor": "copy-editor"},
+  {"id": "f6", "q": "The essay is complete yet the argument drags, some claims feel unsupported and the ending fizzles.", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "Spot the hedging and empty intensifiers in my bio.", "expect": "not", "style": "near-miss", "competitor": "copy-editor"},
+  {"id": "f7", "q": "I want this newsletter as strong as it can be before it goes to subscribers.", "expect": "find", "style": "goal"},
+  {"id": "n7", "q": "Run my banned phrase list over this product blurb.", "expect": "not", "style": "near-miss", "competitor": "prose-check"},
+  {"id": "f8", "q": "full edit of my draft", "expect": "find", "style": "terse"},
+  {"id": "n8", "q": "My reply feels wordy, a line-level once-over is all I want.", "expect": "not", "style": "near-miss", "competitor": "copy-editor"},
+  {"id": "f9", "q": "um I have got this blog post finished, can you go over it properly, like pass after pass", "expect": "find", "style": "dictated"},
+  {"id": "n9", "q": "check for fluff", "expect": "not", "style": "terse", "competitor": "copy-editor"},
+  {"id": "f10", "q": "Edit this completed copy from top to bottom before we use it.", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "I just want to be sure this caption does not sound generic.", "expect": "not", "style": "goal", "competitor": "copy-editor"}
+]}

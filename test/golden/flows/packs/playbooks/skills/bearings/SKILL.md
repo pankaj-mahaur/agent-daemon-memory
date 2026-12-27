@@ -52,7 +52,7 @@ Answer from the state files and the working tree, not from memory of the convers
 
 ## Done means
 
-**Open:** you know the next step in one read. **Status:** you got a number, not a story. **Close:** tomorrow's session can start from the files alone, and nothing is left running.
+**Open:** you know the next step in one read. **Status:** you got a number, not a story. **Close:** tomorrow's session can start from the files alone, and nothing is left running. Hand any lesson worth keeping to wrap-up.
 
 ## Failure modes
 

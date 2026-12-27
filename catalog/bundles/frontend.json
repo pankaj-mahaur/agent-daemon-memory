@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "frontend",
+  "title": "Frontend",
+  "summary": "Building and checking web interfaces: UI work, design files, app security and a preview to show.",
+  "form": [],
+  "fit": { "stack": ["react", "nextjs", "astro"], "field": ["web"] },
+  "detect": { "weights": { "nextjs": 0.6, "react": 0.5, "astro": 0.6, "web": 0.1 }, "min": 0.6 },
+  "members": [
+    { "id": "ui-build", "why": "build and check a page or component" },
+    { "id": "figma-page", "why": "turn a design file into a page", "optional": true },
+    { "id": "web-app-security-patterns", "why": "auth, input and access checks" },
+    { "id": "preview-share", "why": "show the running work through a link that opens" }
+  ],
+  "budget": { "listed_chars": 400 },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

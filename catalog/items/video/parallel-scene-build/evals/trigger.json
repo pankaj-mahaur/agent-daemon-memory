@@ -1,0 +1,95 @@
+{
+ "schema": 1,
+ "item": "parallel-scene-build",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "My code video has twelve scenes; split them across several workers and build them at the same time.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Make a short code drawn animation showing how a request travels through our three services.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "explainer-animation"
+  },
+  {
+   "id": "f2",
+   "q": "Building the scenes one after another takes all afternoon and my context fills up halfway.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "Just make me one title card for the start of my clip.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "moviepy-recipes"
+  },
+  {
+   "id": "f3",
+   "q": "I want a fourteen scene animation finished quickly while every scene still looks like the same film.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n3",
+   "q": "Split these eight backend bug fixes across parallel agents and make sure they never edit the same files.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "wave-dispatch"
+  },
+  {
+   "id": "f4",
+   "q": "Fan out the composition files to helper agents, one section of the film each.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "Write down the palette, typefaces and motion rules before any scene gets built.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "video-design-spec"
+  },
+  {
+   "id": "f5",
+   "q": "By the ninth scene the session has forgotten the style rules from the first one.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "Which engine should I start with for making an intro animation in code?",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "toolkit-routing"
+  },
+  {
+   "id": "f6",
+   "q": "build many scenes concurrently",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "we have like ten scenes for this motion graphics piece can you get a few agents working on them together",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "There are only five scenes but each is very heavy, so hand them to separate builders.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f9",
+   "q": "Write a packet per scene, warm up the workers, then assemble and render the result.",
+   "expect": "find",
+   "style": "direct"
+  }
+ ]
+}

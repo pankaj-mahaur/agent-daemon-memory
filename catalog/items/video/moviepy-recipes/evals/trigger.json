@@ -1,0 +1,95 @@
+{
+ "schema": 1,
+ "item": "moviepy-recipes",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Put a title and a lower third on this existing clip with a Python script.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Should the image generator be allowed to write the price on the frame, or must it be added separately?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "trustworthy-text-in-frame"
+  },
+  {
+   "id": "f2",
+   "q": "The text in my rendered video is chopped off at the edges of the letters.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "The AI picture spelled the guest's name wrong; what rule do we follow for wording in generated art?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "trustworthy-text-in-frame"
+  },
+  {
+   "id": "f3",
+   "q": "I want a short data animation exported as mp4 from a single script.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n3",
+   "q": "Decide whether a video model may draw the statistics itself.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "trustworthy-text-in-frame"
+  },
+  {
+   "id": "f4",
+   "q": "An old snippet for overlaying text now fails because the set_position method is gone.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "Which text in a generated thumbnail has to be exact and therefore not left to the model?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "trustworthy-text-in-frame"
+  },
+  {
+   "id": "f5",
+   "q": "Composite end credits over footage programmatically instead of opening an editor.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "We keep getting invented logos and garbled slogans from the image model, what is the policy?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "trustworthy-text-in-frame"
+  },
+  {
+   "id": "f6",
+   "q": "python video composition recipe",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "can you write a script that mixes my voice recording with some quiet music and lays it on the clip",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "Build a twenty second promo spot entirely in Python.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f9",
+   "q": "After rendering, the output has no narration and the frame size is not what I set.",
+   "expect": "find",
+   "style": "symptom"
+  }
+ ]
+}

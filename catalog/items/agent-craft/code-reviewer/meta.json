@@ -1,0 +1,96 @@
+{
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when code changes or a pull request need review before merge. A read-only reviewer lists bugs in the diff, each with a failing case.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "code-reviewer",
+  "keywords": [
+    "code review",
+    "review my code",
+    "review my changes",
+    "review this pull request",
+    "find bugs in my diff",
+    "second pair of eyes",
+    "look over my code",
+    "did i break anything",
+    "reviewer agent"
+  ],
+  "kind": "agent",
+  "needs": [
+    "subagents",
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "trying to disprove one specific claim by running it",
+      "use": "claim-breaker"
+    },
+    {
+      "text": "reviewing a plan before any code exists",
+      "use": null
+    },
+    {
+      "text": "repeating review and fix rounds until nothing new turns up",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "d1b078af"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "claim-breaker",
+      "note": "use when one stated claim has to be tried by running it"
+    },
+    {
+      "id": "test-gap-sweep",
+      "note": "use when you only want to know which changed behaviour has no test"
+    }
+  ],
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "roles-and-lenses",
+  "summary": "Read-only review of your code changes, a failing case per bug. Use when code is done but not committed. Not for one claim, use claim-breaker.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Code reviewer: find bugs in a diff or pull request",
+  "use_when": [
+    "you finished writing code and want someone to look it over for bugs before anybody else sees it",
+    "please review this code, diff, branch or pull request (PR) and tell me about bugs, security holes, risks and missing tests",
+    "you want a second pair of eyes to check a fix or new feature for mistakes and missed edge cases, without changing files"
+  ],
+  "version": 1
+}

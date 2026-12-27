@@ -286,3 +286,9 @@ test("a note the user reworded before rejecting it: its file line still stays ou
   assert.equal(h.get("SELECT COUNT(*) AS n FROM learnings WHERE text LIKE '%makefile%'").n, 0);
   h.close();
 });
+
+test("a CLAUDE.md that holds only the project setup block proposes nothing", async () => {
+  const { instructionUnits } = await import("../src/memory/instruction-units.mjs");
+  const { renderBlock, LINE_IDS } = await import("../src/packs/project-block.mjs");
+  assert.deepEqual(instructionUnits(`${renderBlock(LINE_IDS)}\n`).units, []);
+});

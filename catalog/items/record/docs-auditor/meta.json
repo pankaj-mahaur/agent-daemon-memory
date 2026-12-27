@@ -1,0 +1,88 @@
+{
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a README, guide or plan may mention flags, files or commands that do not exist: fact check it against the source code. Read-only.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "docs-auditor",
+  "keywords": [
+    "docs mention missing files",
+    "flags not in the source",
+    "fact check this readme",
+    "verify the docs",
+    "wrong claims",
+    "commands do not exist",
+    "instructions are wrong",
+    "plan review",
+    "is the documentation accurate"
+  ],
+  "kind": "agent",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing or updating the docs",
+      "use": null
+    },
+    {
+      "text": "a repository-wide refresh of stated versions and counts",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "e061f826"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "doc-upkeep",
+  "summary": "Fact checks documentation, a README or a plan against the code. Use when it may be wrong.",
+  "tags": {
+    "field": [
+      "software",
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Docs auditor",
+  "use_when": [
+    "docs mention flags, file names or commands that cannot be found anywhere in the source",
+    "someone followed a README or setup guide and the steps were wrong",
+    "fact check one document or a written plan against the code before calling it final",
+    "a second review round has to carry earlier findings forward"
+  ],
+  "version": 1
+}

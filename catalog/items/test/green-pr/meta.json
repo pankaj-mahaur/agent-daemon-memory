@@ -1,0 +1,92 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you pushed or have an open pull request and want to know if CI passed and it can merge: wait for the checks, read why a job failed, fix it and push again.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "green-pr",
+  "keywords": [
+    "ci",
+    "pull request",
+    "pr checks",
+    "ready to merge",
+    "ci passed",
+    "failed job",
+    "pipeline",
+    "github actions",
+    "build is red"
+  ],
+  "kind": "workflow",
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "a build failing only on your own machine",
+      "use": null
+    },
+    {
+      "text": "one test that passes and fails on the same code",
+      "use": null
+    },
+    {
+      "text": "merging or releasing",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "506c1dcc"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "ci-and-flakes",
+  "summary": "Wait for CI on a pull request and fix what failed. Use when asking if it passed.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Green PR",
+  "use_when": [
+    "I just pushed: did CI pass, watch the pipeline and tell me if the build or any check failed",
+    "is my PR ready to merge, or are checks still running, failing or blocking it",
+    "the pipeline went red after a commit: find the failing job, read its log, fix and push",
+    "a GitHub Actions workflow or job is cancelled, stuck, pending, queued, skipped or never started after the push"
+  ],
+  "version": 1
+}

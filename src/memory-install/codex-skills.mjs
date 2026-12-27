@@ -19,7 +19,7 @@ import { codexHome } from "./setup-codex.mjs";
 import { openLedger2ForWrite, removalDecision, upsertItem, writeLedger2 } from "./ledger2.mjs";
 import { launcherFile } from "../memory/launch/dists.mjs";
 import { VERIFY_PACK_SKILLS, packSource, renderPackSkill } from "./verify-pack.mjs";
-import { packSkillSource, packSkills, packSkillsFor, readPackSkill } from "../packs/skills.mjs";
+import { packSkillSource, packSkills, packSkillsFor, readPackSkill, stampVersion } from "../packs/skills.mjs";
 import { PRODUCT } from "../product.mjs";
 
 export const SKILL_MARKER = ".ad-skill.json";
@@ -41,8 +41,9 @@ function firstSentence(skillMd) {
  * One pack skill's files for the skills folder: the source files plus agents/openai.yaml (implicit use only for the pack's router).
  * Throws on a Claude Code path in the text (a pack skill names tools by bare names and holds no engine path).
  */
-export function renderPackRegistrySkill(skill, { src }) {
-  const files = readPackSkill(src);
+export function renderPackRegistrySkill(skill, { src, version = null }) {
+  // (the package's copy arrives stamped; a clone's still has the placeholder)
+  const files = readPackSkill(src).map((f) => ({ ...f, text: stampVersion(f.text, version) }));
   for (const f of files) {
     const left = /\$\{CLAUDE_PLUGIN_ROOT\}[^\s`"']*/.exec(f.text);
     if (left) throw new Error(`${skill.name}/${f.path}: "${left[0]}" is a Claude Code path`);
@@ -120,7 +121,7 @@ export function planCodexSkills(ctx) {
     // (a Claude-only one, plan-review, is left out: Codex has no subagents to run it)
     ...packSkillsFor("codex").flatMap((skill) => {
       const from = packSkillSource(ctx.packageRoot, skill);
-      return from ? [{ pack: skill.name, name: skill.name, render: () => renderPackRegistrySkill(skill, { src: from }) }] : [];
+      return from ? [{ pack: skill.name, name: skill.name, render: () => renderPackRegistrySkill(skill, { src: from, version: ctx.version }) }] : [];
     }),
   ];
   return wanted.map(({ command, pack, name, render }) => {

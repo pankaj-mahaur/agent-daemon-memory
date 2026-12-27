@@ -1,0 +1,22 @@
+{"schema": 1, "item": "post-deploy-watch", "cases": [
+  {"id": "f1", "q": "Keep an eye on production for a while now that the upgrade is live.", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "Problems with our releases only show up twenty minutes later, after everyone has gone.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "watch after deploy", "expect": "find", "style": "terse"},
+  {"id": "f4", "q": "we just shipped it can you watch the site for like fifteen minutes and tell me if anything looks off", "expect": "find", "style": "dictated"},
+  {"id": "n1", "q": "The new release is erroring, undo the last deploy now.", "expect": "not", "style": "near-miss", "competitor": "rollback-release"},
+  {"id": "f5", "q": "Compare how staging and production answer the same requests once this goes out.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "This release has to be backed out, how do we get the old one running?", "expect": "not", "style": "near-miss", "competitor": "rollback-release"},
+  {"id": "n3", "q": "Errors spiked right after shipping, take us back to the previous build.", "expect": "not", "style": "near-miss", "competitor": "rollback-release"},
+  {"id": "f6", "q": "I want to know early if tonight's risky merge starts hurting real users.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Checkout broke with this version, restore the previous one.", "expect": "not", "style": "near-miss", "competitor": "rollback-release"},
+  {"id": "f7", "q": "Stay on the live system after release and tell me the moment something drifts from normal.", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "The last deploy broke the sign-up form, revert it.", "expect": "not", "style": "near-miss", "competitor": "rollback-release"},
+  {"id": "f8", "q": "After upgrading a library last month, errors crept up for days before anyone noticed.", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "Put the earlier version back, the new one is crashing.", "expect": "not", "style": "near-miss", "competitor": "rollback-release"},
+  {"id": "f9", "q": "Babysit the new version for a bit once real traffic reaches it.", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "I want a clear go or no-go on the new version before I leave for the night.", "expect": "find", "style": "goal"},
+  {"id": "n7", "q": "This version has to be withdrawn, walk me through it.", "expect": "not", "style": "direct", "competitor": "rollback-release"},
+  {"id": "f11", "q": "Staging looked fine but we are not sure production answers the same way.", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "Undo the release that went out yesterday.", "expect": "not", "style": "direct", "competitor": "rollback-release"},
+  {"id": "f12", "q": "canary observation window", "expect": "find", "style": "terse"}
+]}

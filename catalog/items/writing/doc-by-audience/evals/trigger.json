@@ -1,0 +1,84 @@
+{
+ "schema": 1,
+ "item": "doc-by-audience",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "which kind of document should i write for people who have never used the tool",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "generate an orientation guide for this codebase for a new developer",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "onboarding-guide"
+  },
+  {
+   "id": "f2",
+   "q": "my page mixes a lesson, a recipe and a list of options, how do i split it by who reads it",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "give the docs folder a home page that sorts the existing files into sections",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "docs-skeleton"
+  },
+  {
+   "id": "f3",
+   "q": "readers say our readme is confusing because beginners and experts need different things from it",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n3",
+   "q": "show which documents exist and what each one covers",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "doc-map"
+  },
+  {
+   "id": "f4",
+   "q": "i want every page to serve one reader doing one thing",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "our old setup page is wrong now, do we archive it or leave a superseded banner",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "stale-doc-actions"
+  },
+  {
+   "id": "f5",
+   "q": "tutorial or how-to",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n5",
+   "q": "record why we chose this database as a decision note",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "adr"
+  },
+  {
+   "id": "f6",
+   "q": "um i need to explain how the caching works and i am not sure if that is a reference or an explanation",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n6",
+   "q": "write the release notes from our commits",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "changelog-upkeep"
+  }
+ ]
+}

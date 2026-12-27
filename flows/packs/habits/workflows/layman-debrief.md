@@ -41,7 +41,7 @@ After a multi-step fix, the useful closing reply is the simple version. Make it 
 
 ## Done means
 
-The reply is four lines (or two for a tiny change), says what was not verified, and answers a yes-or-no question with yes or no first.
+The reply is four lines (or two for a tiny change), says what was not verified, and answers a yes-or-no question with yes or no first. Hand any lesson worth keeping to wrap-up.
 
 ## Failure modes
 

@@ -1,0 +1,114 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when nothing runs automatically on pull requests yet. GitHub Actions skeletons for JavaScript, Python, Go and Rust: automated lint, format, type and test checks, with blanks for your commands.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "verified_against": [
+      {
+        "range": "7",
+        "what": "actions/checkout and setup actions"
+      },
+      {
+        "range": "8",
+        "what": "actions/download-artifact"
+      }
+    ],
+    "verify_hint": "check the current major of each setup and artifact action"
+  },
+  "id": "ci-pipeline-starter",
+  "keywords": [
+    "ci skeleton",
+    "github actions",
+    "workflow file",
+    "automated checks",
+    "run tests on pull request",
+    "pipeline template"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "green-pr",
+      "ci-deploy-debug"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "a pipeline that exists and is red",
+      "use": "green-pr"
+    },
+    {
+      "text": "choosing a rollout or rollback approach",
+      "use": null
+    },
+    {
+      "text": "a deploy job that fails only on your own runner",
+      "use": "ci-deploy-debug"
+    }
+  ],
+  "params": [
+    "default branch",
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "14784ddf"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "stack-verify-commands",
+      "note": "use for the command to run on your own machine"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "release",
+  "summary": "Skeleton that runs lint and tests on every pull request. Use when a project has no CI yet. Not for commands to run on your own machine, use stack-verify-commands.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "ship"
+    ],
+    "scope": "stack",
+    "stack": [
+      "github-actions"
+    ]
+  },
+  "tier": "curated",
+  "title": "CI pipeline starter",
+  "use_when": [
+    "a project has no pipeline yet, so no automated checks run when a change is opened",
+    "you want a bare skeleton that runs lint and tests on each pull request before merge",
+    "you want to know which lint, format, type and test commands to run for a language"
+  ],
+  "version": 1
+}

@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "parity-run",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "our mobile app has to do everything the web checkout does, and it will take several sessions to get there",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "just give me the table with one row per behaviour comparing our web client and the mobile one",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "parity-table"
+  },
+  {
+   "id": "f2",
+   "q": "users keep finding things the desktop version does that the phone version does not",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "make this screen look exactly like the reference and record what was seen versus guessed",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "competitor-teardown"
+  },
+  {
+   "id": "f3",
+   "q": "bring the settings screen up to the behaviour of the reference product, piece by piece, tracked so another session can continue",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "keep a lookup of which outside product we compare each area with and where its docs are",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "competitor-surface-map"
+  },
+  {
+   "id": "f4",
+   "q": "I want the new client to match the old one feature for feature without losing our place halfway",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "build this whole app over several sessions from my feature list overnight",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "feature-list-run"
+  },
+  {
+   "id": "f5",
+   "q": "port the behaviour of the admin panel to the tablet build and verify each item against the original",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "check this padding change did not break other widths or themes",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "before-after-visual-check"
+  },
+  {
+   "id": "f6",
+   "q": "every time a new session starts we forget which behaviours already match the web client",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "should we even build offline mode, weigh the options first",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "option-matrix"
+  },
+  {
+   "id": "f7",
+   "q": "match web on mobile",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "the date picker on mobile shows the wrong month, fix just that",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "debug-triage"
+  },
+  {
+   "id": "f8",
+   "q": "so basically the Android side should work same as the website does can you go through it all and close the differences",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n8",
+   "q": "move the old billing module to the new service gradually behind a facade",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "strangler-migration"
+  },
+  {
+   "id": "f9",
+   "q": "do a parity run for search between web and iOS",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n9",
+   "q": "study what competitors offer in this market",
+   "expect": "not",
+   "style": "terse",
+   "competitor": "competitor-profile"
+  },
+  {
+   "id": "f10",
+   "q": "make our editor behave like the reference product across all its actions",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "note that the iPad layout should match someday, not now",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "backlog-grooming"
+  }
+ ]
+}

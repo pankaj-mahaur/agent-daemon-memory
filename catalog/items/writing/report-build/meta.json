@@ -1,0 +1,102 @@
+{
+  "also": [],
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when survey results, benchmark numbers or analysis findings must become a written report with charts and graphs, as a PDF printout, a web page or one file. Each number is checked.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "report-build",
+  "keywords": [
+    "data report",
+    "make a report from data",
+    "printable report with charts",
+    "interactive report",
+    "survey results report",
+    "benchmark summary",
+    "analysis write-up",
+    "embed a report",
+    "single html file",
+    "pdf report",
+    "quarterly numbers report",
+    "data story"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "data-analysis",
+      "slide-deck",
+      "css-cascade-traps",
+      "no-invented-facts"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a talk or pitch presented from slides",
+      "use": "slide-deck"
+    },
+    {
+      "text": "answering a data question with no report",
+      "use": "data-analysis"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "8a6783a7"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "long-form-and-reports",
+  "summary": "Turn data into a report with charts, as a page or single file. Use when readers will read it alone.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Report build",
+  "use_when": [
+    "you want to make a report from a survey export, benchmark results or a spreadsheet, with charts and findings",
+    "you need a printable chart report or visual summary of the numbers to send to the board, a client or your team",
+    "an interactive report has to be embedded inside an existing site or app page, or looks wrong there",
+    "your analysis has to be written up as a report people can open in a browser or print to PDF"
+  ],
+  "version": 1
+}

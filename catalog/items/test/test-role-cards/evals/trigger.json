@@ -1,0 +1,12 @@
+{"schema": 1, "item": "test-role-cards", "cases": [
+  {"id": "f1", "q": "Give me a brief for a helper who doubts whether our passing tests would catch a real break.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Break the code on purpose and add the tests that are missing.", "expect": "not", "style": "near-miss", "competitor": "test-harden"},
+  {"id": "f2", "q": "I want to delegate a careless real user pass over the settings screen to another agent.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Build this feature by writing the failing test before the code.", "expect": "not", "style": "near-miss", "competitor": "test-first-loop"},
+  {"id": "f3", "q": "I want an independent tester who reports bugs and never edits the code.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Review this diff for bugs.", "expect": "not", "style": "near-miss", "competitor": "code-reviewer"},
+  {"id": "f4", "q": "All tests are green yet users keep hitting stale screens, so send someone to poke around.", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "Add tests for old code that has none.", "expect": "not", "style": "near-miss", "competitor": "test-backfill"},
+  {"id": "f5", "q": "skeptic and explorer tester briefs", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "Write up this crash with steps to reproduce.", "expect": "not", "style": "near-miss", "competitor": "bug-report"}
+]}

@@ -1,0 +1,87 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when several agents or workers build at the same time and must not overwrite each other's edits. Sets which files each may edit, when to stop and how to report.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "parallel-builder-rules",
+  "keywords": [
+    "parallel agents",
+    "side by side",
+    "overwrite each other's edits",
+    "worker conduct",
+    "shared files",
+    "file ownership",
+    "builder report"
+  ],
+  "kind": "rule",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "deciding whether to split work and how many builders",
+      "use": "fanout-rules"
+    },
+    {
+      "text": "giving each builder its own branch and worktree, then merging",
+      "use": "lanes"
+    },
+    {
+      "text": "checking a worker's report that it is done or tests passed",
+      "use": "subagent-safety-rules"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "f2d7cf92"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "part-delivery",
+  "summary": "Rules for each of several agents building side by side. Use when workers share one codebase.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Parallel builder rules",
+  "use_when": [
+    "several agents work side by side and overwrite each other's edits",
+    "you are setting the conduct each worker must keep while many build at once",
+    "you need a report format that separates what was run from what was assumed"
+  ],
+  "version": 1
+}

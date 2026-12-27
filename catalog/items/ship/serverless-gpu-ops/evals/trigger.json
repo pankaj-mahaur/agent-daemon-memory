@@ -1,0 +1,12 @@
+{"schema": 1, "item": "serverless-gpu-ops", "cases": [
+    {"id": "n1", "q": "am I still being billed for that GPU endpoint, decide whether to keep spending and shut off the rest", "expect": "not", "style": "near-miss", "competitor": "spend-guard"},
+    {"id": "f2", "q": "the job says it succeeded but the output file is empty, and some requests get processed twice", "expect": "find", "style": "symptom"},
+    {"id": "f3", "q": "I want a new upscale task to travel from my web app through a queue to a GPU worker", "expect": "find", "style": "goal"},
+    {"id": "f1", "q": "help me run my image model on serverless GPU workers that scale to zero", "expect": "find", "style": "direct"},
+    {"id": "n2", "q": "add a background queue to send signup emails, no GPU involved", "expect": "not", "style": "near-miss", "competitor": "backend-service-patterns"},
+    {"id": "f4", "q": "requests to our inference endpoint sit in the queue forever and never finish", "expect": "find", "style": "symptom"},
+    {"id": "f5", "q": "serverless GPU worker", "expect": "find", "style": "terse"},
+    {"id": "f6", "q": "deploy a transcription model so we only pay while a request is being handled", "expect": "find", "style": "paraphrase"},
+    {"id": "n3", "q": "set up a week long multi GPU fine tuning run and keep the experiments clean", "expect": "not", "style": "near-miss", "competitor": "ml-training-hygiene"},
+    {"id": "n4", "q": "estimate what the language model calls in our app will cost each month", "expect": "not", "style": "near-miss", "competitor": "llm-cost-plan"}
+]}

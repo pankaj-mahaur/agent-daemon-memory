@@ -1,0 +1,91 @@
+{
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when decision records, changelog, handoffs or backlog have mixed formats or names, or nobody knows who approves them or when they are updated. A one-page card of house rules per record.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "conventions-card",
+  "keywords": [
+    "house rules",
+    "changelog style",
+    "who approves decisions",
+    "record naming",
+    "documentation conventions"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "where a record lives or whether it is private",
+      "use": "record-layout-card"
+    },
+    {
+      "text": "which document describes which code",
+      "use": "doc-map"
+    },
+    {
+      "text": "writing one particular decision",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b4984461"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "record-layout-card",
+      "note": "use for where records live and whether they are private"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "build",
+  "summary": "A one-page card of house rules per record type. Use when records come in mixed formats. Not for where they live, use record-layout-card.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Record conventions card",
+  "use_when": [
+    "decision records, changelog, handoffs or backlog exist in mixed formats or names",
+    "someone asks who approves a decision record, how the changelog is written or when a record is updated",
+    "docs get updated at the end of work and nobody knows which record type should change"
+  ],
+  "version": 1
+}

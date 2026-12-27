@@ -1,0 +1,22 @@
+{"schema": 1, "item": "planning-method", "cases": [
+  {"id": "f1", "q": "this change touches the API, the database and the mobile screen, lay out the order of work before coding", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "fix the typo in the footer", "expect": "not", "style": "near-miss", "competitor": "nudge-loop"},
+  {"id": "f2", "q": "sequence these steps", "expect": "find", "style": "terse"},
+  {"id": "n2", "q": "where in this codebase would I add rate limiting? I haven't looked at it yet", "expect": "not", "style": "near-miss", "competitor": "recon"},
+  {"id": "f3", "q": "the steps in this plan feel too big, how small should each one be?", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "find out how other teams handle zero downtime migrations and what bit them", "expect": "not", "style": "near-miss", "competitor": "literature-scan"},
+  {"id": "f4", "q": "so um can these two tasks in the plan run in parallel or are they gonna collide", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "review the diff before I merge it", "expect": "not", "style": "near-miss", "competitor": "fresh-eyes-review"},
+  {"id": "f5", "q": "I need an ordered plan for adding multi tenant support, it'll take a few sessions", "expect": "find", "style": "goal"},
+  {"id": "n5", "q": "make a small PR that bumps the timeout to 30s", "expect": "not", "style": "near-miss", "competitor": "green-pr"},
+  {"id": "f6", "q": "what should go first, the schema change or the UI, and how do I slice the rest", "expect": "find", "style": "paraphrase"},
+  {"id": "n6", "q": "where are we with the plan, what's still left?", "expect": "not", "style": "near-miss", "competitor": "progress-check"},
+  {"id": "f7", "q": "chop this rollout into stages the team can ship one at a time, and sequence them", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "write user stories and a spec for the client proposal", "expect": "not", "style": "near-miss", "competitor": "prd"},
+  {"id": "f8", "q": "plan out the auth rewrite across backend and frontend", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "put step 7 in the backlog, we won't do it now", "expect": "not", "style": "near-miss", "competitor": "backlog-grooming"},
+  {"id": "f9", "q": "this feature is a lot of files and a few days of work and I keep losing track, make a plan", "expect": "find", "style": "symptom"},
+  {"id": "n9", "q": "give me a compact one page plan of this small fix before it is made", "expect": "not", "style": "direct", "competitor": "plan-short"},
+  {"id": "f10", "q": "how do I break this big migration into steps that each leave things working", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "which pricing plan of this hosting service is cheaper", "expect": "not", "style": "direct", "competitor": "pricing-review"}
+]}

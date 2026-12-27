@@ -21,9 +21,10 @@ import { adRoot } from "../ad-root.mjs";
 import { getContext, PACKAGE_ROOT } from "../env/context.mjs";
 import { PRODUCT, pinnedCommand, command as pinned } from "../product.mjs";
 import { findOnPath, resolveCommand } from "../safe-spawn.mjs";
-import { HOSTS, SERVER_NAME, claudePluginEnabled, codexHasAdHooks, deadLegacyHooks, hostById } from "./hosts.mjs";
+import { HOSTS, SERVER_NAME, claudePluginEnabled, codexHasAdHooks, deadLegacyHooks, hostById, packsIn, packsOf, withPacks, withoutPacks } from "./hosts.mjs";
 import { backup, inspect, sha256, writeChecked } from "./fsx.mjs";
 import { readLedger, writeLedger } from "./ledger.mjs";
+import { projectBlockStatus } from "../packs/project-setup.mjs";
 import { dropItem, mergeV1, openLedger2ForWrite, readLedger2, uninstallReport, writeLedger2 } from "./ledger2.mjs";
 import { MANIFEST, cmpVersion, distsFile, launchDir, launcherFile, readDists, readGuard, registerDist, setHostDisabled, unregisterDist, writeGuard } from "../memory/launch/dists.mjs";
 import { copyIntact, expectedTree, manifestSha, sameTree, treeHashes, writeManifest } from "./guard-copy.mjs";
@@ -36,7 +37,7 @@ import { createRequire } from "node:module";
 import { jsonEntry, planJsonAdd, planJsonRemove } from "./edit-json.mjs";
 import { isDeepStrictEqual } from "node:util";
 import { planTomlAdd, planTomlRemove, tomlBlock } from "./edit-toml.mjs";
-import { claudeAdd, claudeGet, claudeRemove, claudeSnippet } from "./claude-cli.mjs";
+import { claudeAdd, claudeGet, claudeRemove, claudeShownArgs, claudeSnippet } from "./claude-cli.mjs";
 import { isVersionedNodePath, meetsMin, resolveNodeCommand } from "../install/node-path.mjs";
 import { workDir } from "../env/workdir.mjs";
 import { PACK_STATE_REL, PACK_STORES, purgeAll, uninstallLeftovers } from "../packs/stores.mjs";
@@ -362,11 +363,25 @@ async function fileEntry(host, text) {
   }
 }
 
-async function planHost(ctx, host, { capture, adopt, ledger, pluginRoute }) {
+// --catalog adds "catalog" to the entry's --packs, --no-catalog takes only that value out; without either, what ad
+// wrote or the entry holds stays (so a flag removed by hand comes back). present: the entry's packs, null when not read.
+function wantedPacks(catalog, present, recorded) {
+  const now = present ?? packsOf(recorded);
+  if (!(catalog ?? (now.includes("catalog") || packsOf(recorded).includes("catalog")))) return now.filter((p) => p !== "catalog");
+  return now.includes("catalog") ? now : [...now, "catalog"];
+}
+
+async function planHost(ctx, host, { capture, adopt, catalog, ledger, pluginRoute }) {
   const cap = captureFor(ctx, host, capture);
-  const entry = host.entry(ctx, cap);
   const rec = ledger.hosts[host.id];
-  const item = { host, entry, capture: cap };
+  const item = { host, capture: cap };
+  // The planned entry, set again once the host's own entry (and so its packs) has been read.
+  const plan = (present) => {
+    item.entry = host.entry(ctx, cap, wantedPacks(catalog, present, rec?.entry));
+    item.hadCatalog = (present ?? packsOf(rec?.entry)).includes("catalog");
+    return item.entry;
+  };
+  let entry = plan(null);
   if (host.driver === "cli") {
     const plugin = claudePluginEnabled(ctx.home, ctx.env);
     if (plugin) return { ...item, action: "plugin", reason: plugin };
@@ -376,10 +391,13 @@ async function planHost(ctx, host, { capture, adopt, ledger, pluginRoute }) {
     const got = await claudeGet(resolved, null, ctx.claudeOpts);
     item.resolved = resolved;
     if (got.error) return { ...item, action: "refuse", reason: got.error, snippet: claudeSnippet(entry) };
+    const shown = got.present ? claudeShownArgs(got.out) : null;
+    const present = shown && packsIn(shown);
+    entry = plan(present);
     // One route per host: the plugin brings the server and the hooks, so install adds no entry of its own.
     if (!got.present && pluginRoute) return { ...item, action: "plugin-route" };
     if (!got.present) return { ...item, action: "add", otherScope: got.otherScope };
-    if (rec?.driver === "cli" && rec.argsSha256 === entrySha(entry)) return { ...item, action: "same" };
+    if (rec?.driver === "cli" && rec.argsSha256 === entrySha(entry) && (!present || isDeepStrictEqual(present, packsOf(entry)))) return { ...item, action: "same" };
     // Only an entry ad itself added is replaced (Claude Code keeps no copy of a removed one).
     if (rec?.driver === "cli") return { ...item, action: "update" };
     return { ...item, action: "refuse", reason: `Claude Code already has a user-scope server named ${PRODUCT.mcpServerKey} that ad didn't add`, snippet: claudeSnippet(entry) };
@@ -391,11 +409,13 @@ async function planHost(ctx, host, { capture, adopt, ledger, pluginRoute }) {
   if (t.readOnly) return { ...item, action: "refuse", reason: "the file is read-only", snippet: snippetFor(host, entry) };
   // Text ad would re-encode must not change: a file that isn't UTF-8 is left alone.
   if (t.exists && !Buffer.from(t.text, "utf8").equals(t.bytes)) return { ...item, action: "refuse", reason: "it isn't UTF-8 text, so ad can't edit it without changing other bytes", snippet: snippetFor(host, entry) };
-  // Ad's entry counts as ad's only while it is exactly what ad wrote: a hand edit is kept.
+  // Ad's entry counts as ad's only while it is what ad wrote (--packs aside, which is carried over): any other hand edit is kept.
   const current = await fileEntry(host, t.text);
-  const owned = adopt || Boolean(rec?.driver === "file" && rec.entry && isDeepStrictEqual(current, rec.entry)) || Boolean(rec?.driver === "file" && rec.entry && onlyNodeMoved(current, rec.entry));
-  const plan = host.driver === "toml" ? planTomlAdd(t.text, entry, { owned }) : planJsonAdd(t.text, entry, { owned });
-  return { ...item, ...plan, snippet: plan.action === "refuse" ? snippetFor(host, entry) : undefined };
+  entry = plan(current === undefined ? null : packsOf(current));
+  const ours = rec?.driver === "file" && rec.entry ? withoutPacks(rec.entry) : null;
+  const owned = adopt || Boolean(ours && (isDeepStrictEqual(withoutPacks(current), ours) || onlyNodeMoved(withoutPacks(current), ours)));
+  const edit = host.driver === "toml" ? planTomlAdd(t.text, entry, { owned }) : planJsonAdd(t.text, entry, { owned });
+  return { ...item, ...edit, snippet: edit.action === "refuse" ? snippetFor(host, entry) : undefined };
 }
 
 /**
@@ -428,7 +448,8 @@ function planLine(ctx, p) {
     case "update": {
       const how = p.host.driver === "cli" ? `${p.action === "add" ? "add" : "update"} the memory server with \`claude mcp add\` (user scope).` : `${p.action === "add" ? "add to" : "update in"} ${ctx.display(p.file)} (backup first).`;
       const link = p.target?.symlink ? ` It is a link to ${p.target.realFile}.` : "";
-      return `  ${name} ${how}${link} ${capNote}`;
+      const packNote = packsOf(p.entry).includes("catalog") ? " Catalog tools on (--packs catalog)." : p.hadCatalog ? " Catalog tools off." : "";
+      return `  ${name} ${how}${link} ${capNote}${packNote}`;
     }
     case "same":
       return `  ${name} already set up.`;
@@ -592,8 +613,12 @@ async function installMcp(ctx, opts) {
   const autoCap = !opts.capture || opts.capture === "auto";
   const pluginRoute = autoCap && !opts.noPlugin && setupPlans.some((s) => s.id === "claude-code" && s.w.none);
   const plans = [];
-  for (const h of found) plans.push(await planHost(ctx, h, { capture: autoCap && h.id === "claude-code" && hooksComing(h.id) ? "hooks" : opts.capture, adopt: opts.adopt, ledger, pluginRoute }));
+  for (const h of found) plans.push(await planHost(ctx, h, { capture: autoCap && h.id === "claude-code" && hooksComing(h.id) ? "hooks" : opts.capture, adopt: opts.adopt, catalog: opts.catalog, ledger, pluginRoute }));
   for (const p of plans) out(planLine(ctx, p));
+  // The plugin starts the server with its own fixed arguments: the catalog's tools have the user's switch there.
+  if (opts.catalog && plans.some((p) => p.action === "plugin" || p.action === "plugin-route")) {
+    out(`  --catalog changes nothing for the Claude Code plugin. To list the catalog tools there, run in your own terminal: ${ctx.command("packs config catalog.serve=on")}`);
+  }
   // Older `ad hook …` entries whose `ad` doesn't resolve never run: capture above doesn't count on them.
   for (const d of deadLegacyHooks(ctx.home, ctx.env).filter((x) => found.some((h) => h.id === x.host))) {
     out(`  ${hostById(d.host).name.padEnd(12)} Found older \`ad hook …\` entries in ${d.files.map((f) => ctx.display(f)).join(", ")}: ${d.programs.map((x) => `\`${x}\``).join(", ")} not found on this shell's PATH, so they don't run. Remove them (doctor shows which) or install agent-daemon.`);
@@ -659,8 +684,13 @@ async function installMcp(ctx, opts) {
       out(`· ${p.host.name}: already set up`);
       // ad's entry with no ledger record (a lost ledger, another AD_ROOT): record it,
       // without a byte restore (what was there before isn't known).
-      if (!ledger.hosts[p.host.id] && p.host.driver !== "cli") {
+      const rec = ledger.hosts[p.host.id];
+      if (!rec && p.host.driver !== "cli") {
         ledger.hosts[p.host.id] = { ...fileRecord(ctx, p, sha256(p.target.bytes)), preBytesSha256: undefined, originalBackup: null, restorable: false };
+        await writeLedger(ctx.root, ledger);
+      } else if (rec?.driver === "file" && rec.entry && !isDeepStrictEqual(rec.entry, p.entry) && isDeepStrictEqual(withoutPacks(rec.entry), withoutPacks(p.entry))) {
+        // Its --packs changed by hand and is kept (or was taken off with --no-catalog): record what is there now.
+        Object.assign(rec, { entry: p.entry, entrySha256: entrySha(p.entry) });
         await writeLedger(ctx.root, ledger);
       }
       okCount++;
@@ -772,6 +802,19 @@ async function applyCli(ctx, p) {
 /* ------------------------------------------------------------------ */
 /* uninstall                                                           */
 /* ------------------------------------------------------------------ */
+
+/** Uninstall leaves a project's setup block alone (it is the user's file): say where one is. No list of projects is kept. */
+export function projectBlockNote(ctx, cwd) {
+  try {
+    for (const host of ["claude-code", "codex"]) {
+      const s = projectBlockStatus({ cwd, env: ctx.env, home: ctx.home, host });
+      if (s?.file && ["current", "outdated", "edited", "newer"].includes(s.state)) return `${s.file} in this folder still holds the ${PRODUCT.package} setup block: delete the lines between its two markers.`;
+    }
+  } catch {
+    // the general line below
+  }
+  return `Projects you set up keep a block between the ${PRODUCT.package} markers in CLAUDE.md or AGENTS.md: delete it there.`;
+}
 
 export async function uninstall(opts = {}) {
   const ctx = opts.ctx ?? makeContext(opts);
@@ -970,6 +1013,7 @@ async function uninstallLocked(ctx, opts) {
   const kept = items.filter((i) => outcome.get(i.id)?.action === "kept").map((item) => ({ item, why: outcome.get(item.id).why, how: outcome.get(item.id).how }));
   for (const line of uninstallReport({ removed: removedItems, kept, left: leftOnDisk(ctx, launcherRefs) }, { display: ctx.display })) out(line);
   if (held.length) out(`Run ${ctx.command("uninstall")} again in your own terminal to remove what the review gate kept.`);
+  out(projectBlockNote(ctx, opts.cwd ?? workDir()));
   if (!fails && !purgeFailed && !held.length && !retries.length) return 0;
   return removed > 0 || directResults.some((r) => r.action === "removed") ? 2 : 1;
 }
@@ -985,6 +1029,7 @@ const LEFT = [
   ["locks", "lock files"],
   ["projects.json", "the list of projects memory has seen"],
   [path.join("memory", "ledger.json"), "the record of what ad wrote (a later install reads it)"],
+  [path.join("memory", "ledger-catalog.json"), "the record of the installed catalog items (the items stay where they are; uninstall --purge-data removes the record)"],
   [path.join("memory", "install-ledger.json"), "the older install record"],
   [path.join("memory", "switch.json"), "the rules check's on/off record"],
 ];
@@ -1017,7 +1062,7 @@ function treeBytes(p, budget = { files: 20_000 }) {
 const packLeftWhat = (rel) => {
   const store = PACK_STORES.find((s) => s.rel === rel);
   if (rel === PACK_STATE_REL) return "the packs' transient state: session-start markers, the skill index, the usage log's scratch (removed by uninstall --purge-data)";
-  if (store) return `the ${store.pack} pack's ${store.kind === "log" ? "log" : "records"} (remove with uninstall --purge-data)`;
+  if (store) return `the ${store.pack} pack's ${{ log: "log", records: "records", dir: "copies" }[store.kind]} (remove with uninstall --purge-data)`;
   if (/\.key\.invalid\.\d+$/.test(rel)) return "a copy of an unfinished signing key kept when it was replaced (removed by uninstall --purge-data)";
   return /\.key$/.test(rel) ? "the key that signs the packs' records (removed with them by uninstall --purge-data)" : "the packs' switches (remove with uninstall --purge-data)";
 };
@@ -1060,7 +1105,24 @@ async function removeFile(ctx, host, rec) {
   }
   // Changed since: take out only ad's entry, from text ad can write back unchanged.
   if (!Buffer.from(t.text, "utf8").equals(t.bytes)) throw new Error(`it isn't UTF-8 text any more, so ad can't edit it without changing other bytes; remove ${PRODUCT.mcpServerKey} from ${ctx.display(rec.file)} yourself`);
-  const plan = host.driver === "toml" ? planTomlRemove(t.text, { entry: rec.entry, headerAdded: rec.tomlPlacement === "table" }) : planJsonRemove(t.text, { entry: rec.entry });
+  const removal = (entry) => (host.driver === "toml" ? planTomlRemove(t.text, { entry, headerAdded: rec.tomlPlacement === "table" }) : planJsonRemove(t.text, { entry }));
+  let plan = removal(rec.entry);
+  if (plan.action === "edited") {
+    // Only --packs differs: still ad's entry. With a pack the user added it stays theirs, less ad's "catalog".
+    const current = await fileEntry(host, t.text);
+    if (isDeepStrictEqual(withoutPacks(current), withoutPacks(rec.entry))) {
+      const theirs = packsOf(current).filter((p) => p !== "catalog" && !packsOf(rec.entry).includes(p));
+      if (!theirs.length) plan = removal(current);
+      else if (packsOf(current).includes("catalog")) {
+        const less = withPacks(current, packsOf(current).filter((p) => p !== "catalog"));
+        const kept = host.driver === "toml" ? planTomlAdd(t.text, less, { owned: true }) : planJsonAdd(t.text, less, { owned: true });
+        if (kept.text !== undefined) {
+          await writeChecked(t.realFile, kept.text, t.bytes);
+          throw new Error(`you added --packs ${theirs.join(",")} to ad's entry, so it stays; ad took only catalog out of it`);
+        }
+      }
+    }
+  }
   if (plan.action === "absent") return "ad's entry is gone already";
   if (plan.action === "edited") throw new Error(plan.reason);
   if (plan.action === "refuse") throw new Error(`${plan.reason}; remove ${PRODUCT.mcpServerKey} from ${ctx.display(rec.file)} yourself`);
@@ -1088,7 +1150,7 @@ async function purgeData(ctx, adOwned, opts) {
     out("Memory data kept: ad itself uses the same memory. Uninstall ad first, or add --force.");
     return 1;
   }
-  const answer = String(await ctx.ask(`This deletes every memory note and everything verification kept (summaries, evidence, settings), and the plan, handoff, map and skill records the packs kept (with their key and settings), in ${ctx.display(ctx.root)}. Type "${PURGE_WORD}" to confirm: `)).trim();
+  const answer = String(await ctx.ask(`This deletes every memory note and everything verification kept (summaries, evidence, settings), and the plan, handoff, map and skill records the packs kept (with their key and settings) and the catalog's copies of installed items with its record of them, in ${ctx.display(ctx.root)}. Type "${PURGE_WORD}" to confirm: `)).trim();
   if (answer !== PURGE_WORD) {
     out("Not confirmed: memory data kept.");
     return 1;

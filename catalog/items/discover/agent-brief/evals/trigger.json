@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "agent-brief",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "write up this task so an autonomous agent can pick it up cold and finish it without the chat history",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "write one step of the plan so a person who has seen nothing else can carry it out",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "step-brief"
+  },
+  {
+   "id": "f2",
+   "q": "the last agent built the wrong thing because the ticket only said fix the login and nothing about expected behaviour",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "prepare the opening prompt for the builder subagent that will do part three of the plan",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "part-brief"
+  },
+  {
+   "id": "f3",
+   "q": "turn this request into a work order stating how it behaves now, how it should behave, and what is out of bounds",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "I am stopping here, write what the next session needs: goal, next step and what not to touch",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "handoff-notes"
+  },
+  {
+   "id": "f4",
+   "q": "I want to hand this issue to a background agent and be able to check its result against clear criteria",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "draft the tracker entry body we will publish for this request",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "issue"
+  },
+  {
+   "id": "f5",
+   "q": "prepare the instructions an unattended coding agent will get for this change, with interfaces and acceptance checks",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "write a spec for this bug saying why it happens, what changes and what will prove the fix",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "bug-spec"
+  },
+  {
+   "id": "f6",
+   "q": "agents keep wandering out of scope when I assign them tickets with two lines of description",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "write the requirements document with the problem, the solution from the user's side and the tests",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prd"
+  },
+  {
+   "id": "f7",
+   "q": "agent brief template",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "fill the sheet for this wave of parallel workers before we launch any of them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "wave-dispatch"
+  },
+  {
+   "id": "f8",
+   "q": "can you like draft the thing I give the agent for this feature so it knows what done looks like and what not to touch",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n8",
+   "q": "turn these interview answers into a short page I can correct before any rules are built",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "needs-brief"
+  },
+  {
+   "id": "f9",
+   "q": "make an agent brief for the rate limit change",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n9",
+   "q": "send my manager a short note asking which option they prefer",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "stakeholder-message"
+  },
+  {
+   "id": "f10",
+   "q": "fill in a brief for the agent that will take this enhancement",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "sharpen this vague prompt before I run it",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "dictation-edit"
+  }
+ ]
+}

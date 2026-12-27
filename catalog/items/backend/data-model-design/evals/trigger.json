@@ -1,0 +1,16 @@
+{"schema": 1, "item": "data-model-design", "cases": [
+  {"id": "f1", "q": "Help me design the tables and relationships for a booking system before I write any code.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I want the database itself to stop duplicate and orphaned records, not just the application.", "expect": "find", "style": "goal"},
+  {"id": "f3", "q": "What shape should my entities take, and which field types suit money and timestamps?", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "new entity schema design", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "The migration that adds a column failed halfway, I need the safe order to apply and repair it.", "expect": "not", "style": "near-miss", "competitor": "schema-change"},
+  {"id": "f5", "q": "We keep finding two accounts with the same email and line items pointing at deleted orders.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Design the REST endpoints and request payloads for creating and listing bookings.", "expect": "not", "style": "near-miss", "competitor": "api-design"},
+  {"id": "f6", "q": "okay we are adding teams and projects now, how should they be linked and who owns what in the database", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "Should removed rows be flagged or actually erased, and what does that do to unique values?", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Quick lookup, which Postgres index type fits a range query on timestamps?", "expect": "not", "style": "near-miss", "competitor": "postgres-cheatsheet"},
+  {"id": "n4", "q": "This report page takes six seconds now that we have a million rows.", "expect": "not", "style": "near-miss", "competitor": "query-performance-review"},
+  {"id": "f8", "q": "Plan the storage structure for a multi-tenant invoicing app so bad data cannot get in.", "expect": "find", "style": "goal"},
+  {"id": "n5", "q": "Our CMS content files need shape checks so a bad entry fails the build.", "expect": "not", "style": "near-miss", "competitor": "schema-driven-content"},
+  {"id": "f9", "q": "Review my proposed table definitions for missing constraints and foreign keys.", "expect": "find", "style": "direct"}
+]}

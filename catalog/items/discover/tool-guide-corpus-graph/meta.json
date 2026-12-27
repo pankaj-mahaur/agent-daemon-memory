@@ -1,0 +1,88 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you consider building or querying a knowledge graph over code, documents and media: whether it pays off, how far to trust inferred links, and subagent extraction traps.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "tool-guide-corpus-graph",
+  "keywords": [
+    "knowledge graph",
+    "corpus graph",
+    "inferred edges",
+    "graph extraction",
+    "relationship map"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [
+    "shell",
+    "subagents"
+  ],
+  "not_for": [
+    {
+      "text": "orienting in a few files before an edit",
+      "use": "recon"
+    },
+    {
+      "text": "a written research report",
+      "use": "research"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "7bbdf65a"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "orient",
+  "summary": "When a knowledge graph of a corpus pays off. Use when many questions span a large mixed set.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Corpus graph tool guide",
+  "use_when": [
+    "a large mixed collection will be queried many times",
+    "a project already holds a graph that may answer the question",
+    "extraction is being split across subagents"
+  ],
+  "version": 1
+}

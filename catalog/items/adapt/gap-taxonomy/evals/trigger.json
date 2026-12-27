@@ -1,0 +1,14 @@
+{"schema": 1, "item": "gap-taxonomy", "cases": [
+  {"id": "f1", "q": "how do I categorise the holes we found in our agent setup and decide how bad each one is", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "we have a pile of problems like stale docs, repeated corrections and broken skills and I cannot sort them", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "give me a table to track every open gap with its owner and status", "expect": "not", "style": "near-miss", "competitor": "gap-register"},
+  {"id": "f3", "q": "list the classes of gaps with a detection hint and what closes each", "expect": "find", "style": "direct"},
+  {"id": "f4", "q": "I want consistent severity labels so two reviewers rank the same project shortfall alike", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "compare our product against what others in the field offer and find what we lack", "expect": "not", "style": "near-miss", "competitor": "competitor-surface-map"},
+  {"id": "f5", "q": "gap classes and severity", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "write down the findings from this code review with their evidence and whether each was fixed", "expect": "not", "style": "near-miss", "competitor": "findings-ledger"},
+  {"id": "f6", "q": "the same correction was given three times and nothing changed, what kind of shortfall is that and what fixes it", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "my instruction file and skill descriptions are too big, measure what each one costs per session", "expect": "not", "style": "near-miss", "competitor": "context-budget-audit"},
+  {"id": "f7", "q": "right so for each missing thing tell me what bucket it goes in and how serious it is", "expect": "find", "style": "dictated"},
+  {"id": "n5", "q": "which checklist applies when my change touches both a database migration and an API route", "expect": "not", "style": "direct", "competitor": "change-type-checklists"}
+]}

@@ -1,0 +1,17 @@
+{"schema": 1, "item": "health-check", "cases": [
+  {"id": "f1", "q": "before I begin coding, make sure every service this project needs is actually running", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "I pulled the latest changes and now the app will not start", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "the stack is all up but the export button on one screen does nothing, find out why", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f3", "q": "I want to close today's infrastructure work knowing the current state of each service, with nothing changed by the check", "expect": "find", "style": "goal"},
+  {"id": "f4", "q": "is my dev stack up", "expect": "find", "style": "terse"},
+  {"id": "f5", "q": "run through the services, database and worker and tell me which ones are down", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "someone says setting up from a fresh checkout failed for them though it works for me, verify it before the release", "expect": "not", "style": "near-miss", "competitor": "fresh-clone-smoke-test"},
+  {"id": "f6", "q": "hey can you just check that all the stuff is up and running before we start working", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "it booted fine last night and this morning nothing comes up", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "I am taking over this codebase for the long haul, get the project and the assistant set up together", "expect": "not", "style": "near-miss", "competitor": "onboard"},
+  {"id": "f8", "q": "do a status check of the local development services", "expect": "find", "style": "direct"},
+  {"id": "n4", "q": "the type check breaks on my laptop after a dependency upgrade, here is the pasted output", "expect": "not", "style": "near-miss", "competitor": "build-failure-triage"},
+  {"id": "n5", "q": "set up pre-commit hooks so broken code stops reaching the main branch", "expect": "not", "style": "near-miss", "competitor": "quality-gates-setup"},
+  {"id": "f9", "q": "I changed the compose services today, just tell me which are running now and touch nothing", "expect": "find", "style": "paraphrase"},
+  {"id": "n6", "q": "This laptop is brand new, build the project and push one real job through it to show it works", "expect": "not", "style": "near-miss", "competitor": "env-health"}
+]}

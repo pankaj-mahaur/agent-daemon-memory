@@ -38,4 +38,4 @@ Deleting cannot be taken back, so this stays read-only until you approve a list.
 
 ## Done means
 
-You approved a list, exactly that list was removed, the space freed is reported, and nothing unrecoverable was lost.
+You approved a list, exactly that list was removed, the space freed is reported, and nothing unrecoverable was lost. Hand any lesson worth keeping to wrap-up.

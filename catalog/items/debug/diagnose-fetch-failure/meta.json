@@ -1,0 +1,94 @@
+{
+  "category": "debug",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a browser shows a CORS block, ERR_FAILED or a network error on a request to your API. Finds whether the server is down, crashing or really misconfigured before any CORS change.",
+  "eval": {
+    "cases": 11,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "verify_hint": "re-check browser console wording and migration commands"
+  },
+  "gate": [],
+  "id": "diagnose-fetch-failure",
+  "keywords": [
+    "cors error",
+    "failed request",
+    "network error",
+    "preflight",
+    "500",
+    "pending migration"
+  ],
+  "kind": "skill",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "designing an authentication or CORS policy",
+      "use": "web-app-security-patterns"
+    },
+    {
+      "text": "a build or compile error",
+      "use": "build-failure-triage"
+    },
+    {
+      "text": "a failure that only happens sometimes",
+      "use": "diagnose-intermittent-failure"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "fe88eef0"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "diagnoses",
+  "summary": "Find the real cause behind a CORS or network error. Use when a browser request fails.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "operate"
+    ],
+    "scope": "stack",
+    "stack": [
+      "web",
+      "rest"
+    ]
+  },
+  "tier": "curated",
+  "title": "Diagnose a failing browser request",
+  "use_when": [
+    "the console says a request was blocked by CORS policy",
+    "a fetch fails with ERR_FAILED or a network error",
+    "login or an API call stopped working after a pull or merge"
+  ],
+  "version": 1
+}

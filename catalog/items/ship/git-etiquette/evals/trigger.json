@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "git-etiquette",
+  "cases": [
+    {"id":"f1","q":"what is the convention for naming a bugfix branch","expect":"find","style":"direct"},
+    {"id":"n1","q":"I merged the wrong branch and need it reverted","expect":"not","competitor":"git-accident-recovery","style":"near-miss"},
+    {"id":"f4","q":"how do we push to a repository other people use","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"should this be one commit or three","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"remove a password from earlier commits","expect":"not","competitor":"git-accident-recovery","style":"near-miss"},
+    {"id":"n3","q":"audit which worktrees are stale","expect":"not","competitor":"worktree-lifecycle","style":"near-miss"},
+    {"id":"f5","q":"start a branch for the new feature the right way","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"update the side checkout from main","expect":"not","competitor":"worktree-lifecycle","style":"near-miss"},
+    {"id":"f6","q":"my commit messages get rejected for not following the format","expect":"find","style":"symptom"},
+    {"id":"n4","q":"my commits are gone after a reset","expect":"not","competitor":"git-accident-recovery","style":"near-miss"},
+    {"id":"f7","q":"the log mixes unrelated changes in single commits and nobody can read it","expect":"find","style":"symptom"},
+    {"id":"n7","q":"review the diff before I commit","expect":"not","competitor":"final-review","style":"near-miss"},
+    {"id":"f8","q":"contribute without annoying the rest of the team","expect":"find","style":"goal"},
+    {"id":"f2","q":"compose the commit subject and body for these edits","expect":"find","style":"direct"},
+    {"id":"n6","q":"the work is finished, commit it and deploy","expect":"not","competitor":"commit-ship","style":"near-miss"},
+    {"id":"n9","q":"open a pull request and release it","expect":"not","competitor":"ship-it","style":"near-miss"},
+    {"id":"f9","q":"branch naming","expect":"find","style":"terse"},
+    {"id":"n10","q":"document the change in the changelog file","expect":"not","competitor":"docs-update","style":"near-miss"},
+    {"id":"f10","q":"how to write commit msg properly for this repo","expect":"find","style":"dictated"},
+    {"id":"n8","q":"clear out branches and caches that are left over","expect":"not","competitor":"tidy","style":"near-miss"}
+  ]
+}

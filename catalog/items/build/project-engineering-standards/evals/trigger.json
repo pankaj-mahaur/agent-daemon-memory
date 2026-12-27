@@ -1,0 +1,14 @@
+{"schema": 1, "item": "project-engineering-standards", "cases": [
+  {"id": "f1", "q": "Help me write an engineering standards document for this repository.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Every pull request turns into the same argument about error handling and naming, and nothing is written down.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Write the agent instructions file for this repo so coding assistants know how to work here.", "expect": "not", "style": "near-miss", "competitor": "instruction-file"},
+  {"id": "f3", "q": "I want one page saying what our code must follow, noting which rules a linter enforces and which rely on review.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Read through the codebase and suggest the UI rules it already follows, with sources.", "expect": "not", "style": "near-miss", "competitor": "conventions-mine"},
+  {"id": "f4", "q": "New joiners should be able to tell what counts as finished work here on their own.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Records arrive in mixed formats; give me a short card of house rules for each record type.", "expect": "not", "style": "near-miss", "competitor": "conventions-card"},
+  {"id": "f5", "q": "team coding standards template", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "so we never actually wrote down how we do code here, can you set up a doc for that", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Set the baseline interface rules that every web change has to meet.", "expect": "not", "style": "near-miss", "competitor": "ui-quality-rules"},
+  {"id": "n5", "q": "Compare the claims in our rules file with how past sessions really went.", "expect": "not", "style": "near-miss", "competitor": "instruction-claims-table"},
+  {"id": "f7", "q": "Draft our team's quality bar, ordered from checks a machine blocks down to plain advice.", "expect": "find", "style": "paraphrase"}
+]}

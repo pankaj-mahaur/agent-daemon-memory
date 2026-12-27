@@ -1,0 +1,92 @@
+{
+  "also": [
+    "test"
+  ],
+  "category": "debug",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "reference",
+  "description": "Use when a bug or crash needs writing up, or a chat message, log or screenshot must become a report someone else can reproduce. Gives the fields to fill and the report skeleton.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "bug-report",
+  "keywords": [
+    "bug report",
+    "file an issue",
+    "crash report",
+    "steps to reproduce",
+    "write up bug",
+    "upstream report"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "debug-triage"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "working through many open issues",
+      "use": null
+    },
+    {
+      "text": "finding and fixing the cause of the bug",
+      "use": "debug-triage"
+    }
+  ],
+  "params": [
+    "issue tracker"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "9b1e2797"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "triage",
+  "summary": "Bug report skeleton: environment, steps, expected, actual, evidence label and severity. Use when filing or tidying up a bug. Not for finding the cause, use debug-triage.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Bug report",
+  "use_when": [
+    "a bug or crash needs an issue written, with steps to reproduce, expected, actual, severity and first seen",
+    "a chat message, pasted log or screenshot must become an informal bug report that others can reproduce",
+    "you want to know which fields a report should have before filing it upstream"
+  ],
+  "version": 1
+}

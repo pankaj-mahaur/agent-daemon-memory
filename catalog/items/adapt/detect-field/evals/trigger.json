@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "item": "detect-field",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "Work out whether this project is software, marketing, media or something else before asking me setup questions.",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "Which language, framework and test command does this repository use?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "stack-verify-commands"
+    },
+    {
+      "id": "f2",
+      "q": "This folder is new to you. Figure out what kind of work lives here and pick the matching starter set.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n2",
+      "q": "I already told you this is a podcast business; now interview me about how I run it.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "field-intake"
+    },
+    {
+      "id": "f3",
+      "q": "You keep asking me about unit tests, but this folder is only campaign briefs and a content calendar.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n3",
+      "q": "We know this is a sales workspace; list which connectors and skills it still needs.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "capability-audit"
+    },
+    {
+      "id": "f4",
+      "q": "I want the right onboarding questions for whatever domain my files turn out to belong to.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n4",
+      "q": "Sort the open issues in this repository by urgency.",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "repo-triage"
+    },
+    {
+      "id": "f5",
+      "q": "what field is this project",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f6",
+      "q": "so um before you pick a bundle can you check what sort of work this folder even is",
+      "expect": "find",
+      "style": "dictated"
+    }
+  ]
+}

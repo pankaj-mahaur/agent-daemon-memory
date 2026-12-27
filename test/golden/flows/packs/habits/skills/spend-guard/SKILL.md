@@ -40,7 +40,7 @@ A machine left running overnight, or a batch on the wrong tier, can cost more th
 
 ## Done means
 
-You approved the spend, the run was smoke-tested small, and at the end nothing is left billing, with each state reported.
+You approved the spend, the run was smoke-tested small, and at the end nothing is left billing, with each state reported. Hand any lesson worth keeping to wrap-up.
 
 ## Failure modes
 

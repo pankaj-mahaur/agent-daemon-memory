@@ -1,0 +1,93 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a log, config, screenshot, sheet or transcript must be sent, posted or published. Hides or removes secrets, client names, emails and phone numbers on a copy, leaving the original.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "redact-before-share",
+  "keywords": [
+    "redact",
+    "mask pii",
+    "sanitize",
+    "anonymize",
+    "remove secrets",
+    "hide names",
+    "api keys",
+    "passwords",
+    "before sending",
+    "post a log",
+    "send to vendor"
+  ],
+  "kind": "workflow",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "cleaning a code history, or a secret that already leaked",
+      "use": null
+    },
+    {
+      "text": "legal anonymisation or compliance sign-off",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "05a77b87"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "patterns",
+  "summary": "Remove passwords, API keys, names and PII from a copy. Use when sharing files outside.",
+  "tags": {
+    "field": [
+      "privacy",
+      "ops",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Redact before share",
+  "use_when": [
+    "you want to post a log or bug report, send a file to a vendor, support or a partner, or publish a sample",
+    "a file must be cleaned or sanitised first: passwords, API keys, tokens, client names, email addresses, phone numbers, IP addresses, hostnames",
+    "PII has to be masked or blanked out before sending"
+  ],
+  "version": 1
+}

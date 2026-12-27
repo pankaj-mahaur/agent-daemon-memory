@@ -1,0 +1,104 @@
+{
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when separate parts can be built at the same time: each agent gets its own branch, worktree and owned files, and the results are reviewed and merged one lane at a time.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "lanes",
+  "keywords": [
+    "own branch per agent",
+    "git worktree per agent",
+    "parallelise the parts",
+    "parallel workstreams",
+    "work on both at once",
+    "clobbered each other",
+    "merge the branches one at a time",
+    "file ownership"
+  ],
+  "kind": "workflow",
+  "needs": [
+    "subagents",
+    "worktrees",
+    "shell",
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "writing the brief for a single helper",
+      "use": "delegation-brief"
+    },
+    {
+      "text": "deciding whether to split, how many helpers and what if one fails",
+      "use": "fanout-rules"
+    },
+    {
+      "text": "a read-only search across a codebase",
+      "use": null
+    },
+    {
+      "text": "building one ordinary feature",
+      "use": "implement-feature"
+    }
+  ],
+  "params": [
+    "default branch",
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "ec6d4323"
+    ],
+    "origin": "adapted",
+    "parents": 5,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "parallel-work",
+  "summary": "Split a job so each agent builds on its own branch, then merge. Use when parts are separate.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Parallel lanes: a branch and worktree per agent",
+  "use_when": [
+    "you want to work on two separate parts at once, such as an importer and an exporter",
+    "you want several agents each on its own branch in one repository, merged back safely at the end",
+    "two agents in the same folder clobbered each other and you want it set up properly",
+    "a job takes too long one part after another and the parts are independent"
+  ],
+  "version": 1
+}

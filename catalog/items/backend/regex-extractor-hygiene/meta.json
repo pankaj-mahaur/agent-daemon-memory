@@ -1,0 +1,76 @@
+{
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when phrase regexes pull sentences, rules or decisions out of free text and return fragments or false hits. Covers anchoring, bounds and calibration.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "regex-extractor-hygiene",
+  "keywords": [
+    "regex",
+    "extraction",
+    "anchoring",
+    "precision",
+    "text mining"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "choosing between regex, parser and model for extraction",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "8b9d8312"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "data",
+  "summary": "Anchor, bound and calibrate phrase regexes over free text. Use when they return fragments or false hits.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Regex extractor hygiene",
+  "use_when": [
+    "a pattern over transcripts, logs or commit messages returns mid-sentence fragments",
+    "you need to decide whether a mined phrase is trusted enough to apply automatically"
+  ],
+  "version": 1
+}

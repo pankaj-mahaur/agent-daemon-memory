@@ -1,0 +1,95 @@
+{
+  "also": [],
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when one handler does parsing, rules and queries, an outside service times out and requests fail, or permission checks, request throttling, errors or streaming need doing properly.",
+  "eval": {
+    "cases": 13,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "backend-service-patterns",
+  "keywords": [
+    "backend code",
+    "split up a route",
+    "endpoint does everything",
+    "service layer",
+    "n+1 query",
+    "provider times out",
+    "retry with backoff",
+    "central error handler",
+    "permission checks",
+    "request throttling",
+    "server-sent events"
+  ],
+  "kind": "skill",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "designing the shape of an endpoint or payload",
+      "use": null
+    },
+    {
+      "text": "choosing a caching strategy, limiter algorithm or job queue",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "41a516ec"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "services",
+  "summary": "Split fat routes, retry outside services, check permissions. Use when writing server code.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Backend service patterns",
+  "use_when": [
+    "one route handler mixes input parsing, business logic and database queries and needs splitting into layers",
+    "calls to an outside provider time out or fail and surface as server errors, so they need a retry policy",
+    "access control, rate limiting or error handling on the server is being written or reviewed",
+    "a server response is streamed to the client as it is produced"
+  ],
+  "version": 1
+}

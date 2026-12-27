@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "rag-chat-pipeline",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "build a chatbot backend that answers from our indexed documentation and shows sources",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I want people to ask questions over a large pile of our articles and get streamed cited replies",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "follow-up questions like \"what about the second one\" completely confuse our document chatbot",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "our search-backed chat happily answers questions about cooking even though it only covers our product",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "the goal is a knowledge base chat where the source cards under a reply actually match what it says",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f6",
+   "q": "retrieval chat backend",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "so we have like all these PDFs indexed and now I need the chat part that answers from them can you set it up",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "wire retrieval and generation together into a conversational endpoint over our corpus",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f9",
+   "q": "it takes six seconds before the first word appears in our docs chat",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f10",
+   "q": "replies from our indexed help center come back with no citations at all",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "design a quiz generator limited to one small approved source pack with fixed output modes",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "grounded-answer-design"
+  },
+  {
+   "id": "n2",
+   "q": "one answer is refused although the content exists, check the embedding model and filters before re-ingesting",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "rag-retrieval-diagnosis"
+  },
+  {
+   "id": "n3",
+   "q": "give me six test chats to verify the assistant after my retrieval change",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "rag-smoke-conversations"
+  },
+  {
+   "id": "n4",
+   "q": "change the timeout and model id on a plain summarise call that does no searching",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "llm-feature-change"
+  },
+  {
+   "id": "n5",
+   "q": "build graded examples with a held-out split to measure the answer prompt",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "eval-set-build"
+  },
+  {
+   "id": "n6",
+   "q": "security review of our chatbot, mainly leaks of other customers' documents",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "llm-app-threat-checklist"
+  },
+  {
+   "id": "n7",
+   "q": "estimate monthly model spend for a planned chat feature and set caching rules",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "llm-cost-plan"
+  },
+  {
+   "id": "n8",
+   "q": "cache the answers our chat endpoint returns and pick the keys and expiry",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "caching-patterns"
+  },
+  {
+   "id": "n9",
+   "q": "our public pages are missing from search engine results, check indexing",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "search-index-health"
+  },
+  {
+   "id": "n10",
+   "q": "the model reply uses renamed tags and my parser returns nothing",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "lenient-llm-output-parsing"
+  }
+ ]
+}

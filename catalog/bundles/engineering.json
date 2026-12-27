@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "id": "engineering",
+  "title": "Engineering",
+  "summary": "Change code with proof: find the place, try the unknown, test first, fix what breaks, restructure in small steps and review.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "software"
+    ]
+  },
+  "members": [
+    {
+      "id": "recon",
+      "why": "find where the change goes"
+    },
+    {
+      "id": "spike",
+      "why": "prove an unknown first"
+    },
+    {
+      "id": "architecture-review",
+      "why": "decide what to restructure first",
+      "on_demand": true
+    },
+    {
+      "id": "incremental-delivery",
+      "why": "cut a feature into slices that each ship",
+      "on_demand": true
+    },
+    {
+      "id": "strangler-migration",
+      "why": "replace a live system piece by piece",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "test-plan",
+      "why": "plan the cases, edges included",
+      "on_demand": true
+    },
+    {
+      "id": "test-first-loop",
+      "why": "write tests first, then code"
+    },
+    {
+      "id": "regression-test-for-bug",
+      "why": "keep a fixed bug from coming back"
+    },
+    {
+      "id": "build-failure-triage",
+      "why": "find why a build or install fails"
+    },
+    {
+      "id": "refactor",
+      "why": "restructure without changing behaviour"
+    },
+    {
+      "id": "safe-scripted-edits",
+      "why": "change many files by script safely",
+      "on_demand": true
+    },
+    {
+      "id": "upgrade-train",
+      "why": "upgrade a pinned dependency with proof",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "diagnose-intermittent-failure",
+      "why": "find why answers are sometimes wrong",
+      "on_demand": true
+    },
+    {
+      "id": "bisect-regression",
+      "why": "find the commit that broke something",
+      "on_demand": true
+    },
+    {
+      "id": "mutation-check-guards",
+      "why": "show a test fails when its check breaks",
+      "on_demand": true
+    },
+    {
+      "id": "test-gap-sweep",
+      "why": "find changed behaviour no test checks",
+      "on_demand": true
+    },
+    {
+      "id": "test-harden",
+      "why": "break the code to see if tests notice",
+      "on_demand": true
+    },
+    {
+      "id": "flake-hunt",
+      "why": "find why a test fails now and then",
+      "on_demand": true
+    },
+    {
+      "id": "proof-by-change-type",
+      "why": "pick the check that proves each change",
+      "on_demand": true
+    },
+    {
+      "id": "verification-traps",
+      "why": "check that a green result is real",
+      "on_demand": true
+    },
+    {
+      "id": "deep-review",
+      "why": "review the code for bugs"
+    }
+  ],
+  "budget": {
+    "listed_chars": 200
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

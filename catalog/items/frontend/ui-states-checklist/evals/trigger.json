@@ -1,0 +1,22 @@
+{"schema": 1, "item": "ui-states-checklist", "cases": [
+  {"id": "f1", "q": "which states should every screen region handle, like loading, empty and error", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "review the labels, inline validation and submit button on our signup form", "expect": "not", "style": "near-miss", "competitor": "form-ux-checklist"},
+  {"id": "f2", "q": "a new account opens the dashboard and sees a blank area and charts full of zeros", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "where should try and catch go and how should errors travel between layers", "expect": "not", "style": "near-miss", "competitor": "error-handling-patterns"},
+  {"id": "f3", "q": "review this list view for what people see when data is slow, missing, outdated or the connection drops", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "define how drafts autosave so a half filled form survives a reload", "expect": "not", "style": "near-miss", "competitor": "form-autosave-contract"},
+  {"id": "f4", "q": "I want no panel in the app to ever leave someone staring at nothing", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "what exactly does WCAG level AA require of a modal dialog", "expect": "not", "style": "near-miss", "competitor": "a11y-wcag-reference"},
+  {"id": "f5", "q": "empty and loading states", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "after clicking the toggle the screen shows the wrong value, trace the order of state writes", "expect": "not", "style": "near-miss", "competitor": "click-path-audit"},
+  {"id": "f6", "q": "so um the page just spins forever if the request fails what else am I not handling on this thing", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "build a matrix of which roles may call which endpoints and test them", "expect": "not", "style": "near-miss", "competitor": "api-authz-test-matrix"},
+  {"id": "f7", "q": "check what a viewer without edit rights gets on this settings panel, plus offline and partial data", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "check this page against our design rules for off scale spacing and raw colours", "expect": "not", "style": "near-miss", "competitor": "design-audit"},
+  {"id": "f8", "q": "after a failed save the typed text vanishes and only a toast appears", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "plan the risks and test cases for the new import feature", "expect": "not", "style": "near-miss", "competitor": "test-plan"},
+  {"id": "f9", "q": "walk through all the non happy path screens of this widget", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "make keyboard and screen reader users able to complete the booking flow", "expect": "not", "style": "goal", "competitor": "a11y-pass"},
+  {"id": "f10", "q": "edge states review for a component", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "the page stutters while scrolling through the long list", "expect": "not", "style": "symptom", "competitor": "web-perf-pass"}
+]}

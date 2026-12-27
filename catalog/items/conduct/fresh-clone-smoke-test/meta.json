@@ -1,0 +1,87 @@
+{
+  "also": [],
+  "category": "conduct",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when checking that the README install steps work from scratch on a clean copy, so a newcomer can set the project up unaided. Clones into an empty folder, runs it and lists what is missing.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "fresh-clone-smoke-test",
+  "keywords": [
+    "fresh clone",
+    "smoke test",
+    "from scratch",
+    "readme install steps",
+    "works on my machine",
+    "new developer setup",
+    "clean checkout",
+    "missing setup steps"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "git",
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "running tests on your own working copy",
+      "use": null
+    },
+    {
+      "text": "repairing an install that is already broken",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "75a8e476"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "conduct-tools",
+  "summary": "Prove others can set the project up from its instructions. Use when releasing or handing over.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Fresh-clone smoke test",
+  "use_when": [
+    "you want to check that the README install and run steps work from scratch, as a newcomer would follow them",
+    "a release or hand-over to a teammate or client is near and they must get a working local copy",
+    "setup fails for someone else although it runs for you, perhaps because of files or settings that were never committed"
+  ],
+  "version": 1
+}

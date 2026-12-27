@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "figma-page",
+  "cases": [
+    {"id":"f1","q":"recreate these design frames as responsive components","expect":"find","style":"direct"},
+    {"id":"n1","q":"no designs exist, invent a fresh look for the about page","expect":"not","competitor":"ui-build","style":"near-miss"},
+    {"id":"f4","q":"the agency delivered artboards and we need the coded version","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"follow the mockup for every section and verify against it","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"move the logo a little left, see this screenshot","expect":"not","competitor":"nudge-loop","style":"near-miss"},
+    {"id":"n3","q":"propose a visual direction for our new app","expect":"not","competitor":"ui-build","style":"near-miss"},
+    {"id":"f5","q":"reproduce the handoff file faithfully including spacing tokens","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"make a dashboard widget that looks modern","expect":"not","competitor":"ui-build","style":"near-miss"},
+    {"id":"f6","q":"side by side with the frame the card radius and fonts are wrong","expect":"find","style":"symptom"},
+    {"id":"n4","q":"one line fix from the capture: the padding is too big","expect":"not","competitor":"nudge-loop","style":"near-miss"},
+    {"id":"f7","q":"stakeholders reject the page because it drifted from the approved design","expect":"find","style":"symptom"},
+    {"id":"n7","q":"study how other landing pages are laid out","expect":"not","competitor":"competitor-teardown","style":"near-miss"},
+    {"id":"f8","q":"make code and design agree","expect":"find","style":"goal"},
+    {"id":"f2","q":"here is the Figma link for the pricing screen, implement it","expect":"find","style":"direct"},
+    {"id":"n6","q":"host the built page so the designer can open it","expect":"not","competitor":"preview-share","style":"near-miss"},
+    {"id":"n9","q":"check the front end diff before release","expect":"not","competitor":"final-review","style":"near-miss"},
+    {"id":"f9","q":"figma to code","expect":"find","style":"terse"},
+    {"id":"n10","q":"render two hero variants for me to choose between","expect":"not","competitor":"bake-off","style":"near-miss"},
+    {"id":"f10","q":"figma frames attached build the about section exacly like that","expect":"find","style":"dictated"},
+    {"id":"n8","q":"clean up the stylesheet without changing the rendering","expect":"not","competitor":"refactor","style":"near-miss"}
+  ]
+}

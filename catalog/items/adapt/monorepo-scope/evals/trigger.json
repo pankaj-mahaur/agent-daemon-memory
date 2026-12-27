@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "item": "monorepo-scope",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "we have a web app and an api in one repository, what belongs in the top instruction file and what in each folder",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f2",
+      "q": "the agent applies our frontend rules while editing the backend service in the same repo",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n1",
+      "q": "write a single profile of this small repository with its stack and checks",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "project-profile"
+    },
+    {
+      "id": "f3",
+      "q": "how should I split CLAUDE.md and skills across packages in a monorepo",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f4",
+      "q": "I want each workspace package to get only the guidance and tools that fit its own stack",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n2",
+      "q": "my project guidance has outgrown the instruction file, should checklists become a skill",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "instruction-file"
+    },
+    {
+      "id": "f5",
+      "q": "monorepo agent guidance layout",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n3",
+      "q": "measure how many tokens our instruction files and skills add to every session",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "context-budget-audit"
+    },
+    {
+      "id": "f6",
+      "q": "a nested package instruction file does not seem to override the root line, how should I arrange these",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n4",
+      "q": "merge the duplicate skills spread over my personal and project folders",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "skill-estate-consolidation"
+    },
+    {
+      "id": "f7",
+      "q": "so um we have like six packages in one repo how do we organise the rules per package",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n5",
+      "q": "have the linter run on every commit using a ready set of hooks",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "git-hooks-starter"
+    }
+  ]
+}

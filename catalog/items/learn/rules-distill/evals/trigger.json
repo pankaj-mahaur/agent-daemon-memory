@@ -1,0 +1,16 @@
+{"schema": 1, "item": "rules-distill", "cases": [
+  {"id": "f1", "q": "pull the principles that keep repeating across my skills into shared rules", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "several skills each restate the same advice, lift it up one level", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "make one rule so that this particular mistake cannot happen again", "expect": "not", "style": "near-miss", "competitor": "enforcement-ladder"},
+  {"id": "f3", "q": "I changed one guideline and had to edit it in six different skill files", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "decide which skills stay and which get removed this month", "expect": "not", "style": "near-miss", "competitor": "skill-stocktake"},
+  {"id": "f4", "q": "so we added loads of skills lately and um the rules file has not kept up", "expect": "find", "style": "dictated"},
+  {"id": "f5", "q": "extract common rules from skills", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "test each claim in our instruction file against what past sessions really did", "expect": "not", "style": "near-miss", "competitor": "instruction-claims-table"},
+  {"id": "f6", "q": "I want the always loaded rules to reflect what the whole skill set already agrees on", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "descriptions of two skills collide, find which ones", "expect": "not", "style": "near-miss", "competitor": "skill-doctor"},
+  {"id": "f7", "q": "find cross-cutting guidance in my skill library and propose rule lines for it", "expect": "find", "style": "direct"},
+  {"id": "n5", "q": "check whether the rule we rewrote is actually being followed", "expect": "not", "style": "near-miss", "competitor": "skill-compliance-probe"},
+  {"id": "f8", "q": "the rules have gone untouched while the collection of instruction packs doubled", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "look through my past sessions for things I keep correcting", "expect": "not", "style": "near-miss", "competitor": "session-study"}
+]}

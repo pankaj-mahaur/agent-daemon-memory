@@ -44,9 +44,9 @@ test("the brief carries a block as its own section after the places, before the 
   assert.equal(buildBrief({ cwd: process.cwd(), session, env: { ...process.env } }).text.includes("## my block"), false);
 });
 
-test("the map pack (1,500) and the evolve pack (2,000) each register one brief block", () => {
+test("the map (1,500), evolve (2,000) and catalog (400) packs each register one brief block", () => {
   const rows = fromPacks("briefBlocks");
-  assert.deepEqual(rows.map((r) => [r.pack, r.item.name, r.item.max]), [["map", "map", 1500], ["evolve", "evolve", 2000]]);
+  assert.deepEqual(rows.map((r) => [r.pack, r.item.name, r.item.max]), [["map", "map", 1500], ["evolve", "evolve", 2000], ["catalog", "catalog-drift", 400]]);
 });
 
 test("all the blocks together take at most BLOCKS_TOTAL_MAX: a block that would pass it is left out, a later small one still fits", async () => {

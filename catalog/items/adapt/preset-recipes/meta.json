@@ -1,0 +1,89 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you retype the same release, fix or review steps in a project and want one short command that follows its own rules. Ten preset recipes, with the values each needs and where each stops.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "preset-recipes",
+  "keywords": [
+    "project preset",
+    "one command per chore",
+    "retype the same steps",
+    "our own release steps",
+    "shortcut command for this repo",
+    "chain workflows",
+    "custom ship command",
+    "project's own rules"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "debug-triage"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "running a shipping workflow rather than writing a preset",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "653b77f9"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "build",
+  "summary": "Recipes for a short command per chore in this project. Use when you retype the same steps.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Project preset recipes: one command per repo chore",
+  "use_when": [
+    "you type out the same release steps, checks and branch names every time in this repo",
+    "you want one short command per chore, such as ship, fix or review, that follows the project's own rules",
+    "you are writing a project preset that chains several existing workflows",
+    "a project shortcut needs stop points and limits before it can be trusted"
+  ],
+  "version": 1
+}

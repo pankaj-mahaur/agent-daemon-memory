@@ -1,0 +1,22 @@
+{"schema": 1, "item": "positioning-first", "cases": [
+  {"id": "f1", "q": "Before you write any landing page text, settle who this is for and why they would pick it over the alternatives.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Do not start on ad or website copy until we agree on the audience and what makes us different.", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "I want every marketing task to begin by pinning down the buyer and the reason to choose us.", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "Set a standing instruction: no promotional writing until the target customer and main claim are written down.", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "Every headline you draft sounds like it could sell anything, because you jump into words before knowing the buyer.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "Our homepage, emails and posts each describe a different product to a different person.", "expect": "find", "style": "symptom"},
+  {"id": "f7", "q": "Help me keep all our launch messaging anchored to one answer about who we serve.", "expect": "find", "style": "goal"},
+  {"id": "f8", "q": "audience and differentiator before copy", "expect": "find", "style": "terse"},
+  {"id": "f9", "q": "uh whenever I ask for marketing stuff can you first check we actually know who we are selling to", "expect": "find", "style": "dictated"},
+  {"id": "f10", "q": "Make it a habit: any sales text waits until we have decided what we are and who needs it.", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Fill in a one page sheet with our target customer, category, alternatives and unique value.", "expect": "not", "style": "near-miss", "competitor": "positioning-card"},
+  {"id": "n2", "q": "Give me some proven structures for writing a headline and body text for the hero section.", "expect": "not", "style": "near-miss", "competitor": "landing-page-build"},
+  {"id": "n3", "q": "Research one rival and summarise their pricing, audience and weak spots.", "expect": "not", "style": "near-miss", "competitor": "competitor-profile"},
+  {"id": "n4", "q": "Build a comparison page that puts our tool next to the two best known alternatives.", "expect": "not", "style": "near-miss", "competitor": "competitor-pages"},
+  {"id": "n5", "q": "I need several short variations of text for a paid social ad.", "expect": "not", "style": "near-miss", "competitor": "ad-copy-templates"},
+  {"id": "n6", "q": "Tighten this draft paragraph: cut filler, fix grammar and keep my voice.", "expect": "not", "style": "near-miss", "competitor": "copy-editor"},
+  {"id": "n7", "q": "Critique this finished campaign page and tell me where it is weak before it goes out.", "expect": "not", "style": "near-miss", "competitor": "marketing-critic"},
+  {"id": "n8", "q": "Check that every number and claim on our website can actually be backed by evidence.", "expect": "not", "style": "near-miss", "competitor": "claim-proof-checker"},
+  {"id": "n9", "q": "Audit our site for search problems like missing titles, slow pages and broken links.", "expect": "not", "style": "direct", "competitor": "seo-audit"},
+  {"id": "n10", "q": "My cold emails get no replies. Give me some message structures to try for outreach.", "expect": "not", "style": "symptom", "competitor": "outreach-frameworks"}
+]}

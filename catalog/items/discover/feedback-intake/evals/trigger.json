@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "feedback-intake",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "the client sent a long voice note with complaints and requests all mixed together, break it into actionable items",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "we are on the third round of notes for this deck, apply them and track what is still open",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "findings-ledger"
+  },
+  {
+   "id": "f2",
+   "q": "I got a screen recording of someone clicking around and grumbling, and I cannot tell what they want changed",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "add this idea to the list for later, we are not fixing it now",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "backlog-grooming"
+  },
+  {
+   "id": "f3",
+   "q": "here are marked-up screenshots from the stakeholder, turn them into a clear list before anyone edits code",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "go through our existing tracker and say what needs attention first",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "issue-triage"
+  },
+  {
+   "id": "f4",
+   "q": "I want nothing from this messy message to get lost, each ask and question separated and understood",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "write the reply to the client telling them the export is done",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "stakeholder-message"
+  },
+  {
+   "id": "f5",
+   "q": "my boss dumped a loose checklist plus some questions in chat, sort out what is actually being asked",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "I am only listing future work right now, do not start building any of it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "backlog-grooming"
+  },
+  {
+   "id": "f6",
+   "q": "one paragraph from the customer holds five different things and we only fixed the first",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "write down what the user told us they need so they can correct it before we make add-ons",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "needs-brief"
+  },
+  {
+   "id": "f7",
+   "q": "process this stakeholder feedback",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "turn this one confirmed bug into a fix spec with the proof required",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "bug-spec"
+  },
+  {
+   "id": "f8",
+   "q": "okay the reviewer just sent me like a rambling audio and a few pictures can you pull out what needs doing",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n8",
+   "q": "that can wait, drop it for today",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "backlog-grooming"
+  },
+  {
+   "id": "f9",
+   "q": "run feedback intake on this message",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n9",
+   "q": "publish a proper tracker entry for the dark mode request",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "issue"
+  },
+  {
+   "id": "f10",
+   "q": "here is the client's recording, extract every request and question",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "our backlog has two hundred tickets, which can an agent take",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "issue-triage"
+  }
+ ]
+}

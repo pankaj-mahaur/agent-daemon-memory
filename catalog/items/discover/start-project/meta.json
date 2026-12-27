@@ -1,0 +1,92 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when you are starting a new project or letting coding agents into a repo for the first time: set up the stack, skeleton, instruction file, secret guards, tests and CI before any features.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "start-project",
+  "keywords": [
+    "start a new project",
+    "set up a new repo",
+    "from scratch",
+    "empty folder",
+    "scaffold the app",
+    "get the repo ready for agents",
+    "write the instructions file",
+    "add tests and ci",
+    "before any features"
+  ],
+  "kind": "preset",
+  "needs": [
+    "web"
+  ],
+  "not_for": [
+    {
+      "text": "writing the scope or plan of one feature in a running project",
+      "use": null
+    },
+    {
+      "text": "only reading a codebase to learn how it works",
+      "use": null
+    },
+    {
+      "text": "only adding guard rules to a repo that is already set up",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "c8eca9cb"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "orient",
+  "summary": "Set up a new repo, or ready an old one for coding agents. Use when feature work is next.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Start a new project",
+  "use_when": [
+    "you are starting a new app or service and want the repo set up properly before building",
+    "an empty folder needs a scaffold with lint, tests, CI and a run command",
+    "you want to get an existing repo ready for an AI coding assistant to work in safely",
+    "the project has no instructions file or checks, and nobody knows how to run it"
+  ],
+  "version": 1
+}

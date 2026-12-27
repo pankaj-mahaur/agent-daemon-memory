@@ -1,0 +1,12 @@
+{"schema": 1, "item": "docs-reality-test", "cases": [
+  {"id": "f1", "q": "how can I test whether our docs upkeep routine actually catches wrong statements", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "audit our documentation now and list everything that is out of date", "expect": "not", "style": "near-miss", "competitor": "docs-auditor"},
+  {"id": "f2", "q": "the doc checker always reports all clear and I no longer believe it", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "this page says we use the old queue, what should I do with that line", "expect": "not", "style": "near-miss", "competitor": "stale-doc-actions"},
+  {"id": "f3", "q": "plant deliberate mistakes in a copy of the repo and score what gets found", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "our plan still lists finished work as pending, how should those lines be marked", "expect": "not", "style": "near-miss", "competitor": "stale-doc-actions"},
+  {"id": "f4", "q": "seeded doc errors drill", "expect": "find", "style": "terse"},
+  {"id": "n4", "q": "write a quickstart guide for this new repository", "expect": "not", "style": "direct", "competitor": "write-doc"},
+  {"id": "f5", "q": "I want proof that the agent notices when a change makes documentation false", "expect": "find", "style": "goal"},
+  {"id": "f6", "q": "um is there a way to like quiz our documentation sync step with fake stale stuff", "expect": "find", "style": "dictated"}
+]}

@@ -1,0 +1,101 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] First version of this item.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[content] Rewritten as a catalog item; replaces the version shipped before.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when you ask where the work stands: what is next or left to do, is it done, a status report or update, or where the work was left off. Reads the files, answers briefly and changes nothing except a file you ask for.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "progress-check",
+  "keywords": [
+    "what is next",
+    "is it done yet",
+    "what is left to do",
+    "how far along",
+    "how much remains",
+    "where do we stand",
+    "where did we leave off",
+    "status report",
+    "any update",
+    "waiting on me",
+    "how is it going",
+    "pending tasks"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "shell",
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "explaining how or why in plain words",
+      "use": null
+    },
+    {
+      "text": "writing the day's work into docs or notes",
+      "use": null
+    },
+    {
+      "text": "auditing what is still billing",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "91c378bb"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.5.1",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "messages-and-status",
+  "summary": "What is next or left, is it done: a quick status. Use when you ask how far the work has got.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Progress check: what is next, is it done",
+  "use_when": [
+    "what is next, what should we do now, what is left to do, or which tasks are still pending, blocked or waiting on me",
+    "is it done, is this task finished yet, did everything get completed, how much work remains and how long will it take",
+    "any update? where are we now: give me a short status report on the task, migration, plan or project",
+    "remind me where we left off, what we did yesterday, what I was working on, or which tools and agents were used"
+  ],
+  "version": 2
+}

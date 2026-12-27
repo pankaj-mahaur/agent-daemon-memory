@@ -1,0 +1,15 @@
+{
+  "about": "a marketing plan",
+  "files": {
+    "README.md": "SEO and marketing plan: landing page and campaigns.\n",
+    "plan.md": "\n"
+  },
+  "expect": {
+    "stack": ["markdown"],
+    "field": ["marketing"],
+    "unconfirmed": ["marketing"],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline", "marketing", "seo"]
+  }
+}

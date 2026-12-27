@@ -1,0 +1,83 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when writing down, in a person's own words, what they will never accept, what they would rather have and what can wait. A blank Needs Brief of at most 40 lines that keeps guesses apart.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "needs-brief",
+  "keywords": [
+    "needs brief",
+    "blank needs brief",
+    "never accept",
+    "rather have",
+    "one-page sheet",
+    "hard nos",
+    "preferences and goals"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "choosing which questions to ask",
+      "use": "question-bank"
+    },
+    {
+      "text": "passing unfinished work to another session",
+      "use": "handoff-notes"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "be6d8213"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "find",
+  "summary": "Needs brief template: hard nos, preferences, goals, later. Use when needs are written up.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Needs Brief",
+  "use_when": [
+    "answers from a setup interview must be written down and read back",
+    "you need a blank needs brief to fill in",
+    "stated wishes must be checked with the user before anything is built from them"
+  ],
+  "version": 1
+}

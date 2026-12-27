@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "env-health",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "Check that my whole local dev stack is healthy before I start coding",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "The page shows zero orders although every service responds, find out why",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "debug-triage"
+    },
+    {
+      "id": "f2",
+      "q": "The app was fine yesterday and this morning the database, the queue and the API are all failing",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n2",
+      "q": "Which language, framework and test command does this codebase use?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "stack-verify-commands"
+    },
+    {
+      "id": "f3",
+      "q": "I just cloned this onto a new laptop, tell me when it can be called ready to work on",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n3",
+      "q": "Tests pass on my machine but fail only on the CI runner",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "ci-test-failure-patterns"
+    },
+    {
+      "id": "f4",
+      "q": "A hand-me-down workstation arrived today, I need evidence this project compiles and a background task goes all the way through",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n4",
+      "q": "Port 3000 is already taken, find which process holds it and stop only mine",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "process-and-port-hygiene"
+    },
+    {
+      "id": "f5",
+      "q": "dev environment sanity check",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n5",
+      "q": "One test is flaky and goes green on rerun, find the cause",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "flake-hunt"
+    },
+    {
+      "id": "f6",
+      "q": "I want to know which moving part of the setup is down so I stop guessing",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n6",
+      "q": "My port forward to the remote database keeps dying while ssh still runs",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "ssh-tunnel-supervisor"
+    },
+    {
+      "id": "f7",
+      "q": "um nothing works, like login times out and jobs are not processing and the server keeps restarting, can you check what is up on my machine",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n7",
+      "q": "Staging has the same code as local but one feature fails, compare the variable names without showing values",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "env-parity-check"
+    },
+    {
+      "id": "f8",
+      "q": "Everything broke at once after I pulled, requests hang and background jobs pile up",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n8",
+      "q": "Follow the README from an empty folder and list what a newcomer would be missing",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "fresh-clone-smoke-test"
+    },
+    {
+      "id": "f9",
+      "q": "The worker and tunnel on my laptop have stopped responding, get them working again, starting with whatever sits underneath",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n9",
+      "q": "Deploy is about to happen, run the gates and keep a rollback ready",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "deploy-safely"
+    },
+    {
+      "id": "f10",
+      "q": "Is my local setup ready to run?",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n10",
+      "q": "Before I start coding, just tell me which services are up, and leave everything exactly as it is",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "health-check"
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "also": [],
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when dense, technical or official text must be rewritten so a given reader understands it, keeping every number, name and caveat.",
+  "eval": {
+    "cases": 16,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "plain-language-rewrite",
+  "keywords": [
+    "plain language",
+    "simplify text",
+    "readability",
+    "jargon",
+    "reading level",
+    "explain simply"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "giving a simple account of work that was just done",
+      "use": null
+    },
+    {
+      "text": "translating between languages",
+      "use": null
+    },
+    {
+      "text": "checking whether the source facts are true",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "4578fb61"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "editing-and-checks",
+  "summary": "Method for rewriting hard text in plain words with every fact kept. Use when readers struggle.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Plain language rewrite",
+  "use_when": [
+    "a notice, policy, email or explanation is too hard for the people who must act on it",
+    "technical or official text must be explained to readers outside the field",
+    "a simpler version must not lose conditions, limits or warnings"
+  ],
+  "version": 1
+}

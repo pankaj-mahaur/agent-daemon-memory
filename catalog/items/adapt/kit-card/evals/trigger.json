@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "item": "kit-card",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "summarise the tools you propose for this repo on one page so I can approve or reject them",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f2",
+      "q": "every time we run setup the same rejected suggestions come back because nobody wrote down why we said no",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n1",
+      "q": "scan my repository and record its stacks, size and risk areas",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "project-profile"
+    },
+    {
+      "id": "f3",
+      "q": "fill a kit card for this project",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f4",
+      "q": "I want to sign off on what gets enabled, with proof from our files and what you left out",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n2",
+      "q": "log what we actually installed and how we later changed each item",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "adapt-ledger"
+    },
+    {
+      "id": "f5",
+      "q": "kit approval card",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n3",
+      "q": "is there a ready list of items for people doing mobile app work in general",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "source-adoption-rubric"
+    },
+    {
+      "id": "f6",
+      "q": "show the shortlist by phase with the reason each one earns its place, but do not install anything",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n4",
+      "q": "we are choosing between two database vendors, write up the options for the meeting",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "decision-pack"
+    },
+    {
+      "id": "f7",
+      "q": "okay put the picks in that one sheet with the skipped ones too and I will decide",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n5",
+      "q": "suggest a named preset of size and roles that suits how this project works",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "preset-recipes"
+    }
+  ]
+}

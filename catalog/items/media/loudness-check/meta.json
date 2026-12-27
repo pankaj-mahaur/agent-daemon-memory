@@ -1,0 +1,114 @@
+{
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when you need to know how loud a finished audio or video file is: measure loudness (LUFS) and true peak and pass or fail it before upload. Gives the measuring command and a pass table.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "ebur128 and loudnorm options",
+        "url": "https://ffmpeg.org/ffmpeg-filters.html"
+      },
+      {
+        "facts": "target level, tolerances and maximum true peak",
+        "url": "https://tech.ebu.ch/docs/r/r128.pdf"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": ">=9.0",
+        "what": "ffmpeg"
+      }
+    ],
+    "verify_hint": "open each source page and confirm the targets and filter options"
+  },
+  "gate": [],
+  "id": "loudness-check",
+  "keywords": [
+    "loudness",
+    "lufs",
+    "true peak",
+    "ebur128",
+    "loudnorm",
+    "r128",
+    "how loud",
+    "volume level",
+    "too quiet",
+    "audio levels",
+    "clipping"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "platform-specs",
+      "audio-mix-for-video"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "mixing, ducking or repairing the sound",
+      "use": "audio-mix-for-video"
+    },
+    {
+      "text": "looking up a platform's upload limits",
+      "use": "platform-specs"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "340a2947"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "media-delivery",
+  "summary": "Measure how loud an audio or video file is, in LUFS and true peak, and pass or fail it. Use when delivering audio.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Loudness check",
+  "use_when": [
+    "a finished export needs its LUFS and true peak measured before it is uploaded or handed over",
+    "an upload came out quieter or louder than expected and the file must be measured",
+    "you are not sure the volume of a video or podcast is right for the platform",
+    "you want to know whether the sound peaks too high or may clip"
+  ],
+  "version": 1
+}

@@ -1,0 +1,12 @@
+{"schema": 1, "item": "vendor-install-cards", "cases": [
+  {"id": "f1", "q": "how do I install a tool that renders video from HTML on this machine", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I need a local speech recognition package set up, what are the steps and requirements", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "I want maths animations in my lesson and have nothing installed for that yet", "expect": "find", "style": "goal"},
+  {"id": "f4", "q": "the job needs an avatar presenter and I have no service that can do it", "expect": "find", "style": "symptom"},
+  {"id": "f5", "q": "Remotion setup", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "which animation framework should I pick for this kind of video", "expect": "not", "style": "near-miss", "competitor": "toolkit-routing"},
+  {"id": "n2", "q": "is it even worth bringing in an extra helper tool for this small task", "expect": "not", "style": "near-miss", "competitor": "tool-selection-guide"},
+  {"id": "n3", "q": "check the terms, pricing and data handling before we sign up with this supplier", "expect": "not", "style": "near-miss", "competitor": "vendor-review"},
+  {"id": "f6", "q": "uh we need voice dubbing and we don't have any account for it how do I get it going", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "how do I pick stability and speed values for a narration voice", "expect": "not", "style": "direct", "competitor": "voice-settings-by-style"}
+]}

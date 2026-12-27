@@ -1,0 +1,122 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when security-reviewing a web or API change before merge or deploy. Rows for identity, input and config, each with the failing pattern, how to find it and the request that proves it.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "2025 categories",
+        "url": "https://top10.owasp.org/2025/"
+      },
+      {
+        "facts": "security headers",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html"
+      }
+    ],
+    "verify_hint": "check the current OWASP Top 10 edition and header guidance"
+  },
+  "gate": [],
+  "id": "appsec-review-checklist",
+  "keywords": [
+    "security checklist",
+    "security review",
+    "csrf",
+    "cors",
+    "csp",
+    "ssrf",
+    "xss",
+    "open redirect"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing the authorisation tests",
+      "use": "api-authz-test-matrix"
+    },
+    {
+      "text": "a published advisory against a dependency",
+      "use": "security-advisory-triage"
+    },
+    {
+      "text": "keeping secrets out of code",
+      "use": "secrets-handling-playbook"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "83ddc416"
+    ],
+    "origin": "adapted",
+    "parents": 11,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "api-authz-test-matrix",
+      "note": "use when you are writing the tests that prove access control"
+    },
+    {
+      "id": "secrets-handling-playbook",
+      "note": "use when the question is about keys and tokens"
+    },
+    {
+      "id": "dependency-hygiene",
+      "note": "use when adding, upgrading or auditing packages"
+    },
+    {
+      "id": "threat-model-lite",
+      "note": "use when the feature is still a design"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "appsec",
+  "summary": "Security review rows for a web or API change. Use when reviewing before deploy. Not for writing access tests, use api-authz-test-matrix.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "AppSec review checklist",
+  "use_when": [
+    "you are reviewing a login, sign-up or new write endpoint",
+    "you want a security checklist before a deploy",
+    "you need to judge whether a content security policy or CORS setup is right"
+  ],
+  "version": 1
+}

@@ -1,0 +1,14 @@
+{"schema": 1, "item": "migration-order-in-deploy", "cases": [
+  {"id": "f1", "q": "Should the database migration run before or after the new code is deployed?", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "The service keeps restarting and every boot dies on the same migration.", "expect": "not", "style": "near-miss", "competitor": "migration-rerun-loop-recovery"},
+  {"id": "f2", "q": "This release renames a column and changes the service, which goes out first?", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "We have to rewrite the billing module while it keeps serving traffic.", "expect": "not", "style": "near-miss", "competitor": "strangler-migration"},
+  {"id": "f3", "q": "During the rollout the old instances started erroring because a column they read was gone.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "The deploy job fails on our runner but the same script works over SSH.", "expect": "not", "style": "near-miss", "competitor": "ci-deploy-debug"},
+  {"id": "f4", "q": "I want to ship a table change and code together while being able to roll the code back.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Bump the version and tag the next release.", "expect": "not", "style": "near-miss", "competitor": "release-cut"},
+  {"id": "f5", "q": "schema versus code deploy order", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "um we are adding a required field and deploying tonight, what order do we do things in", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "Who is meant to apply the schema change when we push this version live?", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "What do I verify before pressing the button on a release that alters stored data?", "expect": "find", "style": "paraphrase"}
+]}

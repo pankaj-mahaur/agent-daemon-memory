@@ -1,0 +1,22 @@
+{"schema": 1, "item": "lenient-llm-output-parsing", "cases": [
+  {"id": "f1", "q": "JSON.parse keeps failing on the model's reply because it wraps it in code fences", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "define a strict schema so the API returns only valid JSON", "expect": "not", "style": "near-miss", "competitor": "extraction-method-pick"},
+  {"id": "f2", "q": "the LLM answered but our app shows an empty result, the logs have the text right there", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "filter citation markers out of the streamed response as tokens arrive", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f3", "q": "YAML block after prose, extract it", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "the answers keep hallucinating facts not in our documents", "expect": "not", "style": "near-miss", "competitor": "facts-recheck"},
+  {"id": "f4", "q": "pull the tagged section out of a free text completion reliably", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "parse this uploaded CSV with quoted commas", "expect": "not", "style": "near-miss", "competitor": "extraction-method-pick"},
+  {"id": "f5", "q": "sometimes the model adds a sentence before the JSON and our code drops everything", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "decide what shape my tool should hand its results back to the model in", "expect": "not", "style": "near-miss", "competitor": "agent-tool-design"},
+  {"id": "f6", "q": "okay so this local model has no structured output mode, uh how do I read its JSON safely", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "validate the request body on our REST endpoint", "expect": "not", "style": "near-miss", "competitor": "error-handling-patterns"},
+  {"id": "f7", "q": "suggestions silently disappear whenever the model adds a trailing comma", "expect": "find", "style": "symptom"},
+  {"id": "n7", "q": "the model refuses to answer off-topic questions too softly", "expect": "not", "style": "near-miss", "competitor": "llm-app-threat-checklist"},
+  {"id": "f8", "q": "make the parser for the assistant's <result> block tolerant of small formatting slips", "expect": "find", "style": "goal"},
+  {"id": "n8", "q": "retry logic for when the LLM API times out", "expect": "not", "style": "near-miss", "competitor": "error-handling-patterns"},
+  {"id": "f9", "q": "the model output is not getting parsed and the data goes missing", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "pick a chart type for revenue by region", "expect": "not", "style": "direct", "competitor": "chart-picker"},
+  {"id": "f10", "q": "we append one extra metadata block after the chat reply, how should the backend parse it", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "add dark mode to the settings page", "expect": "not", "style": "direct", "competitor": "ui-context-card"}
+]}

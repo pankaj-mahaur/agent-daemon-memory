@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "backlog-grooming",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "put these three ideas for later on the backlog, we are not working on any of them today",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "ok take the second entry from the backlog and start implementing it now",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "spec-to-ship"
+  },
+  {
+   "id": "f2",
+   "q": "i keep throwing things we might do someday at you, capture and sort them but leave the code alone",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "out of everything waiting, which one should we build first and why",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prioritization-methods"
+  },
+  {
+   "id": "f3",
+   "q": "last time i only mentioned an idea for later and you went off and wrote code for it",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n3",
+   "q": "we decided we will never add offline sync, write down why so nobody proposes it again",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "out-of-scope-log"
+  },
+  {
+   "id": "f4",
+   "q": "the list still shows things as open that we finished weeks ago and nobody trusts it",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "go through the newly reported bugs on the tracker and label each one",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "issue-triage"
+  },
+  {
+   "id": "f5",
+   "q": "i want the list of future work to match what has really been done",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n5",
+   "q": "split this product requirements document into tracker issues the team can pick up",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prd-to-issues"
+  },
+  {
+   "id": "f6",
+   "q": "um while you are at it just note down that we should support dark mode someday, not now",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n6",
+   "q": "lay our upcoming work out in three horizons without promising any dates",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "now-next-later"
+  },
+  {
+   "id": "f7",
+   "q": "defer this, list it",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "write the plan file for the export feature so we can begin on it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "plan-file"
+  },
+  {
+   "id": "f8",
+   "q": "here are a few wishes for a later release, record each on its own line and leave the code as it is",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "what did this session change, append it to the progress log",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "progress-log"
+  },
+  {
+   "id": "f9",
+   "q": "let us go over the future work list and tidy it, move deferred things to the bottom",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n9",
+   "q": "leave a note so the next session can resume this half finished migration",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "handoff-notes"
+  },
+  {
+   "id": "f10",
+   "q": "i want to dump all my upcoming feature ideas and have them organised without any of them getting built",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n10",
+   "q": "run the tests again and fix whatever is failing",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "debug-triage"
+  }
+ ]
+}

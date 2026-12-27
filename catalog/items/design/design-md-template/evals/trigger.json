@@ -1,0 +1,14 @@
+{"schema": 1, "item": "design-md-template", "cases": [
+  {"id": "f1", "q": "write one page saying who our product is for and how it should feel, so the design tool reads it first", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "find all the hard coded hex colours and pixel spacing in our stylesheets", "expect": "not", "style": "near-miss", "competitor": "token-drift-scan"},
+  {"id": "f2", "q": "every screen the AI mockup tool draws for us looks generic and nothing like our product", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "I want any agent to know our palette, type and imagery mood before it draws a screen", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "which visual style is this landing page using and where does that look work badly", "expect": "not", "style": "near-miss", "competitor": "visual-style-catalog"},
+  {"id": "f4", "q": "capture the look and feel intent from the existing code into a short document", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "ask me the right questions before you propose three visual directions for the redesign", "expect": "not", "style": "near-miss", "competitor": "anti-generic-ui-checklist"},
+  {"id": "f5", "q": "um can you put together that design intent thing for our app you know audience mood colours and stuff", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "save our brand voice, audience and positioning so the marketing copy stays consistent", "expect": "not", "style": "near-miss", "competitor": "brand-profile"},
+  {"id": "f6", "q": "design intent doc", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "write the requirements document for the new checkout feature with scope and success measures", "expect": "not", "style": "near-miss", "competitor": "prd"},
+  {"id": "f7", "q": "give me a fill in page with do and don't rules for how our interface should look", "expect": "find", "style": "paraphrase"}
+]}

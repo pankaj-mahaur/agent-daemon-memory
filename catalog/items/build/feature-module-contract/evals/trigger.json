@@ -1,0 +1,16 @@
+{"schema": 1, "item": "feature-module-contract", "cases": [
+  {"id": "f1", "q": "Write the rules for how a feature folder is laid out and what it may import", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Look over the codebase and rank what we should restructure first", "expect": "not", "style": "near-miss", "competitor": "architecture-review"},
+  {"id": "f2", "q": "Screens keep reaching into each other internals and files grow past a thousand lines", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Build the saved searches feature into the existing app", "expect": "not", "style": "near-miss", "competitor": "implement-feature"},
+  {"id": "f3", "q": "I want a one page agreement on where new hooks, views and types go in our frontend", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "List the shared helpers people should call instead of rewriting them", "expect": "not", "style": "near-miss", "competitor": "helper-surface-map"},
+  {"id": "f4", "q": "We want each feature to be removable without breaking the rest of the app", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "How should a variant driven component handle class overrides from callers?", "expect": "not", "style": "near-miss", "competitor": "component-authoring-contract"},
+  {"id": "f5", "q": "Set a single public entry per area and a check that catches imports going the wrong direction", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Add a reuse rule for static site markup blocks to the instruction file", "expect": "not", "style": "near-miss", "competitor": "template-component-reuse"},
+  {"id": "f6", "q": "folder per feature convention", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "Two of us mean different things by boundary, help us agree on the word", "expect": "not", "style": "near-miss", "competitor": "architecture-vocabulary"},
+  {"id": "f7", "q": "so um everyone puts files wherever they like can we fix a structure for each feature and size limits", "expect": "find", "style": "dictated"},
+  {"id": "f8", "q": "Fill in a module boundary template for our project", "expect": "find", "style": "direct"}
+]}

@@ -1,0 +1,88 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when choosing how a talk or deck should argue: pitch, decision, status, review, study or lightning talk. Gives running order, budget, proof needed and the trap.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "deck-strategies",
+  "keywords": [
+    "presentation structure",
+    "pitch outline",
+    "talk format",
+    "storyline",
+    "lightning talk",
+    "running order"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "designing and building the slides themselves",
+      "use": "slide-deck"
+    },
+    {
+      "text": "choosing which chart shows a set of numbers",
+      "use": "chart-picker"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b3737738"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "documents-and-decks",
+  "summary": "Twelve talk and deck types with running order, budget and trap. Use when choosing how a talk should argue. Not for building the slides, use slide-deck.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "dataset"
+    ],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Deck strategies",
+  "use_when": [
+    "a talk or deck is planned and its structure and running order are not chosen",
+    "you need to know which pitch, review, status or lightning format fits an audience"
+  ],
+  "version": 1
+}

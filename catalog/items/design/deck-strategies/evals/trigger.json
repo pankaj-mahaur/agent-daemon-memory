@@ -1,0 +1,96 @@
+{
+ "schema": 1,
+ "item": "deck-strategies",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "what story order should my investor pitch follow so they actually say yes",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f2",
+   "q": "my presentation is a pile of information and the audience never knows what I want them to decide",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "I need leadership to approve a budget, which presentation structure should I use",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "give me narrative structures for a slide presentation and help me pick one",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f5",
+   "q": "how should I arrange a talk that has to persuade sceptical colleagues",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "pitch deck structure options",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "so i have to present the quarterly results on friday and uh what flow should the slides go in",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "I keep opening the slide editor and writing bullet points before I know what outcome I am after",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n1",
+   "q": "turn this finished outline into actual slides I can present",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "slide-deck"
+  },
+  {
+   "id": "n2",
+   "q": "give me a single file web page skeleton for slides that I can fill in",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "html-deck-template"
+  },
+  {
+   "id": "n3",
+   "q": "convert my pptx into something that runs in the browser and fix the broken layout",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "slide-deck"
+  },
+  {
+   "id": "n4",
+   "q": "which graph should go on the slide that shows growth over two years",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "chart-picker"
+  },
+  {
+   "id": "n5",
+   "q": "structure the headline and sections of a launch landing page to get signups",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "landing-page-build"
+  },
+  {
+   "id": "n6",
+   "q": "plan a screen recording walkthrough of the product for customers",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "demo-recording"
+  }
+ ]
+}

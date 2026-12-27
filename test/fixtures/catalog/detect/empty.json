@@ -1,0 +1,12 @@
+{
+  "about": "nothing at all",
+  "files": {},
+  "expect": {
+    "stack": [],
+    "field": [],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

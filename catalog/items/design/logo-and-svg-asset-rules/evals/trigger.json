@@ -1,0 +1,14 @@
+{"schema": 1, "item": "logo-and-svg-asset-rules", "cases": [
+  {"id": "f1", "q": "What rules should I follow when placing our logo on a dark header?", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "The SVG logo shows fine in my editor but turns into a black blob in the browser.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Draw twenty toolbar icons that share stroke width and corner style.", "expect": "not", "style": "near-miss", "competitor": "icon-set"},
+  {"id": "f3", "q": "I need to turn the vector mark into PNG files and make sure nothing gets clipped or recoloured.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Nobody knows what our mark should say; give me three concepts to compare.", "expect": "not", "style": "near-miss", "competitor": "logo-direction"},
+  {"id": "f4", "q": "I want the brand mark to stay crisp and undistorted everywhere we drop it in.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Images on the product page load late and make the layout jump.", "expect": "not", "style": "near-miss", "competitor": "responsive-images"},
+  {"id": "f5", "q": "SVG export traps", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "so the logo looks all squished in the footer and I think it is the viewbox or something", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Write a fill-in style guide for the brand so tokens can be derived from it.", "expect": "not", "style": "near-miss", "competitor": "brand-guidelines"},
+  {"id": "n5", "q": "Make header and story graphics for the announcement that look related.", "expect": "not", "style": "near-miss", "competitor": "graphics-set"},
+  {"id": "f7", "q": "Converting artwork from a design tool to vector code, what should I clean up before shipping it?", "expect": "find", "style": "paraphrase"}
+]}

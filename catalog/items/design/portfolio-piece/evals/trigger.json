@@ -1,0 +1,22 @@
+{"schema": 1, "item": "portfolio-piece", "cases": [
+  {"id": "f1", "q": "make a case study page for the booking app I just finished", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "turn these project notes into a one page customer story draft, text only", "expect": "not", "style": "near-miss", "competitor": "case-study-brief"},
+  {"id": "f2", "q": "I want hiring managers to see what I built last quarter, on its own page on my site", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "build a signup page for our new subscription plan with a hero and pricing", "expect": "not", "style": "near-miss", "competitor": "landing-page-build"},
+  {"id": "f3", "q": "turn a shipped project into a work sample on my website, only claiming things I can back up", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "score these finished screens and tell me whether they are good enough to ship", "expect": "not", "style": "near-miss", "competitor": "design-critique-rubric"},
+  {"id": "f4", "q": "the project entry on my site has old screenshots and numbers that are no longer true", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "give me a second opinion on the mockups for my personal site", "expect": "not", "style": "near-miss", "competitor": "design-critic"},
+  {"id": "f5", "q": "add the dashboard redesign to my showcase of past work, with fresh captures and checked facts", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "proofread the text of my case study for grammar and clarity", "expect": "not", "style": "near-miss", "competitor": "copy-editor"},
+  {"id": "f6", "q": "new portfolio page", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "make a presentation that walks through the project for an interview panel", "expect": "not", "style": "near-miss", "competitor": "slide-deck"},
+  {"id": "f7", "q": "so that client project is done now and I kind of want it up on my site as a writeup with pictures", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "the about page on my site has no text yet, draft it with a list of claims", "expect": "not", "style": "near-miss", "competitor": "copy-first-pass"},
+  {"id": "f8", "q": "my work section looks empty even though I delivered two big things this year", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "compare screenshots of my live site and the preview after a layout change", "expect": "not", "style": "near-miss", "competitor": "before-after-visual-check"},
+  {"id": "f9", "q": "publish a page showing a completed build, after checking what the customer allows me to reveal", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "my portfolio grid scrolls sideways on phones, fix it without touching desktop", "expect": "not", "style": "direct", "competitor": "responsive-fit"},
+  {"id": "f10", "q": "update the screenshots and facts on my existing portfolio entry", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "project thumbnails load late and make the page jump", "expect": "not", "style": "symptom", "competitor": "responsive-images"}
+]}

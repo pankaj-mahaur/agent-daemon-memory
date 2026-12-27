@@ -1,0 +1,105 @@
+{
+  "also": [],
+  "category": "conduct",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when a directory must never get touched again, such as vendored third-party or generated code: put a path-scoped deny rule in place and know which writes still get through.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "Edit rules cover writing tools; /path anchors at the settings source; shell commands can get past Read and Edit rules",
+        "url": "https://code.claude.com/docs/en/permissions"
+      },
+      {
+        "facts": "deny rules block in every mode",
+        "url": "https://code.claude.com/docs/en/permission-modes"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "pages read 2026-12-25",
+        "what": "Claude Code permissions documentation"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "read-only-mechanical-fence",
+  "keywords": [
+    "do not touch folder",
+    "third party directory",
+    "vendored code",
+    "agent keeps editing",
+    "deny rule",
+    "protect a path",
+    "stop patching",
+    "read only directory",
+    "permission rule"
+  ],
+  "kind": "rule",
+  "links": {
+    "pairs_with": [
+      "read-only-audit-mode"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "an audit where nothing at all may change",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "db2f4317"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "guardrails",
+  "summary": "Keeps the agent from touching a directory, by a deny rule. Use when a path must stay as is.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Fence a directory against edits",
+  "use_when": [
+    "vendored third-party code keeps getting patched by the agent",
+    "a vendored, generated or shared directory must stay unchanged",
+    "you told the agent not to touch a path and want something in place that enforces it"
+  ],
+  "version": 1
+}

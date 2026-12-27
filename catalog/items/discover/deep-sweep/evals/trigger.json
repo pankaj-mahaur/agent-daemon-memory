@@ -1,0 +1,22 @@
+{"schema": 1, "item": "deep-sweep", "cases": [
+  {"id": "f1", "q": "do a thorough multi-source investigation of the current state of on-device speech recognition", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "what is the default timeout in the version of this client library we use", "expect": "not", "style": "near-miss", "competitor": "current-docs-lookup"},
+  {"id": "f2", "q": "I need the big picture of who is selling what in the password manager space today, with sources for each claim", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "we already know the three frameworks, help us pick one since changing later would cost a lot", "expect": "not", "style": "near-miss", "competitor": "option-matrix"},
+  {"id": "f3", "q": "we are about to partner with a young company, dig through everything public about them and tell me what holds up", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "is this idea for a recipe sharing app worth building at all", "expect": "not", "style": "near-miss", "competitor": "decide-council"},
+  {"id": "f4", "q": "one search result says the format is dying, another says it is booming, and no single page settles it", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "collect the published studies on spaced repetition and show me where their findings conflict", "expect": "not", "style": "near-miss", "competitor": "literature-scan"},
+  {"id": "f5", "q": "gather what is publicly known this year about regulation of home battery systems across several countries into one cited report", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "which parts of this repository do the installed skills fail to cover", "expect": "not", "style": "near-miss", "competitor": "capability-audit"},
+  {"id": "f6", "q": "my quick searches keep returning old blog posts and marketing pages that contradict each other about where this technology stands", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "check the price and licence of this one tool before we add it", "expect": "not", "style": "near-miss", "competitor": "research"},
+  {"id": "f7", "q": "I want to walk into the board meeting knowing where the whole field stands right now", "expect": "find", "style": "goal"},
+  {"id": "n7", "q": "weigh monolith against services for our system and record why we chose", "expect": "not", "style": "near-miss", "competitor": "option-matrix"},
+  {"id": "f8", "q": "full technology evaluation, current sources", "expect": "find", "style": "terse"},
+  {"id": "n8", "q": "does the newest release of the framework still accept that config option name", "expect": "not", "style": "direct", "competitor": "current-docs-lookup"},
+  {"id": "f9", "q": "so um can you go really wide on vector databases like who the players are what changed recently all of it", "expect": "find", "style": "dictated"},
+  {"id": "n9", "q": "another assistant told me that service has no free tier, can you verify that one claim", "expect": "not", "style": "near-miss", "competitor": "research"},
+  {"id": "f10", "q": "run an in depth web investigation into the competitor landscape for invoicing software", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "go or stop on the loyalty program idea", "expect": "not", "style": "terse", "competitor": "decide-council"}
+]}

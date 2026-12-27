@@ -46,7 +46,7 @@ Hi, the chat page is complete and pushed to the feature branch. Streaming respon
 
 ## Done means
 
-You have one short, plain, fact-checked block of text and nothing was sent.
+You have one short, plain, fact-checked block of text and nothing was sent. Hand any lesson worth keeping to wrap-up.
 
 ## Failure modes
 

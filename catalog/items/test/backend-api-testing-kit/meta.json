@@ -1,0 +1,120 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when writing HTTP API tests for a backend in Node, Go, Rust with Actix Web or Java with Spring MVC: in-process requests, free ports, real databases, mocks at the edges and contract tests.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "sources": [
+      {
+        "facts": "runner and mocks for timers and dates",
+        "url": "https://nodejs.org/api/test.html"
+      },
+      {
+        "facts": "service and request helpers",
+        "url": "https://actix.rs/docs/testing/"
+      },
+      {
+        "facts": "containers, mapped ports, wait strategies",
+        "url": "https://testcontainers.com/getting-started/"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "documentation read 2026-12-26",
+        "what": "Node.js test runner documentation"
+      },
+      {
+        "range": "documentation read 2026-12-26",
+        "what": "Go httptest package documentation"
+      },
+      {
+        "range": "documentation read 2026-12-26",
+        "what": "Actix Web testing guide"
+      },
+      {
+        "range": "documentation read 2026-12-26",
+        "what": "Spring MockMvc, Boot and Security docs"
+      }
+    ],
+    "verify_hint": "open each source page and confirm the calls before changing the checked date"
+  },
+  "gate": [],
+  "id": "backend-api-testing-kit",
+  "keywords": [
+    "api test",
+    "integration test",
+    "httptest",
+    "mockmvc",
+    "actix web",
+    "testcontainers",
+    "pact",
+    "contract test"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "browser component or page tests",
+      "use": "js-ts-testing-kit"
+    },
+    {
+      "text": "Python backends",
+      "use": "python-testing-kit"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "f3483b61"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "stack-test-kits",
+  "summary": "HTTP API test patterns for Node, Go, Actix Web and Spring MVC. Use when testing a backend.",
+  "tags": {
+    "field": [
+      "software",
+      "web"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "stack",
+    "stack": [
+      "node",
+      "go",
+      "rest"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Backend API testing kit",
+  "use_when": [
+    "you are writing tests for HTTP endpoints of a backend service",
+    "an API test needs a real database, a free port or a fake clock",
+    "a client and a service are released separately and need a contract test"
+  ],
+  "version": 1
+}

@@ -1,0 +1,124 @@
+{
+  "also": [],
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a website or web app screen is janky, slow to load, laggy, stutters on scroll or hover, or regressed. Profile it, fix the cause, and prove the speed up with before and after numbers.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read against a recent real use and drop what no longer matches"
+  },
+  "gate": [],
+  "id": "web-perf-pass",
+  "keywords": [
+    "slow website",
+    "slow page",
+    "fix janky page",
+    "laggy",
+    "stutter",
+    "dropped frames",
+    "speed up",
+    "lighthouse score",
+    "core web vitals",
+    "load time",
+    "mobile performance",
+    "before and after"
+  ],
+  "kind": "preset",
+  "links": {
+    "pairs_with": [
+      "perf-regression-diagnosis"
+    ]
+  },
+  "needs": [
+    "browser",
+    "shell",
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "server, API or database speed",
+      "use": null
+    },
+    {
+      "text": "only looking up which animation pattern is costly",
+      "use": "web-animation-perf-rules"
+    },
+    {
+      "text": "collecting the project's UI facts",
+      "use": "ui-context-card"
+    },
+    {
+      "text": "finding which release or commit made something slower than before",
+      "use": "perf-regression-diagnosis"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "d0d1de8e"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "ui-context-card",
+      "note": "use when the project's routes, widths and preview command need writing down"
+    },
+    {
+      "id": "web-animation-perf-rules",
+      "note": "use when you only want the list of costly animation patterns"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "performance",
+  "summary": "Fix one janky, slow or stuttering page. Use when a web screen feels slow. Not for only reading rules on animation cost, use web-animation-perf-rules.",
+  "tags": {
+    "field": [
+      "web"
+    ],
+    "form": [
+      "journey"
+    ],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Web performance pass",
+  "use_when": [
+    "a page or a screen in a web app is slow and you want it sorted out",
+    "moving the mouse or hovering makes the page jerk, drop frames or spin up the fans",
+    "a site has to load and feel fast on a mid range phone before launch",
+    "a recent change may have made the page slower and it has to be proven"
+  ],
+  "version": 1
+}

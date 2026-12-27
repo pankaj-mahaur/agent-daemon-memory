@@ -1,0 +1,22 @@
+{"schema": 1, "item": "cro-loop", "cases": [
+  {"id": "f1", "q": "our pricing page converts badly, let's keep testing changes over the next couple of months until it gets better", "expect": "find", "style": "goal"},
+  {"id": "f2", "q": "set up an ongoing conversion programme for the landing page", "expect": "find", "style": "direct"},
+  {"id": "f3", "q": "I want to run experiments on the signup form round after round and keep a record of what worked", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "run a test loop on our onboarding flow to get more people to finish it", "expect": "find", "style": "direct"},
+  {"id": "f5", "q": "too many people drop on the upgrade screen, help me improve it step by step with hypotheses and results", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "several rounds of checkout A/B tests", "expect": "find", "style": "terse"},
+  {"id": "f7", "q": "um so i want to improve conversion on the demo request page over time with like a clear point where we stop", "expect": "find", "style": "dictated"},
+  {"id": "f8", "q": "we'll be working on the landing page for weeks, how do we test ideas one by one and read the numbers", "expect": "find", "style": "paraphrase"},
+  {"id": "f9", "q": "optimise the trial signup funnel through repeated experiments", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "the homepage signup rate is stuck, plan the first hypothesis test and keep a log for the next ones", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "look at our landing page and only list why people leave without buying, change nothing", "expect": "not", "style": "near-miss", "competitor": "cro-audit"},
+  {"id": "n2", "q": "give me a quick one-time list of what puts buyers off this pricing page", "expect": "not", "style": "near-miss", "competitor": "cro-audit"},
+  {"id": "n3", "q": "visitors arrive from search but nobody signs up; find what on the page blocks them", "expect": "not", "style": "near-miss", "competitor": "cro-audit"},
+  {"id": "n4", "q": "tell me what makes people hesitate to press the signup button, findings only", "expect": "not", "style": "near-miss", "competitor": "cro-audit"},
+  {"id": "n5", "q": "which things on this checkout are losing us buyers, ranked by how much they hurt", "expect": "not", "style": "near-miss", "competitor": "cro-audit"},
+  {"id": "n6", "q": "trial users reach the upgrade screen but never pay; I only want the reasons, leave the screen as it is", "expect": "not", "style": "near-miss", "competitor": "cro-audit"},
+  {"id": "n7", "q": "people abandon our signup form; report the friction on that page", "expect": "not", "style": "near-miss", "competitor": "cro-audit"},
+  {"id": "n8", "q": "check the checkout page for anything that makes shoppers give up and report it", "expect": "not", "style": "near-miss", "competitor": "cro-audit"},
+  {"id": "n9", "q": "find why this page does not convert", "expect": "not", "style": "direct", "competitor": "cro-audit"},
+  {"id": "n10", "q": "report the conversion blockers on our home page", "expect": "not", "style": "direct", "competitor": "cro-audit"}
+]}

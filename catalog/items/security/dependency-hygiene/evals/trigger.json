@@ -1,0 +1,12 @@
+{"schema": 1, "item": "dependency-hygiene", "cases": [
+  {"id": "f1", "q": "Should we add this package, and how do we pin it?", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Security review the whole change before it ships.", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"},
+  {"id": "f2", "q": "The install audit prints a pile of serious advisories and CI still passes.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Check the new endpoint for injection and missing sign-in.", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"},
+  {"id": "f3", "q": "Bring our libraries up to date one by one and watch for surprises.", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Are cookies and response headers set safely in this web change?", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"},
+  {"id": "f4", "q": "I want to drop unused libraries and keep new ones from sneaking risk in.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Look over the pull request for request forgery problems.", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"},
+  {"id": "f5", "q": "lockfile diff review", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "Run the pre-deploy security rows on our API.", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"}
+]}

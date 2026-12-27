@@ -1,0 +1,12 @@
+{"schema": 1, "item": "release-role-cards", "cases": [
+  {"id": "f1", "q": "Give me the prompts for the copier, checker and packager helpers.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Run the whole process to open source this private project, gates and retries included.", "expect": "not", "style": "near-miss", "competitor": "public-release-sanitize"},
+  {"id": "f2", "q": "What instructions should I hand each subagent when preparing a public copy?", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Make my internal repo public safely from start to finish.", "expect": "not", "style": "near-miss", "competitor": "public-release-sanitize"},
+  {"id": "f3", "q": "I want to delegate the leak inspection to a separate read-only helper with a clear brief.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "The gate failed on my public copy, what happens next in the flow?", "expect": "not", "style": "near-miss", "competitor": "public-release-sanitize"},
+  {"id": "f4", "q": "checker agent brief", "expect": "find", "style": "terse"},
+  {"id": "n4", "q": "Take this closed codebase all the way to a publishable state.", "expect": "not", "style": "near-miss", "competitor": "public-release-sanitize"},
+  {"id": "f5", "q": "What should the helper that tidies the staging folder for strangers report back?", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "so I am going to spawn a helper to do the cleaned copy, what do I give it", "expect": "find", "style": "dictated"}
+]}

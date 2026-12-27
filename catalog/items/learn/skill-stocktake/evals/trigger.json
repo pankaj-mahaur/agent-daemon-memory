@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "skill-stocktake",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Go through all my installed skills and tell me which to keep and which to drop",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I added a big batch of skills last week, judge which of them deserve to stay",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "Do the monthly review of what is in my skill collection",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f4",
+   "q": "Help me prune the pile of skills down to the ones that earn their place",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "Half of these skills I have not used in ages and I cannot tell which still matter",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f6",
+   "q": "After installing so many packs I no longer know what any of them is for",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f7",
+   "q": "I want a smaller collection where every entry has a reason to be there",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f8",
+   "q": "keep or drop skills",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f9",
+   "q": "um I installed a lot of skills recently, can you go over them and say what to get rid of",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f10",
+   "q": "Take stock of my skills and give a verdict for each one",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "The export skill failed on me just now, fix what it says",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-repair"
+  },
+  {
+   "id": "n2",
+   "q": "This skill gave an outdated answer, correct its instructions",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-repair"
+  },
+  {
+   "id": "n3",
+   "q": "Only check whether any two skill descriptions collide",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-doctor"
+  },
+  {
+   "id": "n4",
+   "q": "The wrong skill loads when I ask about deployment, diagnose it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-doctor"
+  },
+  {
+   "id": "n5",
+   "q": "How much context does each of my skills and tool servers take up",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "context-budget-audit"
+  },
+  {
+   "id": "n6",
+   "q": "Merge overlapping skills and drifted copies across folders into single versions",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-estate-consolidation"
+  },
+  {
+   "id": "n7",
+   "q": "Which abilities is my agent setup missing that I should add",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "capability-audit"
+  },
+  {
+   "id": "n8",
+   "q": "A month has passed and a release shipped, run the whole maintenance round on my setup",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "tune-up"
+  },
+  {
+   "id": "n9",
+   "q": "Test whether this one edited skill changes anything compared with not having it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-evals"
+  },
+  {
+   "id": "n10",
+   "q": "We just finished a big task, what from it should become a new skill",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "harvest-skills"
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "safe-scripted-edits",
+  "cases": [
+    {"id":"f1","q":"a script will rewrite import paths in every package, set it up so it can be undone","expect":"find","style":"direct"},
+    {"id":"n1","q":"redesign how these services depend on each other","expect":"not","competitor":"refactor","style":"near-miss"},
+    {"id":"f4","q":"resolve these merge conflicts without silently dropping anyone's lines","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"automated edits across hundreds of files, with a snapshot and a dry run first","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"remove leftover folders from finished tasks","expect":"not","competitor":"tidy","style":"near-miss"},
+    {"id":"n3","q":"I committed a private key and need it out of history","expect":"not","competitor":"git-accident-recovery","style":"near-miss"},
+    {"id":"f5","q":"put one file back to its committed version while keeping my other work","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"make this function easier to read","expect":"not","competitor":"refactor","style":"near-miss"},
+    {"id":"f6","q":"the codemod reported success but half the call sites are unchanged","expect":"find","style":"symptom"},
+    {"id":"n4","q":"what should the commit message be for a rename","expect":"not","competitor":"git-etiquette","style":"near-miss"},
+    {"id":"f7","q":"after the bulk rewrite the diff is enormous and I cannot trust it","expect":"find","style":"symptom"},
+    {"id":"n7","q":"is this staged diff safe to merge","expect":"not","competitor":"final-review","style":"near-miss"},
+    {"id":"f8","q":"change lots of code mechanically and be certain nothing else moved","expect":"find","style":"goal"},
+    {"id":"f2","q":"search and replace a config key through the whole tree","expect":"find","style":"direct"},
+    {"id":"n6","q":"add a new worktree for the release branch","expect":"not","competitor":"worktree-lifecycle","style":"near-miss"},
+    {"id":"n9","q":"edit the env file on the production host","expect":"not","competitor":"server-ops-safety","style":"near-miss"},
+    {"id":"f9","q":"scripted mass edit","expect":"find","style":"terse"},
+    {"id":"n10","q":"the documentation mentions the old flag name","expect":"not","competitor":"docs-update","style":"near-miss"},
+    {"id":"f10","q":"wrote a python scrip to rename feilds everywhere, check it wont break files","expect":"find","style":"dictated"},
+    {"id":"n8","q":"write a PowerShell command to list large files","expect":"not","competitor":"windows-safe-commands","style":"near-miss"}
+  ]
+}

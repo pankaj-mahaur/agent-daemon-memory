@@ -1,0 +1,92 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-24",
+      "note": "[content] Rows gain id, state, owner, date; moving shipped rows waits for a yes. Added half-done notes, parameters, pointers.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when work is only to be listed, with no planning or code: add it to the backlog or todo list, defer, reprioritise, mark what shipped and tidy stale rows. Typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "backlog-grooming",
+  "keywords": [
+    "backlog",
+    "grooming",
+    "todo list",
+    "roadmap",
+    "defer",
+    "jot down",
+    "someday ideas",
+    "reprioritise",
+    "mark as done",
+    "pending features"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "out-of-scope-log"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing code for an item that is already listed",
+      "use": null
+    },
+    {
+      "text": "recording a rejected idea and its reason",
+      "use": "out-of-scope-log"
+    }
+  ],
+  "params": [],
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "85421451"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "backlog",
+  "summary": "Add ideas to the backlog and keep the list tidy. Use when listing work, not building it.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Backlog grooming",
+  "use_when": [
+    "just jot these down and put them on the list for later, do not build them yet",
+    "defer these features: move them to later on the backlog or roadmap, nothing gets built in this session",
+    "go through the backlog: what is done, what is still pending",
+    "the list still shows finished things as open and nobody trusts it"
+  ],
+  "version": 2
+}

@@ -1,0 +1,101 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a private project is to be made public or open source. Works on a fresh copy, blocks on any secret or private name, and stops before anything is pushed.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "public-release-sanitize",
+  "keywords": [
+    "open source",
+    "make public",
+    "sanitize",
+    "secrets scan",
+    "private names",
+    "publish repository",
+    "clean copy",
+    "git history"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "release-role-cards"
+    ]
+  },
+  "needs": [
+    "shell",
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "an ordinary push to a repository that is already public and clean",
+      "use": null
+    },
+    {
+      "text": "a credential that has already leaked and must be revoked",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "51bfe7b0"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "release-role-cards",
+      "note": "use when you need written briefs for the helpers who do the release"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "release",
+  "summary": "Copy a private project, strip it, scan it and package it. Use when going public. Not for role briefs, use release-role-cards.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Sanitise a private project for release",
+  "use_when": [
+    "a private project or repository is about to be open sourced or made public",
+    "a copy must be stripped of secrets and internal names before it leaves the machine",
+    "a public-bound copy that was prepared earlier needs checking again before publishing"
+  ],
+  "version": 1
+}

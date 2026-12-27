@@ -1,0 +1,22 @@
+{"schema": 1, "item": "readiness-audit", "cases": [
+    {"id": "f1", "q": "We go live for the first time next week; check whether this thing is actually fit to launch.", "expect": "find", "style": "paraphrase"},
+    {"id": "f2", "q": "The service has been running for months and I have no idea if a backup would restore or how to undo a release.", "expect": "find", "style": "symptom"},
+    {"id": "n1", "q": "The release is broken and the key path fails, put the previous version back.", "expect": "not", "style": "near-miss", "competitor": "rollback-release"},
+    {"id": "f3", "q": "go-live check before launch", "expect": "find", "style": "terse"},
+    {"id": "f4", "q": "I need confidence that health checks, recovery and rollback all really work before the big migration goes out.", "expect": "find", "style": "goal"},
+    {"id": "n2", "q": "I am about to deploy the usual small update, check the deploy before I run it.", "expect": "not", "style": "near-miss", "competitor": "deploy-safely"},
+    {"id": "f5", "q": "um we're flipping the switch for real customers on friday and it's kinda risky, can you make sure we're ready", "expect": "find", "style": "dictated"},
+    {"id": "n3", "q": "Everything is slow under load and we do not know why, investigate.", "expect": "not", "style": "near-miss", "competitor": "performance-audit"},
+    {"id": "f6", "q": "Assess launch readiness of the whole product and list what blocks us.", "expect": "find", "style": "direct"},
+    {"id": "n4", "q": "Risky upgrade is going live tonight, keep an eye on production afterwards.", "expect": "not", "style": "near-miss", "competitor": "post-deploy-watch"},
+    {"id": "f7", "q": "Nobody can tell me whether this running system would survive losing its database.", "expect": "find", "style": "symptom"},
+    {"id": "n5", "q": "A teammate will run the deployment, write out the commands to give them.", "expect": "not", "style": "near-miss", "competitor": "deploy-handoff"},
+    {"id": "f8", "q": "We are about to announce the product and I honestly do not know what happens if the server dies that night.", "expect": "find", "style": "symptom"},
+    {"id": "n6", "q": "Put a watch on the live site for the next quarter of an hour.", "expect": "not", "style": "near-miss", "competitor": "post-deploy-watch"},
+    {"id": "f9", "q": "Before we open the product to the public, examine whether it can be operated, recovered and reverted.", "expect": "find", "style": "paraphrase"},
+    {"id": "n7", "q": "Check our deploy script changes before I push them.", "expect": "not", "style": "near-miss", "competitor": "deploy-safely"},
+    {"id": "n8", "q": "The latest release is throwing errors, undo the deploy.", "expect": "not", "style": "near-miss", "competitor": "rollback-release"},
+    {"id": "f10", "q": "Run a production readiness review of this running service.", "expect": "find", "style": "paraphrase"},
+    {"id": "n9", "q": "Can a normal user reach admin endpoints in our app?", "expect": "not", "style": "paraphrase", "competitor": "security-audit"},
+    {"id": "n10", "q": "Where is all the time going in these slow requests?", "expect": "not", "style": "terse", "competitor": "performance-audit"}
+]}

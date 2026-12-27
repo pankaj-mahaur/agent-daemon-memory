@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "id": "media",
+  "title": "Images, audio and AI generation",
+  "summary": "Make and edit still images and stand-alone audio with AI, with spend, consent, proof and source records.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "media"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "media": 1
+    },
+    "min": 0.3
+  },
+  "members": [
+    {
+      "id": "creative-brief",
+      "why": "fix what the piece is for",
+      "on_demand": true
+    },
+    {
+      "id": "camera-and-light-vocabulary",
+      "why": "name framing, lens and light",
+      "on_demand": true
+    },
+    {
+      "id": "brand-rules-file",
+      "why": "keep face, product and voice the same",
+      "on_demand": true
+    },
+    {
+      "id": "voice-cleanup",
+      "why": "fix mistakes and noise in a recording"
+    },
+    {
+      "id": "media-spend-plan",
+      "why": "price and test a paid run first"
+    },
+    {
+      "id": "gen-model-notes",
+      "why": "choose a generation model",
+      "on_demand": true
+    },
+    {
+      "id": "generation-log",
+      "why": "log each paid call and its cost",
+      "on_demand": true
+    },
+    {
+      "id": "media-asset-ledger",
+      "why": "record each file's source and licence",
+      "on_demand": true
+    },
+    {
+      "id": "voice-settings-by-style",
+      "why": "starting values for a delivery style",
+      "on_demand": true
+    },
+    {
+      "id": "media-lessons",
+      "why": "trace a fault to its cause and fix",
+      "on_demand": true
+    },
+    {
+      "id": "no-faked-proof",
+      "why": "block invented results, reviews and screenshots",
+      "on_demand": true
+    },
+    {
+      "id": "loudness-check",
+      "why": "pass or fail a file's level",
+      "on_demand": true
+    },
+    {
+      "id": "claim-proof-checker",
+      "why": "check statements before release",
+      "on_demand": true
+    },
+    {
+      "id": "synthetic-media-disclosure-and-consent",
+      "why": "require consent and labels for people and voices",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

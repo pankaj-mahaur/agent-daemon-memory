@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "write-prd",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "We have talked through the notifications feature, now write it up as a requirements document",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Turn everything we just agreed about exports into a written product spec",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "Capture the behaviour we settled on for guest checkout so the team can read it later",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f4",
+   "q": "Yesterday we changed our minds on permissions, bring the existing spec in line with that",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "The decisions from this long chat will be lost if nobody records what the feature must do",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f6",
+   "q": "Our feature document still describes the old login flow that we decided against this morning",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f7",
+   "q": "I want one agreed description of what we are building before any code starts",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f8",
+   "q": "write the PRD now",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f9",
+   "q": "okay so um we have discussed the search filters enough, put it all down in a requirements doc",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f10",
+   "q": "Update the requirements file with the new decision to drop the free tier limit",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "I only have a vague idea, keep asking me questions until it is clear what I want",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "grill"
+  },
+  {
+   "id": "n2",
+   "q": "Stress test this plan of mine by questioning me one point at a time",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "grill"
+  },
+  {
+   "id": "n3",
+   "q": "The requirements are approved, break them into issues with dependencies",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prd-to-issues"
+  },
+  {
+   "id": "n4",
+   "q": "Create tickets from this signed off document, sliced so each one can be demoed",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prd-to-issues"
+  },
+  {
+   "id": "n5",
+   "q": "All I have is a one line ask from sales, agree what it means and produce a spec",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prd-from-brief"
+  },
+  {
+   "id": "n6",
+   "q": "Just give me the blank skeleton with the right headings for a requirements file",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prd"
+  },
+  {
+   "id": "n7",
+   "q": "Carry this feature from the written requirements all the way to release",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "spec-to-ship"
+  },
+  {
+   "id": "n8",
+   "q": "Plan how to build this small fix and which files change",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "plan-short"
+  },
+  {
+   "id": "n9",
+   "q": "This migration spans many sessions, put the implementation plan in one long file",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "plan-file"
+  },
+  {
+   "id": "n10",
+   "q": "Record what a later agent needs to pick up this ready ticket cold",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agent-brief"
+  }
+ ]
+}

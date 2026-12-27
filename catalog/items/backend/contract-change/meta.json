@@ -1,0 +1,95 @@
+{
+  "also": [],
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when an API field, schema or shared type is added, renamed, retyped or removed. Traces every writer and reader, then sets the compatibility plan and rollout order.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "contract-change",
+  "keywords": [
+    "contract change",
+    "breaking change",
+    "who breaks",
+    "shared types",
+    "response field",
+    "rename property",
+    "stale fixture",
+    "consumers"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "shaping a new endpoint",
+      "use": "api-design"
+    },
+    {
+      "text": "a database column no consumer sees",
+      "use": "schema-change"
+    }
+  ],
+  "params": [
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "75d4d60f"
+    ],
+    "origin": "adapted",
+    "parents": 6,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "services",
+  "summary": "Trace a field or type change through every writer and reader. Use when a contract changes.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Contract change",
+  "use_when": [
+    "a request or response field is added, renamed, retyped or removed",
+    "a shared type or schema file changes",
+    "a fixture or mock may be hiding a break"
+  ],
+  "version": 1
+}

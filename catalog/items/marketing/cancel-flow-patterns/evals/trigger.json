@@ -1,0 +1,12 @@
+{"schema": 1, "item": "cancel-flow-patterns", "cases": [
+  {"id": "f1", "q": "What should happen between someone clicking unsubscribe from the paid plan and actually leaving", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "cancellation flow patterns", "expect": "find", "style": "terse"},
+  {"id": "f3", "q": "Lots of subscribers quit and our cancel button just ends the account with no offer", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Plan the work to build and roll out a flow that wins back cancelling customers", "expect": "not", "style": "near-miss", "competitor": "churn-save-flow"},
+  {"id": "f4", "q": "I want to keep more customers at the moment they try to cancel, without trapping them", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "Cards fail at renewal and paying customers lose access; plan how to recover those payments.", "expect": "not", "style": "near-miss", "competitor": "churn-save-flow"},
+  {"id": "f5", "q": "Show common designs for exit surveys and save offers when someone cancels", "expect": "find", "style": "direct"},
+  {"id": "n3", "q": "Plan how to notice at-risk accounts before they cancel and what to do about each.", "expect": "not", "style": "near-miss", "competitor": "churn-save-flow"},
+  {"id": "f6", "q": "um what do other apps usually offer when you try to cancel your subscription", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Too many subscribers are being lost; design the whole retention effort including failed payments.", "expect": "not", "style": "near-miss", "competitor": "churn-save-flow"}
+]}

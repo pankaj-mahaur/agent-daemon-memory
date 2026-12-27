@@ -1,0 +1,97 @@
+{
+  "also": [],
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a coding assistant's shell commands, file edits or tool calls all error out, or a run stops silently. Diagnoses sign-in, version, sandbox, permissions and hooks, then the engine log.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "agent-harness-triage",
+  "keywords": [
+    "agent harness",
+    "tool calls failing",
+    "commands failing",
+    "cannot execute",
+    "stops silently",
+    "sandbox",
+    "access denied",
+    "hooks not firing",
+    "engine log",
+    "login",
+    "spawn error"
+  ],
+  "kind": "skill",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a bug in your own application",
+      "use": "debug-triage"
+    },
+    {
+      "text": "a run that works but loops or drifts",
+      "use": "agent-self-debug"
+    },
+    {
+      "text": "only proving a hook or skill fires after install",
+      "use": "wiring-smoke-probe"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "9d7e88a3"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "tools-and-prompts",
+  "summary": "Find why a coding agent cannot run anything. Use when commands, edits or tool calls fail.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Agent harness triage",
+  "use_when": [
+    "every shell command, file edit or tool call the assistant attempts errors out",
+    "unattended agent runs stop silently without finishing the job",
+    "the agent cannot execute anything in one project or folder",
+    "hooks, memory or connected tools stopped working after an upgrade or move"
+  ],
+  "version": 1
+}

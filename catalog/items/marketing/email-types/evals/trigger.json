@@ -1,0 +1,145 @@
+{
+ "schema": 1,
+ "item": "email-types",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Which emails should a subscription app send over a customer's life?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Check our email program for gaps, we only send a welcome and a password reset.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f3",
+   "q": "churned user win-back emails",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f4",
+   "q": "Cards keep failing on renewal and we never write to those people, what messages belong there?",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f5",
+   "q": "What should go out to someone who signed up but never did anything afterwards?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "Our welcome sequence exists already; rewrite its subject lines so more people open them.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "email-lifecycle"
+  },
+  {
+   "id": "f6",
+   "q": "uh we have paying folks who hit their usage limit and I don't know if we're supposed to email them something",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "Set up the full automated nurture sequence with copy, delays and exit rules for trial users.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "email-lifecycle"
+  },
+  {
+   "id": "f7",
+   "q": "Give me the kinds of messages to trigger when an account goes quiet.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Write this month's newsletter issue about our new features.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "newsletter-issue"
+  },
+  {
+   "id": "f8",
+   "q": "Are we missing any billing or campaign messages that companies usually send?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "Draft an outreach email to prospects who have never heard of us.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "cold-outreach"
+  },
+  {
+   "id": "f9",
+   "q": "What kinds of messages should a subscription app send its users",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f10",
+   "q": "A card payment failed, which email should go out",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n5",
+   "q": "Set up the timing, triggers and branching for our whole automated sequence",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "email-lifecycle"
+  },
+  {
+   "id": "f11",
+   "q": "People sign up and never come back, which emails could we send them",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f12",
+   "q": "lifecycle email list",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n6",
+   "q": "Draft this week's newsletter issue for our readers",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "newsletter-issue"
+  },
+  {
+   "id": "f13",
+   "q": "I want to win back customers who cancelled, what mail usually does that",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f14",
+   "q": "um what are all the usual onboarding and billing emails we are probably missing",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "Write a first outreach message to a prospect who has never heard of us",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "cold-outreach"
+  },
+  {
+   "id": "f15",
+   "q": "Give me a catalogue of the emails to consider when someone is close to their usage limit",
+   "expect": "find",
+   "style": "direct"
+  }
+ ]
+}

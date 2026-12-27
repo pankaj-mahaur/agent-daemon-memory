@@ -1,0 +1,14 @@
+{"schema": 1, "item": "multiplatform-parity", "cases": [
+  {"id": "f1", "q": "I added a new field to the order response, make sure both the web app and the mobile app handle it", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "the discount rule behaves one way on the website and another way on the phone app", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "the mobile app is months behind the web client, plan how to close that whole gap over several sessions", "expect": "not", "style": "near-miss", "competitor": "parity-run"},
+  {"id": "f3", "q": "the feature works on web, before I call it done check the other client too", "expect": "find", "style": "direct"},
+  {"id": "n2", "q": "the redesigned pricing page does not match the design file, go through it section by section", "expect": "not", "style": "near-miss", "competitor": "section-parity"},
+  {"id": "f4", "q": "I want every catalogue change to reach all our clients at the same time so they never disagree", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "web and mobile mismatch", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "our install script runs fine on Linux but breaks on a Windows machine with spaces in the path", "expect": "not", "style": "near-miss", "competitor": "cross-os-portability-checklist"},
+  {"id": "f6", "q": "okay so I just changed the business rule on the iOS side, what about the Android one", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "login works on staging but fails in production with the same code after we added a variable", "expect": "not", "style": "near-miss", "competitor": "env-parity-check"},
+  {"id": "f7", "q": "users say the desktop client shows an option that the browser version does not have", "expect": "find", "style": "symptom"},
+  {"id": "f8", "q": "when one product behaviour is shown by two front ends, how do I keep them in step", "expect": "find", "style": "paraphrase"}
+]}

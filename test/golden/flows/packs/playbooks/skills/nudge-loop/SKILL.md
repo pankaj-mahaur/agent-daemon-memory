@@ -36,7 +36,7 @@ The **same** complaint a second time means the check was wrong, not the complain
 
 ## Done means
 
-You said stop, and the last change was checked at the screenshot's width and at the nearby widths.
+You said stop, and the last change was checked at the screenshot's width and at the nearby widths. Hand any lesson worth keeping to wrap-up.
 
 ## Failure modes
 

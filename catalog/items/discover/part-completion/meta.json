@@ -1,0 +1,93 @@
+{
+  "also": [],
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a phase, chunk or milestone of a bigger plan is already finished and needs its write-up. Template for what was delivered, evidence, deviations, gaps, release order and next action.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "part-completion",
+  "keywords": [
+    "milestone closeout",
+    "phase write-up",
+    "stage sign-off",
+    "finished chunk",
+    "what we built",
+    "departures from plan",
+    "changed course",
+    "shipping order",
+    "completion record",
+    "handover"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "plan-file"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing the plan before work starts",
+      "use": "plan-file"
+    },
+    {
+      "text": "a short plan for a small change",
+      "use": "plan-short"
+    }
+  ],
+  "params": [
+    "deploy target"
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "73ef74fa"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "planning",
+  "summary": "Closeout record for a finished milestone or stage. Use when one part of a plan is done.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Part completion record",
+  "use_when": [
+    "a milestone or stage is over and what now exists must be written down before the next one",
+    "the work changed course from what was intended and the departures must be noted",
+    "a finished chunk needs a sign-off record with its proof and the order it ships in",
+    "someone resuming later needs a handover note for the phase just completed"
+  ],
+  "version": 1
+}

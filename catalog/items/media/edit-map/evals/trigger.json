@@ -1,0 +1,12 @@
+{"schema": 1, "item": "edit-map", "cases": [
+  {"id": "f1", "q": "give me a template to plan the cuts of my recorded talk before rendering", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I want to approve which parts of the interview stay or go on paper first", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "go ahead and trim the silences and render my screen recording", "expect": "not", "style": "near-miss", "competitor": "footage-edit"},
+  {"id": "f3", "q": "keep a numbered, reviewable plan for every revision of this podcast video edit", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "plan the shots we still need to film for the promo", "expect": "not", "style": "near-miss", "competitor": "shot-list"},
+  {"id": "f4", "q": "a fill in sheet listing keep and drop timestamps for my long recording", "expect": "find", "style": "direct"},
+  {"id": "n3", "q": "cut the dead air out of this video and export the finished file", "expect": "not", "style": "near-miss", "competitor": "footage-edit"},
+  {"id": "f5", "q": "so um I recorded a forty minute talk and before anyone cuts it I want to see on paper what stays", "expect": "find", "style": "dictated"},
+  {"id": "f6", "q": "my editor chopped good parts out of the last recording because nobody signed off the cuts first", "expect": "find", "style": "symptom"},
+  {"id": "f7", "q": "cut list template", "expect": "find", "style": "terse"}
+]}

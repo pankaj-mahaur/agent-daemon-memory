@@ -1,0 +1,22 @@
+{"schema": 1, "item": "research", "cases": [
+  {"id": "f1", "q": "which vector database, check current limits", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "where in our code is the retry timeout set", "expect": "not", "style": "near-miss", "competitor": "recon"},
+  {"id": "f2", "q": "how did other people build offline sync and where did it go wrong for them", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "what's the default port for Redis", "expect": "not", "style": "near-miss", "competitor": "current-docs-lookup"},
+  {"id": "f3", "q": "ChatGPT told me that library is deprecated, verify that before I rip it out", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "write me a broad survey report on the state of AI agents", "expect": "not", "style": "near-miss", "competitor": "deep-sweep"},
+  {"id": "f4", "q": "compare the current hosting plans of these providers so I can choose one", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "read our auth module and explain how sessions expire", "expect": "not", "style": "near-miss", "competitor": "recon"},
+  {"id": "f5", "q": "investigate which queue service suits us, then write down the choice and why the others lost", "expect": "find", "style": "direct"},
+  {"id": "n5", "q": "turn these findings into an ordered build plan", "expect": "not", "style": "near-miss", "competitor": "plan-loop"},
+  {"id": "f6", "q": "I read in a blog that this runtime is three times faster, is that actually true?", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "tear down this competitor's product screen by screen before we build ours", "expect": "not", "style": "near-miss", "competitor": "competitor-teardown"},
+  {"id": "f7", "q": "which speech to text model is the right one for us right now", "expect": "find", "style": "goal"},
+  {"id": "n7", "q": "check whether the subagent actually did what it reported", "expect": "not", "style": "near-miss", "competitor": "fresh-eyes-review"},
+  {"id": "f8", "q": "so like find out what problems teams hit when they moved to a monorepo", "expect": "find", "style": "dictated"},
+  {"id": "n8", "q": "do we already have a helper for parsing dates", "expect": "not", "style": "near-miss", "competitor": "search-first"},
+  {"id": "f9", "q": "I want to hand the database investigation to another agent; frame the question, criteria and limits it should work from", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "write the email to the client about the delay", "expect": "not", "style": "direct", "competitor": "stakeholder-message"},
+  {"id": "f10", "q": "before we commit to live video calls, find out whether it can be done on our setup and whether to buy or build", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "run the benchmark script and paste the numbers", "expect": "not", "style": "direct", "competitor": "proof-script"}
+]}

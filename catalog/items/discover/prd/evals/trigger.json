@@ -1,0 +1,22 @@
+{"schema": 1, "item": "prd", "cases": [
+  {"id": "f1", "q": "give me a requirements document template for a new feature", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "all I have is a vague client note, work out the real problem, users and limits and turn it into requirements", "expect": "not", "style": "near-miss", "competitor": "prd-from-brief"},
+  {"id": "f2", "q": "what headings should the write-up have that tells the team what we are building, for whom and what we will not do", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "the brief just says add a chatbot, dig out what problem that solves before any design", "expect": "not", "style": "near-miss", "competitor": "prd-from-brief"},
+  {"id": "f3", "q": "I want a standard layout covering the problem, the proposed answer, user stories and how success is measured", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "write one ticket with acceptance checks for the password reset change", "expect": "not", "style": "near-miss", "competitor": "issue"},
+  {"id": "f4", "q": "engineering and design each have a different picture of the feature because nothing written says what is excluded", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "split the finished requirements into tickets for the team", "expect": "not", "style": "near-miss", "competitor": "prd-to-issues"},
+  {"id": "f5", "q": "set up the spec document for our team invitations feature with testing and implementation decisions", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "document this defect with root cause and what the fix must do", "expect": "not", "style": "near-miss", "competitor": "bug-spec"},
+  {"id": "f6", "q": "halfway through the build people still argue about what counts as success since we never wrote it down", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "set up a long running plan file that tracks phases and progress across sessions", "expect": "not", "style": "near-miss", "competitor": "plan-file"},
+  {"id": "f7", "q": "I want one document that everyone signs up to before we start on the reporting module", "expect": "find", "style": "goal"},
+  {"id": "n7", "q": "should we build team accounts at all", "expect": "not", "style": "near-miss", "competitor": "decide-council"},
+  {"id": "f8", "q": "product requirements doc skeleton", "expect": "find", "style": "terse"},
+  {"id": "n8", "q": "write the brief for one part of the build so a worker can implement it", "expect": "not", "style": "direct", "competitor": "part-brief"},
+  {"id": "f9", "q": "so um the choices are all made just put it into the usual requirements format you know version one", "expect": "find", "style": "dictated"},
+  {"id": "n9", "q": "turn the specification into linked work items several agents can share", "expect": "not", "style": "near-miss", "competitor": "prd-to-issues"},
+  {"id": "f10", "q": "write our versioned product spec for offline support with non goals", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "template for a single tracker card", "expect": "not", "style": "terse", "competitor": "issue"}
+]}

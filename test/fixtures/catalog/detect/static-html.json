@@ -1,0 +1,16 @@
+{
+  "about": "a hand written site",
+  "files": {
+    "index.html": "\n",
+    "about.html": "\n",
+    "styles.css": "\n"
+  },
+  "expect": {
+    "stack": ["css","html","web"],
+    "field": ["web"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

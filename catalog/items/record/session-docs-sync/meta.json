@@ -1,0 +1,92 @@
+{
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[content] Text reworded with the same steps; added Not for, Stops and Done means sections.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "listed",
+  "description": "Use when a multi-step session ends: update the docs and notes: put the whole conversation's decisions, outcomes and lessons in the right files, edit in place and check that the numbers agree.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "session-docs-sync",
+  "keywords": [
+    "update the docs",
+    "documentation after a session",
+    "decisions from the conversation",
+    "write down what we learned",
+    "session knowledge",
+    "sync the notes",
+    "end of session",
+    "status file",
+    "organise the notes",
+    "solved but undocumented",
+    "day of mixed work"
+  ],
+  "kind": "skill",
+  "needs": [
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "one verified change that made documents stale",
+      "use": "docs-update"
+    },
+    {
+      "text": "closing work with a commit, recap and handoff",
+      "use": "wrap-up"
+    },
+    {
+      "text": "only a dated journal entry",
+      "use": "daily-log"
+    }
+  ],
+  "params": [],
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "2c56ac7c"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "doc-upkeep",
+  "summary": "Write a whole session's decisions and lessons into the docs. Use when a long session ends.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Save a session into the docs",
+  "use_when": [
+    "a long or mixed session is ending and the documentation needs to catch up",
+    "decisions and lessons from the conversation need writing into the right files",
+    "something got solved in chat and no document mentions it"
+  ],
+  "version": 2
+}

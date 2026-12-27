@@ -1,0 +1,12 @@
+{"schema": 1, "item": "mobile-app-security-checklist", "cases": [
+  {"id": "f1", "q": "security checklist for my Android and iOS app before the store release", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "someone unpacked our phone app and found an API key inside the package", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "how should my website set session cookies and prevent cross site scripting", "expect": "not", "style": "near-miss", "competitor": "web-app-security-patterns"},
+  {"id": "f3", "q": "what should I verify on the release build so tokens and user data are safe on a device", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "I want our handset client to hold up against someone who tampers with its traffic", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "check our chatbot feature for prompt injection and data leaking through the model", "expect": "not", "style": "near-miss", "competitor": "llm-app-threat-checklist"},
+  {"id": "f5", "q": "MASVS review", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "audit the storage bucket permissions and IAM roles in our cloud account", "expect": "not", "style": "near-miss", "competitor": "cloud-infra-security-checklist"},
+  {"id": "f6", "q": "so before we ship the phone app can you go through how it stores passwords and talks to the server", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "plan the scope and rules for a paid penetration test of a client network", "expect": "not", "style": "near-miss", "competitor": "pentest-engagement"}
+]}

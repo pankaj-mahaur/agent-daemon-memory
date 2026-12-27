@@ -1,0 +1,26 @@
+{
+ "schema": 1,
+ "item": "plan-loop",
+ "cases": [
+  {"id": "f1", "q": "the plan for all five parts is written, nothing built yet. get it reviewed before we start", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "could a couple of outside critics pick apart this proposal ahead of my sign-off", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "only I have read this plan for the payment changes, can someone poke holes in it first", "expect": "find", "style": "dictated"},
+  {"id": "f4", "q": "this work will take several sessions, review the plan repeatedly until it holds up", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "each time we start building from my design document, a basic flaw shows up halfway and we redo the work", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "critique my design doc", "expect": "find", "style": "terse"},
+  {"id": "f7", "q": "the change looks tiny, yet it wipes customer records and nobody except me has looked at how I intend to do it", "expect": "find", "style": "symptom"},
+  {"id": "f8", "q": "run review rounds on the implementation plan and fix what they find until it's final", "expect": "find", "style": "paraphrase"},
+  {"id": "f9", "q": "the multi-phase plan is drafted, don't build yet, have it critiqued cold", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "get new reviewers to check the plan before it is approved", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "review the diff on my branch before I merge it", "expect": "not", "style": "near-miss", "competitor": "final-review"},
+  {"id": "n2", "q": "I haven't decided between a queue and a cron job yet, help me think it through", "expect": "not", "style": "near-miss", "competitor": "grill"},
+  {"id": "n3", "q": "write me a plan for adding export to CSV", "expect": "not", "style": "near-miss", "competitor": "plan-file"},
+  {"id": "n4", "q": "the plan is approved, now build part one", "expect": "not", "style": "near-miss", "competitor": "spec-to-ship"},
+  {"id": "n5", "q": "do a code review of the existing auth module", "expect": "not", "style": "near-miss", "competitor": "code-reviewer"},
+  {"id": "n6", "q": "ask me questions until the idea is clear enough to plan", "expect": "not", "style": "near-miss", "competitor": "grill"},
+  {"id": "n7", "q": "final check of the finished work before commit", "expect": "not", "style": "near-miss", "competitor": "final-review"},
+  {"id": "n8", "q": "run the tests in a loop until they all pass", "expect": "not", "style": "near-miss", "competitor": "loop-state"},
+  {"id": "n9", "q": "why is the deploy failing on the server", "expect": "not", "style": "direct", "competitor": "ci-deploy-debug"},
+  {"id": "n10", "q": "make a short status update of where the project stands", "expect": "not", "style": "direct", "competitor": "progress-check"}
+ ]
+}

@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "id": "first-day",
+  "title": "First day",
+  "summary": "Settle in a repository you did not write: set up the machine, learn the code, write the instructions and keep your place.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "software"
+    ]
+  },
+  "members": [
+    {
+      "id": "adapt",
+      "why": "choose which setup step comes first",
+      "on_demand": true
+    },
+    {
+      "id": "onboard",
+      "why": "take over the repository in stages"
+    },
+    {
+      "id": "recon",
+      "why": "find where a change goes",
+      "on_demand": true
+    },
+    {
+      "id": "capability-audit",
+      "why": "see what the agent setup can do",
+      "on_demand": true
+    },
+    {
+      "id": "dev-machine-checklist",
+      "why": "set up the machine, checking each step"
+    },
+    {
+      "id": "instruction-file",
+      "why": "write or trim the agent instructions"
+    },
+    {
+      "id": "bearings",
+      "why": "start knowing where work stands"
+    },
+    {
+      "id": "gap-register",
+      "why": "rank what the project lacks"
+    },
+    {
+      "id": "wire",
+      "why": "get a read-only setup sheet for agents",
+      "on_demand": true
+    },
+    {
+      "id": "craft",
+      "why": "write the one rule or skill needed",
+      "on_demand": true
+    },
+    {
+      "id": "env-health",
+      "why": "prove or repair services"
+    },
+    {
+      "id": "long-run-continuity",
+      "why": "resume exactly after a break",
+      "on_demand": true
+    },
+    {
+      "id": "code-tour",
+      "why": "walk through real files and lines"
+    },
+    {
+      "id": "communication-contract",
+      "why": "set how the assistant talks"
+    },
+    {
+      "id": "compact-carry",
+      "why": "save what matters before a fresh chat",
+      "on_demand": true
+    },
+    {
+      "id": "handoff-notes",
+      "why": "leave a file to continue from"
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1,
+  "steps": [
+    {
+      "n": 1,
+      "member": "onboard",
+      "in": "a repository you will work in",
+      "out": "a staged setup plan",
+      "stop": "the first stage is agreed"
+    },
+    {
+      "n": 2,
+      "member": "env-health",
+      "in": "a fresh checkout",
+      "out": "a running environment",
+      "stop": "services and tests work, or failures are named"
+    },
+    {
+      "n": 3,
+      "member": "code-tour",
+      "in": "the area you will change",
+      "out": "a guided path",
+      "stop": "you can name where the change goes"
+    },
+    {
+      "n": 4,
+      "member": "instruction-file",
+      "in": "what you learned",
+      "out": "short instructions",
+      "stop": "each line was checked in the repository"
+    },
+    {
+      "n": 5,
+      "member": "gap-register",
+      "in": "missing things seen",
+      "out": "a ranked gap list",
+      "stop": "the top gap has a next step",
+      "optional": true
+    },
+    {
+      "n": 6,
+      "member": "handoff-notes",
+      "in": "the day's state",
+      "out": "a note to resume from",
+      "stop": "a fresh session could continue"
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "id": "agent-craft",
+  "title": "Agent craft",
+  "summary": "Work well with coding agents: choose who does what, keep context lean, design tools, and test a behaviour change before keeping it.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "software"
+    ]
+  },
+  "members": [
+    {
+      "id": "eval-spec",
+      "why": "write evals before judging a change",
+      "on_demand": true
+    },
+    {
+      "id": "tool-selection-guide",
+      "why": "which kind of helper fits",
+      "on_demand": true
+    },
+    {
+      "id": "specialist-routing",
+      "why": "keep work here or hand it over",
+      "on_demand": true
+    },
+    {
+      "id": "agentic-engineering",
+      "why": "checklist for code an agent writes",
+      "on_demand": true
+    },
+    {
+      "id": "model-tier-routing",
+      "why": "pick a model by task, with escalation",
+      "on_demand": true
+    },
+    {
+      "id": "delegation-brief",
+      "why": "brief one handed-off task",
+      "on_demand": true
+    },
+    {
+      "id": "agent-tool-design",
+      "why": "rules for a tool an agent will call",
+      "on_demand": true
+    },
+    {
+      "id": "context-budget-audit",
+      "why": "find what fills the context"
+    },
+    {
+      "id": "wiring-smoke-probe",
+      "why": "prove what loaded and fired",
+      "on_demand": true
+    },
+    {
+      "id": "bake-off",
+      "why": "compare variants on real data"
+    },
+    {
+      "id": "claim-breaker",
+      "why": "try to disprove one claim",
+      "on_demand": true
+    },
+    {
+      "id": "delegated-output-check",
+      "why": "verify a helper's claims before use",
+      "on_demand": true
+    },
+    {
+      "id": "code-reviewer",
+      "why": "read-only review of the agent's diff",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "agent-harness-triage",
+      "why": "find why an agent cannot run",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

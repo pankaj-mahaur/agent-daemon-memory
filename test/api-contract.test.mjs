@@ -32,9 +32,10 @@ const shape = (o, p = "") =>
 // assign and consolidate CLI verbs and runCli's ctx.commandName and ctx.out, no new name or arity; V6 adds
 // the list readers, proposals, review.remember, launcherServes and closeHooks, additive; V7 adds
 // review.held/heldCount, projects.migrateReport/migrate, recall.brief, install.ledger and runCli's
-// ctx.appId, ctx.memory and ctx.cwd, additive). A change here is a change to the public contract: bump API_VERSION with it.
+// ctx.appId, ctx.memory and ctx.cwd, additive). API_VERSION 3: createMemory adds `catalog`: read
+// functions and one `install` that only the user's own terminal passes (the keys of its answers are pinned in catalog-api-contract.test.mjs). A change here is a change to the public contract: bump API_VERSION with it.
 const SNAPSHOT = {
-  version: 2,
+  version: 3,
   index: { API_VERSION: "number", createMemory: 0 },
   hooks: { HOOK_PATH: "string", dispatchHook: 1, runHook: 1, launcherServes: 0, closeHooks: 0 },
   cli: { runCli: 1 },
@@ -60,6 +61,7 @@ const SNAPSHOT = {
     "portability.exportStore": 0, "portability.importStore": 0, "portability.inspect": 1,
     "install.entries": 0, "install.adoptLegacy": 0, "install.launcherPath": 0, "install.hookCommand": 1, "install.guardStatus": 0,
     doctor: 0,
+    "catalog.detect": 0, "catalog.recommend": 0, "catalog.bundles": 0, "catalog.search": 0, "catalog.list": 0, "catalog.plan": 0, "catalog.status": 0, "catalog.install": 0,
   },
 };
 
@@ -119,6 +121,7 @@ out.inspected = await mem.portability.inspect(path.join(home, "copy.db"));
 try { await mem.portability.importStore({ src: path.join(home, "copy.db"), token: null }); out.importRefused = null; } catch (e) { out.importRefused = e.code; }
 out.entries = mem.install.entries({ host: "claude-code" });
 out.adopt = await mem.install.adoptLegacy({ dryRun: true });
+out.catalog = { facts: await mem.catalog.detect({ cwd: project }), recommend: await mem.catalog.recommend({ cwd: project }), bundles: await mem.catalog.bundles(), rows: await mem.catalog.list() };
 mem.store.close();
 const env = { ...process.env, AD_ROOT: root, HOME: home, USERPROFILE: home };
 out.hook = await runHook("tool.after", { tool_name: "Read", cwd: project, session_id: "s1" }, { env, root, home });
@@ -183,7 +186,7 @@ test("a consumer installs the packed package and uses only its exports", { timeo
   assert.equal(r.status, 0, r.stderr);
   const out = JSON.parse(fs.readFileSync(path.join(app, "out.json"), "utf8"));
 
-  assert.equal(out.version, 2);
+  assert.equal(out.version, 3);
   assert.equal(out.sameRoot, true, '"." and "./api" are one module');
   assert.ok(out.id, "record saved a note");
   assert.ok(out.recall.pending.some((n) => n.text === "use pnpm, not npm, in this repo"), JSON.stringify(out.recall));
@@ -224,6 +227,23 @@ test("a consumer installs the packed package and uses only its exports", { timeo
   assert.ok(out.init.result?.serverInfo, JSON.stringify(out.init));
   assert.ok(out.tools.result.tools.some((x) => x.name === "memory_search"));
   assert.equal(out.stopped, 0);
+  // The catalog's data ships in the package: a host app reads the same items and bundles the repo holds.
+  assert.ok(Array.isArray(out.catalog.facts.stack), JSON.stringify(out.catalog));
+  const catalogDir = path.join(RUNTIME, "catalog");
+  // Experimental items are listed only when asked for.
+  const itemIds = fs.readdirSync(path.join(catalogDir, "items")).flatMap((c) => fs.readdirSync(path.join(catalogDir, "items", c))
+    .filter((id) => JSON.parse(fs.readFileSync(path.join(catalogDir, "items", c, id, "meta.json"), "utf8")).tier !== "experimental"));
+  const bundleIds = fs.readdirSync(path.join(catalogDir, "bundles")).map((f) => path.basename(f, ".json"));
+  assert.ok(itemIds.length > 0 && bundleIds.length > 0);
+  assert.deepEqual(out.catalog.rows.map((r) => r.id).sort(), itemIds.sort());
+  assert.deepEqual(out.catalog.bundles.map((b) => b.id).sort(), bundleIds.sort());
+  assert.ok(Array.isArray(out.catalog.recommend.bundles));
+  // The project trees a host app's contract test runs through its pinned copy.
+  const trees = path.join(RUNTIME, "test", "fixtures", "catalog", "detect");
+  const shippedTrees = path.join(dest, "dist", "catalog", "contract");
+  assert.deepEqual(fs.readdirSync(shippedTrees).sort(), fs.readdirSync(trees).sort());
+  for (const name of fs.readdirSync(trees)) assert.equal(fs.readFileSync(path.join(shippedTrees, name), "utf8"), fs.readFileSync(path.join(trees, name), "utf8"), name);
+  assert.ok(fs.readdirSync(shippedTrees).reduce((n, f) => n + fs.statSync(path.join(shippedTrees, f)).size, 0) <= 40 * 1024);
   assert.equal(out["agent-daemon-memory/src/memory/sqlite.mjs"], "ERR_PACKAGE_PATH_NOT_EXPORTED");
   assert.equal(out["agent-daemon-memory/dist/src/memory/sqlite.mjs"], "ERR_PACKAGE_PATH_NOT_EXPORTED");
 });

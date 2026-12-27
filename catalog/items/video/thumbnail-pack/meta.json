@@ -1,0 +1,99 @@
+{
+  "category": "video",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a video, reel or post needs a thumbnail or cover options to test, or one must be clear at a glance on a phone. Renders exact text locally and measures contrast on real pixels.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "thumbnail-pack",
+  "keywords": [
+    "thumbnail",
+    "cover image",
+    "reel cover",
+    "title text",
+    "contrast",
+    "video cover",
+    "legibility",
+    "cover variants",
+    "at a glance"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "thumbnail-theme",
+      "image-prompt-director"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "writing an image or banner generation prompt",
+      "use": null
+    },
+    {
+      "text": "writing the video title or description",
+      "use": null
+    },
+    {
+      "text": "defining the channel palette and fonts",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "a44a1536"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "post-and-delivery",
+  "summary": "Make three legible cover images to compare, with exact text. Use when a video needs a thumbnail.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Thumbnail pack",
+  "use_when": [
+    "a finished video or reel needs a thumbnail or cover image",
+    "you want several cover options with title text to compare or test",
+    "an existing thumbnail is hard to read at a glance when shown small"
+  ],
+  "version": 1
+}

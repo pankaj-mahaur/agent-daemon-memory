@@ -1,0 +1,115 @@
+{
+  "also": [],
+  "category": "review",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when you want code, a page, feature, branch or diff checked thoroughly for bugs, or something keeps breaking. Finds root causes, proves them in the source, and fixes after you approve.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "deep-review",
+  "keywords": [
+    "review my code",
+    "find bugs",
+    "bug hunt",
+    "what is broken",
+    "check this page",
+    "audit a feature",
+    "go through the code",
+    "logic errors",
+    "root cause",
+    "thorough code review",
+    "keeps breaking",
+    "deep review"
+  ],
+  "kind": "skill",
+  "links": {
+    "pairs_with": [
+      "bug-class-catalog"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing review comments on a person's pull request",
+      "use": "pr-review-craft"
+    },
+    {
+      "text": "a scored read of a plan or text by several lenses",
+      "use": "panel-review"
+    },
+    {
+      "text": "the sign-off before commit or release",
+      "use": null
+    },
+    {
+      "text": "working through an existing findings list",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "eb7753c6"
+    ],
+    "origin": "merged",
+    "parents": 6,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "pr-review-craft",
+      "note": "use when writing comments on a person's pull request or self-reviewing before asking"
+    },
+    {
+      "id": "panel-review",
+      "note": "use when several lenses should score a change or document without fixing it"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "sign-off",
+  "summary": "Review code, a page or a feature thoroughly for bugs. Use when bugs matter. Not for PR notes, use pr-review-craft.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Deep review",
+  "use_when": [
+    "you say review this code, page or feature properly, go through it and find what is broken or wrong",
+    "you want to hunt for bugs or audit a screen, flow or module such as checkout or login, down to root causes",
+    "a branch or pull request from a teammate or another assistant needs checking for logic errors",
+    "something keeps breaking or behaving oddly and you want the whole area examined, then fixed once you agree"
+  ],
+  "version": 1
+}

@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "delegation-brief",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "give me a fill in form for handing one job to a helper agent that knows nothing about this project",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n1",
+      "q": "how do I decide whether splitting this work among several agents is worth it",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "fanout-rules"
+    },
+    {
+      "id": "f2",
+      "q": "every time I pass work to a subagent it guesses things and goes off and edits the wrong files",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n2",
+      "q": "I am stopping for today, write down where things stand so the next session can continue",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "handoff-notes"
+    },
+    {
+      "id": "f3",
+      "q": "I want the agent I delegate to to get it right on the first try with only what I write it",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n3",
+      "q": "a builder is taking part three of our plan, give it the base, file boundaries and report format",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "part-brief"
+    },
+    {
+      "id": "f4",
+      "q": "subagent prompt template",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n4",
+      "q": "turn step four of the plan into something a stranger could execute",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "step-brief"
+    },
+    {
+      "id": "f5",
+      "q": "okay I want to send this off to another agent can you draft what I should tell it including which files it can touch",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n5",
+      "q": "park this follow up task as a written item that an agent can pick up cold later",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "agent-brief"
+    },
+    {
+      "id": "f6",
+      "q": "I need a delegation template with goal, owned files, checks and report format",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n6",
+      "q": "plan which parallel agents own which files and the order to merge them",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "wave-dispatch"
+    },
+    {
+      "id": "f7",
+      "q": "what should I spell out when asking a contractor style helper to do a single deliverable",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n7",
+      "q": "write up the question, scope and sources for an investigation before anyone starts searching",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "research"
+    },
+    {
+      "id": "f8",
+      "q": "add a reusable form to the repo for writing instructions to worker agents",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n8",
+      "q": "the helper finished and sent its report, check it before we act",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "delegated-output-check"
+    },
+    {
+      "id": "f9",
+      "q": "my helper silently improvised because it could not read what I told it to read, help me write better asks",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n9",
+      "q": "list the things a worker agent must never do while running",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "subagent-safety-rules"
+    },
+    {
+      "id": "f10",
+      "q": "structure the request I am about to give a second agent so nothing has to be inferred",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n10",
+      "q": "capture what the designer needs to know before mocking up the new screen",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "design-brief"
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "also": [],
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-24",
+      "note": "[content] Rewritten fresh.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you have an outside repo, plugin or skill pack and ask which parts to use, borrow or install: checks licence and safety, you pick from a fit table, then pins, adapts and proves them.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "adopt-repo",
+  "keywords": [
+    "vendoring",
+    "third party code",
+    "outside repo",
+    "which parts should we use",
+    "pick what is useful",
+    "borrow from their repo",
+    "fit it into ours",
+    "safe to install",
+    "licence check",
+    "fork and rebrand",
+    "skill pack"
+  ],
+  "kind": "preset",
+  "links": {},
+  "needs": [
+    "web"
+  ],
+  "not_for": [
+    {
+      "text": "adding an already chosen package as a routine dependency",
+      "use": null
+    },
+    {
+      "text": "comparing competing products to decide what to build",
+      "use": "competitor-teardown"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "bdef6935"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.5.1",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "orient",
+  "summary": "Check an outside repo, plugin or pack and bring in only the parts that fit. Use when you have one.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Adopt repo: what to take from an outside repo or plugin",
+  "use_when": [
+    "you share a repo, plugin or skill pack and ask which parts you should use and which to skip",
+    "you want to borrow hooks, a skill, a checklist or a feature from someone else's project and fit it into yours",
+    "you ask whether an outside plugin or repository is safe to install and licensed for reuse",
+    "you want to fork an open source project and rebrand it as your own"
+  ],
+  "version": 2
+}

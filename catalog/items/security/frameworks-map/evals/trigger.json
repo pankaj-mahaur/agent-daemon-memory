@@ -1,0 +1,12 @@
+{"schema": 1, "item": "frameworks-map", "cases": [
+  {"id": "f1", "q": "Which security and privacy frameworks apply to our business?", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "We know it is SOC 2, give me the auditor questions and sampling approach for it.", "expect": "not", "style": "near-miss", "competitor": "framework-audit-cards"},
+  {"id": "f2", "q": "A customer wants proof of compliance and I cannot tell which rulebooks actually cover us.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Run a practice audit against our current records and grade what you find.", "expect": "not", "style": "near-miss", "competitor": "mock-audit"},
+  {"id": "f3", "q": "We want to add a second certification without collecting all the same proof twice.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Give me a fast readiness verdict on the one standard we picked.", "expect": "not", "style": "near-miss", "competitor": "audit-prep"},
+  {"id": "f4", "q": "compliance standards overview", "expect": "find", "style": "terse"},
+  {"id": "n4", "q": "Write down every missing control we found with an owner and a due date.", "expect": "not", "style": "near-miss", "competitor": "gap-register"},
+  {"id": "f5", "q": "Sales keeps getting different acronyms in security questionnaires and nobody knows which ones matter for us.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "so um we hold some health data and take card payments, what standards are we even under", "expect": "find", "style": "dictated"}
+]}

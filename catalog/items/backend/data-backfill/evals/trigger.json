@@ -1,0 +1,14 @@
+{"schema": 1, "item": "data-backfill", "cases": [
+  {"id": "f1", "q": "I added a column and now need to fill it for all the existing rows in production.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "My migration creates a small status table and should insert its five fixed rows along with it.", "expect": "not", "style": "near-miss", "competitor": "seed-script"},
+  {"id": "f2", "q": "We need to move ten million records into the new table while the app stays online.", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "In what order should the schema migration and the new code go out during this deploy?", "expect": "not", "style": "near-miss", "competitor": "migration-order-in-deploy"},
+  {"id": "f3", "q": "Old records show an empty value on the profile page since we introduced the new field.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "backfill old rows safely", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "Check that last night's database backup can actually be restored.", "expect": "not", "style": "near-miss", "competitor": "backup-restore-drill"},
+  {"id": "f5", "q": "Every historical order has to be rewritten into the new price format without locking the table.", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "so the update script died halfway through and I have no idea which rows got changed", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Generate some fake users and products so my local database is not empty.", "expect": "not", "style": "near-miss", "competitor": "seed-script"},
+  {"id": "f7", "q": "How do I populate a freshly added field across years of existing entries in small, resumable chunks?", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "One big UPDATE statement timed out and blocked everyone else while converting our stored values.", "expect": "find", "style": "symptom"}
+]}

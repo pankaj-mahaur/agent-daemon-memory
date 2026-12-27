@@ -1,0 +1,85 @@
+{
+  "also": [],
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when parallel agents each read part of a chat history and their reports must merge. Gives one fixed layout with cited bullets and the text to brief each reader.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "analyst-schema",
+  "keywords": [
+    "findings schema",
+    "reader prompt",
+    "transcript analysis",
+    "parallel readers",
+    "confidence labels"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "session-study"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "running the whole study, use session-study",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "cdd3e0bd"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "session-study",
+  "summary": "Fixed findings layout and role text for agents reading session history. Use when fanning out readers.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Analyst findings schema",
+  "use_when": [
+    "several agents each read a chunk of transcripts or logs and their reports must merge",
+    "you need citations, confidence labels and empty sections marked in every reader report"
+  ],
+  "version": 1
+}

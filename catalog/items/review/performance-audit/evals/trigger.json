@@ -1,0 +1,22 @@
+{"schema": 1, "item": "performance-audit", "cases": [
+    {"id": "f1", "q": "The app feels sluggish everywhere and we have no idea where the time goes; examine it and tell us.", "expect": "find", "style": "paraphrase"},
+    {"id": "f2", "q": "Things were fine with a few hundred users but now everything crawls and requests pile up.", "expect": "find", "style": "symptom"},
+    {"id": "n1", "q": "Get the checkout endpoint under 200 milliseconds: fix, measure again and repeat until it gets there.", "expect": "not", "style": "near-miss", "competitor": "perf-loop"},
+    {"id": "f3", "q": "why is it slow, will it scale", "expect": "find", "style": "terse"},
+    {"id": "f4", "q": "Before traffic grows tenfold I want to know which parts of the system will give out first.", "expect": "find", "style": "goal"},
+    {"id": "n2", "q": "This one landing page stutters when scrolling, give it a quick check.", "expect": "not", "style": "near-miss", "competitor": "web-perf-pass"},
+    {"id": "f5", "q": "so like the whole dashboard takes forever and I don't know if it's the server or the browser or what", "expect": "find", "style": "dictated"},
+    {"id": "n3", "q": "The nightly export job is the slow one for sure; how do I profile it properly before optimising?", "expect": "not", "style": "near-miss", "competitor": "perf-profiling-method"},
+    {"id": "f6", "q": "Do a broad speed and scalability investigation of this service.", "expect": "find", "style": "direct"},
+    {"id": "n4", "q": "Our list page query gets slower as rows grow and someone wants to add an index; review the queries.", "expect": "not", "style": "near-miss", "competitor": "query-performance-review"},
+    {"id": "f7", "q": "Users complain about waiting, but nobody can say which screen or call is to blame.", "expect": "find", "style": "symptom"},
+    {"id": "n5", "q": "Watch the site for fifteen minutes after this deploy and compare it with staging.", "expect": "not", "style": "near-miss", "competitor": "post-deploy-watch"},
+    {"id": "f8", "q": "Memory, response times and throughput all seem off since last quarter and I cannot tell where to start.", "expect": "find", "style": "symptom"},
+    {"id": "n6", "q": "The build takes nine minutes and must be under three; keep fixing and timing until it is.", "expect": "not", "style": "near-miss", "competitor": "perf-loop"},
+    {"id": "f9", "q": "I need an overall look at where this application wastes time and what would break under heavier load.", "expect": "find", "style": "paraphrase"},
+    {"id": "n7", "q": "This one endpoint is slow and nobody knows why; measure where its time goes.", "expect": "not", "style": "near-miss", "competitor": "perf-profiling-method"},
+    {"id": "n8", "q": "Scrolling on the home page drops frames because of the canvas effect.", "expect": "not", "style": "near-miss", "competitor": "web-perf-pass"},
+    {"id": "f10", "q": "Investigate the system for performance problems and rank what you find.", "expect": "find", "style": "paraphrase"},
+    {"id": "n9", "q": "Find unused code and libraries that we could delete.", "expect": "not", "style": "paraphrase", "competitor": "dead-code-review"},
+    {"id": "n10", "q": "Confirm we can restore from backup before the launch.", "expect": "not", "style": "direct", "competitor": "readiness-audit"}
+]}

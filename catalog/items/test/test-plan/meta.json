@@ -1,0 +1,99 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when planning how to test a feature, screen or bug fix: scenarios ranked by risk, edge cases, the kind of check for each, what stays untested and the proof a reviewer can see.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "test-plan",
+  "keywords": [
+    "test plan",
+    "how to test this feature",
+    "write test cases",
+    "test scenarios",
+    "edge cases to cover",
+    "qa checklist for a feature",
+    "what could go wrong",
+    "what to test first",
+    "what is left untested",
+    "testing approach",
+    "coverage gaps"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "test-first-loop",
+      "test-policy",
+      "evidence-status-words"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing tests one at a time in a red-green loop",
+      "use": "test-first-loop"
+    },
+    {
+      "text": "setting a testing policy for a whole project",
+      "use": "test-policy"
+    },
+    {
+      "text": "an A/B test of whether a new version does better",
+      "use": "experiment-plan"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "df631dd2"
+    ],
+    "origin": "adapted",
+    "parents": 5,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "tdd-and-suites",
+  "summary": "Software test cases for a code change, edge cases and gaps. Use when planning how to test.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Test plan",
+  "use_when": [
+    "you ask how to test a new feature, screen, form or checkout change and want it written down",
+    "you want the edge cases and failure scenarios listed, with a check for each",
+    "a reviewer or QA asks what will be tested and what will be left out",
+    "a feature only works after a chain of accounts, flags or events and needs a run order"
+  ],
+  "version": 1
+}

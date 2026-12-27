@@ -1,0 +1,22 @@
+{"schema": 1, "item": "repo-triage", "cases": [
+  {"id": "f1", "q": "Triage this repository: open issues, pull requests, failing checks and security alerts.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Pull requests have piled up for weeks and nobody knows which ones can go in.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "Give me a health sweep of the project showing what is ready, what is stuck and what was forgotten.", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "I want to come back after a long break and know what in this repo needs my attention first.", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "Tag the next version and publish it with release notes.", "expect": "not", "style": "near-miss", "competitor": "release-cut"},
+  {"id": "f5", "q": "what is rotting in this repo", "expect": "find", "style": "terse"},
+  {"id": "n2", "q": "Add this idea to our list for later; we are only sorting what to do, not building.", "expect": "not", "style": "near-miss", "competitor": "backlog-grooming"},
+  {"id": "n3", "q": "Turn this requirements document into tickets that three people can share.", "expect": "not", "style": "near-miss", "competitor": "prd-to-issues"},
+  {"id": "f6", "q": "The main branch has been red for days and alerts sit unread in the security tab.", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "Show me the state of all my projects at once on a single board.", "expect": "not", "style": "near-miss", "competitor": "multi-repo-status"},
+  {"id": "f7", "q": "um can you go through the open stuff on the repo and tell me which PRs are blocked", "expect": "find", "style": "dictated"},
+  {"id": "n5", "q": "Check every package we depend on for vulnerable or abandoned versions.", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+  {"id": "f9", "q": "Before planning the week I need a ranked picture of everything open on this project.", "expect": "find", "style": "goal"},
+  {"id": "n6", "q": "Users report a blank page after login and we have no idea about the cause.", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f8", "q": "Which contributions are waiting on a reviewer, and which have gone quiet?", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "Start my new task on its own branch and take it through to review.", "expect": "not", "style": "near-miss", "competitor": "shared-repo-change"},
+  {"id": "f10", "q": "Sort the incoming pull requests and alerts and report what each one is waiting for.", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "My install fails on this machine after upgrading the runtime.", "expect": "not", "style": "near-miss", "competitor": "build-failure-triage"},
+  {"id": "n9", "q": "I need a README so newcomers can set up and run the project.", "expect": "not", "style": "goal", "competitor": "write-doc"},
+  {"id": "n10", "q": "new CI pipeline skeleton", "expect": "not", "style": "terse", "competitor": "ci-pipeline-starter"}
+]}

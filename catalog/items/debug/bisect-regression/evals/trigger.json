@@ -1,0 +1,22 @@
+{"schema": 1, "item": "bisect-regression", "cases": [
+  {"id": "f1", "q": "so this worked last week and now it's broken and i need to find what changed it", "expect": "find", "style": "dictated"},
+  {"id": "f2", "q": "which commit broke invoice rounding", "expect": "find", "style": "terse"},
+  {"id": "f3", "q": "login was fine on the previous release but fails on this one", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "use git bisect to find where the tests started failing", "expect": "find", "style": "direct"},
+  {"id": "f5", "q": "somewhere in the last two hundred commits the startup crash appeared, pin it down", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "when did the search results start coming back in the wrong order, I need the exact change", "expect": "find", "style": "goal"},
+  {"id": "f7", "q": "find the commit that changed this behaviour, but don't mess up my working copy", "expect": "find", "style": "direct"},
+  {"id": "f8", "q": "version 2.3 exported fine, 2.4 produces empty files", "expect": "find", "style": "symptom"},
+  {"id": "f9", "q": "it used to work, I have no idea which merge did this", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "track down the change that made the app's memory use jump between the two tags", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "this request has always failed now and then, help me work out why", "expect": "not", "style": "near-miss", "competitor": "diagnose-intermittent-failure"},
+  {"id": "n2", "q": "revert the last commit on my branch", "expect": "not", "style": "near-miss", "competitor": "git-accident-recovery"},
+  {"id": "n3", "q": "I did a hard reset by mistake and lost commits, get them back", "expect": "not", "style": "near-miss", "competitor": "git-accident-recovery"},
+  {"id": "n4", "q": "walk me through how the checkout code works before I change anything in it", "expect": "not", "style": "near-miss", "competitor": "recon"},
+  {"id": "n5", "q": "resolve the merge conflicts after pulling main", "expect": "not", "style": "near-miss", "competitor": "git-branching-and-commits"},
+  {"id": "n6", "q": "clean up the commit history before I open the PR", "expect": "not", "style": "near-miss", "competitor": "git-branching-and-commits"},
+  {"id": "n7", "q": "the build fails on a fresh clone with a compiler error, it has never built on this machine", "expect": "not", "style": "near-miss", "competitor": "build-failure-triage"},
+  {"id": "n8", "q": "write the changelog between the last two tags", "expect": "not", "style": "near-miss", "competitor": "write-release-notes"},
+  {"id": "n9", "q": "set up a staging environment", "expect": "not", "style": "direct", "competitor": "staged-environment-rollout"},
+  {"id": "n10", "q": "write an onboarding email for new users", "expect": "not", "style": "direct", "competitor": "email-lifecycle"}
+]}

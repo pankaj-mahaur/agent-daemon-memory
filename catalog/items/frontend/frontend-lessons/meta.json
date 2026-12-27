@@ -1,0 +1,89 @@
+{
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when about to build a web or landing page, to recall what usually goes wrong: empty-looking design frames, wrong image exports, jank, noisy speed tests, unreadable text on photos.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "learning",
+    "review_every_days": 120
+  },
+  "id": "frontend-lessons",
+  "keywords": [
+    "ui lessons",
+    "common pitfalls",
+    "what goes wrong",
+    "landing page",
+    "empty frame",
+    "images",
+    "jank",
+    "canvas performance",
+    "design file export",
+    "contrast over images",
+    "frame drops",
+    "learnings import"
+  ],
+  "kind": "learning",
+  "not_for": [
+    {
+      "text": "a CSS rule or class with no visible effect",
+      "use": null
+    },
+    {
+      "text": "turning this session's corrections into lessons",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "3ecb37be"
+    ],
+    "origin": "merged",
+    "parents": 7,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "ui-quality",
+  "summary": "Common web UI mistakes to review first. Use when about to build a page from a design.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Frontend lessons: speed, images, design files",
+  "use_when": [
+    "remind me what usually goes wrong before starting a landing page",
+    "a section built from a design came out empty or with the wrong picture",
+    "animation or scrolling is janky and you want the usual causes",
+    "a new web project should start with past UI lessons as proposed entries"
+  ],
+  "version": 1
+}

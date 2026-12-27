@@ -1,0 +1,94 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] First version.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-24",
+      "note": "[content] Added redirect, field binding, single-use token and webhook patterns, stops, done criteria and a prove-it table.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "listed",
+  "description": "Use when building or checking login, one-time codes, password reset, sessions, public forms, rate limits, admin actions, webhooks or paid API calls in a web app.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "web-app-security-patterns",
+  "keywords": [
+    "login security",
+    "sign in with one time codes",
+    "password reset flow",
+    "session handling",
+    "brute force protection",
+    "spam signups",
+    "change the id in the url",
+    "payment webhook",
+    "open redirect",
+    "security mistakes to avoid"
+  ],
+  "kind": "skill",
+  "links": {
+    "pairs_with": [
+      "security-advisory-triage",
+      "stack-security-overlays"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "deciding whether an advisory affects you",
+      "use": "security-advisory-triage"
+    },
+    {
+      "text": "framework-specific security settings",
+      "use": "stack-security-overlays"
+    }
+  ],
+  "params": [],
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "b5d04a02"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "appsec",
+  "summary": "Login, session and form security mistakes that pass review. Use when building them.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Web app security patterns",
+  "use_when": [
+    "you are adding sign in with one time codes or social login and ask what mistakes to avoid",
+    "you are about to write the password reset flow and want the holes code reviewers usually miss",
+    "someone can guess codes, change an id in the URL to see another user's data, or bots abuse a signup form",
+    "session handling pitfalls, or an admin page, redirect or payment webhook that others could misuse"
+  ],
+  "version": 2
+}

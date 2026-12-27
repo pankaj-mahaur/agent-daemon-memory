@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "web-animation-perf-rules",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "What are the costly patterns to avoid when animating things on a web page",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Our product page stutters on scroll, measure it, fix it and show me the numbers",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "web-perf-pass"
+  },
+  {
+   "id": "f2",
+   "q": "Before I write this scroll effect, tell me which per-frame habits eat the render budget",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "The checkout screen is slow to respond in the browser, find the cause and fix it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "web-perf-pass"
+  },
+  {
+   "id": "f3",
+   "q": "Give me the list of dos and donts for cheap motion with canvas and the GPU in a browser",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Profile the home page at desktop width and repair the worst slowdown",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "web-perf-pass"
+  },
+  {
+   "id": "f4",
+   "q": "My particle background keeps the laptop fan spinning even when the tab is scrolled past it",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "Make this website load faster",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "web-perf-pass"
+  },
+  {
+   "id": "f5",
+   "q": "Every pointer move handler I add makes the whole page feel sticky, what am I likely doing wrong",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "Since last week the animated header got slower after a tweak, find out what happened and undo the damage",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "web-perf-pass"
+  },
+  {
+   "id": "f6",
+   "q": "I want the hero animation to stay smooth on cheap phones, what rules should the code follow",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "Take a before reading of frame rate, apply one fix, then take the after reading",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "web-perf-pass"
+  },
+  {
+   "id": "f7",
+   "q": "animation frame budget rules",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "First paint on the blog takes five seconds, please cut that down",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "web-perf-pass"
+  },
+  {
+   "id": "f8",
+   "q": "so like if I am doing a three js scene on the site what stuff should I not do every frame",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n8",
+   "q": "I want the slow reports screen in our web app sorted out today",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "web-perf-pass"
+  },
+  {
+   "id": "f9",
+   "q": "Review my requestAnimationFrame loop against known expensive habits, such as reading layout while drawing",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "The map view freezes for a moment whenever I drag it, investigate and fix",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "web-perf-pass"
+  },
+  {
+   "id": "f10",
+   "q": "Which CSS properties are cheap to animate and which force layout again",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Prove with measurements that the new hero canvas does not slow the page, and repair it if it does",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "web-perf-pass"
+  }
+ ]
+}

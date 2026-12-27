@@ -29,7 +29,8 @@ const PLAN_PACK = ["plan-change", "plan-write", "plan-track"];
 // The map pack's skill (packs/map/index.mjs `skills`): typed only.
 const MAP_PACK = ["map-write"];
 const EVOLVE_PACK = ["skill-evolve"];
-const ALL = [...NAMES, ...PACK, ...PLAN_PACK, ...MAP_PACK, ...EVOLVE_PACK];
+const CATALOG_PACK = ["catalog-guide", "catalog-find", "catalog-install"];
+const ALL = [...NAMES, ...PACK, ...PLAN_PACK, ...MAP_PACK, ...EVOLVE_PACK, ...CATALOG_PACK];
 
 function home() {
   const h = fs.mkdtempSync(path.join(os.tmpdir(), "ad-codex-skills-"));

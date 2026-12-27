@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "bug-report",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "write up this bug so someone else can reproduce it",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "triage our backlog of open issues",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "issue-triage"
+  },
+  {
+   "id": "f2",
+   "q": "crash ticket, please",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n2",
+   "q": "find the root cause of the blank page",
+   "expect": "not",
+   "competitor": "debug-triage",
+   "style": "near-miss"
+  },
+  {
+   "id": "f3",
+   "q": "turn this chat message into a bug report",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n3",
+   "q": "fix the crash for me",
+   "expect": "not",
+   "competitor": "debug-triage",
+   "style": "near-miss"
+  },
+  {
+   "id": "f4",
+   "q": "um so i've got this log i pasted can you make it into something with how to reproduce it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n4",
+   "q": "write the release notes for this version",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "write-release-notes"
+  },
+  {
+   "id": "f5",
+   "q": "a teammate only sent a screenshot and nobody else can make the fault happen",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "write a regression test for the parser",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "regression-test-for-bug"
+  },
+  {
+   "id": "f6",
+   "q": "I want to report a crash upstream, give me the skeleton",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "draft a feature request specification",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "write-prd"
+  },
+  {
+   "id": "f7",
+   "q": "fill in environment, steps, expected and actual for this bug",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n7",
+   "q": "summarise what yesterday's meeting decided",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "catch-up"
+  },
+  {
+   "id": "f8",
+   "q": "which details should a defect ticket contain",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "label and close stale tickets",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "issue-triage"
+  },
+  {
+   "id": "f9",
+   "q": "my ticket keeps bouncing back because developers say they cannot tell what went wrong",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n9",
+   "q": "investigate why the cache is stale",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "debug-triage"
+  },
+  {
+   "id": "f10",
+   "q": "prepare the issue text with severity and first seen",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n10",
+   "q": "review the pull request description",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "code-reviewer"
+  }
+ ]
+}

@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "assumption-test",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "test the riskiest assumption before we start building this feature",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "write throwaway code to see if this library can render our charts",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "spike"
+    },
+    {
+      "id": "f2",
+      "q": "we are about to commit weeks on a belief that customers will pay, check it cheaply first",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n2",
+      "q": "plan an A/B test for the new checkout button with sample size and metrics",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "experiment-plan"
+    },
+    {
+      "id": "f3",
+      "q": "two of us keep arguing whether anyone wants offline mode and neither has any data",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n3",
+      "q": "keep a ranked list of growth experiments to run over the quarter",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "experiment-backlog"
+    },
+    {
+      "id": "f4",
+      "q": "the whole plan rests on the claim that the service can take the load and nobody has checked",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n4",
+      "q": "look up what published studies say about notification fatigue",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "research"
+    },
+    {
+      "id": "f5",
+      "q": "I want to know if our guess about users is false before writing code",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n5",
+      "q": "compare three database options against our criteria in a table",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "option-matrix"
+    },
+    {
+      "id": "f6",
+      "q": "validate assumption before build",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n6",
+      "q": "write the brief for a study of the market that we will hand to someone",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "research"
+    },
+    {
+      "id": "f7",
+      "q": "so before we go and build the thing how do we find out if people actually want it",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n7",
+      "q": "which scoring method should we use to rank these feature ideas",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "prioritization-methods"
+    },
+    {
+      "id": "f8",
+      "q": "design the smallest trial that could prove our premise wrong, with a pass mark set in advance",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n8",
+      "q": "look back at last month's decision and check whether it held up",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "decision-review"
+    },
+    {
+      "id": "f9",
+      "q": "help me decide go or stop on an unproven idea with evidence instead of opinion",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n9",
+      "q": "take this approved spec and build it through to release",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "spec-to-ship"
+    },
+    {
+      "id": "f10",
+      "q": "run an assumption test on the claim that teams will share dashboards",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n10",
+      "q": "grill me on my choice of framework before I lock it in",
+      "expect": "not",
+      "style": "dictated",
+      "competitor": "stack-decision-grill"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{"schema": 1, "item": "token-system", "cases": [
+  {"id": "f1", "q": "set up design tokens in layers for our web app", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "the submit button on the settings page is the wrong blue, just fix that one", "expect": "not", "style": "near-miss", "competitor": "ui-build"},
+  {"id": "f2", "q": "we have seven slightly different greys and spacing values like 13px and 15px all over the stylesheets", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "only scan the styles and report hardcoded colours, do not change anything", "expect": "not", "style": "near-miss", "competitor": "token-drift-scan"},
+  {"id": "f3", "q": "turn the variables in our design file into named values the code can reference, with raw ones kept apart from meaning", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "we are launching a new product and need someone to pick its colours, fonts and voice", "expect": "not", "style": "near-miss", "competitor": "brand-kit"},
+  {"id": "f4", "q": "before the redesign starts I want one source of truth for colours, sizes and gaps", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "suggest a display typeface and a body typeface that go well together", "expect": "not", "style": "near-miss", "competitor": "font-pairings"},
+  {"id": "f5", "q": "our brand guide lists colours and type sizes; get them into the codebase so components stop hardcoding them", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "our variables are already clean, now add a dark theme that does not flash on load", "expect": "not", "style": "near-miss", "competitor": "dark-mode-theming"},
+  {"id": "f6", "q": "fix design tokens", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "let each customer switch between three themes at runtime using our existing variables", "expect": "not", "style": "near-miss", "competitor": "multi-theme-via-data-attribute"},
+  {"id": "f7", "q": "okay so the colours are all over the place can you like organise them into proper variables we can reuse", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "the build passes but a custom utility class renders nothing on the page", "expect": "not", "style": "near-miss", "competitor": "design-token-silent-failures"},
+  {"id": "f8", "q": "changing the primary blue means editing forty files and a few always get missed", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "which shade of our orange is safe for text versus buttons versus borders", "expect": "not", "style": "near-miss", "competitor": "accent-contrast-roles"},
+  {"id": "f9", "q": "consolidate near duplicate colour and spacing values into a small named scale that everything points to", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "write down how our logo, colours and tone should be used so partners follow the rules", "expect": "not", "style": "goal", "competitor": "brand-guidelines"},
+  {"id": "f10", "q": "build a primitive and semantic token structure from the styles we already have", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "my margin rule shows in the file but has no effect in the browser", "expect": "not", "style": "direct", "competitor": "css-cascade-traps"}
+]}

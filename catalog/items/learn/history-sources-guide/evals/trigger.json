@@ -1,0 +1,12 @@
+{"schema": 1, "item": "history-sources-guide", "cases": [
+  {"id": "f1", "q": "Where does Claude Code keep transcripts of my earlier sessions on disk?", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "I need fake transcript files to test my log parser.", "expect": "not", "style": "near-miss", "competitor": "session-fixtures"},
+  {"id": "f2", "q": "I want to count how often I used each tool last month; which files hold that record?", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Write up what we did today so the next sitting can pick it up.", "expect": "not", "style": "near-miss", "competitor": "session-log"},
+  {"id": "f3", "q": "My usage script finds nothing because I am reading the wrong folder for past chats.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Go through my recent conversations and tell me which mistakes keep repeating.", "expect": "not", "style": "near-miss", "competitor": "session-study"},
+  {"id": "f4", "q": "I plan to analyse months of work with command-line coding agents and need to locate the raw data.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Pull the decisions and open tasks out of this one conversation.", "expect": "not", "style": "near-miss", "competitor": "session-extract"},
+  {"id": "f5", "q": "past session logs location", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "okay before we study my old chats can you tell me where those are actually stored", "expect": "find", "style": "dictated"}
+]}

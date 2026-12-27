@@ -1,0 +1,105 @@
+{
+  "also": [],
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] Written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a fancy site with 3D, video or scroll animation must still work on cheap phones, old laptops, with motion turned off or without JavaScript. A fill-in table of fallbacks and checks.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [
+      {
+        "facts": "pause, stop, hide criterion",
+        "url": "https://www.w3.org/TR/WCAG22/"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "2.2",
+        "what": "WCAG"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "experience-tier-matrix",
+  "keywords": [
+    "webgl fallback",
+    "3d page blank on some devices",
+    "animations on cheap phones",
+    "motion turned off",
+    "no javascript",
+    "graceful degradation",
+    "progressive enhancement",
+    "scroll animation",
+    "low end devices"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing the animation code",
+      "use": null
+    },
+    {
+      "text": "general done checks on a UI change",
+      "use": "ui-delivery-checklist"
+    },
+    {
+      "text": "a general performance audit",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "79e6d031"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "design-review",
+  "summary": "Plan what visitors get when 3D or animation cannot run. Use when a page has heavy effects.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Fallback tiers for animated and 3D pages",
+  "use_when": [
+    "you plan a landing page with 3D, WebGL, video backgrounds or scroll animation",
+    "the fancy effects make a site blank, broken or slow on cheap phones or old laptops",
+    "you need to decide what people who turn off motion or JavaScript see instead"
+  ],
+  "version": 1
+}

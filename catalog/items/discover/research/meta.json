@@ -1,0 +1,109 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[content] Rewritten as a catalog item; replaces the version shipped before.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when you need to find out which library, database, AI model, provider or plan is right for us, check limits and pricing, learn how others built something, or verify whether a claim is really true.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "research",
+  "keywords": [
+    "which one should we use",
+    "compare options",
+    "is it feasible",
+    "build or buy",
+    "choose the right model",
+    "how others built it",
+    "is that actually true",
+    "fact check a claim",
+    "check pricing and limits",
+    "choose a library",
+    "research before deciding"
+  ],
+  "kind": "preset",
+  "links": {
+    "pairs_with": [
+      "recon",
+      "decide-council",
+      "decision-record",
+      "competitor-teardown"
+    ]
+  },
+  "needs": [
+    "web",
+    "subagents"
+  ],
+  "not_for": [
+    {
+      "text": "a question only this codebase can answer",
+      "use": "recon"
+    },
+    {
+      "text": "a broad survey report or a quick fact answered inline",
+      "use": null
+    },
+    {
+      "text": "trying rival products yourself before you design",
+      "use": "competitor-teardown"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "c31a04be"
+    ],
+    "origin": "adapted",
+    "parents": 7,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.5.1",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "research",
+  "summary": "Check facts in real sources, compare options and record the pick. Use when choosing.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Research before you choose",
+  "use_when": [
+    "which library, database, service, vendor, AI model for speech, text or images, or hosting plan is the right one for us right now",
+    "check the current pricing, free tier, rate limits, licence, version support or upkeep in official docs before we build or buy",
+    "I read or was told something in a blog, post or AI answer: is that actually true before we rely on it",
+    "how did other people or teams build a feature like this, and where did it go wrong for them; is it feasible"
+  ],
+  "version": 2
+}

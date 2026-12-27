@@ -1,0 +1,95 @@
+{
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a newcomer, reviewer or debugger needs a guided, reusable walk through code: ordered steps anchored to verified files and lines, as a tour file or Markdown.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "verified_against": [
+      {
+        "range": "main branch on 2026-12-24",
+        "what": "tour extension schema.json"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "code-tour",
+  "keywords": [
+    "code tour",
+    "walkthrough",
+    "ramp-up",
+    "tour file",
+    "guided reading"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a quick orientation before an edit",
+      "use": "recon"
+    },
+    {
+      "text": "onboarding material for a whole repository",
+      "use": null
+    },
+    {
+      "text": "prose documentation for a kind of reader",
+      "use": "doc-by-audience"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "043dcec3"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "onboarding",
+  "summary": "A guided walkthrough anchored to real files and lines. Use when a reader needs a path.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Code tour",
+  "use_when": [
+    "someone asks for a code tour or a reusable walkthrough",
+    "a reviewer needs to be led through a change in logical order",
+    "a failure path or trust boundary has to be shown step by step"
+  ],
+  "version": 1
+}

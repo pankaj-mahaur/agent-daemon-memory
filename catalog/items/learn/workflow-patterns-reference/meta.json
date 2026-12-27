@@ -1,0 +1,89 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you want the right shape for a whole job before it begins. Compares nine workflow patterns side by side: stages, checkpoints, stop rules and usual failures.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 180,
+    "verified_against": [
+      {
+        "range": "documentation read 2026-12-24",
+        "what": "Claude Code goal and workflow limits"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "workflow-patterns-reference",
+  "keywords": [
+    "workflow patterns",
+    "organise work",
+    "choose an approach",
+    "stages",
+    "checkpoints",
+    "multi-agent",
+    "fan-out",
+    "spec driven"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "running the chosen recipe step by step",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "54716f76"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "workflow-analysis",
+  "summary": "Nine ways to organise a coding job. Use when you pick its shape before starting.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Workflow patterns",
+  "use_when": [
+    "you want to pick the right way to organise a piece of work before starting",
+    "you are planning how agents move through a job in stages with checkpoints",
+    "you want to compare workflow patterns such as pipeline, fan-out and spec-driven"
+  ],
+  "version": 1
+}

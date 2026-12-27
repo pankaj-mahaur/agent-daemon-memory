@@ -1,0 +1,114 @@
+{
+  "also": [],
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a CSS rule or utility class has no effect, loses to another rule, breaks sticky or full-height layout on phones or at zoom, or works in development but not in the release build.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "learning",
+    "review_every_days": 120,
+    "sources": [
+      {
+        "facts": "individual scale property, config directive",
+        "url": "https://tailwindcss.com/docs/upgrade-guide"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "4.x",
+        "what": "Tailwind CSS"
+      }
+    ],
+    "verify_hint": "re-test each Tailwind line against the installed version"
+  },
+  "gate": [],
+  "id": "css-cascade-traps",
+  "keywords": [
+    "css cascade",
+    "specificity",
+    "cascade layers",
+    "tailwind",
+    "sticky",
+    "svh",
+    "stacking context",
+    "computed style",
+    "class not working"
+  ],
+  "kind": "learning",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "picking a colour palette or visual direction",
+      "use": null
+    },
+    {
+      "text": "setting up dark and light themes",
+      "use": null
+    },
+    {
+      "text": "a token or utility that emits nothing or a wrong value",
+      "use": "design-token-silent-failures"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "8d72c1b6"
+    ],
+    "origin": "merged",
+    "parents": 6,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "design-token-silent-failures",
+      "note": "use when a token or utility emits nothing or a wrong value; not when another rule outranks a built style"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "ui-engineering",
+  "summary": "Silent styling failures and how to check each. Use when a style has no visible effect. Not for token failures, use design-token-silent-failures.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "CSS cascade and layout traps",
+  "use_when": [
+    "a class or declaration has no visible result",
+    "a sticky element does not stick, or a full-height section is too tall or clipped",
+    "new UI on a page with old stylesheets looks wrong",
+    "styling works in development and is missing in the production build"
+  ],
+  "version": 1
+}

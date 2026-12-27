@@ -1,0 +1,111 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a shop or service-area business should show up in map and near-me searches, or its listings disagree. Fixes the profile, listings and location pages, then sets a re-check date.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "Eligibility, name, address, service area, category and phone rules.",
+        "url": "https://support.google.com/business/answer/3038177"
+      },
+      {
+        "facts": "Local ranking: relevance, distance, prominence.",
+        "url": "https://support.google.com/business/answer/7091"
+      }
+    ],
+    "verify_hint": "re-read the map platform business guidelines"
+  },
+  "gate": [],
+  "id": "local-seo",
+  "keywords": [
+    "local seo",
+    "business profile",
+    "near me",
+    "citations",
+    "service area",
+    "map listing"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "seo-sweep",
+      "review-generation",
+      "attribution-audit"
+    ]
+  },
+  "needs": [
+    "web"
+  ],
+  "not_for": [
+    {
+      "text": "a whole-site technical and content search audit",
+      "use": "seo-sweep"
+    },
+    {
+      "text": "a campaign asking customers for reviews",
+      "use": "review-generation"
+    },
+    {
+      "text": "checking how traffic is credited",
+      "use": "attribution-audit"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "21fd749e"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "seo-and-search",
+  "summary": "Fix a business profile, listings and location pages. Use when map searches miss the business.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Local SEO",
+  "use_when": [
+    "our shop, clinic, studio or trade is not showing on the map or in near-me and service-in-town searches",
+    "after a move, rename or new number the listings disagree or duplicate profiles exist",
+    "we need to set up and verify a business profile for a location or service area"
+  ],
+  "version": 1
+}

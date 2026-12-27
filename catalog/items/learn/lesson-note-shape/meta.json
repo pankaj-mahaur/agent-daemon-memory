@@ -1,0 +1,93 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when writing or rewriting one memory note about a correction, mistake or discovery. A fill-in layout so every learning reads the same way: reason, where it applies, how to re-test.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "lesson-note-shape",
+  "keywords": [
+    "memory note",
+    "lesson template",
+    "note layout",
+    "note format",
+    "save a lesson",
+    "gotcha memory note",
+    "stored learning",
+    "verify line",
+    "write it down"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "enforcement-ladder"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a lesson that already came back and needs a mechanism",
+      "use": "enforcement-ladder"
+    },
+    {
+      "text": "the running list of traps a project has hit",
+      "use": "gotcha-ledger"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "2fae0911"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "lesson-routing",
+  "summary": "Fill-in format for one memory note or stored learning. Use when recording a lesson. Not for a repeated rule, use enforcement-ladder.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Lesson note shape",
+  "use_when": [
+    "you are about to save a lesson, preference or project fact to agent memory and need a layout for the note",
+    "you want a template so each stored learning records why, where it applies and how to verify it",
+    "an old memory note is vague or reads like a progress log and needs rewriting"
+  ],
+  "version": 1
+}

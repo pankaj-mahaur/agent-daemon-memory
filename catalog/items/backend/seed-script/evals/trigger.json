@@ -1,0 +1,22 @@
+{"schema": 1, "item": "seed-script", "cases": [
+  {"id": "f1", "q": "a new developer clones the project and the app is empty, give them one command that fills the local database", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "I want realistic fake users and orders so the dashboard has something to show in a demo", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "populate the new status column on the existing customer records", "expect": "not", "style": "near-miss", "competitor": "data-backfill"},
+  {"id": "f3", "q": "every time I reset my test database I end up clicking through forms to recreate the same records", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "find out which tables and columns this project actually has before I write a query", "expect": "not", "style": "near-miss", "competitor": "recon"},
+  {"id": "f4", "q": "write a seed script for the local Postgres database", "expect": "find", "style": "direct"},
+  {"id": "n3", "q": "our migration fails each time it is run again in a loop, get it unstuck", "expect": "not", "style": "near-miss", "competitor": "migration-rerun-loop-recovery"},
+  {"id": "f5", "q": "sample data script", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "can you make me some test data for the app so the screens are not all blank when I open it", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "the migration has to be applied in production before the release, what order do I use", "expect": "not", "style": "near-miss", "competitor": "migration-order-in-deploy"},
+  {"id": "f7", "q": "Write a seed script for my local database.", "expect": "find", "style": "direct"},
+  {"id": "f8", "q": "I cloned the project, started it, and every screen is blank because there are no records at all.", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "Real customer rows are missing a country code, fill that column from the phone number.", "expect": "not", "style": "near-miss", "competitor": "data-backfill"},
+  {"id": "f9", "q": "We have a client demo on Friday and the dashboard should look lived in, with believable made-up customers and orders.", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "fake demo records", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "Set up factories so each unit test can build just the objects it needs.", "expect": "not", "style": "near-miss", "competitor": "test-data-factories"},
+  {"id": "f11", "q": "New people on the team should be able to run one command and get an app that already has things in it to click.", "expect": "find", "style": "paraphrase"},
+  {"id": "f12", "q": "um can you fill up the dev database with some pretend users and posts so I can actually see the pagination", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "My database migration stopped halfway and now it fails every time I run it again.", "expect": "not", "style": "near-miss", "competitor": "migration-rerun-loop-recovery"},
+  {"id": "f13", "q": "Generate sample data that can be loaded again and again into the test database without doubling up rows.", "expect": "find", "style": "direct"}
+]}

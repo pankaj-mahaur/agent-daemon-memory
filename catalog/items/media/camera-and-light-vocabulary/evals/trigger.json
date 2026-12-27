@@ -1,0 +1,12 @@
+{"schema": 1, "item": "camera-and-light-vocabulary", "cases": [
+  {"id": "f1", "q": "what words describe lens choice and lighting direction for a video prompt", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I keep asking for cinematic and the generated shots all look flat and random", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "write the full prompt for a ten second generated clip of a runner", "expect": "not", "style": "near-miss", "competitor": "video-prompt-director"},
+  {"id": "f3", "q": "help me tell a film crew where the key light sits and how tight the framing is", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "list the scenes of this ad in order with timing for each one", "expect": "not", "style": "near-miss", "competitor": "shot-list"},
+  {"id": "f4", "q": "shot framing terms", "expect": "find", "style": "terse"},
+  {"id": "f5", "q": "my video model ignores me when I say moody, what should I type to get that shadowy side lit look", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "turn this product idea into a finished clip from start to end", "expect": "not", "style": "near-miss", "competitor": "video-pipeline"},
+  {"id": "f6", "q": "names for camera moves", "expect": "find", "style": "terse"},
+  {"id": "f7", "q": "Teach me how to describe the framing, movement and lamps so a cinematographer knows exactly what I mean", "expect": "find", "style": "goal"}
+]}

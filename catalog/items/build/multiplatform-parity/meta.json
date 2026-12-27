@@ -1,0 +1,98 @@
+{
+  "also": [],
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when web and mobile or desktop clients must not drift apart: finds each copy of a rule or field, updates every client or records the gap, then compares them on identical data.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "multiplatform-parity",
+  "keywords": [
+    "feature parity",
+    "web and mobile",
+    "two front ends",
+    "website and phone app",
+    "desktop client",
+    "browser version",
+    "keep in step",
+    "business rule",
+    "feature drift",
+    "shared backend",
+    "api contract",
+    "duplicated logic"
+  ],
+  "kind": "skill",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "closing a large backlog on a platform that is far behind",
+      "use": "parity-run"
+    },
+    {
+      "text": "matching a redesigned page to its reference",
+      "use": "section-parity"
+    },
+    {
+      "text": "running one codebase on several operating systems",
+      "use": "cross-os-portability-checklist"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "ee5818ec"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "cross-platform",
+  "summary": "Keep two front ends behaving the same. Use when web, phone or desktop apps share a backend.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Multiplatform parity",
+  "use_when": [
+    "you change a feature, response field or business rule that both the website and the phone app show",
+    "you are about to call a feature done after building it on one platform only",
+    "one client shows an option or applies a rule differently from the other"
+  ],
+  "version": 1
+}

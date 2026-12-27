@@ -1,0 +1,96 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when asking what the agent setup can do today or what to add to it. Audits skills, hooks, agents, tool servers and connectors read-only, then ranks the next moves.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "capability-audit",
+  "keywords": [
+    "capability audit",
+    "agent setup",
+    "connectors",
+    "tool servers",
+    "mcp",
+    "hooks",
+    "what can you do",
+    "what to install"
+  ],
+  "kind": "skill",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "choosing which catalog items a project should enable",
+      "use": "kit"
+    },
+    {
+      "text": "finding missing project knowledge or checklists",
+      "use": null
+    },
+    {
+      "text": "a first setup that fails or a broken dev environment",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b0573e87"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "kit",
+      "note": "use when the question is which catalog items to enable for this project"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "study",
+  "summary": "Audit what the agent setup can do and what to add. Use when deciding what to install or wire. Not for picking catalog items, use kit.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Capability audit",
+  "use_when": [
+    "setting up a machine or project and asking what to install or enable",
+    "asking what the agent can do here or which connectors are wired",
+    "choosing whether a need should be a skill, hook, agent, tool server or connector",
+    "taking stock before adding more extensions to an existing setup"
+  ],
+  "version": 1
+}

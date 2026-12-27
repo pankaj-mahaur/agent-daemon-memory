@@ -1,0 +1,14 @@
+{"schema": 1, "item": "research-source-guides", "cases": [
+  {"id": "f1", "q": "where should I look to find the words buyers actually use about this problem", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "customer research sources", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "find out what our two main rivals charge and how they pitch themselves", "expect": "not", "style": "near-miss", "competitor": "competitor-profile"},
+  {"id": "f3", "q": "my landing page sounds like me and not like my customers, where can I read how they talk", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "which places are worth mining for buyer complaints and how much can I trust each one", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "how much weight should I give to one star and five star reviews when learning what people want", "expect": "find", "style": "direct"},
+  {"id": "f6", "q": "I want to understand why people shop for tools like ours before I write anything, where do I start digging", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "make a profile of this one rival with their pricing, features and positioning", "expect": "not", "style": "near-miss", "competitor": "competitor-profile"},
+  {"id": "n3", "q": "save what we just learned about this library as a short note so nobody looks it up again", "expect": "not", "style": "near-miss", "competitor": "research-note"},
+  {"id": "f7", "q": "um so like I wanna do some customer research but I dunno which forums or review sites to even check", "expect": "find", "style": "dictated"},
+  {"id": "f8", "q": "are reddit threads and community forums biased as evidence of what buyers need", "expect": "find", "style": "direct"},
+  {"id": "n4", "q": "investigate how other projects solve offline sync and report back with options", "expect": "not", "style": "near-miss", "competitor": "research"}
+]}

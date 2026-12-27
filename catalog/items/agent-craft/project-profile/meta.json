@@ -1,0 +1,79 @@
+{
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a repository is unfamiliar and you ask what this project is: its languages, frameworks, tools, size and risk signals. Read-only overview.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "project-profile",
+  "keywords": [
+    "profile repo",
+    "what kind of project",
+    "detect stack",
+    "project size",
+    "risk signals",
+    "tech stack"
+  ],
+  "kind": "agent",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "explaining how the code works",
+      "use": null
+    },
+    {
+      "text": "bringing an outside repository into your project",
+      "use": "adopt-repo"
+    }
+  ],
+  "params": [],
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "69ad2c03"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "roles-and-lenses",
+  "summary": "Return a short card of a project's stacks, size and risk signals. Use when choosing tools for it.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Project profile",
+  "use_when": [
+    "you have just opened an unfamiliar codebase and ask what it is",
+    "you want the tech stack, size and risk signals of a repository in a few lines",
+    "you need to know what kind of project this is before picking tools",
+    "you ask which languages, frameworks or tools a repository uses"
+  ],
+  "version": 1
+}

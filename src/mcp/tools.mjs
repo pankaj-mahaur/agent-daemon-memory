@@ -188,6 +188,8 @@ export const WRAPUP_TOOLS = Object.freeze([
 // The flow pack's tool names (mcp/flow-tools.mjs FLOW_TOOLS, listed only with `--packs flows`). They are written out here so this module does not
 // load the flow pack; test/packs-registry.test.mjs holds the list to FLOW_TOOLS.
 export const FLOW_TOOL_NAMES = Object.freeze(["flow_start", "flow_step", "flow_finish", "flow_runs", "flow_evolve"]);
+// The catalog's (mcp/catalog-tools.mjs, listed only with `--packs catalog` or `catalog.serve=on`), written out for the same reason.
+export const CATALOG_TOOL_NAMES = Object.freeze(["catalog_search", "catalog_get", "catalog_list", "catalog_suggest"]);
 
 /**
  * The packs' tool rows this server accepts, in pack order. `rows`: [{ pack, item: { def, call } }]; `core`: the names already taken.
@@ -217,7 +219,7 @@ export function acceptPackTools(rows, core, warn = (line) => process.stderr.writ
 // The packs' tools (packs/<pack>/index.mjs `tools`: [{ def, call }]): listed after the wrap-up tools in every capture mode. They are not
 // capture, and each pack gates itself (packs.enabled). `call` is the handler memory-server.mjs runs; it is not part of the listing.
 // PACK_TOOL_ROWS are the accepted rows (what the server dispatches), PACK_TOOLS their defs (what it lists).
-export const PACK_TOOL_ROWS = Object.freeze(acceptPackTools(fromPacks("tools"), [...TOOLS, ...RECORD_TOOLS, ...WRAPUP_TOOLS, ...FLOW_TOOL_NAMES.map((name) => ({ name }))].map((t) => t.name)));
+export const PACK_TOOL_ROWS = Object.freeze(acceptPackTools(fromPacks("tools"), [...TOOLS, ...RECORD_TOOLS, ...WRAPUP_TOOLS, ...[...FLOW_TOOL_NAMES, ...CATALOG_TOOL_NAMES].map((name) => ({ name }))].map((t) => t.name)));
 export const PACK_TOOLS = Object.freeze(PACK_TOOL_ROWS.map((x) => x.item.def));
 
 export const CAPTURE_MODES = Object.freeze(["auto", "tools", "hooks", "off"]);

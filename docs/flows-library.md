@@ -145,6 +145,19 @@ The sources need no wiring to merge. To light them up once the flows port is in:
 
 Until then `test/flows-library.test.mjs` skips its port-dependent check and every other check runs.
 
+## The same items in the catalog
+
+From 3.6.0 (beta) the 36 items of the six pack folders under `flows/packs/` are also items of the
+[catalog](catalog.md), with the same ids and a newer text. Nothing moves for you:
+
+- The pack plugins and their typed commands stay as they are.
+- A catalog install is a separate copy under the same or your own name (`--as`). It never writes over a
+  skill folder the catalog did not write.
+
+For maintainers: the catalog's text of these 36 is a newer one, so each is listed under `replaced` in
+`catalog/migration-exempt.json`. Until the packs retire, the pack source stays the one to edit for the packs, and the
+catalog item for the catalog ([how](catalog.md#the-content-pack-items)); `test/catalog-migration.test.mjs` checks the list.
+
 ## Checking against the preview validators
 
 Before the port, the new packs were checked with the pack validator from the `flows/preview` branch of the Agent Daemon repository, copied into a scratch folder outside this repository: load each pack with `loadPack(name, <repo>/flows/packs)`, then `checkPack(pack, renderPack(pack), { others })`. Both packs reported clean (provenance, licence, names, budgets, safety lint, personal wording), and the goldens were produced by that renderer.

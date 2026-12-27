@@ -1,0 +1,22 @@
+{"schema": 1, "item": "option-matrix", "cases": [
+  {"id": "f1", "q": "lay out the options for how we store user permissions and recommend one", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "is it even worth adding a marketplace to our product", "expect": "not", "style": "near-miss", "competitor": "decide-council"},
+  {"id": "f2", "q": "we are torn on the shape of the public API and changing it after release would hurt, compare the candidate designs properly", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "I know nothing about the current tools for this, gather sourced facts from across the web first", "expect": "not", "style": "near-miss", "competitor": "deep-sweep"},
+  {"id": "f3", "q": "show me several genuinely different ways to model this before we commit to a schema", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "put a panel of opposing voices on whether to ship Friday, we may be leaning one way already", "expect": "not", "style": "near-miss", "competitor": "decide-council"},
+  {"id": "f4", "q": "our first approach to syncing fell apart and I do not want to grab the next one that comes to mind", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "fill in one numbered record of why we chose this queue over the other one", "expect": "not", "style": "near-miss", "competitor": "adr"},
+  {"id": "f5", "q": "two of us keep arguing about event sourcing versus plain tables, put the choices side by side with trade offs", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "grill me with questions about my stack choice until the weak points show", "expect": "not", "style": "near-miss", "competitor": "stack-decision-grill"},
+  {"id": "f6", "q": "every time we pick an architecture on a whim we end up rewriting it six months later", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "try both queue libraries in a throwaway script and see which one survives a large payload", "expect": "not", "style": "near-miss", "competitor": "spike"},
+  {"id": "f7", "q": "I want to make this hard to reverse choice once and be able to explain why", "expect": "find", "style": "goal"},
+  {"id": "n7", "q": "survey the present state of edge computing with citations", "expect": "not", "style": "near-miss", "competitor": "deep-sweep"},
+  {"id": "f8", "q": "compare approaches with trade-offs", "expect": "find", "style": "terse"},
+  {"id": "n8", "q": "a stakeholder wants a referral program, should we build it or drop it", "expect": "not", "style": "direct", "competitor": "decide-council"},
+  {"id": "f9", "q": "okay um I have a job offer and a freelance path and going back to study help me weigh them", "expect": "find", "style": "dictated"},
+  {"id": "n9", "q": "blank scoring grid for vendors", "expect": "not", "style": "near-miss", "competitor": "vendor-review"},
+  {"id": "f10", "q": "give me options for the plugin architecture with a comparison", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "I want a second opinion from several perspectives on this go or no-go call", "expect": "not", "style": "terse", "competitor": "decide-council"}
+]}

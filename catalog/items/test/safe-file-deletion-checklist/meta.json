@@ -1,0 +1,90 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you are about to delete, move or rename a file or module. Lists the hidden references an import search misses and how to prove nothing broke.",
+  "eval": {
+    "cases": 15,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "safe-file-deletion-checklist",
+  "keywords": [
+    "delete file",
+    "unused file",
+    "dead code",
+    "find references",
+    "remove module",
+    "orphaned file"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing the tests around a code change",
+      "use": "test-first-loop"
+    },
+    {
+      "text": "removing a secret or private file from published history",
+      "use": null
+    }
+  ],
+  "params": [
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "a0dcd10d"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "verification",
+  "summary": "Reference search to run before removing a file or module. Use when deleting code that looks unused.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Safe file deletion checklist",
+  "use_when": [
+    "you are about to delete a file or module that looks unused",
+    "a cleanup removed a file and a worker, script or packaged build then failed to find it",
+    "you are renaming or moving a file and need every place that names it"
+  ],
+  "version": 1
+}

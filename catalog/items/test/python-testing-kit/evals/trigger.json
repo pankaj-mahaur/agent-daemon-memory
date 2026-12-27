@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "python-testing-kit",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "set up pytest for this Python project with a sensible tests folder and config",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "set up tests for our Django views and models with the database and a request client",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "django-testing-kit"
+  },
+  {
+   "id": "f2",
+   "q": "I need to swap out the payment client with a fake while checking my Python service functions",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "I want factories that build realistic user and order records for tests with overridable fields",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "test-data-factories"
+  },
+  {
+   "id": "f3",
+   "q": "how do I share one temporary database setup between many test functions and tear it down afterwards",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "this pytest case fails one run in ten and only when the order changes, track down the flakiness",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "flake-hunt"
+  },
+  {
+   "id": "f4",
+   "q": "run the same check over a table of inputs and expected outputs in my Python package",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "write the failing test first and then make it pass, one small step at a time",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "test-first-loop"
+  },
+  {
+   "id": "f5",
+   "q": "my patch has no effect and the Python code still calls the real function during tests",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "check whether our mocked tests still match how the real dependencies behave",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "mock-audit"
+  },
+  {
+   "id": "f6",
+   "q": "pytest says the coroutine was never awaited and my async test passes without doing anything",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "this old module has no tests, go through it and backfill them by risk",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "test-backfill"
+  },
+  {
+   "id": "f7",
+   "q": "I want my Python module covered well enough that I can refactor it and trust the green run",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n7",
+   "q": "set up Vitest for the TypeScript package next to our Python service",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "js-ts-testing-kit"
+  },
+  {
+   "id": "f8",
+   "q": "pytest fixtures help",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n8",
+   "q": "how do I count queries in a Django test and catch an N plus one in a list view",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "django-testing-kit"
+  },
+  {
+   "id": "f9",
+   "q": "so like I have a script that writes files and reads the current time how do I even test that in python",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n9",
+   "q": "write Playwright tests that drive the web front end of our Flask app",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "e2e-playwright-kit"
+  },
+  {
+   "id": "f10",
+   "q": "write pytest tests for the functions in parser.py including the exception cases",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "half our suite is patches of patches, tell me which fakes hide real bugs",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "mock-audit"
+  }
+ ]
+}

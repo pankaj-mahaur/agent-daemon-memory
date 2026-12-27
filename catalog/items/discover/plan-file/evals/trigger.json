@@ -1,0 +1,22 @@
+{"schema": 1, "item": "plan-file", "cases": [
+  {"id": "f1", "q": "I need a document template for a big project plan split into parts", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "this is a small change, give me a plan that fits on one page", "expect": "not", "style": "near-miss", "competitor": "plan-short"},
+  {"id": "f2", "q": "set up the master write-up for a multi-week build, with decisions, checkpoints and a revision history", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "the plan is written, now have it reviewed round after round until nothing serious is left", "expect": "not", "style": "near-miss", "competitor": "plan-loop"},
+  {"id": "f3", "q": "our plan lives across chat messages and after every revision nobody knows what was decided", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "write a requirements document describing what the new feature must do for users", "expect": "not", "style": "near-miss", "competitor": "write-prd"},
+  {"id": "f4", "q": "um so this rewrite will take many sessions, put the whole plan in one doc with phases and risks", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "keep a list of deferred ideas with their status for later", "expect": "not", "style": "near-miss", "competitor": "backlog-grooming"},
+  {"id": "f5", "q": "I want success measures, open questions for me and the rollout all tracked in one place before building", "expect": "find", "style": "goal"},
+  {"id": "n5", "q": "record this one architecture decision and the options we rejected", "expect": "not", "style": "near-miss", "competitor": "adr"},
+  {"id": "f6", "q": "long project plan skeleton", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "part one is done, write the record of what it delivered", "expect": "not", "style": "near-miss", "competitor": "part-completion"},
+  {"id": "f7", "q": "give me the layout for a roadmap document where each request maps to a piece of work and gets verified", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "how should I approach planning this, what method do you recommend", "expect": "not", "style": "near-miss", "competitor": "planning-method"},
+  {"id": "f8", "q": "halfway through a large build we keep reopening settled choices and losing track of the spikes", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "check whether this plan is ready to start building, go or no go", "expect": "not", "style": "near-miss", "competitor": "plan-gate"},
+  {"id": "f9", "q": "start the long plan document for the offline sync feature, draft one", "expect": "find", "style": "direct"},
+  {"id": "n9", "q": "split the finished plan into tickets for the team", "expect": "not", "style": "near-miss", "competitor": "prd-to-issues"},
+  {"id": "f10", "q": "help me write a plan that a fresh session could follow for months without me explaining again", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "write a brief for just the next part so a worker can build it", "expect": "not", "style": "near-miss", "competitor": "part-brief"}
+]}

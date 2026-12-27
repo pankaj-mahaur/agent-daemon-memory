@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "id": "brand-from-zero-journey",
+  "title": "Brand from zero",
+  "summary": "Positioning, brand rules, identity, type and colour, design tokens and a first deck.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "design",
+      "marketing"
+    ]
+  },
+  "members": [
+    {
+      "id": "positioning-card",
+      "why": "settle buyers, offer and why it matters"
+    },
+    {
+      "id": "brand-profile",
+      "why": "write down voice, claims, banned words"
+    },
+    {
+      "id": "brand-kit",
+      "why": "set personality and guidelines"
+    },
+    {
+      "id": "type-and-palette",
+      "why": "choose readable lettering and colours",
+      "on_demand": true
+    },
+    {
+      "id": "design-contract",
+      "why": "write the interface rules for the tokens",
+      "optional": true
+    },
+    {
+      "id": "logo-direction",
+      "why": "try three logo ideas if a mark is needed",
+      "on_demand": true
+    },
+    {
+      "id": "font-pairings",
+      "why": "shortlist typeface pairs",
+      "on_demand": true
+    },
+    {
+      "id": "token-system",
+      "why": "turn colours and sizes into tokens",
+      "optional": true
+    },
+    {
+      "id": "slide-deck",
+      "why": "make a deck in the new identity"
+    },
+    {
+      "id": "accent-contrast-roles",
+      "why": "keep accent colours readable",
+      "on_demand": true
+    },
+    {
+      "id": "voice-profile",
+      "why": "capture one person's writing",
+      "on_demand": true
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "member": "positioning-card",
+      "in": "idea and audience",
+      "out": "positioning card",
+      "stop": "you approve the card"
+    },
+    {
+      "n": 2,
+      "member": "brand-profile",
+      "in": "card and any samples",
+      "out": "brand rules page",
+      "stop": "you confirm the claims are true"
+    },
+    {
+      "n": 3,
+      "member": "brand-kit",
+      "in": "card and brand rules",
+      "out": "identity and usage rules",
+      "stop": "you approve the direction"
+    },
+    {
+      "n": 4,
+      "member": "type-and-palette",
+      "in": "brand kit",
+      "out": "type pairing and palette",
+      "stop": "contrast is measured, font licences noted"
+    },
+    {
+      "n": 5,
+      "member": "token-system",
+      "in": "palette and type",
+      "out": "token files",
+      "stop": "no raw value is left",
+      "optional": true
+    },
+    {
+      "n": 6,
+      "member": "design-contract",
+      "in": "tokens",
+      "out": "design contract",
+      "stop": "you approve the rules",
+      "optional": true
+    },
+    {
+      "n": 7,
+      "member": "slide-deck",
+      "in": "card and brand kit",
+      "out": "one-file deck",
+      "stop": "you accept the deck"
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

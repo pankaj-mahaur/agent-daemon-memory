@@ -1,0 +1,103 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when you know what this project's agent setup needs (a rule, checklist, add-on or skill) and want it written. Takes one need or gap and writes the lightest form that fits.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "craft",
+  "keywords": [
+    "make a rule for this project",
+    "write a project checklist",
+    "add a rule to the instruction file",
+    "tailor an item to this project",
+    "fill a gap in the agent setup",
+    "project rule",
+    "instruction file",
+    "write it down for this repo"
+  ],
+  "kind": "skill",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "filing a lesson or a correction",
+      "use": "route-lesson"
+    },
+    {
+      "text": "finding what is missing",
+      "use": null
+    },
+    {
+      "text": "pruning unused items",
+      "use": "tune-up"
+    },
+    {
+      "text": "a skill that misfired once",
+      "use": "skill-repair"
+    },
+    {
+      "text": "saving a procedure as a skill",
+      "use": "skill-author"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "f9e8533d"
+    ],
+    "origin": "adapted",
+    "parents": 11,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "build",
+  "summary": "Write the one rule, checklist or skill your project needs. Use when you know the need.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Craft a project rule or checklist",
+  "use_when": [
+    "you want to make a rule for this project so the code is always written a certain way",
+    "a gap list says this project is missing a rule or checklist and you want it written",
+    "you need a checklist, such as for releases, written for this repository",
+    "a catalog item must be tailored to this project's commands and protected areas"
+  ],
+  "version": 1
+}

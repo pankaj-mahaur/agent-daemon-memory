@@ -1,0 +1,96 @@
+{
+  "also": [],
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when bots or one client hammer a login, signup form or endpoint, one account could use up capacity, or a route needs a rate limit or quota, or real users get blocked.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "rate-limit-design",
+  "keywords": [
+    "rate limit",
+    "throttling",
+    "quota",
+    "429",
+    "login abuse",
+    "bot signups",
+    "brute force",
+    "too many requests",
+    "token bucket",
+    "sliding window",
+    "x-forwarded-for",
+    "per-user limit"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "retry and backoff of outgoing calls",
+      "use": "backend-service-patterns"
+    },
+    {
+      "text": "model spend budgets",
+      "use": "llm-cost-plan"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "4e051103"
+    ],
+    "origin": "adapted",
+    "parents": 5,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "services",
+  "summary": "Limit how often one client or account can hit an endpoint. Use when adding caps or quotas.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Rate limit design",
+  "use_when": [
+    "one client is hammering an endpoint such as login and others slow down or time out",
+    "bots keep submitting a signup or public form over and over",
+    "a single account or user could use up all the capacity, so per-user limits or quotas are needed",
+    "a limiter keys on a header the client can set, or real users report being blocked"
+  ],
+  "version": 1
+}

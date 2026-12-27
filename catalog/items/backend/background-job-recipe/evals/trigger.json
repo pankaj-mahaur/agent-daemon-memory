@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "background-job-recipe",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "I need a worker task that sends the welcome email after signup, add the queue handler",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "move the thumbnail generation out of the request into something that runs asynchronously",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "customers got the same notification twice because the queue redelivered the message",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "make our existing consumer safe to run again on the same message",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "I want a nightly report to be produced by the queue worker and not block the web process",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f6",
+   "q": "new queue handler",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "right so we have a worker and I wanna add a task that syncs contacts to the mailing tool can you do it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "our CSV import should happen off the main request with retries",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f9",
+   "q": "when the worker crashes mid task the retry creates a second record",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f10",
+   "q": "write an idempotent handler for processing uploaded files",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "the async render job reserves credits and calls a paid model, list the invariants and tests",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "billed-job-lifecycle"
+  },
+  {
+   "id": "n2",
+   "q": "our endpoint receiving payment webhooks must reply fast and ignore duplicates",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "webhook-receiver-checklist"
+  },
+  {
+   "id": "n3",
+   "q": "convert the date format on millions of old records with a resumable one-shot script",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "data-backfill"
+  },
+  {
+   "id": "n4",
+   "q": "we are changing the queue message shape, in what order do producer and worker deploy",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "multi-service-rollout"
+  },
+  {
+   "id": "n5",
+   "q": "review why users lose credits when a paid generation job fails halfway",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "billed-job-lifecycle"
+  },
+  {
+   "id": "n6",
+   "q": "debug signature verification failing on incoming events from a provider",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "webhook-receiver-checklist"
+  },
+  {
+   "id": "n7",
+   "q": "copy a column into a new one across a huge table without locking it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "data-backfill"
+  },
+  {
+   "id": "n8",
+   "q": "the worker service restarts forever on one failing migration",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "migration-rerun-loop-recovery"
+  },
+  {
+   "id": "n9",
+   "q": "keep an SSH tunnel running in the background and restart it when it drops",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "ssh-tunnel-supervisor"
+  },
+  {
+   "id": "n10",
+   "q": "read these worker logs and explain the crash",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "log-reading-guide"
+  }
+ ]
+}

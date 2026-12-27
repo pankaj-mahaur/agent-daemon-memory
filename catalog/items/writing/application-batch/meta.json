@@ -1,0 +1,89 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a batch of openings or forms is waiting: each is read in full, you pick the shortlist and approve every draft, then what goes out is recorded and checked against earlier sends.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "application-batch",
+  "keywords": [
+    "job applications",
+    "apply",
+    "gig listings",
+    "screen postings",
+    "replies in your name",
+    "grant forms",
+    "questionnaire",
+    "shortlist",
+    "tracker",
+    "duplicate check"
+  ],
+  "kind": "workflow",
+  "not_for": [
+    {
+      "text": "one cover note or message",
+      "use": "draft-in-voice"
+    },
+    {
+      "text": "emailing prospects about your own product",
+      "use": "cold-outreach"
+    },
+    {
+      "text": "only note shapes and word targets",
+      "use": "application-note-templates"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "59a84674"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "messages-and-status",
+  "summary": "Screen many listings, draft replies, send and log them. Use when applying to many.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Application batch",
+  "use_when": [
+    "you have a list of roles or gig listings to screen, answer and track",
+    "several grant forms or vendor questionnaires have to be filled from your profile",
+    "saved postings are waiting to be read and replied to under your name"
+  ],
+  "version": 1
+}

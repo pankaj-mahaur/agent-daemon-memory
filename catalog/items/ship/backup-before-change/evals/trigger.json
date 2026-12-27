@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "backup-before-change",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "Back this up first, then edit the production env file.",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f2",
+      "q": "Before I touch this config, save a copy I can actually restore from.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f3",
+      "q": "I want a safe way back before I run this bulk permission change.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "f4",
+      "q": "Make sure we can get the old rows again before the delete runs.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f5",
+      "q": "Last time I overwrote a settings file and had nothing to return to, and I am editing it again now.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f6",
+      "q": "snapshot before resizing volume",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f7",
+      "q": "okay so um I am about to remove that docker volume can you first like keep a copy of whatever is in it",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "f8",
+      "q": "Take a safety copy of the database ahead of this migration and show me how to put it back.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f9",
+      "q": "I need a backup before changing ownership on the whole uploads folder.",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f10",
+      "q": "The cleanup script is going to wipe old records and I am nervous there is no undo.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n1",
+      "q": "Set up a drill that proves our nightly dumps restore into a scratch database.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "backup-restore-drill"
+    },
+    {
+      "id": "n2",
+      "q": "The release we shipped an hour ago is bad, undo it and tell me what stays changed.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "rollback-release"
+    },
+    {
+      "id": "n3",
+      "q": "Walk me through the whole order for changing this server, from environment check to going back.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "deploy-safely"
+    },
+    {
+      "id": "n4",
+      "q": "Before I delete this old module, check nothing still references it.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "safe-file-deletion-checklist"
+    },
+    {
+      "id": "n5",
+      "q": "Main has moved on; bring those commits into my branch without losing my uncommitted work.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "merge-branch-safely"
+    },
+    {
+      "id": "n6",
+      "q": "Rename a column in a live table in the right order across releases.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "schema-change"
+    },
+    {
+      "id": "n7",
+      "q": "Convert millions of old records to the new format in small batches.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "data-backfill"
+    },
+    {
+      "id": "n8",
+      "q": "An API key got committed to the repository, what do I do now?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "secret-leak-response"
+    },
+    {
+      "id": "n9",
+      "q": "Write a running record of this outage with evidence and every change we make.",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "incident-log"
+    },
+    {
+      "id": "n10",
+      "q": "watch live urls after release",
+      "expect": "not",
+      "style": "terse",
+      "competitor": "post-deploy-watch"
+    }
+  ]
+}

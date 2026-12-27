@@ -1,0 +1,12 @@
+{"schema": 1, "item": "stack-security-overlays", "cases": [
+  {"id": "f1", "q": "what security checks are specific to a Django application", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "our Next.js app passed a generic review but I worry about server actions and environment variables reaching the browser", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "list the common web security mistakes that slip past code review in any framework", "expect": "not", "style": "near-miss", "competitor": "web-app-security-patterns"},
+  {"id": "f3", "q": "add the framework and database particular items on top of the general web security list for Postgres", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "how do I structure serializers and viewsets in our Django REST project", "expect": "not", "style": "near-miss", "competitor": "django-stack-card"},
+  {"id": "f4", "q": "I want the review to catch the traps of the stack we actually use", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "remind me of the Postgres commands for indexes and query plans", "expect": "not", "style": "near-miss", "competitor": "postgres-cheatsheet"},
+  {"id": "f5", "q": "Django security add-ons", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "okay we run Postgres so what extra security things should I look at for row permissions and roles", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "what changed in caching and routing between recent Next.js versions", "expect": "not", "style": "near-miss", "competitor": "nextjs-version-notes"}
+]}

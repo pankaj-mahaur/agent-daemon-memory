@@ -1,0 +1,22 @@
+{"schema": 1, "item": "regression-test-for-bug", "cases": [
+  {"id": "f1", "q": "A customer reported that totals double when the discount flag is on. Lock the fix down so it stays fixed.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "We just patched a crash in the parser. Add a check that fails on the old code and passes now.", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "Make sure this defect cannot quietly come back in a later release.", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "The repair covered both the fake and the live backend paths. Pin each of them with a test.", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "The same login problem has returned twice after we thought we had dealt with it.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "Someone refactored last week and an error we had already fixed is showing up again for one user role.", "expect": "find", "style": "symptom"},
+  {"id": "f7", "q": "I want a safety net around yesterday's hotfix before anyone touches that function again.", "expect": "find", "style": "goal"},
+  {"id": "f8", "q": "pin fixed bug with test", "expect": "find", "style": "terse"},
+  {"id": "f9", "q": "hey um that date thing we fixed this morning can you write something so it never sneaks back in", "expect": "find", "style": "dictated"},
+  {"id": "f10", "q": "Turn this reported issue into an automated case that goes red without the correction.", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "The export crashes and I have no idea why. Help me track down the cause.", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "n2", "q": "We are building a brand new invoicing feature and I want to write the tests before the code.", "expect": "not", "style": "near-miss", "competitor": "test-first-loop"},
+  {"id": "n3", "q": "This old module has almost no tests. Add coverage for how it behaves today.", "expect": "not", "style": "near-miss", "competitor": "test-backfill"},
+  {"id": "n4", "q": "Check whether our existing tests would actually fail if the code were wrong.", "expect": "not", "style": "near-miss", "competitor": "test-harden"},
+  {"id": "n5", "q": "Scan the whole repo and list the areas that nothing is testing.", "expect": "not", "style": "near-miss", "competitor": "test-gap-sweep"},
+  {"id": "n6", "q": "One test passes on my machine and fails at random on the runner. Find out why.", "expect": "not", "style": "near-miss", "competitor": "flake-hunt"},
+  {"id": "n7", "q": "Write a clear fix specification for this defect before anyone starts coding.", "expect": "not", "style": "near-miss", "competitor": "bug-spec"},
+  {"id": "n8", "q": "File this problem properly with reproduction steps, expected behaviour and actual behaviour.", "expect": "not", "style": "near-miss", "competitor": "bug-report"},
+  {"id": "n9", "q": "Set up factories that generate realistic users and orders for our tests.", "expect": "not", "style": "direct", "competitor": "test-data-factories"},
+  {"id": "n10", "q": "I want a first pipeline that runs our checks on every pull request.", "expect": "not", "style": "goal", "competitor": "ci-pipeline-starter"}
+]}

@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "launch-plan",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Put together a plan for releasing our new app next month",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Signups are flat and nothing new is coming, which marketing ideas should we try on a tiny budget?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "tactic-picker"
+  },
+  {
+   "id": "f2",
+   "q": "We ship in three weeks and need to know who announces what, where, and on which day",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Get our product listed on startup and software directories and set up a review site profile",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "directory-submissions"
+  },
+  {
+   "id": "f3",
+   "q": "Help me line up everything around opening the store to the public on Friday",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Write this week's batch of posts and a thread about our usual topic",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "social-week"
+  },
+  {
+   "id": "f4",
+   "q": "I have a huge list of announcement ideas and nobody knows which comes first or who owns it",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "Design the welcome and re-engagement email series for new users",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "email-lifecycle"
+  },
+  {
+   "id": "f5",
+   "q": "The big feature goes live soon and several people across several channels must act together",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "Before I spend any hours, which two or three growth tactics suit a solo founder?",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "tactic-picker"
+  },
+  {
+   "id": "f6",
+   "q": "I want release day to land with a bang on a small budget, sequence the work",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "I need a posting routine for next week that fits two hours of my time",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "social-week"
+  },
+  {
+   "id": "f7",
+   "q": "Last time we released something it was silent because emails, posts and listings all went out randomly",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n7",
+   "q": "Draft seven days of posts around one theme for me to publish myself",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "social-week"
+  },
+  {
+   "id": "f8",
+   "q": "go-to-market schedule new feature",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n8",
+   "q": "Users sign up and drift away, plan the win-back messages",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "email-lifecycle"
+  },
+  {
+   "id": "f9",
+   "q": "okay so um we're putting the product out in two weeks and I need like a whole rollout sorted",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n9",
+   "q": "Which messages should go out when a trial user stays inactive, and when should they stop?",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "email-lifecycle"
+  },
+  {
+   "id": "f10",
+   "q": "Draft the announcement timeline for our upcoming store listing",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Growth has stalled, give me a short fitted shortlist of things to try",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "tactic-picker"
+  }
+ ]
+}

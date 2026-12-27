@@ -1,0 +1,22 @@
+{"schema": 1, "item": "prioritize-options", "cases": [
+  {"id": "f1", "q": "Rank these feature requests and bugs so I know which to do first", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I have thirty open items and two weeks, and everything looks urgent to me", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "I just shipped the billing page and want to know what to pick up next", "expect": "find", "style": "goal"},
+  {"id": "f4", "q": "Put our debts and new ideas in order against how much time the team really has this month", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "okay here is everything on my plate, tell me what goes first and what can wait", "expect": "find", "style": "dictated"},
+  {"id": "f6", "q": "what should come first", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "Just note these three ideas in the list for later, we are not building any of them now", "expect": "not", "style": "near-miss", "competitor": "backlog-grooming"},
+  {"id": "n2", "q": "Compare three ways of fixing our slow search side by side before we commit to one", "expect": "not", "style": "near-miss", "competitor": "option-matrix"},
+  {"id": "n3", "q": "What is the difference between RICE and MoSCoW scoring, and when does each one fit", "expect": "not", "style": "near-miss", "competitor": "prioritization-methods"},
+  {"id": "n4", "q": "Lay out a roadmap that shows the order of work in three horizons with no dates", "expect": "not", "style": "near-miss", "competitor": "now-next-later"},
+  {"id": "n5", "q": "The export feature is chosen, give me a brief plan of the steps to build it", "expect": "not", "style": "near-miss", "competitor": "plan-short"},
+  {"id": "n6", "q": "Two caching designs both still look right to me, get a few independent views on which to take", "expect": "not", "style": "near-miss", "competitor": "decide-council"},
+  {"id": "n7", "q": "Sum up what got done this week and what slipped, for my Friday notes", "expect": "not", "style": "near-miss", "competitor": "weekly-review"},
+  {"id": "f7", "q": "Score these candidate improvements and give me an order we can defend to the rest of the team", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "We keep starting whatever was mentioned last and the important fixes never get their turn", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "Build two quick versions of the importer and run them against each other to see which performs better", "expect": "not", "style": "near-miss", "competitor": "bake-off"},
+  {"id": "f9", "q": "I want a plan for next month that fits the three days a week I can actually spend", "expect": "find", "style": "goal"},
+  {"id": "f10", "q": "Which of these chores, fixes and feature ideas deserves our limited hours first", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "Keep a list of growth experiments for the signup page with a hypothesis for each one", "expect": "not", "style": "near-miss", "competitor": "experiment-backlog"},
+  {"id": "n10", "q": "We are turning down the plugin request, record why so it does not come back", "expect": "not", "style": "near-miss", "competitor": "out-of-scope-log"}
+]}

@@ -1,0 +1,88 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you want to code a problem together, turn by turn. Acts as driver or navigator and you make the calls.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "pair-with-agent",
+  "keywords": [
+    "pair programming",
+    "driver navigator",
+    "code together",
+    "ping pong",
+    "think aloud"
+  ],
+  "kind": "agent",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "mechanical bulk edits or a task with a known answer",
+      "use": null
+    },
+    {
+      "text": "a test-first cycle run without a partner",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "8cadf20b"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "implementation",
+  "summary": "Turn-by-turn programming partner, as driver or navigator. Use when you want to code together.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Pair programmer",
+  "use_when": [
+    "you want to co-write code or think aloud on a problem instead of handing it off",
+    "the problem is unclear or you are stuck",
+    "the code is sensitive, such as sign-in, money or data migration, or you are learning the codebase"
+  ],
+  "version": 1
+}

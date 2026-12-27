@@ -57,11 +57,13 @@ test("the plugin's server/: no engine, harness, TUI or installer code; nothing t
   const c = closure(SERVER_ENTRIES);
   assert.deepEqual(c.problems, []);
   assert.deepEqual(c.bare, ["better-sqlite3"]);
-  assert.deepEqual(c.files.filter((f) => /^src\/(engine|harness|tui|memory-install)\//.test(f)), []);
+  // Two installer files are no parsers and may come along: `catalog install` keeps its copies in the install record.
+  const shared = ["src/memory-install/allow-rules.mjs", "src/memory-install/ledger2.mjs"];
+  assert.deepEqual(c.files.filter((f) => /^src\/(engine|harness|tui|memory-install)\//.test(f) && !shared.includes(f)), []);
   // The built tree is that closure plus the four wrappers, and nothing from engine/.
   const server = path.join(CC_PLUGIN, "server");
   const rel = walk(server).map((f) => path.relative(server, f).split(path.sep).join("/"));
-  assert.deepEqual(rel.sort(), [...c.files, "server.mjs", "hook.mjs", "report.mjs", "verify.mjs", "packs.mjs", "package.json"].sort());
+  assert.deepEqual(rel.sort(), [...c.files, "server.mjs", "hook.mjs", "report.mjs", "verify.mjs", "packs.mjs", "catalog.mjs", "package.json"].sort());
 });
 
 test("the plugin's report runs offline from server/report.mjs", () => {
@@ -151,7 +153,15 @@ test("Claude Code: the command skills (typed only), the memory skill (model-invo
     assert.match(fm, new RegExp(`^name: ${p}$`, "m"));
     assert.doesNotMatch(fm, /WebFetch/, `${p}: the host asks about each fetch; the skill pre-approves only the plugin's own tools`);
   }
-  assert.deepEqual(fs.readdirSync(path.join(CC_PLUGIN, "skills")).sort(), [NAME, "forget", "recall", "remember", "report", "restore", "mode", "wrap-up", "verify-report", "verify-run", "verify-plan", "verify-trust", "packs", "handoff", "plan", "map", ...PLAN_PACK, ...MAP_PACK, ...EVOLVE_PACK, ...PACK].sort(), "forget and restore since L5; mode since 3.3.0; packs since the packs foundation; the verify commands, the router and the pack entry skills with the verification pack");
+  // The catalog pack's skills: the router is model-invocable, the browse and install skills typed only.
+  const CATALOG_PACK = ["catalog-guide", "catalog-find", "catalog-install"];
+  for (const p of CATALOG_PACK) {
+    const fm = front(path.join(CC_PLUGIN, "skills", p, "SKILL.md"));
+    if (p === "catalog-guide") assert.doesNotMatch(fm, /disable-model-invocation/, `${p}: the model picks it`);
+    else assert.match(fm, /^disable-model-invocation: true$/m, `${p}: typed only`);
+    assert.match(fm, new RegExp(`^name: ${p}$`, "m"));
+  }
+  assert.deepEqual(fs.readdirSync(path.join(CC_PLUGIN, "skills")).sort(), [NAME, "forget", "recall", "remember", "report", "restore", "mode", "wrap-up", "verify-report", "verify-run", "verify-plan", "verify-trust", "packs", "handoff", "plan", "map", ...CATALOG_PACK, ...PLAN_PACK, ...MAP_PACK, ...EVOLVE_PACK, ...PACK].sort(), "forget and restore since L5; mode since 3.3.0; packs since the packs foundation; the verify commands, the router and the pack entry skills with the verification pack");
   // The plugin directory refuses a plugin without a README (40+ words) and a licence; it warns without author and icon.
   const readme = fs.readFileSync(path.join(CC_PLUGIN, "README.md"), "utf8");
   assert.ok(readme.split(/\s+/).filter(Boolean).length >= 40);

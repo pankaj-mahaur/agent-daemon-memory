@@ -8,7 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { LOG_STORES, RECORD_STORES, writeRecord } from "../src/packs/store.mjs";
+import { DIR_STORES, LOG_STORES, RECORD_STORES, writeRecord } from "../src/packs/store.mjs";
 import { claimPackGroup } from "../src/packs/session-group.mjs";
 import { readRecordChecked } from "../src/packs/store.mjs";
 import { PACK_STORES, exportExcluded, forgetProject, forgetProjectKeys, isExportExcluded, purgeAll, storeIntegrity, uninstallLeftovers } from "../src/packs/stores.mjs";
@@ -23,7 +23,7 @@ const MARK = "PACKMARK-4f2a9c";
 const A = "prj_aaa";
 const B = "prj_bbb";
 
-/** A full run: every record store gets a record for two projects, every log store a month file, plus the key, the settings and their epoch. */
+/** A full run: every record store gets a record for two projects, every log store a month file and every dir store a file, plus the key, the settings and their epoch. */
 function fullRun() {
   const root = path.join(TMP, `r-${++n}`, ".agent-daemon");
   fs.mkdirSync(path.join(root, "memory"), { recursive: true });
@@ -32,6 +32,12 @@ function fullRun() {
     for (const p of [A, B]) {
       fs.mkdirSync(path.join(root, "memory", store, p), { recursive: true });
       fs.writeFileSync(path.join(root, "memory", store, p, "2026-12.jsonl"), `{"t":"${MARK}"}\n`);
+    }
+  }
+  for (const store of DIR_STORES) {
+    for (const p of [A, B]) {
+      fs.mkdirSync(path.join(root, "memory", store, p), { recursive: true });
+      fs.writeFileSync(path.join(root, "memory", store, p, "SKILL.md"), `${MARK}\n`);
     }
   }
   // The user's switches and their epoch, as a settings write leaves them (their content does not matter here).
@@ -104,8 +110,8 @@ test("a store folder that pack code names is in the list: found by scanning src/
   assert.deepEqual(unlisted, [], "pack code names a place under memory/, state/ or hooks/ that packs/stores.mjs does not list");
   // each pack declares its stores in its index; one that is not in the list fails here (empty until the packs land)
   for (const p of PACKS) for (const id of p.stores ?? []) assert.ok(listed.has(typeof id === "string" ? id : id?.id), `${p.name} declares store ${JSON.stringify(id)}`);
-  // and the listed stores are exactly those store.mjs can write
-  assert.deepEqual([...listed].sort(), [...Object.keys(RECORD_STORES), ...LOG_STORES].sort());
+  // and the listed stores are exactly those store.mjs names
+  assert.deepEqual([...listed].sort(), [...Object.keys(RECORD_STORES), ...LOG_STORES, ...DIR_STORES].sort());
 });
 
 test("a full run leaves nothing under the root that the list does not cover (found on disk, not built from the lists)", async () => {
@@ -132,7 +138,7 @@ test("footprint: what a full run of the real writers leaves under the root is ex
   for (const dir of ["memory", "hooks", "state"]) for (const e of fs.readdirSync(path.join(root, dir))) made.push(`${dir}/${e}`);
   assert.deepEqual(made.sort(), [...exportExcluded()].sort(), "every path a full run creates is excluded from export, and every excluded path is created");
   assert.deepEqual([...uninstallLeftovers(root)].sort(), made.sort(), "and the uninstall report names each of them");
-  assert.equal(PACK_STORES.length, Object.keys(RECORD_STORES).length + LOG_STORES.length);
+  assert.equal(PACK_STORES.length, Object.keys(RECORD_STORES).length + LOG_STORES.length + DIR_STORES.length);
 });
 
 test("export: the destination of an export may not be a pack store, the key, the settings or anything below them; links do not hide it", () => {

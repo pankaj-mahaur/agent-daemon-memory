@@ -1,0 +1,95 @@
+{
+  "also": [],
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a repository needs one short page of what must never break: critical rules, hands-off paths, what a push deploys, actions that wait for a yes, and the command that confirms it.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "repo-guardrails-card",
+  "keywords": [
+    "guardrails",
+    "must never break",
+    "one screen",
+    "push deploys production",
+    "hands-off list",
+    "critical rules",
+    "plan first",
+    "done check",
+    "agent rules"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "full written engineering standards",
+      "use": "project-engineering-standards"
+    },
+    {
+      "text": "a pre-commit list built from past mistakes",
+      "use": "pitfall-checklist"
+    },
+    {
+      "text": "the instruction file with commands and conventions",
+      "use": "instruction-file"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "35bec0da"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "standards-and-pitfalls",
+  "summary": "A one-screen card of what must never break in a repository. Use when agents change it.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Repo guardrails card",
+  "use_when": [
+    "agents keep touching files or behaviour in a repository that must not change",
+    "nobody has written down that a push to some branch deploys straight to production",
+    "you want the hard limits and the check that confirms them boiled down to one screen",
+    "a project needs a short list of what to ask before doing"
+  ],
+  "version": 1
+}

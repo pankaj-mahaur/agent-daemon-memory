@@ -1,0 +1,94 @@
+{
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when your project has no code: a shop or small business to set up or market, or piles of documents, spreadsheets, photos and videos to sort out. A few questions, then a short context card.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "field-intake",
+  "keywords": [
+    "no code",
+    "online shop",
+    "small business",
+    "market my shop",
+    "sort out my folders",
+    "paperwork",
+    "documents and sheets",
+    "photos and videos",
+    "what should i do first",
+    "where do i start"
+  ],
+  "kind": "skill",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "studying a code project",
+      "use": null
+    },
+    {
+      "text": "the general interview about how you work",
+      "use": null
+    },
+    {
+      "text": "campaign or launch planning, or writing one piece of copy",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "e1ab8e90"
+    ],
+    "origin": "adapted",
+    "parents": 5,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "find",
+  "summary": "Starting setup for a business or file collection with no code. Use when you begin.",
+  "tags": {
+    "field": [
+      "marketing",
+      "media",
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Non-code project setup",
+  "use_when": [
+    "you are not building software: you run a shop, studio or small business and want help setting it up or marketing it",
+    "your paperwork, spreadsheets, photos or videos are a mess and need organising around your goals",
+    "you have files but no code and ask where to start",
+    "a photo or document collection is being treated like a software repository"
+  ],
+  "version": 1
+}

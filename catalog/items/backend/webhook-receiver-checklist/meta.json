@@ -1,0 +1,108 @@
+{
+  "also": [],
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when building, reviewing or debugging a webhook endpoint: signature over the raw body, replay window, fast 2xx, duplicates, ordering and tests with recorded events.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "raw body needed; 5 minute default tolerance; retries up to three days in live mode; duplicates and no ordering guarantee",
+        "url": "https://docs.stripe.com/webhooks"
+      },
+      {
+        "facts": "2xx within 10 seconds; X-GitHub-Delivery is kept on redelivery",
+        "url": "https://docs.github.com/en/webhooks/using-webhooks/best-practices-for-using-webhooks"
+      },
+      {
+        "facts": "failed deliveries are not redelivered automatically",
+        "url": "https://docs.github.com/en/webhooks/using-webhooks/handling-failed-webhook-deliveries"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "pages read 2026-12-25",
+        "what": "Stripe webhooks documentation"
+      },
+      {
+        "range": "pages read 2026-12-25",
+        "what": "GitHub webhooks documentation"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "webhook-receiver-checklist",
+  "keywords": [
+    "webhook",
+    "signature verification",
+    "raw body",
+    "duplicate events",
+    "idempotent handler",
+    "replay protection",
+    "retries"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "sending webhooks from your own service",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "f66886a1"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "services",
+  "summary": "Checks for an endpoint that receives webhooks. Use when building or reviewing a handler.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Webhook receiver checklist",
+  "use_when": [
+    "you are adding an endpoint that another service calls with events",
+    "webhook signature checks fail or the same event is handled twice",
+    "you are reviewing a handler before it goes live"
+  ],
+  "version": 1
+}

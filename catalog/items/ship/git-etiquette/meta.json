@@ -1,0 +1,103 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[trigger] Description and found-by words reworded; body rewritten with new sections; tidy-up limited to your own files.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "listed",
+  "description": "Use for any commit, branch or push: look first, message-only by default, commit only on a go, stage files by name, hand you the push command, say what is committed and pushed.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "git-etiquette",
+  "keywords": [
+    "write a commit message",
+    "commit this",
+    "save my work in git",
+    "start a new branch",
+    "branch naming",
+    "unrelated changes",
+    "only commit these files",
+    "push my code",
+    "contribute to a team",
+    "is it pushed yet",
+    "which branch"
+  ],
+  "kind": "skill",
+  "needs": [
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "undoing a mistake",
+      "use": "git-accident-recovery"
+    },
+    {
+      "text": "worktree housekeeping",
+      "use": "worktree-lifecycle"
+    },
+    {
+      "text": "choosing a branching model or commit convention",
+      "use": "git-branching-and-commits"
+    },
+    {
+      "text": "committing and then deploying, each step on its own yes",
+      "use": "commit-ship"
+    },
+    {
+      "text": "a standing rule that every git write needs permission",
+      "use": "git-write-gates"
+    }
+  ],
+  "params": [],
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "68f1ce32"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "git-and-worktrees",
+  "summary": "Start a branch, write a commit message, commit and push the right way. Use when saving work in git.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Git etiquette: clean commits, branches and pushes",
+  "use_when": [
+    "you start a new branch for a new feature, ticket or bugfix and want it done the right way, with a good name",
+    "you say commit this, save or check in my work, or only want a commit message or wording for these changes",
+    "you contribute or push to a repository other people use, without a messy history, unrelated files, debug code or secrets",
+    "you ask which branch you are on, what is not committed yet, whether it is pushed, or what command pushes it"
+  ],
+  "version": 2
+}

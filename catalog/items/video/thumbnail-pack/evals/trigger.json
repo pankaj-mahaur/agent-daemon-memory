@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "thumbnail-pack",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "make me three thumbnail options for my new YouTube video",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "write a prompt for an AI image model to make a wide website banner",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "image-prompt-director"
+  },
+  {
+   "id": "f2",
+   "q": "the episode is edited and now it needs a cover image that makes people stop scrolling",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "describe a cinematic hero illustration for the image generator with lighting and lens details",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "image-prompt-director"
+  },
+  {
+   "id": "f3",
+   "q": "give me a few different takes on the preview picture, each with its own hook and layout",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "pick a consistent palette and fonts that all my channel covers should follow",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "thumbnail-theme"
+  },
+  {
+   "id": "f4",
+   "q": "check whether the text on my existing cover can still be read when it is tiny",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "lock the colours and type style for our channel so every upload looks related",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "thumbnail-theme"
+  },
+  {
+   "id": "f5",
+   "q": "nobody can read the words on my post cover in the profile grid",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "record our brand voice, logo usage and colors in one profile",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "brand-profile"
+  },
+  {
+   "id": "f6",
+   "q": "my videos get impressions but hardly any clicks and the cover looks like mush on a phone",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "brief the product photos we need for the store listing",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "product-image-brief"
+  },
+  {
+   "id": "f7",
+   "q": "I want a cover for this reel that is clear at a glance and worth testing against alternatives",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n7",
+   "q": "turn this long video into short vertical clips with good openings",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "footage-edit"
+  },
+  {
+   "id": "f8",
+   "q": "video cover variants",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n8",
+   "q": "write opening hook lines and a script outline for a creator style ad",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ugc-hook-skeletons"
+  },
+  {
+   "id": "f9",
+   "q": "okay so I just finished the video about home espresso and um I need some covers for it with big readable text",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n9",
+   "q": "add captions to the video before I publish it",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "caption-pass"
+  },
+  {
+   "id": "f10",
+   "q": "create thumbnail variations for this tutorial using a frame from the footage",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "produce a whole video from my idea, including script and visuals",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "video-pipeline"
+  }
+ ]
+}

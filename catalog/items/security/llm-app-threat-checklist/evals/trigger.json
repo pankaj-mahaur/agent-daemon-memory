@@ -1,0 +1,12 @@
+{"schema": 1, "item": "llm-app-threat-checklist", "cases": [
+  {"id": "f1", "q": "We are about to ship a chatbot backed by a language model, what security threats should I check", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "A user pasted some text and our assistant started ignoring its setup and revealing internal details", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Review the login, session and authorization code of our web app for common mistakes", "expect": "not", "style": "near-miss", "competitor": "web-app-security-patterns"},
+  {"id": "f3", "q": "My AI agent just got a tool that can send email, how could someone trick it into misusing that", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Audit the settings, hooks and tool servers of my coding assistant for risky permissions", "expect": "not", "style": "near-miss", "competitor": "agent-config-audit"},
+  {"id": "f4", "q": "I want to be sure nobody can run up a huge bill by abusing the model calls in our product", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "prompt injection ship checklist", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "A new advisory names a library we depend on, work out whether we are affected", "expect": "not", "style": "near-miss", "competitor": "security-advisory-triage"},
+  {"id": "f6", "q": "so our bot now reads web pages people send it and I am worried what could leak out", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Check our cloud roles and build pipeline for security holes before release", "expect": "not", "style": "paraphrase", "competitor": "cloud-infra-security-checklist"}
+]}

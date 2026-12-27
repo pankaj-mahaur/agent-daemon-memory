@@ -1,0 +1,69 @@
+{
+ "schema": 1,
+ "item": "directory-submissions",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Prepare submissions to startup and software directories for our invoicing tool.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Nobody can find our product on the sites where people browse for AI tools, get us listed.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "review site profile setup",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f4",
+   "q": "We launch next month and I want the drafts and a tracker for all the places that list new products.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f5",
+   "q": "How do we collect our first ratings on a software comparison marketplace profile?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "Our shop does not show up in map results for people nearby, fix that.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "local-seo"
+  },
+  {
+   "id": "f6",
+   "q": "so like I wanna put the app on all those list websites you know for backlinks and people discovering it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "Write cold emails asking bloggers to mention us.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "cold-outreach"
+  },
+  {
+   "id": "f7",
+   "q": "Where should a new developer product be listed, and what text does each listing need?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Which keywords should our site rank for? Build the map of terms to pages.",
+   "expect": "not",
+   "style": "paraphrase",
+   "competitor": "keyword-map"
+  }
+ ]
+}

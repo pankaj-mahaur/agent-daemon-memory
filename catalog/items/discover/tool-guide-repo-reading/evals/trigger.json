@@ -1,0 +1,12 @@
+{"schema": 1, "item": "tool-guide-repo-reading", "cases": [
+  {"id": "f1", "q": "How should I read a GitHub repository I do not have cloned?", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I need to understand how some open source library implements retries, without fetching its files one by one.", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Search my own notes and markdown files on this machine for the old decision.", "expect": "not", "style": "near-miss", "competitor": "tool-guide-local-search"},
+  {"id": "f3", "q": "Pulling files individually from that remote project burns call after call and I still cannot search across them.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "pack and search remote repo", "expect": "find", "style": "terse"},
+  {"id": "n2", "q": "Look up recent articles on the web comparing these two frameworks.", "expect": "not", "style": "near-miss", "competitor": "tool-guide-web-search"},
+  {"id": "f5", "q": "um here are a few repo links, have a look through them and tell me how they handle auth", "expect": "find", "style": "dictated"},
+  {"id": "n3", "q": "Build a knowledge graph of this codebase and ask how modules connect.", "expect": "not", "style": "near-miss", "competitor": "tool-guide-corpus-graph"},
+  {"id": "f6", "q": "I want to find the relevant lines in someone else's codebase cheaply.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "I just cloned the project; run the first pass checks on its layout, build and tests.", "expect": "not", "style": "near-miss", "competitor": "repo-recon-checklist"}
+]}

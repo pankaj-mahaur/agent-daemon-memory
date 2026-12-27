@@ -1,0 +1,87 @@
+{
+  "category": "video",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a video or screen needs a motion plan: a table per element with trigger, movement, timing, easing and what reduced motion shows, checked on playback.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read the guidance against current practice and drop what no longer holds"
+  },
+  "gate": [],
+  "id": "motion-spec",
+  "keywords": [
+    "motion spec",
+    "animation table",
+    "easing and duration",
+    "reduced motion",
+    "animation plan",
+    "transition spec"
+  ],
+  "kind": "workflow",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "learning the principles of good movement",
+      "use": "motion-principles"
+    },
+    {
+      "text": "defining shared duration and easing token values",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "5da230a0"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "video-craft",
+  "summary": "Per-element motion table with timing, easing and reduced motion. Use when a video or screen must move.",
+  "tags": {
+    "field": [
+      "design"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Motion spec",
+  "use_when": [
+    "turning a storyboard or layout into motion an animator or developer can build",
+    "a sequence feels busy or unreadable and needs one planned order of movement"
+  ],
+  "version": 1
+}

@@ -1,0 +1,99 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a skill that lives in one repository should work in all your projects or be shared with your team. Checks the evidence, removes project and private detail, tests it, or says not yet.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "skill-promotion",
+  "keywords": [
+    "project skill to global",
+    "user-level skill",
+    "use in all projects",
+    "other repos",
+    "share with team",
+    "reuse a skill",
+    "promote",
+    "make generic",
+    "move skill"
+  ],
+  "kind": "skill",
+  "links": {
+    "pairs_with": [
+      "skill-evals",
+      "skill-repair"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "writing a new skill from nothing",
+      "use": null
+    },
+    {
+      "text": "building only the test cases for a skill",
+      "use": "skill-evals"
+    },
+    {
+      "text": "fixing a broken skill",
+      "use": "skill-repair"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "c2f9884d"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "skill-authoring",
+  "summary": "Make a one-project skill usable everywhere or by others. Use when another repo needs it.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Skill promotion",
+  "use_when": [
+    "a skill from one project proved useful and you want it in your other repositories too",
+    "you want a project-level skill moved to your personal, user-wide skills folder so it loads everywhere",
+    "you want a teammate or colleague to be able to use one of this repository's skills",
+    "a local skill has project-specific paths and names that must be made generic before reuse"
+  ],
+  "version": 1
+}

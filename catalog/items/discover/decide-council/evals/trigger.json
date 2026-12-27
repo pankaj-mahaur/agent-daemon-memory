@@ -1,0 +1,22 @@
+{"schema": 1, "item": "decide-council", "cases": [
+  {"id": "f1", "q": "Convene a council on whether we should rewrite the billing module or patch it.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Check this pull request and tell me whether the retry logic is correct before I merge it.", "expect": "not", "style": "near-miss", "competitor": "code-reviewer"},
+  {"id": "f2", "q": "I keep going back and forth between these two approaches and neither one clearly wins.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Design the architecture for a notification service from scratch and lay out how the pieces connect.", "expect": "not", "style": "near-miss", "competitor": "planning-method"},
+  {"id": "f3", "q": "I want several independent viewpoints to argue this choice out before I commit to one.", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Score these four hosting options against cost, speed and effort in a weighted table.", "expect": "not", "style": "near-miss", "competitor": "option-matrix"},
+  {"id": "f4", "q": "Help me reach a confident go or no-go on launching the beta next week.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Interview me with hard questions about my plan until every gap in it is exposed.", "expect": "not", "style": "near-miss", "competitor": "grill"},
+  {"id": "f5", "q": "second opinion please", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "Build a quick throwaway experiment to see whether this library can even stream large files.", "expect": "not", "style": "near-miss", "competitor": "spike"},
+  {"id": "f6", "q": "okay so um we have three ways to do the sync thing and they all seem fine and I just cannot pick can you weigh it up properly", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "Question me about which framework and database to use for my new project.", "expect": "not", "style": "near-miss", "competitor": "stack-decision-grill"},
+  {"id": "f7", "q": "We have been talking ourselves into the queue option all along, have someone push back hard before we lock it.", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "Look over the current system design and tell me where its weak points are.", "expect": "not", "style": "near-miss", "competitor": "architecture-review"},
+  {"id": "f8", "q": "I think this chat already tilted toward one answer and I no longer trust that it is balanced.", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "Try to disprove the statement that our cache makes the page twice as fast.", "expect": "not", "style": "near-miss", "competitor": "claim-breaker"},
+  {"id": "f9", "q": "Get three people who care about very different things to weigh in on moving off the monolith.", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "Write the implementation steps for adding dark mode to the settings screen.", "expect": "not", "style": "direct", "competitor": "plan-short"},
+  {"id": "f10", "q": "I have two architecture drafts written already, help me choose which one to go with.", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "Find out what has been published about event sourcing and summarise it with sources.", "expect": "not", "style": "near-miss", "competitor": "research"}
+]}

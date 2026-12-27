@@ -1,0 +1,22 @@
+{"schema": 1, "item": "authorised-use-gate", "cases": [
+  {"id": "f1", "q": "check I am allowed to take this program apart before you start", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "review the login code in my pull request for injection holes", "expect": "not", "competitor": "security-pass", "style": "near-miss"},
+  {"id": "f2", "q": "someone sent me an installer and asked me to find out what it does inside", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "is it fine to poke at this vendor's live server to see how it responds", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "before pulling apart the firmware of this router, confirm whose it is and what we may touch", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "an API key got committed to our repository, help me rotate it and clean up", "expect": "not", "competitor": "secret-leak-response", "style": "near-miss"},
+  {"id": "f5", "q": "I was about to run scans against a host and nobody can say who owns it", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "a new advisory names one of our packages, work out whether we are affected", "expect": "not", "competitor": "security-advisory-triage", "style": "near-miss"},
+  {"id": "f6", "q": "the client lab gave only a vague email and I am unsure which systems are fair game", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "write up a report to send a vendor about the flaw I found in their product", "expect": "not", "competitor": "responsible-disclosure-playbook", "style": "near-miss"},
+  {"id": "f7", "q": "keep our reverse engineering sessions on legal ground, with clear limits agreed first", "expect": "find", "style": "goal"},
+  {"id": "n5", "q": "sketch the threats against the upload feature we are designing", "expect": "not", "competitor": "threat-model-lite", "style": "near-miss"},
+  {"id": "f8", "q": "permission check before decompiling", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "can we ship this library given what its licence says", "expect": "not", "competitor": "licence-and-provenance", "style": "near-miss"},
+  {"id": "f9", "q": "um so i want to decompile this android app can you first see if thats okay", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "our server seems to have been broken into, what do we do first", "expect": "not", "competitor": "compromise-response", "style": "near-miss"},
+  {"id": "n8", "q": "go through the mobile app we built and check how it stores tokens", "expect": "not", "competitor": "mobile-app-security-checklist", "style": "near-miss"},
+  {"id": "n9", "q": "check our whole web project for security weaknesses and rank what you find", "expect": "not", "competitor": "security-audit", "style": "near-miss"},
+  {"id": "f10", "q": "we want to watch how a desktop client talks to its backend, verify we have the right to", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "upgrade old dependencies and prune the ones nobody uses", "expect": "not", "competitor": "dependency-hygiene", "style": "goal"}
+]}

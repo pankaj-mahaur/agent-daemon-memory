@@ -1,0 +1,12 @@
+{"schema": 1, "item": "search-first-ecosystems", "cases": [
+  {"id": "f1", "q": "I found three npm packages for parsing dates; which signals should I compare before adopting one?", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Before I write a retry helper, check whether something that already does this exists.", "expect": "not", "style": "near-miss", "competitor": "search-first"},
+  {"id": "f2", "q": "On PyPI now, how do I judge whether a candidate is healthy enough to depend on?", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Scan the packages we already use for known vulnerabilities and outdated versions.", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+  {"id": "f3", "q": "The last library we pulled from the registry turned out to be abandoned, so help me vet this one.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Map which features rival products offer that ours does not.", "expect": "not", "style": "direct", "competitor": "competitor-surface-map"},
+  {"id": "f4", "q": "I want to pick a solid Rust crate for CSV handling rather than the first search hit.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Our web bundle got too big after adding a charting package.", "expect": "not", "style": "near-miss", "competitor": "bundle-size-budget"},
+  {"id": "f5", "q": "compare crates or gems", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "so I am looking at the package registry and there are like four options, what should I check on each", "expect": "find", "style": "dictated"}
+]}

@@ -1,0 +1,17 @@
+{"schema": 1, "item": "experiment-backlog", "cases": [
+  {"id": "f1", "q": "Set up a ranked backlog of growth experiments for our team.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "We have dozens of test ideas in chats and docs and no idea which to run first.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "Someone keeps proposing things we already tried last year because nobody remembers how they went.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "I want us to ship a couple of tests every two weeks without reinventing the process each time.", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "Help me work out the hypothesis, sample size and success metric for one checkout button test.", "expect": "not", "style": "near-miss", "competitor": "experiment-plan"},
+  {"id": "f5", "q": "Score all these marketing ideas against each other and keep a log of what each trial taught us.", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "okay we brainstormed like forty things to try, can you help me put them in order and keep track of them over time", "expect": "find", "style": "dictated"},
+  {"id": "n2", "q": "Work out at which step between visit and purchase we are losing the most people.", "expect": "not", "style": "near-miss", "competitor": "funnel-diagnosis"},
+  {"id": "n3", "q": "I am just listing some future feature work, record it for later and do not build anything.", "expect": "not", "style": "near-miss", "competitor": "backlog-grooming"},
+  {"id": "n4", "q": "Explain the difference between RICE and ICE scoring, just as background.", "expect": "not", "style": "near-miss", "competitor": "prioritization-methods"},
+  {"id": "f7", "q": "growth test queue", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "design one test for the new signup headline, including how long to run it", "expect": "not", "style": "near-miss", "competitor": "experiment-plan"},
+  {"id": "f8", "q": "we need one place that says what we try next and what we already learned", "expect": "find", "style": "paraphrase"},
+  {"id": "f9", "q": "help me get a regular cadence of A/B testing going so ideas stop piling up", "expect": "find", "style": "goal"},
+  {"id": "f10", "q": "last quarter we reran a test that had already failed, how do we stop that happening", "expect": "find", "style": "symptom"}
+]}

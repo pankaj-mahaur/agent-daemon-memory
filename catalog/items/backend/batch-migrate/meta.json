@@ -1,0 +1,97 @@
+{
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when the same change must be made to all callers, imports or handlers, about 5 to 24 files. Plans units, tries three first, isolates each, retries failures alone and integrates in order.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "batch-migrate",
+  "keywords": [
+    "batch migration",
+    "bulk change",
+    "codemod",
+    "update all callers",
+    "old import path",
+    "deprecated",
+    "removed function",
+    "signature change",
+    "rename across files",
+    "switch every file",
+    "subagents",
+    "worktrees"
+  ],
+  "kind": "workflow",
+  "needs": [
+    "subagents",
+    "shell",
+    "git",
+    "worktrees"
+  ],
+  "not_for": [
+    {
+      "text": "parts that differ from each other and own different files",
+      "use": null
+    },
+    {
+      "text": "changing a database schema",
+      "use": null
+    },
+    {
+      "text": "restructuring code while keeping its behaviour",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "82d02f9f"
+    ],
+    "origin": "adapted",
+    "parents": 6,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "data",
+  "summary": "Apply one identical change across many files in a controlled pass. Use when 5 to 24 files or callers must all be switched from an old name, import path or signature to a new one.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Batch migrate",
+  "use_when": [
+    "every caller has to move off a deprecated function or logger to the new one",
+    "a library upgrade removed a function and many files fail with the same error",
+    "an old import path is used all over and each one must be switched",
+    "one API signature change applies to all the route handlers"
+  ],
+  "version": 1
+}

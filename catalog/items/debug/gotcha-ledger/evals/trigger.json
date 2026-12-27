@@ -1,0 +1,22 @@
+{"schema": 1, "item": "gotcha-ledger", "cases": [
+  {"id": "f1", "q": "Give me a file format where we can log each surprising trap in this repo with its cause and fix.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "We keep relearning the same weird quirks of this codebase. I want one running document that records them.", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "Set up a place where anyone who loses an hour to something odd writes it down for the next person.", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "Make a skeleton for a running list of pitfalls: what you saw, why it happened, how to avoid it.", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "Third time this month someone burned half a day on the same config quirk because nobody noted it anywhere.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "A teammate just hit the same strange build behaviour I solved in spring, and my fix lives only in my head.", "expect": "find", "style": "symptom"},
+  {"id": "f7", "q": "I want new people on the project to avoid the traps we already fell into.", "expect": "find", "style": "goal"},
+  {"id": "f8", "q": "known pitfalls log template", "expect": "find", "style": "terse"},
+  {"id": "f9", "q": "okay so um I want like a little notebook file in the repo where we jot down the weird stuff that bit us", "expect": "find", "style": "dictated"},
+  {"id": "f10", "q": "Draft an empty register for the non-obvious things that have caught us out, so entries all look alike.", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "We are reviewing code and need one table that tracks each issue found, its severity and whether it is closed.", "expect": "not", "style": "near-miss", "competitor": "findings-ledger"},
+  {"id": "n2", "q": "Record what each overnight agent run did, how long it took and how it ended.", "expect": "not", "style": "near-miss", "competitor": "audit-every-attempt"},
+  {"id": "n3", "q": "Before I set up this Node project on Windows, what problems usually show up and how do I recover?", "expect": "not", "style": "near-miss", "competitor": "windows-node-dev-gotchas"},
+  {"id": "n4", "q": "What shape should a single lesson note have so the memory can find it again later?", "expect": "not", "style": "near-miss", "competitor": "lesson-note-shape"},
+  {"id": "n5", "q": "Give me a ready set of common cross-project pitfalls to preload into a brand new project.", "expect": "not", "style": "near-miss", "competitor": "cross-project-lessons-seed"},
+  {"id": "n6", "q": "The build passes locally but the integrated app breaks. What are the usual build and integration pitfalls?", "expect": "not", "style": "near-miss", "competitor": "build-gotchas"},
+  {"id": "n7", "q": "I need a list of every helper script in the repo, who runs it and whether it is still used.", "expect": "not", "style": "near-miss", "competitor": "script-ledger"},
+  {"id": "n8", "q": "Write up this crash as a report with steps to reproduce so the team can fix it.", "expect": "not", "style": "near-miss", "competitor": "bug-report"},
+  {"id": "n9", "q": "I want to stop for today and leave a note so tomorrow's session picks up where I left off.", "expect": "not", "style": "goal", "competitor": "handoff-notes"},
+  {"id": "n10", "q": "Turn the commits since the last tag into release notes our users can read.", "expect": "not", "style": "direct", "competitor": "write-release-notes"}
+]}

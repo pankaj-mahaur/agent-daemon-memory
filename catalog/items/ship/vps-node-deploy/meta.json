@@ -1,0 +1,102 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a Node or Next.js app on one server behind a reverse proxy must be shipped, rolled back or fixed after a deploy. Release folders, health-checked switch and triage by HTTP status.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120
+  },
+  "id": "vps-node-deploy",
+  "keywords": [
+    "vps",
+    "nextjs",
+    "nginx",
+    "pm2",
+    "systemd",
+    "502",
+    "rollback"
+  ],
+  "kind": "skill",
+  "links": {
+    "pairs_with": [
+      "deploy-safely",
+      "atomic-release-script",
+      "windows-node-dev-gotchas",
+      "ship-it",
+      "rollout-strategy-picker",
+      "deploy-facts"
+    ],
+    "requires": [
+      "server-ops-safety"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "choosing a rollout strategy",
+      "use": "rollout-strategy-picker"
+    },
+    {
+      "text": "setting up a CI pipeline",
+      "use": "ci-pipeline-starter"
+    },
+    {
+      "text": "putting the app in containers",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "9504db58"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "deploy",
+  "summary": "Deploy, roll back and fix a Node app on one server. Use when it runs behind a reverse proxy.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship",
+      "operate"
+    ],
+    "scope": "stack",
+    "stack": [
+      "node",
+      "nextjs"
+    ]
+  },
+  "tier": "curated",
+  "title": "Node deploy on one server",
+  "use_when": [
+    "a Node or Next.js app has to be deployed to a single server",
+    "the site returns 502 or 525 after a deploy or restart",
+    "a release on the server has to be rolled back",
+    "an env value or proxy setting on that server has to change"
+  ],
+  "version": 1
+}

@@ -1,0 +1,99 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you want to cut, tag or ship a version, or ask what goes into the next release. Three gates, a one-screen GO or NO-GO, then a stop.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "release-cut",
+  "keywords": [
+    "cut a release",
+    "version bump",
+    "git tag",
+    "changelog",
+    "semver",
+    "go no-go",
+    "hotfix",
+    "release checklist"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "shell",
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "deploying a build to servers",
+      "use": null
+    },
+    {
+      "text": "a routine push that releases nothing",
+      "use": null
+    },
+    {
+      "text": "only rewriting release notes for readers",
+      "use": null
+    }
+  ],
+  "params": [
+    "default branch",
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "27602ee2"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "release",
+  "summary": "Notes, verification and whole-range diff review, then GO or NO-GO. Use when releasing.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Cut a release",
+  "use_when": [
+    "you want to cut, prepare or ship a release or tag a version",
+    "you ask what is going into the next release and which version number it should get",
+    "a hotfix on a released version has to go out as a patch"
+  ],
+  "version": 1
+}

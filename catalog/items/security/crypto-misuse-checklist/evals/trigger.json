@@ -1,0 +1,12 @@
+{"schema": 1, "item": "crypto-misuse-checklist", "cases": [
+  {"id": "f1", "q": "review this code for cryptography mistakes", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "we generate password reset tokens with the ordinary random function and hash passwords with a fast digest", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "audit this smart contract for reentrancy and other on chain traps", "expect": "not", "style": "near-miss", "competitor": "web3-security-pitfalls"},
+  {"id": "f3", "q": "look over how we encrypt, sign and verify things in case we are using the primitives wrongly", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "check our forms and endpoints for injection, cross site scripting and broken access control", "expect": "not", "style": "near-miss", "competitor": "web-app-security-patterns"},
+  {"id": "f4", "q": "I want our token verification to be safe against forgery", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "our TLS certificate and API keys expire at some point, warn me before a job fails because of it", "expect": "not", "style": "near-miss", "competitor": "credential-expiry-preflight"},
+  {"id": "f5", "q": "IV reuse and JWT pitfalls", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "so we wrote our own little encryption thing and I want to know if the way we check the signature is wrong", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "this input validation pattern hangs on long strings, is it vulnerable to backtracking", "expect": "not", "style": "near-miss", "competitor": "regex-redos-checks"}
+]}

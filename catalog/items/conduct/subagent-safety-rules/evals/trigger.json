@@ -1,0 +1,90 @@
+{
+ "schema": 1,
+ "item": "subagent-safety-rules",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "i'm going to fan this out to five subagents, what should they never be allowed to do",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "split this feature into parallel work packages with no overlapping files",
+   "expect": "not",
+   "style": "near-miss", "competitor": "wave-dispatch"
+  },
+  {
+   "id": "f2",
+   "q": "the background worker says all tests pass, can i trust that?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n2",
+   "q": "set up git worktrees for each branch",
+   "expect": "not",
+   "style": "near-miss", "competitor": "git-branching-and-commits"
+  },
+  {
+   "id": "f3",
+   "q": "write the limits to put in a brief before i spawn helpers",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n3",
+   "q": "which model and effort should this subagent use",
+   "expect": "not",
+   "style": "near-miss", "competitor": "model-tier-routing"
+  },
+  {
+   "id": "f4",
+   "q": "start some background agents to clean up the repo, keep them from doing damage",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n4",
+   "q": "review my pull request for bugs",
+   "expect": "not",
+   "style": "near-miss", "competitor": "fresh-eyes-review"
+  },
+  {
+   "id": "f5",
+   "q": "one of my agents deleted a branch on its own, how do i stop workers doing that",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n5",
+   "q": "limit the memory of my background job worker process in production",
+   "expect": "not",
+   "style": "direct", "competitor": "server-ops-safety"
+  },
+  {
+   "id": "f6",
+   "q": "how much of what the subagent reported should i believe before i merge",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n6",
+   "q": "add rate limiting to the queue workers",
+   "expect": "not",
+   "style": "direct", "competitor": "error-handling-patterns"
+  },
+  {
+   "id": "f7",
+   "q": "launch parallel workers for this refactor safely",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f8",
+   "q": "my delegated agent claims it fixed the bug, what do i check",
+   "expect": "find",
+   "style": "direct"
+  }
+ ]
+}

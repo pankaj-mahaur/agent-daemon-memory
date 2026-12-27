@@ -1,0 +1,16 @@
+{"schema": 1, "item": "registry-entry-contract", "cases": [
+  {"id": "f1", "q": "Add a new entry to the typed registry of export formats", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Rename a response field and update the fixtures and every consumer of the shared type", "expect": "not", "style": "near-miss", "competitor": "contract-change"},
+  {"id": "f2", "q": "I added a plan type to the list but one screen shows a blank label and the server rejects it", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Design the shape of a new endpoint for listing invoices", "expect": "not", "style": "near-miss", "competitor": "api-design"},
+  {"id": "f3", "q": "We need another allowed value in that closed set and everything that reads it kept in step", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Write a second webhook handler that follows the first one", "expect": "not", "style": "near-miss", "competitor": "clone-pattern"},
+  {"id": "f4", "q": "I want a new provider id to be impossible to half register", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Create a queue handler for sending digests that survives double delivery", "expect": "not", "style": "near-miss", "competitor": "background-job-recipe"},
+  {"id": "f5", "q": "Extend the allow-list of upload kinds and prove that unknown ones are still refused", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Write a skill that lists every file to edit each time we add a saved form", "expect": "not", "style": "near-miss", "competitor": "touchpoint-recipe"},
+  {"id": "f6", "q": "add enum member safely", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "Design the tables and relations for a new booking system", "expect": "not", "style": "near-miss", "competitor": "data-model-design"},
+  {"id": "f7", "q": "okay we are adding one more role to the roles table in code make sure nothing gets missed", "expect": "find", "style": "dictated"},
+  {"id": "f8", "q": "The same list of status strings is typed out in several files and they have drifted apart", "expect": "find", "style": "symptom"}
+]}

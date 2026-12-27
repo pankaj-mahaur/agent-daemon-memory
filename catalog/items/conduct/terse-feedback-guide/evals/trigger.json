@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "terse-feedback-guide",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "the person just replied with only the word no, what am I supposed to do now",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "how should very short reactions like ok, again or ugh be read",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "clean up my rambling voice transcript into readable text",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "dictation-edit"
+  },
+  {
+   "id": "f3",
+   "q": "they sent three angry words about my work and I cannot tell what they want changed",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "one word reply meaning",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n2",
+   "q": "here is a long list of review comments, organise them and confirm before fixing",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "feedback-intake"
+  },
+  {
+   "id": "f5",
+   "q": "help me stop over-apologising and guessing wrong when someone answers in two words",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f6",
+   "q": "a message just says still broken, how do I decide the next step",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "run a full revision cycle on my brochure with before and after for every note",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "feedback-intake"
+  },
+  {
+   "id": "n4",
+   "q": "write a short note recording where the work stands for the next session",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "handoff-notes"
+  }
+ ]
+}

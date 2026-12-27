@@ -1,0 +1,122 @@
+{
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when choosing an image, video, speech or sound model, or setting its parameters. Job-based picks, iteration order and a card to fill and date.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 90,
+    "sources": [
+      {
+        "facts": "Preview video model shutdown date.",
+        "url": "https://aistudio.google.com/docs/deprecations"
+      },
+      {
+        "facts": "Official page for the video model.",
+        "url": "https://aistudio.google.com/docs/omni"
+      },
+      {
+        "facts": "Official page for speech models.",
+        "url": "https://elevenlabs.io/docs/overview/models"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "2026-12",
+        "what": "Gemini API media models"
+      },
+      {
+        "range": "2026-12",
+        "what": "ElevenLabs speech models"
+      }
+    ],
+    "verify_hint": "recheck shutdown dates, the watermark note and the official page addresses"
+  },
+  "id": "gen-model-notes",
+  "keywords": [
+    "generation model",
+    "image model",
+    "video model",
+    "text to speech",
+    "lip sync",
+    "seed",
+    "model id"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "media-spend-plan",
+      "image-prompt-director",
+      "video-prompt-director",
+      "vendor-install-cards",
+      "tts-voiceover-craft"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "writing the prompt for a still image",
+      "use": "image-prompt-director"
+    },
+    {
+      "text": "writing the prompt for a video clip",
+      "use": "video-prompt-director"
+    },
+    {
+      "text": "pricing and tracking a paid run",
+      "use": "media-spend-plan"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "226844b1"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "ai-generation",
+  "summary": "Pick media generation models by job, with a card to fill. Use when choosing or calling one.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [
+      "dataset"
+    ],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Generation model notes",
+  "use_when": [
+    "you are choosing which image, video, speech or sound model fits a job",
+    "you need to know which settings to check before calling a generation model",
+    "a generation model id or limit you remember may be out of date"
+  ],
+  "version": 1
+}

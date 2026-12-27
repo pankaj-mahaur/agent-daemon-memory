@@ -1,0 +1,12 @@
+{"schema": 1, "item": "web-perf-harness", "cases": [
+  {"id": "f1", "q": "write a Playwright script that measures scroll smoothness with real wheel input", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "my animated landing page janks on scroll but jumping to the offset in tests shows nothing", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "review my keyframes and tell me which animated properties cause layout", "expect": "not", "style": "near-miss", "competitor": "web-animation-perf-rules"},
+  {"id": "f3", "q": "I want repeatable frame timing numbers for a page the way a visitor uses it", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "run a full speed pass over the site and fix images, bundles and fonts", "expect": "not", "style": "near-miss", "competitor": "web-perf-pass"},
+  {"id": "f4", "q": "browser jank probes", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "my images are huge and the first load is slow, optimise the whole site", "expect": "not", "style": "near-miss", "competitor": "web-perf-pass"},
+  {"id": "f5", "q": "How can I tell whether my change really made scrolling smoother, rather than just noise between runs?", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "Frame rate numbers swing wildly every time I time the same page, so I cannot prove the fix helped.", "expect": "find", "style": "symptom"},
+  {"id": "f7", "q": "scroll jank benchmark", "expect": "find", "style": "terse"}
+]}

@@ -1,0 +1,17 @@
+{
+  "about": "a single page React app",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"react\":\"1.0.0\",\"react-dom\":\"1.0.0\"},\"devDependencies\":{\"vite\":\"1.0.0\"}}\n",
+    "index.html": "<div></div>\n",
+    "src/main.jsx": "\n",
+    "src/app.jsx": "\n"
+  },
+  "expect": {
+    "stack": ["html","javascript","node","react","web"],
+    "field": ["software","web"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline", "frontend", "node"]
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when building a landing, launch, signup or event page, or one page that sells a product, app or tool and turns its visitors into signups or email leads. Words are settled before the build.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "verified_against": [
+      {
+        "range": "16",
+        "what": "Next.js image component"
+      }
+    ],
+    "verify_hint": "re-check the Next.js image props and Core Web Vitals limits"
+  },
+  "gate": [],
+  "id": "landing-page-build",
+  "keywords": [
+    "landing page",
+    "one-page site",
+    "signup page",
+    "waitlist",
+    "registration form",
+    "email capture",
+    "event page",
+    "product website",
+    "hero section",
+    "above the fold",
+    "launch page"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "copy-first-pass"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "a multi-page application interface",
+      "use": "ui-build"
+    },
+    {
+      "text": "tracking and event setup",
+      "use": null
+    },
+    {
+      "text": "a search-traffic content program",
+      "use": null
+    },
+    {
+      "text": "only writing or redoing the words of a page",
+      "use": "copy-first-pass"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "035815c5"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "ui-engineering",
+  "summary": "Build one landing page or one-page site, copy first. Use when a page has to sell an offer and collect signups.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Landing page build",
+  "use_when": [
+    "a landing, launch, campaign, signup, event or product page has to be built",
+    "a one-page website has to present an app, tool or service and collect emails or registrations",
+    "the top of the page does not make clear what is sold and the page has to be rebuilt",
+    "a page needs search tags, speed and claim checks before release"
+  ],
+  "version": 1
+}

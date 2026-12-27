@@ -1,0 +1,78 @@
+{
+ "schema": 1,
+ "item": "session-extract",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "i have a folder of agent transcript jsonl files, turn them into digests",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "write a handoff summary of this current session",
+   "expect": "not",
+   "style": "near-miss", "competitor": "session-log"
+  },
+  {
+   "id": "f2",
+   "q": "how many tool calls and errors happened across my past coding sessions",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n2",
+   "q": "transcribe this meeting recording",
+   "expect": "not",
+   "style": "near-miss", "competitor": "caption-pass"
+  },
+  {
+   "id": "f3",
+   "q": "mine old session logs for stats without leaking secrets",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n3",
+   "q": "parse the nginx access logs for request counts",
+   "expect": "not",
+   "style": "near-miss", "competitor": "regex-extractor-hygiene"
+  },
+  {
+   "id": "f4",
+   "q": "parse these transcripts and separate what i typed from tool output",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n4",
+   "q": "close the session and save the learnings",
+   "expect": "not",
+   "style": "near-miss", "competitor": "session-log"
+  },
+  {
+   "id": "f5",
+   "q": "chunk and redact a huge transcript before summarising it",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n5",
+   "q": "search my memory for what we decided last week",
+   "expect": "not",
+   "style": "direct", "competitor": "progress-check"
+  },
+  {
+   "id": "f6",
+   "q": "build a script that extracts counts from claude session files",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n6",
+   "q": "summarise this chat so far",
+   "expect": "not",
+   "style": "direct", "competitor": "progress-check"
+  }
+ ]
+}

@@ -1,0 +1,85 @@
+{
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when text sits on a photo, gradient, tint, video frame or scrim and you need a real contrast number: hide the glyphs, sample the ground per line, and get PASS or FAIL.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "contrast-ground-sampler",
+  "keywords": [
+    "contrast",
+    "text over image",
+    "gradient",
+    "scrim",
+    "hero text",
+    "overlay",
+    "luminance",
+    "wcag 1.4.3"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "choosing contrast roles for a palette of flat colours",
+      "use": "accent-contrast-roles"
+    },
+    {
+      "text": "a whole-page accessibility pass with fixes",
+      "use": "a11y-pass"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "bee98703"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "accessibility",
+  "summary": "Measure text contrast on the painted pixels behind it, with a tested script. Use when text sits on a photo or gradient.",
+  "tags": {
+    "field": [
+      "software",
+      "design"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Contrast on the real ground",
+  "use_when": [
+    "someone asks whether text over an image or gradient meets AA",
+    "a scrim, background or text colour over an image has changed",
+    "a scanner passed or skipped text that looks hard to read"
+  ],
+  "version": 1
+}

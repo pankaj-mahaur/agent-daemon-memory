@@ -1,0 +1,89 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when you want to know what a repository lacks for coding agents. Checks eight setup points and returns a sheet of states, commands for you to type and their undo, changing nothing.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "wire",
+  "keywords": [
+    "project setup",
+    "agent ready",
+    "setup checklist",
+    "repo audit",
+    "backlog file",
+    "project map",
+    "instruction mirror"
+  ],
+  "kind": "preset",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "only writing or fixing the instruction file",
+      "use": "instruction-file"
+    },
+    {
+      "text": "a read-only look at an unfamiliar project",
+      "use": "study"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "614afaf0"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "connect",
+  "summary": "Read-only setup sheet for coding agents. Use when a repository may not be ready.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Wire a repo for agents",
+  "use_when": [
+    "you start a project and want to know what coding agents still lack there",
+    "an existing repository needs a setup check before agents work in it",
+    "you want the setup commands with their undo, to type yourself"
+  ],
+  "version": 1
+}

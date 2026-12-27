@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "id": "writing",
+  "title": "Writing",
+  "summary": "Plan, draft and edit articles, messages and documents so they read in the writer's own voice.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "writing"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "writing": 1
+    },
+    "min": 0.3
+  },
+  "members": [
+    {
+      "id": "content-brief",
+      "why": "agree reader and purpose first",
+      "on_demand": true
+    },
+    {
+      "id": "structure-patterns",
+      "why": "choose order, opening and ending",
+      "on_demand": true
+    },
+    {
+      "id": "edit-sweeps",
+      "why": "edit a draft in six passes"
+    },
+    {
+      "id": "prose-check",
+      "why": "pass or fail text on wording rules",
+      "on_demand": true
+    },
+    {
+      "id": "copy-editor",
+      "why": "flag grammar, clarity and voice problems",
+      "on_demand": true
+    },
+    {
+      "id": "writing-lessons",
+      "why": "avoid faults that got drafts rejected",
+      "on_demand": true
+    },
+    {
+      "id": "article-pipeline",
+      "why": "take a long piece from notes to draft"
+    },
+    {
+      "id": "draft-in-voice",
+      "why": "draft in the sender's voice"
+    },
+    {
+      "id": "stakeholder-message",
+      "why": "write a note to a client or manager"
+    },
+    {
+      "id": "dictation-edit",
+      "why": "clean dictated or rough text"
+    },
+    {
+      "id": "voice-profile",
+      "why": "record the writer's voice from samples",
+      "on_demand": true
+    },
+    {
+      "id": "article-short-run",
+      "why": "write a low-stakes post with one edit",
+      "on_demand": true
+    },
+    {
+      "id": "doc-by-audience",
+      "why": "pick type and length for the reader",
+      "on_demand": true
+    },
+    {
+      "id": "message-shapes",
+      "why": "structure an awkward work message",
+      "on_demand": true
+    },
+    {
+      "id": "plain-language-rewrite",
+      "why": "make hard text plain, facts kept",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

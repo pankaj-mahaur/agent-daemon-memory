@@ -1,0 +1,101 @@
+{
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a video or audio file, or a post caption, must fit a platform's limits or loudness targets: Instagram Reels, YouTube and Shorts, TikTok ads, Spotify, podcast, broadcast.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 90,
+    "sources": [
+      {
+        "facts": "upload container, codecs, bitrates and frame rate",
+        "url": "https://support.google.com/youtube/answer/1722171"
+      },
+      {
+        "facts": "loudness and true peak targets",
+        "url": "https://support.spotify.com/us/artists/article/loudness-normalization/"
+      },
+      {
+        "facts": "Reels file limits and caption limits",
+        "url": "https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media"
+      }
+    ],
+    "verify_hint": "open each source page and confirm the rows before changing the checked dates"
+  },
+  "gate": [],
+  "id": "platform-specs",
+  "keywords": [
+    "video specs",
+    "portrait video",
+    "aspect ratio",
+    "resolution",
+    "allowed duration",
+    "file size limit",
+    "upload rejected",
+    "export settings",
+    "youtube shorts",
+    "tiktok",
+    "lufs",
+    "safe zone"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "e7631ffc"
+    ],
+    "origin": "adapted",
+    "parents": 5,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "media-delivery",
+  "summary": "Video and audio upload limits and export settings by platform. Use when a file must be accepted.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [
+      "dataset"
+    ],
+    "phase": [
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Platform delivery specs",
+  "use_when": [
+    "one video or audio export has to be accepted by every channel or platform it goes to, without errors",
+    "you want to know if a vertical or portrait video is too long or the wrong size for short posts such as reels or Shorts",
+    "an upload is rejected, cropped or turned down in volume and you need the platform's limits",
+    "you are exporting for social media or a streaming service and need the right resolution, ratio and loudness"
+  ],
+  "version": 1
+}

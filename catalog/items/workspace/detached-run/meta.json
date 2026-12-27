@@ -1,0 +1,94 @@
+{
+  "category": "workspace",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a long install, migration or build must survive a dropped connection or tool timeout, or a script will stop for sudo or a login while your shell has no terminal.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "detached-run",
+  "keywords": [
+    "tmux",
+    "setsid",
+    "systemd-run",
+    "long running script",
+    "sudo password prompt",
+    "ssh disconnect",
+    "background job died",
+    "nohup"
+  ],
+  "kind": "skill",
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "commands that finish within the tool's time limit",
+      "use": null
+    },
+    {
+      "text": "changing a live server safely",
+      "use": "server-ops-safety"
+    },
+    {
+      "text": "finding and stopping stray processes",
+      "use": "process-and-port-hygiene"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "7b0f657e"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "local-services",
+  "summary": "Run a long or prompting script so it outlives the tool call. Use when a job takes minutes or hours.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Detached run",
+  "use_when": [
+    "a migration, install, import or build takes many minutes or hours",
+    "a script will ask for sudo, a login or a confirmation and the command tool has no terminal",
+    "a long job on a remote machine must survive a dropped connection"
+  ],
+  "version": 1
+}

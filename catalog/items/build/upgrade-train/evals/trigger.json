@@ -1,0 +1,14 @@
+{"schema": 1, "item": "upgrade-train", "cases": [
+  {"id": "f1", "q": "the update bot opened a pull request bumping our runtime to the next major, take it through properly", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "we are six releases behind on the pinned SDK and need to catch up safely", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "I need a date library, help me decide which one to add and how to pin it", "expect": "not", "style": "near-miss", "competitor": "dependency-hygiene"},
+  {"id": "f3", "q": "last time we bumped the framework all tests passed and production still broke, avoid a repeat", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "a scanner flagged a CVE in one of our images, are we actually affected", "expect": "not", "style": "near-miss", "competitor": "security-advisory-triage"},
+  {"id": "f4", "q": "move the engine version forward in small verified steps, each one easy to roll back", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "bump the protocol version", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "time to tag and publish the next version of our own package, what is going into it", "expect": "not", "style": "near-miss", "competitor": "release-cut"},
+  {"id": "f6", "q": "uh can you move us to the newer language runtime, it has been stuck on the old one for ages", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "untangle this module that does five jobs, the behaviour has to stay exactly the same", "expect": "not", "style": "near-miss", "competitor": "refactor"},
+  {"id": "f7", "q": "plan how to adopt several accumulated core framework releases without one giant risky jump", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "upgrade our web framework to its new major version", "expect": "find", "style": "direct"}
+]}

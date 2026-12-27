@@ -1,0 +1,95 @@
+{
+  "also": [],
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when a study of past agent sessions is about to start, to show what will be read, who receives it, where the results go and how to delete them, and to wait for a clear yes.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 180,
+    "verified_against": [
+      {
+        "range": "2026-12",
+        "what": "Claude Code data usage page"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "study-consent-notice",
+  "keywords": [
+    "consent notice",
+    "session history",
+    "transcript study",
+    "data usage",
+    "privacy"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "session-study",
+      "workflow-interview"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "running the study itself",
+      "use": "session-study"
+    },
+    {
+      "text": "a legal consent form for research on other people",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "b2cdc88e"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "session-study",
+  "summary": "Consent notice for reading your own agent session history. Use when a study is about to start.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Session history study consent notice",
+  "use_when": [
+    "a study of your own past agent sessions is about to start and nothing has been read yet",
+    "you need to tell a person what reading their session logs sends to the model provider"
+  ],
+  "version": 1
+}

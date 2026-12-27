@@ -1,0 +1,12 @@
+{"schema": 1, "item": "design-brief", "cases": [
+  {"id": "f1", "q": "Give me a one page form to write down what this redesign is for before anyone opens the design tool.", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "I need a design brief for a new onboarding screen, with audience, goals and constraints to fill in.", "expect": "find", "style": "direct"},
+  {"id": "f3", "q": "Every mockup round comes back wrong because nobody agreed who the screen is for or what it must achieve.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "I want the designer and me to agree on the problem and the success measure for this dashboard before drawing starts.", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "design brief template", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "okay so before we design the settings page can we get like a sheet where i fill in who uses it and what it has to do", "expect": "find", "style": "dictated"},
+  {"id": "n1", "q": "We are handing over a launch video and image set, write the deliverable, audience, channel and constraints for that campaign asset.", "expect": "not", "style": "near-miss", "competitor": "creative-brief"},
+  {"id": "n2", "q": "Write the one page intent file a drawing tool reads so new screens match our existing brand.", "expect": "not", "style": "near-miss", "competitor": "design-md-template"},
+  {"id": "n3", "q": "Before planning, write down what the project includes and excludes and a measurable goal for done.", "expect": "not", "style": "near-miss", "competitor": "scope-brief"},
+  {"id": "n4", "q": "Nobody has written who this article is for, what it should do, the claim and the sources.", "expect": "not", "style": "near-miss", "competitor": "content-brief"}
+]}

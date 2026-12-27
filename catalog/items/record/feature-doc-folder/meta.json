@@ -1,0 +1,87 @@
+{
+  "also": [],
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a feature spanning interface, backend and state is about to be built and its prep documents need one home. Gives the folder layout and skeletons for plan, spec, contract and states.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "feature-doc-folder",
+  "keywords": [
+    "prep docs",
+    "feature folder",
+    "api contract",
+    "state machine",
+    "visual spec",
+    "before coding"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "one long plan for work built in parts",
+      "use": "plan-file"
+    },
+    {
+      "text": "a product requirements document",
+      "use": "prd"
+    },
+    {
+      "text": "arranging the whole docs folder",
+      "use": "docs-skeleton"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "3a41d66f"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "docs",
+  "summary": "One folder of plan, contract, states and screens per feature. Use when prep docs come before code.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Feature doc folder",
+  "use_when": [
+    "a feature touches interface, backend and state and no code is written yet",
+    "you want all prep documents for one feature in one folder"
+  ],
+  "version": 1
+}

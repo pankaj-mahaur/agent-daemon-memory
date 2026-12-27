@@ -1,0 +1,22 @@
+{"schema": 1, "item": "cold-outreach", "cases": [
+  {"id": "f1", "q": "Help me write a cold email to a potential customer who has never heard of us", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I want to approach a founder I have no connection with and ask for a short call", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "I sent fifty messages to prospects and not a single person answered", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "Someone I contacted last week has gone silent, what do I send next", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "Book first meetings with operations leads at companies that do not know we exist", "expect": "find", "style": "goal"},
+  {"id": "f6", "q": "Draft a first-time note to a podcast host asking to be a guest, we have never spoken", "expect": "find", "style": "paraphrase"},
+  {"id": "f7", "q": "cold email sequence", "expect": "find", "style": "terse"},
+  {"id": "f8", "q": "My prospecting messages get opened but nobody replies, figure out why and redo them", "expect": "find", "style": "symptom"},
+  {"id": "f9", "q": "okay I need to reach out to this person out of the blue and I do not want to sound spammy", "expect": "find", "style": "dictated"},
+  {"id": "f10", "q": "Plan the approach and follow-ups for contacting strangers about our service", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Set up a welcome and onboarding email series for people who just signed up", "expect": "not", "style": "near-miss", "competitor": "email-lifecycle"},
+  {"id": "n2", "q": "Win back our own users who stopped logging in last quarter", "expect": "not", "style": "near-miss", "competitor": "email-lifecycle"},
+  {"id": "n3", "q": "Our sellers need a one-pager and a deck that answers the usual objections", "expect": "not", "style": "near-miss", "competitor": "sales-collateral"},
+  {"id": "n4", "q": "I already know the recipient, just give me a structure to shape this message", "expect": "not", "style": "near-miss", "competitor": "outreach-frameworks"},
+  {"id": "n5", "q": "Visitors leave our site without giving an address, what free thing could we offer", "expect": "not", "style": "near-miss", "competitor": "lead-magnet-formats"},
+  {"id": "n6", "q": "Which kinds of campaign and product emails is our program missing", "expect": "not", "style": "near-miss", "competitor": "email-types"},
+  {"id": "n7", "q": "Decide whether to charge per seat or a flat fee before quoting anyone", "expect": "not", "style": "near-miss", "competitor": "pricing-models"},
+  {"id": "n8", "q": "Fact-check the statistics in this sales page before we publish it", "expect": "not", "style": "near-miss", "competitor": "claim-check"},
+  {"id": "n9", "q": "Write a short status update to my current client about the delayed release", "expect": "not", "style": "direct", "competitor": "stakeholder-message"},
+  {"id": "n10", "q": "Our site gets little search traffic, find out what is holding the pages back", "expect": "not", "style": "symptom", "competitor": "seo-audit"}
+]}

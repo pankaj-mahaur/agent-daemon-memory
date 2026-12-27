@@ -1,0 +1,12 @@
+{"schema": 1, "item": "appsec-review-checklist", "cases": [
+  {"id": "f1", "q": "Security review this API change before it goes to production.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Write the role by object grid and the status each request must return.", "expect": "not", "style": "near-miss", "competitor": "api-authz-test-matrix"},
+  {"id": "f2", "q": "Give me the rows to walk through for identity, input and configuration risks.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "A token got pasted into the chat, what do I do with it first?", "expect": "not", "style": "near-miss", "competitor": "secrets-handling-playbook"},
+  {"id": "f3", "q": "This pull request adds a URL fetcher and I am uneasy about what it could reach.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Upgrade our packages one at a time and check what changed in the lockfile.", "expect": "not", "style": "near-miss", "competitor": "dependency-hygiene"},
+  {"id": "f4", "q": "I want to catch injection, forged requests and bad headers before we merge.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Before we build the payment feature, list the ways someone could abuse it.", "expect": "not", "style": "near-miss", "competitor": "threat-model-lite"},
+  {"id": "f5", "q": "pre-deploy web security rows", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "We need tests showing a user cannot read other users invoices.", "expect": "not", "style": "near-miss", "competitor": "api-authz-test-matrix"}
+]}

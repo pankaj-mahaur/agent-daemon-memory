@@ -1,0 +1,82 @@
+{
+  "category": "workspace",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] First version.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-24",
+      "note": "[content] Reworded, added required sections and a dialect table reference.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "listed",
+  "description": "Use when you need a terminal command for a Windows machine (PowerShell, cmd or Git Bash), or a command failed there with a syntax, quoting or path error. Gives forms that work when pasted.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "windows-safe-commands",
+  "keywords": [
+    "powershell",
+    "windows",
+    "cmd",
+    "terminal command",
+    "parser error",
+    "paste command",
+    "quoting paths"
+  ],
+  "kind": "skill",
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "commands for Linux servers",
+      "use": "server-ops-safety"
+    }
+  ],
+  "params": [],
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "f9677a8a"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "shell-and-os",
+  "summary": "PowerShell forms of bash habits, and Git Bash pitfalls. Use when targeting Windows.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Windows-safe commands",
+  "use_when": [
+    "give me the exact command to run on my Windows laptop, I will copy and paste it into PowerShell, cmd, terminal or Git Bash",
+    "I got an error running your command on Windows: && is not a valid statement separator, rm -rf or ls -la rejects a parameter, or export, touch, grep or which is not recognized as a cmdlet",
+    "how do I set an env variable, delete or remove a folder, copy files, find or kill a process on a port, chain commands or quote a path with spaces in PowerShell",
+    "Git Bash on Windows converts or mangles an argument or docker volume path starting with a slash, or a bash script fails there with backslash or quoting problems"
+  ],
+  "version": 2
+}

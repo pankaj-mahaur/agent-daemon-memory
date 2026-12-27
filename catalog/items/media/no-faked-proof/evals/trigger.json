@@ -1,0 +1,22 @@
+{"schema": 1, "item": "no-faked-proof", "cases": [
+  {"id": "f1", "q": "rule for showing sources and screenshots as evidence in my explainer video", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "go through this finished article and tell me which factual claims do not hold up", "expect": "not", "style": "near-miss", "competitor": "claim-check"},
+  {"id": "f2", "q": "the page would not load for a screenshot, so I want to mock up the post with likes and an avatar", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "act as an agent that hunts through the draft for numbers nobody can back up", "expect": "not", "style": "near-miss", "competitor": "claim-proof-checker"},
+  {"id": "f3", "q": "keep visuals honest: anything on screen that backs a statement must come from the real place", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "when you report on your work, mark each line as tested, assumed or not checked", "expect": "not", "style": "near-miss", "competitor": "evidence-status-words"},
+  {"id": "f4", "q": "I want viewers to trust every receipt I put in this news style short", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "give me a blank card to record one source with its link and date", "expect": "not", "style": "near-miss", "competitor": "source-card"},
+  {"id": "f5", "q": "can I use a generated clip to stand in as evidence that the launch actually happened", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "how strong is a vendor benchmark compared with an independent study as evidence", "expect": "not", "style": "near-miss", "competitor": "evidence-ladder"},
+  {"id": "f6", "q": "my script quotes someone I only saw retold on a blog, and I am about to show it", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "keep a record of the licence and origin for every clip and track in this project", "expect": "not", "style": "near-miss", "competitor": "media-asset-ledger"},
+  {"id": "f7", "q": "fabricated screenshot policy", "expect": "find", "style": "terse"},
+  {"id": "n7", "q": "make one image of sampled frames from the exported video so i can eyeball black shots and text", "expect": "not", "style": "near-miss", "competitor": "contact-sheet"},
+  {"id": "f8", "q": "um so the tweet got deleted and I kind of want to recreate it for the video is that okay", "expect": "find", "style": "dictated"},
+  {"id": "n8", "q": "turn this idea into a narrated video from start to finish", "expect": "not", "style": "near-miss", "competitor": "video-pipeline"},
+  {"id": "f9", "q": "when narration says a feature is out but it is only a demo, what should the viewer see", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "plan each scene with its framing, duration and on-screen text before we animate", "expect": "not", "style": "direct", "competitor": "shot-list"},
+  {"id": "f10", "q": "what counts as acceptable proof footage in a product commentary video", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "add word timed captions to my talking head recording", "expect": "not", "style": "goal", "competitor": "caption-pass"}
+]}

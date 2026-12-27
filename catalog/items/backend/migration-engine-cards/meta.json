@@ -1,0 +1,121 @@
+{
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a migration touches a specific database engine or migration tool. A card for each: head and apply commands, lock behaviour, idempotency guard and the known trap.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "ALTER TABLE and CREATE INDEX locking",
+        "url": "https://www.postgresql.org/docs/current/"
+      },
+      {
+        "facts": "online DDL, ENUM, LAST_INSERT_ID",
+        "url": "https://dev.mysql.com/doc/refman/8.4/en/"
+      },
+      {
+        "facts": "add and drop column limits, rebuild",
+        "url": "https://www.sqlite.org/lang_altertable.html"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "11 or later",
+        "what": "PostgreSQL"
+      },
+      {
+        "range": "8.4",
+        "what": "MySQL"
+      }
+    ],
+    "verify_hint": "check lock and command facts against each vendor's current docs"
+  },
+  "gate": [],
+  "id": "migration-engine-cards",
+  "keywords": [
+    "sqlite",
+    "postgres",
+    "mysql",
+    "mariadb",
+    "prisma",
+    "drizzle",
+    "kysely",
+    "django",
+    "alembic",
+    "concurrent index",
+    "enum",
+    "collation"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "the order of work for a schema change",
+      "use": null
+    },
+    {
+      "text": "choosing column types and keys for a new table",
+      "use": "data-model-design"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "56b6fcd2"
+    ],
+    "origin": "adapted",
+    "parents": 6,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "data",
+  "summary": "One card per database engine or migration tool. Use when a migration touches that engine.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "ship"
+    ],
+    "scope": "stack",
+    "stack": [
+      "sqlite",
+      "postgres",
+      "mariadb",
+      "prisma",
+      "django"
+    ]
+  },
+  "tier": "curated",
+  "title": "Migration engine cards",
+  "use_when": [
+    "picking commands or lock behaviour for one engine or tool",
+    "adding an index without blocking writes, or changing an enum or collation",
+    "a migration failed halfway and you need that engine's way out"
+  ],
+  "version": 1
+}

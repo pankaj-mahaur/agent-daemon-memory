@@ -64,7 +64,7 @@ test("the kind table: tiers, families, words; guard-rule and skill-merge are ref
   for (const k of ["handoff", "learning", "test-gap", "doc-new", "doc-update", "memory-stale", "recurring-mistake", "backlog-item", "eval-case"]) assert.equal(batchable(k), true, k);
   assert.equal(textOnly("setup-hint"), true);
   assert.equal(textOnly("handoff"), false);
-  for (const [word, want] of [["retire", ["skill-retire"]], ["rules", ["rule-suggest"]], ["hints", ["setup-hint"]], ["backlog", ["backlog-item"]], ["evals", ["eval-case"]], ["stale", ["memory-stale"]], ["mistakes", ["recurring-mistake"]], ["memory", ["memory-file", "memory-stale"]]]) assert.deepEqual(kindsOfWord(word), want, word);
+  for (const [word, want] of [["retire", ["skill-retire"]], ["rules", ["rule-suggest", "rule-retire"]], ["hints", ["setup-hint"]], ["backlog", ["backlog-item"]], ["evals", ["eval-case"]], ["stale", ["memory-stale"]], ["mistakes", ["recurring-mistake"]], ["memory", ["memory-file", "memory-stale"]]]) assert.deepEqual(kindsOfWord(word), want, word);
   assert.ok(kindsOfWord("skills").includes("skill-retire"));
   assert.ok(kindsOfWord("notes").includes("recurring-mistake"));
   for (const k of KIND_NAMES) assert.match(SCHEMA_TEXT, new RegExp(`\\b${k}\\b`), `the brief's schema names ${k}`);
@@ -582,4 +582,22 @@ test("submit: a backlog whose text ends inside a code fence or an HTML comment, 
 
 test("the setup-hint text names no CI as something to do (the schema text and the rules agree)", () => {
   assert.doesNotMatch(SCHEMA_TEXT, /CI gap/);
+});
+
+test("a suggested rule never lands in or under the project setup block, which stays byte for byte", async () => {
+  const { renderBlock, LINE_IDS } = await import("../src/packs/project-block.mjs");
+  const block = renderBlock(LINE_IDS);
+  const rule = "use pnpm, not npm";
+  const bullet = ruleLine(rule);
+  // The rules section first, the block after it: the rule joins its section, not the block.
+  const file = `# P\n\n${RULES_HEADING}\n\n- first rule\n\n${block}\n`;
+  const r = insertRule(file, rule);
+  assert.equal(r.text, `# P\n\n${RULES_HEADING}\n\n- first rule\n${bullet}\n\n${block}\n`);
+  // No section yet: the new heading goes after the block.
+  assert.equal(insertRule(`${block}\n`, rule).text, `${block}\n\n${RULES_HEADING}\n\n${bullet}\n`);
+  assert.deepEqual(managedTexts(r.text), [block]);
+  // Taking the last rule out takes the heading with it, block or no block after it.
+  const one = `# P\n\n${RULES_HEADING}\n\n${bullet}\n\n${block}\n`;
+  const out = removeRule(one, bullet);
+  assert.ok(!out.includes(RULES_HEADING) && out.includes(block), out);
 });

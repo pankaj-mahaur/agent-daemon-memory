@@ -1,0 +1,82 @@
+{
+ "schema": 1,
+ "item": "shadcn-tailwind-ui",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Set up shadcn in my Tailwind 4 project.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "A component I added with the shadcn CLI renders unstyled and the colours are missing.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n1",
+   "q": "Help me pick a visual direction for the product before anything gets built.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "anti-generic-ui-checklist"
+  },
+  {
+   "id": "f3",
+   "q": "I need to restyle the copied-in Radix based components by changing the theme variables.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Where should shared state live in my React component tree?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "react-ui-patterns"
+  },
+  {
+   "id": "f4",
+   "q": "I want a polished signup form with field validation using the component kit already in the repo, shadcn.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f5",
+   "q": "shadcn tailwind v4 setup",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n3",
+   "q": "My Tailwind token builds fine but the utility emits nothing.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "design-token-silent-failures"
+  },
+  {
+   "id": "f6",
+   "q": "hey can you add the shadcn data table and date picker to our project",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f7",
+   "q": "Customise the primary colour and corner radius across all my shadcn components.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f8",
+   "q": "After pulling in a new shadcn dropdown the animation and spacing are broken.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "Build an accessible toggle and pager by hand without any component kit.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ui-control-recipes"
+  }
+ ]
+}

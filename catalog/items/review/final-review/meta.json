@@ -1,0 +1,97 @@
+{
+  "also": [
+    "ship"
+  ],
+  "category": "review",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[trigger] Words it is found by and body wording rewritten, Stops and Done means sections added; the guard check now runs on a disposable copy.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "listed",
+  "description": "Use when you are about to commit, merge or deploy: senior sign-off on the task's diff in any stack. Review first, fix only blockers and should-fixes, label the evidence, give one verdict.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "final-review",
+  "keywords": [
+    "review before merge",
+    "last look",
+    "second pair of eyes",
+    "sign off pull request",
+    "review my changes",
+    "before commit",
+    "before deploy",
+    "ready to ship",
+    "final check",
+    "risky edits",
+    "catch defects"
+  ],
+  "kind": "skill",
+  "needs": [
+    "git",
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "closing a findings list that already exists",
+      "use": "audit-sweep"
+    },
+    {
+      "text": "only reviewing a diff or pull request, read-only, with a failing case per bug",
+      "use": "code-reviewer"
+    },
+    {
+      "text": "checking the whole range and writing notes to cut a release",
+      "use": "release-cut"
+    }
+  ],
+  "params": [],
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "f06dd6b9"
+    ],
+    "origin": "merged",
+    "parents": 21,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "sign-off",
+  "summary": "Last look over your changes before merge or deploy, then sign off or fix. Use when work is done.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Final review before commit or merge",
+  "use_when": [
+    "you want a strict last look at your changes before you commit, merge or deploy them",
+    "you need someone to sign off the work or say what is wrong with it",
+    "the tests pass but the edits still feel risky and you want defects caught before they ship"
+  ],
+  "version": 2
+}

@@ -7,6 +7,7 @@
 // product-repo) into --out (a temp folder by default), then validates each plugin folder
 // (`<out>/claude-code/plugins/*`) and each marketplace manifest
 // (`<out>/claude-code/.claude-plugin/marketplace.json`, `<out>/product-repo/.claude-plugin/marketplace.json`).
+// The memory plugin's catalog/ (with its SHA256SUMS) must be exactly what the catalog build makes.
 //
 // The claude CLI is looked for in --claude, $AD_CLAUDE_BIN, $AD_E2E_CLAUDE_BIN and then on PATH. It is
 // never installed here. When it is missing, or AD_SKIP_CLAUDE_CLI=1, the script prints a notice
@@ -17,6 +18,8 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { buildCatalog } from "../src/catalog/build/build.mjs";
+import { PRODUCT } from "../src/product.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TARGETS = ["claude-code", "product-repo"];
@@ -42,6 +45,17 @@ export function findTrees(out) {
     }
   }
   return { plugins, marketplaces };
+}
+
+/** Where <pluginDir>/catalog differs from the build (which holds SHA256SUMS), as problem lines. */
+export function catalogProblems(pluginDir, built = buildCatalog(path.join(REPO, "catalog")).files) {
+  const dir = path.join(pluginDir, "catalog");
+  if (!fs.existsSync(dir)) return ["no catalog/ folder"];
+  const have = fs.readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile())
+    .map((e) => path.relative(dir, path.join(e.parentPath, e.name)).split(path.sep).join("/"));
+  const differs = (name) => !have.includes(name) || !built.get(name)?.equals(fs.readFileSync(path.join(dir, name)));
+  return [...new Set([...built.keys(), ...have])].sort().filter(differs).map((name) => `catalog/${name} differs from the build`);
 }
 
 /** The claude binary to use, or null. Probes it with --version (no network, no login). */
@@ -85,10 +99,16 @@ function main() {
       console.error(`::error::the build wrote ${plugins.length} plugin trees and ${marketplaces.length} marketplaces under ${out}; expected at least one of each`);
       return 1;
     }
+    let failed = 0;
+    for (const plugin of plugins.filter((p) => path.basename(p) === PRODUCT.plugin)) {
+      const problems = catalogProblems(plugin);
+      if (!problems.length) continue;
+      failed++;
+      console.error(`::error::${path.relative(out, plugin)}: ${problems.join("; ")}`);
+    }
     const home = path.join(scratch, "home");
     fs.mkdirSync(home, { recursive: true });
     const env = { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: path.join(home, ".claude") };
-    let failed = 0;
     for (const target of [...plugins, ...marketplaces]) {
       const r = spawnSync(claude.bin, ["plugin", "validate", "--strict", target], { encoding: "utf8", env, timeout: 120000, shell: process.platform === "win32" });
       const rel = path.relative(out, target);

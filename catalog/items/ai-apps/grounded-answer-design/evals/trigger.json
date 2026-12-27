@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "grounded-answer-design",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "design a tutor bot that only answers from the course notes we have signed off",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "our help assistant must never invent policy, it should stick to the handbook we give it",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "the quiz generator leaked the answer key inside a hint, how should this be structured so it cannot",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "I want a study helper that says it does not know whenever the provided material has no support",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "we need to make sure unsupported sentences never get published by our lesson writer",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f6",
+   "q": "source-locked tutor design",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "okay so we are making a quiz maker and it has to stay inside the approved chapters and not make stuff up",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "how do I architect a support assistant restricted to a small vetted pack of documents with a few fixed reply modes",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f9",
+   "q": "students are getting confident explanations that appear nowhere in the textbook we supplied",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f10",
+   "q": "plan a feature where generated answers are checked against approved material before anyone sees them",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "build me a chat backend that searches our indexed corpus of fifty thousand articles and streams cited replies",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "rag-chat-pipeline"
+  },
+  {
+   "id": "n2",
+   "q": "our bot refuses to answer although the passage is definitely in the index, help me find why",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "rag-retrieval-diagnosis"
+  },
+  {
+   "id": "n3",
+   "q": "I changed the retrieval chat yesterday, give me the conversations to run to verify it still behaves",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "rag-smoke-conversations"
+  },
+  {
+   "id": "n4",
+   "q": "I am swapping the model id and tightening the validator on our existing tutor call",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "llm-feature-change"
+  },
+  {
+   "id": "n5",
+   "q": "build a dataset with expected answers and graders so we can measure the tutor prompt",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "eval-set-build"
+  },
+  {
+   "id": "n6",
+   "q": "write pass and fail criteria for the quiz feature before we touch its prompt",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "eval-spec"
+  },
+  {
+   "id": "n7",
+   "q": "run a security pass on our help chatbot for data leaks and injection",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "llm-app-threat-checklist"
+  },
+  {
+   "id": "n8",
+   "q": "estimate what a tutor feature will cost per student and which tasks can use a smaller model",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "llm-cost-plan"
+  },
+  {
+   "id": "n9",
+   "q": "the quiz JSON from the model arrives wrapped in code fences and my parser drops it",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "lenient-llm-output-parsing"
+  },
+  {
+   "id": "n10",
+   "q": "check whether our quiz screen ships the hidden answers to the browser before submit",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "hidden-data-leak-check"
+  }
+ ]
+}

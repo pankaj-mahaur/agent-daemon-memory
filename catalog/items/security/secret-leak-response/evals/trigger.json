@@ -1,0 +1,22 @@
+{"schema": 1, "item": "secret-leak-response", "cases": [
+  {"id": "f1", "q": "I committed an API key to the repository, what do I do now", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "our server is running strange processes and there are logins we do not recognise", "expect": "not", "style": "near-miss", "competitor": "compromise-response"},
+  {"id": "f3", "q": "the provider just emailed saying one of our access tokens was found exposed online", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "an advisory says a library we depend on has a critical hole, are we affected", "expect": "not", "style": "near-miss", "competitor": "security-advisory-triage"},
+  {"id": "f2", "q": "a database connection string with its password ended up in a public build log", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "strip the tokens and names out of this log before I send it to the vendor", "expect": "not", "style": "near-miss", "competitor": "redact-before-share"},
+  {"id": "f4", "q": "I need this exposed credential to be useless to anyone who copied it", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "check which of our keys and certificates are about to expire before the release runs", "expect": "not", "style": "near-miss", "competitor": "credential-expiry-preflight"},
+  {"id": "f5", "q": "leaked private key", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "prepare this private project to be open sourced with nothing sensitive or personal left in it", "expect": "not", "style": "near-miss", "competitor": "public-release-sanitize"},
+  {"id": "f6", "q": "oh no I pasted the production password into the team chat, help me sort it out", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "audit all our packages for known vulnerabilities and outdated versions", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+  {"id": "f7", "q": "someone shared a secret in a support ticket that outside people can read", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "check our cloud roles and secret storage setup for weak spots, nothing has leaked", "expect": "not", "style": "near-miss", "competitor": "cloud-infra-security-checklist"},
+  {"id": "f8", "q": "our scanner is flagging a live token in the git history", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "review how we hash passwords and generate reset tokens in code", "expect": "not", "style": "near-miss", "competitor": "crypto-misuse-checklist"},
+  {"id": "f9", "q": "the signing secret was visible on a web page for a few hours and has to be handled", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "do a general security review of this change before we merge it", "expect": "not", "style": "direct", "competitor": "security-pass"},
+  {"id": "f10", "q": "rotate and clean up after a key got pushed", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "the nightly job that copies our database has not been tested, can we restore from it", "expect": "not", "style": "direct", "competitor": "backup-restore-drill"}
+]}

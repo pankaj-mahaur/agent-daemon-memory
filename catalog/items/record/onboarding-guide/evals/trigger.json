@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "onboarding-guide",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Give me a template for a getting-started document for a developer joining this codebase.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I need a fill-in page that tells a newcomer how to run things, where to look and what usually breaks.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "Walk me through the request flow file by file as a guided tour I can replay for reviewers.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "code-tour"
+  },
+  {
+   "id": "f3",
+   "q": "Every new hire spends the first week asking the same setup questions.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "Detect the stack and commands of this repository and save them as a short profile.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "project-profile"
+  },
+  {
+   "id": "f4",
+   "q": "onboarding doc template",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n3",
+   "q": "I need an outline for the index page that links all our documentation.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "docs-skeleton"
+  },
+  {
+   "id": "f5",
+   "q": "I want a contractor to be productive on day one without me sitting next to them.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f6",
+   "q": "so we have someone starting monday can you give me a skeleton for the welcome to the code page",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n4",
+   "q": "Write an API reference for the billing endpoints.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "write-doc"
+  }
+ ]
+}

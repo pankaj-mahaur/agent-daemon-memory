@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "items": {},
+  "replaced": {
+    "adopt-repo": {
+      "reason": "Rewritten fresh."
+    },
+    "audit-sweep": {
+      "reason": "Found-by words rewritten; guard trial moved to a disposable copy with a restore."
+    },
+    "backlog-grooming": {
+      "reason": "Rows gain id, state, owner, date; moving shipped rows waits for a yes. Added half-done notes, parameters, pointers."
+    },
+    "bake-off": {
+      "reason": "Clearer words to find it by; headings put in the standard order."
+    },
+    "bearings": {
+      "reason": "Clearer search words; section headings renamed and some sentences reworded; same steps and stops."
+    },
+    "commit-ship": {
+      "reason": "Rewritten as a catalog item; replaces the version shipped before."
+    },
+    "competitor-teardown": {
+      "reason": "Adds a documented grade, fixed comparison conditions, a structure and state table and a decision per behaviour."
+    },
+    "docs-update": {
+      "reason": "Clearer search words and headings; only safe commands run without a question; a step for the changelog entry."
+    },
+    "figma-page": {
+      "reason": "Reworded, description too; 'Extraction traps' section removed (see figma-extraction-traps); sections now wait for your approval."
+    },
+    "final-review": {
+      "reason": "Words it is found by and body wording rewritten, Stops and Done means sections added; the guard check now runs on a disposable copy."
+    },
+    "git-accident-recovery": {
+      "reason": "Reworded; added 'Not for', 'Stops', 'Done means', untrack and history-removal advice; 'Anti-patterns' is now 'Failure modes'."
+    },
+    "git-etiquette": {
+      "reason": "Description and found-by words reworded; body rewritten with new sections; tidy-up limited to your own files."
+    },
+    "incident": {
+      "reason": "Clearer search words; section headings renamed and some sentences reworded; same steps and stops."
+    },
+    "layman-debrief": {
+      "reason": "Words it is found by and body wording rewritten; steps unchanged."
+    },
+    "long-run-continuity": {
+      "reason": "Text reworded with the same steps and stops; the words the item is found by rewritten."
+    },
+    "nudge-loop": {
+      "reason": "Several verdicts per note, keep-or-remove gate, unverifiable changes, visual check matrix."
+    },
+    "preview-share": {
+      "reason": "Rewritten as a catalog item; replaces the version shipped before."
+    },
+    "progress-check": {
+      "reason": "Rewritten as a catalog item; replaces the version shipped before."
+    },
+    "recon": {
+      "reason": "Rewritten as a catalog item; replaces the version shipped before."
+    },
+    "refactor": {
+      "reason": "Rewritten fresh with parameters."
+    },
+    "research": {
+      "reason": "Rewritten as a catalog item; replaces the version shipped before."
+    },
+    "safe-scripted-edits": {
+      "reason": "Clearer words to find it by; standard headings, with stops and done means drawn from the steps."
+    },
+    "security-advisory-triage": {
+      "reason": "Rewritten as a catalog item; replaces the version shipped before."
+    },
+    "server-change": {
+      "reason": "Text and the words it is found by reworded; behaviour unchanged."
+    },
+    "server-ops-safety": {
+      "reason": "Words it is found by rewritten, some text reworded; steps unchanged."
+    },
+    "session-docs-sync": {
+      "reason": "Text reworded with the same steps; added Not for, Stops and Done means sections."
+    },
+    "ship-it": {
+      "reason": "Search words rewritten; text reworded into the standard sections, steps the same."
+    },
+    "spend-guard": {
+      "reason": "Rewritten as a catalog item; replaces the version shipped before."
+    },
+    "spike": {
+      "reason": "Clearer words to find it by; headings put in the standard order."
+    },
+    "stakeholder-message": {
+      "reason": "Rewritten: order by purpose, fact tracing, polishing limits, stops and a check before handover."
+    },
+    "tidy": {
+      "reason": "Clearer words to find it by; headings put in the standard order."
+    },
+    "ui-build": {
+      "reason": "Rewritten fresh with parameters, stops, failure modes and phone-check steps."
+    },
+    "web-app-security-patterns": {
+      "reason": "Added redirect, field binding, single-use token and webhook patterns, stops, done criteria and a prove-it table."
+    },
+    "windows-safe-commands": {
+      "reason": "Reworded, added required sections and a dialect table reference."
+    },
+    "worktree-lifecycle": {
+      "reason": "Words it is found by rewritten; steps unchanged."
+    },
+    "wrap-up": {
+      "reason": "Text reworded throughout with new section headings; words the item is found by rewritten."
+    }
+  }
+}

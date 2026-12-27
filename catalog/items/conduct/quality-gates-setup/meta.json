@@ -1,0 +1,120 @@
+{
+  "also": [],
+  "category": "conduct",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a repo needs automatic format, lint and test checks on agent edits, at commit and in CI. After you confirm a plan, prints setup commands and files for your stack; installs nothing.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "sources": [
+      {
+        "facts": "husky install and init commands.",
+        "url": "https://typicode.github.io/husky/get-started.html"
+      },
+      {
+        "facts": "Install, run and local hook settings.",
+        "url": "https://pre-commit.com/"
+      },
+      {
+        "facts": "Exit codes, input fields and settings shape.",
+        "url": "https://code.claude.com/docs/en/hooks"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "docs checked 2026-12",
+        "what": "husky, lint-staged, pre-commit"
+      }
+    ],
+    "verify_hint": "recheck tool setup commands and hook config"
+  },
+  "gate": [],
+  "id": "quality-gates-setup",
+  "keywords": [
+    "pre-commit",
+    "git hooks",
+    "format on edit",
+    "lint-staged",
+    "husky",
+    "quality gates"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "git",
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "a full build and deploy pipeline",
+      "use": null
+    },
+    {
+      "text": "deciding how strongly a rule about the agent is held",
+      "use": "enforcement-ladder"
+    }
+  ],
+  "params": [
+    "test command",
+    "package manager"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "95885d54"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "enforcement-ladder",
+      "note": "use for choosing the mechanism that holds an agent rule"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "conduct-tools",
+  "summary": "Set up edit, commit and CI checks for a repo. Use when bad code keeps getting in. Not for choosing how rules are held, use enforcement-ladder.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Quality gates setup",
+  "use_when": [
+    "you want pre-commit checks or git hooks with a formatter in a repository",
+    "agent edits should be formatted and linted automatically",
+    "unformatted or type-broken code keeps reaching the main branch"
+  ],
+  "version": 1
+}

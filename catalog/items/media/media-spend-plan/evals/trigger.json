@@ -1,0 +1,22 @@
+{"schema": 1, "item": "media-spend-plan", "cases": [
+  {"id": "f1", "q": "Estimate what this batch of generated video clips will cost before we run it", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Put a limit on how much the coding agents may spend on a long autonomous task", "expect": "not", "style": "near-miss", "competitor": "spend-guard"},
+  {"id": "f2", "q": "the image service bill was far bigger than expected after one afternoon of retries", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Project the monthly token cost of the chat feature in our app", "expect": "not", "style": "near-miss", "competitor": "llm-cost-plan"},
+  {"id": "f3", "q": "I am about to rent a GPU box to render the whole series, set a ceiling and a shutdown first", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Which image model gives the best results for readable text in posters", "expect": "not", "style": "near-miss", "competitor": "gen-model-notes"},
+  {"id": "f4", "q": "Know the price of a few thousand voice lines up front and stop if it goes over", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "List the kinds of resources at each provider that keep billing when forgotten", "expect": "not", "style": "near-miss", "competitor": "billable-resources-by-provider"},
+  {"id": "f5", "q": "How much have we burned on the paid rendering run so far and is anything still charging", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Run the whole set of prompts through generation and collect the outputs", "expect": "not", "style": "near-miss", "competitor": "media-batch"},
+  {"id": "f6", "q": "generation cost cap", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "Pick a cheaper model tier for the simple subtasks", "expect": "not", "style": "near-miss", "competitor": "model-tier-routing"},
+  {"id": "f7", "q": "so um we are gonna generate like two hundred clips through the paid thing and I do not want a surprise invoice", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "Review this vendor's contract and pricing terms before we sign", "expect": "not", "style": "near-miss", "competitor": "vendor-review"},
+  {"id": "f8", "q": "Plan the budget and stopping point for a paid inference endpoint we are spinning up for pictures", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "Decide what we should charge customers for the premium plan", "expect": "not", "style": "near-miss", "competitor": "pricing-review"},
+  {"id": "f9", "q": "a rented machine sat idle all weekend and kept charging after the renders finished", "expect": "find", "style": "symptom"},
+  {"id": "n9", "q": "Keep a record of which prompt made each finished asset", "expect": "not", "style": "direct", "competitor": "media-asset-ledger"},
+  {"id": "f10", "q": "Make a spending plan for this media generation job", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "Write the prompt for a single cinematic shot of a lighthouse", "expect": "not", "style": "goal", "competitor": "video-prompt-director"}
+]}

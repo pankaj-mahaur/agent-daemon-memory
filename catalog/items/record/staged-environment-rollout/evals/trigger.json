@@ -1,0 +1,17 @@
+{"schema": 1, "item": "staged-environment-rollout", "cases": [
+  {"id":"f1","q":"any lessons on taking a build from my own machine to a rented server and later to serverless","expect":"find","style":"paraphrase"},
+  {"id":"f2","q":"it worked fine on the rented server and then broke as soon as we moved it to serverless","expect":"find","style":"symptom"},
+  {"id":"f3","q":"I want to move this service off my laptop one hosting step at a time without surprises","expect":"find","style":"goal"},
+  {"id":"n1","q":"in what order should the database migration run relative to the app deploy","expect":"not","style":"near-miss","competitor":"migration-order-in-deploy"},
+  {"id":"f4","q":"environment by environment rollout","expect":"find","style":"terse"},
+  {"id":"f5","q":"so we're about to shift this from my machine to a server then serverless, what have people learned the hard way about that","expect":"find","style":"dictated"},
+  {"id":"n2","q":"the deploy job in CI failed, help me read the logs and fix it","expect":"not","style":"near-miss","competitor":"ci-deploy-debug"},
+  {"id":"f6","q":"staged rollout lessons from local to server to serverless","expect":"find","style":"direct"},
+  {"id":"n3","q":"tag the version and cut the release","expect":"not","style":"near-miss","competitor":"release-cut"},
+  {"id":"n4","q":"replace the old legacy module piece by piece while it keeps serving traffic","expect":"not","style":"near-miss","competitor":"strangler-migration"},
+  {"id": "f7", "q": "Runs perfectly on my laptop but falls over once it is on the rented GPU box, and serverless is next.", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "write the pipeline config that builds and tests every pull request", "expect": "not", "style": "near-miss", "competitor": "ci-deploy-debug"},
+  {"id": "f8", "q": "I want to move my worker from local testing to a server and then serverless without debugging everything at once.", "expect": "find", "style": "goal"},
+  {"id": "f9", "q": "What tends to go wrong at each hop when code goes from my machine to hosted infrastructure?", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "local, server, serverless pitfalls", "expect": "find", "style": "terse"}
+]}

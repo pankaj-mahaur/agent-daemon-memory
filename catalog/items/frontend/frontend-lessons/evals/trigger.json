@@ -1,0 +1,14 @@
+{"schema": 1, "item": "frontend-lessons", "cases": [
+  {"id": "f1", "q": "any known gotchas where a frontend task looked finished but was wrong, around speed, images and design files", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "what has gone wrong before when generating video and voice clips, so I avoid it this time", "expect": "not", "style": "near-miss", "competitor": "media-lessons"},
+  {"id": "f2", "q": "the section I built from the design came out empty because the frame seemed to have nothing in it", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "my style rule has no visible effect even though the class is on the element", "expect": "not", "style": "near-miss", "competitor": "css-cascade-traps"},
+  {"id": "f3", "q": "before I optimise this animation heavy page, what has bitten people in the same situation", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "we just finished the screens and had to revert two things, write up what misled us", "expect": "not", "style": "near-miss", "competitor": "ui-lessons-wrapup"},
+  {"id": "f4", "q": "I want to avoid repeating past mistakes when building pages from mockups and tuning their performance", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "the design connector read is returning strange values for this layer, what does it get wrong", "expect": "not", "style": "near-miss", "competitor": "figma-extraction-traps"},
+  {"id": "f5", "q": "past frontend pitfalls", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "the page stutters while scrolling right now, find the cause and fix it", "expect": "not", "style": "near-miss", "competitor": "web-perf-pass"},
+  {"id": "f6", "q": "okay so before I start this landing page remind me what usually goes wrong with pictures and jank and stuff", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "my recap note of yesterday's work claimed something that was not true, how are such notes usually wrong", "expect": "not", "style": "goal", "competitor": "record-lessons"}
+]}

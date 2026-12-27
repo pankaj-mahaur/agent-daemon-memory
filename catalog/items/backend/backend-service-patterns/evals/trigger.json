@@ -1,0 +1,15 @@
+{"schema": 1, "item": "backend-service-patterns", "cases": [
+  {"id": "f1", "q": "my route function reads the body, applies the pricing rules and runs SQL all together, help me split it up", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "what should the user actually see on screen when saving their profile blows up", "expect": "not", "style": "near-miss", "competitor": "error-handling-patterns"},
+  {"id": "f2", "q": "every time the payment provider times out our server just returns a 500 and gives up", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "how should the server side handle retrying a flaky third party call and what to fall back to", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "our endpoint gets the same payment event twice from the provider and charges the customer again", "expect": "not", "style": "near-miss", "competitor": "webhook-receiver-checklist"},
+  {"id": "f4", "q": "I want the permission checks and request throttling in this server written cleanly", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "plan caching and retry budgets for our new model powered summarizing feature", "expect": "not", "style": "near-miss", "competitor": "llm-cost-plan"},
+  {"id": "f5", "q": "the client gets half a streamed reply and then an ugly crash because headers were sent already", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "what traps should I know about before changing a Django queryset in a serializer", "expect": "not", "style": "near-miss", "competitor": "django-stack-card"},
+  {"id": "f6", "q": "review this handler layering, business logic keeps leaking into the controllers", "expect": "find", "style": "paraphrase"},
+  {"id": "f7", "q": "okay so uh the order endpoint does like everything in one place can you clean that up for me", "expect": "find", "style": "dictated"},
+  {"id": "n5", "q": "fill the new column for millions of old rows without locking the live table", "expect": "not", "style": "near-miss", "competitor": "data-backfill"},
+  {"id": "f8", "q": "service layer refactor", "expect": "find", "style": "terse"}
+]}

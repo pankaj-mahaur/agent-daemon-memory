@@ -1,0 +1,12 @@
+{"schema": 1, "item": "framework-audit-cards", "cases": [
+  {"id": "f1", "q": "What will an auditor ask us about access control in a SOC 2 audit?", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Which compliance standards even apply to a small software company selling into Europe and healthcare?", "expect": "not", "style": "near-miss", "competitor": "frameworks-map"},
+  {"id": "f2", "q": "We are preparing for the ISO 27001 assessment, which questions and record samples should we expect?", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Rehearse our upcoming SOC 2 audit with interviews and graded findings using the records we have today.", "expect": "not", "style": "near-miss", "competitor": "mock-audit"},
+  {"id": "f3", "q": "I want preparation notes for our ISO 13485 review so the team can answer the assessor.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Give me a quick ready or not ready verdict for one standard with just a handful of questions.", "expect": "not", "style": "near-miss", "competitor": "audit-prep"},
+  {"id": "f4", "q": "ISO 42001 auditor questions", "expect": "find", "style": "terse"},
+  {"id": "n4", "q": "We already pass one standard and are adding another, which evidence can be reused?", "expect": "not", "style": "near-miss", "competitor": "frameworks-map"},
+  {"id": "f5", "q": "The assessor keeps asking for samples of records and we have no idea how many they pull for this standard.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "okay so we know it is the GDPR one they are checking, what are the hard rules and the usual questions", "expect": "find", "style": "dictated"}
+]}

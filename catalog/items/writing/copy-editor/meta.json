@@ -1,0 +1,92 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a draft, article or page text needs a copy edit: line by line flags for grammar, clarity, consistency and voice, with reasons. No rewrite.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "copy-editor",
+  "keywords": [
+    "copy editor",
+    "copy edit",
+    "grammar",
+    "line edit",
+    "polish",
+    "proofread",
+    "clarity",
+    "consistency",
+    "editorial review",
+    "voice check"
+  ],
+  "kind": "agent",
+  "needs": [
+    "subagents"
+  ],
+  "not_for": [
+    {
+      "text": "applying the edits to the draft",
+      "use": "edit-sweeps"
+    },
+    {
+      "text": "checking facts at their sources",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "8ea84a70"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "editing-and-checks",
+  "summary": "Copy edit that flags grammar, clarity and voice problems. Use when a draft needs polish.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Copy editor",
+  "use_when": [
+    "an article or page text needs a copy edit for grammar, clarity and consistency, meaning unchanged",
+    "writing reads clumsy or repetitive and each problem should be shown with its reason",
+    "a draft needs a line by line polish before readers see it, still in its writer's voice",
+    "a draft needs a second reader that does not rewrite it"
+  ],
+  "version": 1
+}

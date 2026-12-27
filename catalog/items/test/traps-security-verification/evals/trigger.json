@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "traps-security-verification",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "What commonly fools people when they verify that a security fix really holds?",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f2",
+      "q": "The request came back with a 403 but the response body still contained the other account's records.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f3",
+      "q": "I want to be sure the authorization hole is closed before I mark the finding as resolved.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "f4",
+      "q": "Which mistakes make an access check look like it works while the unauthenticated route is still wide open?",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f5",
+      "q": "We patched the input check but only the form was tried, never a request built by hand. What else gets missed?",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f6",
+      "q": "There is a key sitting in the front-end bundle and I cannot tell whether that is a problem or harmless.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f7",
+      "q": "The token check logs a warning on a bad signature and then the request carries on anyway.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f8",
+      "q": "security fix verification pitfalls",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f9",
+      "q": "so um I fixed the login bypass and the tests are green but what could still be fooling me here",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "f10",
+      "q": "Give me the traps to watch for when confirming a security patch.",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "Do a full security pass over this service and list the vulnerabilities you find.",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "security-pass"
+    },
+    {
+      "id": "n2",
+      "q": "I want a plan for handling a secret that was pushed to a public repository an hour ago.",
+      "expect": "not",
+      "style": "goal",
+      "competitor": "secret-leak-response"
+    },
+    {
+      "id": "n3",
+      "q": "An advisory just landed for one of our dependencies; are we actually affected?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "security-advisory-triage"
+    },
+    {
+      "id": "n4",
+      "q": "Which patterns should I follow while building the sign-up and session handling for a web app?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "web-app-security-patterns"
+    },
+    {
+      "id": "n5",
+      "q": "Give me a checklist for locking down the permissions and network rules of our cloud account.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "cloud-infra-security-checklist"
+    },
+    {
+      "id": "n6",
+      "q": "The pipeline shows green but the deploy job was skipped; what else misleads in build runs?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "traps-ci-and-pipelines"
+    },
+    {
+      "id": "n7",
+      "q": "The changelog says it shipped, yet users still get the old version. What misleads here?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "deploy-safely"
+    },
+    {
+      "id": "n8",
+      "q": "We are starting an authorised penetration test for a client; how should the engagement be scoped and recorded?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "pentest-engagement"
+    },
+    {
+      "id": "n9",
+      "q": "What goes wrong specifically with wallet signatures and smart contract calls?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "web3-security-pitfalls"
+    },
+    {
+      "id": "n10",
+      "q": "How should I treat a repository from a stranger before I open or run anything in it?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "hostile-repo-posture"
+    }
+  ]
+}

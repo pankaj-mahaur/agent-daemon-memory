@@ -1,0 +1,12 @@
+{"schema": 1, "item": "session-study", "cases": [
+  {"id": "f1", "q": "Look through my past sessions and tell me what I keep correcting you on", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "Study how I work from my own history and suggest what should become a skill", "expect": "find", "style": "direct"},
+  {"id": "f3", "q": "I feel like I repeat the same instructions every week, dig into my history", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Save the lesson we just learned in this conversation before we finish", "expect": "not", "style": "near-miss", "competitor": "lesson-note-shape"},
+  {"id": "f4", "q": "which of my installed skills do I actually use", "expect": "find", "style": "terse"},
+  {"id": "n2", "q": "How do I parse the transcript files of earlier sessions into readable text", "expect": "not", "style": "near-miss", "competitor": "session-extract"},
+  {"id": "n3", "q": "Write one proposed skill change from the failure we saw today", "expect": "not", "style": "near-miss", "competitor": "skill-proposal"},
+  {"id": "f5", "q": "hey can you go over my recent chats and figure out my working habits", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Check every installed skill for quality and decide which to retire", "expect": "not", "style": "near-miss", "competitor": "skill-stocktake"},
+  {"id": "n5", "q": "Give me a short entry to log what happened in this session", "expect": "not", "style": "near-miss", "competitor": "session-log"}
+]}

@@ -1,0 +1,97 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a blog post, article, talk or video you already made must be repurposed for LinkedIn, X and other platforms. Rewrites it to fit each one instead of pasting the same text everywhere.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "crosspost-adapt",
+  "keywords": [
+    "repurpose content",
+    "repurpose",
+    "crosspost",
+    "cross-post",
+    "blog post to social",
+    "same text everywhere",
+    "versions for other platforms",
+    "turn article into posts",
+    "thread from article",
+    "shorten for social",
+    "linkedin version",
+    "video script from post"
+  ],
+  "kind": "workflow",
+  "needs": [
+    "web"
+  ],
+  "not_for": [
+    {
+      "text": "a fresh batch of posts or a content calendar",
+      "use": null
+    },
+    {
+      "text": "drafting a first piece in your voice from nothing",
+      "use": null
+    },
+    {
+      "text": "scheduling or posting",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "405030af"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "content-and-social",
+  "summary": "Repurpose a finished post, article, video or talk for other platforms. Use when one piece must travel.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Crosspost adapt",
+  "use_when": [
+    "you already published a blog post or article and want LinkedIn, X or newsletter versions of it",
+    "pasting the same text everywhere flops on most sites",
+    "you want to turn an existing video, talk or long piece into short posts, a thread or a script"
+  ],
+  "version": 1
+}

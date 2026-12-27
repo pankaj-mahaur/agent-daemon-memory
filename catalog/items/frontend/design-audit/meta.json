@@ -1,0 +1,104 @@
+{
+  "also": [],
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when checking a page or section against your design system, rules or mockup before it ships: typed-in hex colours, off-scale font sizes, uneven spacing, faint text.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read against current practice"
+  },
+  "gate": [],
+  "id": "design-audit",
+  "keywords": [
+    "design audit",
+    "ui review",
+    "follows the design system",
+    "style rules",
+    "design guidelines",
+    "hex colours",
+    "font sizes off scale",
+    "faint text",
+    "inconsistent spacing",
+    "check a page",
+    "match the mockup",
+    "design contract"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "css-cascade-traps"
+    ]
+  },
+  "needs": [
+    "shell",
+    "browser"
+  ],
+  "not_for": [
+    {
+      "text": "building or restyling UI",
+      "use": "ui-build"
+    },
+    {
+      "text": "a WCAG scan of a page or flow",
+      "use": "a11y-pass"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "5caf0a7f"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "ui-quality",
+  "summary": "Check a page against your design rulebook and style rules. Use when it must follow written design rules.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Design rules audit",
+  "use_when": [
+    "check whether a page or a section such as checkout follows your design system and style rules",
+    "hex colours or font sizes typed into components may be off the scale",
+    "text looks faint, or spacing looks inconsistent compared with the guidelines",
+    "compare the built screen with the mockup or design render and list what differs"
+  ],
+  "version": 1
+}

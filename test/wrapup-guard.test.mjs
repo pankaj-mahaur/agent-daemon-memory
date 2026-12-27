@@ -90,7 +90,9 @@ test("every writer to the proposal store's applied state is apply.mjs", () => {
   const offenders = [];
   for (const f of walk(path.join(SRC, "wrapup"))) {
     if (rel(f) === "wrapup/apply.mjs") continue;
-    if (/status:\s*["']applied["']/.test(fs.readFileSync(f, "utf8"))) offenders.push(rel(f));
+    // Asking the store for applied proposals writes nothing.
+    const code = fs.readFileSync(f, "utf8").replace(/listProposals\([^)]*\)/g, "");
+    if (/status:\s*["']applied["']/.test(code)) offenders.push(rel(f));
   }
   assert.deepEqual(offenders, []);
 });

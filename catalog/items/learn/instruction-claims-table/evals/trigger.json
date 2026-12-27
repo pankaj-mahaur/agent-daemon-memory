@@ -1,0 +1,22 @@
+{"schema": 1, "item": "instruction-claims-table", "cases": [
+  {"id": "f1", "q": "Check the claims in my agent instruction file against past sessions and report them without editing it", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "I just cloned this repo, is its bundled agent configuration safe and sensible", "expect": "not", "style": "direct", "competitor": "agent-config-audit"},
+  {"id": "f2", "q": "My project rules say we always write tests first, but I doubt that is what actually happens.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Rewrite this dense setup document in plain words without losing any fact", "expect": "not", "style": "near-miss", "competitor": "plain-language-rewrite"},
+  {"id": "f3", "q": "I want to know which lines in my guidance file are followed, ignored or out of date", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Several skills repeat the same principle, pull it up into one shared rule", "expect": "not", "style": "direct", "competitor": "rules-distill"},
+  {"id": "f4", "q": "Compare what the standing instructions say with how the work really went, line by line with counts", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Verify that the install steps in the README still work on a clean machine", "expect": "not", "style": "near-miss", "competitor": "docs-reality-test"},
+  {"id": "f5", "q": "The agent keeps getting corrected on things the instructions already cover, show me which ones.", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "Go back through my stored lessons after the upgrade and see which still apply", "expect": "not", "style": "near-miss", "competitor": "retest-lessons"},
+  {"id": "f6", "q": "um look at my last sessions and tell me if the rules file is even true anymore", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "Before you tell me it is finished, check each of your own claims has evidence", "expect": "not", "style": "near-miss", "competitor": "claim-evidence-self-audit"},
+  {"id": "f7", "q": "are my rules followed", "expect": "find", "style": "terse"},
+  {"id": "n7", "q": "Which of my installed skills should I keep, merge or delete this month", "expect": "not", "style": "near-miss", "competitor": "skill-stocktake"},
+  {"id": "f8", "q": "Judge every statement in the memory file as confirmed, contradicted or missing, based on history", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "Turn this correction into a hook so it cannot happen again", "expect": "not", "style": "near-miss", "competitor": "enforcement-ladder"},
+  {"id": "f9", "q": "Before I prune my instructions, give me evidence for which entries the history supports", "expect": "find", "style": "goal"},
+  {"id": "n9", "q": "Find stale pages in our documentation folder and propose what to archive", "expect": "not", "style": "near-miss", "competitor": "docs-auditor"},
+  {"id": "f10", "q": "Audit the guidance I wrote for the assistant against transcripts and give me the verdicts", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "Review our old architecture decisions to see if their assumptions hold", "expect": "not", "style": "near-miss", "competitor": "decision-review"}
+]}

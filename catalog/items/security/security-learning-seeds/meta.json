@@ -1,0 +1,85 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when an agent's memory for a new project should start with security lessons and good habits: keys, tokens, secrets, scans, cleanups and production changes.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "security-learning-seeds",
+  "keywords": [
+    "security lessons",
+    "starter lessons",
+    "preload memory",
+    "learning seeds",
+    "security habits",
+    "keys and tokens",
+    "secrets handling",
+    "careless mistakes",
+    "sensitive data"
+  ],
+  "kind": "learning",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "the steps for a secret that has just leaked",
+      "use": "secret-leak-response"
+    },
+    {
+      "text": "deciding what to do about a published advisory",
+      "use": "security-advisory-triage"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "1aceed8e"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "secrets-and-incidents",
+  "summary": "Starter security lessons on keys and secrets for agent memory. Use when seeding a project.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Security handling lessons",
+  "use_when": [
+    "a new project's assistant should begin with sensible habits for handling keys and tokens",
+    "keep security lessons in memory so that the same careless mistakes with secrets are not relearned",
+    "secrets, scans or production changes are handled often in a project"
+  ],
+  "version": 1
+}

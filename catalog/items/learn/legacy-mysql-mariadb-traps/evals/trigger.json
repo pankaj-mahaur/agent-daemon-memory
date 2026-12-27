@@ -1,0 +1,12 @@
+{"schema": 1, "item": "legacy-mysql-mariadb-traps", "cases": [
+  {"id": "f1", "q": "What goes wrong silently when writing to an old MySQL database?", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "The insert returned success but the column holds an empty string instead of the value we sent.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "This SQL report takes forty seconds, check the indexes and execution plan.", "expect": "not", "style": "near-miss", "competitor": "query-performance-review"},
+  {"id": "f3", "q": "We maintain an ancient MariaDB schema; which hidden behaviours can corrupt rows during updates?", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "mariadb silent data corruption", "expect": "find", "style": "terse"},
+  {"id": "n2", "q": "The migration keeps running again on every start and failing halfway.", "expect": "not", "style": "near-miss", "competitor": "migration-rerun-loop-recovery"},
+  {"id": "f5", "q": "um our old mysql app saves non-Latin names as question marks and nobody got an error", "expect": "find", "style": "dictated"},
+  {"id": "n3", "q": "Fill the new column for two million existing rows in safe batches.", "expect": "not", "style": "near-miss", "competitor": "data-backfill"},
+  {"id": "f6", "q": "I want to change this inherited database safely so no write stores the wrong thing.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Should we alter the table before or after deploying the application?", "expect": "not", "style": "near-miss", "competitor": "migration-order-in-deploy"}
+]}

@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "instruction-file",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "This repository has no CLAUDE.md yet, so please prepare one.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Create the file that coding agents read at startup, with our commands and the rules that are unusual here.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "Every new session runs the wrong test command and I have to correct it again.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "Does a note listing our source folders belong in the file the coding assistant loads each session?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "I want any agent opening this project to build and test it correctly on the first try.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f6",
+   "q": "agent instructions template",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "Before I add this rule about our database seed step to the agent's standing notes, is it worth a line?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f8",
+   "q": "can you uh make me one of those files that tells the agent how this project works",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f9",
+   "q": "Our current agent rules file is bloated with obvious advice and the important commands are buried.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f10",
+   "q": "Draft a lean project instruction file with commands, conventions, prohibitions and links.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Our CLAUDE.md and AGENTS.md have drifted apart, so bring the two back in line.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "instruction-sync"
+  },
+  {
+   "id": "n2",
+   "q": "Audit our existing agent configuration for risky permissions and broken hooks.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agent-config-audit"
+  },
+  {
+   "id": "n3",
+   "q": "Write a task brief to hand this one job to a subagent.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agent-brief"
+  },
+  {
+   "id": "n4",
+   "q": "Write a guide that helps a new developer understand how this codebase fits together.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "onboarding-guide"
+  },
+  {
+   "id": "n5",
+   "q": "Study the repository and record its stack, layout and tooling as a profile.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "project-profile"
+  },
+  {
+   "id": "n6",
+   "q": "Agree which actions the agent may take on its own and which need me.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "autonomy-contract"
+  },
+  {
+   "id": "n7",
+   "q": "Set up the skeleton of a docs index with sections for guides and reference.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "docs-skeleton"
+  },
+  {
+   "id": "n8",
+   "q": "Write a handoff so tomorrow's session can continue this unfinished refactor.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "handoff-notes"
+  },
+  {
+   "id": "n9",
+   "q": "Set how you should phrase replies to me and how long they may be.",
+   "expect": "not",
+   "style": "paraphrase",
+   "competitor": "communication-contract"
+  },
+  {
+   "id": "n10",
+   "q": "Give me a guided walk through the request path in this code.",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "code-tour"
+  }
+ ]
+}

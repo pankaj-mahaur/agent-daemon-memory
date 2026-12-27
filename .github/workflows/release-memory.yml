@@ -18,7 +18,8 @@
 #     - the shell-form plugin → vars.MEMORY_MARKETPLACE_REPO (secret MARKETPLACE_DEPLOY_KEY),
 #       where 3.1.0's plugin users update from (Claude Code before 2.1.314 may ignore exec-form args)
 #     - the Gemini extension → vars.MEMORY_GEMINI_REPO (secret GEMINI_DEPLOY_KEY)
-#     - the Claude Code plugin tree committed to main (this repository is the marketplace);
+#     - the Claude Code plugin tree committed to main (this repository is the marketplace), with
+#       the catalog's two lock files that the build job checked and staged;
 #       if main refuses the push, branch release/memory-v<version> plus a pull request,
 #       or, when Actions may not open pull requests, the manual steps in the log
 # Every tree pushed is unzipped from a checksummed zip in dist/, never the raw build.
@@ -52,10 +53,12 @@ jobs:
     outputs:
       version: ${{ steps.build.outputs.version }}
     steps:
+      # The whole history: the catalog check needs the attested commit to be an ancestor of this one.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Setup Node.js 22
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -79,7 +82,7 @@ jobs:
       - name: Package, host-package and release tests
         env:
           AD_SQLITE_DRIVER: node:sqlite
-        run: node --test --test-force-exit test/host-packages.test.mjs test/memory-package.test.mjs test/listings.test.mjs test/tools-list.test.mjs test/release-memory-workflow.test.mjs test/release-flows-check.test.mjs
+        run: node --test --test-force-exit test/host-packages.test.mjs test/memory-package.test.mjs test/listings.test.mjs test/tools-list.test.mjs test/release-memory-workflow.test.mjs test/release-flows-check.test.mjs test/release-catalog-check.test.mjs
 
       - name: Build every artifact
         id: build
@@ -90,6 +93,16 @@ jobs:
       - name: Flows is complete and in place
         run: node scripts/release-flows-check.mjs --out "$RUNNER_TEMP/out"
 
+      # Every catalog rule, the release-only ones too: nothing unreviewed, nothing stale.
+      - name: The catalog's release rules
+        run: node scripts/check-catalog.mjs --release
+
+      # The same data in every artifact, built from this tree, within its caps, credited, attested
+      # and measured. Stages out/locks/ and prints the size projection. No private list: it never
+      # reaches this repository.
+      - name: The catalog is complete and in place
+        run: node scripts/release-catalog-check.mjs --out "$RUNNER_TEMP/out"
+
       - name: Upload the artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -99,6 +112,7 @@ jobs:
             ${{ runner.temp }}/out/hosts
             ${{ runner.temp }}/out/hosts-legacy
             ${{ runner.temp }}/out/listing
+            ${{ runner.temp }}/out/locks
           if-no-files-found: error
 
   publish:
@@ -233,9 +247,16 @@ jobs:
           set -euo pipefail
           rm -rf .claude-plugin plugins
           cp -R ../trees/marketplace/claude-code/.claude-plugin ../trees/marketplace/claude-code/plugins .
-          git add -A .claude-plugin plugins
-          if git diff --cached --quiet; then echo "marketplace tree unchanged"; exit 0; fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "chore(marketplace): the Claude Code plugin tree of $V"
+          cp ../out/locks/released.lock.json ../out/locks/shipped-ids.lock catalog/
+          git add -A .claude-plugin plugins catalog/released.lock.json catalog/shipped-ids.lock
+          CHANGED=yes
+          if git diff --cached --quiet; then CHANGED=no; else git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "chore(marketplace): the Claude Code plugin tree of $V"; fi
+          # The lock files in the commit are the ones checked before publish, byte for byte; a
+          # difference stops the job before anything is pushed.
+          for f in released.lock.json shipped-ids.lock; do
+            git show "HEAD:catalog/$f" | cmp - "../out/locks/$f" || { echo "::error::catalog/$f in the commit is not the copy checked before publish"; exit 1; }
+          done
+          if [ "$CHANGED" = no ]; then echo "marketplace tree unchanged"; exit 0; fi
           ORIGIN="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           # A push or pull request made with GITHUB_TOKEN starts no push or pull_request
           # workflow, so main's new commit would never be tested. workflow_dispatch is the

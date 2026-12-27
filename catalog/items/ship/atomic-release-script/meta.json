@@ -1,0 +1,88 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when writing or fixing how code is deployed to your own server: the site breaks or goes down on a release, or you cannot roll back. Release folders, health check, auto rollback.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180,
+    "sources": [],
+    "verify_hint": "re-read the steps against a recent real use and drop what no longer matches"
+  },
+  "gate": [],
+  "id": "atomic-release-script",
+  "keywords": [
+    "deploy script",
+    "atomic deploy",
+    "symlink release",
+    "rollback",
+    "health check",
+    "zero downtime",
+    "vps deploy"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a platform that builds and rolls back for you",
+      "use": null
+    },
+    {
+      "text": "deciding how gradually to roll a change out",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "ce3c6f28"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "release",
+  "summary": "Deploy script with release folders and rollback. Use when you deploy to your own server.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Atomic release script",
+  "use_when": [
+    "you need a deploy script for a web app or API on your own server or VPS",
+    "you deploy by pulling and building in the live folder, and the site goes down or half-updates during a release or a failed build or restart",
+    "you want to go back to the previous version quickly, or be sure the server really runs the new code after a deploy"
+  ],
+  "version": 1
+}

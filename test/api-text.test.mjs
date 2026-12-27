@@ -39,3 +39,9 @@ test("./text loads no store, driver or hook code", async () => {
   assert.ok(specs.length > 0);
   for (const s of specs) assert.doesNotMatch(s, /sqlite|episodic|driver|hooks\/|project-dir|recall-files/, s);
 });
+
+test("the facade's stripManaged also strips the project setup block", async () => {
+  const T = await import("../src/api/text.mjs");
+  const { renderBlock } = await import("../src/packs/project-block.mjs");
+  assert.equal(T.stripManaged(`mine\n${renderBlock(["search", "owner"])}\ntail\n`), "mine\n\ntail\n");
+});

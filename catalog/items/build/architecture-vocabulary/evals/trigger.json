@@ -1,0 +1,12 @@
+{"schema": 1, "item": "architecture-vocabulary", "cases": [
+  {"id": "f1", "q": "Define the terms for talking about module design: depth, interface, seam and adapter.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Scan our repository and rank the places most worth restructuring.", "expect": "not", "style": "near-miss", "competitor": "architecture-review"},
+  {"id": "f2", "q": "I want shared words for saying why one component hides a lot and another is just a pass-through.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Introduce an interface around the email sender with a real and a fake implementation.", "expect": "not", "style": "near-miss", "competitor": "ports-and-adapters"},
+  {"id": "f3", "q": "My team keeps talking past each other because boundary and layer mean something different to everyone.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Record why we picked a monolith over services so nobody reopens it.", "expect": "not", "style": "near-miss", "competitor": "adr"},
+  {"id": "f4", "q": "I want a yardstick for judging whether a proposed module design is good before we argue about it.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Show me step by step how to extract a function and rename safely across files.", "expect": "not", "style": "near-miss", "competitor": "refactor-patterns"},
+  {"id": "f5", "q": "deep vs shallow modules", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "okay when we make a module deeper what happens to the old unit tests, do we keep them or move them up to the new interface", "expect": "find", "style": "dictated"}
+]}

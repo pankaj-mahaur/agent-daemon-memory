@@ -12,7 +12,9 @@ import { fileURLToPath } from "node:url";
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { COMMANDS, renderCommandSkill } = await import("../src/memory-install/command-skills.mjs");
 const { PACKS } = await import("../src/packs/registry.mjs");
-const { packRouters, packSkillSource, packSkills, readPackSkill } = await import("../src/packs/skills.mjs");
+const { packRouters, packSkillSource, packSkills, readPackSkill, stampVersion } = await import("../src/packs/skills.mjs");
+const RELEASE = JSON.parse(fs.readFileSync(path.join(REPO, "package", "package.json"), "utf8")).version;
+const filesOf = (s) => readPackSkill(path.join(REPO, s.dir)).map((f) => f.path);
 const { renderPackRegistrySkill, planCodexSkills, duplicateCodexSkills } = await import("../src/memory-install/codex-skills.mjs");
 const { build, writePackSkills, NAME } = await import("../scripts/build-host-packages.mjs");
 const { writePackSkillsData } = await import("../scripts/build-memory-package.mjs");
@@ -25,7 +27,7 @@ const get = (fm, k) => new RegExp(`^${k}:\\s*(.*)$`, "m").exec(fm)?.[1] ?? "";
 
 test("the plan pack registers one router and two typed skills, in folders that exist", () => {
   assert.deepEqual(packSkills().filter((s) => s.pack === "plan").map((s) => [s.name, s.router]), [["plan-change", true], ["plan-write", false], ["plan-track", false], ["plan-review", false]]);
-  assert.deepEqual(packRouters(), ["plan-change"]);
+  assert.deepEqual(packRouters(), ["plan-change", "catalog-guide"]);
   for (const s of packSkills()) {
     const src = packSkillSource(REPO, s);
     assert.equal(src, path.join(REPO, s.dir), s.name);
@@ -82,21 +84,21 @@ test("the plugin build carries the plan skills (router model-invocable, the othe
   for (const s of packSkills()) {
     const f = path.join(skills, s.name, "SKILL.md");
     assert.ok(fs.existsSync(f), s.name);
-    assert.equal(fs.readFileSync(f, "utf8"), fs.readFileSync(path.join(REPO, s.dir, "SKILL.md"), "utf8"), `${s.name}: copied as it is`);
+    assert.equal(fs.readFileSync(f, "utf8"), stampVersion(fs.readFileSync(path.join(REPO, s.dir, "SKILL.md"), "utf8"), RELEASE), `${s.name}: copied as it is, but for the release it names`);
   }
   assert.ok(fs.existsSync(path.join(skills, "plan", "SKILL.md")), "the typed command");
   const written = writePackSkills(path.join(TMP, "plugin-2"));
-  assert.deepEqual(written.sort(), packSkills().map((s) => `skills/${s.name}/SKILL.md`).sort());
+  assert.deepEqual(written.sort(), packSkills().flatMap((s) => filesOf(s).map((f) => `skills/${s.name}/${f}`)).sort());
 });
 
 test("the npm dist carries the pack skills as data, and the installer reads them from there", () => {
   const dist = path.join(TMP, "dist");
   const written = writePackSkillsData(dist);
-  assert.deepEqual(written.sort(), packSkills().map((s) => `pack-skills/${s.name}/SKILL.md`).sort());
+  assert.deepEqual(written.sort(), packSkills().flatMap((s) => filesOf(s).map((f) => `pack-skills/${s.name}/${f}`)).sort());
   for (const s of packSkills()) {
     assert.equal(packSkillSource(dist, s), path.join(dist, "pack-skills", s.name));
     // the same Codex files from the dist as from a clone
-    assert.deepEqual(renderPackRegistrySkill(s, { src: path.join(dist, "pack-skills", s.name) }), renderPackRegistrySkill(s, { src: path.join(REPO, s.dir) }), s.name);
+    assert.deepEqual(renderPackRegistrySkill(s, { src: path.join(dist, "pack-skills", s.name) }), renderPackRegistrySkill(s, { src: path.join(REPO, s.dir), version: RELEASE }), s.name);
   }
   assert.equal(packSkillSource(path.join(TMP, "empty"), packSkills()[0]), null, "no source: no skill");
 });
@@ -104,12 +106,12 @@ test("the npm dist carries the pack skills as data, and the installer reads them
 test("Codex's copy: the same text without the tool list, with a policy file (implicit use only for the router)", () => {
   for (const s of packSkills()) {
     const files = renderPackRegistrySkill(s, { src: path.join(REPO, s.dir) });
-    assert.deepEqual(files.map((f) => f.path), ["SKILL.md", "agents/openai.yaml"]);
+    assert.deepEqual(files.map((f) => f.path), [...filesOf(s), "agents/openai.yaml"]);
     assert.doesNotMatch(files[0].text, /^allowed-tools:/m);
     const orig = fs.readFileSync(path.join(REPO, s.dir, "SKILL.md"), "utf8");
     assert.equal(files[0].text, orig.replace(/^allowed-tools:.*\r?\n/m, ""));
-    assert.match(files[1].text, new RegExp(`allow_implicit_invocation: ${s.router}`));
-    assert.match(files[1].text, /short_description: "/);
+    assert.match(files.at(-1).text, new RegExp(`allow_implicit_invocation: ${s.router}`));
+    assert.match(files.at(-1).text, /short_description: "/);
   }
   assert.throws(() => renderPackRegistrySkill({ name: "x", router: false }, { src: (() => { const d = path.join(TMP, "bad"); fs.mkdirSync(d); fs.writeFileSync(path.join(d, "SKILL.md"), "---\nname: x\n---\nrun ${CLAUDE_PLUGIN_ROOT}/server/x.mjs\n"); return d; })() }), /Claude Code path/);
 });

@@ -1,0 +1,83 @@
+{
+ "schema": 1,
+ "item": "read-only-audit-mode",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Audit this repository but do not change any file while you do it",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I want a report on what is wrong here, with my working tree left exactly as it is",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f3",
+   "q": "I asked for a review and you started rewriting files halfway through",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "Just inspect and tell me the problems, keep your hands off the code",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "Look through the whole project and list issues, fixes come later when I choose them",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "audit only, no edits",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "okay so um go through the config and check it but like dont touch anything just tell me",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n1",
+   "q": "Fix the failing handler and show me evidence that the change really works",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "proof-led-edit-rules"
+  },
+  {
+   "id": "n2",
+   "q": "I need to rename a symbol across many files with a script, how do I do it safely",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "safe-scripted-edits"
+  },
+  {
+   "id": "n3",
+   "q": "Audit all my installed skills and tell me which are stale or duplicated",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "estate-audit"
+  },
+  {
+   "id": "n4",
+   "q": "Record each attempt the job makes so we can inspect the history afterwards",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "audit-every-attempt"
+  },
+  {
+   "id": "n5",
+   "q": "Write a test that reproduces this bug before we fix it",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "regression-test-for-bug"
+  }
+ ]
+}

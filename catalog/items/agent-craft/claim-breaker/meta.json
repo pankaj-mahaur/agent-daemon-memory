@@ -1,0 +1,86 @@
+{
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when someone says a bug is fixed or a task is done and it needs proof. Runs the real thing and tries to break that one claim.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "claim-breaker",
+  "keywords": [
+    "verify claim",
+    "falsify",
+    "mutation check",
+    "reproduce finding",
+    "done claim",
+    "adversarial verifier"
+  ],
+  "kind": "agent",
+  "needs": [
+    "subagents",
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "reviewing a whole diff for defects",
+      "use": "code-reviewer"
+    },
+    {
+      "text": "finding the cause of a bug that is already confirmed",
+      "use": "debug-triage"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "e9665ee8"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "code-reviewer",
+      "note": "use when a whole diff needs reading for defects"
+    }
+  ],
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "roles-and-lenses",
+  "summary": "Verifier that tries to disprove one claim by running it. Use when a fix or done claim is doubted. Not for diffs, use code-reviewer.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Claim breaker",
+  "use_when": [
+    "someone says a bug is fixed, a feature works or a task is done and you want proof before you merge or release it",
+    "you doubt a claim and want it verified by actually running it, such as whether a fix is really live or a guard really blocks",
+    "check that the new change, build or deploy is really working and try to break it, not just read the code",
+    "a reviewer finding or a reported bug needs to be reproduced, confirmed or ruled out with a real test"
+  ],
+  "version": 1
+}

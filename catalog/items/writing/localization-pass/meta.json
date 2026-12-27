@@ -1,0 +1,97 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a help page, manual, signup or onboarding screens need a version in another language, or someone's translation needs checking for mistakes. Keeps product terms and placeholders intact.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "localization-pass",
+  "keywords": [
+    "translate",
+    "make a version in another language",
+    "localisation",
+    "onboarding screens",
+    "signup flow",
+    "user manual",
+    "help page",
+    "proofread translation",
+    "add a language",
+    "placeholders",
+    "japanese korean italian",
+    "portuguese dutch"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "glossary-sheet"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "cleaning up a dictated message",
+      "use": "dictation-restate"
+    },
+    {
+      "text": "subtitling a video",
+      "use": "caption-pass"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "e64599c4"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "editing-and-checks",
+  "summary": "Make a page, app flow or manual read naturally in another language. Use when readers need it in another language or a translation needs review. Not just a term list.",
+  "tags": {
+    "field": [
+      "software",
+      "writing"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Localization pass",
+  "use_when": [
+    "a help page or document has to be available to readers of another language",
+    "an app's screens or signup flow are only in English and need another language too",
+    "someone else translated a manual and it needs going over for mistakes",
+    "translated text overflows or wraps badly"
+  ],
+  "version": 1
+}

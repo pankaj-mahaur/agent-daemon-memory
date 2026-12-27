@@ -1,0 +1,92 @@
+{
+  "also": [],
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a remembered correction or memory note is saved, imported, exported or tidied, or one already holds an access key, personal detail or planted command that later sessions would load.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "lesson-safety-screen",
+  "keywords": [
+    "memory safety",
+    "secret scan",
+    "access key in memory",
+    "remembered corrections",
+    "memory poisoning",
+    "export learnings",
+    "import learnings",
+    "redact",
+    "note hygiene"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "choosing where a lesson belongs",
+      "use": "route-lesson"
+    },
+    {
+      "text": "re-testing whether old lessons still hold",
+      "use": "retest-lessons"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "81cbf56e"
+    ],
+    "origin": "merged",
+    "parents": 6,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "lesson-routing",
+  "summary": "Keep secrets and planted commands out of agent memory. Use when notes change or move.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Lesson safety screen",
+  "use_when": [
+    "a note or correction is about to be saved or edited in agent memory",
+    "a remembered note holds a key or password and loads into every new session",
+    "learnings are being imported from, or exported for, another machine or person",
+    "stored notes look bloated, stale or suspicious"
+  ],
+  "version": 1
+}

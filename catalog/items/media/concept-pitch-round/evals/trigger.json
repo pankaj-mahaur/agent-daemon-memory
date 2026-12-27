@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "concept-pitch-round",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Pitch me a few concepts for a video about our new feature before making anything",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Just write down what this asset has to do, its audience and size limits",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "creative-brief"
+  },
+  {
+   "id": "f2",
+   "q": "I know the subject but have no hook, show me several ways we could tell it",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "The logo idea is settled, note its purpose, audience and constraints on one page",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "creative-brief"
+  },
+  {
+   "id": "f3",
+   "q": "Give me some different directions for this announcement piece and let me choose one",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Write up what the settings screen design must do before the designer begins",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "creative-brief"
+  },
+  {
+   "id": "f4",
+   "q": "Every idea I have for this explainer feels flat and I cannot find an angle",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "Fill a one page sheet for the campaign asset: goal, viewers, format, deadline",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "creative-brief"
+  },
+  {
+   "id": "f5",
+   "q": "Turn this changelog into a handful of possible storylines, facts unchanged",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "Note the length, aspect ratio and must-have facts for the clip we already chose",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "creative-brief"
+  },
+  {
+   "id": "f6",
+   "q": "I want to pick the strongest creative route before we spend on production",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "Put the goal, budget and required message for this advert in one document",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "creative-brief"
+  },
+  {
+   "id": "f7",
+   "q": "We keep starting to build the promo and then realise the idea was never there",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n7",
+   "q": "Set down who this piece is for and what they should do after seeing it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "creative-brief"
+  },
+  {
+   "id": "f8",
+   "q": "brainstorm angles for campaign",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n8",
+   "q": "I want one agreed page of requirements for the landing page hero image",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "creative-brief"
+  },
+  {
+   "id": "f9",
+   "q": "um can you like throw a few ideas at me for how to present this page, before we make it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n9",
+   "q": "brief sheet for a flyer",
+   "expect": "not",
+   "style": "terse",
+   "competitor": "creative-brief"
+  },
+  {
+   "id": "f10",
+   "q": "Propose three treatments for a short piece based on this document",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Record the requirements for the poster so nobody gets asked twice",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "creative-brief"
+  }
+ ]
+}

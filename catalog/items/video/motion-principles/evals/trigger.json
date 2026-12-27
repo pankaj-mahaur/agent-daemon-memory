@@ -1,0 +1,22 @@
+{"schema": 1, "item": "motion-principles", "cases": [
+  {"id": "f1", "q": "What are the basic principles of good motion for an interface or a video", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Why does one moving element guide the viewer while several at once just confuse them", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "My modal pops in and it feels robotic and weightless, nothing about it seems physical", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "Critique the way these cards travel across the screen and tell me what feels unnatural", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "I want my transitions to feel like real objects with weight so people follow where to look", "expect": "find", "style": "goal"},
+  {"id": "f6", "q": "How should I think about easing, anticipation and settling when I design movement", "expect": "find", "style": "paraphrase"},
+  {"id": "f7", "q": "motion design fundamentals", "expect": "find", "style": "terse"},
+  {"id": "f8", "q": "The scene change in my clip looks like a jarring jump and the eye gets lost", "expect": "find", "style": "symptom"},
+  {"id": "f9", "q": "so uh this animation feels kind of floaty and cheap and I do not know why, help me reason about it", "expect": "find", "style": "dictated"},
+  {"id": "f10", "q": "When swapping one picture for another on screen, at what instant should the switch happen", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Write a timing and easing specification for every element on our onboarding screen", "expect": "not", "style": "near-miss", "competitor": "motion-spec"},
+  {"id": "n2", "q": "Which duration limits and reduced-motion rules must our components obey", "expect": "not", "style": "near-miss", "competitor": "motion-rules"},
+  {"id": "n3", "q": "Our scrolling animation drops frames on a mid-range phone, what makes it so expensive", "expect": "not", "style": "near-miss", "competitor": "web-animation-perf-rules"},
+  {"id": "n4", "q": "The rendered composition flickers although the preview looks perfectly smooth", "expect": "not", "style": "near-miss", "competitor": "motion-rules"},
+  {"id": "n5", "q": "Build an animated diagram that reveals a sorting algorithm step by step", "expect": "not", "style": "near-miss", "competitor": "explainer-animation"},
+  {"id": "n6", "q": "Fill in the resolution, fonts, colors and frame rate before we build any scene", "expect": "not", "style": "near-miss", "competitor": "video-design-spec"},
+  {"id": "n7", "q": "I sent timestamped notes on the draft cut, fix each moment and recheck it", "expect": "not", "style": "near-miss", "competitor": "feedback-intake"},
+  {"id": "n8", "q": "A script line needs to become a prompt for a video generation model with a steady camera", "expect": "not", "style": "near-miss", "competitor": "video-prompt-director"},
+  {"id": "n9", "q": "Pick a color palette and font pairing for a new analytics dashboard", "expect": "not", "style": "direct", "competitor": "brand-rules-file"},
+  {"id": "n10", "q": "The captions drift out of sync after I trimmed the narration", "expect": "not", "style": "symptom", "competitor": "caption-pass"}
+]}

@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "slide-deck",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Build me a presentation for the quarterly team update on Friday.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Build a landing page that collects signups for our new workshop.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "landing-page-build"
+  },
+  {
+   "id": "f2",
+   "q": "I have to pitch our idea to investors next week and need something to show on screen.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n2",
+   "q": "Which chart should I use to show monthly revenue against costs?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "chart-picker"
+  },
+  {
+   "id": "f3",
+   "q": "Turn this rough outline into slides I can talk through.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "I need a single product page with a hero section and pricing for our launch.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "landing-page-build"
+  },
+  {
+   "id": "f4",
+   "q": "conference talk slides",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n4",
+   "q": "I have survey results in a table, pick the right graph type for them.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "chart-picker"
+  },
+  {
+   "id": "f5",
+   "q": "I am running a half-day workshop and need visual pages to walk the room through it.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "Set up a signup page for the conference we are hosting, with an agenda section.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "landing-page-build"
+  },
+  {
+   "id": "f6",
+   "q": "My web based presentation is broken, text spills off the pages and arrow keys skip around.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "Should these market share numbers be a pie or a bar graph?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "chart-picker"
+  },
+  {
+   "id": "f7",
+   "q": "Every page of my talk is a wall of bullets and people stop listening after three minutes.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n7",
+   "q": "My finished article reads padded and generic, give it one last look before I send it.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "copy-editor"
+  },
+  {
+   "id": "f8",
+   "q": "okay so I have this PowerPoint file and I want it to run in the browser instead",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n8",
+   "q": "The speaker notes document is drafted and complete, run editing sweeps over it.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "edit-sweeps"
+  },
+  {
+   "id": "f9",
+   "q": "Move our old pptx pitch over to the web so I can send people a link.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "We are launching a campaign and visitors need somewhere to land and register.",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "landing-page-build"
+  },
+  {
+   "id": "f10",
+   "q": "Fix the layout in my HTML slideshow before the meeting tomorrow.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Edit my finished blog draft, some of it has gone stale.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "edit-sweeps"
+  }
+ ]
+}

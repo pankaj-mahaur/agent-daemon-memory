@@ -1,0 +1,12 @@
+{"schema": 1, "item": "release-notes-video", "cases": [
+  {"id": "f1", "q": "Make a short video announcing what is new in this release", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Turn our change list for the latest version into a brief clip that users can watch", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "I want customers to actually see the improvements we shipped this week instead of reading a wall of text", "expect": "find", "style": "goal"},
+  {"id": "f4", "q": "Nobody reads our update posts, so people keep asking for features that already shipped in the last version", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Write the notes for the new version from the commits since the last tag", "expect": "not", "style": "near-miss", "competitor": "write-release-notes"},
+  {"id": "n2", "q": "Record a screen video of the signup flow in our web app with a visible pointer", "expect": "not", "style": "near-miss", "competitor": "demo-recording"},
+  {"id": "f5", "q": "changelog video", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "Turn this long design proposal into a short narrated video for the team", "expect": "not", "style": "near-miss", "competitor": "explainer-from-doc"},
+  {"id": "f6", "q": "hey we are shipping the new version friday can you put together a little video showing what changed", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "This week's merged pull requests are missing from the changelog, please log them", "expect": "not", "style": "near-miss", "competitor": "changelog-upkeep"}
+]}

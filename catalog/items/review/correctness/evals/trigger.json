@@ -1,0 +1,12 @@
+{"schema": 1, "item": "correctness", "cases": [
+  {"id": "f1", "q": "Review this diff only for logic errors and wrong results", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Check this change for injection and broken access control", "expect": "not", "style": "near-miss", "competitor": "security-pass"},
+  {"id": "f2", "q": "Give me the questions a reviewer should ask to find whether this code computes the right thing", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "This list page gets slower as the table grows, look at the queries", "expect": "not", "style": "near-miss", "competitor": "query-performance-review"},
+  {"id": "f3", "q": "The function returns the wrong total at the edges and review never catches that kind of slip", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Check the spelling and grammar of this changelog entry", "expect": "not", "style": "near-miss", "competitor": "prose-check"},
+  {"id": "f4", "q": "I want to catch off by one mistakes and missed empty inputs before merging", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "The feature is finished and coverage looks fine, find what the tests miss", "expect": "not", "style": "direct", "competitor": "test-gap-sweep"},
+  {"id": "f5", "q": "logic bug review lens", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "can you look at this change just for whether it actually does the right thing in all the cases", "expect": "find", "style": "dictated"}
+]}

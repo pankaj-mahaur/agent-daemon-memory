@@ -1,0 +1,104 @@
+{
+  "also": [],
+  "category": "growth",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you want to know if a new version really works better than the old: how to split users, how long to run the test, how many visitors it needs, or whether the result is real or chance.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "experiment-plan",
+  "keywords": [
+    "a/b test",
+    "split test",
+    "compare two versions",
+    "which version wins",
+    "does the change work",
+    "how long to run a test",
+    "sample size",
+    "statistical significance",
+    "real difference or chance",
+    "stopping rule",
+    "test results"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "auditing a page for what to change",
+      "use": "cro-audit"
+    },
+    {
+      "text": "keeping and scoring the queue of test ideas",
+      "use": null
+    },
+    {
+      "text": "finding where in the funnel to test",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "aae741f5"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "cro-audit",
+      "note": "use for finding what is wrong on a page before there is anything to test"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "measurement-and-tests",
+  "summary": "Test a new version against the old with an A/B test. Use when unsure it is better. Not for audits, use cro-audit.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Experiment plan",
+  "use_when": [
+    "you want to try a new button, headline, price layout or screen on half your users and see whether it really works better",
+    "you need to prove a change is better before you roll it out to everyone, with the success metric and stopping rule written first",
+    "you ask how long to run it, how many visitors or signups are needed, or whether you can stop early because one side is ahead",
+    "numbers went up or down after a change and you ask which version won, or whether it is just luck or random noise"
+  ],
+  "version": 1
+}

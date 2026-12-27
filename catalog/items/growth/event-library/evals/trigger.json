@@ -1,0 +1,82 @@
+{
+ "schema": 1,
+ "item": "event-library",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "What analytics events should we track on a SaaS product?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Our tracking names are a mess, signupClicked, user_signed, Sign Up all mean the same thing.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "event naming for checkout funnel",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f4",
+   "q": "I want to know where buyers drop off in the shop, tell me what to record at each step.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f5",
+   "q": "Give me a list of things to instrument for team invites and integrations, with their properties.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "Plan an A/B test for the new pricing page, with sample size and success metric.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "experiment-plan"
+  },
+  {
+   "id": "f6",
+   "q": "so um we're adding analytics to the marketing site and I don't know what actions we should even be logging",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "Signups fell twenty percent last month, work out which funnel step is losing people.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "funnel-diagnosis"
+  },
+  {
+   "id": "f7",
+   "q": "Should the purchase completed action fire from the browser or the server, and what goes with it?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Our campaign links do not show which channel a sale came from, audit that.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "attribution-audit"
+  },
+  {
+   "id": "f8",
+   "q": "what to measure in product usage, names and fields",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n4",
+   "q": "Design the database tables for storing our orders and customers.",
+   "expect": "not",
+   "style": "paraphrase",
+   "competitor": "analyst-schema"
+  }
+ ]
+}

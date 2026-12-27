@@ -1,0 +1,12 @@
+{"schema": 1, "item": "prose-check", "cases": [
+  {"id": "f1", "q": "Is there a script that checks my markdown against style rules?", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Read this paragraph and judge whether the tone feels padded.", "expect": "not", "style": "near-miss", "competitor": "copy-editor"},
+  {"id": "f2", "q": "I want a machine to enforce our wording rules the same way on every run.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Does the structure of my post sound formulaic to you?", "expect": "not", "style": "near-miss", "competitor": "edit-sweeps"},
+  {"id": "f3", "q": "Reviewers keep disagreeing about whether a banned word slipped into the docs.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Give this short email a human once-over for filler.", "expect": "not", "style": "near-miss", "competitor": "copy-editor"},
+  {"id": "f4", "q": "Make style violations produce a clear pass or fail I can repeat.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Mark the lines that sound generic in my announcement.", "expect": "not", "style": "near-miss", "competitor": "copy-editor"},
+  {"id": "f5", "q": "prose lint script rules", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "Which limits does an automated writing rule checker have?", "expect": "find", "style": "paraphrase"}
+]}

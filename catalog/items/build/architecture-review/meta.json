@@ -1,0 +1,98 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a project's structure makes changes or tests hard. Rehearses a few real changes on paper to see what makes them costly, then ranks what to reshape first; edits no code.",
+  "eval": {
+    "cases": 30,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "architecture-review",
+  "keywords": [
+    "architecture review",
+    "codebase structure",
+    "worth reshaping",
+    "structural cleanup",
+    "restructure first",
+    "refactor candidates",
+    "hard to test",
+    "touches many files",
+    "tiny wrappers",
+    "cost of change"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "architecture-vocabulary"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "doing the refactor or recording a decision already made",
+      "use": null
+    },
+    {
+      "text": "a style or bug review of a change",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "81992ec6"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "refactor-and-migrate",
+  "summary": "Which parts of a codebase to restructure first, and why. Use when code resists change.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Architecture review",
+  "use_when": [
+    "you want to know which parts of a project are worth reshaping first",
+    "you are planning work and need a ranked list of structural cleanups and what each would gain",
+    "small changes touch many files and keep breaking other things",
+    "code is split into tiny wrappers or is too hard to write a test for"
+  ],
+  "version": 1
+}

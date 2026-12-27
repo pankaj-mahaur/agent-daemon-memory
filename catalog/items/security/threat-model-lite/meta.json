@@ -1,0 +1,88 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "typed",
+  "description": "Use when designing a feature that touches data, sign-in, money, uploads or an outside service. Ends in a table of abuse cases with mitigations, a privacy section and tests to write first.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "threat-model-lite",
+  "keywords": [
+    "threat model",
+    "abuse cases",
+    "trust boundaries",
+    "privacy review",
+    "design security",
+    "what could go wrong"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "reviewing code that exists",
+      "use": "appsec-review-checklist"
+    },
+    {
+      "text": "writing the access tests themselves",
+      "use": "api-authz-test-matrix"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "98990f58"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "appsec-review-checklist",
+      "note": "use when the code exists and needs review"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "threat-and-testing",
+  "summary": "Threat model one feature before building it. Use when designing it. Not for built code, use appsec-review-checklist.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Threat model lite",
+  "use_when": [
+    "you are designing a feature with sign-in, data or payments",
+    "you are adding an endpoint, upload, integration or paid call",
+    "you want to ask what could go wrong before building"
+  ],
+  "version": 1
+}

@@ -1,0 +1,22 @@
+{"schema": 1, "item": "prd-to-issues", "cases": [
+  {"id": "f1", "q": "turn this requirements document into tickets", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "write the requirements document for the loyalty feature", "expect": "not", "style": "near-miss", "competitor": "prd"},
+  {"id": "f2", "q": "slice our approved plan into pieces of work that different people can grab independently", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "I need a layout with problem, user stories and non goals for the new module", "expect": "not", "style": "near-miss", "competitor": "prd"},
+  {"id": "f3", "q": "here is the specification, produce the tracker entries with their dependencies in the right order", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "write just one ticket for the broken date picker with a way to check it", "expect": "not", "style": "near-miss", "competitor": "issue"},
+  {"id": "f4", "q": "we have a twelve page spec and three developers who do not know where each of them should start", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "our existing tickets are a mess, sort them and say which are ready", "expect": "not", "style": "near-miss", "competitor": "issue-triage"},
+  {"id": "f5", "q": "cut the design write-up into thin end to end tasks that several agents can run in parallel", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "turn this rough client note into requirements", "expect": "not", "style": "near-miss", "competitor": "prd-from-brief"},
+  {"id": "f6", "q": "the team keeps stepping on each other because the whole plan sits in one document with no separate tasks", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "keep one plan document with phases that survives between sessions", "expect": "not", "style": "near-miss", "competitor": "plan-file"},
+  {"id": "f7", "q": "I want the work from this spec shared out so nobody blocks anybody", "expect": "find", "style": "goal"},
+  {"id": "n7", "q": "write the instructions for the single part a worker is about to implement", "expect": "not", "style": "near-miss", "competitor": "part-brief"},
+  {"id": "f8", "q": "spec to tickets", "expect": "find", "style": "terse"},
+  {"id": "n8", "q": "which open pull requests should we close or park", "expect": "not", "style": "direct", "competitor": "issue-triage"},
+  {"id": "f9", "q": "okay so take that plan we wrote and um break it into cards for the board you know", "expect": "find", "style": "dictated"},
+  {"id": "n9", "q": "body layout for a single work item", "expect": "not", "style": "near-miss", "competitor": "issue"},
+  {"id": "f10", "q": "create the backlog items from our roadmap document", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "record these leftover ideas for later, listing only", "expect": "not", "style": "terse", "competitor": "backlog-grooming"}
+]}

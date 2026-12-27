@@ -1,0 +1,101 @@
+{
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when picking a PostgreSQL index or column type, paging a big table, building a job queue, reading a plan, or asking whether a schema change blocks traffic. A look-up card.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "verified_against": [
+      {
+        "range": "19",
+        "what": "PostgreSQL"
+      }
+    ],
+    "verify_hint": "check the lock table against the current ALTER TABLE and CREATE INDEX docs"
+  },
+  "gate": [],
+  "id": "postgres-cheatsheet",
+  "keywords": [
+    "postgres",
+    "index",
+    "explain",
+    "lock",
+    "keyset pagination",
+    "skip locked",
+    "upsert"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "working through one slow query",
+      "use": "query-performance-review"
+    },
+    {
+      "text": "ordering and rolling out a migration",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "595ef28b"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "query-performance-review",
+      "note": "use for the procedure when one query or endpoint is slow"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "stack-cards",
+  "summary": "Look-up card for PostgreSQL choices. Use when picking an index, type or lock-safe form. Not for a slow-query procedure, use query-performance-review.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "stack",
+    "stack": [
+      "postgres"
+    ]
+  },
+  "tier": "curated",
+  "title": "PostgreSQL card",
+  "use_when": [
+    "picking an index or column type",
+    "asking whether a schema change blocks traffic",
+    "paging a large table or building a job queue"
+  ],
+  "version": 1
+}

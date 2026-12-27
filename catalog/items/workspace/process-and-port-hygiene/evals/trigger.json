@@ -1,0 +1,12 @@
+{"schema": 1, "item": "process-and-port-hygiene", "cases": [
+  {"id": "f1", "q": "How do I find what is holding a port and shut down only the program I launched?", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "My code changes do not show up in the browser and I suspect an old server is still answering.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "I left a long job running in the background and cannot tell if it really completed.", "expect": "not", "style": "near-miss", "competitor": "audit-every-attempt"},
+  {"id": "f3", "q": "Starting the app says address already in use although I closed the terminal an hour ago.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Run this site locally and give me a public link I can send to someone.", "expect": "not", "style": "near-miss", "competitor": "preview-share"},
+  {"id": "f4", "q": "I want a clean way to check which instance is serving requests before I test a fix.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Keep an SSH tunnel up and restart it when it drops.", "expect": "not", "style": "near-miss", "competitor": "ssh-tunnel-supervisor"},
+  {"id": "f5", "q": "stale server, busy port", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "uh there's like three dev servers still running I think and I don't know which one I'm actually hitting", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "The dashboard shows zero results for every user, help me work out which layer is at fault.", "expect": "not", "style": "near-miss", "competitor": "debug-triage"}
+]}

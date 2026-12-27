@@ -1,0 +1,100 @@
+{
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a script, report or post will be published or relied on and its claims need backing. Checks each at the source, and the proof shown with it.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "claim-proof-checker",
+  "keywords": [
+    "fact check",
+    "unsupported statements",
+    "back up claims",
+    "evidence",
+    "primary source",
+    "overclaiming",
+    "before publishing",
+    "proof",
+    "proof on screen",
+    "beat table"
+  ],
+  "kind": "agent",
+  "needs": [
+    "subagents",
+    "web"
+  ],
+  "not_for": [
+    {
+      "text": "comparing the quotes, dates and citations of a finished text with its sources, with a verdict for every claim",
+      "use": "claim-check"
+    },
+    {
+      "text": "writing the script with its sources",
+      "use": "proof-script"
+    },
+    {
+      "text": "trying to break a done or fixed claim about code",
+      "use": "claim-breaker"
+    },
+    {
+      "text": "whether an advertising word such as best or guaranteed is allowed",
+      "use": "claims-hygiene"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "5561e116"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "media-safety",
+  "summary": "Independent check of which statements have nothing behind them. Use when about to publish.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Claim and proof checker",
+  "use_when": [
+    "you want someone independent to say which statements in a report or draft have nothing behind them",
+    "before you publish, make sure nothing says more than the evidence can back up",
+    "the screenshot, chart or recording shown beside a line may not really show what the line says",
+    "a beat table needs each beat checked for a source and a proof asset"
+  ],
+  "version": 1
+}

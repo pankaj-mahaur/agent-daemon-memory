@@ -1,0 +1,12 @@
+{"schema": 1, "item": "not-advice-block", "cases": [
+  {"id": "f1", "q": "Add the short note saying this is not legal advice to my guidance.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Sample our access records and grade whether each control is met.", "expect": "not", "style": "near-miss", "competitor": "compliance-auditor"},
+  {"id": "f2", "q": "What caveat goes on an answer about tax, pensions or medication so nobody treats it as professional counsel?", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Give me blank evidence sheets for the yearly audit.", "expect": "not", "style": "near-miss", "competitor": "compliance-templates"},
+  {"id": "f3", "q": "I want readers of our privacy guidance to know when to ask a qualified person.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Can we legally copy this function from a public repository?", "expect": "not", "style": "near-miss", "competitor": "licence-and-provenance"},
+  {"id": "f4", "q": "medical disclaimer text", "expect": "find", "style": "terse"},
+  {"id": "n4", "q": "Check that every number in this article has a source.", "expect": "not", "style": "near-miss", "competitor": "claim-check"},
+  {"id": "f5", "q": "so um I am giving someone tips about money and I want that little warning at the end", "expect": "find", "style": "dictated"},
+  {"id": "n5", "q": "Write the user guide for our export feature.", "expect": "not", "style": "near-miss", "competitor": "write-doc"}
+]}

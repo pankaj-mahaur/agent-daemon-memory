@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "id": "docs",
+  "title": "Docs",
+  "summary": "Keep documentation true: check rules first, write for a reader, update what a change made stale, audit claims and write release notes.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "software"
+    ]
+  },
+  "members": [
+    {
+      "id": "task-preflight",
+      "why": "check required docs and rules first",
+      "on_demand": true
+    },
+    {
+      "id": "onboard",
+      "why": "learn a repository before documenting it",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "doc-map",
+      "why": "which document covers which code",
+      "on_demand": true
+    },
+    {
+      "id": "instruction-file",
+      "why": "write or trim the agent instructions",
+      "on_demand": true
+    },
+    {
+      "id": "feature-doc-folder",
+      "why": "one plan and contract folder per feature",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "decision-record",
+      "why": "write or look up why it was chosen"
+    },
+    {
+      "id": "docs-skeleton",
+      "why": "front page for a docs folder",
+      "on_demand": true
+    },
+    {
+      "id": "adr",
+      "why": "the form of one decision record",
+      "on_demand": true
+    },
+    {
+      "id": "current-docs-lookup",
+      "why": "read the docs for the version in use",
+      "on_demand": true
+    },
+    {
+      "id": "docs-auditor",
+      "why": "check a document against the code",
+      "on_demand": true
+    },
+    {
+      "id": "changelog-upkeep",
+      "why": "keep unreleased notes true to the diff"
+    },
+    {
+      "id": "write-release-notes",
+      "why": "tell users what is new"
+    },
+    {
+      "id": "instruction-sync",
+      "why": "keep two assistants' rules the same",
+      "on_demand": true
+    },
+    {
+      "id": "stale-doc-actions",
+      "why": "decide on outdated statements",
+      "on_demand": true
+    },
+    {
+      "id": "onboarding-guide",
+      "why": "a guide for people new to the code",
+      "on_demand": true
+    },
+    {
+      "id": "doc-by-audience",
+      "why": "choose type, length and contents",
+      "on_demand": true
+    },
+    {
+      "id": "docs-update",
+      "why": "fix docs a change made stale"
+    },
+    {
+      "id": "session-docs-sync",
+      "why": "route a session's outcomes into docs"
+    }
+  ],
+  "budget": {
+    "listed_chars": 200
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

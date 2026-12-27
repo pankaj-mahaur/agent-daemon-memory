@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "item": "artifact-critic",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "have a separate reviewer look at this prompt I drafted and tell me what is wrong with it",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f2",
+      "q": "I wrote this skill myself and I can't see its flaws anymore",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f3",
+      "q": "I want an independent read of the new rule file that reports problems but edits nothing",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n1",
+      "q": "review the code changes in my branch for bugs",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "code-reviewer"
+    },
+    {
+      "id": "f4",
+      "q": "critique my draft template",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f5",
+      "q": "okay so I've got this note drafted, can someone who didn't write it pick holes in it",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n2",
+      "q": "give me a checklist to grade my own output before I hand it over",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "skill-writing-guide"
+    },
+    {
+      "id": "f6",
+      "q": "review this drafted skill and list its defects",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n3",
+      "q": "tear apart this landing page campaign from a marketing point of view",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "marketing-critic"
+    },
+    {
+      "id": "n4",
+      "q": "verify that every factual claim in this post is backed by a source",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "claim-check"
+    },
+    {
+      "id": "f7",
+      "q": "can a second pair of eyes poke holes in the instructions I just wrote for my agent",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n5",
+      "q": "look over my pull request and tell me if the logic is wrong",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "code-reviewer"
+    },
+    {
+      "id": "f8",
+      "q": "critic for a draft",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f9",
+      "q": "um I wrote this prompt myself and uh I think it's fine but get someone else to find what's wrong with it, don't edit it",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "f10",
+      "q": "Before I adopt this template I want a fresh reader to report its weak spots and leave the file as it is",
+      "expect": "find",
+      "style": "goal"
+    }
+  ]
+}

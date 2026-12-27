@@ -1,0 +1,86 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you write or review a React button, badge or card with variants and a caller class: merge order, defaults, native props, and why an override class has no effect.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "sources": [],
+    "verify_hint": "re-check the merge helper and variant library docs"
+  },
+  "id": "component-authoring-contract",
+  "keywords": [
+    "cva",
+    "class-variance-authority",
+    "tailwind-merge",
+    "variants",
+    "classname override",
+    "react component",
+    "button component"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "writing down anatomy, states and keyboard behaviour before building",
+      "use": "component-spec-template"
+    },
+    {
+      "text": "new design tokens or utilities that build clean but do nothing",
+      "use": "design-token-silent-failures"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "5f1152ab"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "design-system",
+  "summary": "Rules for a component callers can restyle without forking. Use when you write variant code.",
+  "tags": {
+    "field": [
+      "software",
+      "design"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "stack",
+    "stack": [
+      "react",
+      "tailwind"
+    ]
+  },
+  "tier": "curated",
+  "title": "Writing a variant-driven component",
+  "use_when": [
+    "writing or reviewing a component that has variants and accepts a class from the caller",
+    "an override class passed to a component has no effect or two utilities fight",
+    "deciding between a new variant, a new component and a new token"
+  ],
+  "version": 1
+}

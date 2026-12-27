@@ -1,0 +1,84 @@
+{
+ "schema": 1,
+ "item": "agent-tool-design",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "I am defining the tools my agent will call, how should I shape their names and inputs?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "How small should each task be when a coding agent writes the feature?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agentic-engineering"
+  },
+  {
+   "id": "f2",
+   "q": "The model keeps picking the wrong function out of the thirty we expose to it.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "Which model should plan the work and which should write the code in our sessions?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agentic-engineering"
+  },
+  {
+   "id": "f3",
+   "q": "What should a command send back to a model so it knows what to do next?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "What should human review focus on when most pull requests are written by agents?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agentic-engineering"
+  },
+  {
+   "id": "f4",
+   "q": "I want the assistant to recover by itself when a call into our API fails.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "How high should the testing bar be before we merge code an agent produced?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agentic-engineering"
+  },
+  {
+   "id": "f5",
+   "q": "tool error message design",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n5",
+   "q": "We want to track what each agent task costs us, what should we record?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agentic-engineering"
+  },
+  {
+   "id": "f6",
+   "q": "One lookup returns so much data that the context window fills up after two calls.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "How should we structure the codebase so coding agents handle it well?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agentic-engineering"
+  }
+ ]
+}

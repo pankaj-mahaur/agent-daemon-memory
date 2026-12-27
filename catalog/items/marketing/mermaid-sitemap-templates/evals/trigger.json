@@ -1,0 +1,14 @@
+{"schema": 1, "item": "mermaid-sitemap-templates", "cases": [
+  {"id": "f1", "q": "Give me a Mermaid skeleton for the page tree of a software marketing website.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I need to draw how the pages of our online shop hang together, as a text diagram.", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Before anyone builds the new website, help me decide which pages should exist, their addresses and what links where.", "expect": "not", "style": "near-miss", "competitor": "site-architecture"},
+  {"id": "f3", "q": "sitemap diagram template", "expect": "find", "style": "terse"},
+  {"id": "n2", "q": "We have a list of five thousand towns and want one template that makes a worthwhile page for each.", "expect": "not", "style": "near-miss", "competitor": "programmatic-seo"},
+  {"id": "f4", "q": "I want a picture of our documentation hierarchy that renders straight inside a markdown file.", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "can you like draw me a chart of all the pages on a small local business site you know boxes and arrows", "expect": "find", "style": "dictated"},
+  {"id": "n3", "q": "Which structured data type should my product pages declare so search engines can show a rich result?", "expect": "not", "style": "near-miss", "competitor": "schema-types"},
+  {"id": "f6", "q": "My flowchart of site pages fails to render once a label has a slash or brackets in it.", "expect": "find", "style": "symptom"},
+  {"id": "f7", "q": "Is there a ready-made starting chart for a content site, showing hub pages and the articles under them?", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "What order should the sections go in on a landing page, and which headline formula fits?", "expect": "not", "style": "near-miss", "competitor": "landing-page-build"},
+  {"id": "f8", "q": "Visual sitemap in Mermaid for a product site with a blog and docs.", "expect": "find", "style": "direct"}
+]}

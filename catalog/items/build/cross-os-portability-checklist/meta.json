@@ -1,0 +1,101 @@
+{
+  "also": [],
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a team is on different systems, such as Mac and Windows, and things keep breaking, or scripts must behave the same on every developer machine and in CI. Lists what differs.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "cross-os-portability-checklist",
+  "keywords": [
+    "cross platform",
+    "portability",
+    "mac and windows",
+    "works on my machine",
+    "operating system differences",
+    "every developer machine",
+    "case sensitive",
+    "line endings",
+    "crlf",
+    "path separator",
+    "executable bit",
+    "ci fails on linux"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "windows-safe-commands",
+      "line-endings-lf",
+      "windows-node-dev-gotchas"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "keeping web and mobile clients in step",
+      "use": null
+    },
+    {
+      "text": "writing one command for a Windows user",
+      "use": "windows-safe-commands"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "2b694d02"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "cross-platform",
+  "summary": "Make scripts and code behave the same on Windows, macOS and Linux. Use when machines differ.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Cross-OS portability checklist",
+  "use_when": [
+    "some of the team is on Mac and some on Windows and things keep breaking",
+    "scripts, build steps or tests should behave the same on every developer machine and operating system",
+    "something passes on one machine and fails on another or in CI",
+    "you want to go through what differs between operating systems before adding a script or file layout"
+  ],
+  "version": 1
+}

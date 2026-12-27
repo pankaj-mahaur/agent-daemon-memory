@@ -1,0 +1,11 @@
+{"schema":1,"item":"agent-self-debug","cases":[
+{"id":"f1","q":"You have run the same command five times in a row; stop and work out why you are stuck.","expect":"find","style":"direct"},
+{"id":"n1","q":"This function returns the wrong total; find the bug in it.","expect":"not","style":"near-miss","competitor":"debug-triage"},
+{"id":"f2","q":"The assistant keeps burning tokens and nothing new comes out of it.","expect":"find","style":"symptom"},
+{"id":"n2","q":"Sessions feel sluggish since I added many skills and tool servers; measure how much room is left.","expect":"not","style":"near-miss","competitor":"context-budget-audit"},
+{"id":"f3","q":"Step back and check whether what you think is true about the branch and folder still holds.","expect":"find","style":"paraphrase"},
+{"id":"n3","q":"Write a note so the next session can pick up where we stopped.","expect":"not","style":"near-miss","competitor":"handoff-notes"},
+{"id":"f4","q":"Get yourself back on the original task, you have wandered far from it.","expect":"find","style":"goal"},
+{"id":"n4","q":"Review this finished change with fresh eyes before I merge it.","expect":"not","style":"near-miss","competitor":"fresh-eyes-review"},
+{"id":"f5","q":"agent stuck looping","expect":"find","style":"terse"},
+{"id":"n5","q":"Our nightly test fails at random on the build server.","expect":"not","style":"direct","competitor":"flake-hunt"}]}

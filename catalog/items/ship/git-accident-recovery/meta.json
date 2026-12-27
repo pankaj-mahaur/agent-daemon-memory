@@ -1,0 +1,96 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[content] Reworded; added 'Not for', 'Stops', 'Done means', untrack and history-removal advice; 'Anti-patterns' is now 'Failure modes'.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "listed",
+  "description": "Use when git went wrong: a tracked file that should be ignored, a wrong or misplaced commit, a stray pull, merge or push, or a committed secret. Rescue point first, then the gentlest undo.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "git-accident-recovery",
+  "keywords": [
+    "undo",
+    "revert",
+    "git reset",
+    "wrong branch",
+    "lost commits",
+    "leaked secret",
+    "forced push",
+    "recover",
+    "git history",
+    "accidental merge",
+    "untrack a file"
+  ],
+  "kind": "skill",
+  "needs": [
+    "git",
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "ordinary committing and pushing",
+      "use": "git-etiquette"
+    },
+    {
+      "text": "revoking a leaked key and checking how far it reached",
+      "use": "secret-leak-response"
+    },
+    {
+      "text": "finding which commit broke something",
+      "use": "bisect-regression"
+    }
+  ],
+  "params": [],
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "cae83a3b"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "git-and-worktrees",
+  "summary": "Undo a wrong git commit, merge or push without losing your work. Use when git went wrong.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Git accident recovery",
+  "use_when": [
+    "you need to undo a commit, pull, merge or push that was a mistake",
+    "you committed to the wrong branch, or committed a file that should be ignored",
+    "you committed a password or key and have to get it out safely",
+    "version control has gone wrong and work or history has to be recovered"
+  ],
+  "version": 2
+}

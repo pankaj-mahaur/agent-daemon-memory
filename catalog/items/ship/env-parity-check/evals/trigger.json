@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "env-parity-check",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Compare the environment variables between staging and production without printing any values",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Our database password was pushed to a public repository, what do I do now",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "secret-leak-response"
+  },
+  {
+   "id": "f2",
+   "q": "Work out whether our two setups are configured with the same set of settings",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "I need to SSH in and restart the process manager without taking the site down",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "server-ops-safety"
+  },
+  {
+   "id": "f3",
+   "q": "Check that the sample env file lists everything the code actually reads",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "The deploy job fails on the runner although running it by hand over SSH works",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ci-deploy-debug"
+  },
+  {
+   "id": "f4",
+   "q": "Login works on my laptop but fails on the live site with exactly the same code",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "Verify the release landed correctly with checks before and after",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deploy-probe-kit"
+  },
+  {
+   "id": "f5",
+   "q": "I changed the API key everywhere and the old rejection still comes back",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "How do I keep tokens out of the codebase and out of chat logs",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "secrets-handling-playbook"
+  },
+  {
+   "id": "f6",
+   "q": "Before this deploy adds two new variables, I want every environment to have them",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "Make sure none of my logins will expire halfway through tonight's long run",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "credential-expiry-preflight"
+  },
+  {
+   "id": "f7",
+   "q": "staging vs prod config diff",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "My local stack seems dead this morning, probe it layer by layer",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "env-health"
+  },
+  {
+   "id": "f8",
+   "q": "okay so the upload thing works locally but not on the server and I think some variable is missing",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n8",
+   "q": "Write down the hosts, commands and rollback steps for this project once",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deploy-facts"
+  },
+  {
+   "id": "f9",
+   "q": "We renamed a setting, find which hosts still carry only the old name",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "Safely edit the nginx config on the live box",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "server-ops-safety"
+  },
+  {
+   "id": "f10",
+   "q": "Which variables are missing or different on the preview environment",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "A token leaked in a screenshot, revoke and clean up",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "secret-leak-response"
+  }
+ ]
+}

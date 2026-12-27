@@ -1,0 +1,113 @@
+{
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you want the instruction file that tells a coding agent how a project works, or must decide whether a line should go into it or not, and to trim a bloated or stale one.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 90,
+    "sources": [
+      {
+        "facts": "size target, loading order, imports",
+        "url": "https://code.claude.com/docs/en/memory"
+      },
+      {
+        "facts": "effect of context files",
+        "url": "https://arxiv.org/abs/2602.11988"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "as read on 2026-12-25",
+        "what": "Claude Code memory documentation"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "instruction-file",
+  "keywords": [
+    "claude.md",
+    "agents.md",
+    "agent instructions file",
+    "rules file for coding agents",
+    "build and test commands",
+    "should this line go in",
+    "what to delete",
+    "trim claude.md",
+    "too long",
+    "wasting context",
+    "restates the code"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "bringing two drifted copies of the file back in step",
+      "use": "instruction-sync"
+    },
+    {
+      "text": "a tour or onboarding guide to the codebase",
+      "use": null
+    },
+    {
+      "text": "deciding where logs, handoffs and decisions live",
+      "use": "record-layout-card"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "3558c7b5"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "docs",
+  "summary": "Write or trim a project's agent instructions file. Use when adding or cutting lines.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Agent instruction file",
+  "use_when": [
+    "this repository has no CLAUDE.md, AGENTS.md or rules file for coding agents yet: please prepare one",
+    "put our build steps and odd conventions into the document the assistant loads automatically, so commands stop going wrong",
+    "you want to know: should this line go into the file or not, and which lines to delete",
+    "the instruction file has grown too long, wastes context, repeats the code or is out of date"
+  ],
+  "version": 1
+}

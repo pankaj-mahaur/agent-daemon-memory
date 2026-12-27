@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "id": "podcast-to-content-journey",
+  "title": "Podcast episode to content set",
+  "summary": "One episode becomes a clean recording, captions, a readable transcript, an article, posts and a newsletter issue.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "media",
+      "writing",
+      "marketing"
+    ]
+  },
+  "members": [
+    {
+      "id": "podcast-episode",
+      "why": "plan the episode and its release"
+    },
+    {
+      "id": "voice-cleanup",
+      "why": "cut mistakes and noise"
+    },
+    {
+      "id": "caption-pass",
+      "why": "caption the cleaned audio"
+    },
+    {
+      "id": "loudness-check",
+      "why": "pass or fail the final audio level",
+      "on_demand": true
+    },
+    {
+      "id": "dictation-edit",
+      "why": "make the transcript readable"
+    },
+    {
+      "id": "article-pipeline",
+      "why": "write the article from the episode"
+    },
+    {
+      "id": "crosspost-adapt",
+      "why": "make posts and clip notes per channel"
+    },
+    {
+      "id": "newsletter-issue",
+      "why": "build the issue that announces it",
+      "optional": true
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "member": "podcast-episode",
+      "in": "topic and outline",
+      "out": "episode plan",
+      "stop": "you approve the plan"
+    },
+    {
+      "n": 2,
+      "member": "voice-cleanup",
+      "in": "raw audio",
+      "out": "cut map and cleaned file",
+      "stop": "you approve the cut map before any render"
+    },
+    {
+      "n": 3,
+      "member": "caption-pass",
+      "in": "cleaned audio",
+      "out": "caption file and transcript",
+      "stop": "every spoken word can be read"
+    },
+    {
+      "n": 4,
+      "member": "dictation-edit",
+      "in": "transcript",
+      "out": "readable transcript",
+      "stop": "the meaning matches what was said"
+    },
+    {
+      "n": 5,
+      "member": "article-pipeline",
+      "in": "readable transcript",
+      "out": "article draft",
+      "stop": "you approve the outline before the draft"
+    },
+    {
+      "n": 6,
+      "member": "crosspost-adapt",
+      "in": "approved article",
+      "out": "one version per channel",
+      "stop": "nothing is posted"
+    },
+    {
+      "n": 7,
+      "member": "newsletter-issue",
+      "in": "article and links",
+      "out": "one issue draft",
+      "stop": "nothing is sent",
+      "optional": true
+    },
+    {
+      "n": 8,
+      "member": "podcast-episode",
+      "in": "cleaned audio, transcript and copy",
+      "out": "show notes and a ticked checklist",
+      "stop": "you publish yourself"
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "experimental",
+  "status": "accepted",
+  "version": 1
+}

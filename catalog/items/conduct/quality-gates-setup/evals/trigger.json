@@ -1,0 +1,14 @@
+{"schema": 1, "item": "quality-gates-setup", "cases": [
+  {"id": "f1", "q": "Add pre-commit checks to this project with a formatter and a linter.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Should the ban on editing migration files be a hook, a permission or only an instruction?", "expect": "not", "style": "near-miss", "competitor": "enforcement-ladder"},
+  {"id": "f2", "q": "I want badly formatted or type-broken code to be stopped before it ever lands on the main branch.", "expect": "find", "style": "goal"},
+  {"id": "f3", "q": "Arrange for style, type and test checks to fire automatically each time code is edited or committed.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "How hard can I make the rule that the agent never pushes to the release branch?", "expect": "not", "style": "near-miss", "competitor": "enforcement-ladder"},
+  {"id": "f4", "q": "Unformatted files and type errors keep slipping into main and someone cleans them up afterwards.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "The assistant keeps ignoring my no-new-dependencies note, what else could hold that rule?", "expect": "not", "style": "near-miss", "competitor": "enforcement-ladder"},
+  {"id": "f5", "q": "git hooks with formatter", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "can you um set it up so that lint runs after every edit the agent makes in this repo", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Which is stronger for keeping the agent out of a secrets folder, a written line or a deny setting?", "expect": "not", "style": "near-miss", "competitor": "enforcement-ladder"},
+  {"id": "f7", "q": "Install local guard steps that reformat and lint changed files before a commit goes through.", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Explain the difference between a reminder and a real block for agent behaviour.", "expect": "not", "style": "direct", "competitor": "enforcement-ladder"}
+]}

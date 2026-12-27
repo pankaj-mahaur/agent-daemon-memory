@@ -1,0 +1,15 @@
+{
+  "about": "sales notes",
+  "files": {
+    "README.md": "CRM notes: the sales pipeline and outreach to prospects.\n",
+    "leads.csv": "\n"
+  },
+  "expect": {
+    "stack": [],
+    "field": ["sales"],
+    "unconfirmed": ["sales"],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "about": "a Kotlin Android app",
+  "files": {
+    "settings.gradle": "\n",
+    "app/src/main/AndroidManifest.xml": "\n",
+    "app/src/main/java/demo/Main.kt": "\n"
+  },
+  "expect": {
+    "stack": ["android"],
+    "field": ["mobile","software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline", "mobile-kit"]
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when people write the same name or term in different ways, or translators change words that must stay. Fill in a glossary: what to keep as is and the agreed spelling.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "glossary-sheet",
+  "keywords": [
+    "project glossary",
+    "do not translate list",
+    "list of terms",
+    "agreed spelling",
+    "preferred terms",
+    "brand names",
+    "product names",
+    "consistent terminology",
+    "use the same words",
+    "spelled differently"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "localization-pass"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "doing the translation itself",
+      "use": "localization-pass"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "37f644b4"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "editing-and-checks",
+  "summary": "One term list for names and words to spell the same way. Use when a project needs a glossary. Not for translating, use localization-pass.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Glossary and term list",
+  "use_when": [
+    "make a glossary of project terms so everyone uses the same words",
+    "stop translators from translating our brand name or product names",
+    "the same thing is spelled or called differently across pages and documents",
+    "write a do-not-translate list to hand to a translator"
+  ],
+  "version": 1
+}

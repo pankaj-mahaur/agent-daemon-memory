@@ -1,0 +1,83 @@
+{
+  "also": [],
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when choosing whether a helper tool is worth it: doc search index, code graph, repo packer, output sandbox or browser automation. Says when each pays off and when plain tools win.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "tool-selection-guide",
+  "keywords": [
+    "which tool",
+    "search index",
+    "knowledge graph",
+    "repo packer",
+    "browser automation",
+    "output sandbox"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "designing a tool that an agent will call",
+      "use": "agent-tool-design"
+    },
+    {
+      "text": "cutting down what already fills the context window",
+      "use": "context-budget-audit"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "b83a1644"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "tools-and-prompts",
+  "summary": "Which class of helper tool fits which question. Use when choosing an index, graph or browser.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "When a helper tool pays off",
+  "use_when": [
+    "you are deciding whether a search index, code graph or repo packer is worth setting up",
+    "a task could go through plain search, an output sandbox or browser automation and you must pick",
+    "a helper tool returns nothing and you need to know whether to trust that"
+  ],
+  "version": 1
+}

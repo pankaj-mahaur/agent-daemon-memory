@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "generation-log",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Keep a log of every paid image and video generation call we make",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Estimate what a batch of fifty clips will cost before I run it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "media-spend-plan"
+  },
+  {
+   "id": "f2",
+   "q": "I want a running record of each model render, its price, and whether I used the result",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Record the licence and source of every finished image and font in the project",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "media-asset-ledger"
+  },
+  {
+   "id": "f3",
+   "q": "I cannot remember which prompts I already tried or what they cost me",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n3",
+   "q": "Cap what the image generation run may spend before it starts",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "media-spend-plan"
+  },
+  {
+   "id": "f4",
+   "q": "I want to stop paying twice for takes I have rejected before",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "Where did this music track come from and may we use it commercially?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "media-asset-ledger"
+  },
+  {
+   "id": "f5",
+   "q": "Give me a line format to note each speech or music output I buy from an API",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "track AI render costs",
+   "expect": "find",
+   "style": "terse"
+  }
+ ]
+}

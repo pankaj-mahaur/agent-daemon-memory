@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "css-cascade-traps",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Which CSS cascade and layout gotchas should I check before blaming the browser?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Why does my custom colour utility compile without errors but never show up in the output?",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "design-token-silent-failures"
+  },
+  {
+   "id": "f2",
+   "q": "My new style rule is in the file but an older rule keeps winning and nothing changes on screen.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "The build is green yet a new design token resolves to the wrong value.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "design-token-silent-failures"
+  },
+  {
+   "id": "f3",
+   "q": "An element refuses to sit where I put it, and overriding declarations higher up seem to be silently beating mine.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "token emits nothing",
+   "expect": "not",
+   "style": "terse",
+   "competitor": "design-token-silent-failures"
+  },
+  {
+   "id": "f4",
+   "q": "I want to stop losing hours to specificity and layout surprises in our stylesheets.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "I added a spacing variable to the theme and the matching class generates no CSS at all.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "design-token-silent-failures"
+  },
+  {
+   "id": "f5",
+   "q": "Two selectors fight over the same box and the one I expected to apply loses.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "A renamed theme variable left utilities that quietly do nothing, though the build passed.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "design-token-silent-failures"
+  },
+  {
+   "id": "f6",
+   "q": "css specificity layout traps",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n6",
+   "q": "Tailwind accepts my custom font size class but the generated stylesheet has no rule for it.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "design-token-silent-failures"
+  },
+  {
+   "id": "f7",
+   "q": "okay so my sticky header just will not stick and I think some parent layout thing is breaking it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "Check that every token I declared actually produces a real utility with the right value.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "design-token-silent-failures"
+  },
+  {
+   "id": "f8",
+   "q": "Stylesheet order is deciding which padding applies and I cannot work out why the page shifts.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "My shadow token builds cleanly but the card still shows the default framework shadow value.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "design-token-silent-failures"
+  },
+  {
+   "id": "f9",
+   "q": "A flex child overflows its container and pushes the whole page sideways on narrow screens.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n9",
+   "q": "Opacity modifier on our brand token produces an unexpected colour with no warning from the compiler.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "design-token-silent-failures"
+  },
+  {
+   "id": "f10",
+   "q": "Show me known layout and cascade pitfalls with their fixes.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "The theme file defines a breakpoint, the build succeeds, and the responsive utility is simply missing.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "design-token-silent-failures"
+  }
+ ]
+}

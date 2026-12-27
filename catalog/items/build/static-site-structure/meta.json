@@ -1,0 +1,114 @@
+{
+  "also": [],
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when deciding where a file goes in a static site, or how to split a large template into includes, macros or components in Eleventy, Astro, Hugo or Jekyll.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "Astro 5 puts the content config at src/content.config.ts, not inside src/content.",
+        "url": "https://docs.astro.build/en/guides/upgrade-to/v5/"
+      },
+      {
+        "facts": "Hugo 0.146.0 ships a new template system.",
+        "url": "https://github.com/gohugoio/hugo/releases/tag/v0.146.0"
+      },
+      {
+        "facts": "Quotes the change: the partials and shortcodes folders are renamed to _partials and _shortcodes.",
+        "url": "https://discourse.gohugo.io/t/how-to-adapt-to-the-new-template-system-introduced-in-hugo-0-146-0/54683"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "5.x",
+        "what": "Astro"
+      },
+      {
+        "range": ">=0.146.0",
+        "what": "Hugo"
+      }
+    ],
+    "verify_hint": "re-check the Astro content config path and the Hugo partials folder against current docs"
+  },
+  "gate": [],
+  "id": "static-site-structure",
+  "keywords": [
+    "folder layout",
+    "split template",
+    "include vs macro",
+    "eleventy",
+    "astro",
+    "hugo",
+    "jekyll",
+    "css partials order"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "making pages load faster",
+      "use": "web-perf-pass"
+    },
+    {
+      "text": "proving a large refactor changed no behaviour",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "9f8cd362"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "patterns",
+  "summary": "Where files go in Eleventy, Astro, Hugo and Jekyll sites. Use when laying out or splitting one.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Static site structure",
+  "use_when": [
+    "you ask where a new template, style, script or data file belongs in a static site",
+    "a page template has grown too big and needs splitting",
+    "you must choose between an include, a macro and a component"
+  ],
+  "version": 1
+}

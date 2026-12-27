@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "update-review",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "A newer version of the catalog is out, look over what would change before upgrading my installed items",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n1",
+      "q": "Write a new skill for the deployment steps we just did",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "skill-author"
+    },
+    {
+      "id": "f2",
+      "q": "Review the pending updates for the items I have installed",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n2",
+      "q": "A skill gave a wrong answer in this run, fix it",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "skill-repair"
+    },
+    {
+      "id": "f3",
+      "q": "I tweaked one of the installed skills by hand and I am worried the next update will wipe my change",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n3",
+      "q": "Two of my skills keep competing and the wrong one fires",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "skill-doctor"
+    },
+    {
+      "id": "f4",
+      "q": "One of the things I installed has been renamed upstream, sort out what that means for me",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n4",
+      "q": "Find a third party skill pack for this framework and install it",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "source-adoption-rubric"
+    },
+    {
+      "id": "f5",
+      "q": "I want to bring my installed pack up to date without losing anything I customised",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n5",
+      "q": "A bot wants to bump our runtime version, plan the dependency upgrade",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "upgrade-train"
+    },
+    {
+      "id": "f6",
+      "q": "check installed item updates",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n6",
+      "q": "Is anything from this session worth saving as a skill",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "harvest-skills"
+    },
+    {
+      "id": "f7",
+      "q": "so there is a new release can you go through what I have installed and tell me which ones are safe to update",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n7",
+      "q": "Test whether my edited skill actually changes the results",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "skill-evals"
+    },
+    {
+      "id": "f8",
+      "q": "An item I rely on is marked deprecated and I do not know what replaces it",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n8",
+      "q": "Sessions feel slow since I added many agents and rules, see what they cost",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "context-budget-audit"
+    },
+    {
+      "id": "f9",
+      "q": "Will refreshing to the latest release overwrite my local edits to a rule",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n9",
+      "q": "Write the release notes for our next version from the commit history",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "changelog-upkeep"
+    },
+    {
+      "id": "f10",
+      "q": "Handle the retired and superseded items in my installation",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n10",
+      "q": "After the rename, check that the numbers and paths in our documentation are still right",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "facts-recheck"
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you need to know if you may push to the main branch or need a pull request, who approves, or whether merging deploys to production. Reads the project's branch, CI and release rules.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "detect-process",
+  "keywords": [
+    "direct commits to main",
+    "pull request required",
+    "merging deploys to production",
+    "who approves a merge",
+    "branch policy",
+    "release process",
+    "which branch to branch from",
+    "ci status",
+    "auto deploy",
+    "how do we ship here"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "diagnosing why a particular test fails",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "86e9cbd6"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "study",
+  "summary": "Find a project's rules for pushing, merging and deploying. Use when about to ship in it.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Detect the delivery process",
+  "use_when": [
+    "you ask whether direct commits to the main branch are allowed or a pull request is required",
+    "you ask whether merging or pushing here deploys to production or goes live",
+    "you are new to a project and need its git workflow: which branch, who reviews and merges, how to ship",
+    "you want to know the release process, whether you can merge your own pull request, or if CI passed"
+  ],
+  "version": 1
+}

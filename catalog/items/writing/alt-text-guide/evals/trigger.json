@@ -1,0 +1,12 @@
+{"schema": 1, "item": "alt-text-guide", "cases": [
+  {"id": "f1", "q": "How should I describe this photo for people who use a screen reader?", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "A keyboard user cannot get past the popup on our signup form, find the barrier and fix it", "expect": "not", "style": "near-miss", "competitor": "a11y-pass"},
+  {"id": "f2", "q": "What are the rules for writing alt text on images?", "expect": "find", "style": "direct"},
+  {"id": "f3", "q": "Our pictures are read out loud as long file names, what should each description say instead?", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Our images load late and make the page jump around while it renders", "expect": "not", "style": "near-miss", "competitor": "responsive-images"},
+  {"id": "f4", "q": "alt text rules", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "Subtitle this voiceover so people can follow it with the sound off", "expect": "not", "style": "near-miss", "competitor": "caption-pass"},
+  {"id": "f5", "q": "um so I have a bunch of product pictures and I need to know what to put in the description box for blind visitors", "expect": "find", "style": "dictated"},
+  {"id": "f6", "q": "I want every image on my site to make sense to someone who cannot see it, what guidance should I follow when wording them?", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "What does the accessibility standard require of a toggle switch, and how do I check it?", "expect": "not", "style": "near-miss", "competitor": "a11y-wcag-reference"}
+]}

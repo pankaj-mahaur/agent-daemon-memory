@@ -1,0 +1,96 @@
+{
+  "category": "ai-apps",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when starting a new MCP tool server in TypeScript and you want a working scaffold with one validated tool, one resource and a smoke test.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "sources": [
+      {
+        "facts": "Package names, server, stdio and client APIs of the version 2 SDK.",
+        "url": "https://github.com/modelcontextprotocol/typescript-sdk"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "TypeScript SDK 2.x",
+        "what": "mcp"
+      }
+    ],
+    "verify_hint": "reinstall the SDK packages and rerun the smoke test; check import paths and signatures"
+  },
+  "id": "mcp-server-skeleton",
+  "keywords": [
+    "mcp",
+    "tool server",
+    "scaffold",
+    "stdio",
+    "typescript",
+    "model context protocol"
+  ],
+  "kind": "template",
+  "not_for": [
+    {
+      "text": "deciding what to build, remote transport or auth",
+      "use": null
+    },
+    {
+      "text": "reviewing the tool design of an existing server",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "1249b57d"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "mcp-and-tools",
+  "summary": "A tested starter MCP server: one tool, one resource, stdio. Use when starting a server.",
+  "tags": {
+    "field": [
+      "ai-apps"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "stack",
+    "stack": [
+      "mcp",
+      "typescript",
+      "node"
+    ]
+  },
+  "tier": "curated",
+  "title": "MCP server skeleton",
+  "use_when": [
+    "you are starting a new MCP server and want a working scaffold",
+    "you need a small server with one tool, one resource and a test to grow from"
+  ],
+  "version": 1
+}

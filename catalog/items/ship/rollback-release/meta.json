@@ -1,0 +1,104 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a deploy broke production and you want to go back to the last working version. Saves evidence, takes the bad build out, restores what ran before, verifies and lists what was not undone.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "rollback-release",
+  "keywords": [
+    "rollback",
+    "roll back the deploy",
+    "undo the last deploy",
+    "revert the release",
+    "restore the previous version",
+    "go back to the last working build",
+    "what was running before",
+    "deploy broke production",
+    "bad release",
+    "blank page after deploy",
+    "fix forward"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "shell",
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "watching a release that shows no trouble yet",
+      "use": "post-deploy-watch"
+    },
+    {
+      "text": "fixing a commit that never shipped",
+      "use": null
+    },
+    {
+      "text": "practicing a restore from backup",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "559c58b2"
+    ],
+    "origin": "merged",
+    "parents": 5,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "post-deploy-watch",
+      "note": "use when a fresh release only needs watching"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "release",
+  "summary": "Roll back a bad release: restore the previous working version. Use when a deploy broke the live site. Not for watching one, use post-deploy-watch.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Roll back a release",
+  "use_when": [
+    "the deploy broke the live site, login or API: errors or a blank page",
+    "you want to restore what was running before the release, or go back to the last good version",
+    "you need to decide between rolling back and fixing forward"
+  ],
+  "version": 1
+}

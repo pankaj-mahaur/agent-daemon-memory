@@ -1,0 +1,87 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when installed catalog skills or files have a newer release and your own edits must survive. Shows who changed what in a three-way view and applies only what you pick.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "update-review",
+  "keywords": [
+    "update",
+    "upgrade skills",
+    "three-way diff",
+    "local edits",
+    "overwrite",
+    "deprecated",
+    "renamed item",
+    "catalog release"
+  ],
+  "kind": "skill",
+  "not_for": [
+    {
+      "text": "writing a new skill",
+      "use": "skill-author"
+    },
+    {
+      "text": "repairing a skill that does not work",
+      "use": "skill-doctor"
+    },
+    {
+      "text": "bringing a project add-on up to its changed base",
+      "use": "refresh"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "65e7b494"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "catalog-curation",
+  "summary": "Review a catalog update against your local edits. Use when installed items have a newer release.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Update review",
+  "use_when": [
+    "installed catalog items have a newer release and should be brought up to date",
+    "you edited an installed item and want to know whether an update would overwrite it",
+    "an installed item was renamed, deprecated, superseded or retired"
+  ],
+  "version": 1
+}

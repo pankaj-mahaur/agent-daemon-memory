@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "id": "discover-start",
+  "title": "Discover: find out",
+  "summary": "Before deciding what to build: read the project, research the field, look for what exists and weigh the options.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "software",
+      "research"
+    ]
+  },
+  "members": [
+    {
+      "id": "recon",
+      "why": "read what the project already has"
+    },
+    {
+      "id": "grill",
+      "why": "turn a vague wish into stated questions"
+    },
+    {
+      "id": "research",
+      "why": "check facts and record the pick"
+    },
+    {
+      "id": "deep-sweep",
+      "why": "survey a whole field",
+      "on_demand": true
+    },
+    {
+      "id": "literature-scan",
+      "why": "find published work",
+      "on_demand": true
+    },
+    {
+      "id": "search-first",
+      "why": "look for a ready-made solution"
+    },
+    {
+      "id": "competitor-teardown",
+      "why": "study products that already do the job",
+      "on_demand": true
+    },
+    {
+      "id": "adopt-repo",
+      "why": "check an outside repository first",
+      "on_demand": true
+    },
+    {
+      "id": "evidence-ladder",
+      "why": "mark how sure each claim is"
+    },
+    {
+      "id": "research-note",
+      "why": "keep the answer, sources and doubts"
+    },
+    {
+      "id": "assumption-test",
+      "why": "test the riskiest guess first"
+    },
+    {
+      "id": "option-matrix",
+      "why": "compare candidate designs and pick"
+    },
+    {
+      "id": "decide-council",
+      "why": "get three fresh views on a hard call",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1,
+  "steps": [
+    {
+      "n": 1,
+      "member": "grill",
+      "in": "an idea or a problem",
+      "out": "the questions to answer",
+      "stop": "each question would change the decision"
+    },
+    {
+      "n": 2,
+      "member": "recon",
+      "in": "the questions and the project",
+      "out": "what exists and where",
+      "stop": "the parts it touches are known",
+      "optional": true
+    },
+    {
+      "n": 3,
+      "member": "search-first",
+      "in": "the need",
+      "out": "ready-made candidates, or none",
+      "stop": "a candidate fits, or the search says why none does"
+    },
+    {
+      "n": 4,
+      "member": "research",
+      "in": "the open questions",
+      "out": "answers with sources",
+      "stop": "each question has an answer or is marked unknown"
+    },
+    {
+      "n": 5,
+      "member": "assumption-test",
+      "in": "the riskiest guess",
+      "out": "a small test's result",
+      "stop": "the guess holds or fails; on fail, go back"
+    },
+    {
+      "n": 6,
+      "member": "option-matrix",
+      "in": "the findings",
+      "out": "scored options and a pick",
+      "stop": "one is chosen with its reason"
+    },
+    {
+      "n": 7,
+      "member": "decide-council",
+      "in": "a hard pick",
+      "out": "three views and a go or no-go",
+      "stop": "the decision is taken",
+      "optional": true
+    }
+  ]
+}

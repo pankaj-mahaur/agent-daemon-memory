@@ -1,0 +1,107 @@
+{
+  "category": "review",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use for looking over a whole feature, API or area to say what is broken or weak: security, speed, launch, docs or dependencies. Independent reviewers, one ranked list, code left as is.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "audit-discover",
+  "keywords": [
+    "list every problem",
+    "what is wrong with it",
+    "what is broken",
+    "find weak spots",
+    "catalogue weaknesses",
+    "without editing",
+    "survey for defects",
+    "full audit",
+    "go through everything",
+    "several reviewers",
+    "ready for launch"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "lens-cards",
+      "docs-audit",
+      "a11y-pass"
+    ]
+  },
+  "needs": [
+    "subagents",
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "signing off one change or diff",
+      "use": "final-review"
+    },
+    {
+      "text": "working through findings you already have",
+      "use": null
+    },
+    {
+      "text": "chasing one reported failure",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "d0d45f86"
+    ],
+    "origin": "adapted",
+    "parents": 7,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "audits",
+  "summary": "Several reviewers audit a whole area into one ranked report. Use when you want findings.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Audit a whole area and report problems, no fixes",
+  "use_when": [
+    "you want someone to look over a whole feature or area and just tell you what is broken, without touching anything",
+    "you want a report of what is wrong with an API, module or screen, with no edits, to schedule repairs later",
+    "you want several independent reviewers to go over the same area and merge what they find into one ranked list",
+    "you want a whole area audited before a launch, with findings ranked by severity"
+  ],
+  "version": 1
+}

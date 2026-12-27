@@ -1,0 +1,82 @@
+{
+  "category": "growth",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when planning or reviewing a home, landing, pricing, feature, article or about page: who arrives, what it must prove, its main action and usual failure.",
+  "eval": {
+    "cases": 16,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180,
+    "sources": [],
+    "verify_hint": "re-read the guidance against current practice and drop anything that no longer holds"
+  },
+  "id": "cro-surface-page-types",
+  "keywords": [
+    "pricing page",
+    "landing page",
+    "home page",
+    "page types",
+    "what to prove"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "check lists for forms, signup, paywalls or popups",
+      "use": "cro-surface-checklists"
+    },
+    {
+      "text": "headline formulas and section orders",
+      "use": "landing-page-build"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "3a3c8df1"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "conversion-and-pricing",
+  "summary": "What home, landing, pricing and other pages must prove. Use when you plan or judge one.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "CRO page types",
+  "use_when": [
+    "planning or reviewing one marketing page against its own job",
+    "a page tries to do several jobs, or advice for another page type is applied to it"
+  ],
+  "version": 1
+}

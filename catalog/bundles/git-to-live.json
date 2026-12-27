@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "id": "git-to-live",
+  "title": "Git to live",
+  "summary": "From a working branch to a release that stays up: branch, commit, merge, release, deploy, watch and roll back.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "software"
+    ]
+  },
+  "members": [
+    {
+      "id": "worktree-lifecycle",
+      "why": "add and remove parallel worktrees safely",
+      "on_demand": true
+    },
+    {
+      "id": "merge-branch-safely",
+      "why": "bring the main branch in safely"
+    },
+    {
+      "id": "green-pr",
+      "why": "wait for the checks and fix failures"
+    },
+    {
+      "id": "git-etiquette",
+      "why": "commit, branch and push as agreed"
+    },
+    {
+      "id": "release-cut",
+      "why": "verify the range; go or no-go"
+    },
+    {
+      "id": "write-release-notes",
+      "why": "tell users what changed",
+      "on_demand": true
+    },
+    {
+      "id": "merge-train",
+      "why": "land ready pull requests in order",
+      "on_demand": true
+    },
+    {
+      "id": "ship-it",
+      "why": "deploy with a yes per action and proof"
+    },
+    {
+      "id": "post-deploy-watch",
+      "why": "watch the live site after the deploy",
+      "on_demand": true
+    },
+    {
+      "id": "rollback-release",
+      "why": "restore the last good version"
+    },
+    {
+      "id": "git-accident-recovery",
+      "why": "undo a mistake from a rescue point",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 600
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1,
+  "steps": [
+    {
+      "n": 1,
+      "member": "git-etiquette",
+      "in": "finished changes",
+      "out": "clean commits on a branch",
+      "stop": "the branch holds only this work"
+    },
+    {
+      "n": 2,
+      "member": "merge-branch-safely",
+      "in": "a branch behind the main one",
+      "out": "an up to date branch",
+      "stop": "conflicts are resolved and tests pass"
+    },
+    {
+      "n": 3,
+      "member": "green-pr",
+      "in": "the branch pushed as a pull request",
+      "out": "passing checks",
+      "stop": "you approve the merge"
+    },
+    {
+      "n": 4,
+      "member": "release-cut",
+      "in": "the merged range",
+      "out": "notes and go or no-go",
+      "stop": "on no-go, stop here"
+    },
+    {
+      "n": 5,
+      "member": "ship-it",
+      "in": "a go",
+      "out": "the release live, with proof",
+      "stop": "the live check passes"
+    },
+    {
+      "n": 6,
+      "member": "post-deploy-watch",
+      "in": "the live release",
+      "out": "drift report",
+      "stop": "the watch period ends quietly"
+    },
+    {
+      "n": 7,
+      "member": "rollback-release",
+      "in": "a broken release",
+      "out": "the previous version restored",
+      "stop": "the live check passes on the old version",
+      "optional": true
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{"schema": 1, "item": "tracking-plan", "cases": [
+  {"id": "f1", "q": "plan what analytics we should collect before the redesign goes live", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "signup conversion is low, find which step of the funnel people abandon", "expect": "not", "style": "near-miss", "competitor": "funnel-diagnosis"},
+  {"id": "f2", "q": "our dashboard shows double the signups that the database has and nobody trusts it", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "half our sessions show as direct and our payment page gets conversion credit, audit that", "expect": "not", "style": "near-miss", "competitor": "attribution-audit"},
+  {"id": "f3", "q": "work out which user actions to measure for the new app and give each a consistent label", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "design an A/B test for the new pricing button and say whether we have enough traffic", "expect": "not", "style": "near-miss", "competitor": "experiment-plan"},
+  {"id": "f4", "q": "I want to know in a month whether the launch worked, set up the measurement properly", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "give me a starter list of common event names and properties for an online shop", "expect": "not", "style": "near-miss", "competitor": "event-library"},
+  {"id": "f5", "q": "event naming and UTMs", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "the month is over, read the numbers and decide what we do next", "expect": "not", "style": "near-miss", "competitor": "growth-review"},
+  {"id": "f6", "q": "so um we are shipping the new checkout next week what should we be logging and how do we tag the email links", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "the pricing page converts badly, go through it and tell me what annoys people", "expect": "not", "style": "near-miss", "competitor": "cro-audit"},
+  {"id": "f7", "q": "decide on measurement for this feature from the business questions down to the events", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "I added a new section, what needs hooking up like nav, anchor and sitemap", "expect": "not", "style": "near-miss", "competitor": "section-wire-up-checklist"},
+  {"id": "f8", "q": "some purchases never appear in analytics while others appear twice", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "keep a ranked list of growth ideas we could try next", "expect": "not", "style": "near-miss", "competitor": "experiment-backlog"},
+  {"id": "f9", "q": "set rules for how campaign links are tagged so reports stop splitting", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "the site is missing from local map results, fix our listing", "expect": "not", "style": "direct", "competitor": "local-seo"},
+  {"id": "f10", "q": "write a measurement plan for our website", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "find out why the API endpoint got slow after last release", "expect": "not", "style": "symptom", "competitor": "perf-regression-diagnosis"}
+]}

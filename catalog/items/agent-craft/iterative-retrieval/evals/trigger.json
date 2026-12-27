@@ -1,0 +1,84 @@
+{
+ "schema": 1,
+ "item": "iterative-retrieval",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "My subagent has to find the relevant files but I cannot tell it which ones up front.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Which message queue library should we choose given what is current today?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "research"
+  },
+  {
+   "id": "f2",
+   "q": "The helper searched once, missed the important module and reported that nothing was there.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "Compare the pricing of two hosting vendors before we decide.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "research"
+  },
+  {
+   "id": "f3",
+   "q": "How do I get a delegated worker to search, judge what it found and search again?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Does the latest release of this web framework still support that config option?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "current-docs-lookup"
+  },
+  {
+   "id": "f4",
+   "q": "I want the context gathering step to narrow in on the right code and then stop.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "The answer differs between versions of this library, look up the one we use.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "current-docs-lookup"
+  },
+  {
+   "id": "f5",
+   "q": "multi round codebase search",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n5",
+   "q": "I am about to write my own retry wrapper, check whether one already exists.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "search-first"
+  },
+  {
+   "id": "f6",
+   "q": "Our agent keeps reading file after file and never decides it has enough.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "Before we add a new date dependency, see what the project already has.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "search-first"
+  }
+ ]
+}

@@ -1,0 +1,96 @@
+{
+  "also": [
+    "frontend"
+  ],
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-24",
+      "note": "[content] Several verdicts per note, keep-or-remove gate, unverifiable changes, visual check matrix.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you send a screenshot of something already built and ask for one more small change to spacing, size, corners, borders or colour. Makes that tweak, checks it on screen and waits; typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "nudge-loop",
+  "keywords": [
+    "screenshot",
+    "another screenshot",
+    "still looks wrong",
+    "spacing under a heading",
+    "text against the border",
+    "slightly smaller",
+    "rounded corners",
+    "visual tweak",
+    "alignment glitch",
+    "button text wraps",
+    "icon cut off",
+    "colour shade"
+  ],
+  "kind": "workflow",
+  "needs": [
+    "browser"
+  ],
+  "not_for": [
+    {
+      "text": "a first build of a page or component",
+      "use": "ui-build"
+    },
+    {
+      "text": "choosing between several candidate looks",
+      "use": "bake-off"
+    }
+  ],
+  "params": [],
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "ea4383e9"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "loops",
+  "summary": "Fix a small visual problem from a screenshot, one note at a time. Use when it still looks off.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "loop"
+    ],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Nudge loop: small screenshot fixes",
+  "use_when": [
+    "you send another screenshot of the same screen with one short note on what looks wrong",
+    "you want one element slightly smaller or bigger, or its corners rounded more",
+    "spacing under a heading or around text in a card or border needs another adjustment",
+    "you go back and forth on small visual fixes to something already built"
+  ],
+  "version": 2
+}

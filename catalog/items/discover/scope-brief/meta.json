@@ -1,0 +1,82 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when a project needs its limits set before planning. One page for what it includes and excludes, a measurable goal that says what done looks like, constraints and open questions.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "scope-brief",
+  "keywords": [
+    "scope",
+    "in scope out of scope",
+    "includes and excludes",
+    "scope creep",
+    "request keeps growing",
+    "what done looks like",
+    "one page scope sheet",
+    "kickoff"
+  ],
+  "kind": "template",
+  "not_for": [
+    {
+      "text": "writing the full product requirements",
+      "use": null
+    },
+    {
+      "text": "ordering many items across time",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "fdd6624b"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "specify",
+  "summary": "One-page scope: what is in, what is out and what done means. Use when a request can grow.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Scope brief",
+  "use_when": [
+    "a request keeps growing and nobody can say what done looks like",
+    "you want one page saying what the project includes and excludes before it is planned",
+    "a request is loose enough that two people would build different things"
+  ],
+  "version": 1
+}

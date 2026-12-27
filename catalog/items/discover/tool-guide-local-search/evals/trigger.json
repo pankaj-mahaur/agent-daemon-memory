@@ -1,0 +1,57 @@
+{
+ "schema": 1,
+ "item": "tool-guide-local-search",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "How do I phrase a query against the search index over my own markdown files?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "My lookup of the local notes returns nothing even though I know the page exists.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n1",
+   "q": "How should I search the public web for a recent answer and judge the sources?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "tool-guide-web-search"
+  },
+  {
+   "id": "f3",
+   "q": "Should I use keyword or meaning-based matching on the indexed documents, and how do I read the scores?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "The index is stale after I moved the folder, reindex it and check it is healthy.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "search-index-health"
+  },
+  {
+   "id": "f4",
+   "q": "local index query tips",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n3",
+   "q": "Ask the knowledge graph of this corpus how these two modules are connected.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "tool-guide-corpus-graph"
+  },
+  {
+   "id": "f5",
+   "q": "Help me get better hits from the offline search tool before I give up and grep.",
+   "expect": "find",
+   "style": "goal"
+  }
+ ]
+}

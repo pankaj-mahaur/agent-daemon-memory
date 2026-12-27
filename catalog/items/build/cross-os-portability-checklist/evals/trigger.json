@@ -1,0 +1,16 @@
+{"schema": 1, "item": "cross-os-portability-checklist", "cases": [
+  {"id": "f1", "q": "Give me a checklist to make this project work on Linux, macOS and Windows", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Give me the command to delete that folder, I am on a Windows machine", "expect": "not", "style": "near-miss", "competitor": "windows-safe-commands"},
+  {"id": "f2", "q": "The build passes on my laptop but the other operating system says the file is not found, only the capital letters differ", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "npm install on Windows fails with a locked file inside node_modules", "expect": "not", "style": "near-miss", "competitor": "windows-node-dev-gotchas"},
+  {"id": "f3", "q": "What should I look for before shipping a tool to people on different platforms?", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Add the gitattributes rule so our shell hooks are always committed with LF", "expect": "not", "style": "near-miss", "competitor": "line-endings-lf"},
+  {"id": "f4", "q": "I want our scripts to behave the same on every developer machine whatever it runs", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "PowerShell rejected the && in the command you handed me", "expect": "not", "style": "near-miss", "competitor": "windows-safe-commands"},
+  {"id": "f5", "q": "Review this code for assumptions about path separators, temp folders and process handling that break elsewhere", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Set up a first pipeline for this repository that runs the tests", "expect": "not", "style": "near-miss", "competitor": "ci-bootstrap"},
+  {"id": "f6", "q": "portability checks across platforms", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "Node throws an unsupported ESM URL scheme error on my Windows box", "expect": "not", "style": "near-miss", "competitor": "windows-node-dev-gotchas"},
+  {"id": "f7", "q": "so uh half the team is on mac and half on windows and things keep breaking can we go through what differs", "expect": "find", "style": "dictated"},
+  {"id": "f8", "q": "CI is green on ubuntu and red on the windows runner because a spawned command cannot be started", "expect": "find", "style": "symptom"}
+]}

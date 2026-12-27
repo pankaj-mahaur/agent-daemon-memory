@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "server-change",
+  "cases": [
+    {"id":"f1","q":"schedule a change to the reverse proxy on production with backup and rollback","expect":"find","style":"direct"},
+    {"id":"n1","q":"production crashed and users are affected now","expect":"not","competitor":"incident","style":"near-miss"},
+    {"id":"f4","q":"move cron jobs to the new production host following a runbook","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"upgrade the database engine on the running server","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"the live API started failing a minute ago","expect":"not","competitor":"incident","style":"near-miss"},
+    {"id":"n3","q":"which command restarts a service safely","expect":"not","competitor":"server-ops-safety","style":"near-miss"},
+    {"id":"f5","q":"audit the box first, then raise the memory limit for the service","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"deploy the new application build","expect":"not","competitor":"ship-it","style":"near-miss"},
+    {"id":"f6","q":"the live config must be altered this week and a mistake would take the site down","expect":"find","style":"symptom"},
+    {"id":"n4","q":"careful file permission edits on the host","expect":"not","competitor":"server-ops-safety","style":"near-miss"},
+    {"id":"f7","q":"we outgrew the current instance settings and need a controlled switch","expect":"find","style":"symptom"},
+    {"id":"n7","q":"set up a checkout for the infrastructure repo","expect":"not","competitor":"worktree-lifecycle","style":"near-miss"},
+    {"id":"f8","q":"modify production without surprising anyone","expect":"find","style":"goal"},
+    {"id":"f2","q":"add a new virtual host on the live machine intentionally","expect":"find","style":"direct"},
+    {"id":"n6","q":"try the new proxy config in a scratch container to see if it works","expect":"not","competitor":"spike","style":"near-miss"},
+    {"id":"n9","q":"restart a service from PowerShell","expect":"not","competitor":"windows-safe-commands","style":"near-miss"},
+    {"id":"f9","q":"production maintenance window","expect":"find","style":"terse"},
+    {"id":"n10","q":"does the web server CVE apply to our version","expect":"not","competitor":"security-advisory-triage","style":"near-miss"},
+    {"id":"f10","q":"have to chnage live server setting, plan backup and revert steps","expect":"find","style":"dictated"},
+    {"id":"n8","q":"clean old logs from my laptop","expect":"not","competitor":"tidy","style":"near-miss"}
+  ]
+}

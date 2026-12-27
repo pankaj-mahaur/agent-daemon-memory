@@ -1,0 +1,81 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when one unit of work needs an issue body that someone outside the discussion can pick up. Gives the fields and the skeleton.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "issue",
+  "keywords": [
+    "issue template",
+    "ticket",
+    "acceptance criteria",
+    "work item",
+    "write an issue"
+  ],
+  "kind": "template",
+  "not_for": [
+    {
+      "text": "splitting a whole plan into many items",
+      "use": "prd-to-issues"
+    },
+    {
+      "text": "deciding the state of existing items",
+      "use": "issue-triage"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "140cebc9"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "specify",
+  "summary": "Issue body skeleton with acceptance checks and scope. Use when writing up one unit of work.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Issue body",
+  "use_when": [
+    "one slice of a plan needs an issue body",
+    "a triaged report needs a handover text",
+    "raw feedback is being turned into work items"
+  ],
+  "version": 1
+}

@@ -1,0 +1,16 @@
+{
+  "about": "a worker under a process manager",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"bullmq\":\"1.0.0\",\"better-sqlite3\":\"1.0.0\"}}\n",
+    "ecosystem.config.cjs": "module.exports = {};\n",
+    "worker.js": "\n"
+  },
+  "expect": {
+    "stack": ["javascript","node","pm2","redis","sqlite"],
+    "field": ["software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline", "node"]
+  }
+}

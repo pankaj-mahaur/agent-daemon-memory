@@ -1,0 +1,105 @@
+{
+  "also": [],
+  "category": "review",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when reviewing someone's pull request, or your own before asking. A fixed reading order, four severity classes, comments that say what, why and what instead, and a clear decision.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "pr-review-craft",
+  "keywords": [
+    "pull request",
+    "code review comments",
+    "self-review",
+    "blocking",
+    "severity classes",
+    "approve or request changes"
+  ],
+  "kind": "skill",
+  "links": {
+    "pairs_with": [
+      "change-type-checklists"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a bug hunt on a feature that ends in fixes",
+      "use": "deep-review"
+    },
+    {
+      "text": "signing off your own work for release",
+      "use": null
+    },
+    {
+      "text": "per change type check lists",
+      "use": null
+    },
+    {
+      "text": "git branch and commit habits",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "66713d88"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "deep-review",
+      "note": "use for an in-depth bug hunt on a feature or diff that ends in fixes"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "sign-off",
+  "summary": "PR review order and comment shape. Use when reviewing a change. Not for bug hunts, use deep-review.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Pull request review craft",
+  "use_when": [
+    "you are reviewing a teammate's pull request and want a clear decision",
+    "you need to word review comments so they are useful and not personal",
+    "you want to self-review a change before asking others to read it"
+  ],
+  "version": 1
+}

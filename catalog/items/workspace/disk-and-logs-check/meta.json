@@ -1,0 +1,94 @@
+{
+  "also": [],
+  "category": "workspace",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "typed",
+  "description": "Use when a disk is filling, a write fails for lack of space, log rotation is in doubt, or a check is wanted before a deploy. Reports usage and largest consumers, and only suggests cleanups.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "disk-and-logs-check",
+  "keywords": [
+    "disk full",
+    "no space left on device",
+    "inodes",
+    "logrotate",
+    "disk usage",
+    "log rotation",
+    "df and du",
+    "application logs",
+    "logs pile up",
+    "server storage",
+    "what is eating space"
+  ],
+  "kind": "skill",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "deleting or rotating files",
+      "use": null
+    },
+    {
+      "text": "diagnosing a failing drive or slow disk",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "85b2e9c5"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "shell-and-os",
+  "summary": "Read-only report on full disks, inodes and log rotation. Use when space runs low or logs grow.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Disk and logs check",
+  "use_when": [
+    "a disk is nearly full or a write fails with no space left, even when df figures and file sizes disagree",
+    "logs keep growing, or nobody knows whether anything rotates the application logs on a host",
+    "you want to see what is eating the storage",
+    "a disk and log check is wanted before a deploy or upgrade"
+  ],
+  "version": 1
+}

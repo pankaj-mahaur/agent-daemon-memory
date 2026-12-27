@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "conventions-card",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Make a conventions card for how our records are written.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Write down the naming pattern, date format and who must approve edits to our logs and decisions.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "Every session titles and dates its entries differently and searching them is a mess.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "Put on one card the house style for entries and which changes require sign-off.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "I want records written by different agents to look the same.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f6",
+   "q": "record naming rules card",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "Settle how each entry is formatted and labelled so they stay uniform.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f8",
+   "q": "okay write up a small card with the rules for naming stuff and who signs off on changes",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f9",
+   "q": "Someone rewrote an old decision in place because no rule said that needs my approval.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f10",
+   "q": "Fill in the format, naming and approval rules for our project records.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Write down which folder each kind of record is stored in.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "record-layout-card"
+  },
+  {
+   "id": "n2",
+   "q": "Which of our notes are private and must never be committed? Put their homes on a card.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "record-layout-card"
+  },
+  {
+   "id": "n3",
+   "q": "A session saved its log in the wrong directory, so state where logs live.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "record-layout-card"
+  },
+  {
+   "id": "n4",
+   "q": "List the locations of handoffs, decisions and progress notes in this repo.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "record-layout-card"
+  },
+  {
+   "id": "n5",
+   "q": "Decide whether session notes live inside the repository or outside it.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "record-layout-card"
+  },
+  {
+   "id": "n6",
+   "q": "New agents cannot find where earlier records were put; map out the places.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "record-layout-card"
+  },
+  {
+   "id": "n7",
+   "q": "Show which record folders are tracked by version control and which stay local.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "record-layout-card"
+  },
+  {
+   "id": "n8",
+   "q": "Choose the directory structure for the documents we keep about our work.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "record-layout-card"
+  },
+  {
+   "id": "n9",
+   "q": "Keep the personal notes out of anything published by giving them their own place.",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "record-layout-card"
+  },
+  {
+   "id": "n10",
+   "q": "where are records stored",
+   "expect": "not",
+   "style": "terse",
+   "competitor": "record-layout-card"
+  }
+ ]
+}

@@ -1,0 +1,102 @@
+{
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you want a YouTube or short video script researched and written with a source for every line: news, new features or an explainer. Checks the facts before you record.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "proof-script",
+  "keywords": [
+    "write a fact-checked video script",
+    "youtube script with sources",
+    "voiceover script",
+    "video about new features",
+    "verify facts before recording",
+    "rumours and confirmed facts",
+    "cite sources on screen",
+    "news roundup",
+    "explainer script"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "research",
+      "article-pipeline"
+    ],
+    "requires": [
+      "no-faked-proof",
+      "proof-led-edit-rules",
+      "script-ledger"
+    ]
+  },
+  "needs": [
+    "web"
+  ],
+  "not_for": [
+    {
+      "text": "web research without a script",
+      "use": "research"
+    },
+    {
+      "text": "a written article",
+      "use": "article-pipeline"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "e5d2d478"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "briefs-and-scripts",
+  "summary": "Write a fact-checked video script with sources for every claim. Use when facts must hold up.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Sourced video script writer",
+  "use_when": [
+    "you want to make a short about new features that came out and every claim needs a link before recording",
+    "an earlier video stated a wrong number and the next script must be checked against sources",
+    "your scripts mix rumours with confirmed facts and you only notice after the audio is done",
+    "the facts have to be verified and settled before anyone records the voice track"
+  ],
+  "version": 1
+}

@@ -1,0 +1,22 @@
+{"schema": 1, "item": "merge-branch-safely", "cases": [
+  {"id": "f1", "q": "Main has moved a long way since I started my work, bring those commits in without losing mine.", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Five pull requests are approved and overlap, land them one after another.", "expect": "not", "style": "near-miss", "competitor": "merge-train"},
+  {"id": "f2", "q": "Git says I am still in the middle of a merge and files are full of conflict markers.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "I have a stack of three dependent branches that all need to reach main.", "expect": "not", "style": "near-miss", "competitor": "merge-train"},
+  {"id": "f3", "q": "I want my long-running branch current with develop and still behaving as before.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Land these ready PRs in the right order so each is rebased on the previous one.", "expect": "not", "style": "near-miss", "competitor": "merge-train"},
+  {"id": "f4", "q": "merge main into feature", "expect": "find", "style": "terse"},
+  {"id": "n4", "q": "Several reviewed pull requests touch the same module, which goes in first?", "expect": "not", "style": "near-miss", "competitor": "merge-train"},
+  {"id": "f5", "q": "hey so my branch is like two hundred commits behind can you pull the shared one in carefully", "expect": "find", "style": "dictated"},
+  {"id": "n5", "q": "Queue up our open PRs and merge them in sequence, retesting between each.", "expect": "not", "style": "near-miss", "competitor": "merge-train"},
+  {"id": "f6", "q": "Catch my feature work up with the team's integration branch.", "expect": "find", "style": "paraphrase"},
+  {"id": "n6", "q": "Ship this stack of branches without them breaking each other.", "expect": "not", "style": "near-miss", "competitor": "merge-train"},
+  {"id": "f7", "q": "After pulling staging into my branch some of my earlier fixes seem to have vanished.", "expect": "find", "style": "symptom"},
+  {"id": "n7", "q": "All the approved pull requests are waiting, get them into the shared branch today.", "expect": "not", "style": "near-miss", "competitor": "merge-train"},
+  {"id": "f8", "q": "Absorb what the rest of the team landed on the common line into my unfinished work.", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "Merging one PR keeps causing conflicts in the next ready one, sequence them.", "expect": "not", "style": "near-miss", "competitor": "merge-train"},
+  {"id": "f9", "q": "Sync this old topic branch with upstream changes and sort out the clashes properly.", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "Put these approved pull requests into an order and merge them all.", "expect": "not", "style": "direct", "competitor": "merge-train"},
+  {"id": "f10", "q": "A colleague left a half-finished merge in this repository and I have to complete it.", "expect": "find", "style": "symptom"},
+  {"id": "n10", "q": "Plan the merge sequence for the open PRs that edit the same code.", "expect": "not", "style": "direct", "competitor": "merge-train"}
+]}

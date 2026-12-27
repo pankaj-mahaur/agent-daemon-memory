@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "onboard",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "bring me up to speed on this existing codebase, I will be working in it for weeks",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "explain this one folder to me before I edit it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "recon"
+  },
+  {
+   "id": "f2",
+   "q": "I just inherited a repository and need to settle in properly before doing real work",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "I have an empty folder and an app idea, set the project up from day zero",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "onboard-greenfield"
+  },
+  {
+   "id": "f3",
+   "q": "a new developer joins on Monday, get them and the coding assistant set up on this project",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "here is a github repo, what in it is worth borrowing",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "adopt-repo"
+  },
+  {
+   "id": "f4",
+   "q": "continue onboarding where we stopped",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n4",
+   "q": "where should this new behaviour go, take a quick look before I change anything",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "recon"
+  },
+  {
+   "id": "f5",
+   "q": "I keep fumbling around this project every session because nothing was ever set up for it",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "just write the agent instruction file with our test commands",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "instruction-file"
+  },
+  {
+   "id": "f6",
+   "q": "take over existing project",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n6",
+   "q": "I plan to fork this open source tool and make it my own",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "adopt-repo"
+  },
+  {
+   "id": "f7",
+   "q": "hey so I have been handed this old app and I am going to own it for a while help me get set up",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "scaffold a brand new service properly, nothing exists yet",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "onboard-greenfield"
+  },
+  {
+   "id": "f8",
+   "q": "I want to become productive in this established repo over the next few sessions",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n8",
+   "q": "recap where we left off yesterday",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "bearings"
+  },
+  {
+   "id": "f9",
+   "q": "we are adopting a legacy service from another team, walk through learning it and configuring our helpers",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "the instruction file for this project has grown bloated and stale, trim it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "instruction-file"
+  },
+  {
+   "id": "f10",
+   "q": "the assistant knows nothing about our project conventions and I have only just taken it on",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n10",
+   "q": "is this project healthy enough to start editing today",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "recon"
+  }
+ ]
+}

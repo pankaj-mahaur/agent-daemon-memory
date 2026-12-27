@@ -44,7 +44,7 @@ Long sessions get compacted. A usage limit can cut a part in half, and a delegat
 
 ## Done means
 
-The state file's last line says why the run stopped, and a fresh session could continue from the file and the tree alone.
+The state file's last line says why the run stopped, and a fresh session could continue from the file and the tree alone. Hand any lesson worth keeping to wrap-up.
 
 ## Failure modes
 

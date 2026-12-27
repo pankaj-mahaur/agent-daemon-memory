@@ -1,0 +1,22 @@
+{"schema": 1, "item": "contract-change", "cases": [
+  {"id": "f1", "q": "I need to rename a field in the user response that the web and mobile clients both read.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "All tests pass but the app shows blank prices since the server started sending strings instead of numbers.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Shape a brand new endpoint for team invitations.", "expect": "not", "style": "near-miss", "competitor": "api-design"},
+  {"id": "f3", "q": "We are dropping an attribute from the payload; find every consumer before it breaks.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Add a column to the audit table that no client ever sees.", "expect": "not", "style": "near-miss", "competitor": "schema-change"},
+  {"id": "f4", "q": "I want the shared types file updated without silently breaking anything that imports it.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "The code changed and I'm about to commit; check whether the docs fell behind.", "expect": "not", "style": "near-miss", "competitor": "cochange-check"},
+  {"id": "f5", "q": "changing response field type", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "so the mock still returns the old shape um and I think it is hiding that the client is broken", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "My feature branch is far behind main and half merged with conflicts.", "expect": "not", "style": "near-miss", "competitor": "merge-branch-safely"},
+  {"id": "f7", "q": "Change the order status enum that our API and the dashboard share.", "expect": "find", "style": "direct"},
+  {"id": "n5", "q": "Design the queries, keys and ownership for a new data model.", "expect": "not", "style": "near-miss", "competitor": "data-model-design"},
+  {"id": "f8", "q": "After the server update the mobile app crashes on a field that is now sometimes missing.", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "Restructure these tangled modules while behaviour stays the same.", "expect": "not", "style": "near-miss", "competitor": "refactor"},
+  {"id": "f9", "q": "An integer identifier is becoming a string; walk me through updating producers and consumers together.", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "We share this repository with other people; open my work the right way for review.", "expect": "not", "style": "near-miss", "competitor": "shared-repo-change"},
+  {"id": "f10", "q": "I want the producer and every consumer of this data shape to stay in step.", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "Rehearse the external audit that is a few weeks away.", "expect": "not", "style": "near-miss", "competitor": "mock-audit"},
+  {"id": "f11", "q": "Remove the deprecated phone property from the response schema.", "expect": "find", "style": "direct"},
+  {"id": "n9", "q": "A page shows zero everywhere and nobody knows why.", "expect": "not", "style": "near-miss", "competitor": "debug-triage"}
+]}

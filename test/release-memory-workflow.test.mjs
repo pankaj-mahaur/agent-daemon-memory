@@ -12,6 +12,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { FINAL_NAME, nameGate, RETIRED_NAMES } from "../scripts/release-name-gate.mjs";
+import { checkCatalogRelease } from "../scripts/release-catalog-check.mjs";
 import { artifactNames, packageSbom, releaseBuild, sha256sums } from "../scripts/release-memory-build.mjs";
 import { PRODUCT } from "../src/product.mjs";
 
@@ -52,7 +53,7 @@ test("the build job: the name gate first, then the tests, then one build script;
   const build = s.findIndex((x) => /release-memory-build\.mjs --out "\$RUNNER_TEMP\/out"/.test(x.body));
   assert.ok(gate >= 0 && build > gate, "the gate runs before anything is built");
   const tests = s.find((x) => /node --test/.test(x.body)).body;
-  for (const f of ["host-packages", "memory-package", "listings", "tools-list", "release-memory-workflow"]) assert.match(tests, new RegExp(`test/${f}\\.test\\.mjs`));
+  for (const f of ["host-packages", "memory-package", "listings", "tools-list", "release-memory-workflow", "release-catalog-check"]) assert.match(tests, new RegExp(`test/${f}\\.test\\.mjs`));
   assert.match(s[build].body, /id: build/);
   assert.doesNotMatch(text, /PRODUCT_REPO/, "this repository is the product: its README names PRODUCT.marketplaceRepo, no variable");
   const upload = s.find((x) => /upload-artifact/.test(x.body)).body;
@@ -216,6 +217,66 @@ test("the build script produces every artifact the release lists (SBOM aside: it
     assert.deepEqual(top(`${p}-cursor-${v}.zip`), [p]);
     assert.deepEqual(top(`${p}-gemini-extension-${v}.zip`), ["gemini"]);
   }
+
+  // What the catalog check can say about any build of this tree; review, attestation and the bench
+  // record are the owner's, and are checked at the release.
+  const built = checkCatalogRelease({ out });
+  const artifacts = ["artifact", "copies", "export", "hashes", "version", "shards", "skills", "server"];
+  assert.deepEqual(built.problems.filter((x) => artifacts.includes(x.rule)), []);
+});
+
+test("the catalog is checked before anything is published, on the whole history, with no private list", () => {
+  const s = steps("build");
+  const at = (re) => s.findIndex((x) => re.test(x.body));
+  assert.match(s.find((x) => x.name.startsWith("Checkout")).body, /persist-credentials: false\n {10}fetch-depth: 0\n/, "the attested commit must be reachable");
+  const build = at(/release-memory-build\.mjs --out/);
+  const rules = at(/run: node scripts\/check-catalog\.mjs --release\n/);
+  const check = at(/run: node scripts\/release-catalog-check\.mjs --out "\$RUNNER_TEMP\/out"\n/);
+  const upload = at(/upload-artifact/);
+  assert.ok(build >= 0 && rules > build && check > build && upload > check && upload > rules, "after the build, before the upload");
+  for (const i of [rules, check]) assert.doesNotMatch(s[i].body, /continue-on-error|\n {8}if:|\|\| true/);
+  assert.doesNotMatch(text, /AD_PRIVATE_DENYLIST|secrets\.[A-Z_]*DENY/, "the private list never reaches this repository");
+  assert.match(s[upload].body, /\/out\/locks\n/, "the staged lock files travel with the artifacts");
+});
+
+test("the marketplace commit carries the checked lock files, and stops before a push when they differ", { skip: process.platform === "win32" ? "runs the step's own bash" : false }, () => {
+  const step = steps("release").find((x) => /^Commit the released plugin tree/.test(x.name)).body;
+  const from = step.indexOf("rm -rf .claude-plugin plugins");
+  const to = step.indexOf("\n", step.indexOf('echo "marketplace tree unchanged"'));
+  assert.ok(from > 0 && to > from && to < step.indexOf("git push"), "the comparison sits before the first push");
+  const script = step.slice(from, to).replace(/\n {10}/g, "\n");
+
+  const work = fs.mkdtempSync(path.join(TMP, "commit-"));
+  const put = (file, body) => {
+    fs.mkdirSync(path.dirname(path.join(work, file)), { recursive: true });
+    fs.writeFileSync(path.join(work, file), body);
+  };
+  for (const f of [".claude-plugin/marketplace.json", "plugins/one/plugin.json"]) put(`trees/marketplace/claude-code/${f}`, "{}\n");
+  put("out/locks/released.lock.json", '{"version":"9.9.9"}\n');
+  put("out/locks/shipped-ids.lock", "orchard-check\n");
+  put("repo/catalog/index.md", "index\n");
+  const repo = path.join(work, "repo");
+  const env = { PATH: process.env.PATH, HOME: work, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.invalid", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.invalid", V: "9.9.9" };
+  const sh = (body) => spawnSync("bash", ["-euo", "pipefail", "-c", body], { cwd: repo, env, encoding: "utf8" });
+  assert.equal(sh("git init -q -b main && git add catalog && git commit -q -m start").status, 0);
+
+  const first = sh(`${script}\necho reached-push`);
+  assert.equal(first.status, 0, first.stderr);
+  assert.match(first.stdout, /reached-push/);
+  assert.equal(sh("git show HEAD:catalog/shipped-ids.lock").stdout, "orchard-check\n");
+  assert.equal(sh("git show HEAD:catalog/released.lock.json").stdout, '{"version":"9.9.9"}\n');
+
+  const again = sh(`${script}\necho reached-push`);
+  assert.equal(again.status, 0, again.stderr);
+  assert.match(again.stdout, /marketplace tree unchanged/);
+  assert.doesNotMatch(again.stdout, /reached-push/);
+
+  // An ignore rule would keep a lock file out of the commit: the job must stop, not push.
+  put("repo/.gitignore", "catalog/*.lock\n");
+  assert.equal(sh("git rm -q --cached catalog/shipped-ids.lock && git commit -q -m dropped").status, 0);
+  const dropped = sh(`${script}\necho reached-push`);
+  assert.notEqual(dropped.status, 0);
+  assert.doesNotMatch(dropped.stdout, /reached-push/);
 });
 
 test("the build refuses a package whose tools/list isn't the reviewed one", { skip: hasZip ? false : "zip isn't installed here", timeout: 300_000 }, async () => {
@@ -232,6 +293,9 @@ test("the marketplace tree: committed by the release job only, from the checksum
   const s = steps("release");
   const tree = s.find((x) => /^Commit the released plugin tree/.test(x.name)).body;
   assert.match(tree, /cp -R \.\.\/trees\/marketplace\/claude-code\/\.claude-plugin \.\.\/trees\/marketplace\/claude-code\/plugins \./);
+  assert.match(tree, /cp \.\.\/out\/locks\/released\.lock\.json \.\.\/out\/locks\/shipped-ids\.lock catalog\/\n/);
+  assert.match(tree, /git add -A \.claude-plugin plugins catalog\/released\.lock\.json catalog\/shipped-ids\.lock\n/);
+  assert.match(tree, /git show "HEAD:catalog\/\$f" \| cmp - "\.\.\/out\/locks\/\$f" \|\| \{ echo "::error::/);
   assert.match(tree, /GH_TOKEN: \$\{\{ github\.token \}\}/);
   assert.match(tree, /ORIGIN="https:\/\/x-access-token:\$\{GH_TOKEN\}@github\.com\/\$\{GITHUB_REPOSITORY\}\.git"/, "the token is passed only for the push");
   assert.match(tree, /if git push "\$ORIGIN" HEAD:main; then (dispatch_ci main; )?exit 0; fi/, "a direct push first");
@@ -291,6 +355,11 @@ test("test.yml: one quick job on PRs and main, the full matrix nightly and on di
   const v = fs.readFileSync(path.join(RUNTIME, ".github", "workflows", "validate-plugin.yml"), "utf8").replace(/\r\n/g, "\n");
   assert.match(v, /cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/);
   assert.match(v, /runs-on: ubuntu-latest/);
+  // Both run once a night, in the first flows shard: the catalog's age checks and the whole bench.
+  for (const run of ["check-catalog.mjs --nightly", "catalog-eval.mjs --full"]) {
+    assert.match(y, new RegExp(`if: matrix\\.shard == '1/2'\\n {8}run: node scripts/${run.replace(".", "\\.")}\\n`), run);
+  }
+  assert.doesNotMatch(y, /catalog-eval\.mjs[^\n]*--record/, "the record is the owner's to write");
 });
 
 test("a real run publishes from main only", () => {
@@ -341,4 +410,11 @@ test("every action in every workflow is pinned to a full commit SHA, with its ve
     }
   }
   assert.ok(n >= 10, "the scan saw the workflows' actions");
+});
+
+test("rolling back the marketplace keeps the record of what npm has released", () => {
+  const doc = fs.readFileSync(new URL("../docs/releasing.md", import.meta.url), "utf8");
+  const step = doc.slice(doc.indexOf("## Rollback")).split("- **Marketplace.**")[1].split("- **GitHub release.**")[0];
+  assert.match(step, /git revert --no-commit/);
+  assert.match(step, /git checkout HEAD -- catalog\/released\.lock\.json catalog\/shipped-ids\.lock/);
 });

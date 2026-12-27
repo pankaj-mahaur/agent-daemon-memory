@@ -47,7 +47,7 @@ Read-only: a status request starts no work.
 
 ## Done means
 
-You got the state in one read, taken from the files, with anything blocked on you called out.
+You got the state in one read, taken from the files, with anything blocked on you called out. Hand any lesson worth keeping to wrap-up.
 
 ## Failure modes
 

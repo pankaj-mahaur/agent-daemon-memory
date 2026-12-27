@@ -1,0 +1,12 @@
+{"schema": 1, "item": "git-hooks-starter", "cases": [
+  {"id": "f1", "q": "Give me starter Git hook scripts for pre-commit, commit message and pre-push.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I want obvious mistakes caught on my own machine before a commit is recorded.", "expect": "find", "style": "goal"},
+  {"id": "f3", "q": "A small shell skeleton that Git runs automatically when I save work to history.", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "Teammates keep committing debug prints and messages that just say fix, and nothing stops them locally.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "A skeleton that runs our tests on the build server for every pull request.", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-starter"},
+  {"id": "f5", "q": "pre-commit hook template", "expect": "find", "style": "terse"},
+  {"id": "n2", "q": "Stop parallel agent sessions from editing files that another session owns.", "expect": "not", "style": "near-miss", "competitor": "lane-fence-hook"},
+  {"id": "n3", "q": "What format should our commit messages follow, and should we squash?", "expect": "not", "style": "near-miss", "competitor": "git-branching-and-commits"},
+  {"id": "f6", "q": "um can you set me up something that runs the linter every time I try to commit", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Commit the finished change and push it.", "expect": "not", "style": "near-miss", "competitor": "commit-ship"}
+]}

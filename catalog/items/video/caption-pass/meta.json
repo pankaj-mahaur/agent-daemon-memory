@@ -1,0 +1,103 @@
+{
+  "category": "video",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a video or voiceover needs subtitles, or the caption text is off: wrong spellings, lines that go by too quickly, lag or missing speech. Keeps it readable with the sound off.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "caption-pass",
+  "keywords": [
+    "subtitles",
+    "captions",
+    "srt",
+    "vtt",
+    "transcribe",
+    "burn in",
+    "proofread captions",
+    "subtitle",
+    "voiceover subtitles",
+    "sound off",
+    "caption timing"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "contact-sheet",
+      "loudness-check"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "cleaning noise or fixing a stumble in the audio itself",
+      "use": null
+    },
+    {
+      "text": "looking over the picture of the whole render",
+      "use": "contact-sheet"
+    },
+    {
+      "text": "measuring the level of the finished file",
+      "use": "loudness-check"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b229c414"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "captions-and-audio",
+  "summary": "Subtitle a video or voiceover so every spoken word can be read. Use when it needs captions.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Caption pass",
+  "use_when": [
+    "a video or voiceover needs a subtitle file, SRT or VTT",
+    "people watching with the sound off must be able to read every spoken word",
+    "captions lag behind the speech, spell names wrongly, go by too quickly or leave out a sentence you can hear in the transcript or on screen",
+    "the audio was trimmed after captioning and the cues must move with it"
+  ],
+  "version": 1
+}

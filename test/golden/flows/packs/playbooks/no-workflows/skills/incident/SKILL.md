@@ -40,7 +40,7 @@ Read-only first. You decide who drives; every write on production waits for your
 
 ## Done means
 
-The service is observed healthy from outside on two checks, the cause and fix are written down, and the lesson is proposed.
+The service is observed healthy from outside on two checks, the cause and fix are written down, and the lesson is proposed. Hand any lesson worth keeping to wrap-up.
 
 ## Failure modes
 

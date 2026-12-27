@@ -40,6 +40,7 @@ test("the block names the cluster, its recurrence, its repo files, its verify re
   assert.match(block, /hint: edit "db-migrations"/);
   assert.match(block, /local evidence only \(this machine; nothing fetched\)/);
   assert.match(block, /version: 1 \/ metadata: \/ evolve-cluster: ev-[0-9a-f]{8} \/ evolve-items: 3 \/ evolve-sessions: 3 \/ evolve-date: 2026-12-10/);
+  assert.match(block, /for an edit: merge the evolve- lines into its metadata, keep one version key, above the file's/);
   assert.match(block, /at most 2 per session/);
 });
 

@@ -1,0 +1,22 @@
+{"schema": 1, "item": "part-completion", "cases": [
+  {"id": "f1", "q": "part three of the plan is finished, write the record that closes it", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "before we start part four, write the brief that says what it must deliver", "expect": "not", "style": "near-miss", "competitor": "part-brief"},
+  {"id": "f2", "q": "document what now exists after this milestone, how we proved it and what was left out", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "write the checks that this piece of the plan has to pass before it counts", "expect": "not", "style": "near-miss", "competitor": "part-brief"},
+  {"id": "f3", "q": "a month later nobody can tell what phase one actually delivered or where it drifted from the plan", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "the session is ending in the middle of the work, leave notes so it can resume", "expect": "not", "style": "near-miss", "competitor": "handoff-notes"},
+  {"id": "f4", "q": "okay that chunk is done um write down where we changed course and what order it ships in", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "write the customer-facing notes for version two of the app", "expect": "not", "style": "near-miss", "competitor": "write-release-notes"},
+  {"id": "f5", "q": "I want whoever takes the next stage to know exactly where to start and what is still unhandled", "expect": "find", "style": "goal"},
+  {"id": "n5", "q": "add a short entry about today's session to the log", "expect": "not", "style": "near-miss", "competitor": "session-log"},
+  {"id": "f6", "q": "milestone closeout record", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "draft the whole multi-part plan with decisions, risks and checkpoints", "expect": "not", "style": "near-miss", "competitor": "plan-file"},
+  {"id": "f7", "q": "give me a template for signing off one finished stage, including departures from what we intended", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "should this claim say done or only built, pick the right word", "expect": "not", "style": "near-miss", "competitor": "evidence-status-words"},
+  {"id": "f8", "q": "we merged the stage but the deviations and the deploy sequence only live in the chat", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "look back over the whole project and capture what we learned about how we work", "expect": "not", "style": "near-miss", "competitor": "field-retro"},
+  {"id": "f9", "q": "fill in a completion report for the second phase of the migration plan", "expect": "find", "style": "direct"},
+  {"id": "n9", "q": "give each acceptance check a verdict of pass, fail or not run", "expect": "not", "style": "near-miss", "competitor": "evidence-status-words"},
+  {"id": "f10", "q": "help me close out this stage properly so the plan stays truthful", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "list the future ideas that came up so we can pick them later", "expect": "not", "style": "near-miss", "competitor": "backlog-grooming"}
+]}

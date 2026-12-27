@@ -1,0 +1,92 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when about to say a job is complete, all covered or all checked, or when asked whether you really read every file. Five questions on what was opened, run or skipped, then a short statement.",
+  "eval": {
+    "cases": 30,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "claim-evidence-self-audit",
+  "keywords": [
+    "coverage",
+    "self-audit",
+    "did you check all",
+    "how did you check",
+    "are you sure",
+    "nothing left out",
+    "no other occurrences",
+    "missed call sites",
+    "checked every file",
+    "only searched one folder",
+    "all updated",
+    "completeness"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "choosing which proof fits a kind of change",
+      "use": null
+    },
+    {
+      "text": "an audit that must not edit files",
+      "use": "read-only-audit-mode"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "d5dc710b"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "verification",
+  "summary": "Test a claim of all or none before reporting it. Use when about to say none are left.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "review",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Claim and evidence self-audit",
+  "use_when": [
+    "you are about to say all call sites are updated, but a search pattern may have missed several",
+    "the report says there are none anywhere, but only one folder was actually searched",
+    "are you sure nothing was left out of that review or sweep, and how would you know",
+    "someone doubts it: did you really read each file and check everything, or only sample what a search returned and guess the rest"
+  ],
+  "version": 1
+}

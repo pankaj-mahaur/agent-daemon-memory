@@ -1,0 +1,97 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when one message needs matching banners, social posts or ad images in several sizes. Builds each size as HTML, exports exact pixels and checks legibility on the smallest.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "graphics-set",
+  "keywords": [
+    "banner",
+    "social graphics",
+    "ad creative",
+    "cover image",
+    "safe zone",
+    "image export"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "thumbnail-pack",
+      "logo-direction",
+      "platform-specs",
+      "visual-style-catalog"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "video thumbnails and video covers",
+      "use": "thumbnail-pack"
+    },
+    {
+      "text": "designing a logo",
+      "use": "logo-direction"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "9c7400b5"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "brand-and-identity",
+  "summary": "Turn one idea into matching banners and social graphics. Use when several sizes are due.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Graphics set",
+  "use_when": [
+    "a launch or event needs a header, a square post and a story from one idea",
+    "an ad set has to exist in several sizes with the same copy",
+    "a hero or cover image needs text laid over a picture"
+  ],
+  "version": 1
+}

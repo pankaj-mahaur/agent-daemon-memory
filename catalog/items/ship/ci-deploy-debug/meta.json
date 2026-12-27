@@ -1,0 +1,97 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a deploy fails as a CI job on your own runner but works by hand on the host. Compares the two environments, reproduces the job's, fixes it and proves it with a real run.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "ci-deploy-debug",
+  "keywords": [
+    "self-hosted runner",
+    "deploy job",
+    "environment variables",
+    "works over ssh",
+    "queued job",
+    "process manager"
+  ],
+  "kind": "skill",
+  "links": {
+    "pairs_with": [
+      "debug-triage",
+      "green-pr",
+      "ci-pipeline-starter",
+      "server-ops-safety"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "failing tests or lint in a pipeline",
+      "use": "green-pr"
+    },
+    {
+      "text": "planning a deploy or a rollback",
+      "use": null
+    },
+    {
+      "text": "a live app that misbehaves after a good deploy",
+      "use": "debug-triage"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "cd409b0b"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "deploy",
+  "summary": "Find why a deploy fails only in CI. Use when a self-hosted runner job fails but SSH works.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "CI deploy debug",
+  "use_when": [
+    "a deploy job fails on a self-hosted runner while the same script works by hand",
+    "the restart step says the process does not exist, or deploy jobs stay queued"
+  ],
+  "version": 1
+}

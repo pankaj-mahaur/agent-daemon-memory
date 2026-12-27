@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "id": "bug-to-fixed",
+  "title": "Bug to fixed",
+  "summary": "From a bug report to a proven fix: record it, find the cause from evidence, fix it and keep it from coming back.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "software"
+    ]
+  },
+  "members": [
+    {
+      "id": "bug-report",
+      "why": "record steps, expected and actual result"
+    },
+    {
+      "id": "bug-spec",
+      "why": "write cause, fix and proof first"
+    },
+    {
+      "id": "build-failure-triage",
+      "why": "find why the build or install fails",
+      "on_demand": true
+    },
+    {
+      "id": "test-first-loop",
+      "why": "write the failing test, then the fix"
+    },
+    {
+      "id": "regression-test-for-bug",
+      "why": "test that the bug stays gone",
+      "on_demand": true
+    },
+    {
+      "id": "gotcha-ledger",
+      "why": "note the trap for the next person"
+    },
+    {
+      "id": "diagnose-intermittent-failure",
+      "why": "find why it fails only sometimes",
+      "on_demand": true
+    },
+    {
+      "id": "diagnose-fetch-failure",
+      "why": "find why a browser request fails",
+      "on_demand": true
+    },
+    {
+      "id": "bisect-regression",
+      "why": "find the commit that broke it"
+    },
+    {
+      "id": "bug-class-catalog",
+      "why": "look for the same mistake elsewhere"
+    },
+    {
+      "id": "done-means-observed",
+      "why": "see the original case work"
+    },
+    {
+      "id": "log-reading-guide",
+      "why": "read logs and traces for the cause"
+    },
+    {
+      "id": "incident",
+      "why": "take over when users are affected now",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1,
+  "steps": [
+    {
+      "n": 1,
+      "member": "bug-report",
+      "in": "a complaint or failing case",
+      "out": "a report with steps and severity",
+      "stop": "someone else can reproduce it, or it is marked not reproduced"
+    },
+    {
+      "n": 2,
+      "member": "bisect-regression",
+      "in": "a good version and a bad one",
+      "out": "the breaking commit",
+      "stop": "one commit is named",
+      "optional": true
+    },
+    {
+      "n": 3,
+      "member": "log-reading-guide",
+      "in": "the reproduced failure and its logs",
+      "out": "a cause backed by evidence",
+      "stop": "the cause explains every symptom"
+    },
+    {
+      "n": 4,
+      "member": "bug-spec",
+      "in": "the cause",
+      "out": "the fix, its test and its proof",
+      "stop": "the fix is stated before code changes"
+    },
+    {
+      "n": 5,
+      "member": "test-first-loop",
+      "in": "the fix spec",
+      "out": "a failing test, then a passing fix",
+      "stop": "the new and existing tests pass"
+    },
+    {
+      "n": 6,
+      "member": "done-means-observed",
+      "in": "the fixed code",
+      "out": "the original steps run again",
+      "stop": "the fault is gone; what was not checked is said"
+    },
+    {
+      "n": 7,
+      "member": "gotcha-ledger",
+      "in": "the cause and fix",
+      "out": "one line in the trap list",
+      "stop": "the line says how to avoid it",
+      "optional": true
+    }
+  ]
+}

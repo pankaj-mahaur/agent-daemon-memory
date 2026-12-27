@@ -1,0 +1,22 @@
+{"schema": 1, "item": "landing-page-build", "cases": [
+  {"id": "f1", "q": "build me a landing page for our new app with a signup form", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "audit our existing landing page and tell me why the conversion rate is low", "expect": "not", "style": "near-miss", "competitor": "cro-audit"},
+  {"id": "f3", "q": "visitors land on our product site and have no idea what we sell within the first screen", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "plan an A/B test for two versions of the hero headline with sample size", "expect": "not", "style": "near-miss", "competitor": "experiment-plan"},
+  {"id": "f2", "q": "we launch next month and need one web page that convinces visitors to join the waitlist", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "define the analytics events and properties we should track on the signup funnel", "expect": "not", "style": "near-miss", "competitor": "event-library"},
+  {"id": "f4", "q": "I want people arriving from the campaign to end up registering", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "run a blog article from outline to published post so it ranks in search", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+  {"id": "f5", "q": "launch page needed", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "check why our marketing site pages are not showing up in search results", "expect": "not", "style": "near-miss", "competitor": "seo-audit"},
+  {"id": "f6", "q": "so um I need a hero section and a few sections under it with the words written for my one product", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "build the settings and account screens of our dashboard app and check them in the browser", "expect": "not", "style": "near-miss", "competitor": "ui-build"},
+  {"id": "f7", "q": "create a single page that pitches this tool and asks for an email address", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "we have not decided who the product is for or what makes it different, sort that out first", "expect": "not", "style": "near-miss", "competitor": "positioning-first"},
+  {"id": "f8", "q": "our campaign ad currently points at the generic home page and nobody converts, make it somewhere proper to go", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "explain the copy formulas we could use for a sales email", "expect": "not", "style": "near-miss", "competitor": "outreach-frameworks"},
+  {"id": "f9", "q": "put together a one page site for the event with headline, benefits, proof and a register button", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "write the outline and keyword intent for a content piece before anyone drafts it", "expect": "not", "style": "direct", "competitor": "content-brief"},
+  {"id": "f10", "q": "make a promo page for the course", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "set up a pipeline that runs our tests on every push", "expect": "not", "style": "direct", "competitor": "ci-bootstrap"}
+]}

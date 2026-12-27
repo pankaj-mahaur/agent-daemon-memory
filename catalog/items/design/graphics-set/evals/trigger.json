@@ -1,0 +1,22 @@
+{"schema": 1, "item": "graphics-set", "cases": [
+  {"id": "f1", "q": "Create a matching set of banners and social graphics for our product launch.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Make three cover images with big readable text for my new tutorial video.", "expect": "not", "style": "near-miss", "competitor": "thumbnail-pack"},
+  {"id": "f2", "q": "The same announcement has to go out as a site header, a square post and a vertical story, all looking like one family.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "We have no logo yet, show me some concepts for what the mark could be.", "expect": "not", "style": "near-miss", "competitor": "logo-direction"},
+  {"id": "f3", "q": "Our event graphics look like different companies made them, and the text blurs over the photo.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Which visual style should this dashboard use, something minimal or something bolder?", "expect": "not", "style": "near-miss", "competitor": "visual-style-catalog"},
+  {"id": "f4", "q": "I want one offer ready in every ad size with identical wording and layout logic.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Draft a week of native posts around our spring theme.", "expect": "not", "style": "near-miss", "competitor": "social-week"},
+  {"id": "f5", "q": "resize one announcement banner", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "Shoot one art direction across a whole series of campaign photos, then crop and package them.", "expect": "not", "style": "near-miss", "competitor": "image-campaign"},
+  {"id": "f6", "q": "right so we have a webinar next week and I need the header and the post and the story thing all matching", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "Draw a consistent family of SVG icons for the app toolbar.", "expect": "not", "style": "near-miss", "competitor": "icon-set"},
+  {"id": "f7", "q": "Take this single headline and lay it out for a wide hero and a feed tile with crisp type over a gradient.", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "Write the prompt for a still of our bottle with the same lighting every time.", "expect": "not", "style": "near-miss", "competitor": "image-prompt-director"},
+  {"id": "f8", "q": "Get all the promo artwork for the sale done from one idea, sharp at each size.", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "Fix once and for all how the covers on my channel should look, as a theme file.", "expect": "not", "style": "near-miss", "competitor": "thumbnail-theme"},
+  {"id": "f9", "q": "Design an ad set in several dimensions from the same message.", "expect": "find", "style": "direct"},
+  {"id": "n9", "q": "Write the headlines and body text variants for our paid ads.", "expect": "not", "style": "near-miss", "competitor": "ad-copy-templates"},
+  {"id": "f10", "q": "The text on our share image turns mushy whenever the picture behind it gets busy, across all the sizes.", "expect": "find", "style": "symptom"},
+  {"id": "n10", "q": "Put together brand guidelines and design tokens for a brand new product.", "expect": "not", "style": "direct", "competitor": "brand-kit"}
+]}

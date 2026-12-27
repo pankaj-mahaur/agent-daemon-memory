@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "js-ts-testing-kit",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "set up unit and component testing for our TypeScript front end with Vitest",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "write a Playwright test that logs in and completes a purchase in the real app",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "e2e-playwright-kit"
+  },
+  {
+   "id": "f2",
+   "q": "I want to check that a React form shows its error message without opening an actual browser",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "our browser tests are flaky on CI because the page has not loaded when they click",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "e2e-playwright-kit"
+  },
+  {
+   "id": "f3",
+   "q": "how should fake API responses be wired up so my component specs never touch the real backend",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "save the signed-in storage state once and reuse it across all the Playwright specs",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "e2e-playwright-kit"
+  },
+  {
+   "id": "f4",
+   "q": "what is the clean way to render a widget inside all our context providers for every spec",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "add a CI job that installs browsers and uploads the trace when an end-to-end run fails",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "e2e-playwright-kit"
+  },
+  {
+   "id": "f5",
+   "q": "my Testing Library assertion runs before the async state update and the element is not there yet",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "which locators should the browser suite use so a CSS class rename does not break it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "e2e-playwright-kit"
+  },
+  {
+   "id": "f6",
+   "q": "one Jest file passes alone but fails when the whole suite runs, mocks seem to bleed across",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "seed test data before the browser journey walks through onboarding on staging",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "e2e-playwright-kit"
+  },
+  {
+   "id": "f7",
+   "q": "I want quick dependable checks around our utility functions and components so refactoring feels safe",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n7",
+   "q": "run the signup flow in Chrome, Firefox and WebKit against the deployed preview",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "e2e-playwright-kit"
+  },
+  {
+   "id": "f8",
+   "q": "vitest msw setup",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n8",
+   "q": "page objects for the full checkout journey through the browser",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "e2e-playwright-kit"
+  },
+  {
+   "id": "f9",
+   "q": "okay so uh we have this node library with zero tests and I want to start testing the functions which runner do we pick",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n9",
+   "q": "set up end-to-end tests that click through the whole site",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "e2e-playwright-kit"
+  },
+  {
+   "id": "f10",
+   "q": "write component tests for the login form using Testing Library",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "screenshot and HTML report when a real browser test fails halfway through the flow",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "e2e-playwright-kit"
+  }
+ ]
+}

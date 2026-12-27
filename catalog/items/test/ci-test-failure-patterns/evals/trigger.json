@@ -1,0 +1,26 @@
+{
+ "schema": 1,
+ "item": "ci-test-failure-patterns",
+ "cases": [
+  {"id": "f1", "q": "test passes on my mac but fails on the linux runner with module not found", "expect": "find", "style": "goal"},
+  {"id": "f2", "q": "temp directory paths don't compare equal on macOS in CI", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "on the Windows runner the temp folder path has ~1 in it and the assert fails", "expect": "find", "style": "direct"},
+  {"id": "f4", "q": "golden file test fails only on Windows, diff looks identical", "expect": "find", "style": "symptom"},
+  {"id": "f5", "q": "cleanup fails with directory not empty only on the build server", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "so um my test works locally but on CI the env var seems to be missing and it fails", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "EBUSY removing the temp folder on the windows job", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "why would a newer-file check fail only now and then on the runner", "expect": "find", "style": "paraphrase"},
+  {"id": "f9", "q": "tests get different output on the CI machine because of terminal or locale differences", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "ubuntu job passes, macos job fails on the same path assertion", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "this test fails every time on my own machine", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "n2", "q": "the build won't compile on my laptop after the upgrade", "expect": "not", "style": "near-miss", "competitor": "build-failure-triage"},
+  {"id": "n3", "q": "watch my PR until the checks are green", "expect": "not", "style": "near-miss", "competitor": "green-pr"},
+  {"id": "n4", "q": "design a CI pipeline with a matrix for three operating systems", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-starter"},
+  {"id": "n5", "q": "give me a PowerShell command to clear the temp folder", "expect": "not", "style": "near-miss", "competitor": "windows-safe-commands"},
+  {"id": "n6", "q": "the deploy step on the self-hosted runner can't reach the server", "expect": "not", "style": "near-miss", "competitor": "ci-deploy-debug"},
+  {"id": "n7", "q": "production shows wrong timestamps for users", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "n8", "q": "the agent deleted assertions to make CI pass, check it", "expect": "not", "style": "near-miss", "competitor": "test-harden"},
+  {"id": "n9", "q": "pick a colour palette for the dashboard", "expect": "not", "style": "direct", "competitor": "chart-picker"},
+  {"id": "n10", "q": "how do I undo my last commit", "expect": "not", "style": "direct", "competitor": "git-branching-and-commits"}
+ ]
+}

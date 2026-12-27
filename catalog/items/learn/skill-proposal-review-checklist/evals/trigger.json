@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "item": "skill-proposal-review-checklist",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "Review this proposed skill and tell me whether it should be accepted.",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "I wrote a skill and want to check my own draft before I submit it.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "skill-writing-guide"
+    },
+    {
+      "id": "f2",
+      "q": "Someone submitted a new skill to our shared collection, what should I check before letting it in?",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n2",
+      "q": "Self-check my new skill's description, permissions and scripts before a reviewer sees it.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "skill-writing-guide"
+    },
+    {
+      "id": "f3",
+      "q": "We keep approving additions that turn out to duplicate skills we already had.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n3",
+      "q": "What should I test on my own artifact before handing it over?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "skill-writing-guide"
+    },
+    {
+      "id": "f4",
+      "q": "I want a consistent accept, merge or reject verdict for incoming skill candidates.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n4",
+      "q": "Grade my draft against a quality rubric so I can fix it first.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "skill-writing-guide"
+    },
+    {
+      "id": "f5",
+      "q": "gatekeep new skill",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f6",
+      "q": "As the reviewer, how do I judge whether this suggested addition overlaps an existing one?",
+      "expect": "find",
+      "style": "paraphrase"
+    }
+  ]
+}

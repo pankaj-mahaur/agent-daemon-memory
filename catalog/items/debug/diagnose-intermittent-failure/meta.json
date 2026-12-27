@@ -1,0 +1,97 @@
+{
+  "category": "debug",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when the same request works one time and fails the next, or a setting seems ignored while the file looks right. Finds which process answered and what value it holds.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "diagnose-intermittent-failure",
+  "keywords": [
+    "intermittent",
+    "works sometimes",
+    "env var ignored",
+    "stale process",
+    "two backends",
+    "port in use",
+    "reload worker",
+    "flag disabled"
+  ],
+  "kind": "skill",
+  "links": {
+    "pairs_with": [
+      "flake-hunt",
+      "diagnose-fetch-failure",
+      "debug-triage"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "a test that passes and fails",
+      "use": "flake-hunt"
+    },
+    {
+      "text": "a browser cross-origin or fetch error",
+      "use": "diagnose-fetch-failure"
+    },
+    {
+      "text": "something broken every time with no clue yet",
+      "use": "debug-triage"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "a2c13986"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "diagnoses",
+  "summary": "Find which process gave the odd answer. Use when a request works only sometimes.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Diagnose an intermittent failure",
+  "use_when": [
+    "a feature reports itself disabled although the environment file has it on",
+    "the same request works in one tab or terminal and fails in another",
+    "a server refuses connections now and then although it is listed as running"
+  ],
+  "version": 1
+}

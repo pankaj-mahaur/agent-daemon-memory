@@ -1,0 +1,22 @@
+{"schema": 1, "item": "responsive-fit", "cases": [
+  {"id": "f1", "q": "make this desktop landing section work on a phone without changing how it looks on large screens", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "I added a flex class and nothing happens on the element, why is the style ignored", "expect": "not", "style": "near-miss", "competitor": "css-cascade-traps"},
+  {"id": "f2", "q": "on my phone the page scrolls sideways and the right edge of the cards is cut off", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "phones are downloading a giant photo, set up the right widths for each screen", "expect": "not", "style": "near-miss", "competitor": "responsive-images"},
+  {"id": "f3", "q": "the client signed off the wide layout, now it needs a narrow screen version that leaves the original alone", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "the rebuilt page has to match the original design at several widths, compare and close the gaps", "expect": "not", "style": "near-miss", "competitor": "section-parity"},
+  {"id": "f4", "q": "I want the pricing page to be usable at 375 pixels", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "screenshot the live and preview versions to show my padding change broke nothing else", "expect": "not", "style": "near-miss", "competitor": "before-after-visual-check"},
+  {"id": "f5", "q": "add mobile layout", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "sections spill past the maximum content width on very large monitors, how should the capped frame be laid out", "expect": "not", "style": "near-miss", "competitor": "layout-recipes-boxed-canvas"},
+  {"id": "f6", "q": "uh the header and the three columns are all squished on small screens can you sort that out", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "our mobile app behaves differently from the web client for coupons, line the two up", "expect": "not", "style": "near-miss", "competitor": "multiplatform-parity"},
+  {"id": "f7", "q": "adapt a wide dashboard panel so it stacks properly on handsets", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "the page is slow to load on mobile data, make it faster", "expect": "not", "style": "near-miss", "competitor": "web-perf-pass"},
+  {"id": "f8", "q": "text overflows its box only on narrow devices while the computer view is fine", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "write down on one page who this new screen is for and what job it does before any layout", "expect": "not", "style": "near-miss", "competitor": "design-brief"},
+  {"id": "f9", "q": "retrofit small screen breakpoints onto a finished web page", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "get a second independent opinion on what looks weak in these screens", "expect": "not", "style": "goal", "competitor": "design-critic"},
+  {"id": "f10", "q": "fix the phone view of our about page", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "run the accessibility check so keyboard users can finish checkout", "expect": "not", "style": "direct", "competitor": "a11y-pass"}
+]}

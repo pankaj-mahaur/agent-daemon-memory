@@ -1,0 +1,69 @@
+{
+ "schema": 1,
+ "item": "script-ledger",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Before I write the narration, set up a table of each factual statement it will say and what backs it.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f2",
+   "q": "Half way through the script I realise I cannot say where some of my numbers came from.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "I want to pick which stories go into the video from claims I have already verified.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n1",
+   "q": "Keep a bibliography of the pages I read for this research, with links and access dates.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "research-note"
+  },
+  {
+   "id": "f4",
+   "q": "script claim table",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f5",
+   "q": "okay before we draft anything just list out every claim the voiceover is gonna make and the proof for each one",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "Write a one page brief for this article covering audience, angle, keyword and outline.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "content-brief"
+  },
+  {
+   "id": "f6",
+   "q": "Give me a fill-in sheet that gathers the evidence for a spoken video first and then helps choose its segments.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "While editing, what should appear on screen to prove each point I make?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "proof-led-edit-rules"
+  },
+  {
+   "id": "f7",
+   "q": "Start the claims record for the next video script and leave the blanks for me to fill.",
+   "expect": "find",
+   "style": "direct"
+  }
+ ]
+}

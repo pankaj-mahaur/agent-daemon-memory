@@ -1,0 +1,22 @@
+{"schema": 1, "item": "curriculum-build", "cases": [
+  {"id": "f1", "q": "Turn my notes on spreadsheet formulas into a two hour workshop with practice tasks", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Design a live tutor bot that answers student questions only from our approved textbook", "expect": "not", "style": "near-miss", "competitor": "grounded-answer-design"},
+  {"id": "f2", "q": "Build a lesson on basic network concepts for new hires", "expect": "find", "style": "direct"},
+  {"id": "n2", "q": "Make a slide presentation for my conference talk on testing", "expect": "not", "style": "near-miss", "competitor": "slide-deck"},
+  {"id": "f3", "q": "My trainees listen to the talk but cannot do anything afterwards, I need exercises with worked solutions", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Turn this idea into a long tutorial article for our blog", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+  {"id": "f4", "q": "I want a training pack for the support team on handling refunds, with an answer key", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Make an animation that shows step by step how a sorting algorithm works", "expect": "not", "style": "near-miss", "competitor": "explainer-animation"},
+  {"id": "f5", "q": "Get beginners from never having used version control to making their first branch, section by section", "expect": "find", "style": "goal"},
+  {"id": "n5", "q": "Turn this written guide into a narrated video people can watch", "expect": "not", "style": "near-miss", "competitor": "explainer-from-doc"},
+  {"id": "f6", "q": "course section with exercises", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "Save the procedure we just followed as a skill so it can be repeated", "expect": "not", "style": "near-miss", "competitor": "skill-author"},
+  {"id": "f7", "q": "um I have to teach a class next week on database indexes can you put together the material and some questions with answers", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "Keep your explanations short and simple from now on", "expect": "not", "style": "near-miss", "competitor": "answer-depth"},
+  {"id": "f8", "q": "The quiz at the end of my module has no solutions and the questions do not match what was taught", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "Check whether the facts and citations in my handout are really correct", "expect": "not", "style": "near-miss", "competitor": "claim-check"},
+  {"id": "f9", "q": "Write teaching material for chapter three of my cooking course, including homework", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "Where should this lesson from today's mistake be written so it sticks", "expect": "not", "style": "near-miss", "competitor": "route-lesson"},
+  {"id": "f10", "q": "Create a practice problem set with full solutions on probability", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "Subtitle the recorded lecture video I already have", "expect": "not", "style": "near-miss", "competitor": "caption-pass"}
+]}

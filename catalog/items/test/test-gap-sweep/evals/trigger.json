@@ -1,0 +1,12 @@
+{"schema": 1, "item": "test-gap-sweep", "cases": [
+  {"id":"f1","q":"I just finished this feature, find what in my changes is not really tested before I commit.","expect":"find","style":"direct"},
+  {"id":"n1","q":"Go over this entire change, code and tests together, and report any bugs before merge.","expect":"not","style":"near-miss","competitor":"code-reviewer"},
+  {"id":"f2","q":"Go through the diff and tell me which new behaviour would break without any check noticing.","expect":"find","style":"paraphrase"},
+  {"id":"n2","q":"I refactored this old module, check the diff for any behaviour it broke.","expect":"not","style":"near-miss","competitor":"code-reviewer"},
+  {"id":"f3","q":"Coverage is green but I changed an error branch and I doubt anything actually verifies it.","expect":"find","style":"symptom"},
+  {"id":"n3","q":"I added the new discount rule and its test, find the bugs in both.","expect":"not","style":"near-miss","competitor":"code-reviewer"},
+  {"id":"f4","q":"Before this fix is merged I want every changed path to have a meaningful assertion.","expect":"find","style":"goal"},
+  {"id":"n4","q":"Review my branch for bugs, naming and design problems before merge.","expect":"not","style":"direct","competitor":"code-reviewer"},
+  {"id":"f5","q":"untested changes before merge","expect":"find","style":"terse"},
+  {"id":"f6","q":"okay the bug fix is done, can you look at what I touched and see if the tests would even catch it if it broke","expect":"find","style":"dictated"}
+]}

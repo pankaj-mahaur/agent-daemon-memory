@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "id": "web-app-kit",
+  "title": "Web app launch kit",
+  "summary": "Take a web app to its first release: scope, data, screens, forms and states, sign-in safety, browser and phone checks, then deploy handover.",
+  "form": [],
+  "fit": {
+    "stack": [
+      "web",
+      "react",
+      "nextjs",
+      "tailwind",
+      "prisma"
+    ],
+    "field": [
+      "web"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "nextjs": 0.5,
+      "react": 0.3,
+      "tailwind": 0.2,
+      "prisma": 0.2
+    },
+    "min": 0.6
+  },
+  "members": [
+    {
+      "id": "scope-brief",
+      "why": "say what the first release includes",
+      "on_demand": true
+    },
+    {
+      "id": "data-model-design",
+      "why": "design tables before the first migration",
+      "on_demand": true
+    },
+    {
+      "id": "stack-defaults",
+      "why": "quality defaults for Next.js or Django",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "ui-build",
+      "why": "build each screen and check it"
+    },
+    {
+      "id": "shadcn-tailwind-ui",
+      "why": "set up the component library",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "ui-states-checklist",
+      "why": "loading, empty, error and denied states",
+      "on_demand": true
+    },
+    {
+      "id": "form-ux-checklist",
+      "why": "labels, errors and submit behaviour",
+      "on_demand": true
+    },
+    {
+      "id": "schema-change",
+      "why": "migrate the database safely"
+    },
+    {
+      "id": "seed-script",
+      "why": "rerunnable test data with a production guard",
+      "on_demand": true
+    },
+    {
+      "id": "web-app-security-patterns",
+      "why": "avoid login, session and form mistakes"
+    },
+    {
+      "id": "a11y-wcag-reference",
+      "why": "accessibility needs per component",
+      "on_demand": true
+    },
+    {
+      "id": "responsive-fit",
+      "why": "make pages usable on phones"
+    },
+    {
+      "id": "e2e-playwright-kit",
+      "why": "browser test habits for Playwright",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "browser-qa-pass",
+      "why": "try the app in a real browser"
+    },
+    {
+      "id": "web-perf-pass",
+      "why": "fix the slow or stuttering page"
+    },
+    {
+      "id": "preview-share",
+      "why": "show the running app through a link"
+    },
+    {
+      "id": "env-parity-check",
+      "why": "compare local and live settings"
+    },
+    {
+      "id": "deploy-handoff",
+      "why": "instruct whoever deploys",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 400
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

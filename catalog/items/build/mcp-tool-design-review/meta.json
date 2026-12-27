@@ -1,0 +1,98 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a tool that an agent or model can call is planned or changing and nothing is coded yet: review its spec, inputs, schema, results and error messages first.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "mcp-tool-design-review",
+  "keywords": [
+    "mcp tool review",
+    "check tool schema",
+    "tool spec",
+    "tool parameters",
+    "tool inputs overlap",
+    "function the model can call",
+    "new action for the assistant",
+    "error results",
+    "returns too much data",
+    "proposed tool design"
+  ],
+  "kind": "skill",
+  "links": {
+    "pairs_with": [
+      "agent-tool-design"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing or shipping the server",
+      "use": null
+    },
+    {
+      "text": "general rules for agent tools",
+      "use": "agent-tool-design"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "dea229b5"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "patterns",
+  "summary": "Check a planned tool's inputs, schema, results and errors. Use when a tool is proposed.",
+  "tags": {
+    "field": [
+      "ai-apps",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Review a tool design before building it",
+  "use_when": [
+    "review the spec of a tool before any code is written",
+    "two inputs of a planned tool overlap or confuse, or a parameter is unclear",
+    "a new action for the assistant is proposed and its inputs must be right first",
+    "a planned tool could hand back too much data at once"
+  ],
+  "version": 1
+}

@@ -58,7 +58,10 @@ test("the hook paths need no npm package but the optional SQLite driver, and no 
   const c = closure(HOOK_ENTRIES);
   assert.deepEqual(c.problems, []);
   assert.deepEqual(c.bare, ["better-sqlite3"]);
-  assert.deepEqual(c.files.filter((f) => f.startsWith("src/memory-install/")), []);
+  // Adopting a catalog item at wrap-up writes the installers' ledger: that format and the rule list it reads are plain
+  // modules (node builtins only), shipped in every tree. Nothing that installs anything may join them.
+  const data = ["src/memory-install/allow-rules.mjs", "src/memory-install/ledger2.mjs"];
+  assert.deepEqual(c.files.filter((f) => f.startsWith("src/memory-install/") && !data.includes(f)), []);
   // The dispatcher's events are dynamic imports with literal paths: the scanner follows them.
   for (const f of ["src/hooks/tool-before.mjs", "src/hooks/routes.mjs", "src/memory/no-migrate.mjs"]) assert.ok(c.files.includes(f), f);
 });

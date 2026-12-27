@@ -1,0 +1,98 @@
+{
+  "category": "debug",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[trigger] Clearer search words; section headings renamed and some sentences reworded; same steps and stops.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "typed",
+  "description": "Use when production is down or broken for real users right now: stabilise the live system, keep the evidence, fix the root cause, prove health from outside, then write it down. Typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "incident",
+  "keywords": [
+    "production is down",
+    "live site is down",
+    "app broken for users",
+    "api down alerts firing",
+    "errors for everyone",
+    "users cannot log in",
+    "customers cannot pay",
+    "broke after release",
+    "bring system back",
+    "stop the bleeding",
+    "emergency on the live server"
+  ],
+  "kind": "preset",
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "a planned change on a live server",
+      "use": "server-change"
+    },
+    {
+      "text": "deciding whether an announced flaw affects you",
+      "use": "security-advisory-triage"
+    },
+    {
+      "text": "only keeping the running record of an outage",
+      "use": "incident-log"
+    },
+    {
+      "text": "only writing the postmortem afterwards",
+      "use": "incident-postmortem"
+    }
+  ],
+  "params": [],
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "57c1a939"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "triage",
+  "summary": "Fix a production outage: get the live site, app or API working again first. Use when real users are hit now.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Production incident: the live service is down or broken",
+  "use_when": [
+    "production is down, the site does not load, the server is not responding or alerts are firing right now",
+    "since the last release or deploy real users cannot log in, get logged out, cannot check out, pay or load pages",
+    "the hosted app is throwing errors, crashing, timing out or suddenly very slow for everyone, and customers are complaining",
+    "money is burning or data is being lost on a running system, and we need help urgently to stop it"
+  ],
+  "version": 2
+}

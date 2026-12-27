@@ -1,0 +1,14 @@
+{"schema": 1, "item": "variants-round", "cases": [
+  {"id": "f1", "q": "build three different prompting approaches for the classifier and compare what they actually output", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "we cannot tell which script style works for the narration until we hear real samples", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "I want to see a few different looks for the home screen before picking", "expect": "not", "style": "near-miss", "competitor": "design-options"},
+  {"id": "f3", "q": "give each competing pipeline idea its own builder, then score the results", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "I need to settle which render approach to use based on real output, not opinions", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "parallel prototype contest, panel scores", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "uh so we have like two or three ways to chain the providers, can you have each one built and judged", "expect": "find", "style": "dictated"},
+  {"id": "n2", "q": "redesign concepts for the account page, the last one got turned down", "expect": "not", "style": "near-miss", "competitor": "design-options"},
+  {"id": "f7", "q": "several fundamentally different ideas for generating voiceovers, make each for real and pick the winner", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "mock up some new visual directions for the pricing section", "expect": "not", "style": "near-miss", "competitor": "design-options"},
+  {"id": "f8", "q": "the team keeps debating which model approach is better and nothing on paper settles it", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "the dashboard needs a new visual style and words are not getting us there", "expect": "not", "style": "near-miss", "competitor": "design-options"}
+]}

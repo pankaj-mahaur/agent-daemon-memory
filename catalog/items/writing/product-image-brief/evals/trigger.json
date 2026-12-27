@@ -1,0 +1,22 @@
+{"schema": 1, "item": "product-image-brief", "cases": [
+    {"id": "n1", "q": "generate four AI pictures of our water flask on new backgrounds that all look like the same flask", "expect": "not", "style": "near-miss", "competitor": "product-shot-series"},
+    {"id": "f2", "q": "the last batch of pictures showed the bottle in the wrong shade of green, help me prevent that next time", "expect": "find", "style": "symptom"},
+    {"id": "f3", "q": "I want all twelve items in the range to look like one matching set on the shop page", "expect": "find", "style": "goal"},
+    {"id": "f1", "q": "write a brief for product photos of our new ceramic mug for the online store listing", "expect": "find", "style": "direct"},
+    {"id": "n2", "q": "I need AI mockups of our hoodie worn by a model, front and side, identical in both", "expect": "not", "style": "near-miss", "competitor": "product-shot-series"},
+    {"id": "f4", "q": "what should I hand a photographer so the listing shots of my candle come back usable", "expect": "find", "style": "paraphrase"},
+    {"id": "f5", "q": "product photo brief", "expect": "find", "style": "terse"},
+    {"id": "f6", "q": "okay so we are launching a backpack next month and I need pictures of it can you put together what the shoot has to cover", "expect": "find", "style": "dictated"},
+    {"id": "n3", "q": "how do I stop the logo changing between AI renders of our thermos from different angles", "expect": "not", "style": "near-miss", "competitor": "product-shot-series"},
+    {"id": "n4", "q": "turn my real photo of our toaster into several generated kitchen scenes with the toaster unchanged", "expect": "not", "style": "near-miss", "competitor": "product-shot-series"},
+    {"id": "f7", "q": "we sell the same shoe in five colours and need a spec for photographing every version consistently", "expect": "find", "style": "paraphrase"},
+    {"id": "f8", "q": "customers got a different model than the image showed, and half the photos have mismatched backgrounds", "expect": "find", "style": "symptom"},
+    {"id": "f9", "q": "plan the stills we need for the landing page of our desk lamp, angles and backgrounds included", "expect": "find", "style": "paraphrase"},
+    {"id": "n5", "q": "plan and render a set of generated demo stills of our blender, the same unit in each", "expect": "not", "style": "near-miss", "competitor": "product-shot-series"},
+    {"id": "n6", "q": "why does the strap on our watch look different in every generated picture of it", "expect": "not", "style": "near-miss", "competitor": "product-shot-series"},
+    {"id": "f10", "q": "packshot shoot brief", "expect": "find", "style": "terse"},
+    {"id": "f11", "q": "we want the chair pictures to be right first time, so the studio does not have to guess anything", "expect": "find", "style": "goal"},
+    {"id": "n7", "q": "which reference images should I attach so the generated frames of our perfume keep one shape", "expect": "not", "style": "near-miss", "competitor": "product-shot-series"},
+    {"id": "f12", "q": "write down exactly what the retoucher needs to know about our lipstick shades and angles", "expect": "find", "style": "paraphrase"},
+    {"id": "f13", "q": "the photographer sent back shots of the old packaging and the colours look off", "expect": "find", "style": "symptom"}
+]}

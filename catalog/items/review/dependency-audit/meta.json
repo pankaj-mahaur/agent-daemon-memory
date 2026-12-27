@@ -1,0 +1,91 @@
+{
+  "category": "review",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you ask whether the libraries and packages a project depends on are out of date, have security vulnerabilities, sit unused or carry licence trouble, and what to fix first. Changes nothing.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "verify_hint": "re-test the audit commands for each package manager"
+  },
+  "id": "dependency-audit",
+  "keywords": [
+    "outdated packages",
+    "vulnerable dependencies",
+    "unused dependencies",
+    "third-party libraries",
+    "licence check",
+    "known cves",
+    "npm audit",
+    "pip-audit",
+    "cargo audit",
+    "supply chain",
+    "bloat"
+  ],
+  "kind": "skill",
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "one reported advisory and whether it affects you",
+      "use": "security-advisory-triage"
+    },
+    {
+      "text": "carrying out the upgrades",
+      "use": null
+    }
+  ],
+  "params": [],
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "952193c4"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "audits",
+  "summary": "Rank a project's dependency risks without changing anything. Use when checking dependency health.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Dependency audit",
+  "use_when": [
+    "you ask whether the libraries your project depends on are safe, up to date or still needed",
+    "you want to check the whole project's dependencies before a release or handover",
+    "you want to know which libraries are old, have known CVEs, sit unused or carry licence trouble",
+    "you ask which of your dependencies are risky, abandoned or not needed any more"
+  ],
+  "version": 1
+}

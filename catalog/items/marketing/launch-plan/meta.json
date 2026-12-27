@@ -1,0 +1,121 @@
+{
+  "also": [],
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a product, app or feature is about to launch: a dated launch and announcement plan with phases, channels, who does what by when, costs and a go or no-go list for the day.",
+  "eval": {
+    "cases": 20,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "start time, tagline limit, image size, votes",
+        "url": "https://help.producthunt.com/en/articles/17834537-4-build-your-product-page"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "launch-plan",
+  "keywords": [
+    "launch plan",
+    "product launch",
+    "app launch",
+    "launch marketing",
+    "announcement plan",
+    "announce a new feature",
+    "launch timeline",
+    "launch day checklist",
+    "rollout plan",
+    "release announcement",
+    "who does what by when"
+  ],
+  "kind": "preset",
+  "links": {
+    "pairs_with": [
+      "positioning-card",
+      "claims-hygiene",
+      "tactic-picker",
+      "directory-submissions",
+      "social-week",
+      "email-lifecycle",
+      "readiness-audit"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "choosing tactics with no launch",
+      "use": "tactic-picker"
+    },
+    {
+      "text": "is the service technically ready to go live",
+      "use": "readiness-audit"
+    },
+    {
+      "text": "directory and review site submissions",
+      "use": "directory-submissions"
+    },
+    {
+      "text": "a week of ordinary posts",
+      "use": "social-week"
+    },
+    {
+      "text": "designing lifecycle email",
+      "use": "email-lifecycle"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "a5a1929e"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "positioning-and-launch",
+  "summary": "Plan the launch and announcement of a product or app. Use when a release date is set.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Product launch plan",
+  "use_when": [
+    "you are launching an app or product next month and need a launch plan with dates",
+    "you want an announcement plan for a new feature or release",
+    "launch day is close and nobody knows who does what before, on and after it",
+    "your last release went unnoticed because its tasks had no dates or owners"
+  ],
+  "version": 1
+}

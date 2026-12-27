@@ -1,0 +1,92 @@
+{
+  "category": "ai-apps",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a bot over your knowledge base says it found nothing though the page exists, pulls unrelated passages or answers from an old document. Finds which search stage loses the right one.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "rag-retrieval-diagnosis",
+  "keywords": [
+    "rag",
+    "found nothing",
+    "unrelated passages",
+    "wrong document",
+    "knowledge base search",
+    "bot answers from old document",
+    "retrieval",
+    "vector search",
+    "hybrid search",
+    "chunking"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "designing the chat pipeline itself",
+      "use": null
+    },
+    {
+      "text": "checking that a finished change did not break the chat",
+      "use": "rag-smoke-conversations"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "01cd1a20"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "rag-smoke-conversations",
+      "note": "use when you need to verify the chat after a change"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "rag-and-llm",
+  "summary": "Find why document search gives a bot the wrong passage or nothing. Use when answers miss. Not for release checks, use rag-smoke-conversations.",
+  "tags": {
+    "field": [
+      "ai-apps",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "RAG retrieval diagnosis",
+  "use_when": [
+    "the bot reports no result although you know the content was indexed",
+    "knowledge base search returns passages that are off topic and you need to locate the faulty stage",
+    "answers keep coming from a stale or irrelevant document for no visible reason",
+    "rare or very specific questions fail while popular ones work"
+  ],
+  "version": 1
+}

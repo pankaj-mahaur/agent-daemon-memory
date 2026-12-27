@@ -1,0 +1,14 @@
+{"schema": 1, "item": "design-options", "cases": [
+  {"id": "f1", "q": "show me a few different looks for our pricing page before we commit to one", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "the client rejected the last homepage proposal and nobody can say what they want instead", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "five prompt approaches for the summariser, build each one and let real output decide", "expect": "not", "style": "near-miss", "competitor": "variants-round"},
+  {"id": "f3", "q": "I want several fresh concepts for the settings screen, mocked up so I can pick", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "we keep arguing in words about the dashboard redesign, I need to see it side by side", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "redesign concepts for hero section", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "okay so um can you give me like three or four new visual directions for the onboarding screen", "expect": "find", "style": "dictated"},
+  {"id": "n2", "q": "I already have screenshots of three looks, just give me the page to compare them and note the verdict", "expect": "not", "style": "near-miss", "competitor": "design-options-compare-kit"},
+  {"id": "f7", "q": "there is no agreed style for this checkout screen yet, explore some directions", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "try two text to speech provider chains for real and have each built separately", "expect": "not", "style": "near-miss", "competitor": "variants-round"},
+  {"id": "f8", "q": "every mockup of the profile page feels the same and I am stuck on where to take it", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "make a record sheet for this design round with the criteria and the chosen one", "expect": "not", "style": "near-miss", "competitor": "design-options-compare-kit"}
+]}

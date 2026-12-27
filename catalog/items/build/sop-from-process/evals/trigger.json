@@ -1,0 +1,22 @@
+{"schema": 1, "item": "sop-from-process", "cases": [
+  {"id": "f1", "q": "Write an SOP for how we onboard a new client", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "I am stopping halfway through this migration, write up the state for whoever picks it up", "expect": "not", "style": "near-miss", "competitor": "handoff-notes"},
+  {"id": "f2", "q": "Turn my rough notes about the monthly invoicing routine into a step by step procedure", "expect": "find", "style": "direct"},
+  {"id": "n2", "q": "Write the runbook for operating our AI agents in production", "expect": "not", "style": "near-miss", "competitor": "agent-ops-runbook"},
+  {"id": "f3", "q": "Only one person here knows how payroll gets run, help me capture it so anyone could do it", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Create a guide that orients a new developer to this codebase", "expect": "not", "style": "near-miss", "competitor": "onboarding-guide"},
+  {"id": "f4", "q": "Here is a voice transcript of me explaining how we close the shop each night, make it a proper written process", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Write the API reference for our billing service", "expect": "not", "style": "near-miss", "competitor": "write-doc"},
+  {"id": "f5", "q": "Document our returns handling as numbered steps with who does what and what to check", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Automate the invoice reminder routine with a script and take it all the way to shipped", "expect": "not", "style": "near-miss", "competitor": "spec-to-ship"},
+  {"id": "f6", "q": "Every time our office manager is on leave nobody can ship orders because it is all in one head", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "We have not decided how support tickets should flow yet, question me until the design is settled", "expect": "not", "style": "near-miss", "competitor": "grill"},
+  {"id": "f7", "q": "Three people do the weekly report three different ways and results keep varying", "expect": "find", "style": "symptom"},
+  {"id": "n7", "q": "Give me the standing security lines about passwords and keys to add to our rules", "expect": "not", "style": "near-miss", "competitor": "security-rule-suggestions"},
+  {"id": "f8", "q": "I want a new hire to be able to run this routine on day one from a single page", "expect": "find", "style": "goal"},
+  {"id": "n8", "q": "Plan the one time office move with owners and dates for each piece", "expect": "not", "style": "near-miss", "competitor": "plan-file"},
+  {"id": "f9", "q": "standard operating procedure draft", "expect": "find", "style": "terse"},
+  {"id": "n9", "q": "make me a one page card of house rules for each record type", "expect": "not", "style": "direct", "competitor": "conventions-card"},
+  {"id": "f10", "q": "so we do this same thing every Friday and I wanna get it written down as steps someone else can follow", "expect": "find", "style": "dictated"},
+  {"id": "n10", "q": "Draft a message telling the client their onboarding starts Monday", "expect": "not", "style": "direct", "competitor": "stakeholder-message"}
+]}

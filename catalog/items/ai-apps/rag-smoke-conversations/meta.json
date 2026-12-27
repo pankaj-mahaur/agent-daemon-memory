@@ -1,0 +1,94 @@
+{
+  "category": "ai-apps",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when checking that a document chat bot or knowledge assistant still works after a change. A short manual run of six dialogues: cited sources, follow-ups and refusal of unrelated questions.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "rag-smoke-conversations",
+  "keywords": [
+    "rag smoke test",
+    "scripted chats",
+    "test dialogues",
+    "document bot",
+    "knowledge assistant",
+    "question answering",
+    "cites sources",
+    "follow-up questions",
+    "off-topic refusal",
+    "after deploy",
+    "embedding model",
+    "manual run"
+  ],
+  "kind": "template",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "finding why retrieval returns the wrong passages",
+      "use": "rag-retrieval-diagnosis"
+    },
+    {
+      "text": "scoring answer quality over a large labelled set",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "0383ca1a"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "rag-retrieval-diagnosis",
+      "note": "use when a case fails and you need to find why retrieval went wrong"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "rag-and-llm",
+  "summary": "Six scripted test chats to check a document question-answering bot. Use when a change is about to ship or has just been deployed. Not for finding why retrieval fails, use rag-retrieval-diagnosis.",
+  "tags": {
+    "field": [
+      "ai-apps",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "RAG smoke conversations",
+  "use_when": [
+    "you want to talk a knowledge assistant through a few turns and see that nothing broke",
+    "before you ship, it must still cite sources and refuse unrelated questions",
+    "the embedding model, prompt, index or streaming of a RAG chat was swapped or changed",
+    "follow-up questions seem to lose their context"
+  ],
+  "version": 1
+}

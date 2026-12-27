@@ -1,0 +1,22 @@
+{"schema": 1, "item": "licence-and-provenance", "cases": [
+  {"id": "f1", "q": "font in commercial app, allowed?", "expect": "find", "style": "terse"},
+  {"id": "f2", "q": "there is a function in our code that came from a github repo and nobody noted what we owe them", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "is it okay to ship these icons from a free icon site", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "we want to vendor this library into our code, check the licence first", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "does this model's licence allow selling a product built on it", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "do we need a third party notices file before this release", "expect": "find", "style": "direct"},
+  {"id": "f7", "q": "can i use this dataset for training, where do i note where it came from", "expect": "find", "style": "direct"},
+  {"id": "f8", "q": "a package we rely on turned out to be GPL and our product is closed source, now what", "expect": "find", "style": "symptom"},
+  {"id": "f9", "q": "so I want to, like, put a photo I found on the internet on our site, is that alright", "expect": "find", "style": "dictated"},
+  {"id": "f10", "q": "what credit do i have to give for this sound effect", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "which licence should i pick for my own new project", "expect": "not", "style": "near-miss", "competitor": "decide-council"},
+  {"id": "n2", "q": "is our signup form compliant with privacy law", "expect": "not", "style": "near-miss", "competitor": "security-pass"},
+  {"id": "n3", "q": "check our dependencies for known security vulnerabilities", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+  {"id": "n4", "q": "the software licence key is not activating", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "n5", "q": "review this client contract's payment terms", "expect": "not", "style": "near-miss", "competitor": "sales-collateral"},
+  {"id": "n6", "q": "upgrade all npm packages to latest", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+  {"id": "n7", "q": "should we adopt this repo, is it well maintained", "expect": "not", "style": "near-miss", "competitor": "adopt-repo"},
+  {"id": "n8", "q": "add the copyright year in the footer", "expect": "not", "style": "near-miss", "competitor": "edit-sweeps"},
+  {"id": "n9", "q": "add unit tests around our timezone conversion helper", "expect": "not", "style": "direct", "competitor": "test-first-loop"},
+  {"id": "n10", "q": "the deploy failed with exit code 137", "expect": "not", "style": "direct", "competitor": "ci-deploy-debug"}
+]}

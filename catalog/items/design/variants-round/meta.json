@@ -1,0 +1,100 @@
+{
+  "also": [],
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] Written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when several very different approaches need building and judging side by side: one builder per concept, a panel scores them on a fixed rubric, you pick, the winner is locked. Typed only.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "variants-round",
+  "keywords": [
+    "panel",
+    "rubric",
+    "builders",
+    "worktrees",
+    "score variants",
+    "compare concepts",
+    "lock the winner",
+    "parallel agents",
+    "ab test prototypes"
+  ],
+  "kind": "preset",
+  "links": {},
+  "needs": [
+    "subagents",
+    "worktrees",
+    "shell",
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "a simple compare of settings that needs no builders",
+      "use": "bake-off"
+    },
+    {
+      "text": "new visual design directions for a screen",
+      "use": "design-options"
+    },
+    {
+      "text": "a question documentation can settle",
+      "use": "research"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "1abba22b"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "design-options",
+      "note": "use when the variants are visual designs for one screen"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "design-review",
+  "summary": "One builder per concept, a panel scores, you pick, the winner is locked. Use when output must settle it. Not for new visual looks, use design-options.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Variants round",
+  "use_when": [
+    "several radically different approaches should be built and judged side by side",
+    "only rendered or recorded output can show which approach is right",
+    "you want one builder per concept and a scored comparison before choosing"
+  ],
+  "version": 1
+}

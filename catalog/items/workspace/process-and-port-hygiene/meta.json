@@ -1,0 +1,87 @@
+{
+  "category": "workspace",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a port is taken, an old server may still be running, you must find which instance is serving, stop a process, or a tool is not found: identify the process first and stop it by id.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "process-and-port-hygiene",
+  "keywords": [
+    "port in use",
+    "address already in use",
+    "kill process",
+    "stale server",
+    "child process path",
+    "listening process",
+    "old server still running",
+    "which instance is serving"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "sharing a running app by link",
+      "use": "preview-share"
+    },
+    {
+      "text": "services, permissions and deploys on a server",
+      "use": "server-ops-safety"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "a60f1c4e"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "local-services",
+  "summary": "Find which server instance holds a port and stop only your own. Use when a port is taken.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Processes, ports and stale servers",
+  "use_when": [
+    "a port is already in use",
+    "a change does not show because an old server is still running and serving the previous code",
+    "you need to know which running instance or process is serving a local address, or to stop or restart it",
+    "a child process cannot find a tool that works in your terminal"
+  ],
+  "version": 1
+}

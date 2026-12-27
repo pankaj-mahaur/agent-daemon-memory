@@ -1,0 +1,88 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when an answer needs a live web search or page fetch: which tool fits the job, how to phrase queries, what to try when a call fails, and how to report only what was read.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "tool-guide-web-search",
+  "keywords": [
+    "web search",
+    "search query",
+    "page fetch",
+    "login wall",
+    "empty results",
+    "search tool"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [
+    "web"
+  ],
+  "not_for": [
+    {
+      "text": "a researched, multi-source report",
+      "use": "research"
+    },
+    {
+      "text": "looking up the documentation of a library you are coding against",
+      "use": "current-docs-lookup"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "abc9aa3f"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "research",
+  "summary": "Pick search and fetch tools, recover from failures, report honestly. Use when facts may be stale.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Web search tool guide",
+  "use_when": [
+    "an answer depends on facts that may have changed",
+    "a search or page fetch failed, came back empty or hit a login wall",
+    "several search tools are installed and one must be picked"
+  ],
+  "version": 1
+}

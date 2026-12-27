@@ -1,0 +1,94 @@
+{
+  "also": [],
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a page with animation, loops, parallax, canvas or video must be checked under the reduce-motion setting, or content stays faded or blank for some visitors. Audits; does not design motion.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read against a recent real use and drop what no longer matches"
+  },
+  "gate": [],
+  "id": "reduced-motion-audit",
+  "keywords": [
+    "prefers-reduced-motion",
+    "reduced motion",
+    "vestibular",
+    "animation audit",
+    "parallax",
+    "autoplay",
+    "canvas loop",
+    "hydration mismatch",
+    "accessibility"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "choosing, adding or coding an animation",
+      "use": null
+    },
+    {
+      "text": "a full accessibility audit of a page or flow",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "73118fc2"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "accessibility",
+  "summary": "Pass or fail checks for a page's reduce-motion setting. Use when checking it before release.",
+  "tags": {
+    "field": [
+      "web"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Reduced-motion audit checklist",
+  "use_when": [
+    "a page with animations, loops, parallax, scroll scrubbing, canvas or video is about to ship",
+    "someone asks whether the site respects the operating system's reduce-motion setting",
+    "content is invisible or half faded for some visitors, or only with motion reduced"
+  ],
+  "version": 1
+}

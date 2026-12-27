@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "doc-map",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Make a doc map for this project.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Draw up a table of which document covers which subject, so we know where each fact belongs.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "I changed a setting and three documents still describe the old behaviour because nobody knew they mentioned it.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "List every document we have alongside what it owns and when it has to be updated.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "After any code change I want to see at a glance which pages to revisit.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f6",
+   "q": "documentation index table",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "Chart the ownership of topics across our markdown files.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f8",
+   "q": "um can you map out our docs so I know which one to edit when something changes",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f9",
+   "q": "The same setup steps are written in two places and they now disagree.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f10",
+   "q": "Fill in a map from change areas to the documents that must follow.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Our repository has no README, so write one that gets a newcomer running.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "write-doc"
+  },
+  {
+   "id": "n2",
+   "q": "Two pages cover the same topic; should they be merged or should one be archived?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "stale-doc-actions"
+  },
+  {
+   "id": "n3",
+   "q": "Run every command in the README and tell me which ones no longer work.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "docs-reality-test"
+  },
+  {
+   "id": "n4",
+   "q": "Audit our documentation for gaps and report what is wrong or missing.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "docs-auditor"
+  },
+  {
+   "id": "n5",
+   "q": "Give the loose files in our docs folder a front page with an index.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "docs-skeleton"
+  },
+  {
+   "id": "n6",
+   "q": "Reorganise these pages by reader: newcomer, operator and contributor.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "doc-by-audience"
+  },
+  {
+   "id": "n7",
+   "q": "Which source files usually change together with this one? Check the history.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "cochange-check"
+  },
+  {
+   "id": "n8",
+   "q": "Create a folder holding the spec, notes and status for this one feature.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "feature-doc-folder"
+  },
+  {
+   "id": "n9",
+   "q": "Add an entry to the changelog for the release we just cut.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "changelog-upkeep"
+  },
+  {
+   "id": "n10",
+   "q": "Generate a sitemap diagram for the pages of our marketing website.",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "mermaid-sitemap-templates"
+  }
+ ]
+}

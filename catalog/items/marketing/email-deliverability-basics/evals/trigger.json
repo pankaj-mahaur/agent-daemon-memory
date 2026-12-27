@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "email-deliverability-basics",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "What do I need to set up so that mail from our domain reaches the inbox?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Design the onboarding email sequence for people who start a free trial.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "email-lifecycle"
+  },
+  {
+   "id": "f2",
+   "q": "Our signup confirmations keep landing in spam folders and some never arrive at all.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "Which kind of email should this be, a digest, a receipt or a re-engagement note?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "email-types"
+  },
+  {
+   "id": "f3",
+   "q": "Explain SPF, DKIM and DMARC and how sender reputation decides where messages end up.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Write a short first message to a prospect who has never heard of us.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "cold-outreach"
+  },
+  {
+   "id": "f4",
+   "q": "I want to start sending a newsletter from a new domain without getting it blocked.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "Plan which outreach approach suits partners, journalists and potential customers.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "outreach-frameworks"
+  },
+  {
+   "id": "f5",
+   "q": "emails going to junk",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f6",
+   "q": "hey why are our password reset mails bouncing or getting flagged by the big mail providers",
+   "expect": "find",
+   "style": "dictated"
+  }
+ ]
+}

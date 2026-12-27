@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "id": "compliance",
+  "title": "Compliance and audit readiness",
+  "summary": "Framework maps, evidence checks, audit rehearsal and personal-data coverage. Working guidance, not legal advice.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "compliance",
+      "privacy"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "compliance": 1,
+      "privacy": 0.3
+    },
+    "min": 0.3
+  },
+  "members": [
+    {
+      "id": "frameworks-map",
+      "why": "see which frameworks may apply",
+      "on_demand": true
+    },
+    {
+      "id": "security-policy-template",
+      "why": "publish how to report a security problem",
+      "on_demand": true
+    },
+    {
+      "id": "threat-model-lite",
+      "why": "list threats and guards"
+    },
+    {
+      "id": "compliance-templates",
+      "why": "start policies and records",
+      "on_demand": true
+    },
+    {
+      "id": "user-data-registry-check",
+      "why": "check export and erasure reach every store",
+      "on_demand": true
+    },
+    {
+      "id": "audit-prep",
+      "why": "test live records and give a verdict"
+    },
+    {
+      "id": "framework-audit-cards",
+      "why": "look up what a framework audit tests",
+      "on_demand": true
+    },
+    {
+      "id": "compliance-auditor",
+      "why": "sample records read-only",
+      "on_demand": true
+    },
+    {
+      "id": "licence-and-provenance",
+      "why": "check what may be shipped and its source",
+      "on_demand": true
+    },
+    {
+      "id": "compliance-traps",
+      "why": "avoid mistakes in evidence and claims",
+      "on_demand": true
+    },
+    {
+      "id": "not-advice-block",
+      "why": "say when to ask a professional",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "experimental",
+  "status": "accepted",
+  "version": 1
+}

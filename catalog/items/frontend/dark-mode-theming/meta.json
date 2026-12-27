@@ -1,0 +1,94 @@
+{
+  "also": [],
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when adding or repairing dark mode, when a page flashes the wrong theme on load or text is unreadable in dark, or when deciding to stay light only.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "default media query, custom variant",
+        "url": "https://tailwindcss.com/docs/dark-mode"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "4.x",
+        "what": "Tailwind CSS"
+      }
+    ],
+    "verify_hint": "re-check the utility variant syntax"
+  },
+  "id": "dark-mode-theming",
+  "keywords": [
+    "dark mode",
+    "theme toggle",
+    "flash of wrong theme",
+    "color-scheme",
+    "prefers-color-scheme",
+    "design tokens",
+    "dark variant"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "choosing brand colours or a visual direction",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "3cb5fc9f"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "ui-engineering",
+  "summary": "Token themes, contrast in both and no flash on load. Use when adding or fixing dark mode.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Dark mode theming",
+  "use_when": [
+    "you are adding a dark theme or a theme switch",
+    "the page flashes white or the wrong theme on load",
+    "text, borders or native controls are unreadable in one theme",
+    "you are deciding whether to support dark at all"
+  ],
+  "version": 1
+}

@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "id": "outbound-sprint-journey",
+  "title": "Outbound sprint",
+  "summary": "Who buys, what they say, what to send them and the records behind it.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "sales",
+      "marketing"
+    ]
+  },
+  "members": [
+    {
+      "id": "positioning-card",
+      "why": "settle buyers, offer and why it matters"
+    },
+    {
+      "id": "research-source-guides",
+      "why": "collect buyers' words, noting source bias"
+    },
+    {
+      "id": "competitor-profile",
+      "why": "look up what rivals say",
+      "on_demand": true
+    },
+    {
+      "id": "revops-hygiene",
+      "why": "check lead and deal records",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "sales-collateral",
+      "why": "write one-pager and objection answers"
+    },
+    {
+      "id": "outreach-frameworks",
+      "why": "choose a shape for a first message",
+      "on_demand": true
+    },
+    {
+      "id": "email-deliverability-basics",
+      "why": "check sending setup to avoid spam",
+      "on_demand": true
+    },
+    {
+      "id": "cold-outreach",
+      "why": "write first messages and follow-ups"
+    },
+    {
+      "id": "case-study-brief",
+      "why": "turn a story into proof, with permission",
+      "on_demand": true
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "member": "positioning-card",
+      "in": "offer and audience",
+      "out": "positioning card",
+      "stop": "you approve the card"
+    },
+    {
+      "n": 2,
+      "member": "research-source-guides",
+      "in": "reviews, call notes, public posts",
+      "out": "themes in buyer language",
+      "stop": "the main themes repeat across sources"
+    },
+    {
+      "n": 3,
+      "member": "sales-collateral",
+      "in": "card and themes",
+      "out": "one-pager and objections",
+      "stop": "every claim is one you can back"
+    },
+    {
+      "n": 4,
+      "member": "cold-outreach",
+      "in": "themes and a list you own",
+      "out": "message drafts",
+      "stop": "nothing is sent"
+    },
+    {
+      "n": 5,
+      "member": "revops-hygiene",
+      "in": "CRM export you provide",
+      "out": "stage and data findings",
+      "stop": "read-only",
+      "optional": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

@@ -1,0 +1,26 @@
+{
+ "schema": 1,
+ "item": "windows-safe-commands",
+ "cases": [
+  {"id": "f1", "q": "give me the command to delete node_modules, I'm on Windows", "expect": "find", "style": "goal"},
+  {"id": "f2", "q": "I ran your command in PowerShell and it says '&&' is not a valid statement separator", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "'export' is not recognized as an internal or external command", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "how do I set an env variable for one run in cmd?", "expect": "find", "style": "terse"},
+  {"id": "f5", "q": "the path has a space in it and the command cuts it off at Program", "expect": "find", "style": "direct"},
+  {"id": "f6", "q": "um give me a one liner I can paste in my windows terminal that finds what is using port 3000", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "your quoting broke in PowerShell, the JSON arrives mangled in curl", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "I need the steps as commands for a colleague's Windows laptop", "expect": "find", "style": "paraphrase"},
+  {"id": "f9", "q": "the shell tool here is on a windows machine, list files larger than 100MB", "expect": "find", "style": "direct"},
+  {"id": "f10", "q": "convert this bash snippet so it works in PowerShell", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "ssh into the Ubuntu server and restart nginx", "expect": "not", "style": "near-miss", "competitor": "process-and-port-hygiene"},
+  {"id": "n2", "q": "my shell script fails with bad interpreter ^M on linux", "expect": "not", "style": "near-miss", "competitor": "line-endings-lf"},
+  {"id": "n3", "q": "npm install on Windows left a corrupted node_modules with EPERM errors", "expect": "not", "style": "near-miss", "competitor": "windows-node-dev-gotchas"},
+  {"id": "n4", "q": "a test passes on linux but fails only on the windows runner", "expect": "not", "style": "near-miss", "competitor": "ci-test-failure-patterns"},
+  {"id": "n5", "q": "the build fails on my Windows laptop after upgrading node", "expect": "not", "style": "near-miss", "competitor": "build-failure-triage"},
+  {"id": "n6", "q": "write a bash script for the Linux build box to rotate logs", "expect": "not", "style": "near-miss", "competitor": "agent-ops-runbook"},
+  {"id": "n7", "q": "change the keyboard shortcut that opens my terminal window", "expect": "not", "style": "near-miss", "competitor": "tool-selection-guide"},
+  {"id": "n8", "q": "give me the git commit message for these changes", "expect": "not", "style": "near-miss", "competitor": "commit-ship"},
+  {"id": "n9", "q": "explain how OAuth refresh tokens work", "expect": "not", "style": "direct", "competitor": "answer-depth"},
+  {"id": "n10", "q": "make the header sticky on mobile", "expect": "not", "style": "direct", "competitor": "adapt"}
+ ]
+}

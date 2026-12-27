@@ -1,0 +1,92 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when one folder or module is scary to change, such as migrations or billing: a guard skill of its unwritten rules, traps, ask-first actions and checks, read before anyone edits it.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "area-guard-card",
+  "keywords": [
+    "what not to touch",
+    "guard skill",
+    "hidden rules",
+    "keeps breaking",
+    "risky folder",
+    "fragile module",
+    "protect this code",
+    "unwritten rules",
+    "traps and gotchas",
+    "before editing",
+    "hard to undo"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a repeated change that touches the same files",
+      "use": "touchpoint-recipe"
+    },
+    {
+      "text": "one page of always-on rules for a whole repository",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "9b3dd765"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "build",
+  "summary": "Card of what not to touch in a risky folder or module. Use when changes there keep breaking it.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Area guard card",
+  "use_when": [
+    "a folder or module is scary to change and needs a note of what not to touch",
+    "edits keep breaking the same hidden rule in one part of the code",
+    "new sessions keep falling into the same traps in one area"
+  ],
+  "version": 1
+}

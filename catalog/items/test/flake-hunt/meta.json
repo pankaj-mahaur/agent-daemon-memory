@@ -1,0 +1,135 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when the same test passes on one run and fails on the next: measures how often, reproduces it, finds the race, shared state or polluting test behind it, and proves the fix with repeated runs.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "sources": [
+      {
+        "facts": "pytest-repeat 0.9 repeats each test with --count.",
+        "url": "https://pypi.org/project/pytest-repeat/"
+      },
+      {
+        "facts": "pytest-randomly 5.1 shuffles test order and replays it with --randomly-seed.",
+        "url": "https://pypi.org/project/pytest-randomly/"
+      },
+      {
+        "facts": "pytest-xdist 3.9 sets the number of worker processes with -n.",
+        "url": "https://pytest-xdist.readthedocs.io/en/stable/distribution.html"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "1.27",
+        "what": "go"
+      },
+      {
+        "range": "6.1",
+        "what": "django"
+      },
+      {
+        "range": "30",
+        "what": "jest"
+      },
+      {
+        "range": "9.2",
+        "what": "pytest"
+      }
+    ],
+    "verify_hint": "re-check the runner flags in official documentation"
+  },
+  "id": "flake-hunt",
+  "keywords": [
+    "flaky test",
+    "test fails randomly",
+    "intermittent timeout in a test",
+    "green when i rerun it",
+    "same commit different result",
+    "passes alone fails with others",
+    "red only on the build server",
+    "test order dependency",
+    "race condition in a test",
+    "unstable test",
+    "quarantine"
+  ],
+  "kind": "workflow",
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "a test that fails every time",
+      "use": null
+    },
+    {
+      "text": "a build or install that always fails",
+      "use": null
+    },
+    {
+      "text": "a running service that goes up and down",
+      "use": null
+    },
+    {
+      "text": "a test that always fails on CI but passes locally",
+      "use": "ci-test-failure-patterns"
+    }
+  ],
+  "params": [
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "9e6fc9b5"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "ci-and-flakes",
+  "summary": "Find why a test fails only now and then, and prove the fix. Use when it fails at random.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Flake hunt",
+  "use_when": [
+    "this test is flaky, it passes and then fails with no code change, help me fix it",
+    "we have an intermittent timeout in a test that goes away when you rerun it",
+    "a test passes on its own but fails when run with the other tests",
+    "a test is green on your machine and red only on the build server for the same commit"
+  ],
+  "version": 1
+}

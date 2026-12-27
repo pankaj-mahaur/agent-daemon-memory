@@ -1,0 +1,14 @@
+{"schema": 1, "item": "pitfall-checklist", "cases": [
+  {"id": "f1", "q": "Make a pre-commit checklist out of the bugs this project keeps hitting.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "We fixed the same timezone mistake three times now and it slipped in again yesterday.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Start a running log of traps we have hit, with the fix for each, so nobody loses another afternoon.", "expect": "not", "style": "near-miss", "competitor": "gotcha-ledger"},
+  {"id": "f3", "q": "Turn our past defects into short yes or no questions I go through before each commit.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "What usual Python traps should I watch for while reviewing this script?", "expect": "not", "style": "near-miss", "competitor": "python-gotchas-card"},
+  {"id": "f4", "q": "I want repeat regressions caught by a quick list before code leaves my machine.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Run a yes or no pass over this screen before we call the UI work finished.", "expect": "not", "style": "near-miss", "competitor": "ui-delivery-checklist"},
+  {"id": "f5", "q": "recurring bugs checklist", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "can we like write down the stuff that always breaks and tick it off before committing", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "The framework was upgraded, check whether our recorded workarounds are still needed.", "expect": "not", "style": "near-miss", "competitor": "retest-lessons"},
+  {"id": "n5", "q": "This correction should stick; decide where it belongs and draft the change.", "expect": "not", "style": "near-miss", "competitor": "route-lesson"},
+  {"id": "f7", "q": "Every bug we ship twice should get a line someone has to check next time.", "expect": "find", "style": "paraphrase"}
+]}

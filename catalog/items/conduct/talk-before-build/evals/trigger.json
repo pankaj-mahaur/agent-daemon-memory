@@ -1,0 +1,14 @@
+{"schema": 1, "item": "talk-before-build", "cases": [
+  {"id": "f1", "q": "When I am only asking a question, answer it and leave my files alone.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I asked what you thought about caching and you went ahead and rewrote the module.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "I will run every command myself, give me one step and wait for my output.", "expect": "not", "style": "near-miss", "competitor": "guided-mode-playbook"},
+  {"id": "f3", "q": "Thinking out loud about an idea should start a discussion, not a round of code changes.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Give me the interview questions to ask a client about a booking website.", "expect": "not", "style": "near-miss", "competitor": "question-bank"},
+  {"id": "f4", "q": "I want to be sure you only edit code once I actually mean for you to.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "We have settled the feature in discussion, now write it up as a product spec.", "expect": "not", "style": "near-miss", "competitor": "write-prd"},
+  {"id": "f5", "q": "discuss first, edit later", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "hmm like what if we moved auth into middleware, not saying do it, just wondering", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Write one page with what is in, what is out and what done means, this keeps growing.", "expect": "not", "style": "near-miss", "competitor": "scope-brief"},
+  {"id": "n5", "q": "Just try the new layout in a separate worktree and I will keep or bin it.", "expect": "not", "style": "near-miss", "competitor": "trial-gate-speed-run"},
+  {"id": "f7", "q": "If my message could be read as either a musing or an order, check which before touching anything.", "expect": "find", "style": "paraphrase"}
+]}

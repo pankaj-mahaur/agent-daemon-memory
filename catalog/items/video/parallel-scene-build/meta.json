@@ -1,0 +1,102 @@
+{
+  "category": "video",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a video or motion graphics piece made in code has many or heavy scenes: get several agents working on it together, each on a few scenes from a short brief, then merge and check them.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "parallel-scene-build",
+  "keywords": [
+    "scene packets",
+    "speed up video build",
+    "subagents video",
+    "parallel agents animation",
+    "split scenes between agents",
+    "one scene at a time too slow",
+    "merge scenes",
+    "multi-scene video",
+    "explainer animation",
+    "long video many scenes",
+    "fan out composition files",
+    "motion graphics with many scenes"
+  ],
+  "kind": "workflow",
+  "needs": [
+    "subagents",
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "six or fewer light scenes, which are quicker built inline",
+      "use": null
+    },
+    {
+      "text": "parallel work on general code",
+      "use": null
+    },
+    {
+      "text": "a whole long video from research to packaging",
+      "use": "video-pipeline"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "e1d71c1f"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "programmatic-video",
+  "summary": "Get several agents working on a many-scene video together. Use when serial is slow.",
+  "tags": {
+    "field": [
+      "media",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Parallel scene build",
+  "use_when": [
+    "a video or animation built as separate scene files has more than about six scenes",
+    "building scene after scene is too slow or fills the context",
+    "you want several agents to animate different scenes of one film at once",
+    "a long explainer needs its scenes split between workers and joined afterwards"
+  ],
+  "version": 1
+}

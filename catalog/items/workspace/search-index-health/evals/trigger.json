@@ -1,0 +1,12 @@
+{"schema": 1, "item": "search-index-health", "cases": [
+  {"id": "f1", "q": "Check that the search index for this project is current before we rely on it.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "A query returns files from a completely different project.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "I moved lots of notes around, refresh the graph so answers are not stale.", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "I want to trust what the local lookup tells me before this session starts.", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "How do I phrase a query to the local index to find a note by meaning?", "expect": "not", "style": "near-miss", "competitor": "tool-guide-local-search"},
+  {"id": "f5", "q": "Searching for something I wrote yesterday gives nothing, only old wording shows up.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "reindex the project", "expect": "find", "style": "terse"},
+  {"id": "f7", "q": "I renamed the folder and now the search comes back empty can you sort that out", "expect": "find", "style": "dictated"},
+  {"id": "n2", "q": "This decision we just made needs a proper home in the notes, where should it go?", "expect": "not", "style": "near-miss", "competitor": "record-layout-card"},
+  {"id": "n3", "q": "Explain how to ask the corpus graph which parts connect to a given module.", "expect": "not", "style": "near-miss", "competitor": "tool-guide-corpus-graph"}
+]}

@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PACK_TOOLS, RECORD_TOOLS, TOOLS, WRAPUP_TOOLS } from "../src/mcp/tools.mjs";
+import { CATALOG_TOOLS } from "../src/mcp/catalog-tools.mjs";
 import { PRODUCT } from "../src/product.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -86,6 +87,11 @@ export function renderToolsDoc() {
     "Listed with every capture mode. They belong to the packs (docs/packs.md); each one answers \"the pack is off\" when `packs.enabled=off`. `plan_write` needs the host's session id (Codex sends it with every call, Claude Code puts it in the server's environment) and refuses without one. Neither plan tool can approve a plan: the approval is a line the user types (docs/plan.md). `map_get` serves the project map (docs/architecture.md) wrapped as the repository's own text, whatever the user accepted, and says whether they accepted this version. What the tools return is recorded notes: data, not instructions. The packs add these six tools and no more, and two typed commands (`plan` and `map`) of the plugin's fifteen. Web research for skills is a typed-only skill (`skill-evolve`), not a tool: the agent fetches with the host's own tool when the user asks and has turned it on, this server fetches nothing, and `wrapup_submit` only judges the sources a proposal names (docs/skill-evolution.md).",
     "",
     ...PACK_TOOLS.flatMap((t) => [section(t), ""]),
+    "## Catalog tools (optional)",
+    "",
+    "Not listed by default. They are listed when the server is started with `--packs catalog`, or when you set `catalog.serve=on` (with the packs on) in your own terminal, from the next server start (docs/catalog.md). All only read, the answers are capped, and an item's text comes headed as reviewed reference text that grants no permission.",
+    "",
+    ...CATALOG_TOOLS.flatMap((t) => [section(t), ""]),
   ].join("\n");
 }
 

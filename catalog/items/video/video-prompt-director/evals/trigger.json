@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "video-prompt-director",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Write a video model prompt for this line of my script.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "The generated shot slowly morphed the character's face and the camera drifted off on its own.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "I want three separate generations that look like they belong to one continuous sequence.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "Turn my description of the scene into wording a text to video model will follow.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "The motion in the clip came out as mush; rework the instructions so one clear action happens.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "The jacket changes colour between one generated shot and the next.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f7",
+   "q": "I asked for a locked-off frame and the model panned and zoomed anyway.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f8",
+   "q": "prompt for this shot",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f9",
+   "q": "so I have this scene where a woman walks into a cafe how do I word it for the video generator",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f10",
+   "q": "Direct the camera and action wording for an image to video generation.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Write a prompt for a still poster image with the headline space left clear.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "image-prompt-director"
+  },
+  {
+   "id": "n2",
+   "q": "Before anything is generated, help me decide what this clip is for and what it needs.",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "gen-clip-brief"
+  },
+  {
+   "id": "n3",
+   "q": "write a structured still picture prompt that keeps the same face across shots",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "image-prompt-director"
+  },
+  {
+   "id": "n4",
+   "q": "which generation model should I use for this kind of clip",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "gen-model-notes"
+  },
+  {
+   "id": "n5",
+   "q": "Make a complete video from my idea, including script, assets and edit.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "video-pipeline"
+  },
+  {
+   "id": "n6",
+   "q": "Direct a phone style creator advert with hook, demo and call to action.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ugc-video-director"
+  },
+  {
+   "id": "n7",
+   "q": "Put frames from the rendered clip into one grid with timestamps so I can look them over.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "contact-sheet"
+  },
+  {
+   "id": "n8",
+   "q": "Specify easing and durations for the transitions in our app interface.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "motion-spec"
+  },
+  {
+   "id": "n9",
+   "q": "Define colours, type and scene layout for the video before building it in code.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "video-design-spec"
+  },
+  {
+   "id": "n10",
+   "q": "Which voice settings give a calm documentary read for the narration?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "voice-settings-by-style"
+  }
+ ]
+}

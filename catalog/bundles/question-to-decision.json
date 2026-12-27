@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "id": "question-to-decision",
+  "title": "Question to decision",
+  "summary": "From an open question to a recorded decision: split the research, collect sources, compare options and write down why.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "research",
+      "software"
+    ]
+  },
+  "members": [
+    {
+      "id": "recon",
+      "why": "see what the project already knows",
+      "on_demand": true
+    },
+    {
+      "id": "deep-sweep",
+      "why": "research the field into one report"
+    },
+    {
+      "id": "literature-scan",
+      "why": "find published work on the question",
+      "on_demand": true
+    },
+    {
+      "id": "evidence-ladder",
+      "why": "rank sources and mark how sure claims are"
+    },
+    {
+      "id": "research-note",
+      "why": "keep answer, sources and doubts"
+    },
+    {
+      "id": "option-matrix",
+      "why": "generate and compare the options"
+    },
+    {
+      "id": "decision-record",
+      "why": "write the decision and the reason"
+    },
+    {
+      "id": "delegation-brief",
+      "why": "give each worker a written task"
+    },
+    {
+      "id": "iterative-retrieval",
+      "why": "let a worker search in rounds"
+    },
+    {
+      "id": "decide-council",
+      "why": "get three fresh views on a hard call",
+      "on_demand": true
+    },
+    {
+      "id": "adr",
+      "why": "number a technical decision record"
+    },
+    {
+      "id": "report-build",
+      "why": "show the data behind the answer",
+      "on_demand": true
+    },
+    {
+      "id": "slide-deck",
+      "why": "present the decision to others",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1,
+  "steps": [
+    {
+      "n": 1,
+      "member": "recon",
+      "in": "the question",
+      "out": "what is already known",
+      "stop": "the gaps are listed",
+      "optional": true
+    },
+    {
+      "n": 2,
+      "member": "deep-sweep",
+      "in": "the gaps",
+      "out": "a sourced report",
+      "stop": "new searches stop changing the answer"
+    },
+    {
+      "n": 3,
+      "member": "research-note",
+      "in": "the report",
+      "out": "answer, sources, doubts",
+      "stop": "each claim has a source"
+    },
+    {
+      "n": 4,
+      "member": "option-matrix",
+      "in": "the findings",
+      "out": "compared options",
+      "stop": "one is preferred, or the missing fact is named"
+    },
+    {
+      "n": 5,
+      "member": "decide-council",
+      "in": "a close call",
+      "out": "three views",
+      "stop": "a go or no-go is taken",
+      "optional": true
+    },
+    {
+      "n": 6,
+      "member": "decision-record",
+      "in": "the choice",
+      "out": "a record with its reason",
+      "stop": "someone absent could follow why"
+    },
+    {
+      "n": 7,
+      "member": "slide-deck",
+      "in": "the record",
+      "out": "a short deck",
+      "stop": "the audience has what it needs",
+      "optional": true
+    }
+  ]
+}

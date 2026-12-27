@@ -1,0 +1,14 @@
+{"schema": 1, "item": "template-component-reuse", "cases": [
+  {"id": "f1", "q": "Give me a rule for reusing blocks in our page templates instead of copying the markup.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "The same card HTML is pasted into five views and they have started to drift apart.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Write rules so people calling our button component can restyle it without forking it.", "expect": "not", "style": "near-miss", "competitor": "component-authoring-contract"},
+  {"id": "f3", "q": "Before anyone writes new view code, they should check whether a shared include already does it.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Write down how this one dropdown has to behave: states, inputs and keyboard handling.", "expect": "not", "style": "near-miss", "competitor": "component-spec-template"},
+  {"id": "f4", "q": "I want a table listing which partial renders what, so new pages stop duplicating headers.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "This service class is a mess, which structural move should I make next?", "expect": "not", "style": "near-miss", "competitor": "refactor-patterns"},
+  {"id": "f5", "q": "duplicated template markup rule", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "okay so we keep copy pasting the same form section between templates, can we set a rule for that", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Add JSON-LD to our product template so search results show ratings.", "expect": "not", "style": "near-miss", "competitor": "schema-markup"},
+  {"id": "n5", "q": "I need a one-file slide deck skeleton in HTML that opens from disk.", "expect": "not", "style": "near-miss", "competitor": "html-deck-template"},
+  {"id": "f7", "q": "Set up a convention for server-rendered views: one definition per repeated block, everything else includes it.", "expect": "find", "style": "paraphrase"}
+]}

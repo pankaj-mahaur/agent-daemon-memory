@@ -1,0 +1,22 @@
+{"schema": 1, "item": "test-plan", "cases": [
+  {"id": "f1", "q": "Write a test plan for the new password change screen.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Before I build this, list what could go wrong and which checks would catch each one.", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "I want the reviewer to see exactly what was verified for this change and what was left out.", "expect": "find", "style": "goal"},
+  {"id": "f4", "q": "Draw up the cases for this refund feature with expected results and which dependencies are faked.", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "We keep shipping bugs because nobody decides up front what to check for each change.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "test plan for checkout change", "expect": "find", "style": "terse"},
+  {"id": "f7", "q": "um can you put together like a plan of how we are gonna test this upload thing before anyone runs anything", "expect": "find", "style": "dictated"},
+  {"id": "f8", "q": "Give me a risk-ranked sheet of scenarios for the export change, with a note on untested areas.", "expect": "find", "style": "paraphrase"},
+  {"id": "f9", "q": "Plan how to test a feature hidden behind a flag, including preconditions and what triggers what.", "expect": "find", "style": "direct"},
+  {"id": "f10", "q": "QA asked what I covered for this pull request and I only have a vague answer.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Build this discount function test first, one failing test then the code.", "expect": "not", "style": "near-miss", "competitor": "test-first-loop"},
+  {"id": "n2", "q": "Pin down this untested legacy module with characterization tests before I change it.", "expect": "not", "style": "near-miss", "competitor": "test-backfill"},
+  {"id": "n3", "q": "Our tests are all green but I doubt they notice anything, break the code and see.", "expect": "not", "style": "near-miss", "competitor": "test-harden"},
+  {"id": "n4", "q": "Write up this crash as a report with steps, expected and actual behaviour.", "expect": "not", "style": "near-miss", "competitor": "bug-report"},
+  {"id": "n5", "q": "Have one agent write tests, another implement and a third validate, kept apart.", "expect": "not", "style": "near-miss", "competitor": "tdd-pair"},
+  {"id": "n6", "q": "I need factories and a fake clock to generate test data.", "expect": "not", "style": "near-miss", "competitor": "test-data-factories"},
+  {"id": "n7", "q": "Run a QA pass in the browser over the signup flow now.", "expect": "not", "style": "near-miss", "competitor": "browser-qa-pass"},
+  {"id": "n8", "q": "What commands run the tests, lint and type check for this language?", "expect": "not", "style": "near-miss", "competitor": "stack-verify-commands"},
+  {"id": "n9", "q": "Plan an A/B test of the new pricing page against the old one.", "expect": "not", "style": "direct", "competitor": "experiment-plan"},
+  {"id": "n10", "q": "bug fix spec with cause", "expect": "not", "style": "terse", "competitor": "bug-spec"}
+]}

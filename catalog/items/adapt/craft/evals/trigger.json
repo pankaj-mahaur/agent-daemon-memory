@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "craft",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "make a rule for this project so API handlers always validate their input",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "pick a small starter set of catalog items for this project",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "kit"
+  },
+  {
+   "id": "f2",
+   "q": "write release checklist",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n2",
+   "q": "audit my agent setup and tell me what is missing that I should add",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "capability-audit"
+  },
+  {
+   "id": "f3",
+   "q": "we keep explaining the same deploy steps in chat, set it down as something the assistant follows here",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "go through my installed skills and tell me which ones to remove",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-stocktake"
+  },
+  {
+   "id": "f4",
+   "q": "I corrected you three times about using the wrong test command and it happened again today",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "the deploy skill skipped a step during yesterday's release, fix it from that failure",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-repair"
+  },
+  {
+   "id": "f5",
+   "q": "take that generic review skill we installed and fill in our real commands and protected folders",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "this skill works in one repo, make it usable in all my other projects",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-promotion"
+  },
+  {
+   "id": "f6",
+   "q": "equip this repository with a tailored instruction file for how we do database changes",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "the wrong skill keeps firing when I ask for a review, find out why",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "skill-doctor"
+  },
+  {
+   "id": "f7",
+   "q": "so uh that gap list says we need something for translations, can you just make it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "score how well the agent follows our naming rule file",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-compliance-probe"
+  },
+  {
+   "id": "f8",
+   "q": "tailor the downloaded catalog workflow to the way this codebase actually builds and ships",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "we just finished a long milestone, did it earn a skill",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "harvest-skills"
+  },
+  {
+   "id": "f9",
+   "q": "the same manual procedure has come up again this week and nothing in the project records it",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n9",
+   "q": "advice repeated across many skills should become standing rules, the rules file lags behind",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "rules-distill"
+  },
+  {
+   "id": "f10",
+   "q": "create a new project skill for seeding the local database",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "write a runbook for the on-call person who has never seen this service",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "write-doc"
+  }
+ ]
+}

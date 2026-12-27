@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "lanes",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "split this into parallel workstreams, the backend, the admin pages and the docs can run at once",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "write a brief to hand one search task to a helper agent",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "delegation-brief"
+    },
+    {
+      "id": "f2",
+      "q": "parallelise these parts",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n2",
+      "q": "add a date filter to the reports page, nothing special",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "implement-feature"
+    },
+    {
+      "id": "f3",
+      "q": "these three long pieces touch separate files, have different workers build them side by side",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n3",
+      "q": "create a git worktree for me and clean up the old ones",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "worktree-lifecycle"
+    },
+    {
+      "id": "f4",
+      "q": "doing the parts one after another takes all day although none of them depend on each other",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n4",
+      "q": "several pull requests are ready, land them in order and stop on red",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "merge-train"
+    },
+    {
+      "id": "f5",
+      "q": "run several builders at the same time, each with its own files, then combine the results safely",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n5",
+      "q": "others push to this repo, take my single change from branch to merged pull request",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "shared-repo-change"
+    },
+    {
+      "id": "f6",
+      "q": "finish the large job sooner without agents overwriting each other or a teammate's commits",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n6",
+      "q": "ask a team of expert agents the same question and merge their views",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "panel-review"
+    },
+    {
+      "id": "f7",
+      "q": "so like the importer and the exporter are totally separate, can we work on both at once",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n7",
+      "q": "my feature branch has fallen behind, bring the shared branch into it",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "merge-branch-safely"
+    },
+    {
+      "id": "f8",
+      "q": "coordinate concurrent implementation streams while someone else is also committing to this repo",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n8",
+      "q": "what rules should each agent follow when workers share one codebase",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "parallel-builder-rules"
+    },
+    {
+      "id": "f9",
+      "q": "last time two agents edited the same folder and clobbered each other, set it up properly this time",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n9",
+      "q": "have one builder per concept, a panel scores them and I pick the winner",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "variants-round"
+    },
+    {
+      "id": "f10",
+      "q": "build these independent modules concurrently",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n10",
+      "q": "this app will take many sessions, deliver it feature by feature with fresh session checks",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "feature-list-run"
+    }
+  ]
+}

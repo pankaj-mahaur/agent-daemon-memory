@@ -1,0 +1,105 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when writing a page that compares your product with a competitor or rival: us versus them, X vs Y, alternatives to another tool, or why switch to you. Claims come from one dated data file.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "competitor-pages",
+  "keywords": [
+    "competitor comparison",
+    "alternatives page",
+    "comparison page",
+    "vs page",
+    "versus",
+    "compare us with",
+    "rival",
+    "better than",
+    "switching from",
+    "migrate from",
+    "why choose us",
+    "us vs them"
+  ],
+  "kind": "workflow",
+  "needs": [
+    "web"
+  ],
+  "not_for": [
+    {
+      "text": "collecting and dating the facts about a competitor",
+      "use": "competitor-profile"
+    },
+    {
+      "text": "internal battle sheets or objection notes for sales",
+      "use": null
+    },
+    {
+      "text": "studying a product flow before you build it",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "504b75e6"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "competitor-profile",
+      "note": "use for collecting and dating competitor facts before any public page"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "positioning-and-launch",
+  "summary": "Write an us-vs-them or alternatives page. Use when buyers compare. Not for research, use competitor-profile.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Competitor comparison pages",
+  "use_when": [
+    "you want a page that compares your product with a competitor or rival, feature by feature or price by price",
+    "people searching for alternatives to another tool should land on your page and switch to you",
+    "prospects keep asking why choose you over another product and you want a public page that answers it",
+    "your website needs an X vs Y or switch-from page about the other product people already use"
+  ],
+  "version": 1
+}

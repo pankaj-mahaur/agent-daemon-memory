@@ -1,0 +1,88 @@
+{
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when designing tables, relationships and storage for a new feature or app before writing code. Keys, ownership, unique and foreign key constraints against duplicate or orphaned records, indexes.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "data-model-design",
+  "keywords": [
+    "data model",
+    "database design",
+    "table design",
+    "schema design",
+    "relationships",
+    "foreign key",
+    "unique constraint",
+    "orphaned records",
+    "duplicate records",
+    "multi-tenant",
+    "primary key",
+    "soft delete"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "ordering and rolling out the migration",
+      "use": null
+    },
+    {
+      "text": "picking a PostgreSQL index or lock-safe form",
+      "use": "postgres-cheatsheet"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "8bd9cd84"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "data",
+  "summary": "Design database tables and relationships before the migration. Use when planning how new records link, who owns them and which rules the database itself enforces.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Data model design",
+  "use_when": [
+    "you are about to design the tables for a new system or add teams, projects or another relation",
+    "the database itself should stop duplicate and orphaned records, not only the application",
+    "duplicate accounts or rows pointing at deleted records keep appearing",
+    "you plan the storage structure of a multi-tenant app so bad data cannot get in"
+  ],
+  "version": 1
+}

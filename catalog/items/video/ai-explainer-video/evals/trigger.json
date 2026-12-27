@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "item": "ai-explainer-video",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "Turn this one paragraph brief into a product walkthrough video; we have no footage, images or voice yet.",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "Edit my twelve minute industry analysis so every number it states is backed by a source shown on screen.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "video-pipeline"
+    },
+    {
+      "id": "f2",
+      "q": "The narration runs longer than the pictures it is supposed to sit over in half of the scenes.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n2",
+      "q": "Show how the sorting algorithm moves elements, as a small animation drawn purely in code.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "explainer-animation"
+    },
+    {
+      "id": "f3",
+      "q": "Each generated clip has a different look, so the whole thing feels stitched together from strangers.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n3",
+      "q": "Record a screen video of the signup flow in our live web app with a visible pointer.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "demo-recording"
+    },
+    {
+      "id": "f4",
+      "q": "I want viewers to understand our new app in ninety seconds, using generated visuals and a synthetic voice.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n4",
+      "q": "Turn these twelve holiday photos into a slideshow with crossfades and music.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "slideshow-video"
+    },
+    {
+      "id": "f5",
+      "q": "Plan and produce a short how-it-works film where nearly every asset has to be created from scratch.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n5",
+      "q": "Cut the dead air out of the talk I recorded and pull three highlight clips.",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "footage-edit"
+    },
+    {
+      "id": "f6",
+      "q": "brief to generated walkthrough",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f7",
+      "q": "so i have this idea for the tool and i need a little video that explains it but there is nothing to show yet",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "f8",
+      "q": "Script, voice, generate the shots and assemble a minute long introduction to our service.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f9",
+      "q": "Make an explanatory clip with model made scenes that stay visually consistent from start to end.",
+      "expect": "find",
+      "style": "direct"
+    }
+  ]
+}

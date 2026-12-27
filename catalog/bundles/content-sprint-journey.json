@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "id": "content-sprint-journey",
+  "title": "Content sprint",
+  "summary": "One piece of content from brief to edited, reviewed, repurposed posts and a week of social drafts.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "writing",
+      "marketing"
+    ]
+  },
+  "members": [
+    {
+      "id": "content-brief",
+      "why": "agree the reader and the purpose"
+    },
+    {
+      "id": "content-calendar",
+      "why": "note which post goes out when",
+      "on_demand": true
+    },
+    {
+      "id": "social-week",
+      "why": "draft a week of posts on the theme",
+      "optional": true
+    },
+    {
+      "id": "edit-sweeps",
+      "why": "edit in rounds, one weakness each"
+    },
+    {
+      "id": "prose-check",
+      "why": "pass or fail on wording rules"
+    },
+    {
+      "id": "panel-review",
+      "why": "get reader views and scored findings"
+    },
+    {
+      "id": "publish-checklist",
+      "why": "tick off what must hold before release"
+    },
+    {
+      "id": "plain-english-swaps",
+      "why": "replace inflated words and fillers",
+      "on_demand": true
+    },
+    {
+      "id": "article-pipeline",
+      "why": "outline, draft and fact-check the piece"
+    },
+    {
+      "id": "crosspost-adapt",
+      "why": "make native versions per channel"
+    },
+    {
+      "id": "voice-profile",
+      "why": "describe how you write",
+      "on_demand": true
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "member": "content-brief",
+      "in": "topic and reader",
+      "out": "brief file",
+      "stop": "you approve the brief"
+    },
+    {
+      "n": 2,
+      "member": "article-pipeline",
+      "in": "brief",
+      "out": "outline, then draft",
+      "stop": "you approve the outline before the draft"
+    },
+    {
+      "n": 3,
+      "member": "panel-review",
+      "in": "draft",
+      "out": "scored findings",
+      "stop": "you pick which findings to fix"
+    },
+    {
+      "n": 4,
+      "member": "edit-sweeps",
+      "in": "draft and picked findings",
+      "out": "edited draft",
+      "stop": "the rounds are done and no fact changed"
+    },
+    {
+      "n": 5,
+      "member": "prose-check",
+      "in": "edited draft",
+      "out": "flagged lines and fixes",
+      "stop": "the check passes or each flag is accepted"
+    },
+    {
+      "n": 6,
+      "member": "publish-checklist",
+      "in": "checked draft",
+      "out": "checked list",
+      "stop": "you approve before anything leaves the machine"
+    },
+    {
+      "n": 7,
+      "member": "crosspost-adapt",
+      "in": "approved piece",
+      "out": "one version per channel",
+      "stop": "nothing is posted"
+    },
+    {
+      "n": 8,
+      "member": "social-week",
+      "in": "approved piece and versions",
+      "out": "week of drafts with a schedule list",
+      "stop": "nothing is scheduled",
+      "optional": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

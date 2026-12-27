@@ -1,0 +1,17 @@
+{"schema": 1, "item": "community-referral", "cases": [
+  {"id": "f1", "q": "Plan a referral program so existing customers bring in new ones.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "We launched invite rewards months ago and almost nobody uses the link.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "People are gaming our affiliate payouts with fake signups. The scheme needs a rethink.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "I want our happiest customers and partners to become the main way new buyers find us.", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "How do we get more customers to post reviews about us online?", "expect": "not", "style": "near-miss", "competitor": "review-generation"},
+  {"id": "f5", "q": "We are opening a members group and it needs a reason to exist and some ground rules.", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "affiliate scheme design", "expect": "find", "style": "terse"},
+  {"id": "n2", "q": "What free giveaway should we offer so visitors hand over their email address?", "expect": "not", "style": "near-miss", "competitor": "lead-magnet-formats"},
+  {"id": "n3", "q": "Write the onboarding and reminder emails that go to people who join our invite program.", "expect": "not", "style": "near-miss", "competitor": "email-lifecycle"},
+  {"id": "n4", "q": "List how well known referral rewards are usually structured, only as reference examples.", "expect": "not", "style": "direct", "competitor": "referral-program-examples"},
+  {"id": "f7", "q": "I want people to tell their friends about us and get something back for it, how should that work", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Draft a week of posts to grow our following on social media", "expect": "not", "style": "near-miss", "competitor": "social-week"},
+  {"id": "f8", "q": "ambassador and invite loop", "expect": "find", "style": "terse"},
+  {"id": "f9", "q": "People sign up under their own second address to collect the reward, we need limits before relaunching", "expect": "find", "style": "symptom"},
+  {"id": "f10", "q": "Write the plan for our user forum and its house rules before we open the doors", "expect": "find", "style": "direct"}
+]}

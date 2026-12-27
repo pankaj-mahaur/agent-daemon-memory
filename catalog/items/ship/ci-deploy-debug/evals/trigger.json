@@ -1,0 +1,12 @@
+{"schema": 1, "item": "ci-deploy-debug", "cases": [
+  {"id": "f1", "q": "Help me debug a deploy job that fails on our own runner although the script works over SSH.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "The build is green but the restart step says no process with that name exists.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "Merged work never reaches the box, and the release jobs just wait in line.", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "deploy log says HOME not set", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "The deploy succeeded, but now the live dashboard shows zero for every number.", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f5", "q": "I want the pipeline to put new commits on the server again without me logging in by hand.", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "The type check fails on my laptop since I pulled this morning.", "expect": "not", "style": "near-miss", "competitor": "build-failure-triage"},
+  {"id": "n3", "q": "Our pipeline takes forty minutes and jobs queue forever; find where the time goes.", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-audit"},
+  {"id": "f6", "q": "okay so the runner does the deploy and it cannot find the app, but when I log in it is right there", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "What should we have learned before promoting a change from the test environment to production?", "expect": "not", "style": "near-miss", "competitor": "staged-environment-rollout"}
+]}

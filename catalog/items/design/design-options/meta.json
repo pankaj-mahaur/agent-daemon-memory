@@ -1,0 +1,120 @@
+{
+  "also": [],
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] Written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when you want alternative designs for a page, screen or section and will pick one. Typed only: up to five directions on the same copy and tokens, with one compare page.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [
+      {
+        "facts": "contrast ratios, minimum target size, reflow width",
+        "url": "https://www.w3.org/TR/WCAG22/"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "2.2",
+        "what": "WCAG"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "design-options",
+  "keywords": [
+    "design directions",
+    "mockups",
+    "concepts",
+    "redesign",
+    "alternative layouts",
+    "gallery",
+    "compare page",
+    "landing page options",
+    "new look"
+  ],
+  "kind": "preset",
+  "links": {},
+  "needs": [
+    "subagents",
+    "worktrees",
+    "shell",
+    "browser"
+  ],
+  "not_for": [
+    {
+      "text": "comparing prompts, models, voices or other non-visual variants",
+      "use": "variants-round"
+    },
+    {
+      "text": "a small tweak inside an agreed design direction",
+      "use": null
+    },
+    {
+      "text": "building the chosen design into the product",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "7d9b021f"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "variants-round",
+      "note": "use when the variants are not visual designs and a panel should score them"
+    },
+    {
+      "id": "design-options-compare-kit",
+      "note": "use when you only need the page and verdict record for a design round"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "design-review",
+  "summary": "A few distinct looks for one screen, compared side by side. Use when the direction is open. Not for judging non-visual variants, use variants-round.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Design options",
+  "use_when": [
+    "you want alternative designs for a page or screen before choosing one",
+    "a redesign has no agreed direction or the last proposal was rejected",
+    "a section redo cannot be settled in words and you need to see options"
+  ],
+  "version": 1
+}

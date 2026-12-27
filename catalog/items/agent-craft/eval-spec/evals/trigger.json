@@ -1,0 +1,12 @@
+{"schema": 1, "item": "eval-spec", "cases": [
+  {"id": "f1", "q": "Give me a blank sheet for defining the evals of an AI feature, with capability and regression cases.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Measure how my skill behaves now, edit it, then measure again and show what got worse.", "expect": "not", "style": "near-miss", "competitor": "skill-evals"},
+  {"id": "f2", "q": "I need a document that pins down how we will judge the model output before anyone builds it.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "We are starting an AI feature with no idea how good it is; take a baseline and track it.", "expect": "not", "style": "near-miss", "competitor": "eval-set-build"},
+  {"id": "f3", "q": "We change the prompt and argue about whether it got better, because nothing records the baseline or the graders.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Run my agent before and after the prompt change and compare the pass rates case by case.", "expect": "not", "style": "near-miss", "competitor": "bake-off"},
+  {"id": "f4", "q": "I want the pass criteria, graders and run history for our summarizer kept in one written plan.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Some answers got worse after I changed the system prompt; measure the old one against the new one.", "expect": "not", "style": "near-miss", "competitor": "bake-off"},
+  {"id": "f5", "q": "eval plan template", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "right so for the new classifier I want something to fill in that lists the test cases and who grades them and the results of each run", "expect": "find", "style": "dictated"}
+]}

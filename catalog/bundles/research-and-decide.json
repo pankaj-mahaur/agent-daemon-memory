@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "id": "research-and-decide",
+  "title": "Research and decisions",
+  "summary": "Gather sourced facts, check claims, compare options, decide and keep the record.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "research"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "research": 1
+    },
+    "min": 0.3
+  },
+  "members": [
+    {
+      "id": "research",
+      "why": "check facts and record the pick"
+    },
+    {
+      "id": "deep-sweep",
+      "why": "cover a wide question in one report"
+    },
+    {
+      "id": "literature-scan",
+      "why": "weigh what several studies say",
+      "on_demand": true
+    },
+    {
+      "id": "option-matrix",
+      "why": "compare candidates before choosing"
+    },
+    {
+      "id": "assumption-test",
+      "why": "test the riskiest guess first"
+    },
+    {
+      "id": "research-note",
+      "why": "keep the answer, sources and doubts",
+      "on_demand": true
+    },
+    {
+      "id": "decision-record",
+      "why": "write down the choice and why",
+      "on_demand": true
+    },
+    {
+      "id": "evidence-ladder",
+      "why": "rank sources and mark how sure claims are",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "decide-council",
+      "why": "get three fresh views on a hard call"
+    },
+    {
+      "id": "report-build",
+      "why": "present findings as a report with charts",
+      "on_demand": true
+    },
+    {
+      "id": "claim-check",
+      "why": "verify each claim against its source"
+    },
+    {
+      "id": "claim-proof-checker",
+      "why": "get an independent claim check",
+      "on_demand": true
+    },
+    {
+      "id": "facts-recheck",
+      "why": "recheck values that may be stale",
+      "on_demand": true
+    },
+    {
+      "id": "decision-review",
+      "why": "check that old decisions still hold",
+      "on_demand": true
+    },
+    {
+      "id": "layman-debrief",
+      "why": "explain the result in four plain lines",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

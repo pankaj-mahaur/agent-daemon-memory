@@ -1,0 +1,109 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when writing or fixing Vitest or Jest tests: config, Testing Library queries, async failures, network mocking with MSW, typed fixtures and coverage.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "verified_against": [
+      {
+        "range": "documentation read 2026-12-24",
+        "what": "Vitest configuration documentation"
+      },
+      {
+        "range": "documentation read 2026-12-24",
+        "what": "Testing Library documentation"
+      },
+      {
+        "range": "documentation read 2026-12-24",
+        "what": "Mock Service Worker migration guide"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "js-ts-testing-kit",
+  "keywords": [
+    "vitest",
+    "jest",
+    "testing library",
+    "msw",
+    "mock service worker",
+    "component test",
+    "user-event"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "browser end-to-end tests",
+      "use": "e2e-playwright-kit"
+    },
+    {
+      "text": "a test-first working loop",
+      "use": "test-first-loop"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "861ce7e7"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "e2e-playwright-kit",
+      "note": "use for tests that drive a real browser through the whole app"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "stack-test-kits",
+  "summary": "Vitest, Jest and MSW rules. Use when fixing JS tests. Not for browser runs, use e2e-playwright-kit.",
+  "tags": {
+    "field": [
+      "software",
+      "web"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "stack",
+    "stack": [
+      "typescript",
+      "javascript"
+    ]
+  },
+  "tier": "curated",
+  "title": "JavaScript and TypeScript testing kit",
+  "use_when": [
+    "you write or repair unit, component or integration tests in a JavaScript or TypeScript project",
+    "an async query is flaky or a request escapes the mocks",
+    "type casts pile up in test data"
+  ],
+  "version": 1
+}

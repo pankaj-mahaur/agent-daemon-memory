@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "explainer-from-doc",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Turn this design document into an explainer video with narration and animated text.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "The script is final and approved, I only need the scenes animated to it.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "explainer-animation"
+  },
+  {
+   "id": "f2",
+   "q": "I have a long write-up nobody reads; make it something people can watch.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "Add subtitles to the talk recording I already have.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "caption-pass"
+  },
+  {
+   "id": "f3",
+   "q": "I want new hires to understand our onboarding guide in three minutes of motion and voiceover.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n3",
+   "q": "Make a presenter style advert where someone praises the product to camera.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ugc-ad-from-brief"
+  },
+  {
+   "id": "f4",
+   "q": "The team skips the report because it is a wall of text, and they would watch a short clip.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "Turn this document into a slide deck I can present on Friday.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "slide-deck"
+  },
+  {
+   "id": "f5",
+   "q": "article to video",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n5",
+   "q": "I only have a one line idea for a video, take it from there to a finished cut.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "video-pipeline"
+  },
+  {
+   "id": "f6",
+   "q": "take this blog post and make it into a little animated video with someone talking over it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n6",
+   "q": "Cut a fifteen second vertical clip with a fast hook for social feeds.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "footage-edit"
+  },
+  {
+   "id": "f7",
+   "q": "Convert our written proposal into moving graphics that carry the argument on screen.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n7",
+   "q": "Rewrite this document so engineers and managers can each follow it.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "doc-by-audience"
+  },
+  {
+   "id": "f8",
+   "q": "Get the key points of this whitepaper across visually, without anyone appearing on camera.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "Adapt this blog post into native posts for each social network.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "crosspost-adapt"
+  },
+  {
+   "id": "f9",
+   "q": "Make a narrated explainer from the README.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n9",
+   "q": "summarise this PDF in bullets",
+   "expect": "not",
+   "style": "terse",
+   "competitor": "answer-depth"
+  },
+  {
+   "id": "f10",
+   "q": "Our research findings run to thirty pages; distil them into a brief animation colleagues will actually sit through, with the words on screen.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n10",
+   "q": "Set up a documentation skeleton for a brand new repository.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "docs-skeleton"
+  }
+ ]
+}

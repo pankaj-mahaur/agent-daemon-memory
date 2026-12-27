@@ -1,0 +1,83 @@
+{
+ "schema": 1,
+ "item": "webhook-receiver-checklist",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "checklist for an endpoint that receives webhooks from a payment provider",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "how should I structure retries and backoff when my code calls a flaky third party API",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "error-handling-patterns"
+  },
+  {
+   "id": "f2",
+   "q": "another service will post events to my server, what should the handler get right",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "let the browser upload large files straight to storage with a signed URL",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "presigned-upload-recipe"
+  },
+  {
+   "id": "f3",
+   "q": "our handler sometimes processes the same incoming event twice and charges get recorded double",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n3",
+   "q": "what is a clean way to surface errors from a background job to the caller",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "error-handling-patterns"
+  },
+  {
+   "id": "f4",
+   "q": "signature verification keeps failing on the callback even though the signing secret is correct",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "help me read these server logs and find when the errors started",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "log-reading-guide"
+  },
+  {
+   "id": "f5",
+   "q": "I want the event receiver to survive retries and out of order deliveries",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n5",
+   "q": "our webhook signing secret got committed to the repo, what do we do now",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "secret-leak-response"
+  },
+  {
+   "id": "f6",
+   "q": "webhook handler review",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "okay so I am writing the thing that catches their webhooks can you check I am not missing anything",
+   "expect": "find",
+   "style": "dictated"
+  }
+ ]
+}

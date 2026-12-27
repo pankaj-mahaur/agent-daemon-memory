@@ -1,0 +1,105 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when everything is failing on your machine at once, or a new machine or fresh clone must be proved ready: builds, tests and runs a real job, finds which service is down and fixes that layer.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "env-health",
+  "keywords": [
+    "nothing works",
+    "everything is failing",
+    "which part is down",
+    "new machine setup",
+    "fresh clone",
+    "local stack",
+    "dev environment",
+    "jobs not processing",
+    "connection refused",
+    "smoke test",
+    "port in use"
+  ],
+  "kind": "skill",
+  "links": {
+    "pairs_with": [
+      "windows-safe-commands"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a bug in product code while every service answers",
+      "use": "debug-triage"
+    },
+    {
+      "text": "finding out which test and build commands a project declares",
+      "use": "stack-verify-commands"
+    },
+    {
+      "text": "tests that fail only on CI",
+      "use": "ci-test-failure-patterns"
+    },
+    {
+      "text": "a read-only status report that starts and changes nothing",
+      "use": "health-check"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "23a516d3"
+    ],
+    "origin": "merged",
+    "parents": 5,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "maintain",
+  "summary": "Prove or repair your dev setup: database, queue, API and jobs. Use when nothing works or a machine is new.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Env health, end to end",
+  "use_when": [
+    "the app was fine yesterday and now the database, queue and API are all failing on your machine",
+    "nothing works locally and you want to know which service or part of the setup is down",
+    "a new machine or fresh clone needs proof the project builds and a background job goes all the way through",
+    "login times out, jobs are not processing or the local server keeps restarting"
+  ],
+  "version": 1
+}

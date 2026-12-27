@@ -1,0 +1,14 @@
+{"schema": 1, "item": "ci-bootstrap", "cases": [
+  {"id": "f1", "q": "This project has no CI at all, set up a pipeline that fits how it actually builds and tests.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Someone pasted a workflow file from another repo and half of its steps refer to things we do not have.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "We are leaving one build service for another and need our checks recreated properly on the new one.", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "I want every pull request to run lint, tests and a build automatically, starting from nothing.", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "The pipeline has been failing since yesterday, find out why and get it passing again.", "expect": "not", "style": "near-miss", "competitor": "ci-deploy-debug"},
+  {"id": "f5", "q": "add CI to repo", "expect": "find", "style": "terse"},
+  {"id": "n2", "q": "Just show me skeleton workflow files and which gates to include, I will wire them myself.", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-starter"},
+  {"id": "f6", "q": "right so this repo has never had automated checks and I want them running on each push by today", "expect": "find", "style": "dictated"},
+  {"id": "n3", "q": "Review our existing workflows for slow jobs, unpinned actions and overly broad permissions.", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-audit"},
+  {"id": "f7", "q": "Create the first automated build configuration by reading what commands this codebase really uses.", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Why does this test pass on my laptop but fail only on the build runner?", "expect": "not", "style": "near-miss", "competitor": "ci-test-failure-patterns"},
+  {"id": "n5", "q": "Where in the deploy sequence should the database schema change run?", "expect": "not", "style": "near-miss", "competitor": "migration-order-in-deploy"}
+]}

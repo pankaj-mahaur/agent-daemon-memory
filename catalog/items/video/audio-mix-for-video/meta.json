@@ -1,0 +1,95 @@
+{
+  "category": "video",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a video's sound needs fixing: music too loud while someone talks, effects drowning speech, words hard to hear on a phone, or volume too low or uneven before you upload it.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "audio-mix-for-video",
+  "keywords": [
+    "audio mix",
+    "fix video sound",
+    "music too loud",
+    "voice drowned out",
+    "ducking",
+    "loudness",
+    "sound effects",
+    "video too quiet",
+    "uneven volume",
+    "hard to hear",
+    "lufs"
+  ],
+  "kind": "skill",
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "cleaning a noisy raw voice recording on its own",
+      "use": null
+    },
+    {
+      "text": "choosing or generating the music",
+      "use": null
+    },
+    {
+      "text": "writing the narration text",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "0f061e34"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "captions-and-audio",
+  "summary": "Fix a video's sound: voice over music and effects, even volume. Use when a video sounds wrong.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "stack",
+    "stack": [
+      "ffmpeg"
+    ]
+  },
+  "tier": "curated",
+  "title": "Audio mix for video",
+  "use_when": [
+    "the music is too loud while someone is talking, or sound effects cover the narration",
+    "the voice disappears underneath an effect or the background music, and words are hard to hear on a phone",
+    "a finished video is quieter or louder than others, or the volume is uneven and jumps between scenes",
+    "the sound should be even and finished before you upload the video, or it is muddy, harsh or pumping"
+  ],
+  "version": 1
+}

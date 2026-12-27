@@ -1,0 +1,85 @@
+{
+  "category": "workspace",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when setting up a fresh development machine or moving to a new one. Two checklists with a check on every line, so no work is lost and no secrets are left behind.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "dev-machine-checklist",
+  "keywords": [
+    "new laptop",
+    "machine setup",
+    "migration",
+    "ssh keys",
+    "second git account",
+    "onboarding machine",
+    "reinstall"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing commands that must run in Windows shells",
+      "use": "windows-safe-commands"
+    },
+    {
+      "text": "fixing line-ending errors in scripts",
+      "use": "line-endings-lf"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "d6517bf7"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "dev-environment",
+  "summary": "Set up or move a development machine with a check per step. Use when you get a new machine or switch OS.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "define",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Dev machine checklist",
+  "use_when": [
+    "setting up a fresh development machine",
+    "moving work to a new laptop",
+    "switching operating system"
+  ],
+  "version": 1
+}

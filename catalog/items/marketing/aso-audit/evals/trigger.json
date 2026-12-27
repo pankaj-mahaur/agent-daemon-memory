@@ -1,0 +1,17 @@
+{"schema": 1, "item": "aso-audit", "cases": [
+  {"id": "f1", "q": "Can you audit our app store listing before we ship the next release?", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "People land on our app page, look at it and leave without installing. What is wrong with it?", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "When I type what my app does into the phone's store search, it never shows up.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "Look over the title, screenshots and blurb on our mobile app's page and tell me what to fix.", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Our website barely appears in Google results. Can you check what is holding it back?", "expect": "not", "style": "near-miss", "competitor": "seo-audit"},
+  {"id": "f5", "q": "I want more of the people who see our app in the store to actually download it.", "expect": "find", "style": "goal"},
+  {"id": "f6", "q": "okay so um we have this app up on both stores and I want to see how our page stacks up against the similar ones", "expect": "find", "style": "dictated"},
+  {"id": "n2", "q": "Give me a full picture of this rival company: what they sell, how they charge and where they are headed.", "expect": "not", "style": "near-miss", "competitor": "competitor-profile"},
+  {"id": "n3", "q": "Audit the landing page for our app on our own site so it ranks better in web search.", "expect": "not", "style": "near-miss", "competitor": "seo-audit"},
+  {"id": "n4", "q": "We need a steady way to get happy users to leave star ratings on the app store.", "expect": "not", "style": "near-miss", "competitor": "review-generation"},
+  {"id": "f7", "q": "Downloads of our phone app are flat even though people do visit its store page, what is wrong with it", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "Write the launch announcement posts for our new mobile app across social channels", "expect": "not", "style": "near-miss", "competitor": "social-week"},
+  {"id": "f8", "q": "app store optimisation check", "expect": "find", "style": "terse"},
+  {"id": "f9", "q": "Score our Play Store and App Store pages and give me new wording I can paste in", "expect": "find", "style": "direct"},
+  {"id": "f10", "q": "Similar apps show up above ours in store search, compare our listing with theirs and say what to change", "expect": "find", "style": "goal"}
+]}

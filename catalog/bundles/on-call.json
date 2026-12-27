@@ -1,0 +1,156 @@
+{
+ "schema": 1,
+ "id": "on-call",
+ "title": "On call",
+ "summary": "When a live service misbehaves: check health, keep a record, find the cause, change safely, roll back and write it up.",
+ "form": [
+  "journey"
+ ],
+ "fit": {
+  "stack": [],
+  "field": [
+   "ops",
+   "software"
+  ]
+ },
+ "members": [
+  {
+   "id": "gotcha-ledger",
+   "why": "keep the trap on record"
+  },
+  {
+   "id": "health-check",
+   "why": "see which services are up, read-only",
+   "on_demand": true
+  },
+  {
+   "id": "diagnose-intermittent-failure",
+   "why": "find which process gave the odd answer",
+   "on_demand": true
+  },
+  {
+   "id": "detached-run",
+   "why": "keep a long repair script running",
+   "on_demand": true
+  },
+  {
+   "id": "backup-before-change",
+   "why": "take and check a backup first",
+   "on_demand": true
+  },
+  {
+   "id": "rollback-release",
+   "why": "restore the last good release"
+  },
+  {
+   "id": "post-deploy-watch",
+   "why": "watch the service after the fix goes out",
+   "on_demand": true
+  },
+  {
+   "id": "incident",
+   "why": "stabilise first, keep evidence, then fix"
+  },
+  {
+   "id": "log-reading-guide",
+   "why": "read logs and traces for the cause"
+  },
+  {
+   "id": "disk-and-logs-check",
+   "why": "check full disks and growing logs",
+   "on_demand": true
+  },
+  {
+   "id": "server-ops-safety",
+   "why": "avoid known ways of breaking a server",
+   "on_demand": true
+  },
+  {
+   "id": "server-change",
+   "why": "plan and verify one server change",
+   "on_demand": true
+  },
+  {
+   "id": "migration-rerun-loop-recovery",
+   "why": "escape a restart loop on a failing migration"
+  },
+  {
+   "id": "secret-leak-response",
+   "why": "revoke and clean up an exposed secret",
+   "on_demand": true
+  },
+  {
+   "id": "compromise-response",
+   "why": "contain and rebuild after an intrusion",
+   "on_demand": true
+  },
+  {
+   "id": "git-accident-recovery",
+   "why": "undo a mistake made under pressure",
+   "on_demand": true
+  },
+  {
+   "id": "incident-postmortem",
+   "why": "write up what happened and send updates"
+  }
+ ],
+ "budget": {
+  "listed_chars": 400
+ },
+ "tier": "curated",
+ "status": "accepted",
+ "version": 1,
+ "steps": [
+  {
+   "n": 1,
+   "member": "health-check",
+   "in": "an alert or complaint",
+   "out": "what is up and down",
+   "stop": "the affected service is named"
+  },
+  {
+   "n": 2,
+   "member": "incident",
+   "in": "the affected service",
+   "out": "service stabilised, evidence kept",
+   "stop": "users are unaffected, or the next action is agreed"
+  },
+  {
+   "n": 3,
+   "member": "log-reading-guide",
+   "in": "logs and traces",
+   "out": "a cause",
+   "stop": "the cause explains what was seen"
+  },
+  {
+   "n": 4,
+   "member": "rollback-release",
+   "in": "a bad release",
+   "out": "the previous version live",
+   "stop": "the health check passes",
+   "optional": true
+  },
+  {
+   "n": 5,
+   "member": "server-change",
+   "in": "a fix on the server",
+   "out": "a verified change",
+   "stop": "the check passes, or the change is undone",
+   "optional": true
+  },
+  {
+   "n": 6,
+   "member": "post-deploy-watch",
+   "in": "the fixed service",
+   "out": "behaviour compared with normal",
+   "stop": "the watch period ends quietly"
+  },
+  {
+   "n": 7,
+   "member": "incident-postmortem",
+   "in": "the record",
+   "out": "a write-up",
+   "stop": "follow-ups have owners"
+  }
+ ]
+}

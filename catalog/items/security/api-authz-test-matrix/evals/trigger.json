@@ -1,0 +1,12 @@
+{"schema": 1, "item": "api-authz-test-matrix", "cases": [
+  {"id": "f1", "q": "Write tests that prove each role only reaches what it is allowed to on our API.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Security review this web change before we deploy it.", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"},
+  {"id": "f2", "q": "One customer can open another customer record by changing the number in the address.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Check the new form handler for request forgery and script injection.", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"},
+  {"id": "f3", "q": "Which calls should return 401 and which 403 for guests, members and admins?", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Are the CORS and content security headers on this service safe?", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"},
+  {"id": "f4", "q": "I want every endpoint checked against every kind of user before we ship.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Go through the pull request for server side request forgery and open redirects.", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"},
+  {"id": "f5", "q": "access control test grid", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "What should I look at before merging this upload feature, security wise?", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"}
+]}

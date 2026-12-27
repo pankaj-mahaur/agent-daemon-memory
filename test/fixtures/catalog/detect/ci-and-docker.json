@@ -1,0 +1,19 @@
+{
+  "about": "git, workflows, a Dockerfile and pnpm",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\"}\n",
+    "pnpm-lock.yaml": "lockfileVersion: 9\n",
+    "Dockerfile": "FROM scratch\n",
+    ".git/HEAD": "\n",
+    ".github/workflows/ci.yml": "\n",
+    "server.js": "\n"
+  },
+  "expect": {
+    "stack": ["docker","gh-cli","git","github","github-actions","javascript","node","pnpm"],
+    "field": ["software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline", "node"]
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you want the pre-publish checklist for a post, page or article, or need to confirm it is really live: claims, links, preview, approval, rollback and the public copy.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "publish-checklist",
+  "keywords": [
+    "pre-publish checklist",
+    "before publishing",
+    "hit publish",
+    "things to tick off",
+    "go live check",
+    "last check",
+    "content checklist",
+    "is it live",
+    "post published",
+    "live page check",
+    "share preview",
+    "unpublish"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "alt-text-guide"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "releasing code",
+      "use": null
+    },
+    {
+      "text": "carrying out the publish action in a content system",
+      "use": null
+    },
+    {
+      "text": "writing image descriptions",
+      "use": "alt-text-guide"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "6300deda"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "editing-and-checks",
+  "summary": "Pre-publish checklist: what to tick off before a post goes out, and after. Use when a post or page is written and about to go live.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "review",
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Publish checklist",
+  "use_when": [
+    "a post is basically written and you want the list of things to tick off before it goes out",
+    "you are about to hit publish on a page or article and do not want to miss anything",
+    "something was just published and you want to confirm readers see the right version",
+    "you are asked what to check on a live page"
+  ],
+  "version": 1
+}

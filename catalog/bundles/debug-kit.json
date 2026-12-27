@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "id": "debug-kit",
+  "title": "Debugging kit",
+  "summary": "Report a bug, find its cause layer by layer, fix it with a test and keep the lesson.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "software"
+    ]
+  },
+  "members": [
+    {
+      "id": "bug-report",
+      "why": "write what broke, where and how"
+    },
+    {
+      "id": "debug-facts",
+      "why": "note how to run, watch and query it"
+    },
+    {
+      "id": "bug-spec",
+      "why": "state cause, fix and proof"
+    },
+    {
+      "id": "build-failure-triage",
+      "why": "find why a build or install fails",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "regression-test-for-bug",
+      "why": "keep a fixed bug from coming back",
+      "on_demand": true
+    },
+    {
+      "id": "gotcha-ledger",
+      "why": "keep the trap on record"
+    },
+    {
+      "id": "agent-self-debug",
+      "why": "find why an agent run went wrong",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "bug-class-catalog",
+      "why": "match the symptom to a known kind of bug"
+    },
+    {
+      "id": "triage-scout",
+      "why": "give the first search to a helper"
+    },
+    {
+      "id": "diagnose-fetch-failure",
+      "why": "find why a web page's request fails",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "diagnose-intermittent-failure",
+      "why": "find why answers are sometimes wrong",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "flake-hunt",
+      "why": "find why a test fails now and then",
+      "on_demand": true
+    },
+    {
+      "id": "bisect-regression",
+      "why": "find the commit that broke something",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "log-reading-guide",
+      "why": "read logs and traces for the cause",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "layered-failure-table",
+      "why": "go from symptom to first check",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

@@ -124,9 +124,30 @@ export function claudePluginEnabled(home, env = {}) {
   }
 }
 
-function args(ctx, host, capture, extra = []) {
+// The optional packs an entry starts the server with (`--packs a,b`, or `--packs=a,b` as the server also reads it).
+function packsAt(args) {
+  const i = args.indexOf("--packs");
+  if (i >= 0) return { at: i, size: 2, value: args[i + 1] };
+  const j = args.findIndex((a) => String(a).startsWith("--packs="));
+  return j < 0 ? null : { at: j, size: 1, value: String(args[j]).slice("--packs=".length) };
+}
+export const packsIn = (args) => String((Array.isArray(args) ? packsAt(args)?.value : "") ?? "").split(",").filter(Boolean);
+export const packsOf = (entry) => packsIn(entry?.args);
+/** The entry without its --packs argument: what is left must be exactly what ad wrote for the entry to still be ad's. */
+export function withoutPacks(entry) {
+  const found = Array.isArray(entry?.args) ? packsAt(entry.args) : null;
+  return found ? { ...entry, args: entry.args.toSpliced(found.at, found.size) } : entry;
+}
+const packArgs = (packs) => (packs.length ? ["--packs", packs.join(",")] : []);
+/** The entry with exactly these packs. */
+export function withPacks(entry, packs) {
+  const bare = withoutPacks(entry);
+  return { ...bare, args: [...bare.args, ...packArgs(packs)] };
+}
+
+function args(ctx, host, capture, packs = [], extra = []) {
   // The stable launcher needs its verb (`run.mjs serve …`); a custom target (tests) is a server file.
-  return ["--disable-warning=ExperimentalWarning", ctx.target, ...(ctx.targetIsLauncher ? ["serve"] : []), "--host", host, "--capture", capture, ...extra];
+  return ["--disable-warning=ExperimentalWarning", ctx.target, ...(ctx.targetIsLauncher ? ["serve"] : []), "--host", host, "--capture", capture, ...extra, ...packArgs(packs)];
 }
 
 export const HOSTS = Object.freeze([
@@ -141,7 +162,7 @@ export const HOSTS = Object.freeze([
       return { found: false };
     },
     defaultCapture: (ctx) => (claudeHasAdHooks(ctx.home, ctx.env) ? "hooks" : "tools"),
-    entry: (ctx, capture) => ({ command: ctx.node, args: args(ctx, "claude-code", capture) }),
+    entry: (ctx, capture, packs) => ({ command: ctx.node, args: args(ctx, "claude-code", capture, packs) }),
     where: () => "`claude mcp add` (user scope)",
   },
   {
@@ -154,8 +175,8 @@ export const HOSTS = Object.freeze([
       return { found: Boolean(ctx.resolve("codex")) || exists(dir) };
     },
     defaultCapture: () => "tools",
-    entry(ctx, capture) {
-      const e = { command: ctx.node, args: args(ctx, "codex", capture) };
+    entry(ctx, capture, packs) {
+      const e = { command: ctx.node, args: args(ctx, "codex", capture, packs) };
       if (ctx.env.AD_ROOT && path.isAbsolute(ctx.env.AD_ROOT)) e.env = { AD_ROOT: ctx.env.AD_ROOT };
       return e;
     },
@@ -168,7 +189,7 @@ export const HOSTS = Object.freeze([
     file: (ctx) => path.join(ctx.home, ".cursor", "mcp.json"),
     detect: (ctx) => ({ found: exists(path.join(ctx.home, ".cursor")) }),
     defaultCapture: () => "tools",
-    entry: (ctx, capture) => ({ type: "stdio", command: ctx.node, args: args(ctx, "cursor", capture, ["--project", "${workspaceFolder}"]) }),
+    entry: (ctx, capture, packs) => ({ type: "stdio", command: ctx.node, args: args(ctx, "cursor", capture, packs, ["--project", "${workspaceFolder}"]) }),
     where: (ctx) => ctx.display(HOSTS[2].file(ctx)),
   },
   {
@@ -186,7 +207,7 @@ export const HOSTS = Object.freeze([
       return { found: Boolean(ctx.resolve("code")) || exists(path.dirname(this.file(ctx))) || userDirs.some(exists) };
     },
     defaultCapture: () => "tools",
-    entry: (ctx, capture) => ({ type: "stdio", command: ctx.node, args: args(ctx, "vscode", capture) }),
+    entry: (ctx, capture, packs) => ({ type: "stdio", command: ctx.node, args: args(ctx, "vscode", capture, packs) }),
     where: (ctx) => ctx.display(HOSTS[3].file(ctx)),
   },
   {
@@ -204,8 +225,8 @@ export const HOSTS = Object.freeze([
       return { found: Boolean(ctx.resolve("gemini")) || exists(path.dirname(this.file(ctx))) };
     },
     defaultCapture: () => "tools",
-    entry(ctx, capture) {
-      const e = { command: ctx.node, args: args(ctx, "gemini", capture) };
+    entry(ctx, capture, packs) {
+      const e = { command: ctx.node, args: args(ctx, "gemini", capture, packs) };
       if (ctx.env.AD_ROOT && path.isAbsolute(ctx.env.AD_ROOT)) e.env = { AD_ROOT: ctx.env.AD_ROOT };
       return e;
     },

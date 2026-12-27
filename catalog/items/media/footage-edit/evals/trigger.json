@@ -1,0 +1,22 @@
+{"schema": 1, "item": "footage-edit", "cases": [
+  {"id": "f1", "q": "Cut this hour long talk recording down to eight minutes", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Before anything is filmed, number every shot we need with its framing and length", "expect": "not", "style": "near-miss", "competitor": "shot-list"},
+  {"id": "f2", "q": "my screen capture is full of long silences and me repeating the same sentence", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "I have no recordings yet, just an idea, make me a video about it", "expect": "not", "style": "near-miss", "competitor": "video-pipeline"},
+  {"id": "f3", "q": "I filmed in landscape and now need the same recording to work as a tall phone clip", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "I watched my exported cut and noted six glitches, work through fixing them", "expect": "not", "style": "near-miss", "competitor": "feedback-intake"},
+  {"id": "f4", "q": "Pull the three best moments out of an interview so I can post them", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Add timed subtitles to a video that is already the right length", "expect": "not", "style": "near-miss", "competitor": "caption-pass"},
+  {"id": "f5", "q": "Trim the tangents and dead air from a vlog I already shot", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Set music and speech levels so the narration is not drowned out", "expect": "not", "style": "near-miss", "competitor": "audio-mix-for-video"},
+  {"id": "f6", "q": "edit raw footage", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "Make a plan listing which timestamps of the recording to keep, but cut nothing yet", "expect": "not", "style": "near-miss", "competitor": "edit-map"},
+  {"id": "f7", "q": "okay so I recorded this whole session and it rambles a lot can you like get it to a watchable length", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "Capture a clean screen demo of the new feature for the team", "expect": "not", "style": "near-miss", "competitor": "demo-recording"},
+  {"id": "f8", "q": "Take the video file of our panel and produce a highlights reel from it", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "Clean up the text I spoke into my phone so it reads properly", "expect": "not", "style": "near-miss", "competitor": "dictation-edit"},
+  {"id": "f9", "q": "people drop off my videos because the recordings drag and wander off topic", "expect": "find", "style": "symptom"},
+  {"id": "n9", "q": "Write and produce a brand new vertical clip from a topic", "expect": "not", "style": "direct", "competitor": "video-pipeline"},
+  {"id": "f10", "q": "Do a full edit of this recorded interview to a target duration", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "Design a few thumbnail options for the upload", "expect": "not", "style": "goal", "competitor": "thumbnail-pack"}
+]}

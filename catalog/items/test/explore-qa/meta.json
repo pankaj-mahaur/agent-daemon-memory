@@ -1,0 +1,84 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when you want one screen or flow used like a real, restless user: switching modes, abandoning drafts, replacing uploads and going back, to find leaked or lost state with repeatable steps.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "explore-qa",
+  "keywords": [
+    "exploratory testing",
+    "break it",
+    "stale state",
+    "state leak",
+    "random bug",
+    "draft persistence",
+    "upload replace"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "an ordered browser check before a release",
+      "use": "browser-qa-pass"
+    },
+    {
+      "text": "finding why a button does nothing",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "3a4e2eeb"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "browser-and-real-user",
+  "summary": "Break one screen as a user with memory, hunting stale state. Use when a flow acts up.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Exploratory QA",
+  "use_when": [
+    "someone asks to try a feature like a real user and break it",
+    "a screen with modes, drafts, uploads or history needs probing",
+    "a bug is reported as random or wrong only after switching something"
+  ],
+  "version": 1
+}

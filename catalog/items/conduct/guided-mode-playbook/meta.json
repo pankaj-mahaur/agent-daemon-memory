@@ -1,0 +1,95 @@
+{
+  "also": [],
+  "category": "conduct",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when the user wants to execute the steps themselves and be directed: learning by doing, a deployment, a server or console. One step, wait for the output, give a verdict.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "guided-mode-playbook",
+  "keywords": [
+    "guided mode",
+    "walk me through",
+    "step by step",
+    "learn by doing",
+    "hands on keyboard",
+    "i will execute",
+    "check my output",
+    "one step at a time",
+    "i will run it",
+    "paste output",
+    "you direct me",
+    "relay"
+  ],
+  "kind": "rule",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "work the user wants you to carry out yourself",
+      "use": null
+    },
+    {
+      "text": "choosing among the available ways of working",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "277da101"
+    ],
+    "origin": "adapted",
+    "parents": 5,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "modes",
+  "summary": "You run each step, the assistant directs and checks output. Use when the hands are yours.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Guided mode",
+  "use_when": [
+    "the user says they will execute the steps and wants directions",
+    "the user wants to learn a task such as a deployment by doing it, with each output checked",
+    "only the user has the access: account, server, console or interactive login",
+    "your own command was blocked and the user offers to run it"
+  ],
+  "version": 1
+}

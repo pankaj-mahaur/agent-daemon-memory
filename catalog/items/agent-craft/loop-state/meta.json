@@ -1,0 +1,81 @@
+{
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a task repeats until done, such as fix and retest, and progress must live in a file. A loop state template with goal, stop condition, budget, queue and log.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "loop-state",
+  "keywords": [
+    "loop state",
+    "state file",
+    "iteration log",
+    "stop condition",
+    "unattended run",
+    "budget"
+  ],
+  "kind": "template",
+  "not_for": [
+    {
+      "text": "the rules for running the loop itself",
+      "use": null
+    },
+    {
+      "text": "resuming long work after a limit or hand-over that is not a loop",
+      "use": "long-run-continuity"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "5ebb5b6d"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "loops",
+  "summary": "State file for a repeat-until-done run: contract, queue, iteration log, end. Use when a loop must survive lost memory.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "ledger",
+      "loop"
+    ],
+    "phase": [
+      "build",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Loop state file",
+  "use_when": [
+    "set up a loop that keeps running until a check or all tests pass, and write down the goal, stop condition and limits",
+    "an agent will work unattended or overnight through a queue, backlog or list of items and must not lose its place after a context reset",
+    "create a progress or status file that tracks each iteration, attempt or round: what was done, the check result and what comes next",
+    "you keep retrying or repeating the same fix, run and check cycle and want a budget, maximum tries, a log and a template for it"
+  ],
+  "version": 1
+}

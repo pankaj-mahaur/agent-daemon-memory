@@ -1,0 +1,84 @@
+{
+  "also": [],
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when someone sends feedback: a screen recording, voice note, screenshots or a message mixing several asks. Separates each ask and question into a numbered list you confirm before any fix.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "feedback-intake",
+  "keywords": [
+    "client feedback",
+    "customer message",
+    "review comments",
+    "voice note",
+    "screen recording",
+    "change requests",
+    "what they want changed",
+    "separate the asks"
+  ],
+  "kind": "preset",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "adding future work to a backlog without fixing it",
+      "use": "backlog-grooming"
+    },
+    {
+      "text": "writing the reply to the sender",
+      "use": "stakeholder-message"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "7d642b36"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "specify",
+  "summary": "Split messy feedback into numbered asks, confirm, then fix. Use when someone sends changes.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Feedback intake",
+  "use_when": [
+    "a screen recording of someone clicking around and commenting has arrived and the changes they want are unclear",
+    "one message or paragraph from a customer holds several different things and none should get lost",
+    "screenshots, a voice note or a checklist of changes need to become numbered asks before anyone fixes them"
+  ],
+  "version": 1
+}

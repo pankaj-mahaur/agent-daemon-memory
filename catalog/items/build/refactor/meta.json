@@ -1,0 +1,104 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-24",
+      "note": "[content] Rewritten fresh with parameters.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when code has to be split, reorganised or cleaned up and must keep doing what it does: pin the behaviour with checks, restructure in small green steps, prove nothing changed. Typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "refactor",
+  "keywords": [
+    "restructure code",
+    "split a large file",
+    "split a controller",
+    "organise the folder into modules",
+    "same behaviour",
+    "outputs stay the same",
+    "messy code",
+    "duplicated logic",
+    "untangle coupling",
+    "circular imports",
+    "one file does too much",
+    "code looks ugly"
+  ],
+  "kind": "preset",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "a behaviour change: build it as its own feature or fix",
+      "use": null
+    },
+    {
+      "text": "cleaning up leftovers and caches",
+      "use": "tidy"
+    },
+    {
+      "text": "only proving that a change altered nothing",
+      "use": "behaviour-preservation-proof"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "c5cd6a53"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.5.1",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "refactor-and-migrate",
+  "summary": "Reorganise code without changing what it does. Use when a file or folder is messy or too big.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Refactor",
+  "use_when": [
+    "you want to split an oversized file, class or controller into smaller pieces and leave its responses the same",
+    "a project or folder has grown messy and you want it organised without changing what it does",
+    "one file handles several jobs and every edit there is painful"
+  ],
+  "version": 2
+}

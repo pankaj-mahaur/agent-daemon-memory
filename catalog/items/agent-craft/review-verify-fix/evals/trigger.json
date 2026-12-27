@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "review-verify-fix",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "check all forty screens against the design, confirm each finding, then fix them with several agents",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "review this one diff in depth before I commit it",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "deep-review"
+  },
+  {
+   "id": "f2",
+   "q": "review verify fix",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n2",
+   "q": "run a read only audit of the whole admin surface, I only want findings",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "audit-discover"
+  },
+  {
+   "id": "f3",
+   "q": "go over every API route for the permission rule and repair whatever really fails, I accept the agent cost",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "I already have a findings list, close it chunk by chunk with a progress file",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "audit-sweep"
+  },
+  {
+   "id": "f4",
+   "q": "many pages have drifted from the spec and a plain list of problems just sits there unfixed",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "somebody says this endpoint is safe, check that one claim against the source",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "claim-check"
+  },
+  {
+   "id": "f5",
+   "q": "sweep the whole set of endpoints against our security standard and close the confirmed gaps",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "give one senior verdict on my finished task before merge",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "final-review"
+  },
+  {
+   "id": "f6",
+   "q": "end up with every file matching the reference, with false alarms weeded out before any edit",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "score this proposal from several angles, no fixes",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "panel-review"
+  },
+  {
+   "id": "f7",
+   "q": "um can you have a bunch of agents look at all the forms against the spec and then actually fix stuff",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "measure one page against our written design rules and report",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "design-audit"
+  },
+  {
+   "id": "f8",
+   "q": "fan reviewers across dozens of modules, double check what they report, and apply corrections",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "make the mobile app match the web flow feature for feature, in passes",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "parity-run"
+  },
+  {
+   "id": "f9",
+   "q": "last pass over our routes reported lots of issues, half were bogus, and the real ones are still there",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n9",
+   "q": "find untested behaviour in my current change and fill it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "test-gap-sweep"
+  },
+  {
+   "id": "f10",
+   "q": "audit every screen against the mockups and fix the confirmed mismatches",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "remove leftover unused code across many folders in planned batches",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "dead-code-sweep"
+  }
+ ]
+}

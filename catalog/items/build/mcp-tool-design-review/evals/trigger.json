@@ -1,0 +1,14 @@
+{"schema": 1, "item": "mcp-tool-design-review", "cases": [
+  {"id": "f1", "q": "Review the design of this new tool before we expose it to the agent.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Scaffold a new MCP server in TypeScript and get it running locally.", "expect": "not", "style": "near-miss", "competitor": "mcp-server-skeleton"},
+  {"id": "f2", "q": "The spec for our search tool has two inputs that mean nearly the same thing, and nothing is coded yet.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "What general principles should any tool made for an agent follow?", "expect": "not", "style": "near-miss", "competitor": "agent-tool-design"},
+  {"id": "f3", "q": "We are changing what one of our MCP functions returns, can you check the new shape makes sense?", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "check this tool schema", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "Package and publish our finished MCP server so others can install it.", "expect": "not", "style": "near-miss", "competitor": "mcp-server-skeleton"},
+  {"id": "f5", "q": "I want to add a delete_record action for the assistant and get its parameters right first.", "expect": "find", "style": "goal"},
+  {"id": "f6", "q": "so we are thinking of renaming an input on that tool and it also sort of changes what it means", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Teach me the basics of naming and describing tools for language model agents.", "expect": "not", "style": "near-miss", "competitor": "agent-tool-design"},
+  {"id": "f7", "q": "Here is a proposed function the model can call. Are the inputs and error results clear enough?", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "The function we are about to add would hand back every record at once, which worries me before anyone writes it.", "expect": "find", "style": "symptom"}
+]}

@@ -1,0 +1,22 @@
+{"schema": 1, "item": "brand-kit", "cases": [
+  {"id": "f1", "q": "create a brand identity for my new coffee subscription from a short brief", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "our new product line has no look or tone yet, take me through options and decide both together", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "I only need a mark for the app, show me a few different logo ideas", "expect": "not", "style": "near-miss", "competitor": "logo-direction"},
+  {"id": "f3", "q": "we have random colours and fonts scattered across the site and decks with no source of truth", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "make my LinkedIn posts sound like me instead of generic AI writing", "expect": "not", "style": "near-miss", "competitor": "voice-profile"},
+  {"id": "f4", "q": "I want to end up with a chosen direction, tested palette, type, voice, guidelines, tokens and an asset list", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "full identity from scratch", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "just give me an empty style guide skeleton that I will fill in myself", "expect": "not", "style": "near-miss", "competitor": "brand-guidelines"},
+  {"id": "f6", "q": "so we are starting this side business and um I need the colours the fonts and how we talk all sorted out", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "take a one paragraph description of the venture and propose visual and verbal directions, pausing for my choice", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "our brand guide is final, now convert it into three layers of code variables", "expect": "not", "style": "near-miss", "competitor": "token-system"},
+  {"id": "f8", "q": "help me brand a new analytics service, including palette, typography and messaging", "expect": "find", "style": "direct"},
+  {"id": "f9", "q": "my shop is opening next month with no visual style or way of speaking, help me settle the two as one set", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "our sister brand needs its buyers, claims, channels and voice noted in one fill-in file", "expect": "not", "style": "near-miss", "competitor": "brand-profile"},
+  {"id": "n6", "q": "write do and don't rules so every ad and voiceover we commission sounds and looks alike", "expect": "not", "style": "near-miss", "competitor": "brand-rules-file"},
+  {"id": "n7", "q": "spacing and colours in our codebase are full of near duplicates, clean them into tokens", "expect": "not", "style": "near-miss", "competitor": "token-system"},
+  {"id": "f10", "q": "every flyer and screen we make looks and reads differently because nobody ever decided what the business is like", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "draft headlines and section copy for our landing page", "expect": "not", "style": "near-miss", "competitor": "copy-first-pass"},
+  {"id": "n9", "q": "the logo we chose earlier feels weak, give me three different concepts", "expect": "not", "style": "near-miss", "competitor": "logo-direction"},
+  {"id": "n10", "q": "learn my writing tone from these old messages and save it as a card", "expect": "not", "style": "near-miss", "competitor": "voice-profile"}
+]}

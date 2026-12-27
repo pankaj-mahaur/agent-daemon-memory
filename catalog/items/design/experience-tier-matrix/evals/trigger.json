@@ -1,0 +1,14 @@
+{"schema": 1, "item": "experience-tier-matrix", "cases": [
+  {"id": "f1", "q": "write down what phone visitors, reduced motion users and no-GPU machines each get on our 3D landing page", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "our WebGL hero is just a blank box on older laptops and nobody decided what should show there", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "audit the page to prove it holds still when the visitor asks for less motion", "expect": "not", "style": "near-miss", "competitor": "reduced-motion-audit"},
+  {"id": "f3", "q": "plan the fallbacks for every class of device before we add the heavy effects", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "I want everyone to get the content and main button even if none of the effects load", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "device fallback table per effect", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "so um for the scroll animations can we list what each kind of visitor sees and what never gets downloaded", "expect": "find", "style": "dictated"},
+  {"id": "n2", "q": "the canvas animation drops frames while scrolling, find out why and fix it", "expect": "not", "style": "near-miss", "competitor": "web-perf-pass"},
+  {"id": "f7", "q": "a table of graceful degradation levels with the gate and budget for each", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "what are the cost rules for animating things with three.js without wasting frames", "expect": "not", "style": "near-miss", "competitor": "web-animation-perf-rules"},
+  {"id": "f8", "q": "define which visitors get the full animated version and which get a still poster", "expect": "find", "style": "direct"},
+  {"id": "n4", "q": "write the timing and easing plan for how these cards and the header move together", "expect": "not", "style": "near-miss", "competitor": "motion-spec"}
+]}

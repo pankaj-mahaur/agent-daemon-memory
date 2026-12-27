@@ -1,0 +1,106 @@
+{
+  "also": [],
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when leads get lost between marketing and sales, old deals clutter the pipeline, the forecast cannot be trusted or the CRM is full of duplicates. Counts problems, changes nothing.",
+  "eval": {
+    "cases": 25,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "revops-hygiene",
+  "keywords": [
+    "crm cleanup",
+    "clean up the crm",
+    "sales pipeline cleanup",
+    "stale deals",
+    "sales forecast",
+    "leads not followed up",
+    "lead routing",
+    "duplicate contacts",
+    "numbers do not match",
+    "revops"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "lifecycle-definitions"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "agreeing the wording of lead stages",
+      "use": "lifecycle-definitions"
+    },
+    {
+      "text": "sales documents and decks",
+      "use": null
+    },
+    {
+      "text": "cold outreach or lifecycle email writing",
+      "use": null
+    },
+    {
+      "text": "tracking event design",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "dd02594c"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "paid-and-outbound",
+  "summary": "Audit leads, open deals and CRM records, read-only. Use when leads get lost or numbers are off.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "CRM and sales pipeline cleanup",
+  "use_when": [
+    "leads are not followed up, get lost in the hand-over to sales, or nobody knows who owns them",
+    "the sales pipeline is full of old deals nobody has touched and the forecast cannot be trusted",
+    "sales and marketing reports show different numbers and you do not know which to believe",
+    "the CRM is a mess of duplicate contacts, empty fields and out-of-date records"
+  ],
+  "version": 1
+}

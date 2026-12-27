@@ -1,0 +1,12 @@
+{"schema": 1, "item": "answer-depth", "cases": [
+  {"id": "f1", "q": "set your answers to 25 percent until I say otherwise", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "rewrite my rough request into a better prompt I can paste", "expect": "not", "style": "near-miss", "competitor": "dictation-edit"},
+  {"id": "f2", "q": "from now on go full deep dive on everything I ask", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "you keep writing essays when I only want the conclusion, hold it short", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "draft a progress update for the team about where the migration stands", "expect": "not", "style": "near-miss", "competitor": "communication-contract"},
+  {"id": "f4", "q": "I want to choose how detailed replies are and have that level stick", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "my voice typed message came out garbled, tell me what you think I meant and do it", "expect": "not", "style": "near-miss", "competitor": "dictation-restate"},
+  {"id": "f5", "q": "tldr mode", "expect": "find", "style": "terse"},
+  {"id": "n4", "q": "when I just reply with a single thumbs up what should you take that to mean", "expect": "not", "style": "near-miss", "competitor": "terse-feedback-guide"},
+  {"id": "f6", "q": "uh can you keep it at like half depth for the rest of this chat", "expect": "find", "style": "dictated"}
+]}

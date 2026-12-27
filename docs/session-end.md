@@ -55,6 +55,8 @@ never captured as something you said.
 | `skill-retire` | The skill's folder moves to an archive under the ad root. Not deleted; `review undo` moves it back (across file systems the copy is checked before the original is set aside in one rename, so it is never half deleted). Only when a vote rule says so: 5 or more fires in 90 days with a net negative vote, no fires in 90 days, or the covered code gone ([skill evolution](skill-evolution.md)); otherwise refused at submit. | C |
 | `rule-suggest` | One rule line in `CLAUDE.md` and/or `AGENTS.md`, outside ad's managed blocks. | C |
 | `setup-hint` | Text for you to act on by hand (a repeated prompt, a missing ignore entry). **Never applied**; reject it to clear it. | none |
+| `rule-retire` | Takes a rule line an accepted `rule-suggest` added out of `CLAUDE.md` and/or `AGENTS.md`. | C |
+| `catalog-adopt` | Installs one reviewed [catalog](catalog.md) item as a skill folder, in the project or your user skills folder. | C |
 
 Not built, and refused by the validator with a plain reason: `guard-rule` (it would reach the rules
 service, and a command-blocking rule written by a drafted proposal is not trivially safe) and
@@ -63,7 +65,7 @@ reviewed steps).
 
 Never proposed, whatever the kind: hooks, `settings*.json`, MCP configs, CI workflow files,
 package scripts and lock files, `.env*`, `.git/`, `CLAUDE.md` / `AGENTS.md` / `GEMINI.md`
-(except a `rule-suggest` line in the first two, outside ad's blocks), the plugin's own files. Commits, pushes and deploys are never proposals. At most 8 proposals
+(except a `rule-suggest` line in the first two, outside ad's blocks, and `rule-retire` taking such a line out), the plugin's own files. Commits, pushes and deploys are never proposals. At most 8 proposals
 per session, of which at most 3 are of a kind other than learning and recurring-mistake (a skill, a doc, a handoff, a memory-file or memory-stale line, a pack's kind; learnings and recurring mistakes are unlimited within the 8). The model is told so in the schema and the tool description. Each proposal is first checked on its own (invalid, a secret, excluded, rejected before, already waiting); then, over the 3, the lowest-risk survivors are kept (tier A, then B, then C, a flagged one after the clean ones; the order the model gave breaks ties within a tier) and the rest are dropped with a reason, their titles and kinds noted in the session so that review names them ("N proposals were over the per-session cap"). The count is the session's own counter, so clearing old records gives no slot back, and your own typed wrap-up has an allowance of 3 apart from the automatic pass's (known limit: the global 8 per session is shared between automatic and typed runs, so one that fills it leaves the other none). 6 KB per body, 200 lines per diff, 30 waiting in all.
 
 **Skills from local evidence (local only by default).** The brief also carries a short "skill evolution" block (at most 2,000
@@ -86,6 +88,39 @@ applied in any 7 days. The review shows the trigger check's result. See [skill e
 A draft skill that overlaps an existing one with a similarity of 0.70 or more is rewritten into an update of that
 skill (0.45 to 0.70 stays new, with the closest match named). A new doc that repeats an existing doc's
 name or heading becomes an edit of it. A proposal you rejected before is not proposed again.
+
+### A catalog item instead of a new skill
+
+With the packs on, a `skill-new` draft that no installed skill takes is also scored against the closest [catalog](catalog.md) items
+(the same overlap score, at most 20 candidates, 300 ms; on any error or a timeout nothing is said and the draft stays as it is).
+
+- **Alike enough that an installed skill would get a `skill-update`:** what is stored is a `catalog-adopt` of that item under the draft's name. The draft's body and quotes are
+  dropped; only its reason (240 characters) is kept. The submit line also names the `catalog adapt <id>` command, to write your
+  own variant instead.
+- **Only near** (a flag, not an update, by the rule above): the `skill-new` stays, and the review names the closest catalog item.
+- **An item this can't adopt** (installed already, experimental, gated, more than skill folders), one whose adoption you rejected or
+  that already waits, or the kind switched off: the draft stays a `skill-new`.
+
+`catalog-adopt` takes an item id and version, a scope, an optional folder name and a reason; everything installed comes from the
+shipped item, never from the model. It is refused for an item that is not accepted, is experimental or has a gate (those are
+installed from your terminal), and when the version differs or the folder is taken. Accepting writes only the files the review listed: if they would differ by then, the proposal is outdated and nothing is written. No quotes are asked for: it claims nothing about
+the session. The review shows the item's description, its stop conditions, the install plan and each file's hash. Accepting writes
+every folder or none, and records them like `catalog install`; undo removes exactly those files, and the next catalog command drops
+the record. It counts inside the 3 proposals of other kinds; for those past the limit the submit line gives the
+`catalog install` command. With the catalog data missing or the packs off, wrap-up works as without the catalog.
+
+A skill edit (`skill-update`, `skill-lesson`) on an installed catalog copy marks it as edited in the catalog's ledger.
+
+### Templates and retired rules
+
+- A `doc-new` may name a catalog template (`"template": "<id>"`). The document must then keep every `##` heading of it (a `{slot}`
+  in a heading stands for any words), or the proposal is refused with the missing headings. Nothing is filled in or rendered. With
+  the packs off the field is ignored.
+- `rule-retire` names the rule line, its file (`CLAUDE.md`, `AGENTS.md` or `both`) and a reason: `cause-gone`,
+  `replaced-by-check`, `superseded` or `wrong`. It only removes a line that a signed undo record shows the loop added, found exactly
+  once outside ad's blocks: a line you wrote is yours to remove. Undo puts it back. When a skill of this project or of yours says
+  that line, or names the `docs/rules/` file it points to, the proposal is flagged with the skill's name and is not applied
+  as it stands: change the skill first, or remove the line yourself.
 
 ### The project map
 

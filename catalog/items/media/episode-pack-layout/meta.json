@@ -1,0 +1,81 @@
+{
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when starting a video or episode, or when its files are scattered with several final copies. A folder layout with one master script, a claims ledger and a publish file.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "episode-pack-layout",
+  "keywords": [
+    "episode folder",
+    "video project structure",
+    "renders",
+    "publish log",
+    "script ledger"
+  ],
+  "kind": "template",
+  "not_for": [
+    {
+      "text": "recording where each asset came from and its licence",
+      "use": null
+    },
+    {
+      "text": "writing the upload title and description",
+      "use": null
+    },
+    {
+      "text": "backups",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "219857b0"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "media-production",
+  "summary": "One folder per video: script, ledger, assets, renders, publish file. Use when files scatter.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [
+      "ledger"
+    ],
+    "phase": [
+      "plan",
+      "ship"
+    ],
+    "scope": "field",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Episode folder layout",
+  "use_when": [
+    "starting a new video or a new episode of a series and the folders need setting up",
+    "video files are scattered, there are several final exports and nobody knows which was published",
+    "you want one place that shows what an episode shipped and what was checked"
+  ],
+  "version": 1
+}

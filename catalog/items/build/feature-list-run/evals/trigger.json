@@ -1,0 +1,12 @@
+{"schema": 1, "item": "feature-list-run", "cases": [
+  {"id": "f1", "q": "Build this whole app over several sessions, keeping track of which features actually work", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Track two hundred product descriptions that need rewriting across many sessions", "expect": "not", "style": "near-miss", "competitor": "checklist-harness"},
+  {"id": "f2", "q": "Work through this feature list overnight and only mark things done once they are proven", "expect": "find", "style": "direct"},
+  {"id": "n2", "q": "I have a long list of documents to translate over the coming week, keep progress between chats", "expect": "not", "style": "near-miss", "competitor": "checklist-harness"},
+  {"id": "f3", "q": "The last long coding run reported everything finished but half of it was broken when I tried it", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Keep a running tally of which image assets are finished while we grind through them over days", "expect": "not", "style": "near-miss", "competitor": "checklist-harness"},
+  {"id": "f4", "q": "I want a big software project to survive context resets and still arrive complete and verified", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Go through this list of non code items session by session and tick each off", "expect": "not", "style": "direct", "competitor": "checklist-harness"},
+  {"id": "f5", "q": "This codebase job is far too large for one context window, carry it across many runs one capability at a time", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "multi-session app build", "expect": "find", "style": "terse"}
+]}

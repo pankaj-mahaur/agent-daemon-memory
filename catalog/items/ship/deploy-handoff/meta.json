@@ -1,0 +1,91 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "typed",
+  "description": "Use when an admin, client or teammate releases to production in your place: one command at a time with the output to expect, a unique success marker and the message to send them.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180
+  },
+  "gate": [],
+  "id": "deploy-handoff",
+  "keywords": [
+    "deploy instructions",
+    "hand-off",
+    "handover",
+    "ops person",
+    "admin",
+    "client",
+    "copy and paste",
+    "commands to send",
+    "expected output",
+    "production login",
+    "release steps",
+    "teammate"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a deploy you run yourself",
+      "use": null
+    },
+    {
+      "text": "a status note with no commands",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "0803eee6"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "deploy",
+  "summary": "Deploy instructions for whoever has server access. Use when someone else runs the release.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Deploy hand-off",
+  "use_when": [
+    "someone else will run the deploy or release",
+    "a client, admin, ops person or teammate needs the commands for this release as a copy and paste sheet",
+    "the person holding the production login got stuck or cannot tell whether a step worked"
+  ],
+  "version": 1
+}

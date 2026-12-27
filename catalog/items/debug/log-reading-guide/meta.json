@@ -1,0 +1,88 @@
+{
+  "category": "debug",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a log, stack trace or crash dump has to explain what failed. A reading order, a crash-dump card and a report shape that keeps proof apart from inference.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "verify_hint": "re-check coredumpctl commands and trace print order"
+  },
+  "gate": [],
+  "id": "log-reading-guide",
+  "keywords": [
+    "logs",
+    "stack trace",
+    "core dump",
+    "crash",
+    "journal",
+    "root cause evidence"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a reproducible code bug that needs a hypothesis and test loop",
+      "use": "debug-triage"
+    },
+    {
+      "text": "writing the incident write-up afterwards",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "842fc4c4"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "triage",
+  "summary": "Read logs, traces and crash dumps honestly. Use when a failure must be explained from evidence.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Log reading guide",
+  "use_when": [
+    "a log file, service journal or stack trace must show what failed and why",
+    "a program crashed, was killed or disappeared, possibly leaving a dump",
+    "the same error keeps returning and it is unclear whether it is one fault or several"
+  ],
+  "version": 1
+}

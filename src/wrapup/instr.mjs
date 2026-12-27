@@ -1,46 +1,24 @@
-// rule-suggest (13 §4 row 9): one rule line added to the project's CLAUDE.md and/or AGENTS.md,
-// OUTSIDE ad's managed blocks (the `agent-daemon:start|end` block ad init writes and the
-// `agent-daemon:learnings:start|end` mirror). Pure text work plus a read-only look at the two
+// rule-suggest (13 §4 row 9): one rule line added to the project's CLAUDE.md and/or AGENTS.md (and rule-retire, which takes such a line out),
+// OUTSIDE every marked block (the `agent-daemon:start|end` block ad init writes, the
+// `agent-daemon:learnings:start|end` mirror and the project setup block; one scanner,
+// memory/managed-blocks.mjs). Pure text work plus a read-only look at the two
 // files; apply.mjs writes. Nothing here touches a managed block: the rule goes under its own
 // heading at the end of the file (or at the end of that heading's section), and what is written
 // is refused unless every managed block of the file is byte for byte what it was.
 
 import fs from "node:fs";
 import path from "node:path";
-import { inside, readExact, realOrResolved, sha256Bytes } from "./util.mjs";
+import { inside, readExact, readJson, realOrResolved, sha256Bytes } from "./util.mjs";
 import { unifiedDiff } from "./diff.mjs";
 import { excluded } from "./config.mjs";
+import { managedSpans } from "../memory/managed-blocks.mjs";
+import { listProposals, undoFile } from "./store.mjs";
+import { verifyJson } from "./sign.mjs";
 
 export const INSTRUCTION_FILES = Object.freeze(["CLAUDE.md", "AGENTS.md"]);
 export const RULES_HEADING = "## Rules from sessions (accepted in review)";
 
-const MARKER = /<!--\s*agent-daemon:(learnings:)?(start|end)\s*-->/gi;
-
-/**
- * The spans a managed block takes, markers included: [{start, end}]. Same reading as
- * memory/managed-blocks.mjs and failing closed the same way: a block never closed runs to the end of
- * the file (end: Infinity), blocks that overlap end only when each block opened inside is closed, a stray
- * end marker is no block.
- */
-export function managedSpans(text) {
-  const s = String(text ?? "");
-  const spans = [];
-  const open = new Set();
-  let from = -1;
-  for (const m of s.matchAll(MARKER)) {
-    const kind = m[1] ? "learnings" : "init";
-    if (m[2].toLowerCase() === "start") {
-      if (open.size === 0) from = m.index;
-      open.add(kind);
-      continue;
-    }
-    if (open.size === 0) continue;
-    open.delete(kind);
-    if (open.size === 0) spans.push({ start: from, end: m.index + m[0].length });
-  }
-  if (open.size > 0) spans.push({ start: from, end: Infinity });
-  return spans;
-}
+export { managedSpans };
 
 /** Is an insertion at `offset` inside a managed block? (At a block's very end it is outside; in an unclosed one it is inside.) */
 const insideBlock = (spans, offset) => spans.some((sp) => offset > sp.start && offset < sp.end) || spans.some((sp) => sp.end === Infinity && offset >= sp.start);
@@ -89,7 +67,7 @@ export function removeRule(text, line) {
   if (hits.length !== 1) return null;
   let next = src.slice(0, hits[0][0]) + src.slice(hits[0][0] + hits[0][1]);
   // Our heading with nothing left under it goes too, with the blank line that set it apart.
-  const headRe = new RegExp(`(\\r?\\n)?${RULES_HEADING.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[ \\t]*\\r?\\n(\\s*)(?=(#{1,6}[ \\t])|$)`);
+  const headRe = new RegExp(`(\\r?\\n)?${RULES_HEADING.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[ \\t]*\\r?\\n(\\s*)(?=(#{1,6}[ \\t])|<!--[ \\t]*agent-daemon|$)`);
   const hm = headRe.exec(next);
   if (hm && !insideBlock(managedSpans(next), hm.index + (hm[1] ?? "").length)) next = next.slice(0, hm.index) + (next.slice(hm.index + hm[0].length).length ? "\n" : "") + next.slice(hm.index + hm[0].length);
   const before = managedTexts(src);
@@ -132,6 +110,8 @@ export function insertRule(text, rule) {
         break;
       }
     }
+    // A marked block ends the section too: a rule after it would read as the block's last item.
+    for (const sp of spans) if (sp.start >= after && sp.start < end) end = sp.start;
     // Back over blank lines before the next heading.
     let at = end;
     while (at > after && /\s/.test(src[at - 1])) at--;
@@ -215,4 +195,57 @@ export function planRule(cwd, p) {
   const parts = changed.map((i) => unifiedDiff(i.before, i.next, { path: i.name }));
   const diff = { text: parts.map((d) => d.text).join(""), lines: parts.reduce((n, d) => n + d.lines, 0), tooLarge: parts.some((d) => d.tooLarge) };
   return { ok: true, items, diff, allSame: changed.length === 0 };
+}
+
+/** The rule lines accepted rule-suggests wrote here, as each signed undo record says: Set of `<file name>\0<line>`. */
+function linesTheLoopWrote(cwd) {
+  const out = new Set();
+  for (const p of listProposals(cwd, { status: "applied", kinds: ["rule-suggest"] })) {
+    const rec = readJson(undoFile(cwd, p.id));
+    if (!rec || rec.kind !== "rule-suggest" || !Array.isArray(rec.ops) || !verifyJson({ id: rec.id, kind: rec.kind, ops: rec.ops }, rec.sig)) continue;
+    for (const op of rec.ops) if (typeof op.rule === "string") out.add(`${path.basename(op.path)}\0${op.rule}`);
+  }
+  return out;
+}
+
+/**
+ * The skills that lean on a rule line: they say it again, or they name the rule file it points to (its path, its file
+ * name, or its id written as a name in backticks).
+ * Taking the line out would leave them relying on something that is gone. -> their names, sorted.
+ */
+export function skillsLeaningOn(skills, rule) {
+  const flat = (t) => String(t).replace(/\s+/g, " ").toLowerCase();
+  const said = flat(ruleLine(rule).slice(2)).replace(/[.!]$/, "");
+  // Bare, an id like "error-handling" is ordinary words, and a flagged retirement can't be applied.
+  const marks = [...said.matchAll(/docs\/rules\/([a-z0-9][a-z0-9-]*)\.md/g)].flatMap(([file, id]) => [
+    new RegExp(file.replace(".", "\\.")),
+    new RegExp(`(?<![\\w-])${id}\\.md(?![\\w-])|\`${id}\``),
+  ]);
+  const leans = (s) => {
+    const text = flat(`${s.description}\n${s.body}`);
+    return text.includes(said) || marks.some((m) => m.test(text));
+  };
+  return [...new Set(skills.filter(leans).map((s) => s.name))].sort();
+}
+
+/**
+ * What retiring a rule would do to each file now. Only a line the loop wrote, found exactly once outside every managed
+ * block: a line written by hand is its writer's to remove. `both` takes it from whichever of the two files hold it.
+ * → { ok:true, items:[{name, abs, before, next, diff}], diff:{text, lines, tooLarge} } or { ok:false, why }
+ */
+export function planRetire(cwd, p) {
+  const found = ruleFiles(cwd, p.target);
+  if (!found.ok) return found;
+  const line = ruleLine(p.text);
+  const wrote = linesTheLoopWrote(cwd);
+  const ours = found.files.filter((f) => wrote.has(`${f.name}\0${line}`));
+  if (!ours.length) return { ok: false, why: "that is not a line the loop added here: a line written by hand is removed by hand" };
+  const items = [];
+  for (const f of ours) {
+    const next = removeRule(f.text, line);
+    if (next !== null) items.push({ name: f.name, abs: f.abs, before: f.text, next });
+  }
+  if (!items.length) return { ok: false, why: "that line isn't there exactly once outside a managed block" };
+  const parts = items.map((i) => unifiedDiff(i.before, i.next, { path: i.name }));
+  return { ok: true, items, diff: { text: parts.map((d) => d.text).join(""), lines: parts.reduce((n, d) => n + d.lines, 0), tooLarge: parts.some((d) => d.tooLarge) } };
 }

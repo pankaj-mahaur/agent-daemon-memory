@@ -1,0 +1,14 @@
+{"schema": 1, "item": "motion-spec", "cases": [
+  {"id": "f1", "q": "Write a motion spec for this checkout screen before the developer builds it.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "People say the transitions in our app feel busy and jumpy, and nobody can say what should move when.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "What are good general rules for easing and duration when I critique an animation?", "expect": "not", "style": "near-miss", "competitor": "motion-principles"},
+  {"id": "f3", "q": "I need one table listing each element, when it moves and how, so the builder does not have to guess.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Before we build any scene of the explainer, pin down resolution, fonts, colours and the overall look in one document.", "expect": "not", "style": "near-miss", "competitor": "video-design-spec"},
+  {"id": "f4", "q": "I want to agree the choreography of a modal, its backdrop and the list behind it before any code.", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "animation timing table", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "Our page drops frames while the sidebar slides in. How do I find what is making it stutter?", "expect": "not", "style": "near-miss", "competitor": "web-perf-pass"},
+  {"id": "f6", "q": "so there is this intro video and like five things fly in at once can we plan out the timing on paper first", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "Plan the order and timing of everything that animates on the pricing card, for handover to a developer.", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Two of our animation guidelines contradict each other. Which one wins?", "expect": "not", "style": "near-miss", "competitor": "motion-rules"},
+  {"id": "f8", "q": "Spec out the animations for this component.", "expect": "find", "style": "direct"}
+]}

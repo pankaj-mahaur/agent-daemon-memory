@@ -1,0 +1,115 @@
+{
+  "also": [],
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] Written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you finished a screen, form, filter or panel and want a final check before you show it, ship it or merge it: keyboard, contrast, empty and error states, mobile widths, blockers first.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [
+      {
+        "facts": "contrast, target size, pause criterion, reflow and resize",
+        "url": "https://www.w3.org/TR/WCAG22/"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "2.2",
+        "what": "WCAG"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "ui-delivery-checklist",
+  "keywords": [
+    "definition of done",
+    "ui checklist",
+    "verify before saying it is done",
+    "final check of the page",
+    "what did i miss on this screen",
+    "ready to ship",
+    "ready to merge",
+    "before showing it",
+    "mobile and keyboard check",
+    "pull request blockers",
+    "frontend qa"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "deciding which design problems to fix first",
+      "use": null
+    },
+    {
+      "text": "a full accessibility audit",
+      "use": "a11y-pass"
+    },
+    {
+      "text": "rules for money, identity or health screens",
+      "use": "trust-critical-ui"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "79668508"
+    ],
+    "origin": "adapted",
+    "parents": 7,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "trust-critical-ui",
+      "note": "use when the screen takes money, identity or health data"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "design-review",
+  "summary": "Final checks before saying a page, form or component is ready. Use when UI work is built. Not for money or health screen rules, use trust-critical-ui.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "UI done checklist: check a screen before it ships",
+  "use_when": [
+    "you just finished a new panel, filter, form or screen and ask what to verify before saying it is done",
+    "you want to double check your UI work before you show it to anyone or hand it over",
+    "you want to know what you might have missed on a page before it goes live",
+    "you review a pull request that changes a page and need to know which problems block it"
+  ],
+  "version": 1
+}

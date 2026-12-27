@@ -1,0 +1,16 @@
+{
+  "about": "an Express service on Postgres",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"express\":\"1.0.0\",\"pg\":\"1.0.0\"}}\n",
+    "src/server.js": "\n",
+    "src/db.js": "\n"
+  },
+  "expect": {
+    "stack": ["javascript","node","postgres","rest"],
+    "field": ["software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline", "backend", "api-kit"]
+  }
+}

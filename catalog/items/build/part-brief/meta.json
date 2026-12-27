@@ -1,0 +1,80 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when writing the prompt that hands one part of a plan to a builder session or subagent. A brief template with scope, done-when, allowed files, checks and report.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "part-brief",
+  "keywords": [
+    "part brief",
+    "builder prompt",
+    "done when",
+    "worktree",
+    "parallel parts",
+    "allowed files"
+  ],
+  "kind": "template",
+  "not_for": [
+    {
+      "text": "handing off a task that is not a part of a build plan",
+      "use": null
+    },
+    {
+      "text": "running the build and review loop for a part",
+      "use": null
+    }
+  ],
+  "params": [
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "7d61a9f2"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "part-delivery",
+  "summary": "Brief for one plan part: base, file boundaries, checks, report format. Use when handing a part to a builder.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Part brief",
+  "use_when": [
+    "I need to delegate or hand one piece of a plan to a subagent, builder agent or new session: write the instructions or prompt for it",
+    "several parallel builders or agents need to be told which files they may change or edit and which ones to leave alone",
+    "you want the builder to implement the task, run the tests and report back with evidence for each done-when line",
+    "draft a brief or handover template for the next part, phase, slice or ticket with its scope, branch, checks and limits"
+  ],
+  "version": 1
+}

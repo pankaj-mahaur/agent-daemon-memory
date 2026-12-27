@@ -1,0 +1,8 @@
+catalog plan orchard-check --scope project
+  write .claude/skills/orchard-check/SKILL.md (281)  typed
+  requires: none
+  listing: +0 characters; project and user listed total 0 of 1200
+  conflicts: none
+  licence: MIT own
+  needs: none
+  rollback: catalog uninstall orchard-check --scope project --host claude-code

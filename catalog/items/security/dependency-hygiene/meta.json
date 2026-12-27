@@ -1,0 +1,123 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "typed",
+  "description": "Use when choosing, adding, pinning, upgrading or removing a package, or gating CI on advisories. Checks before you add, upgrades one at a time, reads the lockfile diff and fails CI on serious ones.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "sources": [
+      {
+        "facts": "audit level and force fix",
+        "url": "https://docs.npmjs.com/cli/v11/commands/npm-audit"
+      },
+      {
+        "facts": "hash checking, binary only",
+        "url": "https://pip.pypa.io/en/stable/topics/secure-installs/"
+      },
+      {
+        "facts": "govulncheck usage",
+        "url": "https://go.dev/doc/tutorial/govulncheck"
+      }
+    ],
+    "verify_hint": "check the audit commands and install-script settings in official documentation"
+  },
+  "gate": [],
+  "id": "dependency-hygiene",
+  "keywords": [
+    "dependencies",
+    "upgrade packages",
+    "lockfile",
+    "npm audit",
+    "supply chain",
+    "typosquatting"
+  ],
+  "kind": "skill",
+  "links": {
+    "pairs_with": [
+      "security-advisory-triage",
+      "dependency-audit"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "a read-only survey of the dependencies you already have",
+      "use": "dependency-audit"
+    },
+    {
+      "text": "a published advisory that affects you",
+      "use": "security-advisory-triage"
+    },
+    {
+      "text": "licence questions beyond the quick screen",
+      "use": "licence-and-provenance"
+    },
+    {
+      "text": "reviewing the code of a change",
+      "use": "appsec-review-checklist"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "65bb03e4"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "appsec-review-checklist",
+      "note": "use when reviewing a change to your own code"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "platform-security",
+  "summary": "Add, pin, upgrade and remove packages, and gate CI. Use when dependencies change. Not for a change review, use appsec-review-checklist.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Dependency hygiene",
+  "use_when": [
+    "you are asking which package to use or whether to add one at all",
+    "you want to upgrade packages or make CI fail on serious advisories",
+    "you are removing a library and want no leftovers"
+  ],
+  "version": 1
+}

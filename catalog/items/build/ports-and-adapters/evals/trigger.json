@@ -1,0 +1,96 @@
+{
+ "schema": 1,
+ "item": "ports-and-adapters",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "I want my pricing rules to run in tests without spinning up Postgres or calling the payment provider",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f2",
+   "q": "every unit test needs a real database and a vendor sandbox account, so nobody writes tests for the discount logic",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "make it possible to swap our email vendor later without touching the order logic",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "how do I structure the domain code behind interfaces so storage is just a plug-in",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f5",
+   "q": "a nightly job and a command line tool need the same business rules as the web handlers, how should I split it",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "decouple business logic from database",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "so um the rules are all inside the controllers and i cant test them without the server running what do i do",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "the invoice calculation is buried in request handlers next to SQL and SDK calls and now a second entry point needs it",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n1",
+   "q": "we have to move the live billing module onto the new service one slice at a time without downtime",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "strangler-migration"
+  },
+  {
+   "id": "n2",
+   "q": "our old order system must keep running while we replace it, which part do we carve off first",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "strangler-migration"
+  },
+  {
+   "id": "n3",
+   "q": "management wants the whole app rewritten and switched over in one night, is there a safer staged way",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "strangler-migration"
+  },
+  {
+   "id": "n4",
+   "q": "how do we send some requests to the new service and the rest to the old one until it can be retired",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "strangler-migration"
+  },
+  {
+   "id": "n5",
+   "q": "plan the rewrite so the old system keeps serving users while the new one takes over route by route",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "strangler-migration"
+  },
+  {
+   "id": "n6",
+   "q": "rebuild the public website one section at a time while the old pages stay online",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "strangler-migration"
+  }
+ ]
+}

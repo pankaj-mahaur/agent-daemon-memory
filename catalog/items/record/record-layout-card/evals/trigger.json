@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "record-layout-card",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Make a card that states where each kind of record is stored in this project.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Write down which folder notes, logs and decisions go into, and whether any of them must stay private.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "You keep saving notes in random folders and some ended up in the public repository.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "Set out on one card the homes for our working documents and which are committed versus kept local.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "I want any new session to know where to put a record without guessing.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f6",
+   "q": "record locations card",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "Note the directory for every sort of file we keep, plus which ones are never shared.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f8",
+   "q": "so um write me that little card saying where the records live and which are private",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f9",
+   "q": "Last week a private session note got committed because nobody had written down where it belongs.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f10",
+   "q": "Fill in the layout card for our decision, handoff and progress records.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Write down how we name records, what date format to use and who approves changes.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "conventions-card"
+  },
+  {
+   "id": "n2",
+   "q": "Agree the status words and file naming rules our records must follow.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "conventions-card"
+  },
+  {
+   "id": "n3",
+   "q": "Which changes to a record require my sign-off before they are saved? Put that on a card.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "conventions-card"
+  },
+  {
+   "id": "n4",
+   "q": "Set the heading format and numbering scheme for every new entry we write.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "conventions-card"
+  },
+  {
+   "id": "n5",
+   "q": "Our entries are all titled differently, so settle one naming pattern.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "conventions-card"
+  },
+  {
+   "id": "n6",
+   "q": "Decide the tone and structure each log line should have.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "conventions-card"
+  },
+  {
+   "id": "n7",
+   "q": "Entries should carry an owner and a date stamp in the same style; write that rule down.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "conventions-card"
+  },
+  {
+   "id": "n8",
+   "q": "Define who may edit an old entry and who has to approve it.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "conventions-card"
+  },
+  {
+   "id": "n9",
+   "q": "Standardise how ticket references are written inside our notes.",
+   "expect": "not",
+   "style": "paraphrase",
+   "competitor": "conventions-card"
+  },
+  {
+   "id": "n10",
+   "q": "consistent entry format rules",
+   "expect": "not",
+   "style": "terse",
+   "competitor": "conventions-card"
+  }
+ ]
+}

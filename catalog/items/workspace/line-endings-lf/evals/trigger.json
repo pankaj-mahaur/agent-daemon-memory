@@ -1,0 +1,12 @@
+{"schema": 1, "item": "line-endings-lf", "cases": [
+  {"id": "f1", "q": "Make sure shell scripts in this repository are always saved with Unix newlines, even from a Windows checkout.", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "Our deploy script fails on the Linux box with bad interpreter and a stray caret M after checkout on a laptop.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Give me a command I can paste into PowerShell that will not break on quoting.", "expect": "not", "style": "near-miss", "competitor": "windows-safe-commands"},
+  {"id": "f3", "q": "We need a standing convention that files run by an interpreter never carry carriage returns.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Set up a basic pre-commit hook that runs our linter.", "expect": "not", "style": "near-miss", "competitor": "git-hooks-starter"},
+  {"id": "f4", "q": "I want contributors on any operating system to stop committing CRLF into files that get executed.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Rename a setting across two hundred files with a script without losing any content.", "expect": "not", "style": "near-miss", "competitor": "safe-scripted-edits"},
+  {"id": "f5", "q": "keep executed files LF", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "every time my teammate on windows edits the entry script it stops running on the server can we fix that for good", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "How should we name branches and word commit messages in this repo?", "expect": "not", "style": "near-miss", "competitor": "git-branching-and-commits"}
+]}

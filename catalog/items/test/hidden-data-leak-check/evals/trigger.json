@@ -1,0 +1,95 @@
+{
+ "schema": 1,
+ "item": "hidden-data-leak-check",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Check that the quiz answers are not already in the network response before the learner submits.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Map every role in our web app and compare what each one is meant to do with what the server really enforces.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "security-audit"
+  },
+  {
+   "id": "f2",
+   "q": "A student opened the browser developer tools and could read the correct option before picking one.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "I want to send this server log to a vendor, so hide the tokens and customer emails in it first.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "redact-before-share"
+  },
+  {
+   "id": "f3",
+   "q": "I need proof that free users cannot get the premium article text from anything the page downloads.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n3",
+   "q": "An API key got committed and pushed last night, what do I do now?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "secret-leak-response"
+  },
+  {
+   "id": "f4",
+   "q": "The hint is only shown after a click, but is it sitting in the page source the whole time?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "We are open sourcing this private repository; make sure no private names or secrets go out with it.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "public-release-sanitize"
+  },
+  {
+   "id": "f5",
+   "q": "okay so the admin only fields are hidden on screen but can you make sure the server is not sending them to normal users anyway",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n5",
+   "q": "Blur the account numbers in this screenshot before I post it in the public forum.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "redact-before-share"
+  },
+  {
+   "id": "f6",
+   "q": "answers visible in page payload?",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "Prove the locked puzzle solution never reaches the client until the round is over.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f8",
+   "q": "The paywall blurs the report, yet someone copied the whole thing out of the page data.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f9",
+   "q": "Test whether moderator notes leak into what a regular member's browser receives.",
+   "expect": "find",
+   "style": "direct"
+  }
+ ]
+}

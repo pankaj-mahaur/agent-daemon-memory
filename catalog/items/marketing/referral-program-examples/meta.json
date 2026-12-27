@@ -1,0 +1,78 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when designing or fixing a referral offer: loop patterns, one or two sided rewards, reward types, how to size them, abuse guards and what to measure.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read the guidance against current practice and drop what no longer holds"
+  },
+  "id": "referral-program-examples",
+  "keywords": [
+    "referral program",
+    "referral rewards",
+    "double sided reward",
+    "viral coefficient",
+    "invite loop",
+    "referral abuse"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "affiliate commissions, partner recruitment or launch planning",
+      "use": "community-referral"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "ef38c7b2"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "lifecycle-and-retention",
+  "summary": "Referral loop and reward patterns, sizing and abuse guards. Use when designing a referral offer.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Referral programme patterns",
+  "use_when": [
+    "choosing a reward or loop shape so customers bring others",
+    "a referral offer few people use, or that draws fake sign-ups"
+  ],
+  "version": 1
+}

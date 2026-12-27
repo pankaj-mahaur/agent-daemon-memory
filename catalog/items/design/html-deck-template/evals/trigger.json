@@ -1,0 +1,96 @@
+{
+ "schema": 1,
+ "item": "html-deck-template",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "I want a starter file for slides that open in any browser with no presentation software",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f2",
+   "q": "every time I make web slides I rewrite the keyboard navigation and page layout from nothing",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "get a fill-in skeleton so I can publish my talk as one web page",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "give me an HTML template for a slide presentation",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f5",
+   "q": "a blank single-file slideshow scaffold where I just drop in my titles and content",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "html slides boilerplate",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "can you uh give me that basic web page layout for slides so i can just fill in the blanks",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "I need to share a presentation as a link instead of an attached file, start me off with the markup",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n1",
+   "q": "what narrative structure should my fundraising presentation use",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deck-strategies"
+  },
+  {
+   "id": "n2",
+   "q": "take my outline and build the whole talk, deciding what goes on each slide",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "slide-deck"
+  },
+  {
+   "id": "n3",
+   "q": "fill in a short description of our interface and design so an assistant knows the screens",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ui-context-card"
+  },
+  {
+   "id": "n4",
+   "q": "build a landing page with a hero and signup form for the product",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "landing-page-build"
+  },
+  {
+   "id": "n5",
+   "q": "how should I order the argument so the board approves the plan",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deck-strategies"
+  },
+  {
+   "id": "n6",
+   "q": "write down the format and timing spec for our next video",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "video-design-spec"
+  }
+ ]
+}

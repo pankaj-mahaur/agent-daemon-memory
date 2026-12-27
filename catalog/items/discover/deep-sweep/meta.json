@@ -1,0 +1,91 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you need a thorough investigation of the current state of a market or technology: players, recent changes, conflicting claims. Writes one report from many sources, each claim sourced.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "deep-sweep",
+  "keywords": [
+    "deep research",
+    "thorough investigation",
+    "multi-source",
+    "current state of",
+    "big picture",
+    "landscape",
+    "market research",
+    "due diligence",
+    "sources for each claim"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "option-matrix"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "choosing among options already known",
+      "use": "option-matrix"
+    },
+    {
+      "text": "a question the local code or documents answer",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "309c8b80"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "research",
+  "summary": "Research a whole field and write one report with sources. Use when a wide question is open.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Deep sweep",
+  "use_when": [
+    "you want to know where a whole field stands now: players, recent changes, open questions",
+    "search results contradict each other or are old posts and marketing pages, and no single page settles it",
+    "a market, technology or due diligence picture is wanted with a source for each claim",
+    "you want someone to go really wide on a topic"
+  ],
+  "version": 1
+}

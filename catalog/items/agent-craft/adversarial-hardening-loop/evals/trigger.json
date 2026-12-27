@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "adversarial-hardening-loop",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "my command blocker was just bypassed with a subshell, attack it until no more holes turn up",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "nobody has ever tried to get around our file access deny rules and they protect production data",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "write down what the agent must never touch as plain standing orders",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "autonomy-contract"
+  },
+  {
+   "id": "f3",
+   "q": "an agent read a secrets file even though the guard should have stopped it",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "red team the deny guard",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n2",
+   "q": "agree with me how far you may go on your own before stopping to ask",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "autonomy-contract"
+  },
+  {
+   "id": "f5",
+   "q": "I want real confidence that the allow and block filter on shell commands cannot be sneaked past",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f6",
+   "q": "find ways around this blocklist, fix each one, then try again round after round",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "give me a ready hook that keeps each parallel session inside its own folders",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "lane-fence-hook"
+  },
+  {
+   "id": "n4",
+   "q": "review our app that calls a language model for injection and data leak threats",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "llm-app-threat-checklist"
+  }
+ ]
+}

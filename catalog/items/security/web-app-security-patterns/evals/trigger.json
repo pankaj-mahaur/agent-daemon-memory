@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "web-app-security-patterns",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "i am adding sign in with one time codes, what mistakes should i avoid",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "a CVE was published for one of our libraries, are we affected",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "security-advisory-triage"
+  },
+  {
+   "id": "f2",
+   "q": "we are about to write the password reset flow, walk me through the holes that code reviewers usually miss",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "harden the response headers and middleware settings specific to our web framework",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "stack-security-overlays"
+  },
+  {
+   "id": "f3",
+   "q": "someone is hammering the contact form and our rate limit does not seem to stop them",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n3",
+   "q": "an api key got committed to the repository an hour ago, what now",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "secret-leak-response"
+  },
+  {
+   "id": "f4",
+   "q": "a user clicked the reset link twice and both clicks changed the password",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "check our chatbot for prompt injection and data leaking through tool calls",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "llm-app-threat-checklist"
+  },
+  {
+   "id": "f5",
+   "q": "i want the payment webhook to be safe against replays and forged requests before it goes live",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n5",
+   "q": "plan an authorised penetration test of the whole product with scope and rules",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "pentest-engagement"
+  },
+  {
+   "id": "f6",
+   "q": "um can you look at our admin delete action and tell me if just hiding the button is enough",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n6",
+   "q": "review the storage bucket permissions and cloud roles for our deployment",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "cloud-infra-security-checklist"
+  },
+  {
+   "id": "f7",
+   "q": "session cookie pitfalls",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "is it fine that we hash download tokens with md5 and a fixed salt",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "crypto-misuse-checklist"
+  },
+  {
+   "id": "f8",
+   "q": "before i ship this endpoint that writes data and spends money on each call, check it like an attacker would",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "how should i structure retries and queues in our backend service",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "backend-service-patterns"
+  },
+  {
+   "id": "f9",
+   "q": "do a security lens review of the oauth callback handler we just wrote",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n9",
+   "q": "the scanner found malware on our server and there are logins nobody made",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "compromise-response"
+  },
+  {
+   "id": "f10",
+   "q": "help me design a limiter and lockout for login that cannot be bypassed by switching addresses",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n10",
+   "q": "the checkout page layout looks broken on mobile, fix it",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "ui-build"
+  }
+ ]
+}

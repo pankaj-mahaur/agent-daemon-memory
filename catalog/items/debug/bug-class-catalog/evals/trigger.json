@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "bug-class-catalog",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "what recurring kinds of defects should I search for while reviewing this service",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f2",
+      "q": "give me grep patterns for the usual mistakes that hide in a web app before I approve this page",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n1",
+      "q": "I have one exact error string from the console and want its likely cause",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "debug-triage"
+    },
+    {
+      "id": "f3",
+      "q": "the bug report is fuzzy, sometimes the list looks outdated, and I need typical patterns to hunt for in code",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n2",
+      "q": "the screen is blank and nothing is known yet, walk me through what to check in order",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "debug-triage"
+    },
+    {
+      "id": "f4",
+      "q": "is there a checklist of common failure families with a quick test and a remedy for each",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f5",
+      "q": "I want to sweep a feature for known traps like silently eaten exceptions and redirect loops",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n3",
+      "q": "decide how our app should wrap exceptions and what users see when the payment provider fails",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "error-handling-patterns"
+    },
+    {
+      "id": "f6",
+      "q": "common web app bug patterns",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f7",
+      "q": "um before we ship can you go through the usual suspects like the fetch that never gets cancelled and that sort of thing",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n4",
+      "q": "log the strange quirk our project hit last week with its cause in the running table",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "gotcha-ledger"
+    },
+    {
+      "id": "f8",
+      "q": "a bulk delete reports success although some rows stayed, I suspect a familiar kind of mistake",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n5",
+      "q": "my utility class loses to another rule and the layout breaks on phones",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "css-cascade-traps"
+    },
+    {
+      "id": "f9",
+      "q": "which mistakes tend to repeat across frontend, API and data layers so I can look for them",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n6",
+      "q": "this bug is fixed now, add a test that fails without the patch",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "regression-test-for-bug"
+    },
+    {
+      "id": "n7",
+      "q": "review this pull request and tell me whether it is ready to merge",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "pr-review-craft"
+    },
+    {
+      "id": "n8",
+      "q": "the build merged cleanly but parts that passed alone now break together",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "build-gotchas"
+    },
+    {
+      "id": "f10",
+      "q": "list known bug families with a search pattern for an audit of our endpoints",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n9",
+      "q": "turn this chat screenshot of a crash into a report someone can reproduce",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "bug-report"
+    },
+    {
+      "id": "n10",
+      "q": "flaky test passes alone only",
+      "expect": "not",
+      "style": "terse",
+      "competitor": "flake-hunt"
+    }
+  ]
+}

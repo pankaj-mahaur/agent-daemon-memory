@@ -1,0 +1,12 @@
+{"schema": 1, "item": "workflow-forensics", "cases": [
+  {"id": "f1", "q": "The helper agents reported that they saved the new modules, but nothing is on disk now.", "expect": "find", "style": "symptom"},
+  {"id": "f2", "q": "I want to work out which subagent changed which file in last night's parallel run.", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "Comb through my past weeks of coding sessions and tell me which habits keep costing me time.", "expect": "not", "style": "near-miss", "competitor": "session-study"},
+  {"id": "f3", "q": "Recover the files my multi-agent run wrote from its transcripts before I launch it again.", "expect": "find", "style": "direct"},
+  {"id": "n2", "q": "You keep repeating the same failing command right now; stop and work out why you are stuck.", "expect": "not", "style": "near-miss", "competitor": "agent-self-debug"},
+  {"id": "f4", "q": "A fan-out job finished and I cannot tell who did what; where is the record of their edits?", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Set up a record that each run appends to, with what it did, cost and result.", "expect": "not", "style": "near-miss", "competitor": "audit-every-attempt"},
+  {"id": "f5", "q": "lost agent output", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "so the agents ran overnight and um half the files they were meant to make just are not there", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "The build went red after the last push, read the error output and find the cause.", "expect": "not", "style": "near-miss", "competitor": "build-failure-triage"}
+]}

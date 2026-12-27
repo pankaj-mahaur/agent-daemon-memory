@@ -1,0 +1,94 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when choosing a tech stack, framework, database or architecture, or a build-or-buy or service split. Asks seven questions, one at a time, each with a kill rule, before recommending.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "stack-decision-grill",
+  "keywords": [
+    "choose a tech stack",
+    "which framework",
+    "which database",
+    "one question at a time",
+    "startup",
+    "build or buy",
+    "monolith or microservices"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "bake-off"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "setting up a project whose stack is already decided",
+      "use": null
+    },
+    {
+      "text": "a measured head-to-head of two libraries or tools",
+      "use": "bake-off"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "a2a865f6"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "patterns",
+  "summary": "Quiz one question at a time before choosing a tech stack. Use when a stack is about to be picked.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "define",
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Stack decision grill",
+  "use_when": [
+    "help me choose a tech stack for a new product or startup",
+    "quiz me until we know which framework and database suit what we are building",
+    "a scale step, a build-or-buy choice, or one service versus many has to be decided"
+  ],
+  "version": 1
+}

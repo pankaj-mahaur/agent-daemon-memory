@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "audit-every-attempt",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "My scheduled sync job runs unattended, make it record each run including the ones that skip.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Someone asked whether the hook is doing anything and the log file is completely empty.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "Design the bookkeeping for a queue worker so every try leaves a trace, whether it succeeds, fails or does nothing.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f4",
+   "q": "Silent daemon, no records.",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n1",
+   "q": "Add some temporary print statements so we can see why this request is failing right now.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "debug-triage"
+  },
+  {
+   "id": "f5",
+   "q": "um I am writing a background watcher and nobody will be looking at it so how do I know it fired",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "Confirm that our release gate is actually able to fail and is not always green.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ci-pipeline-audit"
+  },
+  {
+   "id": "n3",
+   "q": "Keep a written journal of what I worked on today.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "daily-log"
+  },
+  {
+   "id": "f6",
+   "q": "I want to be able to prove later what our nightly task tried to do and why it stopped early.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "What should I check before leaving an overnight job running with nobody watching it?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "unattended-run-checklist"
+  }
+ ]
+}

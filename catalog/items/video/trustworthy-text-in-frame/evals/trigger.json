@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "trustworthy-text-in-frame",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "The generated poster has to show our exact price and date; should the image model write them?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Write Python that draws a lower third with a name on top of my existing clip.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "moviepy-recipes"
+  },
+  {
+   "id": "f2",
+   "q": "The picture model keeps misspelling the speaker's name on the title frame.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "My rendered titles are cut off at the bottom in the script that composites them onto video.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "moviepy-recipes"
+  },
+  {
+   "id": "f3",
+   "q": "Which parts of a thumbnail can the generator paint, and which lettering must be laid on afterwards?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Add rolling end credits to this mp4 from a short Python script.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "moviepy-recipes"
+  },
+  {
+   "id": "f4",
+   "q": "Numbers in the AI made video frames come out garbled or slightly wrong each time.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "Code I copied from an old tutorial to overlay text on footage now raises attribute errors.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "moviepy-recipes"
+  },
+  {
+   "id": "f5",
+   "q": "I need every figure shown on screen to be correct to the digit, because viewers will quote it.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n5",
+   "q": "Animate a bar chart into a twenty second clip using only a Python script.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "moviepy-recipes"
+  },
+  {
+   "id": "f6",
+   "q": "exact words in AI images",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n6",
+   "q": "Position captions near the lower edge of a clip programmatically and fade them in.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "moviepy-recipes"
+  },
+  {
+   "id": "f7",
+   "q": "so for the ad image I want the phone number spelled exactly right can we just ask the model to put it in",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "The exported clip from my compositing script has the wrong size and the voice track is missing.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "moviepy-recipes"
+  },
+  {
+   "id": "f8",
+   "q": "Set a policy for names, legal lines and amounts that appear in generated visuals.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "Tint the background footage and put a centred heading over it in code.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "moviepy-recipes"
+  },
+  {
+   "id": "f9",
+   "q": "Can I trust a diffusion model to render the headline statistic in this clip?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "Make a thirty second product spot with text cards and music from one Python file.",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "moviepy-recipes"
+  },
+  {
+   "id": "f10",
+   "q": "Generate a promo frame where the discount code must read character for character.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "python text overlay on video",
+   "expect": "not",
+   "style": "terse",
+   "competitor": "moviepy-recipes"
+  }
+ ]
+}

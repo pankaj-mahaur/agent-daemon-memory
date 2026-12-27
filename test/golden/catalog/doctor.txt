@@ -1,0 +1,7 @@
+catalog doctor
+ok   catalog.serve | catalog.serve=off (the server's --packs catalog lists the tools too)
+ok   catalog.index | data <version>, 11 items, texts match the lock
+ok   catalog.budget | claude-code: listed 0 of 1200 characters, 0 of 6 entries; typed skills: 1 project, 0 user
+ok   catalog.installed | 1 installed: 1 current, 0 edited, 0 behind, 0 deprecated, 0 not checked for 9 months
+ok   catalog.overlap | no installed name is in two skill folders
+ok   catalog.log | usage log 0 KB

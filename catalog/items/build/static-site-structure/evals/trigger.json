@@ -1,0 +1,14 @@
+{"schema": 1, "item": "static-site-structure", "cases": [
+  {"id": "f1", "q": "where should this new testimonial component go in my Astro project", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "my Hugo layout file has grown to hundreds of lines and I want to break it into smaller pieces", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "we have too many pages in the menu, plan a new page tree and URL scheme", "expect": "not", "style": "near-miss", "competitor": "site-architecture"},
+  {"id": "f3", "q": "I want to organise templates, data and assets in an Eleventy project so the next person finds things", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "change the tagline and the phone number that show on the website footer", "expect": "not", "style": "near-miss", "competitor": "content-edit"},
+  {"id": "f4", "q": "Jekyll include or new layout", "expect": "find", "style": "terse"},
+  {"id": "f5", "q": "the same header markup is copied into five templates and every change means editing all of them", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "our validator passes on the content collection yet the build fails after adding a field", "expect": "not", "style": "near-miss", "competitor": "schema-driven-content"},
+  {"id": "f6", "q": "okay so I have this static site and I am not sure um which folder the shared card thing should live in", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "should this repeated block be a macro or a partial, and which directory does it belong to", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "draw me a Mermaid diagram showing the sitemap of our documentation site", "expect": "not", "style": "near-miss", "competitor": "mermaid-sitemap-templates"},
+  {"id": "f8", "q": "how do I check nothing changed in the output after only moving files around in my static site", "expect": "find", "style": "direct"}
+]}

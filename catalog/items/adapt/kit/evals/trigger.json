@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "kit",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "from everything in the library, choose just the handful that suit this repository and its stack",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "what tool servers and connectors can the agent actually use on this machine",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "capability-audit"
+  },
+  {
+   "id": "f2",
+   "q": "my setup is full of items for languages we never touch and it gets in the way",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "check which hooks and connected servers are enabled here and what else we should turn on",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "capability-audit"
+  },
+  {
+   "id": "f3",
+   "q": "we added a mobile app to the project, so revisit which skills we should have installed",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "before installing anything, find out what the host itself already offers here",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "capability-audit"
+  },
+  {
+   "id": "f4",
+   "q": "I want a small focused set for this project instead of installing the whole catalog",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "do we have a browser tool and a database connector available, or would we need to add them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "capability-audit"
+  },
+  {
+   "id": "f5",
+   "q": "the study of the codebase is done, now recommend which entries are worth adding for us",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "go through the configured hooks and tool servers and tell me which are doing nothing",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "capability-audit"
+  },
+  {
+   "id": "f6",
+   "q": "suggestions keep coming from a stack this project does not use at all",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "a new machine is being set up, what should we enable on it in the way of connectors",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "capability-audit"
+  },
+  {
+   "id": "f7",
+   "q": "pick skills for this stack",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "can the agent send mail from here, or does that need a connector",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "capability-audit"
+  },
+  {
+   "id": "f8",
+   "q": "okay so we just started doing marketing work here too can you choose what items we should add for that without piling in everything",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n8",
+   "q": "list what this harness can do natively before we go adding more skills",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "capability-audit"
+  },
+  {
+   "id": "f9",
+   "q": "put together a starter set for this project",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n9",
+   "q": "can this assistant reach our calendar and drive",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "capability-audit"
+  },
+  {
+   "id": "f10",
+   "q": "which catalog items should this web and worker repo install",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "audit my connected servers and hooks",
+   "expect": "not",
+   "style": "terse",
+   "competitor": "capability-audit"
+  }
+ ]
+}

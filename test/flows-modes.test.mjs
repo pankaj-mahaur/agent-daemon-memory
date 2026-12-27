@@ -16,7 +16,7 @@ import { renderCodex } from "../src/flows/render-codex.mjs";
 import { loadPack, renderPack, PACK_NAMES, PACKS_DIR } from "../src/flows/packs.mjs";
 import { computeContext, offGrammar } from "../src/flows/context.mjs";
 import { VERIFY_ROLE_TOOLS, verifyToolNames } from "../src/flows/catalog.mjs";
-import { CORE_PRESETS, MODE_PRESETS, PRESET_MODES, STRICTNESS_ORDER, contextRows, parseOverride, resolveRunMode } from "../src/flows/modes.mjs";
+import { CORE_PRESETS, MODE_PRESETS, PRESET_MODES, STRICTNESS_ORDER, contextRows, packModeBlock, parseOverride, resolveRunMode } from "../src/flows/modes.mjs";
 import { MODES, MODE_NAMES, STRICTNESS, TIGHTENING, combinedMeaning, label, meaning, strictest } from "../src/work-mode-core.mjs";
 import * as WM from "../src/hooks/work-mode.mjs";
 import { personalHits } from "../src/flows/packs.mjs";
@@ -512,6 +512,17 @@ test("the word mode never names flows' workspace setting in shipped text; the ru
   assert.doesNotMatch(state, /opt\(args, "--mode"\)/);
   // the same sweep over the work-mode text finds the other direction: work mode text never says workspace
   for (const t of Object.values(MODES)) assert.doesNotMatch(t, /workspace/i);
+});
+
+test("the pack work-mode block names the five tightening words and leaves no template text", () => {
+  for (const preset of MODE_PRESETS) {
+    const block = packModeBlock(preset);
+    assert.ok(!block.includes("${"), `${preset}: an unexpanded template expression`);
+    // Both places that list the words: a mode "set by the agent", and the one-word override.
+    assert.equal(block.split(`(${TIGHTENING.join(", ")});`).length, 2, preset);
+    assert.equal(block.split(`is one of ${TIGHTENING.join(", ")},`).length, 2, preset);
+  }
+  assert.equal(TIGHTENING.length, 5);
 });
 
 test("the mode partial and the pack block say work mode, never workspace, and carry no he or she", () => {

@@ -1,0 +1,17 @@
+{
+  "about": "a literature review",
+  "files": {
+    "README.md": "Literature review notes.\n",
+    "papers/intro.tex": "\n",
+    "papers/method.tex": "\n",
+    "refs.bib": "\n"
+  },
+  "expect": {
+    "stack": [],
+    "field": ["research"],
+    "unconfirmed": ["research"],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline", "research-and-decide"]
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "category": "workspace",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a service behind an SSH port forward must stay reachable: open, check, stop or supervise the tunnel, or find why it is dead while ssh still runs.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "ssh-tunnel-supervisor",
+  "keywords": [
+    "ssh tunnel",
+    "port forward",
+    "connection refused",
+    "watchdog",
+    "autostart",
+    "keepalive"
+  ],
+  "kind": "skill",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "keeping a long one-off remote command alive",
+      "use": null
+    },
+    {
+      "text": "disk or log checks on a server",
+      "use": null
+    },
+    {
+      "text": "sharing a running app by link",
+      "use": "preview-share"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "354e1de8"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "local-services",
+  "summary": "Keep an SSH port forward alive and prove it works. Use when a tunnelled service stops answering.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "SSH tunnel supervisor",
+  "use_when": [
+    "a service reached through an SSH port forward refuses connections",
+    "the tunnel must survive sleep, network changes and reboots",
+    "data sent over a forward arrives late or not at all"
+  ],
+  "version": 1
+}

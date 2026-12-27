@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "docs-skeleton",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Give me a starting outline for the index page of our project documentation.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I need a fill-in table of contents that sorts our pages by who reads them and when.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "write one onboarding document for people who are new to this codebase",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "onboarding-guide"
+  },
+  {
+   "id": "f3",
+   "q": "New people cannot tell whether to look for setup steps, reference tables or deploy notes.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "Draw up a map of every existing document and which part of the code it covers.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "doc-map"
+  },
+  {
+   "id": "f4",
+   "q": "docs index template",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n3",
+   "q": "Write the README for this command line tool.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "write-doc"
+  },
+  {
+   "id": "f5",
+   "q": "I want one front page from which anyone can reach operations, decisions and incident reviews.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f6",
+   "q": "can you give me like an empty docs home page with sections I just fill in",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n4",
+   "q": "Our docs still present a dropped service as live, so what should happen to those pages?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "stale-doc-actions"
+  }
+ ]
+}

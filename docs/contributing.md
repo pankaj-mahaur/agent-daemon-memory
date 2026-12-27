@@ -16,6 +16,11 @@ file in parallel (as many at a time as there are CPUs), then the two hook-latenc
 a pass/fail line per step, the total time, and exits non-zero on any real failure.
 `--quick` and `--file` run tests only; run the full command before you open the PR.
 
+The catalog step scans for private names. When `catalog/` or `evals/catalog/` differs from
+`origin/main`, it needs `AD_PRIVATE_DENYLIST`: the path of a file you keep outside the repo, one name
+per line that must never be published (your employer, clients, people, hosts). Without it the step
+fails. A change that leaves the catalog alone does not need it, and GitHub never asks for it.
+
 Every step runs with `HOME`, `USERPROFILE`, `XDG_*`, `CLAUDE_CONFIG_DIR` and the other host's config-home variable pointed at a fresh
 temp home, removed afterwards, so the run never touches your real `~/.agent-daemon` or a host's
 config home. At the end it prints how the real `~/.agent-daemon` changed (file list and mtimes only).

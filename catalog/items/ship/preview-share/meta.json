@@ -1,0 +1,96 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[content] Rewritten as a catalog item; replaces the version shipped before.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when someone wants to see or try the app or website running: start it locally, view it on a phone, or share a demo link, tunnel or zip. Opens what will be shared first and states its limits.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "preview-share",
+  "keywords": [
+    "run locally",
+    "start the server",
+    "localhost",
+    "view on phone",
+    "share a link",
+    "demo link",
+    "public url",
+    "tunnel",
+    "port in use",
+    "static build",
+    "let me see it",
+    "site not loading"
+  ],
+  "kind": "skill",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "deploying to a shared or production environment",
+      "use": null
+    },
+    {
+      "text": "long jobs that serve nothing to view",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "f6d36945"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.5.1",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "deploy",
+  "summary": "Start the app and give a link or zip that opens. Use when someone wants to see or try it.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Run it locally and share a preview link",
+  "use_when": [
+    "run or spin up the project, app or website on my machine, start the dev server and give me the localhost link to open in the browser",
+    "I want to see how the page looks, or try and test my changes on my phone or another device on the same wifi",
+    "show it to someone else: send the client, boss or team a temporary public link to the demo, open a tunnel, or zip a static build",
+    "port or address already in use, the server will not start, the site or shared link shows nothing or does not load, is it still running, restart or stop it"
+  ],
+  "version": 2
+}

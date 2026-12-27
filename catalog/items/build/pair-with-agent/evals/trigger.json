@@ -1,0 +1,12 @@
+{"schema": 1, "item": "pair-with-agent", "cases": [
+  {"id": "f1", "q": "Pair program with me on this feature, small steps and we talk through each one", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Review my finished branch and report problems with severity", "expect": "not", "style": "near-miss", "competitor": "code-reviewer"},
+  {"id": "f2", "q": "I want a coding partner that works alongside me while I stay involved in every choice", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Take this idea from requirements all the way to a shipped change over several sittings", "expect": "not", "style": "near-miss", "competitor": "spec-to-ship"},
+  {"id": "f3", "q": "When I hand over a whole task I lose track of what changed and why", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Give an independent verdict on the pull request my colleague opened", "expect": "not", "style": "direct", "competitor": "fresh-eyes-review"},
+  {"id": "f4", "q": "I want to build this module together and learn the reasoning as we go", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "A page shows zero and nobody knows why, find the cause", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f5", "q": "pair programming buddy", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "hey can we like work on this bug together, you suggest and I decide as we go along", "expect": "find", "style": "dictated"}
+]}

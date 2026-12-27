@@ -1,0 +1,84 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when drawing, generating or tidying a family of SVG icons so they match. Gives style rows with stroke and corner numbers, then drawing, file and accessibility checks.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "icon-set",
+  "keywords": [
+    "icons",
+    "svg icons",
+    "icon style",
+    "stroke width",
+    "outline",
+    "glyphs"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "designing a logo or product mark",
+      "use": "logo-direction"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "de91f876"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "visual-reference",
+  "summary": "Checklist and style rows for drawing a consistent SVG icon set. Use when making or cleaning up a family of icons.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Icon set",
+  "use_when": [
+    "a family of SVG icons is being drawn or generated and must look like one set",
+    "existing icons look uneven, blurry or inconsistent and need rules"
+  ],
+  "version": 1
+}

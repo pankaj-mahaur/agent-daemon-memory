@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "autonomy-contract",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Help me write down what you may do on your own and what you must check with me first in this project.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Let's agree on how much freedom the assistant gets here before it has to come back to me.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "It keeps halting to ask me things it should simply get on with, and then changes stuff I wanted to be asked about.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "I want one written agreement on which decisions are yours and which stay mine for this new repository.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "Every new setup I end up explaining the same limits on what you can touch and decide; capture them once.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "I want to hand over long tasks and trust that you stop only at the points I choose.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f7",
+   "q": "set autonomy rules for this project",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f8",
+   "q": "This is the third time I have corrected you for installing a package on your own, I am tired of repeating it.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f9",
+   "q": "okay so um before we start on this new project I want us to settle what you can just go and do and what you need to run past me",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f10",
+   "q": "Draft an autonomy agreement for a fresh agent on this codebase.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Find out the facts about this project and which pain points we have before we set anything up.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "onboard"
+  },
+  {
+   "id": "n2",
+   "q": "Interview me about the tasks I keep repeating on this product and record the answers.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "workflow-interview"
+  },
+  {
+   "id": "n3",
+   "q": "Collect the basics of this repository, such as its stack, users and deadlines, into one place.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "project-profile"
+  },
+  {
+   "id": "n4",
+   "q": "Which chores do we redo most week to week? Ask me and get them listed.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "workflow-interview"
+  },
+  {
+   "id": "n5",
+   "q": "Before recommending anything, learn what this team builds and where it struggles.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "onboard"
+  },
+  {
+   "id": "n6",
+   "q": "Note that our deploys take an hour and the tests are flaky, as known troubles of this project.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "gotcha-ledger"
+  },
+  {
+   "id": "n7",
+   "q": "I want our must-nots and preferences kept on one page in my own words",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "needs-brief"
+  },
+  {
+   "id": "n8",
+   "q": "Build a short profile of the project: who it serves, what it runs on, what keeps breaking.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "project-profile"
+  },
+  {
+   "id": "n9",
+   "q": "Give me the list of things you should be asking us about our setup, with defaults.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "question-bank"
+  },
+  {
+   "id": "n10",
+   "q": "What pain points and facts about this codebase should we collect first?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "question-bank"
+  }
+ ]
+}

@@ -1,0 +1,83 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when turning coding-agent transcript files into digests or statistics. Gives the event types to separate, the noise to reject, redaction, chunking and checks.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 90,
+    "verified_against": [
+      {
+        "range": "docs read 2026-12-24",
+        "what": "claude-code"
+      }
+    ],
+    "verify_hint": "re-check the transcript location, retention period and format warning in the Claude Code sessions docs"
+  },
+  "id": "session-extract",
+  "keywords": [
+    "transcripts",
+    "jsonl",
+    "session history",
+    "redaction",
+    "digest",
+    "prompt mining"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "how to interpret the findings of a study",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "bd928054"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "session-study",
+  "summary": "Turn agent transcripts into safe digests and counts. Use when mining past sessions.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Session transcript extraction",
+  "use_when": [
+    "you are writing or reviewing a script that reads coding-agent session logs",
+    "counts of prompts, interrupts or skill use look too high to be real"
+  ],
+  "version": 1
+}

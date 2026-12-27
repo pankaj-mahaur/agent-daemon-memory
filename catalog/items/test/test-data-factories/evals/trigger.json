@@ -1,0 +1,12 @@
+{"schema": 1, "item": "test-data-factories", "cases": [
+  {"id":"f1","q":"Show me how to write factories that build users and their orders for tests.","expect":"find","style":"direct"},
+  {"id":"n1","q":"Write a script that fills my local development database with demo data.","expect":"not","style":"near-miss","competitor":"seed-script"},
+  {"id":"f2","q":"I want a tidy way to create model objects in specs, overriding only the fields that matter.","expect":"find","style":"paraphrase"},
+  {"id":"n2","q":"Set up the pytest config and conftest for my Django project.","expect":"not","style":"near-miss","competitor":"django-testing-kit"},
+  {"id":"f3","q":"Every test file builds the same big object by hand and one new required field breaks dozens of them.","expect":"find","style":"symptom"},
+  {"id":"n3","q":"Some tests fail only when run together because records leak from one into the next.","expect":"not","style":"near-miss","competitor": "flake-hunt"},
+  {"id":"f4","q":"I want each test to set up its records in one short line with sensible defaults.","expect":"find","style":"goal"},
+  {"id":"n4","q":"Check whether our tests replace so much with mocks that they prove nothing.","expect":"not","style":"direct","competitor":"mock-audit"},
+  {"id":"f5","q":"fixture builder patterns","expect":"find","style":"terse"},
+  {"id":"f6","q":"our test setup is all copy pasted json blobs, what is a better way to generate that stuff","expect":"find","style":"dictated"}
+]}

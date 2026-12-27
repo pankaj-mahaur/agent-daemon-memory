@@ -1,0 +1,12 @@
+{"schema": 1, "item": "session-fixtures", "cases": [
+  {"id": "f1", "q": "Create made-up session transcripts to test the code that reads agent history.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Which directory holds the real history files for my coding assistant?", "expect": "not", "style": "near-miss", "competitor": "history-sources-guide"},
+  {"id": "f2", "q": "My analyser of past conversations needs sample input that holds nothing from real chats.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Build factories that generate users and orders for our database tests.", "expect": "not", "style": "near-miss", "competitor": "test-data-factories"},
+  {"id": "f3", "q": "My transcript parser works on one tidy file and then breaks on truncated lines and odd records.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Fill the development database with demo records I can reload safely.", "expect": "not", "style": "near-miss", "competitor": "seed-script"},
+  {"id": "f4", "q": "I want edge cases covered for a study of session logs without copying anyone private data.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Write a test that reproduces this crash in the payment service before we fix it.", "expect": "not", "style": "direct", "competitor": "regression-test-for-bug"},
+  {"id": "f5", "q": "fake session history", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "um can you make some pretend conversation logs so I can check my reader handles them", "expect": "find", "style": "dictated"}
+]}

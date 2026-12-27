@@ -1,0 +1,14 @@
+{"schema": 1, "item": "design-asset-export", "cases": [
+  {"id": "f1", "q": "which format and scale should each asset in this design be exported at", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "the design connector shows a blank node where the frame has a picture", "expect": "not", "style": "near-miss", "competitor": "figma-extraction-traps"},
+  {"id": "f2", "q": "icons exported from the mockup look blurry on high density screens", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "set sizes and lazy loading so these photos stop shifting the page", "expect": "not", "style": "near-miss", "competitor": "responsive-images"},
+  {"id": "f3", "q": "help me pick the right file type for every picture, drawing and backdrop we lift off the mockup", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "the data read from the design file is older than what the frame shows now", "expect": "not", "style": "near-miss", "competitor": "figma-extraction-traps"},
+  {"id": "f4", "q": "the downloaded PNG has a white box around it instead of transparency", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "serve smaller versions of the hero picture to phones so it downloads faster", "expect": "not", "style": "near-miss", "competitor": "responsive-images"},
+  {"id": "f5", "q": "how do I verify that the files saved out of the design tool are the right dimensions", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "the numbers the connector returns for this frame do not match its rendering", "expect": "not", "style": "near-miss", "competitor": "figma-extraction-traps"},
+  {"id": "f6", "q": "SVG or PNG export", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "a gallery page uses too much memory because the decoded photos are huge", "expect": "not", "style": "direct", "competitor": "responsive-images"}
+]}

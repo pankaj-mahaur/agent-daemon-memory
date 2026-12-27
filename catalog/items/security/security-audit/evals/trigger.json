@@ -1,0 +1,22 @@
+{"schema": 1, "item": "security-audit", "cases": [
+    {"id": "f1", "q": "Check whether an ordinary member can call the admin endpoints of our web app.", "expect": "find", "style": "paraphrase"},
+    {"id": "f2", "q": "The delete button is hidden for viewers, yet I am not sure the server actually refuses them.", "expect": "find", "style": "symptom"},
+    {"id": "n1", "q": "A scanner flagged one of our images for a published flaw, are we really affected?", "expect": "not", "style": "near-miss", "competitor": "security-advisory-triage"},
+    {"id": "f3", "q": "audit roles and permissions", "expect": "find", "style": "terse"},
+    {"id": "f4", "q": "I want assurance that anonymous visitors cannot reach anything meant for signed-in staff.", "expect": "find", "style": "goal"},
+    {"id": "n2", "q": "We are designing a new upload feature that is not built yet, work out what could go wrong.", "expect": "not", "style": "near-miss", "competitor": "threat-model-lite"},
+    {"id": "f5", "q": "so can you go through who's allowed to do what in the app and see if the frontend and backend actually agree", "expect": "find", "style": "dictated"},
+    {"id": "n3", "q": "Someone pushed an API key to the repository, what now?", "expect": "not", "style": "near-miss", "competitor": "secret-leak-response"},
+    {"id": "f6", "q": "Is this endpoint safe to expose to a low privilege account?", "expect": "find", "style": "direct"},
+    {"id": "n4", "q": "Review the Next.js framework settings and the row level security setup.", "expect": "not", "style": "near-miss", "competitor": "stack-security-overlays"},
+    {"id": "f7", "q": "One customer was able to open another team's records by changing the number in the address.", "expect": "find", "style": "symptom"},
+    {"id": "n5", "q": "This freshly cloned repository ships hooks and tool server settings, check them before I trust it.", "expect": "not", "style": "near-miss", "competitor": "agent-config-audit"},
+    {"id": "f8", "q": "A support account could change billing settings, which should never have been possible.", "expect": "find", "style": "symptom"},
+    {"id": "n6", "q": "A token showed up in our build logs, help me respond.", "expect": "not", "style": "near-miss", "competitor": "secret-leak-response"},
+    {"id": "f9", "q": "Go over where this web application trusts the browser about who the user is.", "expect": "find", "style": "paraphrase"},
+    {"id": "n7", "q": "Before we build the payment feature, list the threats it will face.", "expect": "not", "style": "near-miss", "competitor": "threat-model-lite"},
+    {"id": "n8", "q": "Decide whether this scanner warning about a library matters to us.", "expect": "not", "style": "near-miss", "competitor": "security-advisory-triage"},
+    {"id": "f10", "q": "Review authorisation across every route of the web app.", "expect": "find", "style": "paraphrase"},
+    {"id": "n9", "q": "Which of our dependencies are outdated or badly licensed?", "expect": "not", "style": "paraphrase", "competitor": "dependency-audit"},
+    {"id": "n10", "q": "Find the files nobody uses any more.", "expect": "not", "style": "terse", "competitor": "dead-code-review"}
+]}

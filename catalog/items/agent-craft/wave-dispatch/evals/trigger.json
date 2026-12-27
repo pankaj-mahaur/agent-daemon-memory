@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "item": "wave-dispatch",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "Give me a template for launching one wave of parallel agents, each with its own lane.",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "Write the brief for a single part that one builder will implement next.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "part-brief"
+    },
+    {
+      "id": "f2",
+      "q": "I need a fill-in message to hand out the next round of independent tasks to several workers at once.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n2",
+      "q": "Write notes so a fresh session can pick up where I am stopping now.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "handoff-notes"
+    },
+    {
+      "id": "f3",
+      "q": "When I fan out helpers they edit the same files and report back in all sorts of formats.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n3",
+      "q": "Which ground rules stop concurrent builders from trampling each other's work?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "parallel-builder-rules"
+    },
+    {
+      "id": "f4",
+      "q": "I want to kick off the second batch of builders with clear owned paths, checks and what to return.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n4",
+      "q": "Should this kind of job run as a pipeline, a persistent session or a merge queue?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "bounded-loop"
+    },
+    {
+      "id": "f5",
+      "q": "parallel batch launch sheet",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f6",
+      "q": "okay next round, I am sending four agents out together, give me the form where I list who does what and what done looks like",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "f7",
+      "q": "Before I fan work out to subagents, help me settle file ownership and merge order.",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f8",
+      "q": "worker lane table",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f9",
+      "q": "I want one named person to edit the lock file and route list before several helpers start working.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n5",
+      "q": "Turn this one ticket into a self-contained task description for a lone coding agent.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "part-brief"
+    },
+    {
+      "id": "f10",
+      "q": "Before splitting a database migration across multiple helpers, set out a model level and time limit for every piece.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n6",
+      "q": "The context window is nearly full; record what is done and what remains for whoever continues.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "handoff-notes"
+    },
+    {
+      "id": "f11",
+      "q": "One background worker went quiet for an hour and I had never decided when to check on it.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f12",
+      "q": "um I need the thing where you write down each lane for this next batch before kicking them off",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n7",
+      "q": "Which kind of repeating agent loop should I use for this job?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "bounded-loop"
+    },
+    {
+      "id": "f13",
+      "q": "What should the record for one round of subagent launches contain?",
+      "expect": "find",
+      "style": "paraphrase"
+    }
+  ]
+}

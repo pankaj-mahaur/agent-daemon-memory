@@ -1,0 +1,16 @@
+{"schema": 1, "item": "rate-limit-design", "cases": [
+  {"id": "f1", "q": "How should I design rate limiting for our public API?", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Help me shape the request and response for a new orders endpoint", "expect": "not", "style": "near-miss", "competitor": "api-design"},
+  {"id": "f2", "q": "One client is hammering the login endpoint and everyone else gets timeouts", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Which cache key should I use so repeated expensive requests are served from memory?", "expect": "not", "style": "near-miss", "competitor": "caching-patterns"},
+  {"id": "f3", "q": "What is a sensible way to cap how often each caller can hit us?", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Plan the per day spend cap for model calls and route easy prompts to a cheaper model", "expect": "not", "style": "near-miss", "competitor": "llm-cost-plan"},
+  {"id": "f4", "q": "I want to stop a single account from using up all our capacity", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Our queue handler runs twice for the same message, make it safe", "expect": "not", "style": "near-miss", "competitor": "background-job-recipe"},
+  {"id": "f5", "q": "Should the request counter be keyed by user, IP or API token, and where do we store it?", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Calls to the payment provider fail now and then, what retry and fallback policy should the handler use?", "expect": "not", "style": "near-miss", "competitor": "backend-service-patterns"},
+  {"id": "f6", "q": "throttling design, fixed or sliding window", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "I just added a quota check, prove its test would fail if the check were broken", "expect": "not", "style": "near-miss", "competitor": "mutation-check-guards"},
+  {"id": "f7", "q": "okay so um we need some limit on the signup form so bots cannot just keep submitting it over and over", "expect": "find", "style": "dictated"},
+  {"id": "f8", "q": "Our request limits reset on every deploy and each server instance counts separately", "expect": "find", "style": "symptom"}
+]}

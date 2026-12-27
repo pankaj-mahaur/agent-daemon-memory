@@ -1,0 +1,12 @@
+{"schema": 1, "item": "git-branching-and-commits", "cases": [
+  {"id": "f1", "q": "How should our team name branches and write commit messages?", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Which is better for a small team, long lived release lines or everyone working off one trunk?", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "I want a history that a newcomer can read, so tell me when to squash and when to rebase.", "expect": "find", "style": "goal"},
+  {"id": "f4", "q": "merge or rebase", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "The change is finished; turn it into commits and push it for me.", "expect": "not", "style": "near-miss", "competitor": "commit-ship"},
+  {"id": "f5", "q": "My fork has drifted far behind the original project and my pull request is full of unrelated commits.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Give me a script that rejects a badly formatted commit message automatically.", "expect": "not", "style": "near-miss", "competitor": "git-hooks-starter"},
+  {"id": "n3", "q": "Tag version two of the package now and write its notes.", "expect": "not", "style": "near-miss", "competitor": "release-cut"},
+  {"id": "f6", "q": "okay so um how big can a pull request get before we really ought to split it into smaller ones", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Take this task on a fresh branch in the repository others push to and see it through review.", "expect": "not", "style": "near-miss", "competitor": "shared-repo-change"}
+]}

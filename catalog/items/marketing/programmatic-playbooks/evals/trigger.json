@@ -1,0 +1,14 @@
+{"schema": 1, "item": "programmatic-playbooks", "cases": [
+  {"id": "f1", "q": "What kinds of programmatic page sets could I build from a directory of integrations?", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "We collected our own benchmark figures. Which families of search pages could that data support?", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "We picked location pages. Plan the template so each one is worth visiting, and how to roll them out.", "expect": "not", "style": "near-miss", "competitor": "programmatic-seo"},
+  {"id": "f3", "q": "I have a big spreadsheet of products and no idea what sort of search pages to make out of it.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Decide which pages our new website needs, where each one sits and what links to it.", "expect": "not", "style": "near-miss", "competitor": "site-architecture"},
+  {"id": "f4", "q": "I want to get search traffic from our free calculator by spinning out related pages that people need.", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "page types from data", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "Give me a Mermaid skeleton of the page tree for a documentation site.", "expect": "not", "style": "near-miss", "competitor": "mermaid-sitemap-templates"},
+  {"id": "f6", "q": "okay we have like a list of job titles and a template tool what page ideas actually fit that kind of thing", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "Which comparison, glossary or location style series suits public data that anyone can copy?", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Which structured data type fits a glossary page, and will it earn a rich result?", "expect": "not", "style": "near-miss", "competitor": "schema-types"},
+  {"id": "f8", "q": "Playbooks for generating many search landing pages.", "expect": "find", "style": "direct"}
+]}

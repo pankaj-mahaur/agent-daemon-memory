@@ -1,0 +1,22 @@
+{"schema": 1, "item": "helper-surface-map", "cases": [
+  {"id": "f1", "q": "Make a map of the shared helpers in this repo so they get reused", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "I am about to write a slugify utility, check first whether something already does it", "expect": "not", "style": "near-miss", "competitor": "search-first"},
+  {"id": "f2", "q": "We now have three different date formatting functions because nobody knew one existed", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Which documents need updating when these source paths change?", "expect": "not", "style": "near-miss", "competitor": "doc-map"},
+  {"id": "f3", "q": "I need a short table listing which existing function to call for each recurring concern", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Add a rule that server templates reuse our existing markup components, with a table of those blocks", "expect": "not", "style": "near-miss", "competitor": "template-component-reuse"},
+  {"id": "f4", "q": "New code keeps hand rolling the API client and error wrapper that we already have", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "Walk a new joiner through the request flow in a guided order", "expect": "not", "style": "near-miss", "competitor": "code-tour"},
+  {"id": "f5", "q": "Document where the common utilities live, in which file, and what breaks if someone writes their own", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Write a card for the billing folder with hard rules, traps and what to verify before touching it", "expect": "not", "style": "near-miss", "competitor": "area-guard-card"},
+  {"id": "f6", "q": "I want the next contributor to find the right module before writing another one", "expect": "find", "style": "goal"},
+  {"id": "n6", "q": "Define the folder layout each feature follows and which imports are allowed between layers", "expect": "not", "style": "near-miss", "competitor": "feature-module-contract"},
+  {"id": "f7", "q": "Can we keep a one page index of the building blocks to use instead of rewriting them?", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "Read this repo and record its UI conventions before we build a new screen", "expect": "not", "style": "near-miss", "competitor": "conventions-mine"},
+  {"id": "f8", "q": "reusable utilities index", "expect": "find", "style": "terse"},
+  {"id": "n8", "q": "Is there a maintained library for retries, or should we write the wrapper ourselves?", "expect": "not", "style": "near-miss", "competitor": "search-first"},
+  {"id": "f9", "q": "so like write down somewhere which helper to use for logging and money formatting and all that with the file path", "expect": "find", "style": "dictated"},
+  {"id": "n9", "q": "Find exported functions in this project that nothing uses", "expect": "not", "style": "direct", "competitor": "dead-code-review"},
+  {"id": "f10", "q": "Fill in a helpers to reuse table for our project instructions", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "We keep arguing about what a module boundary means, give us shared words", "expect": "not", "style": "paraphrase", "competitor": "architecture-vocabulary"}
+]}

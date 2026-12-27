@@ -1,0 +1,22 @@
+{"schema": 1, "item": "schema-driven-content", "cases": [
+  {"id": "f1", "q": "I need to add a new field to our content files and keep the schema and validator in step", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "the content checker says everything is fine but the site build then crashes on one of the entries", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "design the tables, keys and indexes for a new booking feature before we write any code", "expect": "not", "style": "near-miss", "competitor": "data-model-design"},
+  {"id": "f3", "q": "we want to reshape how product entries are structured in the headless CMS without breaking pages that already exist", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "the price and opening hours on the website are out of date, please change the wording", "expect": "not", "style": "near-miss", "competitor": "content-edit"},
+  {"id": "f4", "q": "I want bad or half filled entries to be rejected before they ever reach the published site", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "add frontmatter field safely", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "add JSON-LD product markup to this page so search results can show the price", "expect": "not", "style": "near-miss", "competitor": "schema-markup"},
+  {"id": "f6", "q": "so each recipe is like a data file and we um need to add cooking time to all of them and have it checked", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "give me a written routine for every kind of entry we keep as structured files so editors stop breaking them", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "the homepage hero needs a first draft of headline and body copy that sells the service", "expect": "not", "style": "near-miss", "competitor": "copy-first-pass"},
+  {"id": "f8", "q": "how should I write checks for our YAML content so a missing image reference fails early", "expect": "find", "style": "direct"},
+  {"id": "f9", "q": "our marketing pages are generated from typed data entries, and adding one more property keeps breaking something downstream", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "write a one page brief for the next blog article before anyone drafts it", "expect": "not", "style": "near-miss", "competitor": "content-brief"},
+  {"id": "n6", "q": "our older posts are losing visits and carry old figures, decide what to keep or rewrite", "expect": "not", "style": "near-miss", "competitor": "content-refresh"},
+  {"id": "n7", "q": "a database migration failed halfway and now the column exists on some installs only", "expect": "not", "style": "near-miss", "competitor": "schema-change"},
+  {"id": "f10", "q": "half our data files are missing fields that the page templates expect, and nothing warns us until a page renders blank", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "which structured data type should I pick for a recipe page to still get a rich result", "expect": "not", "style": "near-miss", "competitor": "schema-types"},
+  {"id": "n9", "q": "the validator in search console reports errors on our event markup", "expect": "not", "style": "near-miss", "competitor": "schema-markup"},
+  {"id": "n10", "q": "publish a new news item on the website with its photo and date", "expect": "not", "style": "near-miss", "competitor": "collection-entry"}
+]}

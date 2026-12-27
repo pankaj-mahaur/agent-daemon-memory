@@ -1,0 +1,115 @@
+{
+  "also": [],
+  "category": "conduct",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when an assistant ignores a rule in its instructions file, or one restriction must hold even if it forgets. Shows which rules are enforced and picks a permission rule, hook or CI check.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 90,
+    "sources": [
+      {
+        "facts": "Rule evaluation order, matching limits and mode behaviour.",
+        "url": "https://code.claude.com/docs/en/permissions"
+      },
+      {
+        "facts": "Exit codes, input fields and settings shape.",
+        "url": "https://code.claude.com/docs/en/hooks"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "Claude Code docs, checked 2026-12",
+        "what": "host"
+      }
+    ],
+    "verify_hint": "recheck rule order, exit codes and mode behaviour"
+  },
+  "gate": [],
+  "id": "enforcement-ladder",
+  "keywords": [
+    "rule keeps being ignored",
+    "hard restriction",
+    "instructions file ignored",
+    "hook or rule",
+    "permission ask list",
+    "protect shared history",
+    "is it enforced"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "auditing every file of an agent setup",
+      "use": "agent-config-audit"
+    },
+    {
+      "text": "setting up format, lint and test gates for code",
+      "use": "quality-gates-setup"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b995f077"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "agent-config-audit",
+      "note": "use for a ranked audit of a whole agent setup"
+    },
+    {
+      "id": "quality-gates-setup",
+      "note": "use for setting up format, lint and test gates"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "guardrails",
+  "summary": "Make an agent rule hold when it keeps being ignored. Use when words are not enough. Not for auditing a whole setup, use agent-config-audit.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Enforcement ladder: make a rule hold",
+  "use_when": [
+    "a rule keeps being ignored: it is written in the instructions file, maybe repeated, and the assistant still edits or runs the thing",
+    "one particular restriction must hold even when the agent forgets what you wrote, such as not rewriting shared history or deploying by itself",
+    "you are choosing between an instruction line, a permission rule and a hook"
+  ],
+  "version": 1
+}

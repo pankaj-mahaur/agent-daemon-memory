@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "preview-share",
+  "cases": [
+    {"id": "f1", "q": "run it locally and give me a link", "expect": "find", "style": "direct"},
+    {"id": "f2", "q": "can I see this running?", "expect": "find", "style": "direct"},
+    {"id": "f3", "q": "start the dev server and send me the url", "expect": "find", "style": "paraphrase"},
+    {"id": "f4", "q": "I want to open this on my phone, we are on the same wifi", "expect": "find", "style": "dictated"},
+    {"id": "f5", "q": "make a tunnel link so my client can try it", "expect": "find", "style": "goal"},
+    {"id": "f6", "q": "build a static zip of the site that I can send to someone", "expect": "find", "style": "paraphrase"},
+    {"id": "f7", "q": "it says port 3000 is already in use, get the app up anyway", "expect": "find", "style": "symptom"},
+    {"id": "f8", "q": "run the app and send the link", "expect": "find", "style": "terse"},
+    {"id": "f9", "q": "show me the new page in a browser before we go further", "expect": "find", "style": "paraphrase"},
+    {"id": "f10", "q": "my teammate is remote and needs to click through the feature today", "expect": "find", "style": "symptom"},
+    {"id": "n1", "q": "deploy this to production and verify it is live", "expect": "not", "style": "near-miss", "competitor": "ci-deploy-debug"},
+    {"id": "n2", "q": "run a browser test that clicks through the signup form and reports bugs", "expect": "not", "style": "near-miss", "competitor": "e2e-playwright-kit"},
+    {"id": "n3", "q": "the production server is down, find out why", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+    {"id": "n4", "q": "take screenshots at phone width and check for horizontal overflow", "expect": "not", "style": "near-miss", "competitor": "web-perf-pass"},
+    {"id": "n5", "q": "set up a CI job that creates preview environments for every pull request", "expect": "not", "style": "near-miss", "competitor": "ci-bootstrap"},
+    {"id": "n6", "q": "write the message I should send the client with the update", "expect": "not", "style": "near-miss", "competitor": "stakeholder-message"},
+    {"id": "n7", "q": "record a demo video of the product for the launch", "expect": "not", "style": "near-miss", "competitor": "demo-recording"},
+    {"id": "n8", "q": "commit the changes and push them", "expect": "not", "style": "near-miss", "competitor": "commit-ship"},
+    {"id": "n9", "q": "what is the difference between TCP and UDP", "expect": "not", "style": "direct", "competitor": "ci-deploy-debug"},
+    {"id": "n10", "q": "rename this variable across the file", "expect": "not", "style": "direct", "competitor": "commit-ship"}
+  ]
+}

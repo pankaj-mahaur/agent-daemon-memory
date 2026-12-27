@@ -1,0 +1,12 @@
+{"schema": 1, "item": "compliance-auditor", "cases": [
+    {"id": "n1", "q": "which frameworks apply to us and can one piece of evidence serve several of them", "expect": "not", "style": "near-miss", "competitor": "frameworks-map"},
+    {"id": "f2", "q": "I want an independent reviewer to judge whether these controls are really met, with gaps listed", "expect": "find", "style": "goal"},
+    {"id": "f3", "q": "our policies claim quarterly access reviews but I suspect nothing proves they happen, have someone examine it", "expect": "find", "style": "symptom"},
+    {"id": "f1", "q": "act as a compliance auditor and check our access control evidence against the requirements", "expect": "find", "style": "direct"},
+    {"id": "n2", "q": "help me get organised for the certification visit next month", "expect": "not", "style": "near-miss", "competitor": "audit-prep"},
+    {"id": "f4", "q": "get an assessor agent to inspect the records and report what would fail an external examination", "expect": "find", "style": "paraphrase"},
+    {"id": "f5", "q": "compliance auditor review", "expect": "find", "style": "terse"},
+    {"id": "f6", "q": "have a sceptical examiner go through our control records and say what is unsupported", "expect": "find", "style": "paraphrase"},
+    {"id": "n3", "q": "review this pull request for injection bugs and leaked secrets", "expect": "not", "style": "near-miss", "competitor": "code-reviewer"},
+    {"id": "n4", "q": "check the docs folder for stale or wrong statements", "expect": "not", "style": "near-miss", "competitor": "docs-auditor"}
+]}

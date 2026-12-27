@@ -1,0 +1,98 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when you have too much to do and want help choosing: put tasks, bugs, features or ideas in order of priority, see where to start and what to leave for later.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "prioritize-options",
+  "keywords": [
+    "prioritise the backlog",
+    "what should come first",
+    "where to start",
+    "what to work on next",
+    "pick up next",
+    "just shipped",
+    "everything is urgent",
+    "too much to do",
+    "order of priority",
+    "what can wait",
+    "plan for next month"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "prioritization-methods"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "only recording or tidying a list of future work",
+      "use": null
+    },
+    {
+      "text": "comparing alternative solutions to one problem",
+      "use": null
+    },
+    {
+      "text": "reading about which scoring framework exists",
+      "use": "prioritization-methods"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "4d0631d2"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "decide",
+  "summary": "Help choosing what to do first from a list of work. Use when you cannot do it all.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Prioritize tasks, bugs and features",
+  "use_when": [
+    "you want help deciding what to work on first and what can wait",
+    "you just shipped something and want to know what to pick up next",
+    "there is too much on your plate, the list is long and everything looks urgent",
+    "your plan for next month has to fit the days a week you can actually spend"
+  ],
+  "version": 1
+}

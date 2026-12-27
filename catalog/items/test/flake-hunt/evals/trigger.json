@@ -1,0 +1,26 @@
+{
+ "schema": 1,
+ "item": "flake-hunt",
+ "cases": [
+  {"id": "f1", "q": "so um this test passes sometimes and fails sometimes and like nothing changed", "expect": "find", "style": "dictated"},
+  {"id": "f2", "q": "green on my machine, red only on the build server, same commit", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "the suite fails when run in parallel but each file passes alone", "expect": "find", "style": "direct"},
+  {"id": "f4", "q": "tests break if they run in a different order", "expect": "find", "style": "direct"},
+  {"id": "f5", "q": "rerunning the job makes it pass, find out why", "expect": "find", "style": "goal"},
+  {"id": "f6", "q": "we have an intermittent timeout in the integration test", "expect": "find", "style": "terse"},
+  {"id": "f7", "q": "that checkout spec is flaky, hunt it down", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "fails like 1 in 20 runs, can't reproduce", "expect": "find", "style": "symptom"},
+  {"id": "f9", "q": "this test is sometimes green, sometimes red", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "random failures in the test run since we enabled workers", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "this test fails every single time, help me debug it", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "n2", "q": "npm install always errors out on the build step", "expect": "not", "style": "near-miss", "competitor": "build-failure-triage"},
+  {"id": "n3", "q": "our production service goes down and comes back every few hours", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "n4", "q": "the PR checks are red, is it ready to merge?", "expect": "not", "style": "near-miss", "competitor": "green-pr"},
+  {"id": "n5", "q": "the agent edited tests to make them pass, check that", "expect": "not", "style": "near-miss", "competitor": "test-harden"},
+  {"id": "n6", "q": "the upload request in the live app sometimes returns 502", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "n7", "q": "write tests for the retry helper", "expect": "not", "style": "near-miss", "competitor": "test-first-loop"},
+  {"id": "n8", "q": "the test suite is just too slow, split it into shards", "expect": "not", "style": "near-miss", "competitor": "django-testing-kit"},
+  {"id": "n9", "q": "format the whole repo with prettier", "expect": "not", "style": "direct", "competitor": "quality-gates-setup"},
+  {"id": "n10", "q": "summarise what changed this week", "expect": "not", "style": "direct", "competitor": "catch-up"}
+ ]
+}

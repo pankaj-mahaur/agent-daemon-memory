@@ -1,0 +1,97 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when the rules file, skills or notes that guide the agent may no longer match the code: a documented command fails or a path is gone. Proposes up to 3 small edits.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "refresh",
+  "keywords": [
+    "stale skills",
+    "stale rules",
+    "rules file",
+    "agent guidance",
+    "no longer exists",
+    "command fails now",
+    "out of date",
+    "still make sense",
+    "swapped test runner",
+    "added a service",
+    "match the codebase",
+    "drift"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "checking only facts in ordinary docs",
+      "use": "facts-recheck"
+    },
+    {
+      "text": "retiring unused items",
+      "use": "tune-up"
+    },
+    {
+      "text": "one skill that misfired once",
+      "use": "skill-repair"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "02c7cfb3"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "maintain",
+  "summary": "Fix stale agent rules, skills and guidance. Use when the code has moved on.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Refresh",
+  "use_when": [
+    "a command written in the rules file fails now",
+    "the agent keeps following guidance that points at files or folders that no longer exist",
+    "you swapped a tool or added a service and ask whether the rules and skills still make sense"
+  ],
+  "version": 1
+}

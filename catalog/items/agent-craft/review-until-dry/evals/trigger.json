@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "review-until-dry",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "review my changes, fix what you find, then review again until a round comes back clean before I commit",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "keep attacking my written design plan with new reviewers until nothing is left",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "plan-loop"
+  },
+  {
+   "id": "f2",
+   "q": "each fix I make after review introduces another problem that the next look catches",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "give this diff one read only review pass before I commit it",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "code-reviewer"
+  },
+  {
+   "id": "f3",
+   "q": "I want this branch to be free of findings before it gets committed",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n3",
+   "q": "audit these sixty screens against the reference spec and fix what holds up",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "review-verify-fix"
+  },
+  {
+   "id": "f4",
+   "q": "repeat review rounds until clean",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n4",
+   "q": "attack the path deny guard round after round until it stops giving way",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "adversarial-hardening-loop"
+  },
+  {
+   "id": "f5",
+   "q": "uh do another review pass and another one after you fix stuff until there is nothing new coming up",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n5",
+   "q": "one thorough in depth look at this feature since bugs here really matter",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deep-review"
+  },
+  {
+   "id": "f6",
+   "q": "loop fresh reviewers over the diff and repair issues until they stop finding anything",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n6",
+   "q": "keep going overnight until every part on the list is finished",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "bounded-loop"
+  },
+  {
+   "id": "f7",
+   "q": "run a multi round review and fix cycle on this uncommitted work",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n7",
+   "q": "a teammate has a pull request waiting, check it out separately and mutate one thing",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "fresh-eyes-review"
+  },
+  {
+   "id": "f8",
+   "q": "we reviewed twice already and new bugs still surface from the earlier patches",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n8",
+   "q": "help me word the review comments I will leave on this pull request",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "pr-review-craft"
+  },
+  {
+   "id": "f9",
+   "q": "harden this patch through successive critique and correction passes until no fresh issues appear",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "loop over this blog post with draft and check rounds until it meets the rules",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "draft-check-loop"
+  },
+  {
+   "id": "f10",
+   "q": "do not stop at the first review, iterate on the change until reviewers have nothing left to say",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n10",
+   "q": "fix my visual notes one screenshot at a time and verify each",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "nudge-loop"
+  }
+ ]
+}

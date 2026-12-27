@@ -1,0 +1,85 @@
+{
+  "also": [],
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you want to see how a handoff to the next session or person should read. Invented before and after lines for each section, so a cold reader can start at once.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "handoff-examples",
+  "keywords": [
+    "handoff examples",
+    "sample handoff note",
+    "handover example",
+    "what good looks like",
+    "next session",
+    "next action",
+    "before and after"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "the section template of a handoff note",
+      "use": "handoff-notes"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "e6366bc6"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "handoffs",
+  "summary": "Sample handoff note, weak and strong lines. Use when you need to see what good looks like.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Handoff note examples",
+  "use_when": [
+    "you want an example of a well written handoff note to copy the shape of",
+    "the next-action line of a draft reads vaguely",
+    "a handoff forces the reader to reopen the whole history"
+  ],
+  "version": 1
+}

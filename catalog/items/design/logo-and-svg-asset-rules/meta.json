@@ -1,0 +1,94 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when placing or exporting a logo, or an SVG turns black, off-centre or loses detail on dark grounds. Covers variants, clear space, minimum size and SVG traps.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "logo-and-svg-asset-rules",
+  "keywords": [
+    "svg",
+    "logo usage",
+    "currentcolor",
+    "clear space",
+    "minimum size",
+    "viewbox",
+    "transparency"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "logo-direction",
+      "icon-set"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "inventing logo concepts",
+      "use": "logo-direction"
+    },
+    {
+      "text": "drawing an icon set",
+      "use": "icon-set"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "03d0c613"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "brand-and-identity",
+  "summary": "Logo usage rules and SVG rendering traps. Use when placing, converting or exporting a mark.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Logo and SVG asset rules",
+  "use_when": [
+    "an SVG logo shows up black or ignores the text colour",
+    "you are writing clear space, minimum size and misuse rules for a mark",
+    "an exported SVG looks offset, clipped or carries extra layers",
+    "a cut-out image shows a white box behind it"
+  ],
+  "version": 1
+}

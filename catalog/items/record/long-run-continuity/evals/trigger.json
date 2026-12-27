@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "long-run-continuity",
+  "cases": [
+    {"id":"f1","q":"this will not fit in one sitting, keep a state file","expect":"find","style":"direct"},
+    {"id":"n1","q":"the task is finished, close it properly","expect":"not","competitor":"wrap-up","style":"near-miss"},
+    {"id":"f4","q":"the context window is nearly full, preserve where we are","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"record exactly which steps are complete in case we are interrupted","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"done for the day and the work is complete","expect":"not","competitor":"wrap-up","style":"near-miss"},
+    {"id":"n3","q":"remind me where we were this morning","expect":"not","competitor":"bearings","style":"near-miss"},
+    {"id":"f5","q":"pause now and be able to carry on next week without rework","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"file the lessons from this finished session into docs","expect":"not","competitor":"session-docs-sync","style":"near-miss"},
+    {"id":"f6","q":"the new session repeated work that the old one had already done","expect":"find","style":"symptom"},
+    {"id":"n4","q":"how many steps remain right now","expect":"not","competitor":"progress-check","style":"near-miss"},
+    {"id":"f7","q":"I came back after the limit reset and the plan was gone","expect":"find","style":"symptom"},
+    {"id":"n7","q":"the guide needs the new command","expect":"not","competitor":"docs-update","style":"near-miss"},
+    {"id":"f8","q":"never lose the thread across interruptions","expect":"find","style":"goal"},
+    {"id":"f2","q":"prepare a handoff so another agent can take over tomorrow","expect":"find","style":"direct"},
+    {"id":"n6","q":"park these ideas for a future sprint","expect":"not","competitor":"backlog-grooming","style":"near-miss"},
+    {"id":"n9","q":"cap the cost of the multi-hour render","expect":"not","competitor":"spend-guard","style":"near-miss"},
+    {"id":"f9","q":"save progress state","expect":"find","style":"terse"},
+    {"id":"n10","q":"tell the client the work continues next week","expect":"not","competitor":"stakeholder-message","style":"near-miss"},
+    {"id":"f10","q":"limit hitting soon, write evrything needed to continue","expect":"find","style":"dictated"},
+    {"id":"n8","q":"the work is complete, commit and push","expect":"not","competitor":"commit-ship","style":"near-miss"}
+  ]
+}

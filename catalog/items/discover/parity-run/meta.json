@@ -1,0 +1,94 @@
+{
+  "also": [],
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when building one platform up to match another or a reference product, such as mobile catching up with web. Builds the missing behaviour in passes with a target and progress log.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "parity-run",
+  "keywords": [
+    "catch up",
+    "lagging behind",
+    "close the gap",
+    "bring up to par",
+    "port behaviours",
+    "build missing features",
+    "works like the desktop",
+    "parity passes",
+    "progress log",
+    "match competitor",
+    "copy behaviour across"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "parity-table"
+    ]
+  },
+  "needs": [
+    "shell",
+    "web"
+  ],
+  "not_for": [
+    {
+      "text": "studying a competitor before deciding what to build",
+      "use": "competitor-teardown"
+    },
+    {
+      "text": "only a table comparing the two, row by row, with nothing built",
+      "use": "parity-table"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "d47e5d51"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "product-comparison",
+  "summary": "Build until one platform does what another does. Use when it lags or misses features.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Parity run",
+  "use_when": [
+    "you want the missing behaviour built so your mobile app or new client does what the web, desktop or old version does",
+    "users keep finding things one version of your product does that another does not, and you want the gap closed",
+    "the work spans several sessions and each one must know which behaviours already match"
+  ],
+  "version": 1
+}

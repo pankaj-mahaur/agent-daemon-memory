@@ -1,0 +1,14 @@
+{"schema": 1, "item": "trust-critical-ui", "cases": [
+  {"id": "f1", "q": "review our checkout and paywall screens for anything misleading or pushy", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "users drop off at the ID upload step and say they do not know why we want the document", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "the filter panel change is finished, what general checks before I report it done", "expect": "not", "style": "near-miss", "competitor": "ui-delivery-checklist"},
+  {"id": "f3", "q": "designing the screen where someone sees their blood test results for the first time", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "I want people to feel safe handing over card details, with honest prices and renewal terms", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "consent screen design review", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "um we are building the subscription cancel and renewal pages, what should they get right", "expect": "find", "style": "dictated"},
+  {"id": "n2", "q": "I moved some buttons around in the settings tab, check it is ready to merge", "expect": "not", "style": "near-miss", "competitor": "ui-delivery-checklist"},
+  {"id": "f7", "q": "our product page shows a score and testimonials about a person, how do we present those claims honestly", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "before I say the new data table is finished, go through keyboard, states and layout", "expect": "not", "style": "near-miss", "competitor": "ui-delivery-checklist"},
+  {"id": "f8", "q": "onboarding that asks personal questions about income and health, check the wording and the states", "expect": "find", "style": "direct"},
+  {"id": "n4", "q": "quick final pass on a restyled sidebar before I call it complete", "expect": "not", "style": "near-miss", "competitor": "ui-delivery-checklist"}
+]}

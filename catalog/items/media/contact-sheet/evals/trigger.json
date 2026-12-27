@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "contact-sheet",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Use FFmpeg to make one image showing a grid of frames from this video.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "What is the FFmpeg command to trim a clip and convert it to a smaller MP4?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ffmpeg-cookbook"
+  },
+  {
+   "id": "f2",
+   "q": "I want a single page of small stills sampled across the clip so I can scan it at a glance.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Run the full quality check on this final render before it goes out.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "traps-ui-and-media"
+  },
+  {
+   "id": "f3",
+   "q": "Let me check a ten minute render for bad shots without playing the whole thing.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n3",
+   "q": "Make three cover images for this video that people will want to click.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "thumbnail-pack"
+  },
+  {
+   "id": "f4",
+   "q": "Scrubbing through every take to find the right moment is eating my whole afternoon.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "Keep a record of every clip and image file we have produced and where it came from.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "media-asset-ledger"
+  },
+  {
+   "id": "f5",
+   "q": "ffmpeg frame grid",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f6",
+   "q": "can you tile a bunch of screenshots from the footage into one picture with the timestamps on them",
+   "expect": "find",
+   "style": "dictated"
+  }
+ ]
+}

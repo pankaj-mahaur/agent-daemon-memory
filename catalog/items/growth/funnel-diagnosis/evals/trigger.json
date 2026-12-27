@@ -1,0 +1,22 @@
+{"schema": 1, "item": "funnel-diagnosis", "cases": [
+  {"id": "f1", "q": "Diagnose our signup funnel and tell me which step to fix first.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Plenty of visitors arrive but hardly any end up paying, and I'd like to know where they fall away and why.", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "Trial conversion has been stuck for months and each person in the meeting blames something different.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "Here are counts for each stage from visit to purchase; rank the leaks by how much fixing them is worth.", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "People activate, come back once, then vanish, so retention looks awful.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "I want to spend next sprint on the one stage that would lift revenue the most.", "expect": "find", "style": "goal"},
+  {"id": "f7", "q": "funnel drop-off analysis", "expect": "find", "style": "terse"},
+  {"id": "f8", "q": "um so I'm pasting a table from our analytics, can you figure out where we are losing people", "expect": "find", "style": "dictated"},
+  {"id": "f9", "q": "Before we change anything, separate what the numbers show from what we are only guessing about weak conversion.", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "Why is our checkout completion rate so low compared with the step before it?", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Redesign the pricing page layout so the plans are easier to compare.", "expect": "not", "style": "near-miss", "competitor": "cro-surface-page-types"},
+  {"id": "n2", "q": "How many visitors do we need to test a new headline, and how long should it run?", "expect": "not", "style": "near-miss", "competitor": "experiment-plan"},
+  {"id": "n3", "q": "We have a long list of growth ideas and no order; score and queue them.", "expect": "not", "style": "near-miss", "competitor": "experiment-backlog"},
+  {"id": "n4", "q": "Define the events and properties we should track from signup onward.", "expect": "not", "style": "near-miss", "competitor": "event-library"},
+  {"id": "n5", "q": "Rewrite the text on our signup form so it sounds less stiff.", "expect": "not", "style": "near-miss", "competitor": "copy-editor"},
+  {"id": "n6", "q": "Cancellations are climbing and there is no save offer at all; build one.", "expect": "not", "style": "near-miss", "competitor": "churn-save-flow"},
+  {"id": "n7", "q": "Organic visits fell sharply after a site change and some pages vanished from results.", "expect": "not", "style": "near-miss", "competitor": "seo-audit"},
+  {"id": "n8", "q": "Where should we look for exit complaints in people's own words, and how far can each source be trusted?", "expect": "not", "style": "near-miss", "competitor": "research-source-guides"},
+  {"id": "n9", "q": "Build a new single-product page with a hero and supporting sections.", "expect": "not", "style": "direct", "competitor": "landing-page-build"},
+  {"id": "n10", "q": "Write an onboarding mail series for new trial users.", "expect": "not", "style": "goal", "competitor": "email-lifecycle"}
+]}

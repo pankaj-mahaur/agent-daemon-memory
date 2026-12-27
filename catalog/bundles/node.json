@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "id": "node",
+  "title": "Node",
+  "summary": "Server and tool code on Node: runtime choice, tests, packaging checks, hardening and deploy.",
+  "form": [],
+  "fit": {
+    "stack": [
+      "node"
+    ],
+    "field": [
+      "software"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "node": 0.6
+    },
+    "min": 0.6
+  },
+  "members": [
+    {
+      "id": "search-first-ecosystems",
+      "why": "look in the registry first"
+    },
+    {
+      "id": "node-bun-runtime-card",
+      "why": "choose the runtime by its differences"
+    },
+    {
+      "id": "stack-implementation-cards",
+      "why": "find where code goes and what to reuse"
+    },
+    {
+      "id": "js-ts-testing-kit",
+      "why": "write and repair unit tests and mocks"
+    },
+    {
+      "id": "backend-api-testing-kit",
+      "why": "test routes, status codes and error shapes"
+    },
+    {
+      "id": "windows-node-dev-gotchas",
+      "why": "avoid Windows path, shell and install problems"
+    },
+    {
+      "id": "stack-security-overlays",
+      "why": "harden request handling and settings"
+    },
+    {
+      "id": "mcp-server-skeleton",
+      "why": "start from a tested minimal server",
+      "on_demand": true
+    },
+    {
+      "id": "error-handling-patterns",
+      "why": "decide where to catch, retry or surface",
+      "on_demand": true
+    },
+    {
+      "id": "dependency-hygiene",
+      "why": "add and update packages with checks",
+      "on_demand": true
+    },
+    {
+      "id": "prod-import-check",
+      "why": "catch undeclared or dev imports"
+    },
+    {
+      "id": "vps-node-deploy",
+      "why": "deploy, roll back and repair on one server",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

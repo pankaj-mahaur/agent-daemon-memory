@@ -1,0 +1,96 @@
+{
+  "category": "growth",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a design may trick or trap people: a popup that will not close, shaming decline text, a price or fee revealed late, fake countdowns, boxes ticked by default, buried cancel or unsubscribe.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "dark-pattern-guard",
+  "keywords": [
+    "dark patterns",
+    "manipulative design",
+    "is this ethical",
+    "no button wording",
+    "renewal price",
+    "popup will not close",
+    "fake countdown timer",
+    "fake scarcity",
+    "pre-ticked box",
+    "hard to cancel",
+    "trick users",
+    "hidden fees"
+  ],
+  "kind": "rule",
+  "not_for": [
+    {
+      "text": "checking that a factual claim is supported",
+      "use": null
+    },
+    {
+      "text": "a general conversion audit",
+      "use": null
+    },
+    {
+      "text": "legal advice on consent or cancellation",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "470cdf4b"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "conversion-and-pricing",
+  "summary": "Catch sneaky design in popups, prices and cancel, with the honest version. Use when people could be pushed.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [
+      "guard"
+    ],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Dark pattern guard: honest popups, pricing and cancel",
+  "use_when": [
+    "someone wants to make the no button say something that shames people for turning down a saving",
+    "a renewal charge, fee or add-on would only show up late, after payment details are given",
+    "people are stuck in a popup or cannot find how to cancel, delete the account or stop the emails",
+    "you ask whether a free trial, countdown, low-stock notice or default is sneaky or unfair to users"
+  ],
+  "version": 1
+}

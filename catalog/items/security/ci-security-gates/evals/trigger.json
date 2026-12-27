@@ -1,0 +1,12 @@
+{"schema": 1, "item": "ci-security-gates", "cases": [
+  {"id": "f1", "q": "what security checks should block a pull request in our build pipeline, and which should only warn", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "write a first workflow that just installs, lints and runs the tests on every push", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-starter"},
+  {"id": "f2", "q": "someone committed an access token last week and nothing in our builds noticed, how do we stop that at merge time", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "we want merges refused automatically when a change brings in a vulnerable library or risky code", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "an API key is already public in our repository history, what do we do right now", "expect": "not", "style": "near-miss", "competitor": "secret-leak-response"},
+  {"id": "f4", "q": "ci secret scan, dependency and sast gates", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "go through the packages this project already has and tell me which are vulnerable or abandoned", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+  {"id": "f5", "q": "help me roll out scanning gradually so the team is not buried in old findings and still cannot add new ones", "expect": "find", "style": "goal"},
+  {"id": "f6", "q": "okay so um our pipeline lets everything through, I want it to fail when scanners find something serious in the code", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "a new advisory just came out for a library we use, does it actually affect us", "expect": "not", "style": "near-miss", "competitor": "security-advisory-triage"}
+]}

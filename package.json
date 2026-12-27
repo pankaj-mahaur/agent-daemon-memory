@@ -1,6 +1,6 @@
 {
   "name": "agent-daemon-memory",
-  "version": "3.5.1",
+  "version": "3.6.0-beta.1",
   "private": true,
   "description": "Source repository of agent-daemon-memory: local memory for coding agents. The published package is built into package/ (npm run build).",
   "type": "module",
@@ -16,6 +16,8 @@
   "scripts": {
     "test": "node scripts/test.mjs",
     "build": "node scripts/build-memory-package.mjs",
+    "build:catalog": "node scripts/build-catalog.mjs",
+    "check:catalog": "node scripts/check-catalog.mjs",
     "lint:brand": "node scripts/check-brand.mjs --strict",
     "check:claims": "node scripts/check-claims.mjs",
     "ci:local": "node scripts/ci-local.mjs",

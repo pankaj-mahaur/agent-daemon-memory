@@ -1,0 +1,97 @@
+{
+  "also": [
+    "agent-craft"
+  ],
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a piece of writing must meet set criteria. Checks and corrects it in at most 3 rounds, so improving it has a finish line, with cost shown first and an early stop on repeat failures.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "draft-check-loop",
+  "keywords": [
+    "revise until it passes",
+    "writing loop",
+    "draft and check",
+    "acceptance checks for text",
+    "capped rounds",
+    "finish line",
+    "meets all requirements",
+    "checked in rounds"
+  ],
+  "kind": "preset",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "building code behaviour against tests",
+      "use": "test-first-loop"
+    },
+    {
+      "text": "attacking a written plan before it is built",
+      "use": "plan-loop"
+    },
+    {
+      "text": "choosing how a repeated job should run",
+      "use": "bounded-loop"
+    },
+    {
+      "text": "fixing screenshot notes on a built page",
+      "use": "nudge-loop"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "3b2366f0"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "editing-and-checks",
+  "summary": "Capped draft, check and fix loop for writing. Use when text must pass set checks.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [
+      "loop"
+    ],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Draft, check, fix",
+  "use_when": [
+    "a letter, email or page of copy must meet every listed point or requirement, checked and corrected in rounds",
+    "asking to improve a text keeps drifting with no finish line, though you have clear criteria",
+    "you want a fresh reader to check a draft against stated criteria before you send it"
+  ],
+  "version": 1
+}

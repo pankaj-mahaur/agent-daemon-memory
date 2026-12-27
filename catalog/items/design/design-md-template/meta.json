@@ -1,0 +1,89 @@
+{
+  "also": [],
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a design tool or coding agent needs a one-page brand and design intent file before drawing screens, or new screens do not match the existing look.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "design-md-template",
+  "keywords": [
+    "design intent",
+    "design.md",
+    "brand context",
+    "design brief",
+    "palette roles",
+    "look and feel"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "the exact token and component rules that code must follow",
+      "use": null
+    },
+    {
+      "text": "checking finished screens for design faults",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "294f528c"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "design-system",
+  "summary": "One-page brand and design intent file. Use when a design tool or agent needs brand context.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Design intent page",
+  "use_when": [
+    "a design intent file is wanted for an app or site",
+    "a design tool or agent needs brand context before drawing",
+    "generated screens do not match the existing look"
+  ],
+  "version": 1
+}

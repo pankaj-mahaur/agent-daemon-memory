@@ -1,0 +1,69 @@
+{
+ "schema": 1,
+ "item": "proof-led-edit-rules",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "When cutting a video that makes claims, what should I put on screen to back each one up, and which kind is strongest?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f2",
+   "q": "My edit is full of stock clips and animated text, and viewers say they do not believe any of it.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "I want every claim in this cut to be shown with something real that the viewer can check.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n1",
+   "q": "Before I draft the narration, make a row for each factual claim and where it comes from.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "script-ledger"
+  },
+  {
+   "id": "f4",
+   "q": "show-evidence editing rules",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f5",
+   "q": "um I'm editing this review video and how long should the screenshot stay up and how often should I be cutting",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "Go through my talking-head recording and mark which takes to keep and where to cut, with timestamps.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "edit-map"
+  },
+  {
+   "id": "f6",
+   "q": "What pacing and on-screen evidence numbers fit a vertical clip compared with a long landscape video?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "The exported file has been rendered; give me a grid of its frames so I can see what is on screen.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "contact-sheet"
+  },
+  {
+   "id": "f7",
+   "q": "Give me the editing rules for putting real receipts on screen instead of decorative footage.",
+   "expect": "find",
+   "style": "direct"
+  }
+ ]
+}

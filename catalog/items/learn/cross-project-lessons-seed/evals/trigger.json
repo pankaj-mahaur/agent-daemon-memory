@@ -1,0 +1,84 @@
+{
+ "schema": 1,
+ "item": "cross-project-lessons-seed",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "new repo, no notes yet. give me the common traps to watch for",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "save what we learned today into project memory",
+   "expect": "not",
+   "style": "near-miss", "competitor": "lesson-note-shape"
+  },
+  {
+   "id": "f2",
+   "q": "starting a fresh project, seed it with some gotchas",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n2",
+   "q": "search past sessions for how we fixed that login error",
+   "expect": "not",
+   "style": "near-miss", "competitor": "gotcha-ledger"
+  },
+  {
+   "id": "f3",
+   "q": "before i cut a new branch here, anything that usually bites people?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n3",
+   "q": "write an onboarding doc explaining this codebase",
+   "expect": "not",
+   "style": "near-miss", "competitor": "write-doc"
+  },
+  {
+   "id": "f4",
+   "q": "about to deploy, what are the classic mistakes to check first",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n4",
+   "q": "why is my deploy failing with exit code 1",
+   "expect": "not",
+   "style": "near-miss", "competitor": "ci-deploy-debug"
+  },
+  {
+   "id": "f5",
+   "q": "i'm going to rewrite this file with a script, what tends to go wrong",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n5",
+   "q": "set up branch protection on the main branch",
+   "expect": "not",
+   "style": "direct", "competitor": "git-write-gates"
+  },
+  {
+   "id": "f6",
+   "q": "checking whether the api key works, any traps in how people test that",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n6",
+   "q": "rotate the leaked api key",
+   "expect": "not",
+   "style": "direct", "competitor": "secret-leak-response"
+  },
+  {
+   "id": "f7",
+   "q": "this project has no lessons recorded, what should we start with",
+   "expect": "find",
+   "style": "direct"
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{"schema": 1, "item": "release-cut", "cases": [
+  {"id": "f1", "q": "Cut version 2.4.0 of this library.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Write the notes for version 2.4.0 only, the tag already exists.", "expect": "not", "style": "near-miss", "competitor": "write-release-notes"},
+  {"id": "f2", "q": "It is time to ship a new version: bump the number, tag it and publish.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Who should we thank in the announcement for this version?", "expect": "not", "style": "near-miss", "competitor": "write-release-notes"},
+  {"id": "f3", "q": "What would go out if we tagged the project today?", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Add the work merged this week under Unreleased.", "expect": "not", "style": "near-miss", "competitor": "changelog-upkeep"},
+  {"id": "f4", "q": "Walk me through getting the next numbered version out of the door, from deciding the bump to publishing it.", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "What is missing from the Unreleased section of the changelog?", "expect": "not", "style": "near-miss", "competitor": "changelog-upkeep"},
+  {"id": "f5", "q": "We have piled up merged work since the last tag and nobody knows whether this is a patch or a minor.", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "In what order should I publish this library so projects that install it do not break?", "expect": "not", "style": "near-miss", "competitor": "package-release-runbook"},
+  {"id": "f6", "q": "Last time the tag, the version file and the published package all disagreed with each other.", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "Which registry and dist-tag steps matter before other people install my package?", "expect": "not", "style": "near-miss", "competitor": "package-release-runbook"},
+  {"id": "f7", "q": "I want the next version published cleanly so users can upgrade to it.", "expect": "find", "style": "goal"},
+  {"id": "n7", "q": "Commit these changes and push them to the staging server.", "expect": "not", "style": "near-miss", "competitor": "commit-ship"},
+  {"id": "f8", "q": "tag and publish release", "expect": "find", "style": "terse"},
+  {"id": "n8", "q": "Is my last fix committed, pushed and live yet?", "expect": "not", "style": "near-miss", "competitor": "commit-ship"},
+  {"id": "f9", "q": "so yeah I think we are ready to release, can you do the version bump and the tag and all that", "expect": "find", "style": "dictated"},
+  {"id": "n9", "q": "Split what I changed into sensible commits.", "expect": "not", "style": "direct", "competitor": "commit-ship"},
+  {"id": "f10", "q": "Tell me what the next release contains and then make it.", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "The deploy job on our runner says the process does not exist after a successful build.", "expect": "not", "style": "symptom", "competitor": "ci-deploy-debug"}
+]}

@@ -1,0 +1,89 @@
+{
+  "also": [],
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when setting who approves what a model stores about itself or its rules: it only proposes, a human reviews and accepts before it takes effect. Covers the terminal check and its test.",
+  "eval": {
+    "cases": 9,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "human-gated-memory-changes",
+  "keywords": [
+    "memory approval",
+    "human review",
+    "standing policy",
+    "human in the loop",
+    "self-written memory",
+    "accept each change",
+    "write protection"
+  ],
+  "kind": "rule",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "what editing and forgetting an entry must do",
+      "use": "memory-edit-and-forget-semantics"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "9c484220"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "memory-edit-and-forget-semantics",
+      "note": "use for what edit and forget must do when a person runs them"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "memory-upkeep",
+  "summary": "A person approves what an agent saves. Use when a model writes its own memory. Not for edit effects, use memory-edit-and-forget-semantics.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Human-gated memory changes",
+  "use_when": [
+    "setting a standing policy that a human reviews whatever the model wants to store about itself",
+    "an agent changed one of its own notes and no person had reviewed it",
+    "deciding whether an assistant may change saved memories alone or a person must accept each change first"
+  ],
+  "version": 1
+}

@@ -1,0 +1,103 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a short post, announcement, award, customer story or team profile must be put up, taken down or listed on the website. Same shape as earlier entries, no duplicates, dry run first.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "collection-entry",
+  "keywords": [
+    "put up a post",
+    "announcement",
+    "news item",
+    "customer story",
+    "stories section",
+    "award",
+    "team profile",
+    "take down",
+    "updates list",
+    "remove entry",
+    "collection",
+    "add entry"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "content-edit",
+      "alt-text-guide"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "changing one fact such as a phone number or a price",
+      "use": "content-edit"
+    },
+    {
+      "text": "writing the prose of a case study",
+      "use": null
+    }
+  ],
+  "params": [
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "71deecee"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "editing-and-checks",
+  "summary": "Put up, take down or edit a post, story or announcement in a website list. Use when visitors should see something new there, or an item must go. Not for a one-fact edit, use content-edit.",
+  "tags": {
+    "field": [
+      "software",
+      "writing"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Collection entry",
+  "use_when": [
+    "visitors should see a new announcement, award, news post or story listed with the others",
+    "a post or customer story needs taking down from its section of the site",
+    "a team member profile or other existing entry needs a new title, photo or text",
+    "you want the current entries of a section listed"
+  ],
+  "version": 1
+}

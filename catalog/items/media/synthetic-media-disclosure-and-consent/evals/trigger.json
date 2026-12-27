@@ -1,0 +1,22 @@
+{"schema": 1, "item": "synthetic-media-disclosure-and-consent", "cases": [
+  {"id": "f1", "q": "What are the rules for labelling AI generated video and getting permission to use a person's voice", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Make the synthetic narration pronounce product names correctly and pause in the right places", "expect": "not", "style": "near-miss", "competitor": "tts-voiceover-craft"},
+  {"id": "f2", "q": "the avatar in our advert looks so real that viewers think an actual customer is speaking", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Write the prompt for one generated shot of a woman walking through a market", "expect": "not", "style": "near-miss", "competitor": "gen-clip-brief"},
+  {"id": "f3", "q": "Do I have to tell the audience that the narrator in this clip is not a human being", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Direct a creator-style video with a virtual presenter holding our product", "expect": "not", "style": "near-miss", "competitor": "ugc-video-director"},
+  {"id": "f4", "q": "I want to clone a colleague's voice for tutorials and stay on the right side of their permission", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Record which model and prompt produced each image and clip in the campaign folder", "expect": "not", "style": "near-miss", "competitor": "media-asset-ledger"},
+  {"id": "f5", "q": "Before we put a lookalike of a real person on screen, what has to be in place", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Check our signup flow for tricks that pressure people into agreeing to marketing emails", "expect": "not", "style": "near-miss", "competitor": "dark-pattern-guard"},
+  {"id": "f6", "q": "deepfake consent rules", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "Learn how I write from my old posts so new drafts sound like me", "expect": "not", "style": "near-miss", "competitor": "voice-profile"},
+  {"id": "f7", "q": "so uh we are generating a fake presenter for the promo and I guess do we need to say it is made by a computer", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "Strip names and private details from this repository before we open it to everyone", "expect": "not", "style": "near-miss", "competitor": "public-release-sanitize"},
+  {"id": "f8", "q": "Using someone's face in a generated scene, what agreement do I need from them first", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "Look through each presenter take for warped hands and lips out of sync", "expect": "not", "style": "near-miss", "competitor": "ugc-video-director"},
+  {"id": "f9", "q": "a follower complained that our posted picture was machine made and nothing said so anywhere", "expect": "find", "style": "symptom"},
+  {"id": "n9", "q": "Which text to speech settings suit a calm documentary delivery", "expect": "not", "style": "direct", "competitor": "voice-settings-by-style"},
+  {"id": "f10", "q": "Apply the disclosure and consent rule to this generated testimonial video", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "Plan a series of studio pictures of our mug from several angles", "expect": "not", "style": "goal", "competitor": "product-shot-series"}
+]}

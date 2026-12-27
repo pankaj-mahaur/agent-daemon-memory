@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "id": "adaptation",
+  "title": "Adaptation",
+  "summary": "Set an assistant up for one project: see what is there, ask what is needed, find gaps, add a small starter set and keep it fresh.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "software"
+    ]
+  },
+  "members": [
+    {
+      "id": "adapt",
+      "why": "pick the first setup step"
+    },
+    {
+      "id": "onboard",
+      "why": "take over an existing repository"
+    },
+    {
+      "id": "detect-process",
+      "why": "find the push, merge and deploy rules",
+      "on_demand": true
+    },
+    {
+      "id": "project-profile",
+      "why": "card of stacks, size and risk signals",
+      "on_demand": true
+    },
+    {
+      "id": "workspace-recon",
+      "why": "profile a folder with no code",
+      "on_demand": true
+    },
+    {
+      "id": "field-intake",
+      "why": "starting setup without code"
+    },
+    {
+      "id": "question-bank",
+      "why": "interview questions by project type",
+      "on_demand": true
+    },
+    {
+      "id": "needs-brief",
+      "why": "record hard noes, preferences and goals",
+      "on_demand": true
+    },
+    {
+      "id": "capability-audit",
+      "why": "what the setup can do and what to add"
+    },
+    {
+      "id": "gap-register",
+      "why": "rank what is missing",
+      "on_demand": true
+    },
+    {
+      "id": "kit",
+      "why": "choose a small starter set"
+    },
+    {
+      "id": "onboard-greenfield",
+      "why": "set up a project from an empty folder",
+      "on_demand": true
+    },
+    {
+      "id": "gap-taxonomy",
+      "why": "kinds of gap to look for",
+      "on_demand": true
+    },
+    {
+      "id": "wire",
+      "why": "read-only setup sheet for connections"
+    },
+    {
+      "id": "craft",
+      "why": "write the one missing rule or skill"
+    },
+    {
+      "id": "trial-protocol",
+      "why": "test whether a rule changes behaviour",
+      "on_demand": true
+    },
+    {
+      "id": "hostile-repo-posture",
+      "why": "inspect an unknown repository safely",
+      "on_demand": true
+    },
+    {
+      "id": "env-health",
+      "why": "prove or repair the dev setup"
+    },
+    {
+      "id": "adapt-ledger",
+      "why": "keep setup on track across sessions",
+      "on_demand": true
+    },
+    {
+      "id": "refresh",
+      "why": "fix stale agent rules"
+    },
+    {
+      "id": "detect-field",
+      "why": "name the domain from the files",
+      "on_demand": true
+    },
+    {
+      "id": "tune-up",
+      "why": "prune skills, rules and lessons"
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

@@ -1,0 +1,83 @@
+{
+ "schema": 1,
+ "item": "read-only-mechanical-fence",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "make the vendor folder read only so the agent cannot change it",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "audit this service and report problems without changing anything at all",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "read-only-audit-mode"
+  },
+  {
+   "id": "f2",
+   "q": "lock a directory in this project against any modification by the assistant",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "for this session only explain things and hold off on commits until I say",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "conduct-kits"
+  },
+  {
+   "id": "f3",
+   "q": "I told it not to edit that folder and it still changed it through a shell script",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n3",
+   "q": "keep each parallel worker writing only inside its own assigned files with a hook",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "lane-fence-hook"
+  },
+  {
+   "id": "f4",
+   "q": "vendored code keeps getting patched by the agent even though it is third party",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "a hook that blocks destructive git commands that rewrite shared history",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "guard-recipes"
+  },
+  {
+   "id": "f5",
+   "q": "I want a hard block in settings so nobody rewrites the generated sources",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n5",
+   "q": "strip internal files out of the folder before we publish it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "public-release-sanitize"
+  },
+  {
+   "id": "f6",
+   "q": "protect folder from edits",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "please put something in place so that the third party directory never gets touched again",
+   "expect": "find",
+   "style": "dictated"
+  }
+ ]
+}

@@ -1,0 +1,97 @@
+{
+  "also": [],
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when you want a case study, customer story or project write-up for a portfolio or sales, from notes. Checks each number and quote for source and permission, and can keep the client unnamed.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "case-study-brief",
+  "keywords": [
+    "case study",
+    "customer story",
+    "success story",
+    "portfolio entry",
+    "client work",
+    "testimonial",
+    "quote request",
+    "anonymised",
+    "one pager",
+    "sales proof"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "no-invented-facts",
+      "article-pipeline"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "registering the finished story in a site index or content collection",
+      "use": null
+    },
+    {
+      "text": "a long article or tutorial",
+      "use": "article-pipeline"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "f651900b"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "long-form-and-reports",
+  "summary": "One-page customer story from notes, with proof and permission. Use when work is shown off.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Case study brief",
+  "use_when": [
+    "you want a case study, customer success story or portfolio write-up made from project notes",
+    "the client must stay anonymous in the story and its files",
+    "numbers and a customer quote need checking before a story is shared with prospects"
+  ],
+  "version": 1
+}

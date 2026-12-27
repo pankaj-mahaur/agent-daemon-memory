@@ -1,0 +1,12 @@
+{"schema": 1, "item": "trigger-writing-rules", "cases": [
+  {"id": "f1", "q": "What are the rules for writing the text that makes a skill get picked up?", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Lay out the overall structure and body sections for a new skill I am writing.", "expect": "not", "style": "near-miss", "competitor": "skill-writing-guide"},
+  {"id": "f2", "q": "Help me word the when-to-use line of my preset so it fires on the right requests.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Build a test set that measures whether my skill actually improves the answers.", "expect": "not", "style": "near-miss", "competitor": "skill-evals"},
+  {"id": "f3", "q": "My skill never activates even when I ask for exactly what it does.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Rewrite this rough prompt of mine so the model understands what I want.", "expect": "not", "style": "near-miss", "competitor": "dictation-edit"},
+  {"id": "f4", "q": "I want the wording of my skill header to match the way people really ask for it.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "One of my installed skills is broken and errors partway through, diagnose it.", "expect": "not", "style": "near-miss", "competitor": "skill-repair"},
+  {"id": "f5", "q": "skill keeps misfiring", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "Review this activation blurb and tell me if it will catch too many unrelated prompts.", "expect": "find", "style": "paraphrase"}
+]}

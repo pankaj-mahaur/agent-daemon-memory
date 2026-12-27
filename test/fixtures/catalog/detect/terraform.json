@@ -1,0 +1,16 @@
+{
+  "about": "infrastructure as code",
+  "files": {
+    "README.md": "Infrastructure runbook.\n",
+    "main.tf": "\n",
+    "variables.tf": "\n"
+  },
+  "expect": {
+    "stack": [],
+    "field": ["ops"],
+    "unconfirmed": ["ops"],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline", "ops"]
+  }
+}

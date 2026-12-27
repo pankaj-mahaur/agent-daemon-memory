@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "grill",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "question me hard on this idea before I build anything",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "should I use Postgres or SQLite here, compare the two options",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "option-matrix"
+  },
+  {
+   "id": "f2",
+   "q": "I have a vague plan for an offline sync feature, ask me questions until it is clear",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "the two reviewers disagree, break the tie",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "judge-panel"
+  },
+  {
+   "id": "f3",
+   "q": "stress test this design",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n3",
+   "q": "is this startup idea worth doing at all, give a go or stop verdict",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "decide-council"
+  },
+  {
+   "id": "f4",
+   "q": "um so I have this app idea can you like interview me about it one question at a time",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n4",
+   "q": "write the product requirements document from these settled notes",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "write-prd"
+  },
+  {
+   "id": "f5",
+   "q": "poke holes in my plan and ask what I have not decided",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "implement the plan we agreed yesterday",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "spec-to-ship"
+  },
+  {
+   "id": "f6",
+   "q": "my idea is only two sentences, help me settle the important choices",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "review my finished design document and list its problems",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "plan-loop"
+  },
+  {
+   "id": "f7",
+   "q": "question me until nothing is left open on this rollout plan",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n7",
+   "q": "turn the decisions we agreed on into a written product spec",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "write-prd"
+  },
+  {
+   "id": "f8",
+   "q": "check my design against what the project docs already say by asking me questions",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "record this decision we already made as a decision record",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "adr"
+  },
+  {
+   "id": "f9",
+   "q": "the requirements are fuzzy, clarify them with me before the plan",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "draft an email to the client about the delay",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "stakeholder-message"
+  },
+  {
+   "id": "f10",
+   "q": "challenge this plan and record the decisions as we go",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n10",
+   "q": "answer my question about how this module reaches its decisions",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "recon"
+  }
+ ]
+}

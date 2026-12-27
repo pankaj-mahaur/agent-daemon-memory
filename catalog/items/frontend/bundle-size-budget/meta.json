@@ -1,0 +1,100 @@
+{
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when the JS bundle is too big, pages download too much script or a new library would reach the browser: find what bloats it, lazy load, and set a size limit per route.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "verified_against": [
+      {
+        "range": "16.x",
+        "what": "Next.js"
+      }
+    ],
+    "verify_hint": "check the analyzer command in the installed framework version"
+  },
+  "id": "bundle-size-budget",
+  "keywords": [
+    "bundle size",
+    "bundle too big",
+    "too much javascript",
+    "bundle analyzer",
+    "first load js",
+    "lazy loading",
+    "code splitting",
+    "tree shaking",
+    "size budget",
+    "heavy library",
+    "reduce script download"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "measuring page speed or finding why a page is slow overall",
+      "use": "web-perf-pass"
+    },
+    {
+      "text": "server-only dependencies that never reach the browser",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "a8e7ca13"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "performance",
+  "summary": "Shrink the JavaScript a page downloads and keep it under a limit. Use when the bundle is too big.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Bundle size budget: ship less JavaScript",
+  "use_when": [
+    "the bundle got too big, or a page downloads too much JavaScript and loads slowly on phones",
+    "you are about to add an npm package or library to the frontend and wonder what it weighs",
+    "you want to find what is bloating the bundle and split or lazy load it",
+    "a build or review needs a size limit so client code stops growing"
+  ],
+  "version": 1
+}

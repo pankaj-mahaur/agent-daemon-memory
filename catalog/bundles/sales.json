@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "id": "sales",
+  "title": "Sales and outreach",
+  "summary": "First contact, sales material, decks, pricing and a clean pipeline.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "sales",
+      "marketing"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "sales": 1
+    },
+    "min": 0.3
+  },
+  "members": [
+    {
+      "id": "competitor-profile",
+      "why": "learn what rivals charge and claim"
+    },
+    {
+      "id": "pricing-review",
+      "why": "review plans and price before quoting",
+      "on_demand": true
+    },
+    {
+      "id": "positioning-card",
+      "why": "keep buyers and offer consistent",
+      "on_demand": true
+    },
+    {
+      "id": "lifecycle-definitions",
+      "why": "agree lead stages, owners and hand-offs",
+      "on_demand": true
+    },
+    {
+      "id": "research-source-guides",
+      "why": "find how buyers describe their problem",
+      "on_demand": true
+    },
+    {
+      "id": "revops-hygiene",
+      "why": "audit leads, open deals and records",
+      "on_demand": true
+    },
+    {
+      "id": "deck-strategies",
+      "why": "choose how a talk should argue",
+      "on_demand": true
+    },
+    {
+      "id": "sales-collateral",
+      "why": "write one-pagers, objection answers and demo scripts"
+    },
+    {
+      "id": "slide-deck",
+      "why": "build the deck for a pitch"
+    },
+    {
+      "id": "outreach-frameworks",
+      "why": "give a shape for a first message",
+      "on_demand": true
+    },
+    {
+      "id": "claim-proof-checker",
+      "why": "flag claims with nothing behind them",
+      "on_demand": true
+    },
+    {
+      "id": "email-deliverability-basics",
+      "why": "stop outreach landing in spam",
+      "on_demand": true
+    },
+    {
+      "id": "cold-outreach",
+      "why": "write a first email and its follow-ups"
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

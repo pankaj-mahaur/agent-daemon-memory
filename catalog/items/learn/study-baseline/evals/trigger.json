@@ -1,0 +1,12 @@
+{"schema": 1, "item": "study-baseline", "cases": [
+  {"id": "f1", "q": "Give me the template for listing what my instruction files and memory notes already claim, before the study starts.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I want to study how I work with my coding assistant without just rediscovering what I wrote down myself.", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "Now read through my old session transcripts and extract the patterns in how I ask for things.", "expect": "not", "style": "near-miss", "competitor": "session-study"},
+  {"id": "f3", "q": "Before we open any chat history, write down our current assumptions about my habits so they can be checked later.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Write the project instruction file that tells the coding agent how we work here.", "expect": "not", "style": "near-miss", "competitor": "instruction-file"},
+  {"id": "f4", "q": "My last review of my own habits only echoed back the rules I had already written.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Survey the published papers on developer habits and summarize what they found.", "expect": "not", "style": "near-miss", "competitor": "literature-scan"},
+  {"id": "f5", "q": "prior knowledge sheet", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "okay first thing just note down what my skills and notes already say about me then we check it", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Pull the user messages out of these session log files into something I can search.", "expect": "not", "style": "near-miss", "competitor": "session-extract"}
+]}

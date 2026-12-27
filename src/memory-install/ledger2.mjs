@@ -9,7 +9,9 @@
 //            "allow" (one permission rule for a wrap-up tool, `setup --allow-wrapup`);
 //            flows' own ledger file adds
 //            "agent-file" (one agent file, marker on its first line) and "allow-rule"
-//            (one permissions.allow entry in the user's Claude Code settings)
+//            (one permissions.allow entry in the user's Claude Code settings); the catalog's
+//            own file (catalog/runtime/ledger.mjs) adds "catalog-item" (one install, known by
+//            the marker in its folder) and "catalog-file" (one file it wrote)
 //   locator: what finds the item by content, never by position:
 //            mcp {key, scope?} · hook {event, step, script} · env {path: [...keys]} · skill-dir {name} · allow {path, rule}
 //   source:  "v1" while the item mirrors a v1 record; a direct write clears it.
@@ -250,6 +252,9 @@ export function carriesIdentity(item, live) {
     return SKILL_NAME.test(String(name)) && path.basename(String(item.file ?? "")) === `${name}.toml` && live.marker === true;
   }
   if (item.kind === "allow-rule") return typeof item.locator?.rule === "string" && live === item.locator.rule;
+  if (item.kind === "catalog-item") return SKILL_NAME.test(String(item.locator?.name)) && live.marker === true && live.id === item.value?.id;
+  // A file is known by its path, which the record holds; its bytes decide below.
+  if (item.kind === "catalog-file") return typeof item.locator?.path === "string";
   // One separator however it was written: JSON doubles a Windows path's backslashes.
   const text = slashes(typeof live === "string" ? live : JSON.stringify(live));
   if (item.kind === "mcp") return item.locator?.key === PRODUCT.mcpServerKey && AD_PATHS.some((re) => re.test(text));
@@ -267,16 +272,20 @@ export function carriesIdentity(item, live) {
 export function removalDecision(item, live, { skillRoots = [] } = {}) {
   if (live === undefined) return { action: "gone" };
   if (item.preExisted) return { action: "keep", why: "you had it before" };
-  if (item.kind === "skill-dir" || item.kind === "agent-file") {
+  const catalog = item.kind === "catalog-item" || item.kind === "catalog-file";
+  if (item.kind === "skill-dir" || item.kind === "agent-file" || catalog) {
     const p = path.resolve(item.file ?? "");
     const inside = skillRoots.some((r) => {
       const rel = path.relative(path.resolve(r), p);
-      return rel && !rel.startsWith("..") && !path.isAbsolute(rel) && !rel.includes(path.sep);
+      // (a catalog file may sit deeper: a skill's references)
+      return rel && !rel.startsWith("..") && !path.isAbsolute(rel) && (item.kind === "catalog-file" || !rel.includes(path.sep));
     });
     if (!inside) return { action: "keep", why: "it isn't in a host's skills folder" };
   }
   if (!carriesIdentity(item, live)) return { action: "keep", why: "it isn't ad's (none of ad's paths or values in it)" };
-  const compared = item.kind === "skill-dir" || item.kind === "agent-file" ? { sha256: live.sha256 } : live;
+  let compared = live;
+  if (item.kind === "skill-dir" || item.kind === "agent-file" || item.kind === "catalog-file") compared = { sha256: live.sha256 };
+  else if (item.kind === "catalog-item") compared = { id: live.id, version: live.version, sha: live.sha };
   if (canonicalSha256(compared, { kind: item.kind }) !== item.canonicalSha256) return { action: "keep", why: "you changed it" };
   return { action: "remove" };
 }

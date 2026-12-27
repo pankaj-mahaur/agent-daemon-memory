@@ -1,0 +1,112 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when hardening or reviewing Django, Next.js on Node, or hosted Postgres with row-level security, for example before a first deploy. Framework settings and traps with a check for each.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "verified_against": [
+      {
+        "range": "6.0",
+        "what": "Django"
+      },
+      {
+        "range": "16",
+        "what": "Next.js"
+      },
+      {
+        "range": ">=15",
+        "what": "PostgreSQL"
+      }
+    ],
+    "verify_hint": "re-check version notes in the framework docs"
+  },
+  "gate": [],
+  "id": "stack-security-overlays",
+  "keywords": [
+    "django security",
+    "next.js security",
+    "row level security",
+    "server actions",
+    "hardening",
+    "csp"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "a stack-neutral review checklist",
+      "use": null
+    },
+    {
+      "text": "auth and request patterns for any web app",
+      "use": "web-app-security-patterns"
+    },
+    {
+      "text": "cloud accounts and pipelines",
+      "use": "cloud-infra-security-checklist"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "11b8e4f8"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "platform-security",
+  "summary": "Django, Next.js and row-security hardening. Use when one of these stacks is reviewed.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "build"
+    ],
+    "scope": "stack",
+    "stack": [
+      "django",
+      "nextjs",
+      "postgres",
+      "node"
+    ]
+  },
+  "tier": "curated",
+  "title": "Stack security add-ons",
+  "use_when": [
+    "you harden or review a Django app before release",
+    "you check Next.js server actions, cookies or public variables",
+    "you review row-level security policies on a hosted Postgres"
+  ],
+  "version": 1
+}

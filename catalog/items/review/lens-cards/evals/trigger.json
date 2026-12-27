@@ -1,0 +1,14 @@
+{"schema": 1, "item": "lens-cards", "cases": [
+    {"id": "f1", "q": "I am briefing a reviewer and need to spell out what they should look for on test gaps and silent failures.", "expect": "find", "style": "paraphrase"},
+    {"id": "f2", "q": "Which angles should a review panel cover for a database migration change?", "expect": "find", "style": "goal"},
+    {"id": "n1", "q": "My Django app needs its framework settings reviewed for security.", "expect": "not", "style": "near-miss", "competitor": "stack-security-overlays"},
+    {"id": "f3", "q": "reviewer lenses by change type", "expect": "find", "style": "terse"},
+    {"id": "f4", "q": "Every reviewer I start comes back with the same shallow remarks because I never told each one what to focus on.", "expect": "find", "style": "symptom"},
+    {"id": "n2", "q": "Get several independent readers to critique this proposal and filter out the nits and false alarms.", "expect": "not", "style": "near-miss", "competitor": "panel-review"},
+    {"id": "f5", "q": "uh what should I tell the person reviewing this API change to actually check, like a little checklist per angle", "expect": "find", "style": "dictated"},
+    {"id": "n3", "q": "Review my teammate's pull request and help me word the comments.", "expect": "not", "style": "near-miss", "competitor": "pr-review-craft"},
+    {"id": "f6", "q": "Give me the card describing what a concurrency and state review should hunt for.", "expect": "find", "style": "direct"},
+    {"id": "n4", "q": "Note which pages and features have already been reviewed so the next session knows what is covered.", "expect": "not", "style": "near-miss", "competitor": "review-registry"},
+    {"id": "f7", "q": "Setting up reviewers for a dependency bump and unsure what each should be asked to examine.", "expect": "find", "style": "paraphrase"},
+    {"id": "n5", "q": "Keep a record of every finding in this plan so declined ones are not raised again.", "expect": "not", "style": "near-miss", "competitor": "findings-ledger"}
+]}

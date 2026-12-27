@@ -1,0 +1,12 @@
+{"schema": 1, "item": "security-context-card", "cases": [
+  {"id": "f1", "q": "write a one page security context for this project that reviewers read first", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "every security review flags the same risk we already decided to live with", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "review the changes on this branch for vulnerabilities and list what you find", "expect": "not", "style": "near-miss", "competitor": "security-pass"},
+  {"id": "f3", "q": "note down how our service is meant to be defended and which dangers we chose to live with", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "I want whoever threat models our service to start from the right facts", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "a CVE landed for one of our libraries, are we affected", "expect": "not", "style": "near-miss", "competitor": "security-advisory-triage"},
+  {"id": "f5", "q": "accepted risks sheet", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "describe the fields and byte layout of this stored record on one card", "expect": "not", "style": "near-miss", "competitor": "record-layout-card"},
+  {"id": "f6", "q": "hey can we put down somewhere what data we hold and who is allowed to touch it before the review", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "walk through the threats specific to our agent that calls tools", "expect": "not", "style": "near-miss", "competitor": "llm-app-threat-checklist"}
+]}

@@ -1,0 +1,16 @@
+{"schema": 1, "item": "notification-system", "cases": [
+  {"id": "f1", "q": "Design push and in-app alerts for new comments so that all of them go through one path.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "A customer says the alert about their order never showed up on their phone.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "Users get pinged twice for the same event and sometimes about things they did themselves.", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "push notification debugging", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "Our messages keep landing in spam, check SPF, DKIM and the unsubscribe headers.", "expect": "not", "style": "near-miss", "competitor": "email-deliverability-basics"},
+  {"id": "f5", "q": "I want people to control which updates buzz their devices, with sensible limits on volume.", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "Which emails should a new product send, like welcome, trial ending and billing?", "expect": "not", "style": "near-miss", "competitor": "email-types"},
+  {"id": "f6", "q": "okay so we need to tell the whole team when a build is assigned to them but without spamming everybody at night", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "After reinstalling the app, one tester stopped receiving anything while everyone else still does.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Add a new queue job that resizes images and is safe if it gets delivered twice.", "expect": "not", "style": "near-miss", "competitor": "background-job-recipe"},
+  {"id": "n4", "q": "Review our endpoint that receives payment events from the provider.", "expect": "not", "style": "near-miss", "competitor": "webhook-receiver-checklist"},
+  {"id": "f8", "q": "We need to announce a scheduled maintenance to every user's device without hammering the sender service.", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Draft a triggered onboarding sequence with exit conditions for quiet users.", "expect": "not", "style": "near-miss", "competitor": "email-lifecycle"},
+  {"id": "f9", "q": "Add an alerting feature with device tokens, preferences and mute settings to the app.", "expect": "find", "style": "direct"}
+]}

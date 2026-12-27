@@ -1,0 +1,95 @@
+{
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you are about to launch several agents or background workers. A fill-in sheet gives each one a task and the files only it writes, plus check-in time and merge order.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "wave-dispatch",
+  "keywords": [
+    "hand out tasks",
+    "assign tasks to agents",
+    "launch subagents",
+    "background workers",
+    "who edits which file",
+    "task table",
+    "shared lock file",
+    "merge order",
+    "quiet worker",
+    "parallel agents",
+    "fan out"
+  ],
+  "kind": "template",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "rules for how large a fan-out may be",
+      "use": "fanout-rules"
+    },
+    {
+      "text": "a brief for a single delegated task",
+      "use": "delegation-brief"
+    },
+    {
+      "text": "agents that each work on their own branch and worktree",
+      "use": "lanes"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "5cc148a7"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "parallel-work",
+  "summary": "Write down who does what before launching parallel agents. Use when briefing several workers.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "ledger"
+    ],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Wave dispatch: hand out tasks to agents",
+  "use_when": [
+    "you are about to launch several subagents or background workers and want each task written down first",
+    "you need to say which files each agent is allowed to edit so two never write the same one",
+    "several helpers touch one lock file or route list and one owner has to edit it",
+    "you must decide when to check on a quiet worker, or which unit's changes go in first"
+  ],
+  "version": 1
+}

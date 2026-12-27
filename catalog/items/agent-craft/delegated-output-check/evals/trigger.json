@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "delegated-output-check",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "the subagent says it fixed all the failing tests, make sure that is actually true before you tell me",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "write the instructions I will hand to a helper agent so it has all the context",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "delegation-brief"
+  },
+  {
+   "id": "f2",
+   "q": "the helper quoted a line of code that I cannot find anywhere in the file",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "before you report that no other callers are left, test your own claim",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "claim-evidence-self-audit"
+  },
+  {
+   "id": "f3",
+   "q": "I do not want anything a worker agent reports to reach me unverified",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n3",
+   "q": "review my uncommitted diff and give a failing case for each bug",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "code-reviewer"
+  },
+  {
+   "id": "f4",
+   "q": "verify helper agent report",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n4",
+   "q": "a colleague opened a pull request, review it in a spare worktree",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "fresh-eyes-review"
+  },
+  {
+   "id": "f5",
+   "q": "um the research agent came back with a list of findings can you double check them before we change anything",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n5",
+   "q": "set hard limits on what my worker agents are allowed to run and delete",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "subagent-safety-rules"
+  },
+  {
+   "id": "f6",
+   "q": "another agent told you it checked everything and it passed, do not just take its word",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n6",
+   "q": "check whether the setup guide in this repo really matches the code",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "docs-auditor"
+  },
+  {
+   "id": "f7",
+   "q": "check the results you got back from the delegated task before acting on them",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n7",
+   "q": "should this job be split across several agents and how many at once",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "fanout-rules"
+  },
+  {
+   "id": "f8",
+   "q": "the explorer said a null check was missing but it looks like it is right there",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n8",
+   "q": "what rules should several agents follow while building side by side in one codebase",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "parallel-builder-rules"
+  },
+  {
+   "id": "f9",
+   "q": "a background worker claims it edited three files, confirm that before we rely on it",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "do an in-depth review of the new billing feature because bugs would be costly",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deep-review"
+  },
+  {
+   "id": "f10",
+   "q": "trust but verify what came back from the agents that read the logs for us",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n10",
+   "q": "keep a record of every run of the nightly job including skips and failures",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "audit-every-attempt"
+  }
+ ]
+}

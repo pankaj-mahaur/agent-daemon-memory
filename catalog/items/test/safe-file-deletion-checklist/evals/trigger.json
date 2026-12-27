@@ -1,0 +1,17 @@
+{"schema": 1, "item": "safe-file-deletion-checklist", "cases": [
+  {"id": "f1", "q": "Give me the checklist for deleting a source file without breaking anything.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "This module looks unused; how do I make sure nothing loads it before I remove it?", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "I removed a file nobody imported and the build broke because a config still pointed at it.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "I want to drop three old scripts and be able to prove nothing depended on them.", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "Tidy the diff you just wrote by removing duplication and leftover debug lines.", "expect": "not", "style": "near-miss", "competitor": "cleanup-pass"},
+  {"id": "f5", "q": "Before erasing this component, where besides import statements could its name still be referenced?", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "safe to delete file?", "expect": "find", "style": "terse"},
+  {"id": "f7", "q": "so I think that helper file is dead can we check properly before we throw it away", "expect": "find", "style": "dictated"},
+  {"id": "n2", "q": "Free some disk space by removing merged branches and leftover build folders.", "expect": "not", "style": "near-miss", "competitor": "tidy"},
+  {"id": "n3", "q": "Restructure this large class into smaller units while keeping behaviour the same.", "expect": "not", "style": "near-miss", "competitor": "refactor"},
+  {"id": "n4", "q": "A file with a private key was committed; getting it removed is urgent.", "expect": "not", "style": "near-miss", "competitor": "secret-leak-response"},
+  {"id": "n5", "q": "Before I write a new date helper, find whether one already exists here or in a library.", "expect": "not", "style": "near-miss", "competitor": "search-first"},
+  {"id": "n6", "q": "The search for usages is done; now split this thousand line file into smaller modules.", "expect": "not", "style": "near-miss", "competitor": "refactor"},
+  {"id": "f8", "q": "Deleted an old script last week and the nightly job only failed today because it called it by path.", "expect": "find", "style": "symptom"},
+  {"id": "f9", "q": "what should I verify before removing a file from the repo", "expect": "find", "style": "direct"}
+]}

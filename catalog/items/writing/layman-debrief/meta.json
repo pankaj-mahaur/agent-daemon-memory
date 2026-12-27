@@ -1,0 +1,96 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[trigger] Words it is found by and body wording rewritten; steps unchanged.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use for putting what you just did into ordinary everyday words so you can understand the result: what it was, what changed, how to check, what is left for you. Four lines, typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "layman-debrief",
+  "keywords": [
+    "plain english please",
+    "explain simply",
+    "without the jargon",
+    "non-technical summary",
+    "explain like im five",
+    "not a developer",
+    "what did you do",
+    "what did you just change",
+    "too technical",
+    "you lost me",
+    "in simple words"
+  ],
+  "kind": "workflow",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a message to someone else",
+      "use": "stakeholder-message"
+    },
+    {
+      "text": "where the whole task stands and what is left",
+      "use": "progress-check"
+    },
+    {
+      "text": "explaining how a protocol or a tool works, from sources",
+      "use": "research"
+    },
+    {
+      "text": "rewriting a document or page in plain words",
+      "use": "plain-language-rewrite"
+    }
+  ],
+  "params": [],
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "1b8c3818"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "messages-and-status",
+  "summary": "Explain the work just done in plain English, without jargon. Use when your report was too technical.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Layman debrief: what you just did, in plain English please",
+  "use_when": [
+    "say that again in simpler, ordinary language, plain English please: I did not understand a word of that",
+    "explain what you just did, fixed or changed in non-technical terms, as if to a beginner who does not code",
+    "I was away or approved the change without really understanding it: catch me up and help me grasp the result",
+    "give me the gist of what happened, what it means for me, how to check it and whether I have to do anything"
+  ],
+  "version": 2
+}

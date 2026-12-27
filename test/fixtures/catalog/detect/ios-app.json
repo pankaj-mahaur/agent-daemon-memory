@@ -1,0 +1,16 @@
+{
+  "about": "a Swift app",
+  "files": {
+    "Podfile": "\n",
+    "Sources/Main.swift": "\n",
+    "Sources/View.swift": "\n"
+  },
+  "expect": {
+    "stack": ["ios"],
+    "field": ["mobile","software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline", "mobile-kit"]
+  }
+}

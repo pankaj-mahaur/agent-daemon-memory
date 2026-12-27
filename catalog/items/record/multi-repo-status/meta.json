@@ -1,0 +1,84 @@
+{
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you want the state of all your projects at once: reads a registry, gathers local notes or fetch-only git facts, and writes a dated table without touching working trees.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "multi-repo-status",
+  "keywords": [
+    "multiple repositories",
+    "status board",
+    "git fetch",
+    "ahead behind",
+    "uncommitted changes"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "handoff-notes"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "handing over one unfinished piece of work",
+      "use": "handoff-notes"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "6cb17e94"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "sessions",
+  "summary": "One dated status table over many local repositories. Use when you need the state of all projects.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Multi-repo status",
+  "use_when": [
+    "you ask for the state of all projects or a refresh of a status board",
+    "a session starts and the last multi-project report is old",
+    "a week or day is being planned across several repositories"
+  ],
+  "version": 1
+}

@@ -1,0 +1,16 @@
+{"schema": 1, "item": "current-docs-lookup", "cases": [
+  {"id": "f1", "q": "check the official documentation for how this option is spelled in the version we have installed", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "you are using an old signature of that library, look up the present one", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "summarise what published studies say about chunking strategies", "expect": "not", "style": "near-miss", "competitor": "literature-scan"},
+  {"id": "f3", "q": "the config key you suggested throws unknown option after our upgrade", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "which hosting vendor should we pick given price and limits", "expect": "not", "style": "near-miss", "competitor": "research"},
+  {"id": "f4", "q": "uh before you write the setup for this framework go read what the latest release says", "expect": "find", "style": "dictated"},
+  {"id": "f5", "q": "check latest library docs", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "write a how-to page for our own API from what you know about it", "expect": "not", "style": "near-miss", "competitor": "write-doc"},
+  {"id": "f6", "q": "I want the integration code to match our installed package release and not your memory", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "are the file paths and counts in our README still correct", "expect": "not", "style": "near-miss", "competitor": "facts-recheck"},
+  {"id": "f7", "q": "has that method been deprecated in the newest major of the ORM", "expect": "find", "style": "direct"},
+  {"id": "n5", "q": "several reports disagree on whether pair programming helps, show where", "expect": "not", "style": "near-miss", "competitor": "literature-scan"},
+  {"id": "f8", "q": "what is the default timeout in this HTTP client for the release we pin", "expect": "find", "style": "paraphrase"},
+  {"id": "n6", "q": "find how other teams built offline sync and what broke for them", "expect": "not", "style": "near-miss", "competitor": "research"}
+]}

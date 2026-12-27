@@ -18,7 +18,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PRODUCT } from "../src/product.mjs";
 import { VERIFY_PACK_SKILLS } from "../src/memory-install/verify-pack.mjs";
-import { packSkillSource, packSkills, readPackSkill } from "../src/packs/skills.mjs";
+import { packSkillSource, packSkills, readPackSkill, stampVersion } from "../src/packs/skills.mjs";
+import { buildCatalog } from "../src/catalog/build/build.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = RUNTIME;
@@ -32,7 +33,7 @@ const TEMPLATE = path.join(REPO, "package");
 export const HOOK_ENTRIES = ["bin/hook.mjs", "src/memory/migrate-job.mjs", "src/memory/recall-context-job.mjs", "src/memory/guards-refresh-job.mjs"];
 // The stable launcher is copied out of the dist by install (memory/launch/), not imported.
 export const API_ENTRIES = ["src/api/index.mjs", "src/api/hooks.mjs", "src/api/cli.mjs", "src/api/mcp.mjs", "src/api/text.mjs"];
-export const ENTRIES = ["src/memory-install/cli.mjs", "src/mcp/memory-server.mjs", ...HOOK_ENTRIES, "src/memory/launch/run.mjs", "bin/verify.mjs", "bin/packs.mjs", ...API_ENTRIES];
+export const ENTRIES = ["src/memory-install/cli.mjs", "src/mcp/memory-server.mjs", ...HOOK_ENTRIES, "src/memory/launch/run.mjs", "bin/verify.mjs", "bin/packs.mjs", "bin/catalog.mjs", ...API_ENTRIES];
 export const ALLOWED_BARE = new Set(["jsonc-parser", "smol-toml", "better-sqlite3"]);
 // The brand zone (all of engine/, attribution.mjs included), the harness and the
 // terminal UI never ship in the memory product (MCP launch plan, invariant 7).
@@ -124,13 +125,14 @@ export function stripSeams(text) {
  */
 export function writePackSkillsData(dist) {
   const written = [];
+  const { version } = JSON.parse(fs.readFileSync(path.join(TEMPLATE, "package.json"), "utf8"));
   for (const skill of packSkills()) {
     const src = packSkillSource(REPO, skill);
     if (!src) throw new Error(`pack skill ${skill.name}: no ${skill.dir}/SKILL.md`);
     for (const f of readPackSkill(src)) {
       const dest = path.join(dist, "pack-skills", skill.name, f.path);
       fs.mkdirSync(path.dirname(dest), { recursive: true });
-      fs.writeFileSync(dest, f.text);
+      fs.writeFileSync(dest, stampVersion(f.text, version));
       written.push(`pack-skills/${skill.name}/${f.path}`);
     }
   }
@@ -169,6 +171,38 @@ export function writeVerifyPack(dist, { src = path.join(REPO, "skills", "verify"
   return written;
 }
 
+/**
+ * The catalog's shipped data under <dir>/catalog/: the npm dist and the Claude Code plugin get
+ * the same bytes from the same build. → the files written (dir-relative).
+ */
+export function writeCatalogData(dir, { src = path.join(REPO, "catalog") } = {}) {
+  const written = [];
+  for (const [name, bytes] of buildCatalog(src).files) {
+    const dest = path.join(dir, "catalog", name);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, bytes);
+    written.push(`catalog/${name}`);
+  }
+  return written;
+}
+
+/**
+ * The project trees behind the detection tests, as <dir>/catalog/contract/: a host app's contract test
+ * runs them through its pinned copy of the npm package. The plugin has no use for them.
+ */
+export function writeCatalogContract(dir, { src = path.join(REPO, "test", "fixtures", "catalog", "detect") } = {}) {
+  const dest = path.join(dir, "catalog", "contract");
+  fs.mkdirSync(dest, { recursive: true });
+  return fs
+    .readdirSync(src)
+    .filter((name) => name.endsWith(".json"))
+    .sort()
+    .map((name) => {
+      fs.copyFileSync(path.join(src, name), path.join(dest, name));
+      return `catalog/contract/${name}`;
+    });
+}
+
 export function build({ out = TEMPLATE } = {}) {
   const c = closure();
   if (c.problems.length) throw new Error(`memory package closure:\n  ${c.problems.join("\n  ")}`);
@@ -182,7 +216,7 @@ export function build({ out = TEMPLATE } = {}) {
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     copyRuntimeFile(rel, dest);
   }
-  const pack = [...writeVerifyPack(dist), ...writePackSkillsData(dist)];
+  const pack = [...writeVerifyPack(dist), ...writePackSkillsData(dist), ...writeCatalogData(dist), ...writeCatalogContract(dist)];
   fs.writeFileSync(path.join(dist, "cli.mjs"), BIN);
   fs.writeFileSync(path.join(dist, "package.json"), JSON.stringify({ name: tpl.name, version: tpl.version, type: "module", private: true }, null, 2) + "\n");
   if (path.resolve(out) !== TEMPLATE) {

@@ -40,7 +40,7 @@ Five lines in chat, no file:
 
 ## Done means
 
-You can name the files you will touch and the check that will prove the change. If you cannot, recon is not finished.
+You can name the files you will touch and the check that will prove the change. If you cannot, recon is not finished. Hand any lesson worth keeping to wrap-up.
 
 ## Failure modes
 

@@ -1,0 +1,82 @@
+{
+  "also": [],
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a documented statement is no longer true and you must choose: modify, supersede, merge, archive, mark done or mark retired. Gives the choice and how to verify it.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "stale-doc-actions",
+  "keywords": [
+    "outdated doc",
+    "superseded banner",
+    "archive or delete",
+    "mark retired",
+    "mark done",
+    "outdated statement"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "finding which documents a change touches",
+      "use": "doc-map"
+    },
+    {
+      "text": "a bulk clean-up of old documents",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "1355e29b"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "doc-upkeep",
+  "summary": "Choose what to do with each outdated statement. Use when docs say something no longer true.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Stale statement actions",
+  "use_when": [
+    "a fact changed and documents still state the old one",
+    "you cannot decide whether to update, delete or keep an old document",
+    "finished or retired things are still listed as pending or running"
+  ],
+  "version": 1
+}

@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { LOG_STORES, RECORD_STORES, writeRecord } from "../src/packs/store.mjs";
+import { DIR_STORES, LOG_STORES, RECORD_STORES, writeRecord } from "../src/packs/store.mjs";
 import { PACK_STORES, exportExcluded } from "../src/packs/stores.mjs";
 
 const { makeContext, uninstall } = await import("../src/memory-install/install.mjs");
@@ -55,6 +55,12 @@ function seedPacks(root) {
       fs.writeFileSync(path.join(root, "memory", store, p, "2026-12.jsonl"), '{"t":1}\n');
     }
   }
+  for (const store of DIR_STORES) {
+    for (const p of [A, B]) {
+      fs.mkdirSync(path.join(root, "memory", store, p), { recursive: true });
+      fs.writeFileSync(path.join(root, "memory", store, p, "SKILL.md"), "mine\n");
+    }
+  }
   fs.mkdirSync(path.join(root, "hooks"), { recursive: true });
   fs.writeFileSync(path.join(root, "memory", "pack-settings.json"), "{}");
   fs.writeFileSync(path.join(root, "hooks", "pack-settings-epoch.json"), "{}");
@@ -74,7 +80,7 @@ test("uninstall keeps the packs' data and lists every part of it under 'Left on 
   assert.deepEqual(there(t.adRoot).sort(), [...exportExcluded()].sort(), "all of it is still on disk");
   const text = t.text();
   assert.match(text, /Left on disk:/);
-  for (const s of PACK_STORES) assert.match(text, new RegExp(`${s.rel.replace("/", "[\\\\/]")}[^\\n]*the ${s.pack} pack's ${s.kind === "log" ? "log" : "records"} \\(remove with uninstall --purge-data\\)`), s.rel);
+  for (const s of PACK_STORES) assert.match(text, new RegExp(`${s.rel.replace("/", "[\\\\/]")}[^\\n]*the ${s.pack} pack's ${{ log: "log", records: "records", dir: "copies" }[s.kind]} \\(remove with uninstall --purge-data\\)`), s.rel);
   assert.match(text, /pack-agent\.key[^\n]*the key that signs the packs' records/);
   assert.match(text, /pack-settings\.json[^\n]*the packs' switches \(remove with uninstall --purge-data\)/);
   assert.equal(t.asked.length, 0, "no purge, no question");
@@ -87,7 +93,7 @@ test("--purge-data: not confirmed keeps the packs' data; confirmed deletes every
   no.lines.length = 0;
   assert.notEqual(await uninstall({ ctx: no.ctx, hosts: [HOST], purgeData: true }), 0, no.text());
   assert.deepEqual(there(no.adRoot).sort(), [...exportExcluded()].sort(), "not confirmed: the packs' data stays");
-  assert.match(no.asked.join("\n"), /plan, handoff, map and skill records the packs kept \(with their key and settings\)/, "the prompt names the packs' data");
+  assert.match(no.asked.join("\n"), /plan, handoff, map and skill records the packs kept \(with their key and settings\) and the catalog's copies of installed items/, "the prompt names the packs' data");
 
   const yes = home("delete my memory");
   assert.equal(await S.setup({ ctx: yes.ctx, hosts: [HOST] }), 0, yes.text());
@@ -98,7 +104,7 @@ test("--purge-data: not confirmed keeps the packs' data; confirmed deletes every
   assert.equal(fs.readFileSync(path.join(yes.adRoot, "unrelated.txt"), "utf8"), "not pack data\n", "a file beside them is never touched");
   assert.match(yes.text(), /The packs' records deleted \(/);
   assert.match(yes.text(), /Memory data and verification state deleted\./);
-  assert.doesNotMatch(yes.text(), /Left on disk:[\s\S]*(?:pack's records|packs' records|packs' switches)/);
+  assert.doesNotMatch(yes.text(), /Left on disk:[\s\S]*(?:pack's records|pack's copies|packs' records|packs' switches)/);
 });
 
 test("report --purge forgets this project's records in every store (under each key it has), and keeps the other project, the key and the settings", async () => {

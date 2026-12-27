@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "dictation-restate",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "I am using voice typing so repeat back what you think I asked before you act",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Tidy this dictated paragraph so I can send it to my manager",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "dictation-edit"
+  },
+  {
+   "id": "f2",
+   "q": "cube control get pods came out as cute patrol get paws can you figure out what I meant and do it",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "Improve this typed prompt so the model gives better answers",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "dictation-edit"
+  },
+  {
+   "id": "f3",
+   "q": "My spoken instructions to you arrive mangled, confirm your reading of them first",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Keep your replies short and drop the restating from now on",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "communication-contract"
+  },
+  {
+   "id": "f4",
+   "q": "I want you to act on the right thing even when my microphone turns tool names into nonsense",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "I will send screenshots with one line each, apply the exact fix each time",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "nudge-loop"
+  },
+  {
+   "id": "f5",
+   "q": "garbled voice command",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n5",
+   "q": "Write the message I should send the client about the delay",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "stakeholder-message"
+  },
+  {
+   "id": "f6",
+   "q": "open the the read me and. then fix the. the test and also also check why the build is. slow and push nothing",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n6",
+   "q": "Before building this feature, question me hard about the unclear parts",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "grill"
+  },
+  {
+   "id": "f7",
+   "q": "Half your replies go wrong because the file names I say out loud turn into random ordinary words",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n7",
+   "q": "Make a vertical short with burned in captions from this long clip",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "footage-edit"
+  },
+  {
+   "id": "f8",
+   "q": "This request came through speech recognition in a mix of languages, sort out what is being asked of you",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "Read my finished post and flag filler, repetition or vague wording without rewriting it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "copy-editor"
+  },
+  {
+   "id": "f9",
+   "q": "Sort out this jumbled dictated instruction into the separate tasks you heard",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n9",
+   "q": "Rename the config file and update the imports that point to it",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "refactor"
+  },
+  {
+   "id": "f10",
+   "q": "What I said got written in a different alphabet, work out the request and check it with me",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n10",
+   "q": "I want a natural sounding spoken version of this paragraph",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "tts-voiceover-craft"
+  }
+ ]
+}

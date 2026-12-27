@@ -1,0 +1,84 @@
+{
+ "schema": 1,
+ "item": "agentic-engineering",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "How should our team plan and review work when AI agents write most of the code?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "How should I name the functions my agent can call and describe their parameters?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agent-tool-design"
+  },
+  {
+   "id": "f2",
+   "q": "The agent produces huge diffs that nobody on the team can review properly.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "What fields should an error from our MCP tool contain?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agent-tool-design"
+  },
+  {
+   "id": "f3",
+   "q": "What should I settle before letting a coding assistant loose on a feature?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Should deleting a record be its own tool or part of one combined manage command?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agent-tool-design"
+  },
+  {
+   "id": "f4",
+   "q": "I want to spend less on model usage without the delivered code getting worse.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "Our search tool returns pages of raw JSON to the model, how do I trim the reply?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agent-tool-design"
+  },
+  {
+   "id": "f5",
+   "q": "reviewing agent written code",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n5",
+   "q": "How do I measure whether the model is calling my tools correctly?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agent-tool-design"
+  },
+  {
+   "id": "f6",
+   "q": "When is it time to start a fresh chat during a long build with an AI programmer?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n6",
+   "q": "Design the response format for an endpoint that only an agent will call.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agent-tool-design"
+  }
+ ]
+}

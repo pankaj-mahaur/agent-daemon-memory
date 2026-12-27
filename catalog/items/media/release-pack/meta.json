@@ -1,0 +1,90 @@
+{
+  "also": [],
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "typed",
+  "description": "Use when a finished video needs title, description, chapters, tags, cover and schedule prepared for upload. Writes and prints the pack; publishes only on your explicit word.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "release-pack",
+  "keywords": [
+    "upload",
+    "publish",
+    "chapters",
+    "video description",
+    "schedule"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "platform-specs"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing the script",
+      "use": null
+    },
+    {
+      "text": "designing the cover art",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "20adeb18"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "media-delivery",
+  "summary": "Prepare everything for publishing a finished video. Use when the final cut is ready to upload.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Video release pack",
+  "use_when": [
+    "a video is finished and needs upload details",
+    "title, description, chapters, tags, cover or schedule are wanted together"
+  ],
+  "version": 1
+}

@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "ui-build",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "build a new pricing page for the app and make it look properly designed",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "here is a screenshot, move that button eight pixels down, nothing else",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "nudge-loop"
+    },
+    {
+      "id": "f2",
+      "q": "make the account screen something people would actually enjoy looking at, and prove it in a real browser",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n2",
+      "q": "make the hero headline match the colour in this screenshot i just circled",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "nudge-loop"
+    },
+    {
+      "id": "f3",
+      "q": "our dashboard looks cramped and flat, nobody would trust it with their money",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n3",
+      "q": "run an accessibility check on the signup form for screen reader and keyboard problems",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "a11y-pass"
+    },
+    {
+      "id": "f4",
+      "q": "everything on this screen has the same weight and it reads like a developer threw it together",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n4",
+      "q": "i need a marketing landing page with the offer, proof and a single call to action",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "landing-page-build"
+    },
+    {
+      "id": "f5",
+      "q": "i want a settings area that looks as good as the reference site i am going to show you",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n5",
+      "q": "take before and after captures to confirm the css change moved nothing else",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "before-after-visual-check"
+    },
+    {
+      "id": "f6",
+      "q": "okay so um redesign the sidebar, it just looks really dated and i want it to feel clean",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n6",
+      "q": "suggest two typefaces that go well together for headings and body text",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "font-pairings"
+    },
+    {
+      "id": "f7",
+      "q": "redesign this component",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n7",
+      "q": "give me a checklist of the telltale signs that a layout was machine generated",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "anti-generic-ui-checklist"
+    },
+    {
+      "id": "f8",
+      "q": "copy the look of this reference for our onboarding screen and check it renders well on a phone too",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n8",
+      "q": "explore a few directions for our new logo mark",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "logo-direction"
+    },
+    {
+      "id": "f9",
+      "q": "design and build a card component for the product list and verify it visually",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n9",
+      "q": "implement the frames from the design file one section at a time until each matches",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "figma-page"
+    },
+    {
+      "id": "f10",
+      "q": "i need the empty state to feel welcoming rather than like an error",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n10",
+      "q": "add a database column for the display name and expose it in the api",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "spec-to-ship"
+    }
+  ]
+}

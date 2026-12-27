@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "item": "session-docs-sync",
+  "cases": [
+    {"id":"f1","q":"we are done after many steps, write outcomes into their documents","expect":"find","style":"direct"},
+    {"id":"n1","q":"one fix made the install guide stale, correct it","expect":"not","competitor":"docs-update","style":"near-miss"},
+    {"id":"f4","q":"gather decisions from the conversation and place each in its home","expect":"find","style":"paraphrase"},
+    {"id":"f3","q":"update every related note with what this long session established","expect":"find","style":"paraphrase"},
+    {"id":"n2","q":"the flag was renamed, update that paragraph","expect":"not","competitor":"docs-update","style":"near-miss"},
+    {"id":"n3","q":"after this verified change amend the README","expect":"not","competitor":"docs-update","style":"near-miss"},
+    {"id":"f5","q":"close the loop on documentation after a day of mixed work","expect":"find","style":"paraphrase"},
+    {"id":"n5","q":"recap where we are at the start of today","expect":"not","competitor":"bearings","style":"near-miss"},
+    {"id":"f6","q":"findings are scattered through the chat and will disappear","expect":"find","style":"symptom"},
+    {"id":"n4","q":"save a resume point because the job is unfinished","expect":"not","competitor":"long-run-continuity","style":"near-miss"},
+    {"id":"f7","q":"two sessions ago we solved this and no document mentions it","expect":"find","style":"symptom"},
+    {"id":"n7","q":"draft a summary for my manager","expect":"not","competitor":"stakeholder-message","style":"near-miss"},
+    {"id":"f8","q":"turn a productive session into lasting knowledge","expect":"find","style":"goal"},
+    {"id":"f2","q":"capture today's lessons so the next person benefits","expect":"find","style":"direct"},
+    {"id":"n6","q":"give me the simple version of the session","expect":"not","competitor":"layman-debrief","style":"near-miss"},
+    {"id":"n9","q":"commit whatever is finished","expect":"not","competitor":"commit-ship","style":"near-miss"},
+    {"id":"f9","q":"sync session knowledge","expect":"find","style":"terse"},
+    {"id":"n10","q":"go through the audit results one at a time","expect":"not","competitor":"audit-sweep","style":"near-miss"},
+    {"id":"f10","q":"before closing put watever we learned today into right docs","expect":"find","style":"dictated"},
+    {"id":"n8","q":"add follow up tasks to the backlog","expect":"not","competitor":"backlog-grooming","style":"near-miss"}
+  ]
+}

@@ -9,7 +9,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { LIST_CAPTURES, LIST_HOSTS, compareLists, toolsHash, toolsList } from "../scripts/tools-list.mjs";
+import { CATALOG_LEGS, LIST_CAPTURES, LIST_HOSTS, compareLists, toolsHash, toolsList } from "../scripts/tools-list.mjs";
+import { CATALOG_TOOLS } from "../src/mcp/catalog-tools.mjs";
 import { toolsFor } from "../src/mcp/tools.mjs";
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -19,7 +20,9 @@ after(() => fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 5 }));
 
 test("every host × capture mode is listed, and this checkout's server matches the reviewed golden", async () => {
   const got = await toolsList();
-  assert.deepEqual(Object.keys(got.hashes).sort(), LIST_HOSTS.flatMap((h) => LIST_CAPTURES.map((c) => `${h}/${c}`)).sort());
+  assert.deepEqual(Object.keys(got.hashes).sort(), [...LIST_HOSTS.flatMap((h) => LIST_CAPTURES.map((c) => `${h}/${c}`)), ...CATALOG_LEGS.map((p) => `${p.host}/${p.capture}+catalog`)].sort());
+  // The catalog legs are the default list plus the catalog's tools, in that order.
+  for (const { host, capture } of CATALOG_LEGS) assert.equal(got.hashes[`${host}/${capture}+catalog`], toolsHash([...toolsFor(capture), ...CATALOG_TOOLS]), `${host}/${capture}`);
   assert.ok(!LIST_HOSTS.includes("ad"), "ad's own harness isn't a product host");
   assert.deepEqual(compareLists(got, GOLDEN), [], "tools/list changed: review the tool text, then update the golden");
   // The record tools are listed only where capture can use them.

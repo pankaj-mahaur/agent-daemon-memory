@@ -1,0 +1,95 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when all checks are green and you are about to ship, drop or delete, but do not trust it: one line for each way a pass never tested the real thing, with where to read more.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "verification-traps",
+  "keywords": [
+    "false green",
+    "all checks green",
+    "tests pass but broken",
+    "do not trust the pass",
+    "before you ship",
+    "before you delete",
+    "double check before release",
+    "check lied",
+    "irreversible step"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "checks-that-can-lie",
+      "traps-probing-and-measuring",
+      "traps-data-and-migrations",
+      "traps-security-verification",
+      "traps-ui-and-media",
+      "deploy-safely",
+      "traps-ci-and-pipelines"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "the detail of one area, such as probes or pipelines",
+      "use": "traps-probing-and-measuring"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "e4570350"
+    ],
+    "origin": "merged",
+    "parents": 7,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "traps",
+  "summary": "Short list of fifteen ways a green check fools you. Use when all is green before a release.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "verify",
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "False green index",
+  "use_when": [
+    "all the tests and checks are green and you are about to ship, drop a table or delete something",
+    "a green result meant nothing last time and you want to know what to look at first",
+    "a passing check turned out never to test the real thing",
+    "you want one short list of false passes to go through before trusting a success"
+  ],
+  "version": 1
+}

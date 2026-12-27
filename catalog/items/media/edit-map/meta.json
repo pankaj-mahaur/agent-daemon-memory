@@ -1,0 +1,83 @@
+{
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when ums, retakes and asides need cutting from a talk, podcast, interview or voiceover and you approve the cut list before rendering. A sheet of timestamps with reason and risk.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "edit-map",
+  "keywords": [
+    "cut list",
+    "edit map",
+    "remove filler words",
+    "cut the ums",
+    "retakes",
+    "trim a recording",
+    "podcast edit",
+    "video transcript cuts",
+    "approve cuts",
+    "timestamps"
+  ],
+  "kind": "template",
+  "not_for": [
+    {
+      "text": "cleaning noise or mastering loudness",
+      "use": null
+    },
+    {
+      "text": "writing subtitles",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "0f1b0d36"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "media-production",
+  "summary": "A cut list for a recording, approved before editing. Use when trimming ums and retakes.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [
+      "ledger"
+    ],
+    "phase": [
+      "plan",
+      "review"
+    ],
+    "scope": "field",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Edit map for a recording",
+  "use_when": [
+    "you want to see which parts will be cut from your recording before anything is removed",
+    "you fluffed lines and said them again, and the best take has to be picked and the rest marked to drop",
+    "a long interview, podcast or video needs trimming of ums, filler words, dead air and tangents",
+    "every suggested cut should carry a timestamp, a reason, a risk level and your approval"
+  ],
+  "version": 1
+}

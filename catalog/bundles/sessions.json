@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "id": "sessions",
+  "title": "Sessions",
+  "summary": "Open, carry, close and review working sessions: know where things stand, keep what matters and leave nothing hanging.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": []
+  },
+  "members": [
+    {
+      "id": "bearings",
+      "why": "open with where things stand"
+    },
+    {
+      "id": "health-check",
+      "why": "see which services are up",
+      "on_demand": true
+    },
+    {
+      "id": "closure-audit",
+      "why": "check nothing is unpushed or running"
+    },
+    {
+      "id": "session-ritual-guide",
+      "why": "checklists for opening, closing and handover",
+      "on_demand": true
+    },
+    {
+      "id": "long-run-continuity",
+      "why": "resume after a break or limit"
+    },
+    {
+      "id": "weekly-review",
+      "why": "tidy notes and backlog weekly",
+      "on_demand": true
+    },
+    {
+      "id": "wrap-up",
+      "why": "record what the session taught"
+    },
+    {
+      "id": "session-log",
+      "why": "a short dated entry",
+      "on_demand": true
+    },
+    {
+      "id": "record-lessons",
+      "why": "avoid mistakes when recording work",
+      "on_demand": true
+    },
+    {
+      "id": "daily-log",
+      "why": "a dated journal across sessions",
+      "on_demand": true
+    },
+    {
+      "id": "progress-check",
+      "why": "a short status of what is left"
+    },
+    {
+      "id": "compact-carry",
+      "why": "keep what must survive a fresh chat"
+    },
+    {
+      "id": "handoff-notes",
+      "why": "one file for the next session",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

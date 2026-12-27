@@ -1,0 +1,12 @@
+{"schema": 1, "item": "token-drift-scan", "cases": [
+  {"id": "f1", "q": "scan the codebase for hardcoded colours and spacing that bypass our design tokens", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "buttons are slightly different shades of blue across screens and nobody knows why", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "set up a profile of our brand colours, fonts and logo rules", "expect": "not", "style": "near-miss", "competitor": "brand-profile"},
+  {"id": "f3", "q": "report every place where styles stray from the theme values, but change nothing", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "suggest a visual style for the landing page from a list of looks", "expect": "not", "style": "near-miss", "competitor": "visual-style-catalog"},
+  {"id": "f4", "q": "stray hex values audit", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "define a colour and spacing token set for a brand new app", "expect": "not", "style": "near-miss", "competitor": "brand-profile"},
+  {"id": "f5", "q": "Before the theme update I want to know which components still use raw pixel and colour values.", "expect": "find", "style": "goal"},
+  {"id": "f6", "q": "um can you check how many places in our CSS ignore the variables and just type the colour straight in", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "find design token violations in the stylesheets and list them", "expect": "find", "style": "direct"}
+]}

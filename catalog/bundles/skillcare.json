@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "id": "skillcare",
+  "title": "Skill care",
+  "summary": "Look after your skills: find work worth a skill, write it well, fix triggers, repair failures, merge overlaps and retire the unused.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": []
+  },
+  "members": [
+    {
+      "id": "workflow-interview",
+      "why": "find repeated work worth automating",
+      "on_demand": true
+    },
+    {
+      "id": "sop-from-process",
+      "why": "write a routine down first",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "skill-candidate-register",
+      "why": "ideas with an overlap verdict",
+      "on_demand": true
+    },
+    {
+      "id": "skill-writing-guide",
+      "why": "rules and a self-check for writing",
+      "on_demand": true
+    },
+    {
+      "id": "craft",
+      "why": "write the one missing skill or rule",
+      "on_demand": true
+    },
+    {
+      "id": "skill-promotion",
+      "why": "make a one-project skill reusable",
+      "on_demand": true
+    },
+    {
+      "id": "skill-proposal-review-checklist",
+      "why": "pass or fail a submitted skill",
+      "on_demand": true
+    },
+    {
+      "id": "update-review",
+      "why": "review an update against local edits"
+    },
+    {
+      "id": "source-adoption-rubric",
+      "why": "judge an outside pack first",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "harvest-skills",
+      "why": "decide if finished work earned a skill"
+    },
+    {
+      "id": "trigger-writing-rules",
+      "why": "fix when a skill fires",
+      "on_demand": true
+    },
+    {
+      "id": "skill-stocktake",
+      "why": "decide what to keep or remove"
+    },
+    {
+      "id": "skill-doctor",
+      "why": "find why skills collide"
+    },
+    {
+      "id": "skill-repair",
+      "why": "fix a skill from a real failure"
+    },
+    {
+      "id": "skill-estate-consolidation",
+      "why": "merge overlaps without losing rules",
+      "on_demand": true
+    },
+    {
+      "id": "skill-lifecycle-states",
+      "why": "draft, active and deprecated stages",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

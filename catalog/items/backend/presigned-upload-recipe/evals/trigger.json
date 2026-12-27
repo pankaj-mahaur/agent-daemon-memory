@@ -1,0 +1,12 @@
+{"schema": 1, "item": "presigned-upload-recipe", "cases": [
+  {"id": "f1", "q": "Let users send large videos straight from the browser to object storage with a signed URL.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Big file uploads time out because every byte goes through our API server.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "The browser console says CORS error when the page calls our API; find out why.", "expect": "not", "style": "near-miss", "competitor": "diagnose-fetch-failure"},
+  {"id": "f3", "q": "Stop paying server bandwidth for user attachments but still control who can upload what.", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "Move all the existing file paths in the database over to the new bucket layout.", "expect": "not", "style": "near-miss", "competitor": "data-backfill"},
+  {"id": "f4", "q": "Add a second kind of attachment that goes directly to the bucket, like the avatar one does.", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "direct to bucket uploads", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "Where should try and catch go when a storage call fails, and what should the user see?", "expect": "not", "style": "near-miss", "competitor": "error-handling-patterns"},
+  {"id": "f6", "q": "so users are uploading huge files and I want them to skip our backend and go right to storage", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Review our cloud setup for public buckets, loose permissions and leaked pipeline secrets.", "expect": "not", "style": "near-miss", "competitor": "cloud-infra-security-checklist"}
+]}

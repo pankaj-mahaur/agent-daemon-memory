@@ -1,0 +1,22 @@
+{"schema": 1, "item": "mutation-check-guards", "cases": [
+  {"id": "f1", "q": "I just added an ownership check on delete; prove the tests would notice if it were removed.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Our whole test suite is green but production still breaks; find the hollow tests across it.", "expect": "not", "style": "near-miss", "competitor": "test-harden"},
+  {"id": "f2", "q": "Break the signature verification on purpose and see whether anything turns red.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "This old billing module has no tests, write some before I touch it.", "expect": "not", "style": "near-miss", "competitor": "test-backfill"},
+  {"id": "f3", "q": "Someone commented out the quota limit last month and every test still passed.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Run every role and tenant combination against each route on our staging system.", "expect": "not", "style": "near-miss", "competitor": "api-authz-test-matrix"},
+  {"id": "f4", "q": "I want to be sure the consent gate really blocks before we rely on it.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "The feature is finished; is the changed code actually exercised by any test before I commit?", "expect": "not", "style": "near-miss", "competitor": "test-gap-sweep"},
+  {"id": "f5", "q": "is this permission check tested", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "Have one agent write the tests and another write the code for this pricing logic.", "expect": "not", "style": "near-miss", "competitor": "tdd-pair"},
+  {"id": "f6", "q": "um the token check I wrote can you like sabotage it and see if the tests catch it", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "A customer reported a rounding bug we fixed yesterday; add a test so it stays fixed.", "expect": "not", "style": "direct", "competitor": "regression-test-for-bug"},
+  {"id": "f7", "q": "While reviewing this change, tamper with the most dangerous safeguard yourself before approving the diff.", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "What are the ways a build step or health probe can report success when nothing ran?", "expect": "not", "style": "near-miss", "competitor": "checks-that-can-lie"},
+  {"id": "f8", "q": "The feature flag is supposed to hide the admin panel, but I doubt any test would fail if it didn't.", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "Decide what to count and which key to use before we write a rate limiter.", "expect": "not", "style": "near-miss", "competitor": "rate-limit-design"},
+  {"id": "f9", "q": "Verify that the input validation on the upload handler is covered by flipping its condition.", "expect": "find", "style": "direct"},
+  {"id": "n9", "q": "Audit the whole project for security holes and give me the findings by severity.", "expect": "not", "style": "paraphrase", "competitor": "security-audit"},
+  {"id": "f10", "q": "Before trusting our delete protection, disable it temporarily and confirm the suite complains.", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "A flaky integration test fails one run in five, track down why.", "expect": "not", "style": "near-miss", "competitor": "flake-hunt"}
+]}

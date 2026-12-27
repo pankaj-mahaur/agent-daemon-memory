@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "step-brief",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Give me a fill-in template for handing one step of our plan to a fresh agent",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Someone who has seen none of this conversation must carry out phase two, write it up so they can",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "The database part of the plan is for tomorrow, set down which paths may change, how to verify it and how to revert",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f4",
+   "q": "I want one self-contained work order for this stage, with exit conditions and what it depends on",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "The last agent I delegated a stage to edited files it was never meant to touch",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f6",
+   "q": "Helpers keep reporting a stage done although nobody ran a command that proves it",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f7",
+   "q": "Make each piece of the migration plan executable by a stranger with no extra context",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f8",
+   "q": "single plan step handover form",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f9",
+   "q": "uh can you write up step four so another agent can just do it, with the checks and how to undo it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f10",
+   "q": "Add a reusable document to the repo for describing one plan step with its files, tasks and verification",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Write the prompt for the builder subagent taking the parser part, with its scope and report format",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "part-brief"
+  },
+  {
+   "id": "n2",
+   "q": "I am about to spawn a builder session for one part, draft what I should paste into it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "part-brief"
+  },
+  {
+   "id": "n3",
+   "q": "This ticket is ready but will sit for weeks, record what whoever picks it up cold needs",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agent-brief"
+  },
+  {
+   "id": "n4",
+   "q": "Mark this issue ready and write the note an agent can act on months from now",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agent-brief"
+  },
+  {
+   "id": "n5",
+   "q": "I am stopping halfway, leave a file with the next step and decisions for whoever continues",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "handoff-notes"
+  },
+  {
+   "id": "n6",
+   "q": "Put the whole multi-month rewrite plan into one long document with all its phases",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "plan-file"
+  },
+  {
+   "id": "n7",
+   "q": "A short written plan for this tiny styling tweak is enough before you edit",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "plan-short"
+  },
+  {
+   "id": "n8",
+   "q": "Turn the approved requirements into tickets cut as thin end to end slices",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prd-to-issues"
+  },
+  {
+   "id": "n9",
+   "q": "Take this idea through every stage until the change is released",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "spec-to-ship"
+  },
+  {
+   "id": "n10",
+   "q": "We have talked the feature through, now write the requirements document",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "write-prd"
+  }
+ ]
+}

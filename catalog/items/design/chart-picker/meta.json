@@ -1,0 +1,91 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when asking what to draw: compare values, a trend, shares, a pie with too many slices, drop-off between steps, spread or flow. Gives the pick, its limits and an accessible fallback.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "chart-picker",
+  "keywords": [
+    "chart",
+    "graph",
+    "which visual",
+    "pie chart",
+    "bar chart",
+    "funnel",
+    "drop-off",
+    "data visualisation"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "slide-deck"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "laying out a whole slide deck",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "06b6d198"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "visual-reference",
+  "summary": "Which chart, diagram or visual fits your data and question. Use when showing numbers as a picture.",
+  "tags": {
+    "field": [
+      "design",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Chart picker: which chart or diagram",
+  "use_when": [
+    "you want to know what chart, diagram or visual to draw for readers to compare values, see a trend or a share of a whole",
+    "a pie or other chart is unreadable, crowded or not accessible and you need something else instead",
+    "you need to show a flow, such as users dropping off between steps, a spread or a relationship"
+  ],
+  "version": 1
+}

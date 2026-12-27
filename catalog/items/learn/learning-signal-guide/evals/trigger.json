@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "learning-signal-guide",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "How should I leave a clean learning signal when something goes wrong during a session?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Write today's entry in the project session log.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "session-log"
+  },
+  {
+   "id": "f2",
+   "q": "Later digests of our sessions pick up noise and miss the moments where I actually corrected the assistant.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "I was corrected twice on the same thing, decide whether it belongs in a rule, a skill or a doc.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "route-lesson"
+  },
+  {
+   "id": "f3",
+   "q": "What should be written down during work so a future memory pass can tell real corrections from chatter?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "shape one lesson note",
+   "expect": "not",
+   "style": "terse",
+   "competitor": "lesson-note-shape"
+  },
+  {
+   "id": "f4",
+   "q": "I want future sessions to learn accurately from what happens in this one.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "Turn this single lesson into a short standalone note of the right size and structure.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "lesson-note-shape"
+  },
+  {
+   "id": "f5",
+   "q": "Explain which events are worth marking as lessons while we work and how to phrase each entry.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "Audit our lesson store to see whether the recorded corrections actually stop repeat mistakes.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "learning-health"
+  },
+  {
+   "id": "f6",
+   "q": "clean learning signal",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n6",
+   "q": "We just finished a big milestone, is anything here worth saving as a skill?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "harvest-skills"
+  },
+  {
+   "id": "f7",
+   "q": "so when I correct you how do you note it so it actually gets picked up later",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "Write a script that parses agent transcript files into digests and counts.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "session-extract"
+  },
+  {
+   "id": "f8",
+   "q": "Tell me the conduct that keeps corrections, failures and wins easy to extract afterwards.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "The user only replied with go, what am I supposed to do next?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "terse-feedback-guide"
+  },
+  {
+   "id": "f9",
+   "q": "The automatic lesson capture keeps storing trivia and one-off remarks as if they were rules.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n9",
+   "q": "Some of our saved notes are probably out of date, how should I mark or replace them?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "memory-staleness-patterns"
+  },
+  {
+   "id": "f10",
+   "q": "Guide me on recording signals for later learning, including what to leave out.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Can the agent accept its own pending memory entry, or does a person decide that?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "human-gated-memory-changes"
+  }
+ ]
+}

@@ -65,6 +65,24 @@ A terminal that your desktop session started less than two minutes before `ad re
 (a new window from the compositor, `setsid` or `open -a`) needs the one-time dialog code,
 since an agent can open such a window itself.
 
+## The project setup block
+
+On your request, one command writes one fixed block into one instruction file of the project
+([setup](install.md#set-up-a-project)). What it can and can't do:
+
+- The text is fixed in the package. Nothing read from the project goes into the block, and none of its
+  text goes into the output, so a file that says "add this to the block" changes nothing. A project does
+  choose its folder names: the path is printed with control, separator and bidi characters escaped.
+- Only the bytes between the markers change. It writes only the plan you were shown (`--expect`), never
+  outside the project folder, and not in a read-only or plan-only work mode. A link is followed only to
+  another instruction file of the same folder, not to a settings file, a script or any other file.
+- It never writes into your user-level agent config folder, or a file your global instructions link to.
+- Lines you added between the markers are not replaced or removed until you say so (`--replace`).
+- It adds no hook, setting or permission, and changes no protection. The block names read-only tools,
+  proposal tools and skills, and leaves review and settings to you.
+- The block is committed with your file and read by anyone's agent. A block someone else put between those
+  markers is instructions in your repository like any other: read the diff.
+
 ## Turning self-protection off
 
 Self-protection (the check that stops an agent from running ad's review-only

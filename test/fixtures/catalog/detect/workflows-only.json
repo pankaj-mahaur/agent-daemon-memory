@@ -1,0 +1,14 @@
+{
+  "about": "implies: workflows bring GitHub, git and its CLI",
+  "files": {
+    ".github/workflows/lint.yml": "\n"
+  },
+  "expect": {
+    "stack": ["gh-cli","git","github","github-actions"],
+    "field": [],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline"]
+  }
+}

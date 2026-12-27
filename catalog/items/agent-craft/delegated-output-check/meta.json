@@ -1,0 +1,94 @@
+{
+  "also": [],
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a subagent or another agent says it fixed something, tests pass, or quotes code or a bug. Treat each claim as unproven and check it is true at the source before you act or tell the user.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "delegated-output-check",
+  "keywords": [
+    "subagent report",
+    "verify what the subagent says",
+    "make sure it is actually true",
+    "background worker claims",
+    "another agent said it is done",
+    "double check claims",
+    "says tests pass",
+    "hallucinated finding",
+    "did the agent really do it",
+    "check before edit"
+  ],
+  "kind": "rule",
+  "links": {},
+  "needs": [
+    "subagents"
+  ],
+  "not_for": [
+    {
+      "text": "writing the brief for a helper",
+      "use": "delegation-brief"
+    },
+    {
+      "text": "trying to break a claim by running attacks on it",
+      "use": "claim-breaker"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "17af574e"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "delegation",
+  "summary": "Verify what a subagent or helper claims. Use when about to act on it or repeat it.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Check what a helper reports",
+  "use_when": [
+    "a subagent says it fixed the failing tests and you must make sure that is true before telling the user",
+    "a background worker claims it edited files, or quotes code you cannot find, and you want that confirmed before relying on it",
+    "a subagent reports a bug at a line and you are about to edit that file",
+    "the reviewer or explorer agent came back with findings and you want to know if they are real"
+  ],
+  "version": 1
+}

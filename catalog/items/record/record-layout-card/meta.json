@@ -1,0 +1,89 @@
+{
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when nobody has written where session notes, handoffs, status, decisions, changelog or backlog files should be saved. A short card: folder path, committed or kept private, who writes, who reads.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "record-layout-card",
+  "keywords": [
+    "where to save notes",
+    "which folder files go in",
+    "private or committed",
+    "keep notes out of the repo",
+    "handoff location",
+    "session log folder",
+    "record locations"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "mapping which document describes which code",
+      "use": "doc-map"
+    },
+    {
+      "text": "format, naming and approval rules for records",
+      "use": "conventions-card"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "3c008904"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "conventions-card",
+      "note": "use for format, naming and approval rules"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "docs",
+  "summary": "Which folder notes and records go in. Use when nobody knows. Not for rules, use conventions-card.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Record layout card",
+  "use_when": [
+    "notes and handoffs keep being saved in random folders and nobody knows where they belong",
+    "you want to agree which folder each kind of file goes in and which ones are never committed or shared",
+    "private notes or session logs ended up in the public repository",
+    "someone asks where a note, decision or handoff should be saved, or wants those places set up"
+  ],
+  "version": 1
+}

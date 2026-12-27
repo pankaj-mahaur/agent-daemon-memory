@@ -1,0 +1,14 @@
+{"schema": 1, "item": "design-options-compare-kit", "cases": [
+  {"id": "f1", "q": "give me a page that puts the mockups next to each other and records which one won", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "three looks are already built, I need a layout to present their screenshots to the decider", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "design three new directions for our landing page from scratch", "expect": "not", "style": "near-miss", "competitor": "design-options"},
+  {"id": "f3", "q": "we chose a design last month and nobody remembers why the other two lost", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "so that my manager can pick a concept in one sitting, lay the finished ones out fairly", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "mockup comparison page skeleton", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "um I have the two designs done, can you just write up the comparison with a recommendation", "expect": "find", "style": "dictated"},
+  {"id": "n2", "q": "the settings screen looks dated and we have no idea what else it could look like", "expect": "not", "style": "near-miss", "competitor": "design-options"},
+  {"id": "f7", "q": "a verdict template for a round of visual concepts, same fields for every one", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "come up with some fresh concepts for the checkout screen and build them", "expect": "not", "style": "near-miss", "competitor": "design-options"},
+  {"id": "f8", "q": "fill in a side by side review document for the finished hero designs, with criteria fixed up front", "expect": "find", "style": "direct"},
+  {"id": "n4", "q": "our last proposal was rejected, we need new looks to choose from", "expect": "not", "style": "near-miss", "competitor": "design-options"}
+]}

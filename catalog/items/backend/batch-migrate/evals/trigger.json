@@ -1,0 +1,16 @@
+{"schema": 1, "item": "batch-migrate", "cases": [
+  {"id": "f1", "q": "Rename the fetchUser helper to loadAccount across about a dozen files in this repo.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I want every caller moved off the deprecated logger to the new one in one controlled pass.", "expect": "find", "style": "goal"},
+  {"id": "f3", "q": "The same mechanical swap has to happen in fifteen modules, split it up and check each one.", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "codemod twenty files", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "Add a non-null column to the orders table and backfill it without breaking the running app.", "expect": "not", "style": "near-miss", "competitor": "schema-change"},
+  {"id": "f5", "q": "The library upgrade removed a function and now nine files fail to compile with the same error.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "This one module has grown into a tangle, reshape its structure without changing what it does.", "expect": "not", "style": "near-miss", "competitor": "refactor"},
+  {"id": "f6", "q": "so there is this old import path and it is all over like ten files, can you switch them all to the new one", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "Replace the old date library calls with the new API everywhere, one example shows the pattern for all.", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "I have twenty product descriptions that all need to follow the same house standard.", "expect": "not", "style": "near-miss", "competitor": "batch-units"},
+  {"id": "n4", "q": "We need to replace the legacy billing service piece by piece while it stays live.", "expect": "not", "style": "near-miss", "competitor": "strangler-migration"},
+  {"id": "f8", "q": "Apply one identical API signature change to all the route handlers, roughly eight of them.", "expect": "find", "style": "direct"},
+  {"id": "n5", "q": "A field is turning from a number into a string, trace every writer and reader of it.", "expect": "not", "style": "near-miss", "competitor": "contract-change"},
+  {"id": "f9", "q": "Get the removed config option replaced in all services files with proof that none is left over.", "expect": "find", "style": "goal"}
+]}

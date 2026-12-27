@@ -1,0 +1,90 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a project's missing pieces (knowledge, checks, tools) need one ranked list: what is missing, proof, how to close it, what it is worth, what was decided. Nothing gets forgotten.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "gap-register",
+  "keywords": [
+    "gap register",
+    "gap list",
+    "what is still missing",
+    "missing pieces",
+    "rank the gaps",
+    "which gap first",
+    "keep track of gaps",
+    "gap analysis",
+    "missing checks",
+    "missing tools",
+    "declined with a reason",
+    "top five"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "the method for studying a project to find its gaps",
+      "use": null
+    },
+    {
+      "text": "writing up a single defect",
+      "use": "bug-report"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "39ec4e4d"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "find",
+  "summary": "A ranked list of what a project is still missing. Use when gaps must be written down and decided.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Gap register: what the project is still missing",
+  "use_when": [
+    "you keep noticing things the project lacks and want them written down in one list",
+    "an audit or search turned up missing pieces and you must decide which to fix first",
+    "before a release or launch you need to see what is still missing",
+    "you want to look up later why a missing check or tool was added, parked or declined"
+  ],
+  "version": 1
+}

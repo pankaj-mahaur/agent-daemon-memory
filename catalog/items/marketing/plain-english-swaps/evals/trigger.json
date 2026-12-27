@@ -1,0 +1,14 @@
+{"schema": 1, "item": "plain-english-swaps", "cases": [
+  {"id": "f1", "q": "Give me plain English replacements for stiff words like utilise and commence.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "This paragraph sounds like a legal letter and I want it to read like a person wrote it, word by word.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Which phrases and rhythm habits make my blog post sound like filler written on autopilot?", "expect": "not", "style": "near-miss", "competitor": "prose-check"},
+  {"id": "f3", "q": "Is there a shorter way to say in order to, at this point in time and due to the fact that?", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Read my whole draft as a second reader and tell me whether it gets the audience to act.", "expect": "not", "style": "near-miss", "competitor": "copy-editor"},
+  {"id": "f4", "q": "simpler word list", "expect": "find", "style": "terse"},
+  {"id": "f5", "q": "I want our help page to be easy for readers whose first language is not English, starting with the vocabulary.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "How should I lay out a status message to the client so the decision I need comes first?", "expect": "not", "style": "near-miss", "competitor": "message-shapes"},
+  {"id": "f6", "q": "um what can i say instead of leverage it keeps popping up in my writing and it sounds so corporate", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "Which wordy constructions can I just delete, and which simpler substitutes would change the meaning?", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Pick me a headline formula for the top of our product page.", "expect": "not", "style": "near-miss", "competitor": "landing-page-build"},
+  {"id": "f8", "q": "Shorter alternatives for formal verbs.", "expect": "find", "style": "direct"}
+]}

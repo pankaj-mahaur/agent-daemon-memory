@@ -1,0 +1,92 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you are stuck on how to get users or leads and want marketing ideas. Picks five tactics that fit your business, stage, budget and hours, each with a first step and a measure.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "tactic-picker",
+  "keywords": [
+    "marketing ideas",
+    "growth",
+    "get users",
+    "leads",
+    "low budget",
+    "what to try"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "tactics-by-category"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "detailed planning of a paid campaign",
+      "use": "ad-campaign"
+    },
+    {
+      "text": "positioning work or writing the copy",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "474d64a4"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "ad-campaign",
+      "note": "use when paid ads are already chosen and need a campaign plan"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "positioning-and-launch",
+  "summary": "Pick five marketing tactics that fit the business. Use when growth ideas are needed. Not for planning paid ads, use ad-campaign.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Tactic picker",
+  "use_when": [
+    "you are stuck on how to get users or leads and ask what marketing to try",
+    "you want marketing or growth ideas that fit a small budget or few hours"
+  ],
+  "version": 1
+}

@@ -1,0 +1,108 @@
+{
+ "schema": 1,
+ "item": "cro-surface-checklists",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "checklist for improving conversion on our signup screen",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "people open the registration form and leave halfway through",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n1",
+   "q": "run a full conversion audit of our site and give me a ranked report",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "cro-audit"
+  },
+  {
+   "id": "f3",
+   "q": "I want more of the people who see our upgrade screen to actually pay",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "popup review checklist",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f5",
+   "q": "okay so can you tell me what to look at on the onboarding screens because new users just drop off",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "find which step between visit and purchase is losing the most people",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "funnel-diagnosis"
+  },
+  {
+   "id": "f6",
+   "q": "what should I inspect on a lead capture form to get more completions",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f7",
+   "q": "quick list of things to verify on a paywall before we ship it",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "design an A/B test for the new signup button with sample size and stop rule",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "experiment-plan"
+  },
+  {
+   "id": "f8",
+   "q": "new accounts get created but users never reach the first useful action",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "what offers and reasons can we show someone who clicks cancel subscription",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "cancel-flow-patterns"
+  },
+  {
+   "id": "f9",
+   "q": "conversion checks for a single page where visitors should click one button",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f10",
+   "q": "page, form and popup conversion checklists",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n5",
+   "q": "make sure our upgrade prompt does not trick or pressure people",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "dark-pattern-guard"
+  },
+  {
+   "id": "n6",
+   "q": "keep iterating on the checkout page, measure each change and repeat until the rate improves",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "cro-loop"
+  }
+ ]
+}

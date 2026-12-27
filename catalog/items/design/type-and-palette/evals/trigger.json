@@ -1,0 +1,12 @@
+{"schema": 1, "item": "type-and-palette", "cases": [
+  {"id": "f1", "q": "Pick fonts and colours for a meal planning app aimed at busy parents, warm but not childish.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Our light grey on blue buttons fail the contrast checker and there is no dark mode, sort out the colour scheme and typefaces.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "I want the booking site for a physiotherapy clinic to feel calm and trustworthy, what should the text and colours look like?", "expect": "find", "style": "goal"},
+  {"id": "f4", "q": "We chose a typeface because it looked nice and now Polish accented letters fall back to another one, choose the type again properly.", "expect": "find", "style": "symptom"},
+  {"id": "f5", "q": "font and colour scheme for fintech", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "so um i have this gardening newsletter and it needs like a look you know which lettering and which shades to use readers are mostly older", "expect": "find", "style": "dictated"},
+  {"id": "n1", "q": "Create a complete identity for my new bakery: directions to choose from, voice, a guidelines document and tokens.", "expect": "not", "style": "near-miss", "competitor": "brand-kit"},
+  {"id": "n2", "q": "Just give me a few open licensed heading and body pairs with a bookish mood for a poster.", "expect": "not", "style": "near-miss", "competitor": "font-pairings"},
+  {"id": "n3", "q": "Colours and spacing are hard-coded everywhere in the codebase, turn our brand guide into layered token files and a specimen page.", "expect": "not", "style": "near-miss", "competitor": "token-system"},
+  {"id": "n4", "q": "The variable font I added makes headings look narrow and the bold looks fake.", "expect": "not", "style": "near-miss", "competitor": "variable-font-audit"}
+]}

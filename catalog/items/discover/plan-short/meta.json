@@ -1,0 +1,99 @@
+{
+  "also": [],
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you want a short written plan of a small fix or tweak before it is made: what you intend to modify, which files and how it gets checked, on one page you can read and approve quickly.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "plan-short",
+  "keywords": [
+    "short plan template",
+    "quick plan for a fix",
+    "one page plan",
+    "plan summary",
+    "outline a small change",
+    "which files will be touched",
+    "single sheet sketch",
+    "before you code",
+    "what will you change",
+    "approve first"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "plan-file"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "work over several sessions or shipped in parts",
+      "use": "plan-file"
+    },
+    {
+      "text": "recording a part that is already finished",
+      "use": "part-completion"
+    },
+    {
+      "text": "checking or ordering an existing multi-step plan",
+      "use": "planning-method"
+    }
+  ],
+  "params": [
+    "test command",
+    "default branch"
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "1377b4c7"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "planning",
+  "summary": "Compact one-page plan of a small change before it is made. Use when it needs a yes.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Short plan for a small change",
+  "use_when": [
+    "someone asks for a quick plan or a compact summary of an intended change, fix or modification before it is made",
+    "you want to be told briefly what will change before any code is edited",
+    "you want to read in two minutes what will be modified and how it will be checked",
+    "a short list of requested fixes must be answered item by item before work"
+  ],
+  "version": 1
+}

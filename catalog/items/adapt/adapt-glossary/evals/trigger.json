@@ -1,0 +1,14 @@
+{"schema": 1, "item": "adapt-glossary", "cases": [
+  {"id": "f1", "q": "what is the difference between a kit and a bundle when I set this catalog up for my repo", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "I keep saying overlay and the assistant edits the wrong file, there seem to be two things with that name", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "pick the few catalog items my repository should enable and show each with its proof", "expect": "not", "style": "near-miss", "competitor": "kit-card"},
+  {"id": "f3", "q": "define add-on, preset, learning and rule as they are used when tailoring catalog items to a project", "expect": "find", "style": "direct"},
+  {"id": "f4", "q": "I want my team to use the same words when we talk about customising the catalog for our project", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "give me a place to log which catalog items we changed locally and which version they came from", "expect": "not", "style": "near-miss", "competitor": "adapt-ledger"},
+  {"id": "f5", "q": "preset vs bundle vs kit", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "write one standing instruction line so the agent always runs the linter first", "expect": "not", "style": "near-miss", "competitor": "instruction-file"},
+  {"id": "f6", "q": "should this note about a mistake we made be filed as a rule or as a learning, what separates them", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "what states does a skill move through from first proposal until it is retired", "expect": "not", "style": "near-miss", "competitor": "skill-lifecycle-states"},
+  {"id": "f7", "q": "okay so um what does profile mean here because I think it is being used for two different things", "expect": "find", "style": "dictated"},
+  {"id": "n5", "q": "write up this bug we hit as a short lesson with its symptom, cause and fix", "expect": "not", "style": "direct", "competitor": "lesson-note-shape"}
+]}

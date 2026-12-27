@@ -1,0 +1,87 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when asked to audit, review, inspect or just look at code, settings or a system without changing or fixing anything. Reports the problems found; fixes wait until you ask for them.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "read-only-audit-mode",
+  "keywords": [
+    "read only",
+    "audit only",
+    "do not change anything",
+    "dont touch anything",
+    "just look",
+    "do not fix yet",
+    "report only",
+    "working tree untouched",
+    "inspect without modifying",
+    "review without editing"
+  ],
+  "kind": "rule",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "adding missing tests to the code",
+      "use": "test-harden"
+    },
+    {
+      "text": "working through an agreed list of fixes",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "0536686e"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "verification",
+  "summary": "Audit a repository, config or codebase and report only, changing no file. Use when edits are off.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Read-only audit mode",
+  "use_when": [
+    "you want to audit a repository or config but do not want any file changed",
+    "you say just look and tell me the problems, do not fix or modify anything yet",
+    "a review must not turn into editing or rewriting files partway through"
+  ],
+  "version": 1
+}

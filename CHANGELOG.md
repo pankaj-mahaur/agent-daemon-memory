@@ -1,6 +1,101 @@
 # Changelog
 
-## Unreleased
+## 3.6.0-beta.1 (beta)
+
+A beta with no promises: the item catalog, with 665 items (skills, presets, workflows, templates, agents, rules,
+references and learnings) and 66 bundles. More items follow in later releases.
+
+- **Install catalog items, from your own terminal.** `catalog plan` shows what would be written and
+  `catalog install|uninstall|update|pin|unpin` write it: each prints its plan first, has `--dry-run`, and
+  refuses an agent's shell or a pipe with the command for you to type. An update never overwrites a file
+  you changed. `catalog status|verify|doctor` read what is installed, the wrap-up brief names installs
+  that drifted, and the typed `catalog-install` skill plans with you. No install writes a hook, a
+  setting, a script or a tool grant ([catalog](docs/catalog.md#install-update-and-uninstall)).
+- **Catalog search finds the right item more often.** It knows some 2,000 everyday near words and
+  phrases such as "go live", reads what
+  other items say an item is for, and weighs each field by its own length ([catalog](docs/catalog.md)).
+  It also learns from example questions written for each item, which no answer shows, and words that stand
+  near each other in your request count more where an item has them near each other too.
+  A request it has nothing for gets "no confident match" in a large catalog too: words no item knows count
+  against an answer.
+- **No links to catalog items that are still to come.** Such an item is not offered as a neighbour, a link or an
+  install; where a text points to it, you read its title and "not in the catalog yet"
+  ([catalog](docs/catalog.md#planned-items)).
+- An item may ship when search shows it among the first five answers to the requests it is for; the first two stay
+  the aim ([catalog](docs/catalog.md#search-quality)).
+- **Catalog search is in beta.** A prerelease may ship with search a little under the bar for a stable release: the
+  right item first at least 66% of the time and among the first five 85%, where a stable release needs 70% and 90%. The
+  release check says what is still missing ([catalog](docs/catalog.md#search-quality)).
+- At most six items may ship although search misses them too often. Each is listed with its reason in
+  `catalog/eval-exempt.json`, and must go from the list once it passes ([catalog](docs/catalog.md#search-quality)).
+- A bundle's on-demand members are shown with it and named in the plan, but not installed with it. Install one by
+  its id. Copies you have stay ([catalog](docs/catalog.md#detection-and-bundles)).
+- **Make a catalog item yours.** `catalog adapt <id>` writes your own copy of a skill for one project,
+  from the shipped text or your draft, and no update writes over it. `catalog use <id>` prints a
+  template or rule, or creates it as a new file under `docs/`. Both write only from your own terminal
+  ([catalog](docs/catalog.md#your-own-copies-templates-and-rules)).
+- **See what gets used.** A local log keeps shipped item ids and counts, never your words or paths, and
+  `catalog stats` shows items never used and searches with no confident match. `evolve.log=off` turns it
+  off ([catalog](docs/catalog.md#usage-log)).
+- Secret redaction knows RunPod API keys (`rpa_...`).
+- Seed lessons of a catalog `learning` item become one note per table row in a file for
+  `learnings import`, waiting for your review.
+- The project setup block has one more line, for `catalog adapt` and `catalog use`.
+- **Wrap-up can offer a catalog item.** A new-skill draft that repeats a reviewed item becomes a
+  `catalog-adopt` proposal (a closer draft is only told the item's name), a new doc may name a `template` whose
+  headings it keeps, and `rule-retire` takes out a rule line the loop added (flagged when one of your skills depends on
+  it). Each waits for your review
+  ([session end](docs/session-end.md#a-catalog-item-instead-of-a-new-skill)).
+- `install --catalog` writes `--packs catalog` into the memory server's entry (every host with an
+  installer entry), `--no-catalog` takes it out, a re-install keeps it, and `doctor` names a flag that
+  was removed by hand ([install](docs/install.md#the-catalogs-tools-optional)).
+- The security pack's `security-advisory-triage` description now also names a hacked package and asks whether
+  your projects and servers are affected or vulnerable.
+- **Set up a project with one sentence.** With the Claude Code plugin, tell your agent "set up the
+  agent-daemon-memory plugin": it shows a short block and adds it to the project's `CLAUDE.md`, saying
+  when to search memory, plan, verify and wrap up, for the features you have. The same sentence updates
+  it; ask to remove it any time. Only the bytes between its markers change, lines you added there go only
+  if you say so, and your user-level instruction folders are never written. `packs project-setup` shows
+  the block without writing, `packs project-apply` writes it ([install](docs/install.md#set-up-a-project)).
+- `doctor` shows the block's state (`project.block`) and `uninstall` says where a block stays.
+- The memory skill's description starts with the setup request and no longer lists the tool names. The
+  setup section ships in the Claude Code plugin only.
+- A rule accepted from a wrap-up is now placed before a marked block that follows its section, not after
+  it. `stripManaged` also strips the setup block.
+- Catalog, read side (nothing in it is reviewed yet, so it lists and finds nothing): `catalog/` holds the 36 content pack items with a build and a check, and the npm package and the host plugin trees carry the built data. New: `catalog start|find|show|browse|list` (read-only), `catalog detect|suggest|profile` (what your project is built with, the bundles that fit and the command you would type), four read-only MCP tools that are off unless you set `packs config catalog.serve=on` (or start the server with `--packs catalog`), the `catalog-guide` skill the agent may pick and the typed `catalog-find`, and a line for it in the project block. The default tool list is unchanged. See [docs/catalog.md](docs/catalog.md).
+- The catalog's search index and item text ship gzip-compressed (`postings.json.gz`,
+  `shards/<category>.jsonl.gz`), which takes about three quarters off the disk size. The caps are 8 MiB on
+  disk and 16 MiB unpacked, and a damaged or oversized compressed file is refused
+  ([shipped files](docs/catalog.md#shipped-files)).
+- Catalog safety checks: every invisible code point is refused, so are more spellings of the served
+  item's header and frame and a line break in an agent item's `tools` or `model`, and the release check
+  compares the router's grep files with a rebuild.
+- Self-protection now stops an agent from running `packs off`, a loosening `packs config`,
+  `packs handoff rm|config` and `packs map accept|adopt`, and judges the `packs`, `report` and `catalog`
+  scripts of a plugin or the package as those commands, so `report --purge` cannot go round it
+  ([self-protection](docs/rules.md#self-protection)).
+- Fix: on Windows, self-protection missed a protected folder in a Bash path put together from `~` and parts.
+- API version 3: `createMemory().catalog` has the read functions `detect`, `recommend`, `bundles`, `search`, `list`, `plan` and `status`, and `install`, which only your own terminal passes ([docs/api.md](docs/api.md)).
+- The personal-content lint also reads `catalog/` and `.jsonl`, `.tsv` and `.txt` files, finds a private term inside a hyphen, underscore, camelCase or otherwise joined name, and keeps the `catalog-` prefix for the catalog's own skills.
+- The preview packs' 25 typed recipes now end by handing lessons to wrap-up.
+- Fix: the work-mode section of the preview packs' presets showed a template expression where the five work modes belong.
+- Catalog quality checks: trigger sets for every item, a steal check, a check that a changed description
+  keeps the words of its item's requests, and a query bank with fixed gates
+  (`scripts/catalog-eval.mjs`, a step of `ci:local` and of the nightly run), a collision check, canary
+  renders, size caps, third-party notices with a [credits page](docs/catalog-credits.md), and a release
+  check that refuses unreviewed, unattested or unmeasured content
+  ([catalog](docs/catalog.md#search-quality)).
+- Catalog items added (36, the content pack items, same ids): agent-craft: bake-off, nudge-loop;
+  build: refactor, safe-scripted-edits, spike, tidy; debug: incident; discover: adopt-repo,
+  backlog-grooming, competitor-teardown, recon, research; frontend: figma-page, ui-build; record:
+  bearings, docs-update, long-run-continuity, session-docs-sync, wrap-up; review: audit-sweep,
+  final-review; security: security-advisory-triage, web-app-security-patterns; ship: commit-ship,
+  git-accident-recovery, git-etiquette, preview-share, server-change, server-ops-safety, ship-it,
+  spend-guard, worktree-lifecycle; workspace: windows-safe-commands; writing: layman-debrief,
+  progress-check, stakeholder-message.
+- Catalog items added (629) and changed (the 36 above, each with a newer text than its pack; the packs keep
+  theirs), in 22 categories, and 63 bundles beside the first three. The query bank grows with them to 2,216
+  rows. The sub `marketing/conversion-and-analytics`, which no item uses, is gone.
 
 ## 3.5.1
 

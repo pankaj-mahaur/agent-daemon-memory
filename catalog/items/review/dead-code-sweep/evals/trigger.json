@@ -1,0 +1,22 @@
+{"schema": 1, "item": "dead-code-sweep", "cases": [
+    {"id": "f1", "q": "This whole package has years of leftovers; go through it pass by pass and remove what nothing uses.", "expect": "find", "style": "paraphrase"},
+    {"id": "f2", "q": "After ripping out the old billing system we have a long list of suspect files and nobody dares delete them.", "expect": "find", "style": "symptom"},
+    {"id": "n1", "q": "Just a quick look at this one file: is anything in it unused?", "expect": "not", "style": "near-miss", "competitor": "dead-code-review"},
+    {"id": "f3", "q": "repo-wide dead weight removal, multiple passes", "expect": "find", "style": "terse"},
+    {"id": "f4", "q": "I want the app area slimmed down so that only code something still reaches is left.", "expect": "find", "style": "goal"},
+    {"id": "n2", "q": "The code is all in use but the modules are tangled; restructure them and rename across the codebase.", "expect": "not", "style": "near-miss", "competitor": "refactor"},
+    {"id": "f5", "q": "okay we finished the framework migration and there's junk everywhere, can you do a proper clear out of the whole repo", "expect": "find", "style": "dictated"},
+    {"id": "n3", "q": "Tidy up what I just wrote today now that it behaves, leftover logs and temporary branches in the code.", "expect": "not", "style": "near-miss", "competitor": "cleanup-pass"},
+    {"id": "f6", "q": "Do a full purge of orphaned exports, assets and packages across the web client.", "expect": "find", "style": "direct"},
+    {"id": "n4", "q": "Plan what we should restructure first, since small changes keep touching many files.", "expect": "not", "style": "near-miss", "competitor": "architecture-review"},
+    {"id": "f7", "q": "Search results in our project keep landing in modules that turn out to be abandoned, all over the place.", "expect": "find", "style": "symptom"},
+    {"id": "n5", "q": "List the packages we depend on that have known vulnerabilities or odd licences.", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+    {"id": "f8", "q": "The build keeps getting heavier and half the folders look like nothing has touched them since a rewrite.", "expect": "find", "style": "symptom"},
+    {"id": "n6", "q": "The feature works now; strip the temporary logging and commented attempts from my diff.", "expect": "not", "style": "near-miss", "competitor": "cleanup-pass"},
+    {"id": "f9", "q": "Hunt down everything abandoned across this application and take it out in organised rounds.", "expect": "find", "style": "paraphrase"},
+    {"id": "n7", "q": "Are any stylesheets in this single folder unused? Just check and tell me.", "expect": "not", "style": "near-miss", "competitor": "dead-code-review"},
+    {"id": "n8", "q": "Split the giant service file into modules without changing behaviour.", "expect": "not", "style": "near-miss", "competitor": "refactor"},
+    {"id": "f10", "q": "Get the codebase rid of its accumulated dead material after the big removal.", "expect": "find", "style": "paraphrase"},
+    {"id": "n9", "q": "Before the release, audit all documentation against what the product does.", "expect": "not", "style": "paraphrase", "competitor": "docs-audit"},
+    {"id": "n10", "q": "Is it safe to launch this product next week?", "expect": "not", "style": "direct", "competitor": "readiness-audit"}
+]}

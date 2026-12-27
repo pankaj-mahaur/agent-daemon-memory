@@ -1,0 +1,100 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a live system, site or legacy app must be rebuilt or re-platformed without taking it offline. Moves one section at a time behind a facade, with a toggle back and removal of the old path.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "strangler-migration",
+  "keywords": [
+    "replace a legacy system",
+    "rebuild section by section",
+    "without taking it offline",
+    "re-platform",
+    "replace it in pieces",
+    "switch everything at once",
+    "incremental rewrite",
+    "old and new side by side",
+    "move traffic gradually",
+    "strangler",
+    "facade",
+    "cutover"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "deciding the shape of the new code",
+      "use": "ports-and-adapters"
+    },
+    {
+      "text": "a change that ships and reverts in one release",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "53172f33"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "ports-and-adapters",
+      "note": "use for the shape of the new code"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "refactor-and-migrate",
+  "summary": "Replace a live system piece by piece. Use when switching all at once is too risky. Not for the target design, use ports-and-adapters.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Strangler migration",
+  "use_when": [
+    "a legacy system cannot go down but has to be replaced or re-platformed, and you ask how to start",
+    "you want to rebuild a site section by section without taking it offline",
+    "a new version built on a long branch looks too dangerous to switch over at once",
+    "the old checkout or other live part must be replaced while customers keep using it"
+  ],
+  "version": 1
+}

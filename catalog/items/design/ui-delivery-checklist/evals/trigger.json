@@ -1,0 +1,22 @@
+{"schema": 1, "item": "ui-delivery-checklist", "cases": [
+  {"id": "f1", "q": "I just finished the new filter panel, what should I verify before saying it is done", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "review the paywall screen for pushy countdowns and unclear renewal terms", "expect": "not", "style": "near-miss", "competitor": "trust-critical-ui"},
+  {"id": "f2", "q": "last pass over a front end change before it gets merged", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "people hesitate at the step that asks them to upload their passport, redesign it", "expect": "not", "style": "near-miss", "competitor": "trust-critical-ui"},
+  {"id": "f3", "q": "I keep saying the screen is finished and then someone finds it breaks with an empty list", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "how should the checkout show fees and totals so nobody feels tricked", "expect": "not", "style": "near-miss", "competitor": "trust-critical-ui"},
+  {"id": "f4", "q": "make sure this component change is accessible, works and fits before I report back", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "we show lab results to patients, how do we present them honestly", "expect": "not", "style": "near-miss", "competitor": "trust-critical-ui"},
+  {"id": "f5", "q": "pre-merge checks for UI", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "consent wording for collecting date of birth and health answers", "expect": "not", "style": "near-miss", "competitor": "trust-critical-ui"},
+  {"id": "f6", "q": "okay um the edit form is built, run me through what to check before I tell them it's ready", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "design the pricing page so the free trial and what happens after are clear", "expect": "not", "style": "near-miss", "competitor": "trust-critical-ui"},
+  {"id": "f7", "q": "reviewing a teammate's pull request that changes a page, which problems should block it", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "our signup asks for income details and users do not trust it", "expect": "not", "style": "near-miss", "competitor": "trust-critical-ui"},
+  {"id": "f8", "q": "it looked fine on my screen but keyboard users cannot get through the dialog I shipped, what did I forget to check", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "subscription screen", "expect": "not", "style": "terse", "competitor": "trust-critical-ui"},
+  {"id": "f9", "q": "sort what is wrong with my new screen by severity before I hand it over", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "um the page claims a match score about each person, can you check how we show that", "expect": "not", "style": "dictated", "competitor": "trust-critical-ui"},
+  {"id": "f10", "q": "done criteria for a visual change to a web app", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "I want buyers to trust the screen where they enter their card number", "expect": "not", "style": "near-miss", "competitor": "trust-critical-ui"}
+]}

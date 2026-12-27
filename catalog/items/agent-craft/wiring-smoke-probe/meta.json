@@ -1,0 +1,85 @@
+{
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a skill or hook did not trigger, or after an install or upgrade: prove that instructions, hooks, skills and tool servers load and fire in a coding agent session.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "wiring-smoke-probe",
+  "keywords": [
+    "skill did not trigger",
+    "hook not firing",
+    "broken after upgrade",
+    "smoke test",
+    "skills loaded",
+    "instructions loaded",
+    "wiring"
+  ],
+  "kind": "workflow",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "an error raised while the harness runs",
+      "use": null
+    },
+    {
+      "text": "testing whether rules hold under pressure",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "01527c6a"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "tools-and-prompts",
+  "summary": "Prove what loaded and fired in an agent session. Use when a skill stayed silent.",
+  "tags": {
+    "field": [
+      "ai-apps"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Wiring smoke probe",
+  "use_when": [
+    "a skill or instruction that applied to the request stayed silent",
+    "an upgrade or move may have left hooks and guard scripts unregistered",
+    "a hook, skill or tool server was just installed or updated",
+    "you want to know which skills and tools a session really used"
+  ],
+  "version": 1
+}

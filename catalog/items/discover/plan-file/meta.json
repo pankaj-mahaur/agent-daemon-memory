@@ -1,0 +1,106 @@
+{
+  "also": [],
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a big feature, rewrite or migration takes weeks and needs the whole plan written down in one file: decisions, phases, milestones, progress, risks and how each part is checked.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "plan-file",
+  "keywords": [
+    "master plan document",
+    "plan document template",
+    "write the plan down",
+    "multi-phase project",
+    "phases and milestones",
+    "track progress across sessions",
+    "rewrite plan",
+    "project roadmap file",
+    "continue from the plan",
+    "long running build",
+    "done-when checks"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "part-completion",
+      "plan-short"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a small, well-understood change of one or two sessions",
+      "use": "plan-short"
+    },
+    {
+      "text": "recording a part that is already finished",
+      "use": "part-completion"
+    },
+    {
+      "text": "deciding how to order and break up the work before coding",
+      "use": "planning-method"
+    },
+    {
+      "text": "finding holes and risks in a plan already written",
+      "use": "plan-loop"
+    }
+  ],
+  "params": [
+    "test command",
+    "default branch"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b923bb06"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "planning",
+  "summary": "One master plan document for a big build done in phases. Use when it spans many sessions.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Long plan file for big builds",
+  "use_when": [
+    "write one master plan document for a big rewrite, migration or new system, with phases and milestones",
+    "the work will take weeks, so save the whole plan to a file before building starts",
+    "keep a progress tracker so a new session or teammate can continue the project from the file alone",
+    "turn a long list of feedback or feature requests into a roadmap that says where each is built and verified"
+  ],
+  "version": 1
+}

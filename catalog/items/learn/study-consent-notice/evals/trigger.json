@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "study-consent-notice",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Give me a consent notice to send people before we study their past coding session history.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Go through my last month of sessions and tell me which habits keep wasting time.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "session-study"
+  },
+  {
+   "id": "f2",
+   "q": "I need wording that tells teammates their old assistant chats will be analysed and lets them opt out.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Pull the user messages out of these session transcript files into one clean dataset.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "session-extract"
+  },
+  {
+   "id": "f3",
+   "q": "I want everyone on the team to agree, knowingly, before anyone reads their transcripts for research.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n3",
+   "q": "Do we need to tell viewers that the cloned voice in this advert is synthetic?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "synthetic-media-disclosure-and-consent"
+  },
+  {
+   "id": "f4",
+   "q": "Colleagues are uneasy because nobody told them what happens to the chat logs we are collecting.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "Check that our study results are not skewed before we report them.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "study-integrity-checklist"
+  },
+  {
+   "id": "f5",
+   "q": "transcript research consent form",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f6",
+   "q": "okay so before we go through peoples session logs I need something short to send asking if that is fine",
+   "expect": "find",
+   "style": "dictated"
+  }
+ ]
+}

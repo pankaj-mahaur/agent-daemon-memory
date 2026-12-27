@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "a11y-wcag-reference",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "What are the WCAG 2.2 AA checks for a modal dialog component",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f2",
+      "q": "AA criteria for a combobox",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f3",
+      "q": "I am not sure whether our focus ring being hidden under a sticky header counts as a failure",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f4",
+      "q": "Which conformance rules should I walk through, one by one, for the dropdown menu I just built",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f5",
+      "q": "I want to look up what the standard demands of drag and drop before I design it",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n1",
+      "q": "Fix the signup flow so keyboard users can finish it and confirm it now meets AA",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "a11y-pass"
+    },
+    {
+      "id": "n2",
+      "q": "Produce a list of accessibility findings across the whole app before we release",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "a11y-pass"
+    },
+    {
+      "id": "n3",
+      "q": "Review our web form for label placement, validation timing and error messages that feel friendly",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "form-ux-checklist"
+    },
+    {
+      "id": "n4",
+      "q": "What should the text alternative say for this chart image in the annual report page",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "alt-text-guide"
+    },
+    {
+      "id": "n5",
+      "q": "Measure whether the white headline is readable over the busy hero photograph behind it",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "contrast-ground-sampler"
+    },
+    {
+      "id": "f6",
+      "q": "what does the accessibility standard say a toggle switch has to announce to a screen reader",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "f7",
+      "q": "Minimum hit area and dragging alternatives at level double A, what exactly are they",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f8",
+      "q": "Show me the success criteria that apply to error messages on form inputs",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f9",
+      "q": "On iOS and Android, what is the counterpart of the web rule for naming an icon-only control",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f10",
+      "q": "My tabs widget works with a mouse but I cannot tell which level AA rules it is breaking",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n6",
+      "q": "List the loading, empty and error states I should cover for this data table",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "ui-states-checklist"
+    },
+    {
+      "id": "n7",
+      "q": "Verify the animations stop when someone turns on the reduce motion setting",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "reduced-motion-audit"
+    },
+    {
+      "id": "n8",
+      "q": "Our brand orange is about to colour links and button labels, which roles can it safely take",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "accent-contrast-roles"
+    },
+    {
+      "id": "n9",
+      "q": "Open the page in a browser and check the new modal actually works before review",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "browser-qa-pass"
+    },
+    {
+      "id": "n10",
+      "q": "The new colour token compiles fine but the button renders with no background at all",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "design-token-silent-failures"
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "harvest-skills",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "We just finished that big migration, is anything from it worth saving as a skill",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Now that the milestone is done, look back over the work and pull out reusable know-how",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "Did we figure anything out today that is worth being able to load on demand next time",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f4",
+   "q": "Go through this long task and suggest which tricks deserve to be kept as reusable instructions",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "We spent two hours cracking that build problem and I fear the next session starts from zero",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f6",
+   "q": "I keep having to teach the same deployment steps again after each large piece of work",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f7",
+   "q": "I want the hard-won lessons from this milestone to pay off next time",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f8",
+   "q": "anything skill-worthy from today",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f9",
+   "q": "so uh we are done with the big refactor, is there something here worth turning into a skill",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f10",
+   "q": "Mine this session for candidate skills before I close it",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "I have decided this project needs its own deploy skill, give me the starting file",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-outline"
+  },
+  {
+   "id": "n2",
+   "q": "Create the new skill file for our release steps, front matter and sections included",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-outline"
+  },
+  {
+   "id": "n3",
+   "q": "I am drafting a skill and it is far too long, help me restructure it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-writing-guide"
+  },
+  {
+   "id": "n4",
+   "q": "This project skill proved useful, make it available in all my other projects",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-promotion"
+  },
+  {
+   "id": "n5",
+   "q": "The test skill gave me a wrong command just now, fix it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-repair"
+  },
+  {
+   "id": "n6",
+   "q": "Which of my installed skills should I keep and which should go",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-stocktake"
+  },
+  {
+   "id": "n7",
+   "q": "Two of my skills keep competing for the same requests, find out why",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-doctor"
+  },
+  {
+   "id": "n8",
+   "q": "Write a progress recap of what got done over the last sprint",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "periodic-review"
+  },
+  {
+   "id": "n9",
+   "q": "Leave a file so another session can continue this unfinished work",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "handoff-notes"
+  },
+  {
+   "id": "n10",
+   "q": "Build one reviewable proposal from this run evidence, with the quote that supports the skill change",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-proposal"
+  }
+ ]
+}

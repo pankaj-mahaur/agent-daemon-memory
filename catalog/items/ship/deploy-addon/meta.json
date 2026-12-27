@@ -1,0 +1,84 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when a project's own release rules and quirks need a short file that extends the general deploy steps. Says what goes in, builds it from the deploy facts and checks nothing is invented.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180
+  },
+  "gate": [],
+  "id": "deploy-addon",
+  "keywords": [
+    "deploy add-on",
+    "project deploy skill",
+    "deploy facts",
+    "project deploy rules",
+    "release quirks",
+    "local rules",
+    "extend deploy process",
+    "on top of general steps"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "deploying right now",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "44f91ff0"
+    ],
+    "origin": "merged",
+    "parents": 6,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "deploy",
+  "summary": "Write a project's own deploy rules beside the general steps. Use when local quirks get lost.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Deploy add-on",
+  "use_when": [
+    "you want a short file that layers this project's rules on top of the general deployment steps",
+    "the same project quirks get forgotten on every release because the generic steps do not know them",
+    "a trial release showed that a service needs a few local rules kept beside the common procedure"
+  ],
+  "version": 1
+}

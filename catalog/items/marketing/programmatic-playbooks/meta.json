@@ -1,0 +1,84 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when choosing which kind of SEO pages to generate in bulk from a list, dataset or free tool: locations, directory, integrations, comparisons, glossary, compatibility and more.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read the guidance against current practice and drop what no longer holds"
+  },
+  "id": "programmatic-playbooks",
+  "keywords": [
+    "programmatic seo ideas",
+    "which page type",
+    "pages from data",
+    "dataset to pages",
+    "glossary",
+    "directory"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "planning the template, rollout or launch checks of a page set already picked",
+      "use": "programmatic-seo"
+    },
+    {
+      "text": "finding crawl or index problems on a site",
+      "use": "seo-audit"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "e3684db7"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "seo-and-search",
+  "summary": "Kinds of SEO pages to generate from data or a free tool. Use when picking which.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Programmatic pages: which kind fits",
+  "use_when": [
+    "you have a dataset, catalog or list and ask what search pages could be generated from it",
+    "you want ideas for getting search traffic with many pages at scale but have not picked the kind",
+    "spinning out related search pages from a free calculator or tool you already have",
+    "deciding whether comparison, integration, glossary, directory or another page type suits your data"
+  ],
+  "version": 1
+}

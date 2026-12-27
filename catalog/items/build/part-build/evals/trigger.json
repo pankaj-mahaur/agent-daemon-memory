@@ -1,0 +1,22 @@
+{"schema": 1, "item": "part-build", "cases": [
+  {"id": "f1", "q": "The plan is written, now build part three of it", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Review this multi part plan until no serious problem is left, nothing is built yet", "expect": "not", "style": "near-miss", "competitor": "plan-loop"},
+  {"id": "f2", "q": "We have a plan file but the sessions keep doing several phases at once and nothing gets verified", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Add a CSV export button to the reports screen, there is no plan written", "expect": "not", "style": "near-miss", "competitor": "implement-feature"},
+  {"id": "f3", "q": "Take the next slice from the agreed plan, implement it, check it and then stop", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Write a brief plan for renaming this setting before we touch anything", "expect": "not", "style": "near-miss", "competitor": "plan-short"},
+  {"id": "f4", "q": "I want to work through this planned rewrite one piece at a time with proof after each", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Take this rough idea all the way from requirements to a released change over several days", "expect": "not", "style": "near-miss", "competitor": "spec-to-ship"},
+  {"id": "f5", "q": "Carry out the following chunk in the approved design document without widening the scope", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Close the list of findings from the audit, chunk by chunk", "expect": "not", "style": "near-miss", "competitor": "audit-sweep"},
+  {"id": "f6", "q": "next planned part", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "Replace the old logger call with the new one across twelve files", "expect": "not", "style": "near-miss", "competitor": "batch-migrate"},
+  {"id": "f7", "q": "okay the plan looks fine so go ahead and do the first part only and tell me when its tested", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "Add another payment connector just like the two we already have", "expect": "not", "style": "near-miss", "competitor": "clone-pattern"},
+  {"id": "f8", "q": "Pick up where the roadmap says we are and finish just that one item", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "Make it a standing rule to plan before any risky or multi session work", "expect": "not", "style": "near-miss", "competitor": "plan-gate"},
+  {"id": "f9", "q": "Halfway through a multi phase job and I am unsure the last step was checked before moving on", "expect": "find", "style": "symptom"},
+  {"id": "n9", "q": "The dashboard shows zero since this morning and I do not know why", "expect": "not", "style": "symptom", "competitor": "debug-triage"},
+  {"id": "f10", "q": "Implement phase 2 from the plan document", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "Rename a field in the shared response type and update every consumer", "expect": "not", "style": "direct", "competitor": "contract-change"}
+]}

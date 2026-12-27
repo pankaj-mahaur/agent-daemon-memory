@@ -1,0 +1,100 @@
+{
+  "also": [
+    "learn"
+  ],
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[content] Text reworded throughout with new section headings; words the item is found by rewritten.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "typed",
+  "description": "Use when you finish: update the docs to what shipped, propose lessons, commit when you say, list what was left open and write a handoff. Typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "wrap-up",
+  "keywords": [
+    "wrap this up",
+    "done for today",
+    "call it a day",
+    "before you leave",
+    "end of day",
+    "close out the session",
+    "finish the task",
+    "left open",
+    "tie up loose ends",
+    "clean finish",
+    "sign off"
+  ],
+  "kind": "preset",
+  "needs": [
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "bringing documents up to one change only",
+      "use": "docs-update"
+    },
+    {
+      "text": "a recap at the start of a session",
+      "use": "bearings"
+    },
+    {
+      "text": "only checking nothing is left unpushed or running",
+      "use": "closure-audit"
+    },
+    {
+      "text": "a written recap of a week or sprint",
+      "use": "periodic-review"
+    }
+  ],
+  "params": [],
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "ece12221"
+    ],
+    "origin": "merged",
+    "parents": 10,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "sessions",
+  "summary": "Finish up and close the session: docs, recap, handoff. Use when you are done for today.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Wrap up work for the day",
+  "use_when": [
+    "you are done for the day and want to stop without surprises tomorrow",
+    "a task or a chunk of effort is over and needs closing properly",
+    "you do not want to leave abruptly with things left open"
+  ],
+  "version": 2
+}

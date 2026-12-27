@@ -1,0 +1,95 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[trigger] Clearer words to find it by; headings put in the standard order.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "typed",
+  "description": "Use for de-risking a plan: find out if something technically works before you promise or build it, with a quick disposable prototype in a scratch folder: one question, run it, record it. Typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "spike",
+  "keywords": [
+    "de-risk",
+    "disposable prototype",
+    "technical unknown",
+    "is this possible",
+    "before we promise it",
+    "try the risky part",
+    "quick experiment",
+    "see what it returns",
+    "code we will delete",
+    "proof of concept",
+    "test feasibility"
+  ],
+  "kind": "workflow",
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "a question the documents answer",
+      "use": "research"
+    },
+    {
+      "text": "comparing several working variants",
+      "use": "bake-off"
+    },
+    {
+      "text": "testing whether users want it or will pay",
+      "use": "assumption-test"
+    }
+  ],
+  "params": [],
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "6a42094b"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "refactor-and-migrate",
+  "summary": "Run disposable code to de-risk an unknown. Use when only running it will tell if it works.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Spike: prototype to find out if it works",
+  "use_when": [
+    "you must know whether a browser, library or API can really do something before you promise it",
+    "the docs are vague and only running code will show what an endpoint or integration returns",
+    "a plan rests on a guess about speed, size or behaviour, and you want to try the risky part first"
+  ],
+  "version": 2
+}

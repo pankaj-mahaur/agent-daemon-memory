@@ -1,0 +1,15 @@
+{
+  "about": "Tailwind 4 through its Vite plugin",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"devDependencies\":{\"tailwindcss\":\"1.0.0\",\"@tailwindcss/vite\":\"1.0.0\"}}\n",
+    "src/styles.css": "\n"
+  },
+  "expect": {
+    "stack": ["css","node","tailwind","tailwind-v4"],
+    "field": ["software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline", "node"]
+  }
+}

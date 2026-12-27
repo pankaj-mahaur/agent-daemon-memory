@@ -1,0 +1,14 @@
+{
+  "about": "excludes: React Native removes web",
+  "files": {
+    "package.json": "{\"name\":\"orchard-demo\",\"dependencies\":{\"react\":\"1.0.0\",\"react-dom\":\"1.0.0\",\"react-native\":\"1.0.0\"}}\n"
+  },
+  "expect": {
+    "stack": ["android","ios","node","react","react-native"],
+    "field": ["mobile","software"],
+    "unconfirmed": [],
+    "monorepo": false,
+    "host": [],
+    "bundles": ["core-discipline", "mobile-kit", "node"]
+  }
+}

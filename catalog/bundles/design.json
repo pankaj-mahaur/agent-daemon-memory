@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "id": "design",
+  "title": "Design and brand",
+  "summary": "Brand identity, type and colour, design tokens, decks and graphics, and critique of screens before they are done.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "design"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "design": 1
+    },
+    "min": 0.3
+  },
+  "members": [
+    {
+      "id": "brand-kit",
+      "why": "go from brief to identity and tokens"
+    },
+    {
+      "id": "design-options",
+      "why": "compare distinct looks for one screen",
+      "on_demand": true
+    },
+    {
+      "id": "type-and-palette",
+      "why": "choose fonts and colours",
+      "on_demand": true
+    },
+    {
+      "id": "design-brief",
+      "why": "state who uses a screen and why",
+      "on_demand": true
+    },
+    {
+      "id": "logo-direction",
+      "why": "explore directions for a logo",
+      "on_demand": true
+    },
+    {
+      "id": "brand-guidelines",
+      "why": "fill in the written brand rules",
+      "on_demand": true
+    },
+    {
+      "id": "design-md-template",
+      "why": "put the design intent in one file",
+      "on_demand": true
+    },
+    {
+      "id": "design-contract",
+      "why": "write rules that work is checked against",
+      "on_demand": true
+    },
+    {
+      "id": "font-pairings",
+      "why": "look up type pairs",
+      "on_demand": true
+    },
+    {
+      "id": "visual-style-catalog",
+      "why": "name a style and see where it fits",
+      "on_demand": true
+    },
+    {
+      "id": "token-system",
+      "why": "turn choices into design tokens"
+    },
+    {
+      "id": "design-decision-ledger",
+      "why": "keep decisions and their reasons",
+      "on_demand": true
+    },
+    {
+      "id": "graphics-set",
+      "why": "make matching banners and graphics"
+    },
+    {
+      "id": "slide-deck",
+      "why": "build a deck as one HTML file"
+    },
+    {
+      "id": "accent-contrast-roles",
+      "why": "set contrast targets for text colours",
+      "on_demand": true
+    },
+    {
+      "id": "design-lessons",
+      "why": "avoid known interface and motion mistakes",
+      "on_demand": true
+    },
+    {
+      "id": "portfolio-piece",
+      "why": "present finished work as a case study",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "design-audit",
+      "why": "check a page against the design rules"
+    },
+    {
+      "id": "design-critic",
+      "why": "get an independent judgement of screens",
+      "on_demand": true
+    },
+    {
+      "id": "design-critique-rubric",
+      "why": "score on stated criteria",
+      "on_demand": true
+    },
+    {
+      "id": "trust-critical-ui",
+      "why": "design screens where mistakes cost the user",
+      "on_demand": true
+    },
+    {
+      "id": "ui-delivery-checklist",
+      "why": "run final checks on a screen",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

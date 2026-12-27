@@ -1,0 +1,121 @@
+{
+  "also": [],
+  "category": "review",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when you want several opinions on a plan, document, copy or code change, or a team of experts or roles, such as support, security or a new customer, to react to it. Nothing is edited.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "panel-review",
+  "keywords": [
+    "get several opinions",
+    "review my plan",
+    "feedback on my draft",
+    "look over my document",
+    "team of experts",
+    "ask different roles",
+    "how would customers react",
+    "find missing objections",
+    "second set of eyes",
+    "score my work",
+    "poke holes in proposal"
+  ],
+  "kind": "preset",
+  "links": {
+    "pairs_with": [
+      "decide-council"
+    ]
+  },
+  "needs": [
+    "subagents"
+  ],
+  "not_for": [
+    {
+      "text": "a review of a page or feature that ends in fixes",
+      "use": "deep-review"
+    },
+    {
+      "text": "checking one single finding",
+      "use": "refuter"
+    },
+    {
+      "text": "picking a winner among drafts",
+      "use": null
+    },
+    {
+      "text": "the sign-off before commit or release",
+      "use": null
+    },
+    {
+      "text": "one verdict on a hard choice between options",
+      "use": "decide-council"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "65e67a16"
+    ],
+    "origin": "adapted",
+    "parents": 10,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "deep-review",
+      "note": "use for an in-depth bug review of a feature or diff that ends in approved fixes"
+    },
+    {
+      "id": "refuter",
+      "note": "use when a single finding or claim needs to be tried"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "lenses",
+  "summary": "Several reviewers or named roles judge your work. Use when one opinion is not enough. Not for fixes, use deep-review.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Panel review: get several opinions",
+  "use_when": [
+    "get a few reviewers to look over my design doc, plan or proposal and give opinions from different angles",
+    "have my article, report, pitch or marketing copy reviewed and scored on accuracy, risk and clarity",
+    "ask a team of experts or roles like support, security or a new customer how each would react, and what objections I am missing",
+    "my last review buried me in nitpicks and false alarms, or I want to see where the reviewers agree and disagree"
+  ],
+  "version": 1
+}

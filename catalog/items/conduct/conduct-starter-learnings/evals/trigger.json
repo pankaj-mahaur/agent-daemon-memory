@@ -1,0 +1,83 @@
+{
+ "schema": 1,
+ "item": "conduct-starter-learnings",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "seed my memory with starter lessons about how the agent should behave",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "seed lessons about common security mistakes for the project memory",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "security-learning-seeds"
+  },
+  {
+   "id": "f2",
+   "q": "a few common manners for the assistant that I can accept or reject one by one",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "preload some lessons on writing reliable tests",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "test-learning-seeds"
+  },
+  {
+   "id": "f3",
+   "q": "fresh project with empty memory and the agent keeps repeating the usual overreach mistakes",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n3",
+   "q": "starter lessons on keys and secrets to preload an empty agent memory",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "security-learning-seeds"
+  },
+  {
+   "id": "f4",
+   "q": "every new setup I end up correcting the same basic behaviour from scratch",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "distil the corrections from my past sessions into rules",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "rules-distill"
+  },
+  {
+   "id": "f5",
+   "q": "I want a reviewable set of default behaviour lessons to edit to my own taste",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n5",
+   "q": "choose a profile that sets the permission mode and git rights for this repo",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "conduct-kits"
+  },
+  {
+   "id": "f6",
+   "q": "starter conduct lessons",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "can you give me like a beginner pack of do and dont lessons for the agent and I will prune it",
+   "expect": "find",
+   "style": "dictated"
+  }
+ ]
+}

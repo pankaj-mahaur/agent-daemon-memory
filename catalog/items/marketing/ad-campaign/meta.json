@@ -1,0 +1,93 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when paid ads need a plan (budget split, targeting, creative variants, test and stop-loss rules) or running ads must be improved from exported results. Writes documents; you launch and spend.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "verify_hint": "check ad text limits and platform bidding names on the official pages"
+  },
+  "gate": [],
+  "id": "ad-campaign",
+  "keywords": [
+    "paid ads",
+    "ad budget",
+    "cost per acquisition",
+    "ad creative",
+    "targeting",
+    "stop loss"
+  ],
+  "kind": "preset",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "choosing among all marketing tactics",
+      "use": "tactic-picker"
+    },
+    {
+      "text": "producing image or video assets, a launch plan or landing page copy",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "eba39987"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "tactic-picker",
+      "note": "use when the question is which marketing tactics to try at all"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "paid-and-outbound",
+  "summary": "Plan or improve a paid ad campaign on paper. Use when budget or ad results need a plan. Not for picking tactics, use tactic-picker.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Ad campaign",
+  "use_when": [
+    "you want an ad plan, wonder whether to run ads or how to split an ad budget",
+    "cost per acquisition is high, click rate is low or ads are wearing out and you have the numbers",
+    "a running campaign needs a new round of ad text variants"
+  ],
+  "version": 1
+}

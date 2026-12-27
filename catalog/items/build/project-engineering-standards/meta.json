@@ -1,0 +1,92 @@
+{
+  "also": [],
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a project's coding rules live in people's heads. A fill-in coding standards document built from what the code does now, each rule marked as enforced by a check, by review or by nothing.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "project-engineering-standards",
+  "keywords": [
+    "coding standards document",
+    "which rules are enforced",
+    "write down our conventions",
+    "engineering standards",
+    "how we write code here",
+    "team coding rules",
+    "unwritten rules",
+    "review arguments",
+    "onboarding new developers",
+    "quality bar"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a list of traps taken from past bugs",
+      "use": "pitfall-checklist"
+    },
+    {
+      "text": "the checks for closing one change",
+      "use": "definition-of-done"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "ee706492"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "standards-and-pitfalls",
+  "summary": "A coding standards document that says which rules are enforced. Use when rules are unwritten.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Project engineering standards",
+  "use_when": [
+    "someone asks you to write down the coding standards or conventions for this project",
+    "pull requests keep repeating the same argument about naming, style or error handling",
+    "new joiners cannot tell how code is supposed to be written in this repository",
+    "you need to know which of the project's rules are actually enforced and which are only wishes"
+  ],
+  "version": 1
+}

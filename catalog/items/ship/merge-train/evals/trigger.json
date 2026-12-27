@@ -1,0 +1,22 @@
+{"schema": 1, "item": "merge-train", "cases": [
+  {"id": "f1", "q": "Four approved pull requests edit the same files, get them all into main one by one.", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "Each time I merge one PR the next ready one breaks with new conflicts.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "land stacked branches", "expect": "find", "style": "terse"},
+  {"id": "f4", "q": "okay we have a bunch of PRs ready can you merge them in the right order for me", "expect": "find", "style": "dictated"},
+  {"id": "n1", "q": "Pull the latest main into my one feature branch and fix the conflicts.", "expect": "not", "style": "near-miss", "competitor": "merge-branch-safely"},
+  {"id": "f5", "q": "Sequence the landing of my chain of dependent branches and retest after each step.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "My one long-lived branch keeps drifting from main, reconcile the two.", "expect": "not", "style": "near-miss", "competitor": "merge-branch-safely"},
+  {"id": "n3", "q": "I am stuck partway through merging develop into my feature, finish it.", "expect": "not", "style": "near-miss", "competitor": "merge-branch-safely"},
+  {"id": "f6", "q": "I want every reviewed change merged by tonight with the shared branch never turning red.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "My branch is far behind develop, bring it up to date.", "expect": "not", "style": "near-miss", "competitor": "merge-branch-safely"},
+  {"id": "f7", "q": "Several changes are waiting to go in and they overlap, plan which lands first and do it.", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Bring the latest shared branch into my feature branch before I continue.", "expect": "not", "style": "near-miss", "competitor": "merge-branch-safely"},
+  {"id": "f8", "q": "Two approved pull requests pass alone but fail once both are in, and more are queued.", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "Git shows conflict markers from an unfinished merge on my branch.", "expect": "not", "style": "near-miss", "competitor": "merge-branch-safely"},
+  {"id": "f9", "q": "Our finished changes are queued up, get each one onto the common line one after the other.", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "Get the whole series of dependent branches into main without rewriting anything by guesswork.", "expect": "find", "style": "goal"},
+  {"id": "n7", "q": "Update my stale feature branch with what the team merged last week.", "expect": "not", "style": "near-miss", "competitor": "merge-branch-safely"},
+  {"id": "f11", "q": "The backlog of open PRs keeps going stale because every landing invalidates the others.", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "My single branch needs the develop changes pulled in.", "expect": "not", "style": "near-miss", "competitor": "merge-branch-safely"},
+  {"id": "f12", "q": "batch merge ready PRs", "expect": "find", "style": "terse"}
+]}

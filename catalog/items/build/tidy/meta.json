@@ -1,0 +1,95 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[trigger] Clearer words to find it by; headings put in the standard order.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "typed",
+  "description": "Use for cleaning up a machine, workspace or repo (caches, worktrees, branches, leftovers): list with sizes as safe or unsure, delete only what you approve, report space freed. Typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "tidy",
+  "keywords": [
+    "free disk space",
+    "disk almost full",
+    "remove junk",
+    "prune leftovers",
+    "old artifacts",
+    "stale branches",
+    "too many branches",
+    "remove old worktrees",
+    "clear caches",
+    "what can i delete",
+    "clean up after project"
+  ],
+  "kind": "preset",
+  "needs": [
+    "shell",
+    "git",
+    "worktrees"
+  ],
+  "not_for": [
+    {
+      "text": "changing code structure",
+      "use": "refactor"
+    },
+    {
+      "text": "removing unused code across a codebase",
+      "use": "dead-code-sweep"
+    },
+    {
+      "text": "pruning agent skills, rules and lessons",
+      "use": "tune-up"
+    }
+  ],
+  "params": [],
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "9cf2bd18"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "refactor-and-migrate",
+  "summary": "Prune old branches, build output and clutter, removing only what you pick. Use when they pile up.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Tidy: prune leftovers and reclaim space",
+  "use_when": [
+    "your disk is almost full and you want to know what is safe to delete",
+    "there are so many git branches and worktrees that the dead ones should be pruned",
+    "a project or experiment is finished and its leftover files should be cleared out without losing anything"
+  ],
+  "version": 2
+}

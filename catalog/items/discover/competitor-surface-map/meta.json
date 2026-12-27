@@ -1,0 +1,91 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you want a lookup table of which rival each screen of yours is compared with and when it was last studied, plus what users can do there, seen or only guessed, and the docs link.",
+  "eval": {
+    "cases": 24,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "competitor-surface-map",
+  "keywords": [
+    "competitor",
+    "competing apps",
+    "similar tools",
+    "rival",
+    "screen by screen",
+    "side by side",
+    "what each screen does",
+    "reference product",
+    "surface map",
+    "last studied"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "competitor-teardown"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "studying a reference product before building",
+      "use": "competitor-teardown"
+    },
+    {
+      "text": "closing the gap on one surface",
+      "use": "parity-run"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "54efbea2"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "product-comparison",
+  "summary": "Chart other apps screen by screen beside yours. Use when recording what similar products offer.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Competitor surface map",
+  "use_when": [
+    "you want a screen-by-screen record of other apps: layout, controls and what each screen lets users do",
+    "you ask which competitor or reference product a screen or feature of yours is compared with",
+    "you are writing down what similar tools put on a screen, marking what was seen and what is only inferred",
+    "you want to see which comparisons are old or were never done"
+  ],
+  "version": 1
+}

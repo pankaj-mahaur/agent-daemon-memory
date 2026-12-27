@@ -1,0 +1,97 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when choosing a branching model, writing a commit header, deciding merge or rebase, sizing a pull request, numbering versions or setting git config. A lookup card.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "git-branching-and-commits",
+  "keywords": [
+    "branching strategy",
+    "trunk-based development",
+    "release branches",
+    "conventional commits",
+    "merge vs rebase",
+    "semantic versioning",
+    "fork and upstream",
+    "pull request size"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "git-etiquette",
+      "git-accident-recovery"
+    ]
+  },
+  "needs": [
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "making the commit or push now",
+      "use": "git-etiquette"
+    },
+    {
+      "text": "repairing a git mistake",
+      "use": "git-accident-recovery"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "66e61577"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "git-and-worktrees",
+  "summary": "Branching models, commit shape, rebase rules and tags. Use when choosing a git convention.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Git branching and commits",
+  "use_when": [
+    "a team is choosing between trunk, release branches or a commit format",
+    "you need to decide between merge and rebase",
+    "a pull request from a fork carries commits that are not yours",
+    "a versioning convention or git config has to be chosen"
+  ],
+  "version": 1
+}

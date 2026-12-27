@@ -1,0 +1,64 @@
+{
+ "schema": 1,
+ "item": "memory-edit-and-forget-semantics",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "I am designing the screen where people correct or remove what the assistant remembers about them, what must those actions do",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f2",
+   "q": "A user deleted a remembered fact and it showed up again in the next session",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "Make sure our command line for stored agent memories behaves properly when someone changes or removes an entry",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "forget command behaviour",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f5",
+   "q": "so um when somebody hits edit on a memory what should actually happen to the old version and the export",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n1",
+   "q": "Should the agent need a person to accept changes before it writes to its own memory",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "human-gated-memory-changes"
+  },
+  {
+   "id": "n2",
+   "q": "Set a rule that the assistant only proposes memory updates and a human accepts them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "human-gated-memory-changes"
+  },
+  {
+   "id": "n3",
+   "q": "Who is allowed to run a deletion of memories when the agent writes its own",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "human-gated-memory-changes"
+  },
+  {
+   "id": "n4",
+   "q": "My bot keeps saving things about itself on its own and I want to review them first",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "human-gated-memory-changes"
+  }
+ ]
+}

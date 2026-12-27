@@ -1,0 +1,152 @@
+{
+  "schema": 1,
+  "id": "team-rhythm",
+  "title": "Team rhythm",
+  "summary": "The repeating work of a lead or maintainer: status, triage, task breakdown, pull requests, audits, reports and limits.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "software",
+      "ops"
+    ]
+  },
+  "members": [
+    {
+      "id": "autonomy-contract",
+      "why": "set what agents may do without a yes",
+      "on_demand": true
+    },
+    {
+      "id": "prd-to-issues",
+      "why": "split agreed work into tasks",
+      "on_demand": true
+    },
+    {
+      "id": "decision-record",
+      "why": "write down a choice to remember",
+      "on_demand": true
+    },
+    {
+      "id": "backlog-grooming",
+      "why": "keep the later-work list honest"
+    },
+    {
+      "id": "lanes",
+      "why": "run parts in parallel on own branches",
+      "on_demand": true
+    },
+    {
+      "id": "audit-sweep",
+      "why": "close findings in chunks",
+      "on_demand": true
+    },
+    {
+      "id": "green-pr",
+      "why": "get checks passing"
+    },
+    {
+      "id": "audit-discover",
+      "why": "audit an area into ranked findings",
+      "on_demand": true
+    },
+    {
+      "id": "readiness-audit",
+      "why": "give go or no-go before a launch",
+      "on_demand": true
+    },
+    {
+      "id": "closure-audit",
+      "why": "check nothing is unpushed or running",
+      "on_demand": true
+    },
+    {
+      "id": "repo-triage",
+      "why": "sort open issues and pull requests"
+    },
+    {
+      "id": "multi-repo-status",
+      "why": "see several repositories in one table",
+      "on_demand": true
+    },
+    {
+      "id": "weekly-review",
+      "why": "tidy notes and backlog weekly",
+      "on_demand": true
+    },
+    {
+      "id": "tune-up",
+      "why": "prune piled-up skills, rules and lessons",
+      "on_demand": true
+    },
+    {
+      "id": "progress-check",
+      "why": "answer what is done and what is next"
+    },
+    {
+      "id": "stakeholder-message",
+      "why": "write a note for a client or manager"
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1,
+  "steps": [
+    {
+      "n": 1,
+      "member": "repo-triage",
+      "in": "open issues and pull requests",
+      "out": "each one in a state",
+      "stop": "nothing is unsorted"
+    },
+    {
+      "n": 2,
+      "member": "backlog-grooming",
+      "in": "new asks",
+      "out": "a tidy list",
+      "stop": "each has one place"
+    },
+    {
+      "n": 3,
+      "member": "prd-to-issues",
+      "in": "agreed work",
+      "out": "tasks",
+      "stop": "each can be picked up alone",
+      "optional": true
+    },
+    {
+      "n": 4,
+      "member": "green-pr",
+      "in": "open pull requests",
+      "out": "passing checks",
+      "stop": "checks pass or the blocker is named"
+    },
+    {
+      "n": 5,
+      "member": "progress-check",
+      "in": "the week's work",
+      "out": "done and next",
+      "stop": "it matches the files, not memory"
+    },
+    {
+      "n": 6,
+      "member": "stakeholder-message",
+      "in": "the status",
+      "out": "a note ready to send",
+      "stop": "the sender has read it; sending is theirs",
+      "optional": true
+    },
+    {
+      "n": 7,
+      "member": "weekly-review",
+      "in": "notes and backlog",
+      "out": "current notes",
+      "stop": "stale entries are fixed or removed"
+    }
+  ]
+}

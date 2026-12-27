@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "orchard-check",
+  "version": 1,
+  "sha": "67c1694efa75",
+  "as": "orchard-check",
+  "host": "claude-code",
+  "scope": "project",
+  "installedAt": "2026-12-20T00:00:00.000Z",
+  "base": "orchard-check@1",
+  "files_sha": "a121d413f9b6ff9b16fba5e097c279ff00c38c5dbbe17acfd4566c858cc96f00"
+}
