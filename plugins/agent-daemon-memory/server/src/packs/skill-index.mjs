@@ -9,9 +9,9 @@
 // one small file, no skill parsing, no git, no SQLite. A skill added mid-session is therefore invisible to miss detection until the next
 // session start; `packs skills stats` prints the index age.
 //
-// Folders read: the project's .claude/skills, the user's skills, the plugin's own skills (CLAUDE_PLUGIN_ROOT) and the newest version of
-// every installed plugin's skills, Codex's skills. A skill's name is its front matter `name` (else the folder). Only names, scopes,
-// versions and trigger words are kept: no skill body.
+// Folders read: the project's .claude/skills and .agents/skills, the user's skills, the plugin's own skills (CLAUDE_PLUGIN_ROOT), the
+// newest version of every installed plugin's skills, and Codex's skills. A skill's name is its front matter `name` (else the folder).
+// Only names, scopes, versions and trigger words are kept: no skill body.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -39,6 +39,8 @@ const isDir = (p) => {
 export function skillRoots({ cwd, env = process.env } = {}) {
   const roots = [];
   if (cwd) roots.push({ scope: "project", dir: path.join(path.resolve(cwd), ".claude", "skills") });
+  // The other host's project skills. Only when there, so a project without them keeps its index.
+  if (cwd && isDir(path.join(path.resolve(cwd), ".agents", "skills"))) roots.push({ scope: "project", dir: path.join(path.resolve(cwd), ".agents", "skills") });
   roots.push({ scope: "user", dir: path.join(claudeConfigDir({ env }), "skills") });
   const pluginRoot = typeof env.CLAUDE_PLUGIN_ROOT === "string" && path.isAbsolute(env.CLAUDE_PLUGIN_ROOT) ? env.CLAUDE_PLUGIN_ROOT : null;
   if (pluginRoot) roots.push({ scope: "plugin", dir: path.join(pluginRoot, "skills") });

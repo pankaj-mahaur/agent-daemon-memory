@@ -31,7 +31,9 @@ export const RECORD_STORES = Object.freeze({
   "skill-evals": Object.freeze({ purpose: AGENT_SEAL_PURPOSE.skillEvals, maxBytes: 64 * KB }),
 });
 /** Folders under <root>/memory that hold hook-written logs, not sealed records. */
-export const LOG_STORES = Object.freeze(["skill-usage"]);
+export const LOG_STORES = Object.freeze(["skill-usage", "catalog-usage"]);
+/** Folders under <root>/memory that hold plain files, neither sealed records nor logs: copies of the user's own installed skills. */
+export const DIR_STORES = Object.freeze(["catalog-base", "catalog-pending", "catalog-outbox"]);
 
 const SEG_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const isSeg = (s) => typeof s === "string" && SEG_RE.test(s) && !s.includes("..");

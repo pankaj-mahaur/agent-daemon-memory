@@ -23,9 +23,10 @@ export const texts = (p) => [p.title, p.why, p.body, p.text, p.input, p.expected
  * characters except tab, line feed and carriage return; every format character (Unicode Cf: soft hyphen, zero-width and
  * bidirectional marks, the Arabic letter mark U+061C, U+206A-U+206F, U+FFF9-U+FFFB, the tag block); the variation selectors;
  * the line and paragraph separators; and the blank-rendering letters (U+034F, U+115F, U+1160, U+17B4, U+17B5, braille blank
- * U+2800, U+3164, U+FFA0). A proposal that carries one is flagged, whatever its kind.
+ * U+2800, U+3164, U+FFA0); and every code point Unicode marks as ignorable on display, the unassigned ones too.
+ * A proposal that carries one is flagged, whatever its kind.
  */
-export const HIDDEN_CHARS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\p{Cf}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180e\u2028\u2029\u2800\u3164\ufe00-\ufe0f\uffa0\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/u;
+export const HIDDEN_CHARS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\p{Cf}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180e\u2028\u2029\u2800\u3164\ufe00-\ufe0f\uffa0\p{Default_Ignorable_Code_Point}]/u;
 const HIDDEN_ALL = new RegExp(HIDDEN_CHARS.source, "gu");
 export const hasHidden = (s) => HIDDEN_CHARS.test(String(s ?? ""));
 /** The text with every such character shown as a visible mark, ⟦U+001B⟧: what the review prints, so nothing is written that isn't seen. */

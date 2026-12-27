@@ -13,6 +13,7 @@
 // tier "-" (setup-hint) is text only: it has no apply and no batch. `appendOnly` kinds add a line to
 // a file that other proposals add to as well, so they carry no base hash and no stored diff (the
 // review shows what the apply would add, from the file as it is now); they never supersede each other.
+// rule-retire, which takes one such line out again, is stored the same way.
 
 import { PRODUCT } from "../product.mjs";
 import { fromPacks } from "../packs/registry.mjs";
@@ -30,6 +31,7 @@ import { fromPacks } from "../packs/registry.mjs";
 //   screen(p)             content screen: {risks:[], flags:[]} beyond the generic text screen
 //   schemaText            the line that states the kind to the model (SCHEMA_TEXT is assembled from these)
 //   counts                "learning" | "other": which wrap-up cap a proposal counts against (pack kinds)
+//   overflowHint(dropped) what submit says about this kind's proposals the per-session cap left out (pack kinds)
 // Flags: evidence:false (no quotes needed), steers (what it writes steers future agents), keyBy ("new" |
 // "target": what a rejection and a repeat are keyed by), writesMemory (the review shows the memory file path).
 // The core kinds' slot functions are bound by the module that owns the code (bindKind), so this file stays
@@ -54,6 +56,8 @@ const CORE = {
   "backlog-item": { tier: "A", family: "backlog", needs: "text", label: "backlog item", appendOnly: true, noSupersede: true },
   "eval-case": { tier: "B", family: "eval", needs: "eval", label: "eval case", keyBy: "target" },
   "setup-hint": { tier: "-", family: "hint", needs: "text", label: "setup hint", noSupersede: true, evidence: false },
+  // Takes out a rule line an accepted rule-suggest added, once its cause is gone.
+  "rule-retire": { tier: "C", family: "rule", needs: "text", label: "rule retire", appendOnly: true, noSupersede: true, steers: true },
 };
 
 export const NOT_BUILT = Object.freeze(["guard-rule", "skill-merge", "correction"]);
@@ -61,7 +65,7 @@ export const SLOTS = Object.freeze(["validate", "normalize", "resolve", "apply",
 const TIERS = ["A", "B", "C", "-"];
 const NEEDS = ["text", "rule", "ref", "eval", "body", "edits", "append", "retire"];
 const NAME = /^[a-z][a-z0-9-]{1,30}$/;
-const ROW_KEYS = new Set(["name", "replaces", "tier", "family", "needs", "label", "counts", "schemaText", "appendOnly", "noSupersede", "refTarget", "evidence", "steers", "keyBy", "writesMemory", ...SLOTS]);
+const ROW_KEYS = new Set(["name", "replaces", "tier", "family", "needs", "label", "counts", "schemaText", "appendOnly", "noSupersede", "refTarget", "evidence", "steers", "keyBy", "writesMemory", "overflowHint", ...SLOTS]);
 
 /** The core kinds a pack row may replace whole, and the pack that may: the handoff pack's v2 notes body replaces the free-text handoff. */
 const REPLACEABLE = Object.freeze({ handoff: "handoff" });
@@ -87,6 +91,7 @@ function checkPackRow(row, pack, taken) {
   if (!NEEDS.includes(row.needs) && typeof row.validate !== "function") throw new Error(`${where}: needs is one of ${NEEDS.join(", ")}, or the row brings its own validate`);
   for (const k of ["family", "label", "schemaText"]) if (typeof row[k] !== "string" || !row[k]) throw new Error(`${where}: ${k} is required`);
   if (row.counts !== "learning" && row.counts !== "other") throw new Error(`${where}: counts is "learning" or "other"`);
+  if (row.overflowHint !== undefined && typeof row.overflowHint !== "function") throw new Error(`${where}: overflowHint has the wrong type`);
   for (const k of SLOTS) if (row[k] !== undefined && typeof row[k] !== (k === "undo" || k === "render" || k === "target" ? "object" : "function")) throw new Error(`${where}: ${k} has the wrong type`);
 }
 

@@ -342,6 +342,8 @@ const STATE_TRIGGER = new RegExp(
     // Backslash spellings (\ is dropped before the main trigger), find that deletes or runs,
     // and a home spelling as a tree command's destination or a last word.
     String.raw`\.agent-daemon|agent-~`,
+    // A command's own script (the package's bin/, a plugin's server/), however the folder before it is spelled.
+    String.raw`(?:server|bin|\$\{?\w+\}?)[\\/]+(?:catalog|packs|report)\.mjs`,
     // D12 d, f, g: host config, the Windows folder, startup and persistence, shims.
     String.raw`settings[\w.-]*\.json|\.claude\.json|(?<![\w-])\.(?:claude|codex)(?![\w-])|hooks\.json|config\.toml|\.mcp\.json`,
     String.raw`(?<![\w-])windows(?:[\\/.;\s]|$)|windir|systemroot|systemdrive|appdata|\$profile`,
@@ -411,7 +413,7 @@ export const mcpPathStrings = (input) => {
 };
 /** Is this an MCP tool call (not ad's own server, whose writes go through the review gate)? */
 export const isMcpCall = (input) => /^mcp__/i.test(String(input?.tool_name ?? "")) && !String(input.tool_name).includes(PRODUCT.package);
-const MCP_STATE = /\.agent-d|agent-~|agent-\{|\{[^\s{}]*agent-/i;
+const MCP_STATE = /\.agent-d|agent-~|agent-\{|\{[^\s{}]*agent-|\.ad-catalog\.json|\.catalog-staging/i;
 const TRIGGER_GATE = 4 * 1024;
 export const selfProtectTriggered = (input) => {
   // A command past 4 KB runs the check without the trigger regexes: they are linear for a command of ordinary length but not for a

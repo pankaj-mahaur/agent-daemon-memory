@@ -13,4 +13,4 @@ node "${CLAUDE_PLUGIN_ROOT}/server/report.mjs"
 ```
 
 - It reads the local memory store only: nothing leaves this computer.
-- If it fails, show the error and suggest `npx -y agent-daemon-memory@3.5.1 doctor` in the user's own terminal.
+- If it fails, show the error and suggest `npx -y agent-daemon-memory@3.6.0-beta.1 doctor` in the user's own terminal.

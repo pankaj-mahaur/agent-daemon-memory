@@ -12,10 +12,12 @@ Local memory for coding agents: lessons and corrections from past sessions in th
 Then one step in your own terminal finishes setup. It marks the agent's shell, so the review can tell you from the agent, and adds the check that later runs your rules before a tool call:
 
 ```
-npx -y agent-daemon-memory@3.5.1 setup
+npx -y agent-daemon-memory@3.6.0-beta.1 setup
 ```
 
 Until you run it, the plugin says so once a week at session start.
+
+Then, in a project, tell your agent: *set up the agent-daemon-memory plugin*. It shows you a short block for the project's CLAUDE.md that says when to search memory, plan, verify and wrap up, and adds it when you agree. The same sentence updates it; ask it to remove it any time.
 
 ## Commands
 
@@ -23,7 +25,7 @@ Until you run it, the plugin says so once a week at session start.
 - `/agent-daemon-memory:recall [topic]`: what this session received from your notes and why, or the ones matching a topic.
 - `/agent-daemon-memory:report`: is memory working here: what it captured, what waits for review, what it recalled.
 
-Review and accept notes in your own terminal: `npx -y agent-daemon-memory@3.5.1 review`.
+Review and accept notes in your own terminal: `npx -y agent-daemon-memory@3.6.0-beta.1 review`.
 
 ## Requirements
 
@@ -32,6 +34,6 @@ Review and accept notes in your own terminal: `npx -y agent-daemon-memory@3.5.1 
 
 ## Uninstall
 
-`/plugin uninstall agent-daemon-memory@agent-daemon`, then in your own terminal `npx -y agent-daemon-memory@3.5.1 uninstall` (it removes what setup added and keeps anything you changed).
+`/plugin uninstall agent-daemon-memory@agent-daemon`, then in your own terminal `npx -y agent-daemon-memory@3.6.0-beta.1 uninstall` (it removes what setup added and keeps anything you changed).
 
-Your notes stay on this computer. Generated from https://github.com/pankaj-mahaur/agent-daemon-memory (version 3.5.1); don't edit here.
+Your notes stay on this computer. Generated from https://github.com/pankaj-mahaur/agent-daemon-memory (version 3.6.0-beta.1); don't edit here.

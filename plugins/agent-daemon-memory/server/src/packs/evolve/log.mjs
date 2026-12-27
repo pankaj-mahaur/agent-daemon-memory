@@ -92,7 +92,7 @@ function markActive(root) {
 }
 
 /** Drop the oldest half of a full month file (whole lines), through a temp file and a rename. */
-function rotate(dir, file) {
+export function rotate(dir, file) {
   const text = fs.readFileSync(file, "utf8");
   const cut = text.indexOf("\n", Math.floor(text.length / 2));
   const keep = cut < 0 ? "" : text.slice(cut + 1);
@@ -107,7 +107,7 @@ function rotate(dir, file) {
 }
 
 /** Months older than a year go when a new month file is made. */
-function pruneOld(dir, now) {
+export function pruneOld(dir, now) {
   const keepFrom = monthName(now - 365 * 86_400_000);
   let names = [];
   try {

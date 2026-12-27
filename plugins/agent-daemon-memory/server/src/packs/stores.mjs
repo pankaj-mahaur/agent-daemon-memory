@@ -1,9 +1,10 @@
 // Every place the packs keep data, in one list, so export, purge, forget and the uninstall report all iterate the same thing.
 // A new store is added here (and to store.mjs); a test enumerates the folders a full run creates and fails on one not listed.
 //
-//   <root>/memory/<store>/<projectKey>/...   the stores (records or hook-written logs)
+//   <root>/memory/<store>/<projectKey>/...   the stores (records, hook-written logs or folders of copies)
 //   <root>/memory/pack-agent.key             the agent-seal key (never exported)
 //   <root>/memory/pack-settings.json         the user's sealed switches
+//   <root>/memory/ledger-catalog.json        the catalog's record of its installs, one file for every project
 //   <root>/hooks/pack-settings-epoch.json    the sealed counter the settings carry
 //
 // Rules this module keeps:
@@ -16,16 +17,17 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { catalogLedgerFile } from "../catalog/runtime/ledger.mjs";
 import { forgetState } from "./evolve/state.mjs";
-import { LOG_STORES, RECORD_STORES, StoreRefusal, listProjects, listRecords, readRecordChecked, walkInside } from "./store.mjs";
+import { DIR_STORES, LOG_STORES, RECORD_STORES, StoreRefusal, listProjects, listRecords, readRecordChecked, walkInside } from "./store.mjs";
 import { readAgentKey, AGENT_KEY_FILE } from "../security/agent-seal.mjs";
 
 /** The pack each store belongs to (the list below is built from store.mjs's names, so a store cannot be left out of it). */
-const PACK_OF = Object.freeze({ plans: "plan", handoffs: "handoff", map: "map", "skill-evals": "evolve", "skill-usage": "evolve" });
+const PACK_OF = Object.freeze({ plans: "plan", handoffs: "handoff", map: "map", "skill-evals": "evolve", "skill-usage": "evolve", "catalog-usage": "catalog", "catalog-base": "catalog", "catalog-pending": "catalog", "catalog-outbox": "catalog" });
 
-/** @type {ReadonlyArray<Readonly<{id: string, pack: string, kind: "records"|"log", rel: string}>>} */
+/** @type {ReadonlyArray<Readonly<{id: string, pack: string, kind: "records"|"log"|"dir", rel: string}>>} */
 export const PACK_STORES = Object.freeze(
-  [...Object.keys(RECORD_STORES).map((id) => ({ id, kind: "records" })), ...LOG_STORES.map((id) => ({ id, kind: "log" }))].map((s) =>
+  [...Object.keys(RECORD_STORES).map((id) => ({ id, kind: "records" })), ...LOG_STORES.map((id) => ({ id, kind: "log" })), ...DIR_STORES.map((id) => ({ id, kind: "dir" }))].map((s) =>
     Object.freeze({ ...s, pack: PACK_OF[s.id] ?? "unknown", rel: `memory/${s.id}` })
   )
 );
@@ -48,6 +50,41 @@ export const PACK_SETTINGS_REL = "memory/pack-settings.json";
 export const PACK_EPOCH_REL = "hooks/pack-settings-epoch.json";
 /** Transient state the packs keep (the session-start markers, later the current-plan pointers): listed like the rest. */
 export const PACK_STATE_REL = "state/packs";
+
+const LEDGER_NAME = /^ledger-catalog\.json(\.bad-.+)?$/; // with the copies a writer set aside as unreadable
+
+/** -> true when rows of this project left the record, false when it held none. Throws why they could not be taken out. */
+function forgetLedgerRows(root, projectKey) {
+  const file = catalogLedgerFile(root);
+  let stat;
+  try {
+    stat = fs.lstatSync(file);
+  } catch (e) {
+    if (e.code === "ENOENT") return false;
+    throw e;
+  }
+  if (guarded(root, ["memory"]).refused || !stat.isFile()) throw new Error("a link on the path");
+  const text = fs.readFileSync(file, "utf8");
+  let ledger;
+  try {
+    ledger = JSON.parse(text);
+  } catch {
+    if (!text.includes(projectKey)) return false;
+    throw new Error("unreadable");
+  }
+  if (ledger?.schemaVersion > 2) throw new Error("from a newer version");
+  const items = Array.isArray(ledger?.items) ? ledger.items : [];
+  const kept = items.filter((r) => !(r?.locator?.scope === "project" && r.locator.key === projectKey));
+  if (kept.length === items.length) return false;
+  const next = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(next, `${JSON.stringify({ ...ledger, items: kept }, null, 2)}\n`, { mode: 0o600, flag: "wx" });
+  try {
+    fs.renameSync(next, file);
+  } finally {
+    fs.rmSync(next, { force: true });
+  }
+  return true;
+}
 
 /** Every store folder (exists or not) as { id, pack, kind, dir }. */
 export const storeDirs = (root) => PACK_STORES.map((s) => ({ ...s, dir: path.join(root, ...s.rel.split("/")) }));
@@ -207,6 +244,26 @@ export function forgetProject(root, projectKey, { rm } = {}) {
     if (removeTree(path.join(idx.dir, `${projectKey}.json`), rm, why)) removed.push("skill-index");
     else (failed.push("skill-index"), (reasons["skill-index"] = why.code ?? "error"));
   }
+  // The catalog's cached facts about this project and the user's profile for it (state/packs/catalog/<key>[.profile].json).
+  const facts = guarded(root, ["state", "packs", "catalog"]);
+  const names = [`${projectKey}.json`, `${projectKey}.profile.json`];
+  if (facts.refused) {
+    if (names.some((n) => hasEntry(path.join(root, "state", "packs", "catalog"), n))) (failed.push("catalog-facts"), (reasons["catalog-facts"] = "a link on the path"));
+  } else if (facts.dir) {
+    for (const name of names.filter((n) => hasEntry(facts.dir, n))) {
+      const why = {};
+      const gone = removeTree(path.join(facts.dir, name), rm, why);
+      const list = gone ? removed : failed;
+      if (!list.includes("catalog-facts")) list.push("catalog-facts");
+      if (!gone) reasons["catalog-facts"] = why.code ?? "error";
+    }
+  }
+  try {
+    if (forgetLedgerRows(root, projectKey)) removed.push("catalog-ledger");
+  } catch (e) {
+    failed.push("catalog-ledger");
+    reasons["catalog-ledger"] = e.code ?? e.message;
+  }
   // The usage log's per-session scratch that belongs to this project (turn counter, prompt hashes).
   if (forgetState(root, projectKey) > 0) removed.push("skill-log-scratch");
   return { removed, failed, reasons };
@@ -279,6 +336,16 @@ export function purgeAll(root, { key = true, settings = false, rm, beforeKeyDele
     }
   };
   removeStores();
+  if (mem.refused) {
+    if (exists(catalogLedgerFile(root))) (failed.push("catalog-ledger"), (reasons["catalog-ledger"] = "a link on the path"));
+  } else if (mem.dir) {
+    for (const name of fs.readdirSync(mem.dir).filter((n) => LEDGER_NAME.test(n))) {
+      const why = {};
+      const list = removeTree(path.join(mem.dir, name), rm, why) ? removed : failed;
+      if (!list.includes("catalog-ledger")) list.push("catalog-ledger");
+      if (list === failed) reasons["catalog-ledger"] = why.code ?? "error";
+    }
+  }
   // The key creator's backups of an unfinished key go with a purge that asks for the key (they are key material and no key by themselves).
   if (key && mem.dir) {
     for (const rel of keyBackups(root)) removeTree(path.join(root, ...rel.split("/")), rm);
@@ -317,6 +384,8 @@ export function purgeAll(root, { key = true, settings = false, rm, beforeKeyDele
   // The usage log's per-session scratch (prompt hashes, a snippet) goes with any purge, the key or not: it is data about prompts.
   const scratch = guarded(root, ["state", "packs"]);
   if (scratch.dir) removeTree(path.join(scratch.dir, "skill-log"), rm);
+  // So does what the catalog cached about the user's projects.
+  if (scratch.dir) removeTree(path.join(scratch.dir, "catalog"), rm);
   // The packs' transient state (the session-start markers): gone with the rest.
   if (key) {
     const st = guarded(root, ["state"]);

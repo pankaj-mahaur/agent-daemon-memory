@@ -39,8 +39,19 @@ export function parseProvenance(skillText) {
   };
 }
 
+/**
+ * A skill that already has `metadata` (an installed catalog copy does) takes the evolve- lines into that block: a second
+ * `version` or `metadata` key would leave which one counts to whoever reads the file.
+ */
+function twiceProblem(skillText) {
+  const fm = FM.exec(String(skillText ?? ""))?.[1] ?? "";
+  return ["version", "metadata"].some((key) => (fm.match(new RegExp(`^${key}:`, "gm"))?.length ?? 0) > 1) ? "the front matter keeps one `version` and one `metadata` key: merge the evolve- lines into the block that is there" : null;
+}
+
 /** A new skill's provenance against the cluster it cites: → null when fine, else why not. */
 export function newSkillProblem(body, cluster) {
+  const twice = twiceProblem(body);
+  if (twice) return twice;
   const p = parseProvenance(body);
   if (p.version === null || p.version < 1) return "an evolve skill carries `version:` in its front matter (the brief gives the lines)";
   if (p.cluster !== cluster.id) return `the front matter must name the cluster it rests on (metadata evolve-cluster: ${cluster.id})`;
@@ -55,6 +66,8 @@ export function newSkillProblem(body, cluster) {
  * → null when fine, else why not.
  */
 export function updateProblem(baseText, resultText, cluster) {
+  const twice = twiceProblem(resultText);
+  if (twice) return twice;
   const b = parseProvenance(baseText);
   const r = parseProvenance(resultText);
   if (r.version === null || r.version < 1) return "a change to a skill from evidence raises `version` in its front matter";

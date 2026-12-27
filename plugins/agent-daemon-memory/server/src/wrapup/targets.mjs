@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import { KINDS, slotOf } from "./kinds.mjs";
 import { skillsDir } from "./skills.mjs";
-import { planRule } from "./instr.mjs";
+import { planRetire, planRule } from "./instr.mjs";
 import { backlogLine, evalText, resolveBacklog, resolveEval, resolveRetire, retireDiff } from "./places.mjs";
 import { resolveDocTarget } from "./docs.mjs";
 import { readExact, sha256Bytes } from "./util.mjs";
@@ -112,6 +112,11 @@ export function skillFiles(cwd, p, env = process.env) {
 export function previewAppend(cwd, p) {
   const own = slotOf(p.kind, "target")?.preview;
   if (own) return own(cwd, p);
+  if (p.kind === "rule-retire") {
+    const plan = planRetire(cwd, p);
+    if (!plan.ok) return plan;
+    return { ok: true, text: plan.diff.text, tooLarge: plan.diff.tooLarge };
+  }
   if (p.kind === "rule-suggest") {
     const plan = planRule(cwd, p);
     if (!plan.ok) return plan;

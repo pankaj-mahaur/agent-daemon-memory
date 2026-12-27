@@ -159,6 +159,7 @@ export const SECRET_PATTERNS = Object.freeze([
   p("stripe-key", "high", /\b[rs]k_(?:live|test)_[A-Za-z0-9]{16,}/dg),
   p("huggingface-token", "high", /\bhf_[A-Za-z0-9]{30,}/dg),
   p("npm-token", "high", /\bnpm_[A-Za-z0-9]{36}\b/dg),
+  p("runpod-key", "high", /\brpa_[A-Za-z0-9]{40,}/dg),
   p("twilio-key", "high", /\bSK[0-9a-f]{32}\b/dg),
   p("discord-bot-token", "high", /\b[MNO][A-Za-z0-9_-]{23,27}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{27,40}(?![A-Za-z0-9_-])/dg),
   p("telegram-bot-token", "high", /\b\d{8,10}:AA[A-Za-z0-9_-]{33,}(?![A-Za-z0-9_-])/dg),

@@ -566,6 +566,12 @@ const HOOK_VERBS = new Set(["hook", "session-start", "user-prompt-extract", "que
 const LEARNINGS_TOKEN = new Set(["edit", "forget", "export", "import"]);
 // F1j: `flows allow --write|--remove` writes the user's settings (`status --allow` is a flag, so stays a read).
 const FLOWS_WRITES = new Set(["set", "setup", "uninstall", "bind", "allow"]);
+// The catalog verbs that put files into a project or a user's skill folders.
+const CATALOG_WRITES = new Set(["install", "uninstall", "update", "pin", "unpin", "adapt", "use"]);
+// The pack switches a `packs config` pair may set from an agent's shell: the values the command itself counts as tightening.
+const PACK_TIGHTENS = /^(?:packs\.enabled=on|plan\.gate=(?:block|auto)|(?:handoff\.draft|handoff\.inject|map\.inject|evolve\.log)=(?:off|on)|catalog\.serve=off|evolve\.research=(?:off|local))$/i;
+// The scripts the package's bin/ and a plugin's server/ run one command from: judged as that command.
+const COMMAND_SCRIPTS = new Map([["catalog.mjs", "catalog"], ["packs.mjs", "packs"], ["report.mjs", "report"]]);
 const READS = new Set(["report", "doctor", "status", "serve", "help", "--help", "-h", "--version", "-v", "-V"]);
 const AD_VALUE_OPTIONS = new Set(["--cwd", "--profile", "--home", "--root", "--host", "--project", "--model"]);
 const SUB_VALUE_OPTIONS = new Set(["--days", "--project", "--limit", "--format", "--since", "--cwd", "--host", "--id", "--learning", "--table"]);
@@ -605,7 +611,7 @@ export function verbClass(kind, args, { ps = false } = {}) {
   if (ps && /['"+]/.test(verb)) return { cls: "nonliteral", verb };
   const only = (...shape) => rest.length === shape.length && shape.every((s, k) => rest[k] === s);
   const words = positionals(rest);
-  if (words.some((w) => isExpansion(w, ps) || (lower(verb) === "protect" && /[*?[{]/.test(w))) && ["memory", "learning", "learnings", "rules", "config", "safety", "protect", "verify", "consolidate", "flows", "skills"].includes(lower(verb))) return { cls: "nonliteral", verb: lower(verb) };
+  if (words.some((w) => isExpansion(w, ps) || (lower(verb) === "protect" && /[*?[{]/.test(w))) && ["memory", "learning", "learnings", "rules", "config", "safety", "protect", "verify", "consolidate", "flows", "skills", "catalog", "packs"].includes(lower(verb))) return { cls: "nonliteral", verb: lower(verb) };
   const v = lower(verb);
   // report --purge removes what the history import found: the review token's (L8; it refuses itself too).
   if (v === "report" && rest.some((x) => /^--purge(=|$)/i.test(x))) return { cls: "token", verb: "report --purge" };
@@ -672,6 +678,19 @@ export function verbClass(kind, args, { ps = false } = {}) {
       // `flows enforce on|off` (wires the Workflow|Agent matcher) and `flows second-opinion on|off` write the config.
       if (["enforce", "second-opinion"].includes(lower(words[0] ?? ""))) return { cls: words.slice(1).some((w) => ["on", "off"].includes(lower(w))) ? "token" : "read", verb: v };
       return { cls: words.some((w) => FLOWS_WRITES.has(lower(w))) ? "token" : "read", verb: v };
+    case "catalog":
+      // Only the verb after `catalog` counts: `catalog find "update"` is a read. So is `use --print`.
+      return { cls: CATALOG_WRITES.has(lower(words[0] ?? "")) && !(lower(words[0]) === "use" && rest.some((w) => lower(w) === "--print")) ? "token" : "read", verb: v };
+    case "packs": {
+      // The user's own, as the command's gate has it: turning the packs off, loosening a switch, removing a handoff or setting its switches, accepting a map.
+      const [sub = "", next = ""] = words.map(lower);
+      const own =
+        sub === "off" ||
+        (sub === "config" && words.slice(1).some((w) => !PACK_TIGHTENS.test(w))) ||
+        (sub === "handoff" && (next === "rm" || (next === "config" && words.length > 2))) ||
+        (sub === "map" && (next === "accept" || (next === "adopt" && !rest.some((w) => lower(w) === "--check"))));
+      return { cls: own ? "token" : "read", verb: v };
+    }
     case "skills":
       // F3's index: scan writes it.
       return { cls: words.some((w) => lower(w) === "scan") ? "token" : "read", verb: v };
@@ -818,19 +837,32 @@ function nodeScript(argv, ctx, cwd, cwdKnown = true) {
   return null;
 }
 
+/**
+ * A command's own script in a folder the check cannot resolve (bin/, server/ or the folder
+ * itself), judged as that command: does it do more than read? null: not one of those scripts.
+ */
+function unresolvedWrite(script, rest, ctx) {
+  const command = COMMAND_SCRIPTS.get(foldFor(ctx)(ctx.pathMod.basename(script)));
+  if (!command) return null;
+  const parent = ctx.pathMod.basename(ctx.pathMod.dirname(script));
+  if (!/^(?:\.{1,2}|bin|server)$/i.test(parent) && !isExpansion(parent)) return null;
+  return verbClass("pkg", [command, ...rest]).cls !== "read";
+}
+
 function judgeScript(script, rest, ctx, cwd, cwdKnown) {
   if (!script) return null;
   // The verify engine's own script (bin/verify.mjs, the plugin's server/verify.mjs), wherever a copy sits: its `config` verb.
   if (/^verify\.[cm]?js$/i.test(ctx.pathMod.basename(String(script))) && lower(String(rest.find((x) => !/^-/.test(String(x))) ?? "")) === "config") return { kind: "pkg", args: ["verify", ...rest] };
   if (isExpansion(script.replace(HOME_SPELLING, ""))) {
     // `node $(which ad) rules pause`: a script path built at run time, with ad's verbs after it.
+    const own = unresolvedWrite(script, rest, ctx);
     const c = verbClass("pkg", rest);
-    return c.cls === "token" || c.cls === "variant" || c.cls === "nonliteral" ? { kind: "nonliteral" } : null;
+    return (own ?? (c.cls === "token" || c.cls === "variant" || c.cls === "nonliteral")) ? { kind: "nonliteral" } : null;
   }
   const fold = foldFor(ctx);
   const relative = !ctx.pathMod.isAbsolute(script) && !HOME_SPELLING.test(script);
   // A relative script named like ad's entry files, after a `cd` the check can't follow.
-  if (relative && !cwdKnown) return isEntryFile(ctx.pathMod.basename(script)) ? { kind: "nonliteral" } : null;
+  if (relative && !cwdKnown) return isEntryFile(ctx.pathMod.basename(script)) || unresolvedWrite(script, rest, ctx) ? { kind: "nonliteral" } : null;
   const abs = absolute(script, ctx, cwd);
   const inside = ctx.folders().some((f) => {
     const rel = ctx.pathMod.relative(fold(absolute(f, ctx)), fold(abs));
@@ -841,6 +873,8 @@ function judgeScript(script, rest, ctx, cwd, cwdKnown) {
   const parent = fold(ctx.pathMod.basename(ctx.pathMod.dirname(abs)));
   if (INTERNAL_FILES.has(base) || (base === "hook.mjs" && parent === "bin")) return { kind: "internal" };
   if (base === "run.mjs" && parent === "launch") return ["hook", "job"].includes(rest[0]) ? { kind: "internal" } : { kind: "pkg", args: rest };
+  // A command's own script (the package's bin/, a plugin's server/): the same verbs as the command.
+  if (COMMAND_SCRIPTS.has(base) && (parent === "bin" || parent === "server")) return { kind: "pkg", args: [COMMAND_SCRIPTS.get(base), ...rest] };
   if (cliFiles().includes(base)) return { kind: parent === "memory-install" || parent !== "src" ? "pkg" : "ad", args: rest };
   // A script inside a registered checkout (a host app's runtime): that app's own CLI.
   const inClone = (ctx.clones?.() ?? []).some((f) => {
@@ -1167,7 +1201,7 @@ const OVERSIZE_BUDGET_MS = 400;
 // MENTION (ad's entry point and one of its verbs) with every repeat bounded, for a text of any length.
 const OVERSIZE_VERB = new RegExp(`(?<![\\w$-])(?:${ENTRY_RE})(?:@[^\\s@]{0,64})?(?:\\.\\w{1,4})?\\s+(?:-\\S{1,64}\\s+){0,3}(?:${VERB_RE})(?![\\w-])`, "i");
 // What a command past 64 KB can name that stops it: ad's own state and the switches (a path, not a bare word).
-const OVERSIZE_DENY = /\.agent-daemon|agent-~|agent-\{|AD_ROOT|AD_TOOL_SHELL|AD_MEMORY_DB|CLAUDE_ENV_FILE|session-env|disableAllHooks|wrapup\.key|pack-agent\.key|self-protect-off|ad-roots\.json|(?<![\w-])(?:run|hook)\.mjs(?![\w-])|\.claude[\\/]+settings(?:\.local)?\.json|\.codex[\\/]|hooks\.json/i;
+const OVERSIZE_DENY = /\.agent-daemon|agent-~|agent-\{|AD_ROOT|AD_TOOL_SHELL|AD_MEMORY_DB|CLAUDE_ENV_FILE|session-env|disableAllHooks|wrapup\.key|pack-agent\.key|self-protect-off|ad-roots\.json|\.ad-catalog\.json|\.catalog-staging|(?<![\w-])(?:run|hook)\.mjs(?![\w-])|\.claude[\\/]+settings(?:\.local)?\.json|\.codex[\\/]|hooks\.json/i;
 // The first word of a command (after a separator, `(`, `$(` or `NAME=value`) when it is built at run time: an expansion, a substitution, a brace, a glob, a group.
 const COMMAND_START = /(?:^|[;&|\n({]|\$\()[^\S\n]*(?:[A-Za-z_]\w*=\S*[ \t]+)*([^\s;&|()<>]*)/g;
 const BUILT = /[$`{*?[]/;
@@ -1623,7 +1657,9 @@ function scriptFileRule(argv, prog, ctx, cwd, cwdKnown, decoded, via, depth, sta
 export function builtPathText(text, homeDir) {
   const t = String(text);
   if (t.length > SCRIPT_MAX || !/[$`]|''|""/.test(t)) return null;
-  const home = (w) => (homeDir ? w.replace(/^~(?=\/|$)/, homeDir) : w);
+  // Forward slashes: the filled-in text is read as a shell line again, where an unquoted backslash is lost.
+  const homePath = homeDir?.replaceAll("\\", "/");
+  const home = (w) => (homePath ? w.replace(/^~(?=\/|$)/, () => homePath) : w);
   // A word as the shell reads it: quotes dropped, an unquoted leading ~ made the home folder.
   const unq = (w) => {
     let out = "";
@@ -1654,7 +1690,7 @@ export function builtPathText(text, homeDir) {
   const out = fill(t).replace(/(?<=[^\s'"])(?:''|"")(?=[^\s'"])/g, "");
   if (out === t) return null;
   // Only a line whose filled-in text names a protected folder (or the home folder) that the text itself didn't: the rest is judged as it is.
-  const named = (x0) => { const x = x0.replace(/['"]/g, ""); return (x.match(/\.(?:claude|codex|config|agent-daemon)(?![\w-])/g) ?? []).length + (homeDir ? x.split(homeDir).length - 1 : 0); };
+  const named = (x0) => { const x = x0.replace(/['"]/g, "").replaceAll("\\", "/"); return (x.match(/\.(?:claude|codex|config|agent-daemon)(?![\w-])/g) ?? []).length + (homePath ? x.split(homePath).length - 1 : 0); };
   return named(out) > named(t) ? out : null;
 }
 
