@@ -3,9 +3,12 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { cleanup, draftFor, git, newRepo, newRoot } from "../testkit/handoff-fixtures.mjs";
-import { identityOf } from "../src/packs/handoff/identity.mjs";
+import { identityOf as identityIn } from "../src/packs/handoff/identity.mjs";
 import { namesFor, siblingsOf } from "../src/packs/handoff/record.mjs";
 import { handoffGet } from "../src/packs/handoff/tools.mjs";
+
+// Git gets twenty seconds here, not the 700 ms of a hook: these tests ask for the answer, on a runner that may be busy.
+const identityOf = (dir) => identityIn(dir, { deadline: Date.now() + 20_000 });
 
 after(cleanup);
 

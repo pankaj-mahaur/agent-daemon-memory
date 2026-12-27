@@ -1657,7 +1657,9 @@ function scriptFileRule(argv, prog, ctx, cwd, cwdKnown, decoded, via, depth, sta
 export function builtPathText(text, homeDir) {
   const t = String(text);
   if (t.length > SCRIPT_MAX || !/[$`]|''|""/.test(t)) return null;
-  const home = (w) => (homeDir ? w.replace(/^~(?=\/|$)/, homeDir) : w);
+  // Forward slashes: the filled-in text is read as a shell line again, where an unquoted backslash is lost.
+  const homePath = homeDir?.replaceAll("\\", "/");
+  const home = (w) => (homePath ? w.replace(/^~(?=\/|$)/, () => homePath) : w);
   // A word as the shell reads it: quotes dropped, an unquoted leading ~ made the home folder.
   const unq = (w) => {
     let out = "";
@@ -1688,7 +1690,7 @@ export function builtPathText(text, homeDir) {
   const out = fill(t).replace(/(?<=[^\s'"])(?:''|"")(?=[^\s'"])/g, "");
   if (out === t) return null;
   // Only a line whose filled-in text names a protected folder (or the home folder) that the text itself didn't: the rest is judged as it is.
-  const named = (x0) => { const x = x0.replace(/['"]/g, ""); return (x.match(/\.(?:claude|codex|config|agent-daemon)(?![\w-])/g) ?? []).length + (homeDir ? x.split(homeDir).length - 1 : 0); };
+  const named = (x0) => { const x = x0.replace(/['"]/g, "").replaceAll("\\", "/"); return (x.match(/\.(?:claude|codex|config|agent-daemon)(?![\w-])/g) ?? []).length + (homePath ? x.split(homePath).length - 1 : 0); };
   return named(out) > named(t) ? out : null;
 }
 

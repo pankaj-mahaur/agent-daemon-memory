@@ -74,6 +74,7 @@ references and learnings) and 66 bundles. More items follow in later releases.
   `packs handoff rm|config` and `packs map accept|adopt`, and judges the `packs`, `report` and `catalog`
   scripts of a plugin or the package as those commands, so `report --purge` cannot go round it
   ([self-protection](docs/rules.md#self-protection)).
+- Fix: on Windows, self-protection missed a protected folder in a Bash path put together from `~` and parts.
 - API version 3: `createMemory().catalog` has the read functions `detect`, `recommend`, `bundles`, `search`, `list`, `plan` and `status`, and `install`, which only your own terminal passes ([docs/api.md](docs/api.md)).
 - The personal-content lint also reads `catalog/` and `.jsonl`, `.tsv` and `.txt` files, finds a private term inside a hyphen, underscore, camelCase or otherwise joined name, and keeps the `catalog-` prefix for the catalog's own skills.
 - The preview packs' 25 typed recipes now end by handing lessons to wrap-up.
