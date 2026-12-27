@@ -115,7 +115,7 @@ test("profile: set adds and leaves out tags, detect and suggest follow, save wri
   const saved = await w.run("profile", "save", "--project");
   assert.equal(saved.code, 0, saved.err);
   const file = path.join(w.cwd, ".agent-daemon", "catalog", "profile.json");
-  assert.ok(saved.out.includes(fs.realpathSync(file)) || saved.out.includes(file), saved.out);
+  assert.ok(saved.out.includes(fs.realpathSync.native(file)) || saved.out.includes(file), saved.out);
   assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")), { stack: ["go"], field: ["writing"], ignore: ["nextjs", "react"] });
 });
 

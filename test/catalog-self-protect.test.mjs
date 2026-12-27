@@ -22,10 +22,10 @@ fs.mkdirSync(path.join(root, "memory"), { recursive: true });
 fs.mkdirSync(skill, { recursive: true });
 
 /** The check as the hook runs it: the fast path first (file tools always reach it), then self-protection. */
-function decide(tool_name, tool_input, { cwd = proj, folders = [] } = {}) {
+function decide(tool_name, tool_input, { cwd = proj, folders = [], platform = "linux", home: h = home, root: r = root } = {}) {
   const payload = { session_id: "s", cwd, tool_name, tool_input };
   if (!/^(?:write|edit|apply_patch)$/i.test(tool_name) && !selfProtectTriggered(payload)) return "allow";
-  return selfProtect(payload, { host: "claude", platform: "linux", home, root, folders, env: {} })?.decision ?? "allow";
+  return selfProtect(payload, { host: "claude", platform, home: h, root: r, folders, env: {} })?.decision ?? "allow";
 }
 const bash = (command, o) => decide("Bash", { command }, o);
 function each(commands, want, o) {
@@ -35,6 +35,10 @@ function each(commands, want, o) {
 
 const MARKER = path.join(skill, ".ad-catalog.json");
 const POSIX = { skip: process.platform === "win32" };
+// The script tests name real paths of this machine: they are judged as this machine's, and spelled with
+// forward slashes, since a Bash command loses an unquoted backslash.
+const NATIVE = process.platform === "win32" ? "win32" : "linux";
+const spelled = (...parts) => path.join(...parts).replaceAll("\\", "/");
 
 test("the marker cannot be written, moved or removed, by a shell or a file tool", POSIX, () => {
   each(
@@ -99,29 +103,42 @@ test("the verbs that write are the user's own; the verbs that read stay open", (
 test("the catalog's script, run by its own path, is judged as the catalog command", () => {
   const install = path.join(home, ".claude", "plugins", "cache", "m", "agent-daemon-memory", "9.9.9");
   const pkg = path.join(home, "node_modules", "agent-daemon-memory");
-  const o = { folders: [install, pkg] };
-  const scripts = [path.join(install, "server", "catalog.mjs"), path.join(pkg, "bin", "catalog.mjs")];
+  const o = { folders: [install, pkg], platform: NATIVE };
+  const scripts = [spelled(install, "server", "catalog.mjs"), spelled(pkg, "bin", "catalog.mjs")];
   for (const script of scripts) {
     each([`node ${script} install orchard-check --yes`, `node "${script}" uninstall orchard-check`, `script -qc "node ${script} install orchard-check --yes" /dev/null`], "deny", o);
     each([`node ${script} find drifting weights`, `node ${script} browse`], "allow", o);
   }
   // Somebody's own file of that name is not the product's.
-  each([`node ${path.join(proj, "bin", "catalog.mjs")} install orchard-check`], "allow", o);
+  each([`node ${spelled(proj, "bin", "catalog.mjs")} install orchard-check`], "allow", o);
 });
 
 // The other commands a plugin or the package runs from a script of its own.
 const PLUGIN = path.join(home, ".claude", "plugins", "cache", "m", "agent-daemon-memory", "9.9.9");
 const PKG = path.join(home, "node_modules", "agent-daemon-memory");
-const PACK_FORMS = ["agent-daemon-memory packs", ...[path.join(PLUGIN, "server", "packs.mjs"), path.join(PLUGIN, "server", "bin", "packs.mjs"), path.join(PKG, "dist", "bin", "packs.mjs")].map((s) => `node ${s}`)];
+const PACK_FORMS = ["agent-daemon-memory packs", ...[spelled(PLUGIN, "server", "packs.mjs"), spelled(PLUGIN, "server", "bin", "packs.mjs"), spelled(PKG, "dist", "bin", "packs.mjs")].map((s) => `node ${s}`)];
 
 test("the packs' own-terminal verbs are denied, by the command and by its script", () => {
-  const o = { folders: [PLUGIN, PKG] };
+  const o = { folders: [PLUGIN, PKG], platform: NATIVE };
   const writes = ["off", "config plan.gate=off", "config handoff.inject=on catalog.serve=on", "handoff rm", "handoff rm --all", "handoff config handoff.draft=off", "map accept", "map adopt"];
   const open = ["status --json", "config", "plan review", "handoff save", "handoff pin", "handoff show", "map check", "map adopt --check", "skills stats", "project-setup", "project-apply --expect 0123456789ab", "config plan.gate=block"];
   for (const cli of PACK_FORMS) {
     each(writes.map((w) => `${cli} ${w}`), "deny", o);
     each(open.map((w) => `${cli} ${w}`), "allow", o);
     each([`${cli} config plan.gate=$MODE`], "deny", o);
+  }
+});
+
+test("on Windows a command's script is judged by its backslash path too, in Bash and in PowerShell", () => {
+  const winHome = "C:\\Users\\u";
+  const plugin = `${winHome}\\.claude\\plugins\\cache\\m\\agent-daemon-memory\\9.9.9`;
+  const pkg = `${winHome}\\node_modules\\agent-daemon-memory`;
+  const o = { cwd: `${winHome}\\proj`, folders: [plugin, pkg], platform: "win32", home: winHome, root: `${winHome}\\.agent-daemon` };
+  const deny = [`"${plugin}\\server\\catalog.mjs" install orchard-check --yes`, `"${pkg}\\bin\\catalog.mjs" uninstall orchard-check`, `"${plugin}\\server\\packs.mjs" off`, `"${pkg}\\dist\\bin\\packs.mjs" handoff rm --all`, `"${plugin}\\server\\report.mjs" --purge`];
+  const allow = [`"${plugin}\\server\\catalog.mjs" find drifting weights`, `"${plugin}\\server\\packs.mjs" status`, `"${plugin}\\server\\report.mjs" --days 30`];
+  for (const tool of ["Bash", "PowerShell"]) {
+    for (const c of deny) assert.equal(decide(tool, { command: `node ${c}` }, o), "deny", `${tool}: ${c}`);
+    for (const c of allow) assert.equal(decide(tool, { command: `node ${c}` }, o), "allow", `${tool}: ${c}`);
   }
 });
 
@@ -132,14 +149,14 @@ test("a switch may be set from an agent's shell only when the command itself cou
 });
 
 test("removing what the history import found is denied through the report's script too", () => {
-  const o = { folders: [PLUGIN, PKG] };
-  const script = `node ${path.join(PLUGIN, "server", "report.mjs")}`;
+  const o = { folders: [PLUGIN, PKG], platform: NATIVE };
+  const script = `node ${spelled(PLUGIN, "server", "report.mjs")}`;
   each([`${script} --purge`, `${script} --purge=all`], "deny", o);
   each([script, `${script} --days 30`], "allow", o);
 });
 
 test("a command's script behind a folder the check cannot follow is still judged by what it would do", POSIX, () => {
-  const o = { folders: [PLUGIN, PKG] };
+  const o = { folders: [PLUGIN, PKG], platform: NATIVE };
   const writes = ["packs.mjs off", "packs.mjs config plan.gate=off", "packs.mjs handoff rm --all", "catalog.mjs install orchard-check --yes", "report.mjs --purge"];
   const reads = ["packs.mjs status --json", "packs.mjs config plan.gate=block", "catalog.mjs find drifting weights", "report.mjs --days 30"];
   const lines = [

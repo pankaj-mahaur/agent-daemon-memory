@@ -16,6 +16,7 @@ skills/** text eol=lf
 # The catalog and its evals are linted (no CR) and compared byte for byte: LF on every platform.
 catalog/** text eol=lf
 evals/catalog/** text eol=lf
+docs/catalog-credits.md text eol=lf
 
 # The released plugin tree (main is the marketplace users install through git): its catalog is hashed byte for byte.
 plugins/**/catalog/** text eol=lf

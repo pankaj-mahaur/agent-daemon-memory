@@ -66,7 +66,7 @@ test("the loader verifies what it reads and refuses damaged or other-version dat
   assert.throws(() => loadIndex(dir, { version: "1.0.0" }), CatalogDataError);
 
   fs.appendFileSync(path.join(dir, "shards", "debug.jsonl.gz"), " ");
-  assert.throws(() => loadIndex(dir).item("lamp-wick"), /catalog data is damaged.*shards\/debug\.jsonl\.gz/s);
+  assert.throws(() => loadIndex(dir).item("lamp-wick"), /catalog data is damaged.*shards[\\/]debug\.jsonl\.gz/s);
   fs.appendFileSync(path.join(dir, "rows.jsonl"), " ");
   assert.throws(() => loadIndex(dir), /catalog data is damaged.*rows\.jsonl/s);
 });
@@ -89,7 +89,7 @@ test("a packed file that is cut short, is not one, or unpacks past the cap is re
   for (const [what, bytes] of [["cut short", files.get(shard).subarray(0, 40)], ["plain text", Buffer.from("{}\n")], ["over the cap", over], ["over it in two streams", joined]]) {
     const dir = writeOut(t, files);
     swap(dir, shard, bytes);
-    assert.throws(() => loadIndex(dir).item("lamp-wick"), /catalog data is damaged.*shards\/debug\.jsonl\.gz/s, what);
+    assert.throws(() => loadIndex(dir).item("lamp-wick"), /catalog data is damaged.*shards[\\/]debug\.jsonl\.gz/s, what);
   }
   const dir = writeOut(t, files);
   swap(dir, "postings.json.gz", over);
@@ -103,7 +103,7 @@ test("the cap is on what all the packed files unpack to, not on each alone", (t)
   const padded = (name) => gzipSync(Buffer.concat([gunzipSync(files.get(name)), Buffer.alloc(9 * 1024 * 1024, "\n")]));
   for (const name of ["postings.json.gz", "shards/debug.jsonl.gz"]) swap(dir, name, padded(name));
   const index = loadIndex(dir);
-  assert.throws(() => index.item("lamp-wick"), /catalog data is damaged.*shards\/debug\.jsonl\.gz/s);
+  assert.throws(() => index.item("lamp-wick"), /catalog data is damaged.*shards[\\/]debug\.jsonl\.gz/s);
 });
 
 test("a listed item's description is read out of its packed shard", (t) => {

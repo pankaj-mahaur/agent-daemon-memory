@@ -150,7 +150,9 @@ test("the data beside the running code is tried first; the plugin variable must 
   manifest("some-other-plugin");
   assert.deepEqual(named(plugin), own, "another plugin");
   manifest(PRODUCT.plugin);
-  assert.deepEqual(named(path.relative(process.cwd(), plugin)), own, "a relative path");
+  // On Windows the temp folder can be on another drive, and no relative path leads there.
+  const relative = path.relative(process.cwd(), plugin);
+  if (!path.isAbsolute(relative)) assert.deepEqual(named(relative), own, "a relative path");
   assert.deepEqual(named(plugin), [...own, path.join(plugin, "catalog")]);
 });
 

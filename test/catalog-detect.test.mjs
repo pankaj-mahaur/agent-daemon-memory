@@ -150,7 +150,8 @@ test("the profile adds and ignores tags, and reaches the repository only when as
   assert.equal(fs.existsSync(path.join(f.dir, ".agent-daemon")), false, "nothing was written into the repository");
 
   const file = saveProjectProfile(f.dir, o);
-  assert.equal(file, path.join(f.dir, ".agent-daemon", "catalog", "profile.json"));
+  // Windows can give the temp folder by its short name.
+  assert.equal(fs.realpathSync.native(file), fs.realpathSync.native(path.join(f.dir, ".agent-daemon", "catalog", "profile.json")));
   assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")), readProfile(f.dir, o));
   // The team copy works for someone with no profile of their own, and their word wins over it.
   const other = world({ ".agent-daemon/catalog/profile.json": fs.readFileSync(file, "utf8") });
