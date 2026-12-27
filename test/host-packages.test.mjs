@@ -57,7 +57,9 @@ test("the plugin's server/: no engine, harness, TUI or installer code; nothing t
   const c = closure(SERVER_ENTRIES);
   assert.deepEqual(c.problems, []);
   assert.deepEqual(c.bare, ["better-sqlite3"]);
-  assert.deepEqual(c.files.filter((f) => /^src\/(engine|harness|tui|memory-install)\//.test(f)), []);
+  // Two installer files are no parsers and may come along: `catalog install` keeps its copies in the install record.
+  const shared = ["src/memory-install/allow-rules.mjs", "src/memory-install/ledger2.mjs"];
+  assert.deepEqual(c.files.filter((f) => /^src\/(engine|harness|tui|memory-install)\//.test(f) && !shared.includes(f)), []);
   // The built tree is that closure plus the four wrappers, and nothing from engine/.
   const server = path.join(CC_PLUGIN, "server");
   const rel = walk(server).map((f) => path.relative(server, f).split(path.sep).join("/"));

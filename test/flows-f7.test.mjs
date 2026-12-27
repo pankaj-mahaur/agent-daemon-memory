@@ -132,7 +132,8 @@ test("from a Codex run: claude -p with every tool denied, no Edit, Write or Bash
 
 test("fallbacks: missing, not signed in, failed, timed out, over budget, unknown host: exit 0, says why", { skip: !posix }, async () => {
   const H = home({ on: true });
-  let r = await run(H, "claude", envFor(H));
+  // Only the empty stub folder: this machine may have a real codex in /usr/bin.
+  let r = await run(H, "claude", envFor(H, { PATH: H.bin }));
   assert.equal(r.code, 0);
   assert.match(r.text, /skipped, Codex isn't installed.*critique continues without it/);
   stub(H, "codex");

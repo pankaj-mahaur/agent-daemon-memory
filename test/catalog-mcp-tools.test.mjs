@@ -68,7 +68,7 @@ test("catalog_suggest names the reviewed bundles for the bound project and the c
 
 /** One server process: the requests in, the answers by id. */
 function drive(server, env, requests, args = []) {
-  const child = spawn(process.execPath, [server, "serve", "--host", "claude-code", "--capture", "off", ...args], { cwd: env.HOME, env, stdio: ["pipe", "pipe", "pipe"] });
+  const child = spawn(process.execPath, [server, "serve", "--host", "claude-code", "--capture", "off", ...args], { cwd: path.join(env.HOME, "project"), env, stdio: ["pipe", "pipe", "pipe"] });
   return new Promise((resolve, reject) => {
     let out = "";
     let err = "";
@@ -98,6 +98,8 @@ function builtPackage(t) {
   fs.rmSync(path.join(dist, "catalog"), { recursive: true, force: true });
   builtData(t, items(), { version: packageVersion(), out: path.join(dist, "catalog") });
   const home = tempDir(t);
+  // Started in a project below its home: a server whose home lies in its own folder does not trust that home.
+  fs.mkdirSync(path.join(home, "project"));
   return { server: path.join(dist, "src", "mcp", "memory-server.mjs"), root: path.join(home, ".agent-daemon"), env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home } };
 }
 
